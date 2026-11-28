@@ -1,6 +1,7 @@
 from ...constants import PROGRESS_GAUGE_RANGE, REPEAT_OFF
 from ...i18n import _
 from .live import is_live_media
+from .announcer import cut_track_announcement, reset_track_announcement
 from .monitor import monitoring_enabled, track_output_volume
 from ...announcements import ANNOUNCE_ERRORS, ANNOUNCE_PLAYBACK, ANNOUNCE_SPEED_PITCH
 
@@ -304,8 +305,10 @@ class PlaybackControlsMixin:
 
         if self.player.is_playing():
             active_player_key = self._active_player_key
+            cut_track_announcement(self)
 
             def finish_pause():
+                reset_track_announcement(self)
                 player = self._managed_player(active_player_key)
                 if player is not None:
                     try:

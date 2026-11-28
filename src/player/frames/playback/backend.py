@@ -12,6 +12,7 @@ from ...log import get_logger
 from ...mpv_backend import PlayerEventType, create_player_instance
 from .helpers import is_youtube_music_media
 from .live import is_live_media
+from .announcer import cut_track_announcement
 from .monitor import monitoring_enabled, playback_output_volume, track_output_volume
 from ...announcements import ANNOUNCE_ERRORS
 
@@ -484,6 +485,7 @@ class PlayerBackendMixin:
         self._finish_player_backend_shutdown()
 
     def _begin_player_backend_shutdown(self):
+        cut_track_announcement(self)
         self._cancel_crossfade_transition(stop_incoming=True, stop_outgoing=True, invalidate_requests=True)
         if hasattr(self, "_playback_queue"):
             self._playback_queue.put({"kind": "shutdown"})

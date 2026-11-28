@@ -14,7 +14,10 @@ def monitoring_enabled(settings):
 
 def playback_output_volume(frame):
     settings = getattr(frame, "settings", None)
-    return settings.broadcast_volume if monitoring_enabled(settings) else frame.current_volume
+    volume = settings.broadcast_volume if monitoring_enabled(settings) else frame.current_volume
+    # Enquanto o locutor fala, a música fica mais baixa (1.0 fora disso).
+    gain = getattr(frame, "_announcer_gain", 1.0)
+    return volume if gain == 1.0 else volume * gain
 
 
 def track_output_volume(frame):

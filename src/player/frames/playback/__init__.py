@@ -8,6 +8,7 @@ import surface (``from player.frames.playback import FramePlaybackMixin``) and
 """
 
 from .adoption import AdoptedPlayback, PlaybackAdoptionMixin
+from .announcer import AnnouncerMixin
 from .audio_output import AudioOutputMixin
 from .backend import PlayerBackendMixin
 from .controls import PlaybackControlsMixin
@@ -36,6 +37,7 @@ class FramePlaybackMixin(
     CrossfadeMixin,
     PreloadMixin,
     PlaybackEngineMixin,
+    AnnouncerMixin,
     PlaybackAdoptionMixin,
     LivePlaybackMixin,
     YouTubeHistoryMixin,

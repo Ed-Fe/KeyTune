@@ -442,6 +442,7 @@ class PlaybackEngineMixin:
                 # track (this early return skips that work below).
                 crossfade_state["resolved_display_title"] = str(request.get("resolved_display_title", "") or "").strip()
                 crossfade_state["resolved_display_artist"] = str(request.get("resolved_display_artist", "") or "").strip()
+                self._maybe_announce_track(request)
             return
 
         if request.get("is_live"):
@@ -450,6 +451,7 @@ class PlaybackEngineMixin:
         self._set_active_player(player_key)
         self._current_track_gain_db = float(getattr(state, "playback_gain_db", 0.0) or 0.0)
         self._apply_equalizer_state()
+        self._maybe_announce_track(request)
         self._prepare_youtube_music_history_tracking(media_path)
         self._prepare_smart_library_tracking(media_path)
         remember_radio_playback = getattr(self, "_remember_youtube_music_radio_playback", None)

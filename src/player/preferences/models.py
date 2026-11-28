@@ -105,6 +105,7 @@ from ..interface_sounds import (
     normalize_volume,
 )
 from ..keyboard.shortcuts import SCOPE_GLOBAL, SCOPE_LOCAL, normalize_overrides
+from ..announcer import voices as announcer_voices
 from ..equalizer.models import DEFAULT_EQUALIZER_PRESET_ID, EqualizerPreset
 
 
@@ -154,6 +155,12 @@ class AppSettings:
     shuffle_new_playlists: bool = DEFAULT_NEW_PLAYLIST_SHUFFLE
     repeat_mode_new_playlists: str = REPEAT_OFF
     autoplay_next: bool = DEFAULT_AUTOPLAY_NEXT
+    # Fala o nome da faixa por cima do começo, com a música mais baixa.
+    announcer_mode_enabled: bool = False
+    announcer_engine: str = announcer_voices.DEFAULT_ENGINE
+    announcer_voice_id: str = announcer_voices.AUTOMATIC_VOICE
+    announcer_rate: int = announcer_voices.DEFAULT_RATE
+    announcer_volume: int = announcer_voices.DEFAULT_VOLUME
     youtube_music_manage_dependencies: bool = DEFAULT_YOUTUBE_MUSIC_MANAGE_DEPENDENCIES
     youtube_music_auto_update_dependencies: bool = DEFAULT_YOUTUBE_MUSIC_AUTO_UPDATE_DEPENDENCIES
     youtube_music_use_nightly_yt_dlp: bool = DEFAULT_YOUTUBE_MUSIC_USE_NIGHTLY_YT_DLP
@@ -282,6 +289,11 @@ class AppSettings:
             "shuffle_new_playlists": self.shuffle_new_playlists,
             "repeat_mode_new_playlists": self.repeat_mode_new_playlists,
             "autoplay_next": self.autoplay_next,
+            "announcer_mode_enabled": self.announcer_mode_enabled,
+            "announcer_engine": self.announcer_engine,
+            "announcer_voice_id": self.announcer_voice_id,
+            "announcer_rate": self.announcer_rate,
+            "announcer_volume": self.announcer_volume,
             "youtube_music_manage_dependencies": self.youtube_music_manage_dependencies,
             "youtube_music_auto_update_dependencies": self.youtube_music_auto_update_dependencies,
             "youtube_music_use_nightly_yt_dlp": self.youtube_music_use_nightly_yt_dlp,
@@ -437,6 +449,17 @@ class AppSettings:
             data.get("youtube_music_use_youtubejs", False)
         )
         settings.autoplay_next = bool(data.get("autoplay_next", settings.autoplay_next))
+        settings.announcer_mode_enabled = bool(data.get("announcer_mode_enabled", settings.announcer_mode_enabled))
+        settings.announcer_engine = announcer_voices.normalize_engine(data.get("announcer_engine"))
+        settings.announcer_voice_id = str(data.get("announcer_voice_id") or announcer_voices.AUTOMATIC_VOICE)
+        settings.announcer_rate = announcer_voices.clamp_int(
+            data.get("announcer_rate"), announcer_voices.RATE_MIN, announcer_voices.RATE_MAX,
+            announcer_voices.DEFAULT_RATE,
+        )
+        settings.announcer_volume = announcer_voices.clamp_int(
+            data.get("announcer_volume"), announcer_voices.VOLUME_MIN, announcer_voices.VOLUME_MAX,
+            announcer_voices.DEFAULT_VOLUME,
+        )
         settings.youtube_music_autoplay_related = bool(
             data.get("youtube_music_autoplay_related", settings.youtube_music_autoplay_related)
         )

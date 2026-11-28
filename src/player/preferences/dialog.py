@@ -32,7 +32,9 @@ from ..constants import (
 from ..download.ffmpeg import ffmpeg_available
 from ..download.panel import DownloadOptionsPanel
 from .. import interface_sounds
-from ..i18n import _, available_languages, language_display_name
+from ..announcer import voices as announcer_voices
+from ..announcer.preview import VoicePreview
+from ..i18n import _, available_languages, get_active_language, language_display_name
 from ..interface_sounds.custom import CustomSoundError, import_custom_sound
 from ..accessibility import strip_mnemonic
 from ..announcements import announcement_labels
@@ -294,6 +296,7 @@ class PreferencesDialog(wx.Dialog):
             _("Passar &sozinho para a próxima faixa ou vídeo"),
             _("Desmarcada, o que você escolhe toca até o fim e para, sem tocar mais nada em seguida."),
         )
+        self._build_announcer_group(page, page_sizer)
 
         box, sizer = self._create_group(page, page_sizer, _("Playlists novas"))
         self.repeat_mode_choice = self._add_choice(
@@ -336,6 +339,95 @@ class PreferencesDialog(wx.Dialog):
         if sys.platform == "win32":
             self._build_monitor_group(page, page_sizer)
         self.notebook.AddPage(page, _("Reprodução"))
+
+    def _build_announcer_group(self, page, page_sizer):
+        box, sizer = self._create_group(page, page_sizer, _("Locutor"))
+        self.announcer_mode_checkbox = self._add_checkbox(
+            box,
+            sizer,
+            _("Modo locutor: anunciar cada música por cima do com&eço"),
+            _("Abaixa a música enquanto a voz fala o nome da faixa."),
+        )
+        self._announcer_preview = VoicePreview()
+        self._announcer_voices = []
+        labels = announcer_voices.engine_labels()
+        self.announcer_engine_choice = self._add_choice(
+            box, sizer, _("Motor de &fala"),
+            _("Cada motor tem as próprias vozes."),
+            [labels[engine] for engine in announcer_voices.ENGINES],
+        )
+        self.announcer_voice_choice = self._add_choice(
+            box, sizer, _("Vo&z do locutor"),
+            _("A automática segue o idioma do KeyTune."),
+            [_("Automática")],
+        )
+        self.announcer_rate_ctrl = self._add_spin(
+            box, sizer, _("Velocidade da fala"),
+            _("De -10, a mais lenta, a 10, a mais rápida."),
+            announcer_voices.RATE_MIN, announcer_voices.RATE_MAX,
+        )
+        self.announcer_volume_ctrl = self._add_spin(
+            box, sizer, _("Volume da fala"),
+            _("De 10 a 100, independente do volume da música."),
+            announcer_voices.VOLUME_MIN, announcer_voices.VOLUME_MAX,
+        )
+        self.announcer_test_button = wx.Button(box, label=_("Ouvir um exemplo a&gora"))
+        sizer.Add(self.announcer_test_button, 0, wx.ALL, ROW_BORDER)
+        self.announcer_mode_checkbox.Bind(wx.EVT_CHECKBOX, self._on_toggle_announcer)
+        self.announcer_engine_choice.Bind(wx.EVT_CHOICE, lambda _event: self._load_announcer_voices())
+        self.announcer_test_button.Bind(wx.EVT_BUTTON, self._on_test_announcer)
+        # O exemplo não continua falando depois que o diálogo fecha.
+        self.Bind(wx.EVT_WINDOW_DESTROY, self._on_destroy_stop_announcer)
+
+    def _on_destroy_stop_announcer(self, event):
+        if event.GetEventObject() is self:
+            self._announcer_preview.stop()
+        event.Skip()
+
+    def _announcer_device_id(self):
+        """A saída de áudio escolhida nesta tela; a desconectada dá lugar ao padrão."""
+        index = self.audio_output_choice.GetSelection()
+        device_id = self._audio_output_choice_ids[index] if 0 <= index < len(self._audio_output_choice_ids) else ""
+        available = {normalize_audio_output_device_id(device.device_id) for device in self._audio_output_devices}
+        return device_id if device_id in available else ""
+
+    def _announcer_engine(self):
+        return announcer_voices.ENGINES[max(0, self.announcer_engine_choice.GetSelection())]
+
+    def _announcer_voice_id(self):
+        index = self.announcer_voice_choice.GetSelection() - 1
+        if 0 <= index < len(self._announcer_voices):
+            return self._announcer_voices[index].voice_id
+        return announcer_voices.AUTOMATIC_VOICE
+
+    def _load_announcer_voices(self, voice_id=announcer_voices.AUTOMATIC_VOICE):
+        self._announcer_voices = announcer_voices.list_voices(self._announcer_engine())
+        ids = [voice.voice_id for voice in self._announcer_voices]
+        self.announcer_voice_choice.Set([_("Automática"), *(voice.name for voice in self._announcer_voices)])
+        self.announcer_voice_choice.SetSelection(ids.index(voice_id) + 1 if voice_id in ids else 0)
+
+    def _on_toggle_announcer(self, event=None):
+        enabled = self.announcer_mode_checkbox.GetValue()
+        for control in (
+            self.announcer_engine_choice, self.announcer_voice_choice, self.announcer_rate_ctrl,
+            self.announcer_volume_ctrl, self.announcer_test_button,
+        ):
+            control.Enable(enabled)
+        if event is not None:
+            self._announce_from_parent(
+                _("Opções do locutor disponíveis.") if enabled else _("Opções do locutor indisponíveis.")
+            )
+
+    def _on_test_announcer(self, _event):
+        self._announcer_preview.play(
+            _("Você está ouvindo um exemplo, na KeyTune FM."),
+            self._announcer_device_id(),
+            engine=self._announcer_engine(),
+            voice_id=self._announcer_voice_id(),
+            rate=self.announcer_rate_ctrl.GetValue(),
+            volume=self.announcer_volume_ctrl.GetValue(),
+            language=get_active_language(),
+        )
 
     def _build_monitor_group(self, page, page_sizer):
         box, sizer = self._create_group(page, page_sizer, _("Saída de monitoração"))
@@ -1091,6 +1183,12 @@ class PreferencesDialog(wx.Dialog):
         self.youtube_music_library_page_size_ctrl.SetValue(settings.youtube_music_library_page_size)
         self.youtube_music_home_discovery_limit_ctrl.SetValue(settings.youtube_music_home_discovery_limit)
         self.autoplay_next_checkbox.SetValue(settings.autoplay_next)
+        self.announcer_mode_checkbox.SetValue(settings.announcer_mode_enabled)
+        self.announcer_engine_choice.SetSelection(announcer_voices.ENGINES.index(settings.announcer_engine))
+        self._load_announcer_voices(settings.announcer_voice_id)
+        self.announcer_rate_ctrl.SetValue(settings.announcer_rate)
+        self.announcer_volume_ctrl.SetValue(settings.announcer_volume)
+        self._on_toggle_announcer()
         self.youtube_music_autoplay_related_checkbox.SetValue(settings.youtube_music_autoplay_related)
         self.youtube_music_save_history_checkbox.SetValue(settings.youtube_music_save_history)
         self.sponsorblock_enabled_checkbox.SetValue(settings.sponsorblock_enabled)
@@ -1230,6 +1328,11 @@ class PreferencesDialog(wx.Dialog):
         settings.youtube_music_library_page_size = int(self.youtube_music_library_page_size_ctrl.GetValue())
         settings.youtube_music_home_discovery_limit = int(self.youtube_music_home_discovery_limit_ctrl.GetValue())
         settings.autoplay_next = self.autoplay_next_checkbox.GetValue()
+        settings.announcer_mode_enabled = self.announcer_mode_checkbox.GetValue()
+        settings.announcer_engine = self._announcer_engine()
+        settings.announcer_voice_id = self._announcer_voice_id()
+        settings.announcer_rate = self.announcer_rate_ctrl.GetValue()
+        settings.announcer_volume = self.announcer_volume_ctrl.GetValue()
         settings.youtube_music_autoplay_related = self.youtube_music_autoplay_related_checkbox.GetValue()
         settings.youtube_music_save_history = self.youtube_music_save_history_checkbox.GetValue()
         settings.sponsorblock_enabled = self.sponsorblock_enabled_checkbox.GetValue()

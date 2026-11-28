@@ -717,7 +717,10 @@ class CrossfadeMixin:
 
         monitored = monitoring_enabled(getattr(self, "settings", None))
         try:
-            start_level = track_output_volume(self) if monitored else self.current_volume
+            start_level = (
+                track_output_volume(self)
+                if monitored else self.current_volume * getattr(self, "_announcer_gain", 1.0)
+            )
             start_volume = max(0, min(100, int(start_level)))
         except (TypeError, ValueError):
             start_volume = 0

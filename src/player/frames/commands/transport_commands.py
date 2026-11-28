@@ -1,5 +1,6 @@
 from ...i18n import _
 from ...announcements import ANNOUNCE_PLAYBACK
+from ..playback.announcer import cut_track_announcement, reset_track_announcement
 from ..playback.monitor import monitoring_enabled, track_output_volume
 
 
@@ -20,8 +21,10 @@ class TransportCommandsMixin:
             stop_incoming=True, stop_outgoing=True, invalidate_requests=True, restore_selection=True,
         )
         active_player_key = getattr(self, "_active_player_key", None)
+        cut_track_announcement(self)
 
         def finish_stop():
+            reset_track_announcement(self)
             self._stop_all_players(unload=False)
             if active_player_key is not None:
                 volume = (
