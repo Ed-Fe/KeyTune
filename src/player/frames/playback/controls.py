@@ -1,4 +1,5 @@
 from ...constants import PROGRESS_GAUGE_RANGE, REPEAT_OFF
+from ...easter_eggs import MaxVolumeCounter, max_volume_message
 from ...i18n import _
 from .live import is_live_media
 from .announcer import cut_track_announcement, reset_track_announcement
@@ -165,10 +166,16 @@ class PlaybackControlsMixin:
                 ANNOUNCE_PLAYBACK,
             )
             return
+        counter = getattr(self, "_max_volume_counter", None)
+        if counter is None:
+            counter = self._max_volume_counter = MaxVolumeCounter()
+        reached_fifth_attempt = counter.feed(self.current_volume, delta)
         self.current_volume = max(0, min(100, self.current_volume + delta))
         self._apply_current_volume()
         if announce:
             self._announce_current_volume()
+        if reached_fifth_attempt:
+            self._announce(max_volume_message())
 
     def _format_playback_rate(self, rate):
         return f"{rate:g}x"

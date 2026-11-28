@@ -1,5 +1,10 @@
+import time
+
 import wx
 
+from ... import interface_sounds
+from ...easter_eggs import KonamiDetector
+from ...i18n import _
 from ...list_edge_sound import play_list_edge_sound
 from ...constants import LARGE_SEEK_STEP_MS
 from ...playlists import ScreenTabState
@@ -194,6 +199,30 @@ class KeyNavigationMixin:
         # was before the panel opened (not the tab switcher).
         self.toggle_lyrics_panel()
 
+    def _handle_secret_code_key(self, event):
+        """``True`` se a tecla é do código secreto e não deve chegar aos atalhos."""
+        detector = getattr(self, "_konami_detector", None)
+        if detector is None:
+            detector = self._konami_detector = KonamiDetector(
+                wx.WXK_UP, wx.WXK_DOWN, wx.WXK_LEFT, wx.WXK_RIGHT
+            )
+        # Com Ctrl, Alt ou Shift é outro atalho: o código recomeça.
+        key_code = None if event.HasAnyModifiers() else event.GetKeyCode()
+        result = detector.feed(key_code, time.monotonic())
+        if result.completed:
+            unlock = getattr(self, "_unlock_secret_equalizer_presets", None)
+            first_time = bool(unlock()) if callable(unlock) else False
+            if first_time:
+                message = _(
+                    "Você achou um segredo! Bem-vindo à KeyTune FM 87.9. "
+                    "O preset 8 bits foi liberado no equalizador e já está tocando."
+                )
+            else:
+                message = _("KeyTune FM 87.9: preset 8 bits ligado.")
+            self._announce(message)
+            interface_sounds.play_for(self, interface_sounds.SOUND_SUCCESS)
+        return result.consumed
+
     def on_key_down(self, event):
         key_code = event.GetKeyCode()
         browser = self._get_browser_panel()
@@ -227,6 +256,12 @@ class KeyNavigationMixin:
         # tocar, fila, copiar, classificar) enquanto o foco está nele.
         explorer_has_focus = getattr(self, "_explorer_has_focus", None)
         if callable(explorer_has_focus) and explorer_has_focus() and self._handle_explorer_key_down(event):
+            return
+
+        # O código secreto vem antes de qualquer atalho, inclusive os personalizados,
+        # para o B e o A dele não acionarem nada. A lista de itens trata as teclas
+        # dela no próprio painel.
+        if self._focused_window_drives_playback() and self._handle_secret_code_key(event):
             return
 
         # Atalhos personalizados (Configurações > Personalizar teclado) passam à
@@ -292,6 +327,15 @@ class KeyNavigationMixin:
         # rating the current YouTube Music media (handled further below).
         if event.ControlDown() and event.AltDown() and not event.ShiftDown() and key_code in (ord("L"), ord("l")):
             self.toggle_lyrics_panel()
+            return
+
+        # Ctrl+Alt+. e Ctrl+Alt+, giram o dial de presets do equalizador. Sem Alt, são
+        # Parar e Preferências.
+        if event.ControlDown() and event.AltDown() and not event.ShiftDown() and key_code in (ord("."), ord(",")):
+            if key_code == ord("."):
+                self.on_next_equalizer_preset()
+            else:
+                self.on_previous_equalizer_preset()
             return
 
         # Ctrl+Alt+V toggles the video output (plain V announces the volume
@@ -453,7 +497,7 @@ class KeyNavigationMixin:
             self.on_toggle_playlist_browser(None)
             return
 
-        if event.ControlDown() and key_code == ord(","):
+        if event.ControlDown() and not event.AltDown() and key_code == ord(","):
             self.on_open_preferences(None)
             return
 

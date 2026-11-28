@@ -68,6 +68,7 @@ class FrameExplorerMixin:
             on_toggle_navigation_mode=self.on_explorer_leave,
             on_tab=self.on_explorer_tab,
             on_show_context_menu=self.on_explorer_show_context_menu,
+            on_local_key=getattr(self, "_handle_secret_code_key", None),
             folder_hint=_(
                 "Enter entra na pasta ou toca o arquivo. Shift+Enter adiciona sem tocar. "
                 "Ctrl+Shift+F põe na fila. Backspace volta. Shift+F10 abre ações. Tab vai para a playlist."

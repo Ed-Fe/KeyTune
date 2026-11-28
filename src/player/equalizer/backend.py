@@ -1,5 +1,7 @@
 import math
 
+from .dynamics import build_mpv_compressor_filter
+from .effects import build_mpv_effect_filter
 from .models import (
     BUILTIN_PRESET_DESCRIPTIONS,
     BUILTIN_PRESET_LABELS,
@@ -36,10 +38,22 @@ def load_equalizer_catalog():
                     normalized_key,
                     f"Preset embutido do equalizador: {preset_key}.",
                 ),
+                pre_filters=tuple(preset_data.get("pre_filters", ())),
+                post_filters=tuple(preset_data.get("post_filters", ())),
             )
         )
 
     return EqualizerCatalog(band_frequencies_hz=frequencies, builtin_presets=builtin_presets)
+
+
+def default_audio_filter(settings):
+    """Equalizador, efeito e compressor das preferências numa cadeia só (para o player rápido)."""
+    parts = [
+        default_equalizer_filter(settings),
+        build_mpv_effect_filter(getattr(settings, "audio_effect", "")),
+        build_mpv_compressor_filter(getattr(settings, "audio_compressor_mode", "")),
+    ]
+    return ",".join(part for part in parts if part)
 
 
 def default_equalizer_filter(settings):
@@ -101,6 +115,7 @@ def build_mpv_equalizer_filter(preset, *, band_frequencies_hz):
         expected_count=len(band_frequencies_hz),
     )
     filter_parts = [f"volume=volume={_safe_preamp_db(preset.preamp_db, normalized_band_gains):.1f}dB"]
+    filter_parts.extend(getattr(preset, "pre_filters", ()) or ())
     for band_index, frequency_hz in enumerate(band_frequencies_hz):
         filter_parts.append(
             "equalizer="
@@ -108,6 +123,8 @@ def build_mpv_equalizer_filter(preset, *, band_frequencies_hz):
             f"t=o:w={_band_width_octaves(band_frequencies_hz, band_index):.3f}:"
             f"g={clamp_gain_db(normalized_band_gains[band_index]):.1f}"
         )
+
+    filter_parts.extend(getattr(preset, "post_filters", ()) or ())
 
     # Limiter de segurança: se um preset personalizado ainda assim somar
     # picos suficientes para estourar (acima de ~−0,3 dBFS), o alimiter

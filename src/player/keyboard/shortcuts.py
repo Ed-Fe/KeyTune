@@ -371,6 +371,8 @@ def _local_actions():
         ),
         A("toggle_lyrics", "view", _("Mostrar ou ocultar a letra"), "Ctrl+Alt+L", "toggle_lyrics_panel"),
         A("open_equalizer", "view", _("Equalizador"), "Ctrl+Shift+E", "on_open_equalizer", "menu_open_equalizer_id"),
+        A("next_equalizer_preset", "view", _("Equalizador: próximo preset"), "Ctrl+Alt+.", "on_next_equalizer_preset", "menu_next_equalizer_preset_id"),
+        A("previous_equalizer_preset", "view", _("Equalizador: preset anterior"), "Ctrl+Alt+,", "on_previous_equalizer_preset", "menu_previous_equalizer_preset_id"),
         A("open_youtube_music", "view", _("KeyTube por aba"), "Ctrl+Shift+Y", "on_open_youtube_music", "menu_open_youtube_music_id"),
         A("open_radio", "view", _("Rádios online por aba"), "Ctrl+Shift+N", "on_open_radio", "menu_open_radio_id"),
         A(

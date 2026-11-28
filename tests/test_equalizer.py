@@ -44,6 +44,27 @@ class EqualizerPresetTests(unittest.TestCase):
         self.assertIn("volume=volume=-1.5dB", filter_chain)
         self.assertIn("g=3.0", filter_chain)
 
+    def test_fm_radio_presets_limit_the_band_and_compress_before_the_limiter(self):
+        catalog = load_equalizer_catalog()
+        presets = {preset.builtin_key: preset for preset in catalog.builtin_presets}
+
+        for key in ("fmradio", "fmradiowarm"):
+            filter_chain = build_mpv_equalizer_filter(presets[key], band_frequencies_hz=catalog.band_frequencies_hz)
+            self.assertIn("highpass=f=", filter_chain, key)
+            self.assertIn("lowpass=f=15000", filter_chain, key)
+            self.assertLess(filter_chain.index("highpass="), filter_chain.index("equalizer="), key)
+            self.assertLess(filter_chain.index("acompressor="), filter_chain.index("alimiter="), key)
+            self.assertEqual(filter_chain.count("alimiter="), 1, key)
+
+    def test_other_presets_keep_only_the_curve_and_the_limiter(self):
+        catalog = load_equalizer_catalog()
+        rock = next(preset for preset in catalog.builtin_presets if preset.builtin_key == "rock")
+
+        filter_chain = build_mpv_equalizer_filter(rock, band_frequencies_hz=catalog.band_frequencies_hz)
+
+        self.assertNotIn("acompressor=", filter_chain)
+        self.assertNotIn("pass=", filter_chain)
+
 
 ROCK = "builtin:rock"
 POP = "builtin:pop"
@@ -185,6 +206,51 @@ class QuickPlayerEqualizerTests(unittest.TestCase):
 
         self.assertEqual((restored.equalizer_enabled, restored.equalizer_preset_id), (True, ROCK))
         self.assertEqual(AppSettings.from_dict({}).equalizer_preset_id, DEFAULT_EQUALIZER_PRESET_ID)
+
+
+class SecretPresetTests(unittest.TestCase):
+    def test_the_8bit_preset_stays_hidden_until_unlocked(self):
+        frame = _EqualizerFrame(playing=PlaylistState(title="Jogo"))
+        ids = [preset.preset_id for preset in frame._available_equalizer_presets()]
+        self.assertNotIn("builtin:8bit", ids)
+
+        self.assertTrue(frame._unlock_secret_equalizer_presets())
+
+        ids = [preset.preset_id for preset in frame._available_equalizer_presets()]
+        self.assertIn("builtin:8bit", ids)
+        self.assertEqual((frame.settings.equalizer_enabled, frame.settings.equalizer_preset_id), (True, "builtin:8bit"))
+        self.assertTrue(AppSettings.from_dict(frame.settings.to_dict()).secret_presets_unlocked)
+
+    def test_a_second_unlock_only_switches_the_preset_on(self):
+        frame = _EqualizerFrame(playing=PlaylistState(title="Jogo"))
+        frame._unlock_secret_equalizer_presets()
+        frame.settings.equalizer_preset_id = ROCK
+
+        self.assertFalse(frame._unlock_secret_equalizer_presets())
+        self.assertEqual(frame.settings.equalizer_preset_id, "builtin:8bit")
+
+
+class EqualizerDialTests(unittest.TestCase):
+    def setUp(self):
+        self.frame = _EqualizerFrame(playing=PlaylistState(title="Rádio"))
+        self.frame._ensure_equalizer_available = lambda: True
+        self.preset_ids = [preset.preset_id for preset in self.frame._available_equalizer_presets()]
+
+    def test_the_first_turn_only_switches_the_equalizer_on(self):
+        self.frame.on_next_equalizer_preset()
+
+        self.assertTrue(self.frame.settings.equalizer_enabled)
+        self.assertEqual(self.frame.settings.equalizer_preset_id, DEFAULT_EQUALIZER_PRESET_ID)
+
+    def test_turning_wraps_around_both_ends(self):
+        self.frame.on_next_equalizer_preset()
+        self.frame.on_previous_equalizer_preset()
+        self.assertEqual(self.frame.settings.equalizer_preset_id, self.preset_ids[-1])
+
+        self.frame.on_next_equalizer_preset()
+        self.frame.on_next_equalizer_preset()
+        self.assertEqual(self.frame.settings.equalizer_preset_id, self.preset_ids[1])
+        self.assertIn("2 de", self.frame.announcements[-1])
 
 
 if __name__ == "__main__":

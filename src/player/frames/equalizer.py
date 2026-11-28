@@ -6,7 +6,20 @@ from ..equalizer.backend import (
     build_mpv_equalizer_filter,
     load_equalizer_catalog,
 )
+from ..equalizer.dynamics import (
+    build_mpv_compressor_filter,
+    compressor_mode_descriptions,
+    compressor_mode_labels,
+    normalize_compressor_mode,
+)
+from ..equalizer.effects import (
+    build_mpv_effect_filter,
+    effect_descriptions,
+    effect_labels,
+    normalize_effect,
+)
 from ..equalizer.models import (
+    SECRET_PRESET_KEYS,
     DEFAULT_EQUALIZER_PRESET_ID,
     DEFAULT_EQUALIZER_PRESET_KEY,
     EqualizerPreset,
@@ -54,6 +67,8 @@ class FrameEqualizerMixin:
         if not hasattr(self, "settings"):
             return []
         builtin_presets = list(getattr(self.equalizer_catalog, "builtin_presets", []))
+        if not getattr(self.settings, "secret_presets_unlocked", False):
+            builtin_presets = [preset for preset in builtin_presets if preset.builtin_key not in SECRET_PRESET_KEYS]
         custom_presets = list(getattr(self.settings, "equalizer_custom_presets", []))
         return builtin_presets + custom_presets
 
@@ -124,8 +139,49 @@ class FrameEqualizerMixin:
         # with any active pitch shift instead of one overwriting the other.
         return self._apply_audio_filter_chain_to_player(
             player,
-            self._equalizer_filter_chain_for_state(state),
+            self._audio_processing_chain_for_state(state),
             extra_filters,
+        )
+
+    def _audio_processing_chain_for_state(self, state=None):
+        """Curva do equalizador, efeito especial e compressor; cada um pode estar desligado."""
+        parts = [
+            self._equalizer_filter_chain_for_state(state),
+            build_mpv_effect_filter(getattr(self.settings, "audio_effect", "")),
+            build_mpv_compressor_filter(getattr(self.settings, "audio_compressor_mode", "")),
+        ]
+        return ",".join(part for part in parts if part)
+
+    def on_select_audio_effect(self, effect):
+        effect = normalize_effect(effect)
+        if effect == normalize_effect(getattr(self.settings, "audio_effect", "")):
+            return
+        self.settings.audio_effect = effect
+        self._save_settings()
+        self._apply_equalizer_state_to_current_playback()
+        self._refresh_equalizer_screen()
+        self._announce(
+            _("Efeito especial: {effect}. {description}").format(
+                effect=effect_labels()[effect],
+                description=effect_descriptions()[effect],
+            ),
+            ANNOUNCE_STATE,
+        )
+
+    def on_select_audio_compressor(self, mode):
+        mode = normalize_compressor_mode(mode)
+        if mode == normalize_compressor_mode(getattr(self.settings, "audio_compressor_mode", "")):
+            return
+        self.settings.audio_compressor_mode = mode
+        self._save_settings()
+        self._apply_equalizer_state_to_current_playback()
+        self._refresh_equalizer_screen()
+        self._announce(
+            _("Compressor: {mode}. {description}").format(
+                mode=compressor_mode_labels()[mode],
+                description=compressor_mode_descriptions()[mode],
+            ),
+            ANNOUNCE_STATE,
         )
 
     @staticmethod
@@ -248,6 +304,8 @@ class FrameEqualizerMixin:
             on_edit_preset=self.on_edit_equalizer_preset,
             on_duplicate_preset=self.on_duplicate_equalizer_preset,
             on_delete_preset=self.on_delete_equalizer_preset,
+            on_select_compressor=self.on_select_audio_compressor,
+            on_select_effect=self.on_select_audio_effect,
         )
 
     def _prime_equalizer_ui(self):
@@ -314,6 +372,8 @@ class FrameEqualizerMixin:
             selected_preset_id=selected_preset.preset_id if selected_preset else DEFAULT_EQUALIZER_PRESET_ID,
             selected_preset=selected_preset,
             band_frequencies_hz=self._equalizer_band_frequencies(),
+            compressor_mode=normalize_compressor_mode(getattr(self.settings, "audio_compressor_mode", "")),
+            effect=normalize_effect(getattr(self.settings, "audio_effect", "")),
         )
 
     def _ensure_equalizer_available(self):
@@ -341,6 +401,47 @@ class FrameEqualizerMixin:
 
     def on_select_equalizer_preset(self, preset_id):
         self._set_equalizer_selection(preset_id=preset_id, announce=True)
+
+    def _unlock_secret_equalizer_presets(self):
+        """Libera o preset 8 bits e já liga o equalizador nele."""
+        if not self._equalizer_supported():
+            return False
+        first_time = not getattr(self.settings, "secret_presets_unlocked", False)
+        self.settings.secret_presets_unlocked = True
+        if first_time:
+            self._save_settings()
+        self._set_equalizer_selection(preset_id=build_builtin_preset_id("8bit"), enabled=True, announce=False)
+        return first_time
+
+    def on_next_equalizer_preset(self, _event=None):
+        self._turn_equalizer_dial(1)
+
+    def on_previous_equalizer_preset(self, _event=None):
+        self._turn_equalizer_dial(-1)
+
+    def _turn_equalizer_dial(self, step):
+        """Passa ao preset vizinho, como quem gira o dial de um rádio; liga o equalizador se preciso."""
+        if not self._ensure_equalizer_available():
+            return
+        presets = self._available_equalizer_presets()
+        if not presets:
+            return
+        enabled, preset_id = self._equalizer_selection(self._get_equalizer_target_state())
+        preset_ids = [preset.preset_id for preset in presets]
+        current_id = normalize_equalizer_preset_id(preset_id)
+        if not enabled:
+            # Desligado, o primeiro giro só liga no preset que já estava escolhido.
+            index = preset_ids.index(current_id) if current_id in preset_ids else 0
+        elif current_id in preset_ids:
+            index = (preset_ids.index(current_id) + step) % len(preset_ids)
+        else:
+            index = 0
+        preset = presets[index]
+        self._set_equalizer_selection(preset_id=preset.preset_id, enabled=True, announce=False)
+        self._announce(
+            _("{name}, {position} de {total}.").format(name=preset.name, position=index + 1, total=len(presets)),
+            ANNOUNCE_STATE,
+        )
 
     def on_toggle_equalizer_own(self, uses_own):
         state = self._get_equalizer_target_state()

@@ -50,6 +50,8 @@ class PlaylistBrowserPanel(wx.Panel):
         on_tab=None,
         on_show_context_menu=None,
         folder_hint=None,
+        *,
+        on_local_key=None,
     ):
         super().__init__(parent)
 
@@ -61,6 +63,7 @@ class PlaylistBrowserPanel(wx.Panel):
         self._on_tab = on_tab
         self._on_show_context_menu = on_show_context_menu
         self._folder_hint = folder_hint
+        self._on_local_key = on_local_key
         self._items = []
         self._mode = "playlist"
         self._suppress_selection_event = False
@@ -665,6 +668,9 @@ class PlaylistBrowserPanel(wx.Panel):
 
         if event.ControlDown() or event.AltDown():
             event.Skip()
+            return
+
+        if self._on_local_key is not None and self._on_local_key(event):
             return
 
         # A linha de "lista vazia" é a única da lista: qualquer seta já bate na borda.

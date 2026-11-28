@@ -150,12 +150,12 @@ class QuickPlayerFrame(wx.Frame):
         self._play_current()
 
     def _apply_default_equalizer(self):
-        if not getattr(self.settings, "equalizer_enabled", False):
-            return
         try:
-            from ..equalizer.backend import default_equalizer_filter
+            from ..equalizer.backend import default_audio_filter
 
-            self._player.set_audio_filters(default_equalizer_filter(self.settings))
+            audio_filter = default_audio_filter(self.settings)
+            if audio_filter:
+                self._player.set_audio_filters(audio_filter)
         except Exception as exc:
             _logger.warning("Quick player could not apply the equalizer: %s", exc)
 

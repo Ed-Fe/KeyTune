@@ -1,9 +1,12 @@
+from datetime import date
+
 import wx
 
 from .. import interface_sounds
 from ..accessibility import ScreenReaderAnnouncer
 from ..announcements import should_speak as should_speak_announcement
 from ..constants import APP_TITLE, DEFAULT_WINDOW_SIZE
+from ..easter_eggs import special_date_message
 from ..log import setup_logging
 from ..preferences import load_settings, save_settings
 from ..session import DEFAULT_MONITOR_VOLUME
@@ -127,6 +130,12 @@ class MediaPlayerFrame(
         if self.settings.welcome_screen_completed:
             # Na primeira vez quem toca é o som da tela de boas-vindas.
             interface_sounds.play_for(self, interface_sounds.SOUND_APP_OPENED)
+        try:
+            greeting = special_date_message(date.today())
+            if greeting:
+                self._announce(greeting)
+        except Exception:
+            pass
         wx.CallAfter(self._finish_startup_initialization)
 
     def _finish_startup_initialization(self):

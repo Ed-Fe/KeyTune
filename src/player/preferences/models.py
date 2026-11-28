@@ -106,6 +106,8 @@ from ..interface_sounds import (
 )
 from ..keyboard.shortcuts import SCOPE_GLOBAL, SCOPE_LOCAL, normalize_overrides
 from ..announcer import voices as announcer_voices
+from ..equalizer.dynamics import DEFAULT_COMPRESSOR_MODE, normalize_compressor_mode
+from ..equalizer.effects import DEFAULT_EFFECT, normalize_effect
 from ..equalizer.models import DEFAULT_EQUALIZER_PRESET_ID, EqualizerPreset
 
 
@@ -225,6 +227,12 @@ class AppSettings:
     # O equalizador de todas as abas; uma playlist pode ter o dela (equalizer_custom).
     equalizer_enabled: bool = False
     equalizer_preset_id: str = DEFAULT_EQUALIZER_PRESET_ID
+    # Compressor de dinâmica, para todas as abas e com ou sem equalizador.
+    audio_compressor_mode: str = DEFAULT_COMPRESSOR_MODE
+    # Efeito especial (8D, salão de show), também para todas as abas.
+    audio_effect: str = DEFAULT_EFFECT
+    # Presets escondidos já liberados pelo código Konami.
+    secret_presets_unlocked: bool = False
     logging_enabled: bool = DEFAULT_LOGGING_ENABLED
     logging_level: str = DEFAULT_LOGGING_LEVEL
     welcome_screen_completed: bool = False
@@ -348,6 +356,9 @@ class AppSettings:
             "equalizer_custom_presets": [preset.to_dict() for preset in self.equalizer_custom_presets],
             "equalizer_enabled": self.equalizer_enabled,
             "equalizer_preset_id": self.equalizer_preset_id,
+            "audio_compressor_mode": self.audio_compressor_mode,
+            "audio_effect": self.audio_effect,
+            "secret_presets_unlocked": self.secret_presets_unlocked,
             "logging_enabled": self.logging_enabled,
             "logging_level": self.logging_level,
             "welcome_screen_completed": self.welcome_screen_completed,
@@ -594,6 +605,9 @@ class AppSettings:
         settings.equalizer_custom_presets = _equalizer_preset_list(data.get("equalizer_custom_presets"))
         settings.equalizer_enabled = bool(data.get("equalizer_enabled", False))
         settings.equalizer_preset_id = str(data.get("equalizer_preset_id") or DEFAULT_EQUALIZER_PRESET_ID)
+        settings.audio_compressor_mode = normalize_compressor_mode(data.get("audio_compressor_mode"))
+        settings.audio_effect = normalize_effect(data.get("audio_effect"))
+        settings.secret_presets_unlocked = bool(data.get("secret_presets_unlocked", False))
         settings.logging_enabled = bool(data.get("logging_enabled", settings.logging_enabled))
         raw_logging_level = str(data.get("logging_level") or "").upper()
         settings.logging_level = raw_logging_level if raw_logging_level in LOGGING_LEVELS else DEFAULT_LOGGING_LEVEL

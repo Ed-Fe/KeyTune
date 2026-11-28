@@ -483,6 +483,8 @@ class FrameUIMixin:
         self.menu_enqueue_item_id = wx.NewIdRef()
         self.menu_manage_queue_id = wx.NewIdRef()
         self.menu_open_equalizer_id = wx.NewIdRef()
+        self.menu_next_equalizer_preset_id = wx.NewIdRef()
+        self.menu_previous_equalizer_preset_id = wx.NewIdRef()
         self.menu_toggle_shuffle_id = wx.NewIdRef()
         self.menu_cycle_repeat_id = wx.NewIdRef()
         self.menu_toggle_autodj_id = wx.NewIdRef()
@@ -554,6 +556,8 @@ class FrameUIMixin:
         self.menu_toggle_video_fullscreen_id = wx.NewIdRef()
         view_menu.Append(self.menu_toggle_video_fullscreen_id, _("&Tela cheia do vídeo (Alt+Enter)"))
         view_menu.Append(self.menu_open_equalizer_id, _("Eq&ualizador\tCtrl+Shift+E"))
+        view_menu.Append(self.menu_next_equalizer_preset_id, _("Pró&ximo preset do equalizador\tCtrl+Alt+."))
+        view_menu.Append(self.menu_previous_equalizer_preset_id, _("&Preset anterior do equalizador\tCtrl+Alt+,"))
         view_menu.Append(self.menu_open_youtube_music_id, _("&KeyTube por aba\tCtrl+Shift+Y"))
         view_menu.Append(self.menu_open_youtube_notifications_id, _("&Notificações do YouTube"))
         view_menu.Append(self.menu_open_radio_id, _("&Rádios online por aba\tCtrl+Shift+N"))
@@ -847,6 +851,8 @@ class FrameUIMixin:
         self.Bind(wx.EVT_MENU, self.on_convert_current_media, id=self.menu_convert_current_id)
         self.Bind(wx.EVT_MENU, self.on_convert_shortcut, id=self.menu_convert_shortcut_id)
         self.Bind(wx.EVT_MENU, self.on_open_equalizer, id=self.menu_open_equalizer_id)
+        self.Bind(wx.EVT_MENU, self.on_next_equalizer_preset, id=self.menu_next_equalizer_preset_id)
+        self.Bind(wx.EVT_MENU, self.on_previous_equalizer_preset, id=self.menu_previous_equalizer_preset_id)
         self.Bind(wx.EVT_MENU, self.on_toggle_shuffle, id=self.menu_toggle_shuffle_id)
         self.Bind(wx.EVT_MENU, self.on_cycle_repeat_mode, id=self.menu_cycle_repeat_id)
         self.Bind(wx.EVT_MENU, self.on_toggle_autodj, id=self.menu_toggle_autodj_id)
@@ -936,6 +942,7 @@ class FrameUIMixin:
             on_toggle_navigation_mode=self.on_toggle_playlist_browser,
             on_tab=self.on_playlist_browser_tab,
             on_show_context_menu=self.on_playlist_browser_show_context_menu,
+            on_local_key=self._handle_secret_code_key,
         )
 
         video_panel = wx.Panel(

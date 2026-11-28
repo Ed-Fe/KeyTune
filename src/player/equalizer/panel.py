@@ -3,7 +3,9 @@ import wx
 from ..accessibility import attach_named_accessible
 from ..i18n import _
 from ..reading_dialog import create_reading_field
-from ..widgets import create_group, describe_control
+from ..widgets import add_choice_row, create_group, describe_control
+from .dynamics import COMPRESSOR_MODES, compressor_mode_labels
+from .effects import EFFECTS, effect_labels
 from .models import format_frequency_label
 
 
@@ -19,6 +21,8 @@ class EqualizerTabPanel(wx.Panel):
         on_edit_preset,
         on_duplicate_preset,
         on_delete_preset,
+        on_select_compressor,
+        on_select_effect=None,
     ):
         super().__init__(parent, style=wx.TAB_TRAVERSAL)
 
@@ -31,6 +35,8 @@ class EqualizerTabPanel(wx.Panel):
         self._on_edit_preset = on_edit_preset
         self._on_duplicate_preset = on_duplicate_preset
         self._on_delete_preset = on_delete_preset
+        self._on_select_compressor = on_select_compressor
+        self._on_select_effect = on_select_effect
         self._band_value_labels = []
 
         root_sizer = wx.BoxSizer(wx.VERTICAL)
@@ -116,6 +122,25 @@ class EqualizerTabPanel(wx.Panel):
         controls_box.Add(button_sizer, 0, wx.ALL | wx.EXPAND, 6)
         root_sizer.Add(controls_box, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 10)
 
+        box, effects_box = create_group(self, _("Efeitos"))
+        labels = effect_labels()
+        self.effect_choice = add_choice_row(
+            box,
+            effects_box,
+            _("Efeito es&pecial"),
+            _("Vale para todas as abas, com ou sem equalizador."),
+            [labels[effect] for effect in EFFECTS],
+        )
+        labels = compressor_mode_labels()
+        self.compressor_choice = add_choice_row(
+            box,
+            effects_box,
+            _("&Compressor"),
+            _("Vale para todas as abas, com ou sem equalizador."),
+            [labels[mode] for mode in COMPRESSOR_MODES],
+        )
+        root_sizer.Add(effects_box, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 10)
+
         box, values_box = create_group(self, _("Resumo do preset"))
         self._values_parent = box
         values_help = wx.StaticText(
@@ -151,6 +176,8 @@ class EqualizerTabPanel(wx.Panel):
         self.edit_button.Bind(wx.EVT_BUTTON, lambda _event: self._on_edit_preset())
         self.duplicate_button.Bind(wx.EVT_BUTTON, lambda _event: self._on_duplicate_preset())
         self.delete_button.Bind(wx.EVT_BUTTON, lambda _event: self._on_delete_preset())
+        self.compressor_choice.Bind(wx.EVT_CHOICE, self.on_select_compressor)
+        self.effect_choice.Bind(wx.EVT_CHOICE, self.on_select_effect)
 
     def _configure_action_button(self, button, *, name):
         button.SetName(name)
@@ -209,6 +236,8 @@ class EqualizerTabPanel(wx.Panel):
         selected_preset_id,
         selected_preset,
         band_frequencies_hz,
+        compressor_mode=COMPRESSOR_MODES[0],
+        effect=EFFECTS[0],
     ):
         self.Freeze()
         self._updating_controls = True
@@ -253,6 +282,10 @@ class EqualizerTabPanel(wx.Panel):
                     label.SetLabel("0.0 dB")
 
             self._update_action_buttons(selected_preset)
+            if compressor_mode in COMPRESSOR_MODES:
+                self.compressor_choice.SetSelection(COMPRESSOR_MODES.index(compressor_mode))
+            if effect in EFFECTS:
+                self.effect_choice.SetSelection(EFFECTS.index(effect))
             if rows_added:
                 self.Layout()
         finally:
@@ -285,6 +318,24 @@ class EqualizerTabPanel(wx.Panel):
             return
 
         self._on_toggle_enabled(self.enable_checkbox.GetValue())
+
+    def on_select_effect(self, event):
+        if self._updating_controls or self._on_select_effect is None:
+            event.Skip()
+            return
+
+        selection = self.effect_choice.GetSelection()
+        if 0 <= selection < len(EFFECTS):
+            self._on_select_effect(EFFECTS[selection])
+
+    def on_select_compressor(self, event):
+        if self._updating_controls:
+            event.Skip()
+            return
+
+        selection = self.compressor_choice.GetSelection()
+        if 0 <= selection < len(COMPRESSOR_MODES):
+            self._on_select_compressor(COMPRESSOR_MODES[selection])
 
     def on_select_preset(self, event):
         if self._updating_controls:

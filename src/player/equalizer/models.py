@@ -36,7 +36,18 @@ BUILTIN_PRESET_LABELS = {
     "soft": _("Suave"),
     "softrock": _("Rock suave"),
     "techno": _("Techno"),
+    "fmradio": _("Rádio FM"),
+    "fmradiowarm": _("Rádio FM encorpado"),
+    "amradio": _("Rádio AM"),
+    "telephone": _("Telefone"),
+    "vinyl": _("Vinil antigo"),
+    "neighborparty": _("Festa no vizinho"),
+    "carsound": _("Som automotivo"),
+    "8bit": _("8 bits"),
 }
+
+# Presets escondidos até o código Konami ser digitado na janela principal.
+SECRET_PRESET_KEYS = frozenset({"8bit"})
 
 BUILTIN_PRESET_DESCRIPTIONS = {
     "flat": _("Curva neutra, útil para manter o som original da mídia."),
@@ -57,6 +68,20 @@ BUILTIN_PRESET_DESCRIPTIONS = {
     "soft": _("Escuta suave para reduzir agressividade em faixas brilhantes."),
     "softrock": _("Mistura equilíbrio com leve presença de voz e brilho."),
     "techno": _("Enfatiza batida, subgrave e brilho eletrônico."),
+    "fmradio": _(
+        "Imita o som de uma rádio FM: corta o extremo dos graves e dos agudos, "
+        "realça grave e presença e comprime a música para soar alta e constante."
+    ),
+    "fmradiowarm": _(
+        "Rádio FM mais suave: a mesma faixa de frequências, com compressão leve "
+        "que preserva a batida e mais corpo nos graves e médios graves."
+    ),
+    "amradio": _("Rádio AM antiga: som mono, fino e abafado, só com os médios."),
+    "telephone": _("Como se a música tocasse do outro lado da linha."),
+    "vinyl": _("Som quente de disco antigo, com graves cheios e sem o brilho do topo."),
+    "neighborparty": _("A música abafada atrás da parede, como a festa do vizinho."),
+    "carsound": _("Grave exagerado de carro de som, com a música comprimida."),
+    "8bit": _("Segredo da KeyTune FM 87.9: a música como num videogame antigo."),
 }
 
 BUILTIN_PRESET_TABLE = {
@@ -132,6 +157,63 @@ BUILTIN_PRESET_TABLE = {
         "preamp_db": -2.0,
         "band_gains_db": [4.0, 3.0, 1.0, -1.0, -1.0, 0.5, 2.5, 3.5, 3.0, 1.5],
     },
+    # Os presets de rádio FM vão além da curva: limitam a faixa como uma
+    # transmissão FM (cerca de 40 Hz a 15 kHz) e comprimem a dinâmica como o
+    # processador de áudio de uma emissora. Valores do acompressor do FFmpeg:
+    # threshold e makeup são lineares (0,089 ≈ −21 dB; 2,8 ≈ +9 dB).
+    "fmradio": {
+        "preamp_db": -2.0,
+        "band_gains_db": [3.0, 2.0, -1.0, -1.5, 0.0, 2.0, 3.0, 1.5, -2.0, -4.0],
+        "pre_filters": ("highpass=f=40", "lowpass=f=15000"),
+        "post_filters": ("acompressor=threshold=0.089:ratio=4:attack=5:release=60:knee=4:makeup=2.8",),
+    },
+    # Variante encorpada: ataque lento deixa passar o golpe da batida, a razão
+    # menor evita o som "achatado" e a curva puxa mais graves e médios graves.
+    "fmradiowarm": {
+        "preamp_db": -2.0,
+        "band_gains_db": [3.5, 3.0, 1.5, 0.0, -0.5, 0.5, 1.0, 0.5, -1.5, -3.0],
+        "pre_filters": ("highpass=f=30", "lowpass=f=15000"),
+        "post_filters": ("acompressor=threshold=0.125:ratio=2.5:attack=25:release=250:knee=6:makeup=2",),
+    },
+    # Ambientes: a curva só dá o tempero; quem faz o som são os filtros de
+    # faixa (dois em série para um corte mais íngreme) e a mistura em mono.
+    "amradio": {
+        "preamp_db": -2.0,
+        "band_gains_db": [-4.0, -2.0, 0.0, 2.0, 3.0, 2.0, -2.0, -4.0, -4.0, -4.0],
+        "pre_filters": ("highpass=f=150", "highpass=f=150", "lowpass=f=4500", "lowpass=f=4500", "pan=stereo|c0=0.5*c0+0.5*c1|c1=0.5*c0+0.5*c1"),
+        "post_filters": ("acompressor=threshold=0.1:ratio=4:attack=5:release=100:knee=4:makeup=2.5",),
+    },
+    "telephone": {
+        "preamp_db": -2.0,
+        "band_gains_db": [-4.0, -4.0, -2.0, 2.0, 4.0, 2.0, -4.0, -4.0, -4.0, -4.0],
+        "pre_filters": ("highpass=f=300", "highpass=f=300", "lowpass=f=3400", "lowpass=f=3400", "pan=stereo|c0=0.5*c0+0.5*c1|c1=0.5*c0+0.5*c1"),
+        "post_filters": ("acompressor=threshold=0.1:ratio=3:attack=5:release=100:knee=4:makeup=2",),
+    },
+    "vinyl": {
+        "preamp_db": -1.5,
+        "band_gains_db": [1.0, 2.0, 1.5, 0.5, 0.0, -0.5, -1.5, -3.0, -4.0, -4.0],
+        # Sem vibrato: o do FFmpeg solta picos sem limite em sons sustentados,
+        # o que soava como mau contato na caixa de som.
+        "pre_filters": ("highpass=f=40", "lowpass=f=9000"),
+    },
+    "neighborparty": {
+        "preamp_db": -4.0,
+        "band_gains_db": [3.0, 2.0, 0.0, -2.0, -4.0, -4.0, -4.0, -4.0, -4.0, -4.0],
+        "pre_filters": ("lowpass=f=350", "lowpass=f=350", "pan=stereo|c0=0.5*c0+0.5*c1|c1=0.5*c0+0.5*c1"),
+        "post_filters": ("aecho=0.8:0.6:45:0.35",),
+    },
+    "carsound": {
+        "preamp_db": -3.0,
+        "band_gains_db": [4.0, 3.0, 0.0, -2.0, -1.5, 0.0, 1.0, 1.5, 1.0, 0.0],
+        "pre_filters": ("bass=g=8:f=70:w=0.8",),
+        "post_filters": ("acompressor=threshold=0.1:ratio=4:attack=10:release=150:knee=4:makeup=2",),
+    },
+    # Poucos bits e amostras repetidas: o chiado áspero dos consoles antigos.
+    "8bit": {
+        "preamp_db": -1.0,
+        "band_gains_db": [-2.0, 0.0, 1.0, 2.0, 2.0, 2.0, 1.0, -1.0, -3.0, -4.0],
+        "pre_filters": ("acrusher=bits=6:samples=6:mix=1:mode=lin:aa=0.3",),
+    },
 }
 
 
@@ -144,6 +226,10 @@ class EqualizerPreset:
     source: str = PRESET_SOURCE_CUSTOM
     builtin_key: str | None = None
     description: str = ""
+    # Filtros extras de presets embutidos (faixa e dinâmica); não são salvos
+    # em presets personalizados, que guardam só pré-amplificação e bandas.
+    pre_filters: tuple[str, ...] = ()
+    post_filters: tuple[str, ...] = ()
 
     @property
     def is_builtin(self):
