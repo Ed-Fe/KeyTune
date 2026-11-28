@@ -5,6 +5,8 @@ ouvida — não basta abrir e pular. O critério é o mesmo usado para o histór
 do YouTube Music: um mínimo absoluto ou uma fração da duração, o que vier antes.
 """
 
+from datetime import date
+
 import wx
 
 from ...constants import (
@@ -14,6 +16,7 @@ from ...constants import (
 from ... import interface_sounds
 from ...i18n import _
 from ...smart_library import HISTORY_ACTION_ENQUEUE, PlaybackHistoryDialog
+from ...smart_library.retrospective import build_retrospective, format_retrospective, history_years
 from ...announcements import ANNOUNCE_CONFIRMATIONS, ANNOUNCE_ERRORS
 
 
@@ -127,6 +130,33 @@ class SmartLibraryHistoryMixin:
 
     def on_open_playback_history(self, _event):
         self._open_playback_history_dialog()
+
+    def on_open_retrospective(self, _event):
+        service = self._smart_library()
+        if service is None:
+            self._announce_smart_library_unavailable()
+            return
+
+        entries = service.recent_history(limit=None)
+        year = date.today().year
+        years = sorted({year, *history_years(entries)}, reverse=True)
+        if len(years) > 1:
+            with wx.SingleChoiceDialog(
+                self,
+                _("Ano da retrospectiva"),
+                _("Retrospectiva do ano"),
+                [str(option) for option in years],
+            ) as dialog:
+                dialog.SetSelection(years.index(year))
+                if dialog.ShowModal() != wx.ID_OK:
+                    return
+                year = years[dialog.GetSelection()]
+
+        self._show_reading_dialog(
+            title=_("Retrospectiva de {year}").format(year=year),
+            label=_("Retrospectiva do ano"),
+            text=format_retrospective(build_retrospective(entries, year)),
+        )
 
     def on_clear_playback_history(self, _event):
         self._clear_playback_history()

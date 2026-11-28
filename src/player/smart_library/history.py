@@ -90,15 +90,18 @@ class HistoryStore:
             return DEFAULT_HISTORY_LIMIT
 
     def recent(self, limit=DEFAULT_HISTORY_LIMIT, query=""):
-        normalized_limit = self._normalize_limit(limit)
-
+        """Consulta as entradas mais recentes. None inclui todo o histórico retido."""
         conditions, parameters = self._filter_conditions(query)
         where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        limit_clause = ""
+        if limit is not None:
+            limit_clause = " LIMIT ?"
+            parameters.append(self._normalize_limit(limit))
         rows = self._database.query(
             f"SELECT {_HISTORY_COLUMNS} FROM history "
             f"JOIN media ON media.id = history.media_id {where_clause} "
-            "ORDER BY history.played_epoch DESC, history.id DESC LIMIT ?",
-            tuple(parameters) + (normalized_limit,),
+            f"ORDER BY history.played_epoch DESC, history.id DESC{limit_clause}",
+            tuple(parameters),
         )
         return [HistoryEntry.from_row(row) for row in rows]
 

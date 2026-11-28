@@ -429,6 +429,7 @@ def _local_actions():
         A("continue_listening", "library", _("Continuar ouvindo"), "Ctrl+Shift+R", "on_continue_listening", "menu_continue_listening_id"),
         A("toggle_favorite", "library", _("Favoritar ou desfavoritar seleção"), "Ctrl+D", "on_toggle_favorite", "menu_toggle_favorite_id"),
         A("playback_history", "library", _("Histórico de reprodução"), "Ctrl+Shift+H", "on_open_playback_history", "menu_playback_history_id"),
+        A("retrospective", "library", _("Retrospectiva do ano"), "", "on_open_retrospective", "menu_retrospective_id"),
         *(
             A(
                 f"rate_{stars}",
