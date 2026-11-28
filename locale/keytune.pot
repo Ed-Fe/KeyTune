@@ -153,6 +153,10 @@ msgstr ""
 msgid "&Cancelar"
 msgstr ""
 
+#: src/player/equalizer/panel.py
+msgid "&Compressor"
+msgstr ""
+
 #: src/player/welcome/dialog.py
 msgid "&Concluir"
 msgstr ""
@@ -562,6 +566,10 @@ msgstr ""
 msgid "&Preferências\tCtrl+,"
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "&Preset anterior do equalizador\tCtrl+Alt+,"
+msgstr ""
+
 #: src/player/smart_library/search_dialog.py
 msgid "&Procurar"
 msgstr ""
@@ -783,6 +791,10 @@ msgstr ""
 msgid "5 estrelas"
 msgstr ""
 
+#: src/player/equalizer/models.py
+msgid "8 bits"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "A aba KeyTube abre junto com o app."
 msgstr ""
@@ -830,6 +842,10 @@ msgstr ""
 
 #: src/player/youtube_music/service.py
 msgid "A autenticação salva do YouTube não é mais válida."
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "A automática segue o idioma do KeyTune."
 msgstr ""
 
 #: src/player/youtube_music/feedback_manager.py
@@ -890,6 +906,10 @@ msgstr ""
 
 #: src/player/youtube_music/auth.py
 msgid "A exportação de cookies do {browser} demorou demais e foi cancelada."
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "A faixa de abertura"
 msgstr ""
 
 #: src/player/youtube_music/playlists.py
@@ -1050,6 +1070,10 @@ msgstr ""
 
 #: src/player/autodj/service.py
 msgid "A mídia não é local e nenhum resolvedor remoto está disponível."
+msgstr ""
+
+#: src/player/equalizer/models.py
+msgid "A música abafada atrás da parede, como a festa do vizinho."
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
@@ -1304,6 +1328,10 @@ msgstr ""
 msgid "Aba {num}: {title}."
 msgstr ""
 
+#: src/player/preferences/dialog.py
+msgid "Abaixa a música enquanto a voz fala o nome da faixa."
+msgstr ""
+
 #: src/player/youtube_music/sponsorblock.py
 msgid "Abertura"
 msgstr ""
@@ -1354,6 +1382,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Abre os diálogos de arquivo na última pasta usada."
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Abril"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -1595,6 +1627,14 @@ msgstr ""
 msgid "Adicionar às favoritas a rádio que está tocando"
 msgstr ""
 
+#: src/player/announcer/phrases.py
+msgid "Agora, {title}, na KeyTune FM."
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Agosto"
+msgstr ""
+
 #: src/player/smart_library/history_dialog.py
 msgid "Agrupado por mídia"
 msgstr ""
@@ -1750,6 +1790,10 @@ msgstr ""
 
 #: src/player/plugins/manifest.py
 msgid "Analisar BPM, batidas, energia e tonalidade de faixas"
+msgstr ""
+
+#: src/player/frames/smart_library/history.py
+msgid "Ano da retrospectiva"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -1939,6 +1983,10 @@ msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "Artistas"
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Artistas mais ouvidos"
 msgstr ""
 
 #: src/player/youtube_music/models.py
@@ -2734,6 +2782,10 @@ msgstr ""
 msgid "Cache de metadados e análises"
 msgstr ""
 
+#: src/player/preferences/dialog.py
+msgid "Cada motor tem as próprias vozes."
+msgstr ""
+
 #: src/player/frames/download.py
 msgid "Cada playlist ou álbum fica em uma subpasta com o nome dele."
 msgstr ""
@@ -3072,8 +3124,16 @@ msgstr ""
 msgid "Como exportar os cookies"
 msgstr ""
 
+#: src/player/equalizer/models.py
+msgid "Como se a música tocasse do outro lado da linha."
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Componentes do YouTube"
+msgstr ""
+
+#: src/player/frames/equalizer.py
+msgid "Compressor: {mode}. {description}"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -3525,7 +3585,15 @@ msgid "Data de modificação"
 msgstr ""
 
 #: src/player/preferences/dialog.py
+msgid "De -10, a mais lenta, a 10, a mais rápida."
+msgstr ""
+
+#: src/player/preferences/dialog.py
 msgid "De 1 a 100, sem depender do volume da mídia."
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "De 10 a 100, independente do volume da música."
 msgstr ""
 
 #: src/player/frames/playback/sponsorblock.py
@@ -3642,6 +3710,10 @@ msgstr ""
 msgid "Deseja remover todos os {count} itens da fila de reprodução?"
 msgstr ""
 
+#: src/player/equalizer/dynamics.py
+msgid "Desligado"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Desligado, nada é falado. Ligado, vale a escolha de cada aviso na lista abaixo."
 msgstr ""
@@ -3727,6 +3799,14 @@ msgstr ""
 
 #: src/player/frames/playback/engine.py
 msgid "Detalhes: {error}."
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Dezembro"
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Dia da semana favorito: {weekday}."
 msgstr ""
 
 #: src/player/diagnostics/dialog.py
@@ -3865,6 +3945,10 @@ msgstr ""
 msgid "Documentos"
 msgstr ""
 
+#: src/player/smart_library/retrospective.py
+msgid "Domingo"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Download"
 msgstr ""
@@ -3963,6 +4047,10 @@ msgstr ""
 msgid "E&xcluir"
 msgstr ""
 
+#: src/player/equalizer/effects.py
+msgid "Eco de salão grande, como num show ao vivo."
+msgstr ""
+
 #: src/player/frames/youtube_music/comment_actions.py
 msgid "Editar o meu comentário"
 msgstr ""
@@ -3977,6 +4065,18 @@ msgstr ""
 
 #: src/player/frames/equalizer.py
 msgid "Editar preset: {name}"
+msgstr ""
+
+#: src/player/equalizer/panel.py
+msgid "Efeito es&pecial"
+msgstr ""
+
+#: src/player/frames/equalizer.py
+msgid "Efeito especial: {effect}. {description}"
+msgstr ""
+
+#: src/player/equalizer/panel.py
+msgid "Efeitos"
 msgstr ""
 
 #: src/player/youtube_music/models.py
@@ -4194,6 +4294,14 @@ msgstr ""
 
 #: src/player/frames/equalizer.py
 msgid "Equalizador na aba {tab}: {name}."
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Equalizador: preset anterior"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Equalizador: próximo preset"
 msgstr ""
 
 #: src/player/frames/equalizer.py
@@ -4620,6 +4728,10 @@ msgstr ""
 msgid "Faixa tocada nos vídeos com mais de um áudio."
 msgstr ""
 
+#: src/player/smart_library/retrospective.py
+msgid "Faixas no replay"
+msgstr ""
+
 #: src/player/frames/youtube_music/live_chat.py
 msgid "Falar as mensagens do chat"
 msgstr ""
@@ -4740,9 +4852,25 @@ msgstr ""
 msgid "Fechou {title}. Nova playlist vazia."
 msgstr ""
 
+#: src/player/easter_eggs.py
+msgid "Feliz Natal! O KeyTune deseja boas festas."
+msgstr ""
+
+#: src/player/easter_eggs.py
+msgid "Feliz ano novo!"
+msgstr ""
+
 #: src/player/equalizer/models.py
 #: src/player/preferences/dialog.py
 msgid "Festa"
+msgstr ""
+
+#: src/player/equalizer/models.py
+msgid "Festa no vizinho"
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Fevereiro"
 msgstr ""
 
 #: src/player/playlists/queue_dialog.py
@@ -4807,6 +4935,10 @@ msgstr ""
 msgid "Formato do vídeo gerado. O áudio é mantido e a imagem fica parada durante toda a duração."
 msgstr ""
 
+#: src/player/equalizer/dynamics.py
+msgid "Forte"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "França"
 msgstr ""
@@ -4854,6 +4986,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Grava um arquivo de log, útil para relatar problemas."
+msgstr ""
+
+#: src/player/equalizer/models.py
+msgid "Grave exagerado de carro de som, com a música comprimida."
 msgstr ""
 
 #: src/player/equalizer/models.py
@@ -4910,6 +5046,10 @@ msgstr ""
 
 #: src/player/youtube_music/folders.py
 msgid "Histórico do YouTube Music"
+msgstr ""
+
+#: src/player/easter_eggs.py
+msgid "Hoje é 1º de abril. Cuidado com o que você ouve!"
 msgstr ""
 
 #: src/player/youtube_music/models.py
@@ -4991,6 +5131,10 @@ msgstr ""
 
 #: src/player/radio/directory_dialog.py
 msgid "Imagem http ou https. Pode ficar em branco."
+msgstr ""
+
+#: src/player/equalizer/models.py
+msgid "Imita o som de uma rádio FM: corta o extremo dos graves e dos agudos, realça grave e presença e comprime a música para soar alta e constante."
 msgstr ""
 
 #: src/player/smart_library/smart_playlist_dialog.py
@@ -5358,12 +5502,24 @@ msgstr ""
 msgid "Itália"
 msgstr ""
 
+#: src/player/smart_library/retrospective.py
+msgid "Janeiro"
+msgstr ""
+
 #: src/player/keyboard/shortcuts.py
 msgid "Janela"
 msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "Japão"
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Julho"
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Junho"
 msgstr ""
 
 #: src/player/frames/equalizer.py
@@ -5380,6 +5536,10 @@ msgstr ""
 
 #: src/player/keyboard/shortcuts.py
 msgid "KeyTube por aba"
+msgstr ""
+
+#: src/player/frames/commands/key_navigation.py
+msgid "KeyTune FM 87.9: preset 8 bits ligado."
 msgstr ""
 
 #: src/player/interface_sounds/labels.py
@@ -5469,6 +5629,10 @@ msgstr ""
 
 #: src/player/frames/ui.py
 msgid "Letras"
+msgstr ""
+
+#: src/player/equalizer/dynamics.py
+msgid "Leve"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -5582,6 +5746,10 @@ msgstr ""
 msgid "Localizar item"
 msgstr ""
 
+#: src/player/preferences/dialog.py
+msgid "Locutor"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "Luxemburgo"
 msgstr ""
@@ -5609,6 +5777,14 @@ msgstr ""
 
 #: src/player/convert/options.py
 msgid "MP4"
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Maio"
+msgstr ""
+
+#: src/player/easter_eggs.py
+msgid "Mais alto que isso, só o carro de som."
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
@@ -5693,6 +5869,10 @@ msgstr ""
 
 #: src/player/frames/playback/sponsorblock.py
 msgid "Marque primeiro o início do trecho neste vídeo."
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Março"
 msgstr ""
 
 #: src/player/smart_library/smart_playlist_dialog.py
@@ -5788,8 +5968,16 @@ msgstr ""
 msgid "Modo de visualização do histórico"
 msgstr ""
 
+#: src/player/preferences/dialog.py
+msgid "Modo locutor: anunciar cada música por cima do com&eço"
+msgstr ""
+
 #: src/player/frames/library_navigation.py
 msgid "Modo navegação de itens."
+msgstr ""
+
+#: src/player/equalizer/dynamics.py
+msgid "Modo noturno"
 msgstr ""
 
 #: src/player/announcements.py
@@ -5850,6 +6038,10 @@ msgstr ""
 msgid "Motivo"
 msgstr ""
 
+#: src/player/preferences/dialog.py
+msgid "Motor de &fala"
+msgstr ""
+
 #: src/player/playlists/queue_dialog.py
 msgid "Move o item selecionado uma posição para baixo (Alt+Seta para baixo)."
 msgstr ""
@@ -5872,6 +6064,10 @@ msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "México"
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Mês com mais reproduções: {month}."
 msgstr ""
 
 #: src/player/youtube_music/feedback_manager.py
@@ -5917,6 +6113,14 @@ msgstr ""
 #: src/player/library/explorer.py
 #: src/player/youtube_music/models.py
 msgid "Músicas"
+msgstr ""
+
+#: src/player/announcer/phrases.py
+msgid "Na KeyTune FM: {title}, de {artist}."
+msgstr ""
+
+#: src/player/announcer/phrases.py
+msgid "Na KeyTune FM: {title}."
 msgstr ""
 
 #: src/player/frames/autodj.py
@@ -5975,6 +6179,7 @@ msgstr ""
 msgid "Navegação: abas, início e fim de listas, abertura de itens"
 msgstr ""
 
+#: src/player/equalizer/effects.py
 #: src/player/keyboard/dialog.py
 msgid "Nenhum"
 msgstr ""
@@ -6365,6 +6570,10 @@ msgstr ""
 
 #: src/player/frames/library_tabs/playback_control.py
 msgid "Nova volta da playlist. "
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Novembro"
 msgstr ""
 
 #: src/player/keyboard/dialog.py
@@ -7515,6 +7724,10 @@ msgstr ""
 msgid "O histórico está vazio."
 msgstr ""
 
+#: src/player/smart_library/retrospective.py
+msgid "O histórico local registrou {plays}."
+msgstr ""
+
 #: src/player/plugins/manifest.py
 msgid "O id deve ter de 3 a 64 caracteres minúsculos seguros."
 msgstr ""
@@ -7775,6 +7988,14 @@ msgstr ""
 msgid "O site precisa começar com http:// ou https://."
 msgstr ""
 
+#: src/player/equalizer/effects.py
+msgid "O som dá a volta na cabeça: frente, direita, trás e esquerda. Use fone de ouvido."
+msgstr ""
+
+#: src/player/equalizer/dynamics.py
+msgid "O som fica com a dinâmica original da mídia."
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "O som voltou ao original."
 msgstr ""
@@ -7785,6 +8006,10 @@ msgstr ""
 
 #: src/player/manual/dialog.py
 msgid "O trecho \"{text}\" não foi encontrado no manual."
+msgstr ""
+
+#: src/player/easter_eggs.py
+msgid "O vizinho agradece."
 msgstr ""
 
 #: src/player/diagnostics/mpv_library.py
@@ -7930,6 +8155,14 @@ msgstr ""
 msgid "Opções de monitoração indisponíveis."
 msgstr ""
 
+#: src/player/preferences/dialog.py
+msgid "Opções do locutor disponíveis."
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Opções do locutor indisponíveis."
+msgstr ""
+
 #: src/player/frames/explorer.py
 msgid "Ordem"
 msgstr ""
@@ -7976,6 +8209,10 @@ msgstr ""
 
 #: src/player/download/panel.py
 msgid "Original não converte. M4A vem pronto do YouTube, sem conversão, um pouco abaixo do Original; de outros sites, pode precisar do FFmpeg. MP3 e FLAC convertem o áudio e exigem o FFmpeg."
+msgstr ""
+
+#: src/player/easter_eggs.py
+msgid "Os alto-falantes pediram arrego."
 msgstr ""
 
 #: src/player/frames/convert.py
@@ -8058,6 +8295,10 @@ msgstr ""
 msgid "Outra pasta"
 msgstr ""
 
+#: src/player/smart_library/retrospective.py
+msgid "Outubro"
+msgstr ""
+
 #: src/player/radio/folders.py
 msgid "Ouvidas recentemente"
 msgstr ""
@@ -8068,6 +8309,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Ouvir o som"
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Ouvir um exemplo a&gora"
 msgstr ""
 
 #: src/player/frames/tray.py
@@ -8146,6 +8391,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Para melhorar a reprodução e habilitar os recursos selecionados, o KeyTune instalará:\n\n{components}\n\nOs arquivos ficarão apenas na pasta de recursos do KeyTune. Deseja instalar e ativar agora?"
+msgstr ""
+
+#: src/player/equalizer/dynamics.py
+msgid "Para ouvir baixo: as partes quietas sobem e as mais altas não estouram."
 msgstr ""
 
 #: src/player/youtube_music/streams.py
@@ -8766,6 +9015,10 @@ msgid "Prévia ou resumo"
 msgstr ""
 
 #: src/player/frames/ui.py
+msgid "Pró&ximo preset do equalizador\tCtrl+Alt+."
+msgstr ""
+
+#: src/player/frames/ui.py
 msgid "Próxima A&ba\tCtrl+Tab"
 msgstr ""
 
@@ -8889,6 +9142,10 @@ msgstr ""
 msgid "Quando"
 msgstr ""
 
+#: src/player/smart_library/retrospective.py
+msgid "Quando o som rolou"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Quanto a mídia avança ou volta a cada seta esquerda ou direita."
 msgstr ""
@@ -8901,12 +9158,24 @@ msgstr ""
 msgid "Quanto o volume muda a cada seta para cima ou para baixo."
 msgstr ""
 
+#: src/player/smart_library/retrospective.py
+msgid "Quarta-feira"
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Quinta-feira"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "Quênia"
 msgstr ""
 
 #: src/player/frames/ui.py
 msgid "R&eprodução automática"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "R&etrospectiva do ano..."
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -9335,6 +9604,15 @@ msgstr ""
 msgid "Retomar preparação do AutoDJ"
 msgstr ""
 
+#: src/player/frames/smart_library/history.py
+msgid "Retrospectiva de {year}"
+msgstr ""
+
+#: src/player/frames/smart_library/history.py
+#: src/player/keyboard/shortcuts.py
+msgid "Retrospectiva do ano"
+msgstr ""
+
 #: src/player/plugins/dialog.py
 msgid "Revisado"
 msgstr ""
@@ -9357,6 +9635,26 @@ msgstr ""
 
 #: src/player/youtube_music/dialog.py
 msgid "Runtime JavaScript do YouTube Music"
+msgstr ""
+
+#: src/player/equalizer/models.py
+msgid "Rádio AM"
+msgstr ""
+
+#: src/player/equalizer/models.py
+msgid "Rádio AM antiga: som mono, fino e abafado, só com os médios."
+msgstr ""
+
+#: src/player/equalizer/models.py
+msgid "Rádio FM"
+msgstr ""
+
+#: src/player/equalizer/models.py
+msgid "Rádio FM encorpado"
+msgstr ""
+
+#: src/player/equalizer/models.py
+msgid "Rádio FM mais suave: a mesma faixa de frequências, com compressão leve que preserva a batida e mais corpo nos graves e médios graves."
 msgstr ""
 
 #: src/player/frames/library_tabs/station_radio.py
@@ -9451,6 +9749,10 @@ msgstr ""
 msgid "Salvar preset do equalizador"
 msgstr ""
 
+#: src/player/equalizer/effects.py
+msgid "Salão de show"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Saída de monitoração"
 msgstr ""
@@ -9501,6 +9803,18 @@ msgstr ""
 
 #: src/player/youtube_music/dialog.py
 msgid "Se preferir entender o cenário técnico antes de instalar, abra a guia oficial do yt-dlp sobre EJS e desafios JavaScript."
+msgstr ""
+
+#: src/player/equalizer/models.py
+msgid "Segredo da KeyTune FM 87.9: a música como num videogame antigo."
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Segunda-feira"
+msgstr ""
+
+#: src/player/equalizer/dynamics.py
+msgid "Segura os picos e deixa o volume mais uniforme, sem achatar a música."
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -9594,6 +9908,10 @@ msgstr ""
 
 #: src/player/youtube_music/details.py
 msgid "Sem descrição."
+msgstr ""
+
+#: src/player/equalizer/effects.py
+msgid "Sem efeito especial."
 msgstr ""
 
 #: src/player/frames/playback/engine.py
@@ -9697,6 +10015,18 @@ msgstr ""
 msgid "Seta esquerda"
 msgstr ""
 
+#: src/player/smart_library/retrospective.py
+msgid "Setembro"
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Seu histórico de {year} ainda está em silêncio. Quando houver reproduções registradas, elas aparecem aqui."
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Sexta-feira"
+msgstr ""
+
 #: src/player/frames/youtube_music/shorts.py
 #: src/player/youtube_music/folders.py
 #: src/player/youtube_music/models.py
@@ -9763,6 +10093,18 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Sobreposição entre duas faixas de áudio."
+msgstr ""
+
+#: src/player/equalizer/models.py
+msgid "Som automotivo"
+msgstr ""
+
+#: src/player/equalizer/dynamics.py
+msgid "Som denso e alto, como o de uma rádio."
+msgstr ""
+
+#: src/player/equalizer/models.py
+msgid "Som quente de disco antigo, com graves cheios e sem o brilho do topo."
 msgstr ""
 
 #: src/player/smart_library/smart_playlist_dialog.py
@@ -9838,6 +10180,10 @@ msgstr ""
 msgid "Stream: {value}"
 msgstr ""
 
+#: src/player/smart_library/retrospective.py
+msgid "Sua trilha sonora de {year}"
+msgstr ""
+
 #: src/player/frames/youtube_music/navigation.py
 #: src/player/youtube_music/folders.py
 msgid "Suas playlists e mixes"
@@ -9858,6 +10204,10 @@ msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "Suíça"
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Sábado"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -9925,9 +10275,17 @@ msgstr ""
 msgid "Tela do plugin {name} aberta."
 msgstr ""
 
+#: src/player/equalizer/models.py
+msgid "Telefone"
+msgstr ""
+
 #: src/player/frames/ui.py
 #: src/player/quick_player/panel.py
 msgid "Tempo da mídia"
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Tempo estimado pelas durações conhecidas: {duration}."
 msgstr ""
 
 #: src/player/sleep_timer/dialog.py
@@ -10000,6 +10358,10 @@ msgstr ""
 
 #: src/player/equalizer/models.py
 msgid "Tenta trazer presença de palco e mais ambiência."
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "Terça-feira"
 msgstr ""
 
 #: src/player/library/search_dialog.py
@@ -10329,6 +10691,10 @@ msgstr ""
 msgid "Vale para as listas da aba: playlists, resultados e faixas. Valores menores abrem mais rápido."
 msgstr ""
 
+#: src/player/equalizer/panel.py
+msgid "Vale para todas as abas, com ou sem equalizador."
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Vale quando o KeyTune é aberto de novo; ao confirmar, ele oferece reiniciar."
 msgstr ""
@@ -10339,6 +10705,10 @@ msgstr ""
 
 #: src/player/diagnostics/checks.py
 msgid "Veja se o antivírus bloqueou o arquivo."
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Velocidade da fala"
 msgstr ""
 
 #: src/player/frames/playback/controls.py
@@ -10514,6 +10884,10 @@ msgstr ""
 msgid "Versões"
 msgstr ""
 
+#: src/player/equalizer/models.py
+msgid "Vinil antigo"
+msgstr ""
+
 #: src/player/manual/service.py
 msgid "Visão geral da seção"
 msgstr ""
@@ -10522,8 +10896,16 @@ msgstr ""
 msgid "Vo&lume dos sons de aviso"
 msgstr ""
 
+#: src/player/preferences/dialog.py
+msgid "Vo&z do locutor"
+msgstr ""
+
 #: src/player/frames/autodj.py
 msgid "Vocais protegidos."
+msgstr ""
+
+#: src/player/frames/commands/key_navigation.py
+msgid "Você achou um segredo! Bem-vindo à KeyTune FM 87.9. O preset 8 bits foi liberado no equalizador e já está tocando."
 msgstr ""
 
 #: src/player/frames/youtube_music/channel_actions.py
@@ -10532,6 +10914,18 @@ msgstr ""
 
 #: src/player/frames/update.py
 msgid "Você está na versão mais recente."
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Você está ouvindo um exemplo, na KeyTune FM."
+msgstr ""
+
+#: src/player/announcer/phrases.py
+msgid "Você está ouvindo {title}, de {artist}, na KeyTune FM."
+msgstr ""
+
+#: src/player/announcer/phrases.py
+msgid "Você está ouvindo {title}, na KeyTune FM."
 msgstr ""
 
 #: src/player/frames/explorer.py
@@ -10609,6 +11003,10 @@ msgstr ""
 msgid "Volume &padrão"
 msgstr ""
 
+#: src/player/preferences/dialog.py
+msgid "Volume da fala"
+msgstr ""
+
 #: src/player/frames/playback/controls.py
 msgid "Volume da monitoração: {volume}%."
 msgstr ""
@@ -10668,6 +11066,14 @@ msgstr ""
 
 #: src/player/frames/radio/actions.py
 msgid "Votos: {value}"
+msgstr ""
+
+#: src/player/announcer/voices.py
+msgid "Vozes SAPI 5"
+msgstr ""
+
+#: src/player/announcer/voices.py
+msgid "Vozes do Windows 10 e 11 (OneCore)"
 msgstr ""
 
 #: src/player/diagnostics/checks.py
@@ -11179,6 +11585,10 @@ msgstr ""
 msgid "{app} versão {version}"
 msgstr ""
 
+#: src/player/announcer/phrases.py
+msgid "{artist} apresenta {title}, na KeyTune FM."
+msgstr ""
+
 #: src/player/convert/options.py
 #: src/player/radio/models.py
 msgid "{bitrate} kbps"
@@ -11253,6 +11663,12 @@ msgid_plural "{count} favoritos abertos."
 msgstr[0] ""
 msgstr[1] ""
 
+#: src/player/smart_library/retrospective.py
+msgid "{count} hora"
+msgid_plural "{count} horas"
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/player/youtube_music/search.py
 msgid "{count} inscritos"
 msgstr ""
@@ -11323,6 +11739,12 @@ msgstr ""
 msgid "{count} itens removidos da fila de reprodução."
 msgstr ""
 
+#: src/player/smart_library/retrospective.py
+msgid "{count} minuto"
+msgid_plural "{count} minutos"
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/player/frames/youtube_music/browse.py
 msgid "{count} mix personalizada adicionada."
 msgid_plural "{count} mixes personalizadas adicionadas."
@@ -11382,6 +11804,12 @@ msgstr[1] ""
 #: src/player/frames/youtube_music/browse.py
 msgid "{count} playlist na biblioteca agora."
 msgid_plural "{count} playlists na biblioteca agora."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/player/smart_library/retrospective.py
+msgid "{count} reprodução"
+msgid_plural "{count} reproduções"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -11465,6 +11893,10 @@ msgstr ""
 #: src/player/convert/options.py
 #: src/player/download/options.py
 msgid "{height}p"
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "{hours} e {minutes}"
 msgstr ""
 
 #: src/player/frames/commands/app_commands.py
@@ -11597,6 +12029,10 @@ msgstr ""
 msgid "{name}, de {author}, solicita:\n\n{permissions}\n\n{security_notice}"
 msgstr ""
 
+#: src/player/frames/equalizer.py
+msgid "{name}, {position} de {total}."
+msgstr ""
+
 #: src/player/frames/playback/controls.py
 #: src/player/quick_player/frame.py
 msgid "{name}, {state}."
@@ -11658,6 +12094,10 @@ msgstr ""
 
 #: src/player/frames/library_tabs/item_removal.py
 msgid "{prefix}: {removed} itens removidos. {count} itens na playlist."
+msgstr ""
+
+#: src/player/smart_library/retrospective.py
+msgid "{rank}. {name} — {plays}"
 msgstr ""
 
 #: src/player/download/options.py
@@ -11786,6 +12226,10 @@ msgstr ""
 msgid "Áudio"
 msgstr ""
 
+#: src/player/equalizer/effects.py
+msgid "Áudio 8D"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Áudio dos &vídeos dublados"
 msgstr ""
@@ -11808,6 +12252,14 @@ msgstr ""
 
 #: src/player/youtube_music/dialog.py
 msgid "É mais rápido, mas copia a sessão normal do navegador. A conexão dura enquanto você não usar o YouTube nesse navegador; depois os cookies são trocados e é preciso conectar de novo. Funciona melhor com um navegador em que você não assiste YouTube. No Windows, Chrome, Edge e Brave protegem os cookies e a exportação costuma falhar; prefira o Firefox."
+msgstr ""
+
+#: src/player/announcer/phrases.py
+msgid "É {title}, aqui na KeyTune FM."
+msgstr ""
+
+#: src/player/announcer/phrases.py
+msgid "É {title}, de {artist}, aqui na KeyTune FM."
 msgstr ""
 
 #: src/player/youtube_music/models.py

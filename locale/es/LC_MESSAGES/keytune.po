@@ -8731,3 +8731,351 @@ msgstr "Reproducción automática: {status}."
 
 msgid "Curto e fácil de reconhecer."
 msgstr "Corto y fácil de reconocer."
+
+msgid "Rádio FM"
+msgstr "Radio FM"
+
+msgid "Rádio FM encorpado"
+msgstr "Radio FM con cuerpo"
+
+msgid "Imita o som de uma rádio FM: corta o extremo dos graves e dos agudos, realça grave e presença e comprime a música para soar alta e constante."
+msgstr "Imita el sonido de una emisora FM: recorta los graves más profundos y los agudos más altos, realza el grave y la presencia y comprime la música para que suene fuerte y constante."
+
+msgid "Rádio FM mais suave: a mesma faixa de frequências, com compressão leve que preserva a batida e mais corpo nos graves e médios graves."
+msgstr "Radio FM más suave: el mismo rango de frecuencias, con compresión ligera que conserva el ritmo y más cuerpo en los graves y medios graves."
+
+msgid "Desligado"
+msgstr "Desactivado"
+
+msgid "Leve"
+msgstr "Ligero"
+
+msgid "Forte"
+msgstr "Fuerte"
+
+msgid "Modo noturno"
+msgstr "Modo nocturno"
+
+msgid "O som fica com a dinâmica original da mídia."
+msgstr "El sonido conserva la dinámica original del medio."
+
+msgid "Segura os picos e deixa o volume mais uniforme, sem achatar a música."
+msgstr "Contiene los picos y deja el volumen más uniforme, sin aplastar la música."
+
+msgid "Som denso e alto, como o de uma rádio."
+msgstr "Sonido denso y fuerte, como el de una radio."
+
+msgid "Para ouvir baixo: as partes quietas sobem e as mais altas não estouram."
+msgstr "Para escuchar bajo: las partes suaves suben y las más fuertes no revientan."
+
+msgid "Compressor"
+msgstr "Compresor"
+
+msgid "&Compressor"
+msgstr "&Compresor"
+
+msgid "Vale para todas as abas, com ou sem equalizador."
+msgstr "Vale para todas las pestañas, con o sin ecualizador."
+
+msgid "Compressor: {mode}. {description}"
+msgstr "Compresor: {mode}. {description}"
+
+msgid "O vizinho agradece."
+msgstr "El vecino te lo agradece."
+
+msgid "Mais alto que isso, só o carro de som."
+msgstr "Para más volumen, hace falta un camión con altavoces."
+
+msgid "Os alto-falantes pediram arrego."
+msgstr "Los altavoces pidieron clemencia."
+
+msgid "Feliz Natal! O KeyTune deseja boas festas."
+msgstr "¡Feliz Navidad! KeyTune te desea felices fiestas."
+
+msgid "Feliz ano novo!"
+msgstr "¡Feliz Año Nuevo!"
+
+msgid "Hoje é 1º de abril. Cuidado com o que você ouve!"
+msgstr "Hoy es 1 de abril, día de las bromas. ¡Cuidado con lo que oyes!"
+
+msgid "Rádio AM"
+msgstr "Radio AM"
+
+msgid "Telefone"
+msgstr "Teléfono"
+
+msgid "Vinil antigo"
+msgstr "Vinilo antiguo"
+
+msgid "Festa no vizinho"
+msgstr "Fiesta del vecino"
+
+msgid "Som automotivo"
+msgstr "Equipo de auto"
+
+msgid "Rádio AM antiga: som mono, fino e abafado, só com os médios."
+msgstr "Radio AM antigua: sonido mono, fino y apagado, solo con los medios."
+
+msgid "Como se a música tocasse do outro lado da linha."
+msgstr "Como si la música sonara al otro lado de la línea."
+
+msgid "Som quente de disco antigo, sem o brilho do topo e com uma leve ondulação."
+msgstr "Sonido cálido de disco antiguo, sin el brillo de arriba y con una leve ondulación."
+
+msgid "A música abafada atrás da parede, como a festa do vizinho."
+msgstr "La música apagada detrás de la pared, como la fiesta del vecino."
+
+msgid "Grave exagerado de carro de som, com a música comprimida."
+msgstr "Grave exagerado de auto con parlantes, con la música comprimida."
+
+msgid "Áudio 8D"
+msgstr "Audio 8D"
+
+msgid "Salão de show"
+msgstr "Sala de concierto"
+
+msgid "Sem efeito especial."
+msgstr "Sin efecto especial."
+
+msgid "O som gira em volta da cabeça. Fica melhor no fone de ouvido."
+msgstr "El sonido gira alrededor de la cabeza. Suena mejor con auriculares."
+
+msgid "Eco de salão grande, como num show ao vivo."
+msgstr "Eco de sala grande, como en un show en vivo."
+
+msgid "Efeitos"
+msgstr "Efectos"
+
+msgid "Efeito es&pecial"
+msgstr "Efecto es&pecial"
+
+msgid "Efeito especial: {effect}. {description}"
+msgstr "Efecto especial: {effect}. {description}"
+
+msgid "Equalizador: próximo preset"
+msgstr "Ecualizador: preset siguiente"
+
+msgid "Equalizador: preset anterior"
+msgstr "Ecualizador: preset anterior"
+
+msgid "{name}, {position} de {total}."
+msgstr "{name}, {position} de {total}."
+
+msgid "A faixa de abertura"
+msgstr "La canción de apertura"
+
+msgid "Ano da retrospectiva"
+msgstr "Año de la retrospectiva"
+
+msgid "Artistas mais ouvidos"
+msgstr "Artistas más escuchados"
+
+msgid "Dia da semana favorito: {weekday}."
+msgstr "Día de la semana favorito: {weekday}."
+
+msgid "Faixas no replay"
+msgstr "Canciones en bucle"
+
+msgid "Mês com mais reproduções: {month}."
+msgstr "Mes con más reproducciones: {month}."
+
+msgid "O histórico local registrou {plays}."
+msgstr "Tu historial local registró {plays}."
+
+msgid "Quando o som rolou"
+msgstr "Cuándo sonó la música"
+
+msgid "R&etrospectiva do ano..."
+msgstr "R&etrospectiva del año..."
+
+msgid "Retrospectiva de {year}"
+msgstr "Retrospectiva de {year}"
+
+msgid "Retrospectiva do ano"
+msgstr "Retrospectiva del año"
+
+msgid "Seu histórico de {year} ainda está em silêncio. Quando houver reproduções registradas, elas aparecem aqui."
+msgstr "Tu historial de {year} sigue en silencio. Las reproducciones aparecerán aquí a medida que se registren."
+
+msgid "Sua trilha sonora de {year}"
+msgstr "Tu banda sonora de {year}"
+
+msgid "Tempo estimado pelas durações conhecidas: {duration}."
+msgstr "Tiempo estimado de escucha según las duraciones conocidas: {duration}."
+
+msgid "{rank}. {name} — {plays}"
+msgstr "{rank}. {name} — {plays}"
+
+msgid "Janeiro"
+msgstr "enero"
+
+msgid "Fevereiro"
+msgstr "febrero"
+
+msgid "Março"
+msgstr "marzo"
+
+msgid "Abril"
+msgstr "abril"
+
+msgid "Maio"
+msgstr "mayo"
+
+msgid "Junho"
+msgstr "junio"
+
+msgid "Julho"
+msgstr "julio"
+
+msgid "Agosto"
+msgstr "agosto"
+
+msgid "Setembro"
+msgstr "septiembre"
+
+msgid "Outubro"
+msgstr "octubre"
+
+msgid "Novembro"
+msgstr "noviembre"
+
+msgid "Dezembro"
+msgstr "diciembre"
+
+msgid "Segunda-feira"
+msgstr "lunes"
+
+msgid "Terça-feira"
+msgstr "martes"
+
+msgid "Quarta-feira"
+msgstr "miércoles"
+
+msgid "Quinta-feira"
+msgstr "jueves"
+
+msgid "Sexta-feira"
+msgstr "viernes"
+
+msgid "Sábado"
+msgstr "sábado"
+
+msgid "Domingo"
+msgstr "domingo"
+
+msgid "{count} reprodução"
+msgid_plural "{count} reproduções"
+msgstr[0] "{count} reproducción"
+msgstr[1] "{count} reproducciones"
+
+msgid "{count} hora"
+msgid_plural "{count} horas"
+msgstr[0] "{count} hora"
+msgstr[1] "{count} horas"
+
+msgid "{count} minuto"
+msgid_plural "{count} minutos"
+msgstr[0] "{count} minuto"
+msgstr[1] "{count} minutos"
+
+msgid "{hours} e {minutes}"
+msgstr "{hours} y {minutes}"
+
+msgid "Abaixa a música enquanto a voz fala o nome da faixa."
+msgstr "Baja la música mientras la voz dice el nombre de la pista."
+
+msgid "Você está ouvindo {title}, de {artist}, na KeyTune FM."
+msgstr "Estás escuchando {title}, de {artist}, en KeyTune FM."
+
+msgid "Na KeyTune FM: {title}, de {artist}."
+msgstr "En KeyTune FM: {title}, de {artist}."
+
+msgid "É {title}, de {artist}, aqui na KeyTune FM."
+msgstr "Es {title}, de {artist}, aquí en KeyTune FM."
+
+msgid "{artist} apresenta {title}, na KeyTune FM."
+msgstr "{artist} presenta {title}, en KeyTune FM."
+
+msgid "Você está ouvindo {title}, na KeyTune FM."
+msgstr "Estás escuchando {title}, en KeyTune FM."
+
+msgid "Na KeyTune FM: {title}."
+msgstr "En KeyTune FM: {title}."
+
+msgid "É {title}, aqui na KeyTune FM."
+msgstr "Es {title}, aquí en KeyTune FM."
+
+msgid "Agora, {title}, na KeyTune FM."
+msgstr "Ahora, {title}, en KeyTune FM."
+
+msgid "Som quente de disco antigo, com graves cheios e sem o brilho do topo."
+msgstr "Sonido cálido de disco antiguo, con graves llenos y sin el brillo de arriba."
+
+msgid "O som dá a volta na cabeça: frente, direita, trás e esquerda. Use fone de ouvido."
+msgstr "El sonido da la vuelta a la cabeza: delante, derecha, detrás e izquierda. Usa auriculares."
+
+msgid "8 bits"
+msgstr "8 bits"
+
+msgid "Segredo da KeyTune FM 87.9: a música como num videogame antigo."
+msgstr "Secreto de KeyTune FM 87.9: la música como en un videojuego antiguo."
+
+msgid "Você achou um segredo! Bem-vindo à KeyTune FM 87.9. O preset 8 bits foi liberado no equalizador e já está tocando."
+msgstr "¡Encontraste un secreto! Bienvenido a KeyTune FM 87.9. El preset 8 bits quedó desbloqueado en el ecualizador y ya está sonando."
+
+msgid "KeyTune FM 87.9: preset 8 bits ligado."
+msgstr "KeyTune FM 87.9: preset 8 bits activado."
+
+msgid "Locutor"
+msgstr "Locutor"
+
+msgid "Modo locutor: anunciar cada música por cima do com&eço"
+msgstr "Modo locutor: anunciar cada canción sobre &el comienzo"
+
+msgid "Motor de &fala"
+msgstr "Motor de vo&z"
+
+msgid "Cada motor tem as próprias vozes."
+msgstr "Cada motor tiene sus propias voces."
+
+msgid "Vo&z do locutor"
+msgstr "Voz del locutor"
+
+msgid "A automática segue o idioma do KeyTune."
+msgstr "La automática sigue el idioma de KeyTune."
+
+msgid "Velocidade da fala"
+msgstr "Velocidad de la voz"
+
+msgid "De -10, a mais lenta, a 10, a mais rápida."
+msgstr "De -10, la más lenta, a 10, la más rápida."
+
+msgid "Volume da fala"
+msgstr "Volumen de la voz"
+
+msgid "De 10 a 100, independente do volume da música."
+msgstr "De 10 a 100, independiente del volumen de la música."
+
+msgid "Ouvir um exemplo a&gora"
+msgstr "Escuchar un ejemplo ahora"
+
+msgid "Opções do locutor disponíveis."
+msgstr "Opciones del locutor disponibles."
+
+msgid "Opções do locutor indisponíveis."
+msgstr "Opciones del locutor no disponibles."
+
+msgid "Você está ouvindo um exemplo, na KeyTune FM."
+msgstr "Estás escuchando un ejemplo, en KeyTune FM."
+
+msgid "Vozes do Windows 10 e 11 (OneCore)"
+msgstr "Voces de Windows 10 y 11 (OneCore)"
+
+msgid "Vozes SAPI 5"
+msgstr "Voces SAPI 5"
+
+msgid "Pró&ximo preset do equalizador\tCtrl+Alt+."
+msgstr "Preset siguiente del e&cualizador\tCtrl+Alt+."
+
+msgid "&Preset anterior do equalizador\tCtrl+Alt+,"
+msgstr "&Preset anterior del ecualizador\tCtrl+Alt+,"

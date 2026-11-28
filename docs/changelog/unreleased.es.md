@@ -4,6 +4,20 @@
 
 - **Publicar una radio en el directorio**: en la pestaña **Radios en línea**, **Añadir radio al directorio...** (el botón junto a **Añadir radio manualmente...**, o el mismo elemento del menú **Acciones...**) registra la radio en Radio Browser. El registro es público y KeyTune no puede deshacerlo ni editarlo. Si la dirección ya existe, KeyTune dice el nombre de la radio que ya está ahí y no la envía. Si el directorio rechaza, la comprobación falla o la respuesta no llega después del envío, muestra lo que pasó y pregunta si quieres volver al formulario, con No marcado. Cuando la respuesta no llega, busca la radio antes de intentarlo de nuevo.
 
+- **Presets de radio FM en el ecualizador**: **Radio FM** imita el sonido de una emisora FM, con el rango de frecuencias limitado y la música comprimida para que suene fuerte y constante. **Radio FM con cuerpo** es la versión más suave, con compresión ligera que conserva el ritmo y más cuerpo en los graves.
+
+- **Compresor**: la pestaña del ecualizador tiene el nuevo **Compresor**, con **Ligero**, **Fuerte** y **Modo nocturno**. Vale para todas las pestañas, incluido el reproductor rápido, y funciona con el ecualizador desactivado. El modo nocturno sube las partes suaves sin dejar que las fuertes revienten.
+
+- **Sorpresas escondidas**: KeyTune tiene algunos secretos nuevos. ¡Buena búsqueda!
+
+- **Ambientes en el ecualizador**: nuevos presets **Radio AM**, **Teléfono**, **Vinilo antiguo**, **Fiesta del vecino** y **Equipo de auto**.
+- **Efecto especial**: la pestaña del ecualizador tiene **Audio 8D** y **Sala de concierto**, en el nuevo grupo **Efectos**, junto con el compresor.
+- **Dial de presets**: `Ctrl+Alt+.` y `Ctrl+Alt+,` pasan al preset siguiente o anterior.
+
+- **Retrospectiva del año**: **Biblioteca > Retrospectiva del año...** resume tu año de música a partir del historial: pistas y artistas más escuchados, tiempo de escucha, el mes y el día favoritos y la primera pista del año.
+
+- **Modo locutor**: en **Preferencias > Reproducción**, en el grupo **Locutor**, una voz anuncia cada canción sobre su comienzo, con la música bajando poco a poco. Puedes elegir el motor de voz, la voz, la velocidad y el volumen, y escuchar un ejemplo.
+
 ### Cambiado
 
 - **Sonidos en las listas de radios**: la pestaña **Radios en línea** ahora reproduce los mismos sonidos de aviso que KeyTube al abrir una lista, al volver a la anterior y al cargar más elementos.

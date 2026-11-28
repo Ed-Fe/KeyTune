@@ -210,6 +210,7 @@ Switching tabs does not touch what is playing: you can walk through the playlist
 - `Ctrl+W`: close the current tab
 - `Ctrl+Tab` / `Ctrl+Shift+Tab`: next tab or previous tab
 - `Ctrl+Shift+E`: equalizer
+- `Ctrl+Alt+.` and `Ctrl+Alt+,`: next and previous equalizer preset, like turning the dial
 - `Ctrl+C`: copy the selection as text and, for files on the computer, also as files. You can paste into another playlist, into a text field or into Windows Explorer
 - `Ctrl+Shift+C`: copy the link or the path of the current media (in the folder explorer, the path of the selection)
 - `Ctrl+Shift+S`: save the current playlist
@@ -376,6 +377,10 @@ Favorite status and rating appear next to the name, in the list itself, for exam
 A track only enters the history after playing long enough to count as listened, and the oldest entries drop out when the history goes over the limit in the preferences.
 
 This history is local and has no relation to **Save what I listened to and watched in the YouTube history**, which records to your YouTube account.
+
+### Year in review
+
+**Library > Year in review...** builds a summary of the year from the playback history: how many plays, the estimated listening time, the 10 most played tracks and 5 most played artists, the month and weekday with the most music and the first track of the year. If there is history from other years, KeyTune asks which year to show. The text opens in KeyTune's reader, in short sections. Artists come from titles in the "Artist - Track" format, and the time only counts tracks with a known length.
 
 ### Resume where you stopped
 
@@ -777,7 +782,7 @@ The editor has the name field, the preamp and one control per frequency band. Ea
 
 ### Built-in presets
 
-KeyTune comes with 18 presets:
+KeyTune comes with 25 presets:
 
 | Preset | Profile |
 |---|---|
@@ -799,6 +804,40 @@ KeyTune comes with 18 presets:
 | Soft | Calm listening, reduces harshness |
 | Soft rock | Balance with a slight presence of voice and brightness |
 | Techno | Beat, sub-bass and electronic sparkle |
+| FM radio | FM radio sound: trims the deepest bass and highest treble and compresses the music so it sounds loud and steady |
+| Full-bodied FM radio | Gentler FM radio, with light compression that keeps the beat and more body in the bass |
+| AM radio | Old AM radio: mono, thin and muffled sound, mids only |
+| Telephone | As if the music were playing on the other end of the line |
+| Old vinyl | Warm old-record sound, with full bass and without the top-end sparkle |
+| Neighbor's party | The music muffled behind the wall |
+| Car sound system | Exaggerated sound-truck bass, with the music compressed |
+
+The radio and ambience presets (from FM radio to Car sound system) also limit the frequency range, compress or mix the sound to mono. **Save copy...** keeps only the curve and the preamp, so the copy sounds without that compression.
+
+### Preset dial
+
+`Ctrl+Alt+.` moves to the next preset and `Ctrl+Alt+,` back to the previous one, from anywhere in the window, with the preset name spoken. With the equalizer off, the first turn only switches it on. The shortcuts can be changed in **Settings > Customize keyboard**.
+
+### Special effect
+
+In the **Effects** group, **Special effect** adds an effect on top of everything. It applies to every tab and works with the equalizer off.
+
+- **None**: no effect.
+- **8D audio**: the music goes around your head every 12 seconds: front, right, back and left. The delay between the ears and the head's shadow give the side; behind you, the sound gets darker. The music reverberates in a room, stronger when it is behind you. The bass does not move, so it keeps its strength. It is meant for headphones; on speakers the effect is lost. The sense of front and back varies from person to person.
+- **Concert hall**: echo of a large hall, like a live show.
+
+For the *slowed + reverb* style, use **Concert hall** with lower speed and pitch.
+
+### Compressor
+
+**Compressor**, in the same group, narrows the gap between quiet and loud parts. It applies to every tab and works with the equalizer off.
+
+- **Off**: the sound keeps its original dynamics.
+- **Light**: holds back the peaks and evens out the volume without flattening the music.
+- **Strong**: dense, loud sound, like a radio station.
+- **Night mode**: for listening quietly. Soft parts come up and the loudest ones do not blast, good for late-night movies.
+
+The FM radio presets already carry their own compression. With the compressor on as well, the sound gets even more compressed.
 
 ### Tips
 
@@ -882,6 +921,7 @@ The **Log recording** section helps investigate problems. **Record diagnostic lo
 - **Apply crossfade when changing track manually**: with the option on, the crossfade also applies when you skip forward or back with the controls; by default, only at the natural end of the track. When an AutoDJ transition is ready, skipping forward uses that plan even with the option off.
 - **Audio device**: the sound output. *System default* follows the main Windows device.
 - **Disable video output (play audio only)**: plays only the audio, including from video files and live broadcasts. Avoids external video windows. `Ctrl+Alt+V` toggles it at any time.
+- **Announcer** group: with **Announcer mode: say each song over the start** checked, a voice says the track name like on the radio ("You're listening to..., on KeyTune FM"). The music comes in, drops gradually, and comes back gradually when the voice ends. For a local file named "Artist - Track", the announcer says both. **Speech engine** chooses between the Windows 10 and 11 voices (OneCore) and the SAPI 5 ones, which include those from other 64-bit programs. **Announcer voice** lists the engine's voices; **Automatic** follows KeyTune's language. **Speech rate**, **Speech volume** and **Listen to a sample now** complete the setup. The voice plays on the audio device chosen in KeyTune. The track change announcement is still spoken: to avoid hearing the name twice, uncheck it in the list of spoken announcements. It comes off.
 
 The **default volume**, the **volume** and **seek** steps (how much each arrow changes), the **default repeat** and **shuffle** for new playlists also do what the name says. In the **Opened files** group, **Play opened files without adding them to the playlist** comes checked and decides whether `Enter` on a file in the folder explorer and a file opened from Windows play in a separate tab, **Outside the playlist**, or go into the current playlist (see [Folder explorer](#folder-explorer) and [Listening to a file straight from Windows File Explorer](#listening-to-a-file-straight-from-windows-file-explorer)).
 

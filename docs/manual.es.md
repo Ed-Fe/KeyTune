@@ -210,6 +210,7 @@ Cambiar de pestaña no toca lo que está sonando: puedes recorrer las playlists,
 - `Ctrl+W`: cerrar la pestaña actual
 - `Ctrl+Tab` / `Ctrl+Shift+Tab`: pestaña siguiente o anterior
 - `Ctrl+Shift+E`: ecualizador
+- `Ctrl+Alt+.` y `Ctrl+Alt+,`: preset siguiente y anterior del ecualizador, como quien gira el dial
 - `Ctrl+C`: copiar la selección como texto y, en el caso de archivos del equipo, también como archivos. Se puede pegar en otra playlist, en un campo de texto o en el Explorador de Windows
 - `Ctrl+Shift+C`: copiar el enlace o la ruta del medio actual (en el explorador de carpetas, la ruta de la selección)
 - `Ctrl+Shift+S`: guardar la playlist actual
@@ -376,6 +377,10 @@ El favorito y la valoración aparecen junto al nombre, en la propia lista, por e
 Una pista solo entra en el historial después de sonar lo bastante para contar como escuchada, y las entradas más antiguas salen cuando el historial supera el límite de las preferencias.
 
 Este historial es local y no tiene relación con **Guardar lo que escuché y vi en el historial de YouTube**, que se registra en tu cuenta de YouTube.
+
+### Retrospectiva del año
+
+**Biblioteca > Retrospectiva del año...** arma un resumen del año a partir del historial de reproducción: cuántas reproducciones, el tiempo estimado de escucha, las 10 pistas y los 5 artistas más escuchados, el mes y el día de la semana con más música y la primera pista del año. Si hay historial de otros años, KeyTune pregunta qué año mostrar. El texto se abre en el lector de KeyTune, en secciones cortas. Los artistas salen de títulos con el formato "Artista - Pista", y el tiempo solo cuenta las pistas con duración conocida.
 
 ### Reanudar donde lo dejaste
 
@@ -777,7 +782,7 @@ El editor tiene el campo del nombre, la preamplificación y un control por banda
 
 ### Presets integrados
 
-KeyTune trae 18 presets:
+KeyTune trae 25 presets:
 
 | Preset | Perfil |
 |---|---|
@@ -799,6 +804,40 @@ KeyTune trae 18 presets:
 | Suave | Escucha tranquila, reduce la agresividad |
 | Rock suave | Equilibrio con ligera presencia de voz y brillo |
 | Techno | Ritmo, subgrave y brillo electrónico |
+| Radio FM | Sonido de radio FM: recorta los graves más profundos y los agudos más altos y comprime la música para que suene fuerte y constante |
+| Radio FM con cuerpo | Radio FM más suave, con compresión ligera que conserva el ritmo y más cuerpo en los graves |
+| Radio AM | Radio AM antigua: sonido mono, fino y apagado, solo con los medios |
+| Teléfono | Como si la música sonara al otro lado de la línea |
+| Vinilo antiguo | Sonido cálido de disco antiguo, con graves llenos y sin el brillo de arriba |
+| Fiesta del vecino | La música apagada detrás de la pared |
+| Equipo de auto | Grave exagerado de auto con parlantes, con la música comprimida |
+
+Los presets de radio y los ambientes (de Radio FM a Equipo de auto) también limitan el rango de frecuencias, comprimen o mezclan el sonido en mono. **Guardar copia...** guarda solo la curva y la preamplificación, así que la copia suena sin esa compresión.
+
+### Dial de presets
+
+`Ctrl+Alt+.` pasa al preset siguiente y `Ctrl+Alt+,` vuelve al anterior, desde cualquier lugar de la ventana, con el nombre del preset hablado. Con el ecualizador desactivado, el primer giro solo lo activa. Los atajos se pueden cambiar en **Configuración > Personalizar teclado**.
+
+### Efecto especial
+
+En el grupo **Efectos**, **Efecto especial** pone un efecto encima de todo. Vale para todas las pestañas y funciona con el ecualizador desactivado.
+
+- **Ninguno**: sin efecto.
+- **Audio 8D**: la música da una vuelta a la cabeza cada 12 segundos: delante, derecha, detrás e izquierda. El retardo entre los oídos y la sombra de la cabeza dan el lado; detrás, el sonido se vuelve más oscuro. La música reverbera en una sala, más fuerte cuando está detrás. El grave no gira, para no perder fuerza. Es para auriculares; en altavoces el efecto se pierde. La sensación de delante y detrás varía de una persona a otra.
+- **Sala de concierto**: eco de sala grande, como en un show en vivo.
+
+Para el estilo *slowed + reverb*, usa **Sala de concierto** con la velocidad y el tono más bajos.
+
+### Compresor
+
+**Compresor**, en el mismo grupo, reduce la diferencia entre las partes suaves y las fuertes. Vale para todas las pestañas y funciona con el ecualizador desactivado.
+
+- **Desactivado**: el sonido conserva su dinámica original.
+- **Ligero**: contiene los picos y deja el volumen más uniforme, sin aplastar la música.
+- **Fuerte**: sonido denso y fuerte, como el de una radio.
+- **Modo nocturno**: para escuchar bajo. Las partes suaves suben y las más fuertes no revientan, ideal para películas de madrugada.
+
+Los presets de radio FM ya traen su propia compresión. Con el compresor activado a la vez, el sonido queda aún más comprimido.
 
 ### Consejos
 
@@ -882,6 +921,7 @@ La sección **Registro de logs** ayuda a investigar problemas. **Registrar logs 
 - **Aplicar el crossfade al cambiar de pista manualmente**: con la opción activada, el crossfade también se aplica al avanzar o retroceder con los controles; por defecto, solo en el final natural de la pista. Cuando hay una transición de AutoDJ lista, avanzar usa ese plan incluso con la opción desactivada.
 - **Dispositivo de audio**: la salida de sonido. *Predeterminado del sistema* sigue el dispositivo principal de Windows.
 - **Desactivar salida de video (reproducir solo el audio)**: reproduce solo el audio, incluso de archivos de vídeo y transmisiones en vivo. Evita ventanas externas de vídeo. `Ctrl+Alt+V` la alterna en cualquier momento.
+- Grupo **Locutor**: con **Modo locutor: anunciar cada canción sobre el comienzo** marcado, una voz dice el nombre de la pista como en la radio ("Estás escuchando..., en KeyTune FM"). La música entra, baja poco a poco y vuelve poco a poco cuando la voz termina. En un archivo local con el nombre "Artista - Pista", el locutor dice los dos. **Motor de voz** elige entre las voces de Windows 10 y 11 (OneCore) y las SAPI 5, que incluyen las de otros programas de 64 bits. **Voz del locutor** lista las voces del motor; **Automática** sigue el idioma de KeyTune. **Velocidad de la voz**, **Volumen de la voz** y **Escuchar un ejemplo ahora** completan el ajuste. La voz suena en el dispositivo de audio elegido en KeyTune. El aviso de cambio de pista sigue: para no oír el nombre dos veces, desmárcalo en la lista de avisos que se hablan. Viene desactivado.
 
 El **volumen predeterminado**, los pasos de **volumen** y de **búsqueda** (cuánto cambia cada flecha), la **repetición predeterminada** y el **modo aleatorio** de las playlists nuevas completan la pestaña y también hacen lo que dice su nombre. En el grupo **Archivos abiertos**, **Reproducir archivos abiertos sin ponerlos en la playlist** viene marcado y decide si `Enter` sobre un archivo del explorador de carpetas y un archivo abierto desde Windows suenan en una pestaña aparte, **Fuera de la playlist**, o entran en la playlist actual (consulta [Explorador de carpetas](#explorador-de-carpetas) y [Escuchar un archivo directamente desde el Explorador de archivos de Windows](#escuchar-un-archivo-directamente-desde-el-explorador-de-archivos-de-windows)).
 

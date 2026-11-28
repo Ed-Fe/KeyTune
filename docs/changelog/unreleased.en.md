@@ -4,6 +4,20 @@
 
 - **Publish a radio station to the directory**: in the **Online radio** tab, **Add radio to the directory...** (the button next to **Add radio manually...**, or the same item in the **Actions...** menu) registers the station on Radio Browser. The listing is public and KeyTune cannot undo or edit it. If the address already exists, KeyTune says the name of the station that is already there and does not send it. If the directory refuses, the check fails, or the answer does not arrive after sending, it shows what happened and asks whether you want to return to the form, with No selected. When the answer does not arrive, search for the station before trying again.
 
+- **FM radio presets in the equalizer**: **FM radio** imitates the sound of an FM station, with a limited frequency range and the music compressed to sound loud and steady. **Full-bodied FM radio** is the gentler version, with light compression that keeps the beat and more body in the bass.
+
+- **Compressor**: the equalizer tab has a new **Compressor**, with **Light**, **Strong** and **Night mode**. It applies to every tab, including the quick player, and works with the equalizer off. Night mode brings up the quiet parts without letting the loud ones blast.
+
+- **Hidden surprises**: KeyTune now has a few secrets. Happy hunting!
+
+- **Ambiences in the equalizer**: new presets **AM radio**, **Telephone**, **Old vinyl**, **Neighbor's party** and **Car sound system**.
+- **Special effect**: the equalizer tab has **8D audio** and **Concert hall**, in the new **Effects** group, together with the compressor.
+- **Preset dial**: `Ctrl+Alt+.` and `Ctrl+Alt+,` move to the next or previous preset.
+
+- **Year in review**: **Library > Year in review...** sums up your year in music from the history: most played tracks and artists, listening time, favorite month and weekday and the first track of the year.
+
+- **Announcer mode**: in **Preferences > Playback**, in the **Announcer** group, a voice announces each song over its start, with the music dropping gradually. You can choose the speech engine, the voice, the rate and the volume, and listen to a sample.
+
 ### Changed
 
 - **Sounds in the radio lists**: the **Online radio** tab now plays the same notification sounds as KeyTube when opening a list, going back to the previous one and loading more items.

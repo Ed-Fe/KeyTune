@@ -4,6 +4,20 @@
 
 - **Publicar rádio no diretório**: na aba **Rádios online**, **Adicionar rádio ao diretório...** (o botão ao lado de **Adicionar rádio manualmente...**, ou o mesmo item no menu **Ações...**) cadastra a rádio no Radio Browser. O cadastro é público e o KeyTune não consegue desfazê-lo nem editá-lo. Se o endereço já existir, o KeyTune avisa o nome da rádio que já está lá e não envia. Se o diretório recusar, a verificação falhar ou a resposta não chegar depois do envio, ele mostra o que aconteceu e pergunta se você quer voltar ao formulário, com Não marcado. Quando a resposta não chega, procure a rádio antes de tentar de novo.
 
+- **Presets de rádio FM no equalizador**: **Rádio FM** imita o som de uma emissora FM, com a faixa de frequências limitada e a música comprimida para soar alta e constante. **Rádio FM encorpado** é a versão mais suave, com compressão leve que preserva a batida e mais corpo nos graves.
+
+- **Compressor**: a aba do equalizador ganhou o **Compressor**, com **Leve**, **Forte** e **Modo noturno**. Ele vale para todas as abas, inclusive o player rápido, e funciona com o equalizador desligado. O modo noturno sobe as partes quietas sem deixar as altas estourarem.
+
+- **Surpresas escondidas**: o KeyTune ganhou alguns segredos. Boa caça!
+
+- **Ambientes no equalizador**: novos presets **Rádio AM**, **Telefone**, **Vinil antigo**, **Festa no vizinho** e **Som automotivo**.
+- **Efeito especial**: a aba do equalizador ganhou **Áudio 8D** e **Salão de show**, no novo grupo **Efeitos**, junto com o compressor.
+- **Dial de presets**: `Ctrl+Alt+.` e `Ctrl+Alt+,` passam ao preset seguinte ou anterior.
+
+- **Retrospectiva do ano**: **Biblioteca > Retrospectiva do ano...** resume o seu ano de música a partir do histórico: faixas e artistas mais ouvidos, tempo de escuta, o mês e o dia favoritos e a primeira faixa do ano.
+
+- **Modo locutor**: em **Preferências > Reprodução**, no grupo **Locutor**, uma voz anuncia cada música por cima do começo, com a música abaixando aos poucos. Dá para escolher o motor de fala, a voz, a velocidade e o volume, e ouvir um exemplo.
+
 ### Alterado
 
 - **Sons nas listas das rádios**: a aba **Rádios online** agora toca os mesmos sons de aviso do KeyTube ao abrir uma lista, ao voltar à anterior e ao carregar mais itens.

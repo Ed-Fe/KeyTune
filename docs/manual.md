@@ -210,6 +210,7 @@ Trocar de aba não mexe no que está tocando: dá para passear pelas playlists, 
 - `Ctrl+W`: fechar a aba atual
 - `Ctrl+Tab` / `Ctrl+Shift+Tab`: próxima aba ou aba anterior
 - `Ctrl+Shift+E`: equalizador
+- `Ctrl+Alt+.` e `Ctrl+Alt+,`: próximo preset e preset anterior do equalizador, como quem gira o dial
 - `Ctrl+C`: copiar a seleção como texto e, no caso de arquivos do computador, também como arquivos. Dá para colar em outra playlist, num campo de texto ou no Explorador do Windows
 - `Ctrl+Shift+C`: copiar o link ou o caminho da mídia atual (no explorador de pastas, o caminho da seleção)
 - `Ctrl+Shift+S`: salvar a playlist atual
@@ -376,6 +377,10 @@ Favorito e avaliação aparecem ao lado do nome, na própria lista, por exemplo 
 Uma faixa só entra no histórico depois de tocar o bastante para contar como ouvida, e as entradas mais antigas saem quando o histórico passa do limite das preferências.
 
 Este histórico é local e não tem relação com **Salvar o que ouvi e assisti no histórico do YouTube**, que registra na sua conta do YouTube.
+
+### Retrospectiva do ano
+
+**Biblioteca > Retrospectiva do ano...** monta um resumo do ano a partir do histórico de reprodução: quantas reproduções, o tempo estimado de escuta, as 10 faixas e os 5 artistas mais ouvidos, o mês e o dia da semana com mais música e a primeira faixa do ano. Se houver histórico de outros anos, o KeyTune pergunta qual ano mostrar. O texto abre no leitor do KeyTune, em seções curtas. Os artistas vêm de títulos no formato "Artista - Faixa", e o tempo conta só as faixas com duração conhecida.
 
 ### Retomar de onde parou
 
@@ -785,7 +790,7 @@ O editor tem o campo do nome, a pré-amplificação e um controle por banda de f
 
 ### Presets embutidos
 
-O KeyTune traz 18 presets:
+O KeyTune traz 25 presets:
 
 | Preset | Perfil |
 |---|---|
@@ -807,6 +812,40 @@ O KeyTune traz 18 presets:
 | Suave | Escuta tranquila, reduz a agressividade |
 | Rock suave | Equilíbrio com leve presença de voz e brilho |
 | Techno | Batida, subgrave e brilho eletrônico |
+| Rádio FM | Som de rádio FM: corta o extremo dos graves e dos agudos e comprime a música para soar alta e constante |
+| Rádio FM encorpado | Rádio FM mais suave, com compressão leve que preserva a batida e mais corpo nos graves |
+| Rádio AM | Rádio AM antiga: som mono, fino e abafado, só com os médios |
+| Telefone | Como se a música tocasse do outro lado da linha |
+| Vinil antigo | Som quente de disco antigo, com graves cheios e sem o brilho do topo |
+| Festa no vizinho | A música abafada atrás da parede |
+| Som automotivo | Grave exagerado de carro de som, com a música comprimida |
+
+Os presets de rádio e os ambientes (do Rádio FM ao Som automotivo) também limitam a faixa de frequências, comprimem ou misturam o som em mono. **Salvar cópia...** guarda só a curva e a pré-amplificação, então a cópia soa sem essa compressão.
+
+### Dial de presets
+
+`Ctrl+Alt+.` passa ao próximo preset e `Ctrl+Alt+,` volta ao anterior, de qualquer lugar da janela, com o nome do preset falado. Com o equalizador desligado, o primeiro giro só o liga. Os atalhos podem ser trocados em **Configurações > Personalizar teclado**.
+
+### Efeito especial
+
+No grupo **Efeitos**, **Efeito especial** põe um efeito por cima de tudo. Ele vale para todas as abas e funciona com o equalizador desligado.
+
+- **Nenhum**: sem efeito.
+- **Áudio 8D**: a música dá uma volta na cabeça a cada 12 segundos: frente, direita, trás e esquerda. O atraso entre os ouvidos e a sombra da cabeça dão o lado; atrás, o som fica mais escuro. A música ecoa numa sala, mais forte quando está atrás. O grave não gira, para não perder força. É para fone de ouvido; em caixas de som o efeito se perde. A sensação de frente e trás muda de pessoa para pessoa.
+- **Salão de show**: eco de salão grande, como num show ao vivo.
+
+Para o estilo *slowed + reverb*, use **Salão de show** com a velocidade e o tom mais baixos.
+
+### Compressor
+
+**Compressor**, no mesmo grupo, deixa a diferença entre as partes baixas e altas menor. Ele vale para todas as abas e funciona com o equalizador desligado.
+
+- **Desligado**: o som fica com a dinâmica original.
+- **Leve**: segura os picos e deixa o volume mais uniforme, sem achatar a música.
+- **Forte**: som denso e alto, como o de uma rádio.
+- **Modo noturno**: para ouvir baixo. As partes quietas sobem e as mais altas não estouram, bom para filmes de madrugada.
+
+Os presets de rádio FM já trazem a compressão deles. Com o compressor ligado junto, o som fica ainda mais comprimido.
 
 ### Dicas
 
@@ -890,6 +929,7 @@ A seção **Registro de logs** ajuda a investigar problemas. **Registrar logs de
 - **Aplicar crossfade ao trocar de faixa manualmente**: com a opção ligada, o crossfade vale também ao avançar ou voltar com os controles; por padrão, só no fim natural da faixa. Quando há uma transição do AutoDJ pronta, avançar usa esse plano mesmo com a opção desligada.
 - **Dispositivo de áudio**: a saída de som. *Padrão do sistema* segue o dispositivo principal do Windows.
 - **Desativar saída de vídeo (tocar só o áudio)**: toca só o áudio, inclusive de arquivos de vídeo e transmissões ao vivo. Evita janelas externas de vídeo. `Ctrl+Alt+V` alterna a opção a qualquer momento.
+- Grupo **Locutor**: com **Modo locutor: anunciar cada música por cima do começo** marcado, uma voz fala o nome da faixa como numa rádio ("Você está ouvindo..., na KeyTune FM"). A música entra, abaixa aos poucos, e volta aos poucos quando a voz acaba. Num arquivo local com nome "Artista - Faixa", o locutor fala os dois. **Motor de fala** escolhe entre as vozes do Windows 10 e 11 (OneCore) e as SAPI 5, que incluem as de outros programas em 64 bits. **Voz do locutor** lista as vozes do motor; **Automática** segue o idioma do KeyTune. **Velocidade da fala**, **Volume da fala** e **Ouvir um exemplo agora** completam o ajuste. A voz sai pelo dispositivo de áudio escolhido no KeyTune. O aviso de troca de faixa continua: para não ouvir o nome duas vezes, desmarque-o em **Avisos que falam**. Vem desligado.
 
 O **volume padrão**, os passos de **volume** e de **busca** (o quanto cada seta muda), a **repetição padrão** e o **embaralhamento** das playlists novas também fazem o que o nome diz. No grupo **Arquivos abertos**, **Tocar arquivos abertos sem pôr na playlist** vem marcado e decide se o `Enter` num arquivo do explorador de pastas e o arquivo aberto pelo Windows tocam numa aba à parte, **Fora da playlist**, ou entram na playlist atual (veja [Explorador de pastas](#explorador-de-pastas) e [Ouvir um arquivo direto do Explorador de Arquivos do Windows](#ouvir-um-arquivo-direto-do-explorador-de-arquivos-do-windows)).
 
