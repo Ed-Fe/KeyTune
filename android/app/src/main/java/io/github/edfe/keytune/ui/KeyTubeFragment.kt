@@ -45,9 +45,11 @@ class KeyTubeFragment : KeyTubeScreen() {
         val changed = shownSignedIn != null && shownSignedIn != signedIn
         shownSignedIn = signedIn
         updateActions()
+        // Acabou de entrar: o aviso sai junto com o resultado do que a tela carrega.
+        val notice = if (signedIn && changed) getString(R.string.keytube_signed_in) else null
         when {
-            mode == Mode.SEARCH && query.isNotEmpty() -> search(query)
-            signedIn && (mode == Mode.START || changed) -> show(Mode.HOME)
+            mode == Mode.SEARCH && query.isNotEmpty() -> search(query, notice)
+            signedIn && (mode == Mode.START || changed) -> show(Mode.HOME, notice)
             !signedIn && mode != Mode.START && mode != Mode.SEARCH -> show(Mode.START)
             else -> show(mode)
         }
@@ -69,7 +71,7 @@ class KeyTubeFragment : KeyTubeScreen() {
         setActions(actions)
     }
 
-    private fun show(target: Mode) {
+    private fun show(target: Mode, notice: String? = null) {
         mode = target
         val account = app.keyTubeAccount
         when (target) {
@@ -80,7 +82,7 @@ class KeyTubeFragment : KeyTubeScreen() {
             }
             Mode.HOME -> {
                 setHeading(getString(R.string.keytube_home))
-                load(getString(R.string.keytube_empty_list), account::home)
+                load(getString(R.string.keytube_empty_list), account::home, notice)
             }
             Mode.PLAYLISTS -> {
                 setHeading(getString(R.string.keytube_playlists))
@@ -97,14 +99,14 @@ class KeyTubeFragment : KeyTubeScreen() {
         }
     }
 
-    private fun search(text: String) {
+    private fun search(text: String, notice: String? = null) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
         mode = Mode.SEARCH
         query = trimmed
         val kind = searchKind
         setHeading(getString(R.string.keytube_results_for, kindLabel(kind), trimmed))
-        load(getString(R.string.search_nothing_found), { KeyTubeExtractor.search(trimmed, kind) })
+        load(getString(R.string.search_nothing_found), { KeyTubeExtractor.search(trimmed, kind) }, notice)
     }
 
     override fun onLoadError(exc: Exception) {

@@ -28,8 +28,17 @@ abstract class KeyTubeScreen : ListScreen() {
     /** Tocar uma linha toca a lista inteira a partir dela (playlists) ou só ela (busca). */
     protected open val playsWholeList: Boolean = true
 
-    /** Carrega a primeira página; [work] roda fora da thread principal. */
-    protected fun load(emptyText: String, work: () -> KeyTubePage, onLoaded: (KeyTubePage) -> Unit = {}) {
+    /**
+     * Carrega a primeira página; [work] roda fora da thread principal. [notice] é falado
+     * antes do resultado (o aviso de que a conta entrou, por exemplo), para que o anúncio
+     * da contagem não o apague.
+     */
+    protected fun load(
+        emptyText: String,
+        work: () -> KeyTubePage,
+        notice: String? = null,
+        onLoaded: (KeyTubePage) -> Unit = {},
+    ) {
         loadJob?.cancel()
         this.emptyText = emptyText
         items = emptyList()
@@ -37,12 +46,12 @@ abstract class KeyTubeScreen : ListScreen() {
         showRows(emptyList(), getString(R.string.loading))
         loadJob = background(
             work = work,
-            onError = { exc -> showError(exc) },
+            onError = { exc -> showError(exc, notice) },
         ) { page ->
             items = page.items
             more = page.more
             render(focusIndex = 0)
-            announce(getString(R.string.keytube_count, items.size))
+            announce(listOfNotNull(notice, getString(R.string.keytube_count, items.size)).joinToString(" "))
             onLoaded(page)
         }
     }
@@ -63,10 +72,10 @@ abstract class KeyTubeScreen : ListScreen() {
         showRows(emptyList(), text)
     }
 
-    private fun showError(exc: Exception) {
+    private fun showError(exc: Exception, notice: String? = null) {
         val message = KeyTubeException.message(requireContext(), exc)
         showRows(emptyList(), message)
-        announce(message)
+        announce(listOfNotNull(notice, message).joinToString(" "))
         onLoadError(exc)
     }
 

@@ -49,7 +49,9 @@ repositório próprio depois, sem mudanças no código.
 - **Conta do YouTube Music (opcional):** **Entrar na conta** abre a página de login do
   Google dentro do app. A senha fica na página do Google; o KeyTune guarda só o cookie da
   sessão, cifrado com uma chave do Android Keystore e fora do backup, e apaga o que
-  ficou no navegador interno. Com a conta aparecem **Para você** (as recomendações, em
+  ficou no navegador interno. A tela de login fecha sozinha quando chega a qualquer página
+  do YouTube com a sessão gravada; se não fechar, **Concluir login** guarda a sessão (ou
+  avisa que ela ainda não existe). Com a conta aparecem **Para você** (as recomendações, em
   seções), **Minhas playlists**, **Músicas curtidas** e **Histórico**. **Sair da conta**
   apaga a sessão e a chave. O áudio é pedido sem a conta; só quando o YouTube pede para
   confirmar que não é um robô o pedido é refeito com a sessão, e ela vai só para o
@@ -117,7 +119,9 @@ Textos sem marcadores que já existem no catálogo do Windows são aproveitados 
    busca para álbuns, abra um álbum e use **Tocar**. Pelo menu de ações, mande uma música
    para uma playlist do KeyTune e confira que ela toca pela aba Playlists.
 10. Toque em **Entrar na conta** e entre na conta do Google (de preferência uma conta de
-    teste). Confira **Para você**, **Minhas playlists**, **Músicas curtidas** e
+    teste). A tela deve fechar sozinha e o TalkBack deve falar "Conta do YouTube Music
+    conectada" junto com a contagem da página inicial; se não fechar, toque em **Concluir
+    login**. Confira **Para você**, **Minhas playlists**, **Músicas curtidas** e
     **Histórico**, e depois **Sair da conta**.
 
 Para conferir se o áudio em segundo plano segue as regras novas do Android 17 (que corta

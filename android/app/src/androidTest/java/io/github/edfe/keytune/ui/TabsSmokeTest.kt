@@ -84,8 +84,18 @@ class TabsSmokeTest {
                 activity.push(KeyTubeLoginFragment())
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            // Sem sessão, Concluir login avisa o que falta e a tela continua aberta.
             scenario.onActivity { activity ->
                 assertTrue(activity.visibleFragment() is KeyTubeLoginFragment)
+                activity.findViewById<View>(R.id.finish).performClick()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is KeyTubeLoginFragment)
+                assertEquals(
+                    activity.getString(R.string.keytube_sign_in_not_yet),
+                    activity.findViewById<android.widget.TextView>(R.id.status).text.toString(),
+                )
                 activity.onBackPressedDispatcher.onBackPressed()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()

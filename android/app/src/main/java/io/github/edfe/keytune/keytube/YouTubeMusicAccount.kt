@@ -174,6 +174,37 @@ class YouTubeMusicAccount(context: Context) {
                 ?: cookies["__Secure-3PAPISID"]?.takeIf { it.isNotEmpty() }
         }
 
+        /** Os endereços cujos cookies formam a sessão: o YouTube Music e o YouTube. */
+        val SESSION_ORIGINS = listOf(ORIGIN, "https://www.youtube.com")
+
+        /**
+         * Junta os cookies de vários endereços num cabeçalho só, sem repetir nomes: vale o
+         * primeiro que aparecer, e os vazios ficam de fora.
+         */
+        fun mergeCookies(headers: List<String?>): String {
+            val merged = LinkedHashMap<String, String>()
+            for (header in headers) {
+                header.orEmpty().split(';').forEach { part ->
+                    val name = part.substringBefore('=').trim()
+                    if (name.isNotEmpty() && name !in merged) merged[name] = part.substringAfter('=', "").trim()
+                }
+            }
+            return merged.entries.joinToString("; ") { (name, value) -> "$name=$value" }
+        }
+
+        /**
+         * Se o navegador do login já chegou a uma página do YouTube (music, www, m ou outro),
+         * depois das páginas do Google e dos passos `/signin` que ainda gravam cookies.
+         */
+        fun isYouTubePage(url: String?): Boolean {
+            val uri = runCatching { java.net.URI(url ?: return false) }.getOrNull() ?: return false
+            if (uri.scheme != "https") return false
+            val host = uri.host?.lowercase() ?: return false
+            if (host != "youtube.com" && !host.endsWith(".youtube.com")) return false
+            if (host == "accounts.youtube.com") return false
+            return !uri.path.orEmpty().startsWith("/signin")
+        }
+
         /** O cabeçalho que o site manda: `SAPISIDHASH <hora>_<sha1 de "hora sapisid origem">`. */
         fun authorization(sapisid: String, epochSeconds: Long, origin: String = ORIGIN): String {
             val digest = MessageDigest.getInstance("SHA-1").digest("$epochSeconds $sapisid $origin".toByteArray(Charsets.UTF_8))

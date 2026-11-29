@@ -18,9 +18,13 @@ import io.github.edfe.keytune.keytube.YouTubeMusicAccount
 
 /**
  * Entrar na conta do YouTube Music: a página de login do próprio Google, dentro do app.
- * A senha é digitada na página do Google e o KeyTune não a vê. Quando o Google volta
- * para o YouTube Music, o app guarda só o cookie da sessão (cifrado) e apaga o que
- * ficou no navegador interno.
+ * A senha é digitada na página do Google e o KeyTune não a vê. Quando o navegador chega
+ * a uma página do YouTube com a sessão gravada, o app guarda só o cookie da sessão
+ * (cifrado), apaga o que ficou no navegador interno e fecha a tela.
+ *
+ * O Google nem sempre volta para o music.youtube.com (pode parar no www ou no m.youtube.com,
+ * e o YouTube Music troca de página sem recarregar). Por isso a tela confere a sessão a cada
+ * página e também de tempos em tempos, e tem o botão Concluir login de reserva.
  */
 class KeyTubeLoginFragment : Fragment(R.layout.fragment_keytube_login), Titled {
     private var binding: FragmentKeytubeLoginBinding? = null
@@ -37,6 +41,7 @@ class KeyTubeLoginFragment : Fragment(R.layout.fragment_keytube_login), Titled {
         binding = views
         ViewCompat.setAccessibilityPaneTitle(view, screenTitle)
         views.cancel.setOnClickListener { close() }
+        views.finish.setOnClickListener { checkSession(automatic = false) }
 
         val web = views.web
         val cookies = CookieManager.getInstance()
@@ -53,10 +58,23 @@ class KeyTubeLoginFragment : Fragment(R.layout.fragment_keytube_login), Titled {
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
-                checkSession(url)
+                checkSession(automatic = true)
+            }
+
+            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                // O YouTube Music troca de página sem recarregar: só este aviso chega.
+                checkSession(automatic = true)
             }
         }
         if (savedInstanceState == null) web.loadUrl(YouTubeMusicAccount.SIGN_IN_URL) else web.restoreState(savedInstanceState)
+        view.postDelayed(poll, POLL_MS)
+    }
+
+    private val poll: Runnable = object : Runnable {
+        override fun run() {
+            val root = binding?.root ?: return
+            if (!checkSession(automatic = true)) root.postDelayed(this, POLL_MS)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -64,18 +82,29 @@ class KeyTubeLoginFragment : Fragment(R.layout.fragment_keytube_login), Titled {
         binding?.web?.saveState(outState)
     }
 
-    private fun checkSession(url: String?) {
-        if (finished || url == null) return
-        val host = Uri.parse(url).host.orEmpty()
-        if (host != "music.youtube.com") return
-        val cookie = CookieManager.getInstance().getCookie(YouTubeMusicAccount.ORIGIN).orEmpty()
-        if (YouTubeMusicAccount.sapisid(cookie) == null) return
+    /**
+     * Guarda a sessão se ela já existe. Sozinha ([automatic]), a tela só fecha quando a
+     * página do YouTube terminou de carregar; pelo botão, basta a sessão existir, e se ela
+     * ainda não existe o app avisa o que falta. Devolve se o login terminou.
+     */
+    private fun checkSession(automatic: Boolean): Boolean {
+        if (finished) return true
+        val web = binding?.web ?: return false
+        if (automatic && (web.progress < 100 || !YouTubeMusicAccount.isYouTubePage(web.url))) return false
+        val cookies = CookieManager.getInstance()
+        val cookie = YouTubeMusicAccount.mergeCookies(YouTubeMusicAccount.SESSION_ORIGINS.map(cookies::getCookie))
+        if (YouTubeMusicAccount.sapisid(cookie) == null) {
+            if (!automatic) main.announce(getString(R.string.keytube_sign_in_not_yet))
+            return false
+        }
         finished = true
         val app = requireContext().applicationContext as KeyTuneApp
         val saved = app.keyTubeAccount.saveSession(cookie)
         clearBrowserSession()
-        main.announce(getString(if (saved) R.string.keytube_signed_in else R.string.keytube_sign_in_failed))
+        // O sucesso é anunciado pela tela do KeyTube, junto com o que ela carrega da conta.
+        if (!saved) main.announce(getString(R.string.keytube_sign_in_failed))
         close()
+        return true
     }
 
     private fun close() {
@@ -83,6 +112,7 @@ class KeyTubeLoginFragment : Fragment(R.layout.fragment_keytube_login), Titled {
     }
 
     override fun onDestroyView() {
+        binding?.root?.removeCallbacks(poll)
         binding?.web?.let { web ->
             web.stopLoading()
             web.destroy()
@@ -92,6 +122,9 @@ class KeyTubeLoginFragment : Fragment(R.layout.fragment_keytube_login), Titled {
     }
 
     companion object {
+        /** De quanto em quanto tempo a tela confere se a sessão já existe. */
+        private const val POLL_MS = 1_500L
+
         private val ALLOWED_SUFFIXES = listOf("google.com", "youtube.com", "gstatic.com", "googleusercontent.com", "google.com.br")
 
         fun isAllowedHost(uri: Uri): Boolean {

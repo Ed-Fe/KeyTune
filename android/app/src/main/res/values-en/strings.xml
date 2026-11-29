@@ -296,8 +296,10 @@
     <string name="keytube_sign_out">Sign out</string>
     <string name="keytube_sign_out_message">KeyTune will delete the YouTube Music session stored on this device. Search keeps working without an account.</string>
     <string name="keytube_signed_out">You signed out of YouTube Music.</string>
-    <string name="keytube_sign_in_intro">Sign in with your Google account. Your password stays on Google\'s page: KeyTune keeps only the session, encrypted on this device, and you can sign out at any time.</string>
+    <string name="keytube_sign_in_intro">Sign in with your Google account. Your password stays on Google\'s page: KeyTune keeps only the session, encrypted on this device, and you can sign out at any time. Once you\'re signed in, this screen closes by itself; if it doesn\'t, tap Finish sign-in.</string>
+    <string name="keytube_sign_in_finish">Finish sign-in</string>
     <string name="keytube_sign_in_cancel">Cancel sign-in</string>
+    <string name="keytube_sign_in_not_yet">There\'s no YouTube session yet. Finish signing in on Google\'s page and tap Finish sign-in again.</string>
     <string name="keytube_signed_in">YouTube Music account connected.</string>
     <string name="keytube_sign_in_failed">Could not store the YouTube Music session. Try signing in again.</string>
     <string name="keytube_kind_song">Song</string>

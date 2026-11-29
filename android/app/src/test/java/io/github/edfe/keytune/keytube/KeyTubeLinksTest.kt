@@ -103,4 +103,32 @@ class KeyTubeLinksTest {
             YouTubeMusicAccount.authorization("abcDEF/ghi", 1_700_000_000L, "https://www.youtube.com"),
         )
     }
+
+    @Test
+    fun joinsTheSessionCookiesOfMusicAndWww() {
+        val merged = YouTubeMusicAccount.mergeCookies(
+            listOf("SID=a; SAPISID=b; YSC=music", null, "SID=other; LOGIN_INFO=c; YSC=www; ; empty="),
+        )
+        assertEquals("SID=a; SAPISID=b; YSC=music; LOGIN_INFO=c; empty=", merged)
+        assertEquals("b", YouTubeMusicAccount.sapisid(merged))
+        assertEquals("", YouTubeMusicAccount.mergeCookies(listOf(null, "")))
+    }
+
+    @Test
+    fun knowsWhenTheSignInReachedYouTube() {
+        listOf(
+            "https://music.youtube.com/",
+            "https://www.youtube.com/?app=desktop",
+            "https://m.youtube.com/",
+            "https://youtube.com/feed",
+        ).forEach { assertTrue(it, YouTubeMusicAccount.isYouTubePage(it)) }
+        listOf(
+            null,
+            "https://accounts.google.com/ServiceLogin",
+            "https://accounts.youtube.com/accounts/SetSID?x=1",
+            "https://www.youtube.com/signin?action_handle_signin=true",
+            "http://music.youtube.com/",
+            "https://youtube.com.example.org/",
+        ).forEach { assertFalse(it.toString(), YouTubeMusicAccount.isYouTubePage(it)) }
+    }
 }

@@ -1149,12 +1149,20 @@ msgid "Você saiu da conta do YouTube Music."
 msgstr "You signed out of YouTube Music."
 
 #. keytube_sign_in_intro
-msgid "Entre com a sua conta do Google. A senha fica na página do Google: o KeyTune guarda só a sessão, cifrada neste aparelho, e você pode sair quando quiser."
-msgstr "Sign in with your Google account. Your password stays on Google's page: KeyTune keeps only the session, encrypted on this device, and you can sign out at any time."
+msgid "Entre com a sua conta do Google. A senha fica na página do Google: o KeyTune guarda só a sessão, cifrada neste aparelho, e você pode sair quando quiser. Depois de entrar, esta tela fecha sozinha; se não fechar, toque em Concluir login."
+msgstr "Sign in with your Google account. Your password stays on Google's page: KeyTune keeps only the session, encrypted on this device, and you can sign out at any time. Once you're signed in, this screen closes by itself; if it doesn't, tap Finish sign-in."
+
+#. keytube_sign_in_finish
+msgid "Concluir login"
+msgstr "Finish sign-in"
 
 #. keytube_sign_in_cancel
 msgid "Cancelar o login"
 msgstr "Cancel sign-in"
+
+#. keytube_sign_in_not_yet
+msgid "Ainda não há sessão do YouTube. Termine de entrar na página do Google e toque em Concluir login de novo."
+msgstr "There's no YouTube session yet. Finish signing in on Google's page and tap Finish sign-in again."
 
 #. keytube_signed_in
 msgid "Conta do YouTube Music conectada."

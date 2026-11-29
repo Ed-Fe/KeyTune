@@ -296,8 +296,10 @@
     <string name="keytube_sign_out">Cerrar sesión</string>
     <string name="keytube_sign_out_message">KeyTune borrará la sesión de YouTube Music guardada en este aparato. La búsqueda sigue funcionando sin cuenta.</string>
     <string name="keytube_signed_out">Cerraste la sesión de YouTube Music.</string>
-    <string name="keytube_sign_in_intro">Inicia sesión con tu cuenta de Google. La contraseña se queda en la página de Google: KeyTune guarda solo la sesión, cifrada en este aparato, y puedes cerrarla cuando quieras.</string>
+    <string name="keytube_sign_in_intro">Inicia sesión con tu cuenta de Google. La contraseña se queda en la página de Google: KeyTune guarda solo la sesión, cifrada en este aparato, y puedes cerrarla cuando quieras. Después de iniciar sesión, esta pantalla se cierra sola; si no se cierra, toca Terminar el inicio de sesión.</string>
+    <string name="keytube_sign_in_finish">Terminar el inicio de sesión</string>
     <string name="keytube_sign_in_cancel">Cancelar el inicio de sesión</string>
+    <string name="keytube_sign_in_not_yet">Todavía no hay sesión de YouTube. Termina de iniciar sesión en la página de Google y toca Terminar el inicio de sesión otra vez.</string>
     <string name="keytube_signed_in">Cuenta de YouTube Music conectada.</string>
     <string name="keytube_sign_in_failed">No se pudo guardar la sesión de YouTube Music. Intenta iniciar sesión de nuevo.</string>
     <string name="keytube_kind_song">Canción</string>
