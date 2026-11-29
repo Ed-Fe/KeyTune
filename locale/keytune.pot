@@ -1848,6 +1848,10 @@ msgstr ""
 msgid "Aguarde: as tags ainda estão sendo gravadas."
 msgstr ""
 
+#: src/player/frames/tags.py
+msgid "Aguarde: as tags ainda estão sendo lidas."
+msgstr ""
+
 #: src/player/equalizer/models.py
 msgid "Agudos realçados"
 msgstr ""

@@ -141,6 +141,8 @@ class MPVPlayer:
         self._replaygain_replaces = ""
         self._replaygain_mode = "no"
         self._media_has_replaygain = False
+        # Até o MPV abrir a mídia nova, o valor acima ainda é o da anterior.
+        self._media_replaygain_known = False
         player_kwargs = {
             "input_default_bindings": False,
             "input_vo_keyboard": False,
@@ -500,6 +502,7 @@ class MPVPlayer:
             # The A-B loop points are options in MPV and would survive into the
             # next file; they belong to the media they were marked on.
             self.clear_ab_loop()
+            self._media_replaygain_known = False
             self._player.loadfile(media.path, "replace", **loadfile_options)
             self._loaded_media_path = media.path
             self._needs_load = False
@@ -891,7 +894,7 @@ class MPVPlayer:
 
     def media_has_replaygain(self) -> bool:
         """Se a mídia carregada tem ReplayGain gravado (só se sabe depois de o MPV abri-la)."""
-        return self._media_has_replaygain
+        return self._media_replaygain_known and self._media_has_replaygain
 
     def _refresh_replaygain_for_media(self):
         try:
@@ -901,6 +904,7 @@ class MPVPlayer:
         has_replaygain = track_list_has_replaygain(track_list)
         with self._filter_lock:
             self._media_has_replaygain = has_replaygain
+            self._media_replaygain_known = True
             self._rewrite_filters_if_changed()
 
     def _rewrite_filters_if_changed(self):
@@ -934,7 +938,8 @@ class MPVPlayer:
         return True
 
     def clear_ab_loop(self):
-        for option_name in ("ab-loop-a", "ab-loop-b"):
+        # B first: with only B set, MPV would loop from the start of the file to B.
+        for option_name in ("ab-loop-b", "ab-loop-a"):
             try:
                 self._set_option(option_name, "no")
             except Exception:

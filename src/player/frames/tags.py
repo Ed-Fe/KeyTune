@@ -11,6 +11,7 @@ mesmo ponto, pausada se estava pausada.
 """
 
 import os
+import threading
 
 import wx
 
@@ -24,6 +25,14 @@ from .selection import SCOPE_EXPLORER, SCOPE_PODCASTS, SCOPE_SEARCH, focused_lis
 
 
 _logger = get_logger(__name__)
+
+# A reprodução espera no máximo isto por um arquivo cujas tags estão sendo gravadas.
+TAG_WRITE_PLAYBACK_WAIT_S = 60.0
+# Ao fechar, o KeyTune espera o arquivo em gravação terminar, para não deixá-lo pela metade.
+TAG_WRITE_SHUTDOWN_WAIT_S = 10.0
+
+_PHASE_READING = "reading"
+_PHASE_WRITING = "writing"
 
 
 def _read_all(paths):
@@ -43,7 +52,47 @@ def _read_all(paths):
 
 class FrameTagEditorMixin:
     def _tag_editor_busy(self):
-        return bool(getattr(self, "_tag_editor_working", False))
+        return getattr(self, "_tag_editor_phase", None) is not None
+
+    def _tags_being_written(self, media_path):
+        """Se as tags de *media_path* estão sendo gravadas agora; vale em qualquer thread."""
+        done = getattr(self, "_tag_writing_done", None)
+        paths = getattr(self, "_tag_writing_paths", None) or ()
+        if done is None or done.is_set() or not media_path:
+            return False
+        matches = getattr(self, "_media_paths_match", None)
+        if not callable(matches):
+            return media_path in paths
+        return any(matches(media_path, path) for path in paths)
+
+    def _wait_until_tags_written(self, media_path, superseded=None):
+        """Chamado pela thread de reprodução antes de abrir *media_path*.
+
+        Espera a gravação das tags dele terminar, porque o ``mutagen`` pode estar
+        reescrevendo o arquivo. Devolve ``False`` se *superseded* disser que um
+        pedido mais novo chegou durante a espera.
+        """
+        if not self._tags_being_written(media_path):
+            return True
+        done = self._tag_writing_done
+        waited = 0.0
+        while waited < TAG_WRITE_PLAYBACK_WAIT_S and not done.wait(0.1):
+            waited += 0.1
+            if callable(superseded) and superseded():
+                return False
+        return True
+
+    def _shutdown_tag_editor(self):
+        """Ao fechar: não começa outro arquivo; o que está sendo gravado termina."""
+        cancel = getattr(self, "_tag_writing_cancel", None)
+        if cancel is not None:
+            cancel.set()
+
+    def _finish_tag_editor_shutdown(self):
+        done = getattr(self, "_tag_writing_done", None)
+        if done is not None and not done.is_set():
+            _logger.info("Waiting for the tag writer to finish the current file.")
+            done.wait(TAG_WRITE_SHUTDOWN_WAIT_S)
 
     # -- Comandos ---------------------------------------------------------
     def on_edit_tags_shortcut(self, _event=None):
@@ -71,14 +120,16 @@ class FrameTagEditorMixin:
 
     # -- Fluxo ------------------------------------------------------------
     def _edit_tags_of_paths(self, paths):
-        if self._tag_editor_busy():
+        phase = getattr(self, "_tag_editor_phase", None)
+        if phase == _PHASE_WRITING:
             self._announce(_("Aguarde: as tags ainda estão sendo gravadas."), ANNOUNCE_ERRORS)
             return
-        paths = [str(path) for path in paths if path]
-        accepted = []
-        for path in paths:
-            if is_taggable(path) and path not in accepted:
-                accepted.append(path)
+        if phase == _PHASE_READING:
+            self._announce(_("Aguarde: as tags ainda estão sendo lidas."), ANNOUNCE_ERRORS)
+            return
+        # O mesmo arquivo selecionado duas vezes conta uma só.
+        paths = list(dict.fromkeys(str(path) for path in paths if path))
+        accepted = [path for path in paths if is_taggable(path)]
         if not accepted:
             if paths and all("://" in path for path in paths):
                 self._announce(_("O editor de tags funciona com arquivos do computador."), ANNOUNCE_ERRORS)
@@ -91,11 +142,11 @@ class FrameTagEditorMixin:
         left_out = len(paths) - len(accepted)
         if len(accepted) > 1:
             self._announce(_("Lendo as tags..."), ANNOUNCE_PROGRESS)
-        self._tag_editor_working = True
+        self._tag_editor_phase = _PHASE_READING
         run_in_background(self, lambda: _read_all(accepted), lambda result: self._open_tag_editor(result, left_out))
 
     def _open_tag_editor(self, result, left_out):
-        self._tag_editor_working = False
+        self._tag_editor_phase = None
         file_tags, failures = result
         left_out += len(failures)
         if not file_tags:
@@ -129,18 +180,36 @@ class FrameTagEditorMixin:
         self._write_tag_plan(plan, file_tags)
 
     def _write_tag_plan(self, plan, file_tags):
-        resume = self._release_files_for_tag_writing([path for path, _changes in plan])
+        paths = [path for path, _changes in plan]
+        # Antes de soltar o arquivo: a partir daqui nada da reprodução o abre de novo
+        # (nem o pré-carregamento da próxima faixa) até a gravação terminar.
+        self._tag_writing_paths = paths
+        self._tag_writing_cancel = threading.Event()
+        self._tag_writing_done = threading.Event()
+        self._tag_editor_phase = _PHASE_WRITING
+        resume = self._release_files_for_tag_writing(paths)
         if len(plan) > 1:
             self._announce(_("Gravando as tags..."), ANNOUNCE_PROGRESS)
-        self._tag_editor_working = True
+        cancel = self._tag_writing_cancel
+        done = self._tag_writing_done
+
+        def write():
+            try:
+                return apply_plan(plan, should_stop=cancel.is_set)
+            except Exception as exc:  # nunca deixar o editor preso em "gravando"
+                _logger.exception("Tag writing failed.")
+                return [], [(path, str(exc)) for path in paths]
+            finally:
+                done.set()
+
         run_in_background(
             self,
-            lambda: apply_plan(plan),
+            write,
             lambda result: self._finish_tag_writing(result, plan, file_tags, resume),
         )
 
     def _finish_tag_writing(self, result, plan, file_tags, resume):
-        self._tag_editor_working = False
+        self._tag_editor_phase = None
         written, failures = result
         self._resume_after_tag_writing(resume)
         self._show_written_tags(written, plan, file_tags)
@@ -182,11 +251,13 @@ class FrameTagEditorMixin:
             tags = tags_by_path.get(path)
             title = changes.fields.get(FIELD_TITLE, tags.title if tags else "")
             artist = changes.fields.get(FIELD_ARTIST, tags.artist if tags else "")
-            if title:
-                try:
-                    apply_display(path, title, artist)
-                except Exception:
-                    _logger.debug("Could not refresh the item label of %r.", path, exc_info=True)
+            if not title:
+                # Sem título, o item volta a se chamar pelo nome do arquivo, como numa lista nova.
+                title, artist = os.path.basename(path.rstrip("\\/")), ""
+            try:
+                apply_display(path, title, artist)
+            except Exception:
+                _logger.debug("Could not refresh the item label of %r.", path, exc_info=True)
 
     # -- O arquivo que está tocando ----------------------------------------
     def _release_files_for_tag_writing(self, paths):

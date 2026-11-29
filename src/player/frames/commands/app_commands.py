@@ -189,6 +189,11 @@ class AppCommandsMixin:
         # preparar a próxima, nem de começar o crossfade perto do fim.
         ab_repeat_active = getattr(self, "_ab_repeat_active", None)
         if callable(ab_repeat_active) and ab_repeat_active():
+            # Pode ter sido ligada já perto do fim, com o pular silêncio seguro para a
+            # transição; o trecho repetido volta a pular as pausas.
+            release_hold = getattr(self, "_release_silence_skip_transition_hold", None)
+            if callable(release_hold):
+                release_hold()
             return
         maybe_prepare_autodj = getattr(self, "_maybe_prepare_autodj_transition", None)
         if callable(maybe_prepare_autodj):
@@ -301,6 +306,7 @@ class AppCommandsMixin:
         step(self._shutdown_autodj_service)
         step(self._shutdown_download)
         step(self._shutdown_convert)
+        step(self._shutdown_tag_editor)
 
         # Signal every background worker to stop up front so their shutdown
         # waits overlap instead of stacking. The session save (disk I/O) then
@@ -321,6 +327,7 @@ class AppCommandsMixin:
         step(self._finish_library_loader_shutdown)
         step(self._finish_player_backend_shutdown)
         step(self._finish_smart_library_shutdown)
+        step(self._finish_tag_editor_shutdown)
         step(self._shutdown_smtc_service)
         step(self._unregister_global_hotkeys)
         step(self._shutdown_tray)

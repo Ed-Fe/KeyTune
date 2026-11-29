@@ -10253,3 +10253,6 @@ msgstr "{size} KB"
 
 msgid "Ál&bum"
 msgstr "Ál&bum"
+
+msgid "Aguarde: as tags ainda estão sendo lidas."
+msgstr "Espera: las etiquetas todavía se están leyendo."

@@ -240,6 +240,26 @@ class PlanTests(unittest.TestCase):
             ("a", {FIELD_TRACK: "1"}),
         ])
 
+    def test_numbering_keeps_the_total_the_file_had(self):
+        files = [_tags("a", track="2/12"), _tags("b", track="2/12"), _tags("c", track="9/2")]
+        plan = plan_changes(files, {FIELD_TRACK: "2/12"}, number_in_order=True)
+        # "a" passa a 1/12; "b" já é 2/12; o total 2 de "c" não comporta a faixa 3.
+        self.assertEqual([(path, changes.fields) for path, changes in plan], [
+            ("a", {FIELD_TRACK: "1/12"}),
+            ("c", {FIELD_TRACK: "3"}),
+        ])
+
+    def test_apply_plan_stops_between_files_when_asked(self):
+        written_paths = []
+        stop_after_first = lambda: len(written_paths) >= 1  # noqa: E731
+
+        written, failures = apply_plan(
+            [("a", TagChanges({FIELD_TITLE: "x"})), ("b", TagChanges({FIELD_TITLE: "y"}))],
+            write=lambda path, _changes: written_paths.append(path),
+            should_stop=stop_after_first,
+        )
+        self.assertEqual((written, failures), (["a"], []))
+
     def test_removing_the_cover_skips_files_without_one(self):
         files = [_tags("a", cover_mime=MIME_JPEG, cover_size=10), _tags("b")]
         plan = plan_changes(files, {}, cover_action=COVER_REMOVE)

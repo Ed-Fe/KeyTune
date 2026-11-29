@@ -210,5 +210,36 @@ class MPVPlayerReplayGainTests(unittest.TestCase):
         self.assertEqual(len(self._af_writes()), writes)
 
 
+
+class AutoDJGainTests(unittest.TestCase):
+    """O ajuste de volume do AutoDJ só sai quando outro ajuste já cuida da faixa."""
+
+    def _frame(self, *, normalization=False, mode=REPLAYGAIN_OFF, has_replaygain=False):
+        from player.frames.playback.crossfade import CrossfadeMixin
+
+        player = SimpleNamespace(media_has_replaygain=lambda: has_replaygain)
+        frame = CrossfadeMixin()
+        frame.settings = SimpleNamespace(audio_normalization_enabled=normalization, audio_replaygain_mode=mode)
+        frame._players = {"a": player}
+        return frame
+
+    def test_a_file_without_replaygain_keeps_the_autodj_gain(self):
+        frame = self._frame(mode=REPLAYGAIN_TRACK, has_replaygain=False)
+        self.assertFalse(frame._replaygain_levels_player("a"))
+        self.assertFalse(frame._volume_normalization_on())
+
+    def test_a_file_with_replaygain_drops_the_autodj_gain(self):
+        self.assertTrue(self._frame(mode=REPLAYGAIN_ALBUM, has_replaygain=True)._replaygain_levels_player("a"))
+
+    def test_with_the_mode_off_the_stored_gain_does_not_count(self):
+        self.assertFalse(self._frame(mode=REPLAYGAIN_OFF, has_replaygain=True)._replaygain_levels_player("a"))
+
+    def test_the_gain_is_unknown_until_the_new_file_opens(self):
+        player = mpv_backend.MPVPlayer.__new__(mpv_backend.MPVPlayer)
+        player._media_has_replaygain = True
+        player._media_replaygain_known = False
+        self.assertFalse(player.media_has_replaygain())
+
+
 if __name__ == "__main__":
     unittest.main()

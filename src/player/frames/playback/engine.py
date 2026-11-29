@@ -54,6 +54,15 @@ class PlaybackEngineMixin:
             if request_serial != self._playback_request_serial:
                 continue
 
+            # O arquivo pode estar com as tags sendo gravadas: abri-lo agora leria um
+            # arquivo pela metade (e no Windows faria a gravação falhar).
+            wait_for_tags = getattr(self, "_wait_until_tags_written", None)
+            if callable(wait_for_tags) and not wait_for_tags(
+                request.get("media_path"),
+                lambda: not self._playback_queue.empty() or request_serial != self._playback_request_serial,
+            ):
+                continue
+
             success = True
             error_message = ""
             player_key = request.get("player_key", self._active_player_key)

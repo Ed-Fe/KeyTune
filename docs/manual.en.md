@@ -399,7 +399,7 @@ Tags are the information stored inside a music file: title, artist, album, track
 
 Only what you changed is written. Leaving a field empty deletes that tag. Replacing or removing the cover applies to every image stored in the file. The tags go into the file itself, not into a copy.
 
-**Several files.** Each field shows the value they all share. When the values differ, the field opens empty and the screen reader says so; left empty, each file keeps its own. A value you type applies to all of them. **Number the tracks in list order** gives each file the number of its position in the selection: the first becomes track 1, the second track 2, and so on. Files in other formats are left out, and KeyTune says how many. If a file can't be written, the others are written anyway, and the list of failures can be opened and copied, as with conversions.
+**Several files.** Each field shows the value they all share. When the values differ, the field opens empty and the screen reader says so; left empty, each file keeps its own. A value you type applies to all of them. **Number the tracks in list order** gives each file the number of its position in the selection: the first becomes track 1, the second track 2, and so on. The total the file already had, like the 12 in `3/12`, stays. Files in other formats are left out, and KeyTune says how many. If a file can't be written, the others are written anyway, and the list of failures can be opened and copied, as with conversions.
 
 **The file that is playing.** KeyTune releases it before writing and then plays it again from the same point, paused if it was paused. The playlist then shows the new title and artist.
 

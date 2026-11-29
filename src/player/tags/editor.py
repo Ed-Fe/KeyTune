@@ -567,6 +567,15 @@ def cover_summary(file_tags):
     return _("{count} de {total} arquivos têm capa.").format(count=len(with_cover), total=len(file_tags))
 
 
+def _numbered_track(position, current_track):
+    """O número *position*, mantendo o total que o arquivo já tinha (``3/12``), se couber."""
+    parsed = parse_track(current_track)
+    total = parsed[1] if parsed else None
+    if total and total >= position:
+        return format_track(position, total)
+    return str(position)
+
+
 def plan_changes(file_tags, edited_values, *, number_in_order=False, cover_action=COVER_KEEP, cover=None):
     """``[(caminho, TagChanges)]`` dos arquivos que mudam.
 
@@ -594,7 +603,7 @@ def plan_changes(file_tags, edited_values, *, number_in_order=False, cover_actio
             if tags.value(field_name) != value:
                 fields[field_name] = value
         if number_in_order:
-            number = str(position)
+            number = _numbered_track(position, tags.track)
             if tags.track != number:
                 fields[FIELD_TRACK] = number
         file_cover_action = cover_action
@@ -606,11 +615,17 @@ def plan_changes(file_tags, edited_values, *, number_in_order=False, cover_actio
     return plan
 
 
-def apply_plan(plan, write=write_tags):
-    """Grava cada arquivo do plano; devolve ``(gravados, [(caminho, motivo)])``."""
+def apply_plan(plan, write=write_tags, should_stop=None):
+    """Grava cada arquivo do plano; devolve ``(gravados, [(caminho, motivo)])``.
+
+    *should_stop* é consultado antes de cada arquivo, nunca no meio de um: um
+    arquivo começado é sempre gravado até o fim.
+    """
     written = []
     failures = []
     for path, changes in plan:
+        if callable(should_stop) and should_stop():
+            break
         try:
             write(path, changes)
         except TagError as exc:

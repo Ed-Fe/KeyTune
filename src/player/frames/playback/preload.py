@@ -139,6 +139,9 @@ class PreloadMixin:
             return
         if self._preload_blocked == (self._preload_current_path(), target[0]):
             return
+        tags_being_written = getattr(self, "_tags_being_written", None)
+        if callable(tags_being_written) and tags_being_written(target[0]):
+            return
         self._start_preload(*target)
 
     def _preload_current_path(self):
