@@ -1,7 +1,9 @@
 import math
 
+from ..silence_skip import build_silence_detect_filter
 from .dynamics import build_mpv_compressor_filter
 from .effects import build_mpv_effect_filter
+from .loudness import build_mpv_normalization_filter
 from .models import (
     BUILTIN_PRESET_DESCRIPTIONS,
     BUILTIN_PRESET_LABELS,
@@ -47,10 +49,34 @@ def load_equalizer_catalog():
 
 
 def default_audio_filter(settings):
-    """Equalizador, efeito e compressor das preferências numa cadeia só (para o player rápido)."""
+    """Toda a cadeia de áudio das preferências numa só (para o player rápido).
+
+    A ordem é a mesma da janela principal: o processamento de
+    ``build_audio_processing_chain`` e, por último, o detector de silêncio.
+    """
     parts = [
-        default_equalizer_filter(settings),
+        build_audio_processing_chain(settings, equalizer_chain=default_equalizer_filter(settings)),
+        build_silence_detect_filter(getattr(settings, "audio_skip_silence_enabled", False)),
+    ]
+    return ",".join(part for part in parts if part)
+
+
+def build_audio_processing_chain(settings, *, equalizer_chain=""):
+    """Junta os filtros de som das preferências, na ordem em que o som passa por eles.
+
+    1. Curva do equalizador (``equalizer_chain``, que pode vir vazia).
+    2. Efeito especial.
+    3. Normalização de volume, sobre o som já equalizado.
+    4. Compressor, com o limitador dele por último.
+
+    O detector de silêncio não entra aqui: ele fecha a cadeia inteira do
+    player (veja ``silence_skip``), depois até da mixagem do AutoDJ e da
+    mudança de tom.
+    """
+    parts = [
+        equalizer_chain,
         build_mpv_effect_filter(getattr(settings, "audio_effect", "")),
+        build_mpv_normalization_filter(getattr(settings, "audio_normalization_enabled", False)),
         build_mpv_compressor_filter(getattr(settings, "audio_compressor_mode", "")),
     ]
     return ",".join(part for part in parts if part)

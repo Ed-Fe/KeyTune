@@ -2049,6 +2049,10 @@ msgstr ""
 msgid "As notas desta versão ainda não foram publicadas na release do GitHub."
 msgstr ""
 
+#: src/player/equalizer/panel.py
+msgid "As pausas longas passam rápido, bom para podcasts e audiolivros. Rádios ao vivo tocam normal."
+msgstr ""
+
 #: src/player/plugins/service.py
 msgid "As permissões solicitadas ainda não foram integralmente aprovadas."
 msgstr ""
@@ -2836,6 +2840,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Cada motor tem as próprias vozes."
+msgstr ""
+
+#: src/player/equalizer/loudness.py
+msgid "Cada mídia toca com o volume original."
 msgstr ""
 
 #: src/player/frames/download.py
@@ -5855,6 +5863,14 @@ msgstr ""
 msgid "Liga ou desliga o equalizador."
 msgstr ""
 
+#: src/player/keyboard/shortcuts.py
+msgid "Ligar ou desligar a normalização de volume"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Ligar ou desligar pular silêncio"
+msgstr ""
+
 #: src/player/smart_library/smart_playlist_dialog.py
 msgid "Limitar à &pasta (vazio ignora)"
 msgstr ""
@@ -6338,6 +6354,14 @@ msgstr ""
 msgid "Mídia suportada"
 msgstr ""
 
+#: src/player/equalizer/panel.py
+msgid "Mídias gravadas baixo e alto tocam com volume parecido, em todas as abas."
+msgstr ""
+
+#: src/player/equalizer/loudness.py
+msgid "Mídias gravadas baixo e alto tocam com volume parecido."
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Mídias mais curtas sempre recomeçam do início."
 msgstr ""
@@ -6748,6 +6772,26 @@ msgstr ""
 #: src/player/frames/radio/actions.py
 #: src/player/radio/submission.py
 msgid "Nome: {value}"
+msgstr ""
+
+#: src/player/equalizer/panel.py
+msgid "Nor&malizar volume"
+msgstr ""
+
+#: src/player/equalizer/panel.py
+msgid "Normalizar volume"
+msgstr ""
+
+#: src/player/equalizer/loudness.py
+msgid "Normalização de volume"
+msgstr ""
+
+#: src/player/frames/equalizer.py
+msgid "Normalização de volume desligada."
+msgstr ""
+
+#: src/player/frames/equalizer.py
+msgid "Normalização de volume ligada."
 msgstr ""
 
 #: src/player/youtube_music/models.py
@@ -9360,6 +9404,22 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Pular e avisar"
+msgstr ""
+
+#: src/player/equalizer/panel.py
+msgid "Pular s&ilêncio"
+msgstr ""
+
+#: src/player/equalizer/panel.py
+msgid "Pular silêncio"
+msgstr ""
+
+#: src/player/frames/equalizer.py
+msgid "Pular silêncio desligado."
+msgstr ""
+
+#: src/player/frames/equalizer.py
+msgid "Pular silêncio ligado. As pausas longas passam rápido; rádios ao vivo tocam normal."
 msgstr ""
 
 #: src/player/preferences/dialog.py

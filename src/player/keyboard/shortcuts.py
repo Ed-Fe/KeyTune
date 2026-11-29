@@ -290,6 +290,8 @@ def _local_actions():
         A("increase_pitch", "playback", _("Aumentar tom"), "Shift+]", "on_increase_pitch", "menu_increase_pitch_id"),
         A("decrease_pitch", "playback", _("Diminuir tom"), "Shift+[", "on_decrease_pitch", "menu_decrease_pitch_id"),
         A("reset_pitch", "playback", _("Restaurar tom original"), "Shift+\\", "on_reset_pitch", "menu_reset_pitch_id"),
+        A("toggle_volume_normalization", "playback", _("Ligar ou desligar a normalização de volume"), "", "on_toggle_volume_normalization"),
+        A("toggle_skip_silence", "playback", _("Ligar ou desligar pular silêncio"), "", "on_toggle_skip_silence"),
         A("start_radio", "playback", _("Iniciar rádio desta faixa"), "Ctrl+R", "on_start_radio_from_current", "menu_start_radio_id"),
         A(
             "enqueue_item",

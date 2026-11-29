@@ -8,6 +8,9 @@
 
 - **Compressor**: a aba do equalizador ganhou o **Compressor**, com **Leve**, **Forte** e **Modo noturno**. Ele vale para todas as abas, inclusive o player rápido, e funciona com o equalizador desligado. O modo noturno sobe as partes quietas sem deixar as altas estourarem.
 
+- **Normalizar volume**: no grupo **Efeitos** da aba do equalizador, deixa mídias gravadas baixo e alto com volume parecido. Vale para todas as abas, inclusive o player rápido, e funciona com o equalizador desligado. Em rádios e outras mídias pela internet, o som pode demorar até cerca de 2 segundos a mais para começar.
+- **Pular silêncio**: no mesmo grupo, faz as pausas longas de podcasts e audiolivros passarem a 4 vezes a velocidade, sem cortar nada, então a posição e a retomada continuam certas. Rádios ao vivo tocam normal, e o silêncio não é pulado durante um crossfade ou uma mistura do AutoDJ. As duas opções não têm atalho de fábrica; dá para atribuir um em **Configurações > Personalizar teclado**.
+
 - **Surpresas escondidas**: o KeyTune ganhou alguns segredos. Boa caça!
 
 - **Ambientes no equalizador**: novos presets **Rádio AM**, **Telefone**, **Vinil antigo**, **Festa no vizinho** e **Som automotivo**.

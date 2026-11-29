@@ -3,7 +3,7 @@ import wx
 from ..accessibility import attach_named_accessible
 from ..i18n import _
 from ..reading_dialog import create_reading_field
-from ..widgets import add_choice_row, create_group, describe_control
+from ..widgets import ROW_BORDER, add_choice_row, create_group, describe_control
 from .dynamics import COMPRESSOR_MODES, compressor_mode_labels
 from .effects import EFFECTS, effect_labels
 from .models import format_frequency_label
@@ -23,6 +23,8 @@ class EqualizerTabPanel(wx.Panel):
         on_delete_preset,
         on_select_compressor,
         on_select_effect=None,
+        on_toggle_normalization=None,
+        on_toggle_skip_silence=None,
     ):
         super().__init__(parent, style=wx.TAB_TRAVERSAL)
 
@@ -37,6 +39,8 @@ class EqualizerTabPanel(wx.Panel):
         self._on_delete_preset = on_delete_preset
         self._on_select_compressor = on_select_compressor
         self._on_select_effect = on_select_effect
+        self._on_toggle_normalization = on_toggle_normalization
+        self._on_toggle_skip_silence = on_toggle_skip_silence
         self._band_value_labels = []
 
         root_sizer = wx.BoxSizer(wx.VERTICAL)
@@ -139,6 +143,20 @@ class EqualizerTabPanel(wx.Panel):
             _("Vale para todas as abas, com ou sem equalizador."),
             [labels[mode] for mode in COMPRESSOR_MODES],
         )
+        self.normalization_checkbox = wx.CheckBox(box, label=_("Nor&malizar volume"))
+        describe_control(
+            self.normalization_checkbox,
+            _("Normalizar volume"),
+            _("Mídias gravadas baixo e alto tocam com volume parecido, em todas as abas."),
+        )
+        effects_box.Add(self.normalization_checkbox, 0, wx.ALL | wx.EXPAND, ROW_BORDER)
+        self.skip_silence_checkbox = wx.CheckBox(box, label=_("Pular s&ilêncio"))
+        describe_control(
+            self.skip_silence_checkbox,
+            _("Pular silêncio"),
+            _("As pausas longas passam rápido, bom para podcasts e audiolivros. Rádios ao vivo tocam normal."),
+        )
+        effects_box.Add(self.skip_silence_checkbox, 0, wx.ALL | wx.EXPAND, ROW_BORDER)
         root_sizer.Add(effects_box, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 10)
 
         box, values_box = create_group(self, _("Resumo do preset"))
@@ -178,6 +196,8 @@ class EqualizerTabPanel(wx.Panel):
         self.delete_button.Bind(wx.EVT_BUTTON, lambda _event: self._on_delete_preset())
         self.compressor_choice.Bind(wx.EVT_CHOICE, self.on_select_compressor)
         self.effect_choice.Bind(wx.EVT_CHOICE, self.on_select_effect)
+        self.normalization_checkbox.Bind(wx.EVT_CHECKBOX, self.on_toggle_normalization)
+        self.skip_silence_checkbox.Bind(wx.EVT_CHECKBOX, self.on_toggle_skip_silence)
 
     def _configure_action_button(self, button, *, name):
         button.SetName(name)
@@ -238,6 +258,8 @@ class EqualizerTabPanel(wx.Panel):
         band_frequencies_hz,
         compressor_mode=COMPRESSOR_MODES[0],
         effect=EFFECTS[0],
+        normalization_enabled=False,
+        skip_silence_enabled=False,
     ):
         self.Freeze()
         self._updating_controls = True
@@ -286,6 +308,8 @@ class EqualizerTabPanel(wx.Panel):
                 self.compressor_choice.SetSelection(COMPRESSOR_MODES.index(compressor_mode))
             if effect in EFFECTS:
                 self.effect_choice.SetSelection(EFFECTS.index(effect))
+            self.normalization_checkbox.SetValue(bool(normalization_enabled))
+            self.skip_silence_checkbox.SetValue(bool(skip_silence_enabled))
             if rows_added:
                 self.Layout()
         finally:
@@ -327,6 +351,20 @@ class EqualizerTabPanel(wx.Panel):
         selection = self.effect_choice.GetSelection()
         if 0 <= selection < len(EFFECTS):
             self._on_select_effect(EFFECTS[selection])
+
+    def on_toggle_normalization(self, event):
+        if self._updating_controls or self._on_toggle_normalization is None:
+            event.Skip()
+            return
+
+        self._on_toggle_normalization(self.normalization_checkbox.GetValue())
+
+    def on_toggle_skip_silence(self, event):
+        if self._updating_controls or self._on_toggle_skip_silence is None:
+            event.Skip()
+            return
+
+        self._on_toggle_skip_silence(self.skip_silence_checkbox.GetValue())
 
     def on_select_compressor(self, event):
         if self._updating_controls:

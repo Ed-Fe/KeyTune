@@ -342,6 +342,8 @@ def _build_screens():
             on_duplicate_preset=_noop,
             on_delete_preset=_noop,
             on_select_compressor=_noop,
+            on_toggle_normalization=_noop,
+            on_toggle_skip_silence=_noop,
         ),
         "GlobalSearchDialog": lambda parent: GlobalSearchDialog(parent, _empty),
         "InstallationConfirmationDialog": lambda parent: InstallationConfirmationDialog(parent, _manifest(), "arquivo"),
