@@ -48,7 +48,7 @@ uv run python scripts/download_mpv_runtime.py
 uv run keytune
 ```
 
-The MPV script uses 7-Zip to extract. Tests: `python -m unittest discover -s tests`. The Windows build comes from `scripts/build_windows_release.ps1`.
+The MPV script uses 7-Zip to extract. Tests: `python -m unittest discover -s tests`. The Windows build comes from `scripts/build_windows_release.ps1`. Stable releases come from a `vX.Y.Z` tag and alpha test builds from every push to the `alpha` branch; see [Publishing a version](docs/releases.md) (in Portuguese).
 
 ## Contributing
 

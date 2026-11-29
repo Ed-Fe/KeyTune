@@ -16,6 +16,9 @@
   #define AppVersion "2.6.0"
 #endif
 
+; /DAppVersionInfo=2.7.0.12 sets the four-number file version; the workflow passes
+; it for alpha builds, whose AppVersion (2.7.0-alpha.12) is not a valid one.
+
 #ifndef SourceDir
   #define SourceDir "..\dist\KeyTune"
 #endif
@@ -34,6 +37,9 @@ AppId={#AppId}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
+#ifdef AppVersionInfo
+VersionInfoVersion={#AppVersionInfo}
+#endif
 AppPublisher={#AppPublisher}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}

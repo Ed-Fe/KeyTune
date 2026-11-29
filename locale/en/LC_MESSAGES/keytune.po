@@ -9394,3 +9394,24 @@ msgstr "Turn volume normalization on or off"
 #: src/player/keyboard/shortcuts.py
 msgid "Ligar ou desligar pular silêncio"
 msgstr "Turn skip silence on or off"
+
+msgid "Estável"
+msgstr "Stable"
+
+msgid "Alfa (versões de teste)"
+msgstr "Alpha (test builds)"
+
+msgid "C&anal de atualização"
+msgstr "U&pdate channel"
+
+msgid "O alfa recebe versões de teste a cada mudança, que podem ter erros."
+msgstr "Alpha gets a test build with every change, and these may have bugs."
+
+msgid "Canal de atualização"
+msgstr "Update channel"
+
+msgid "No canal alfa, o KeyTune oferece versões de teste, geradas a cada mudança no código. Elas podem ter erros e funcionar pior que a versão estável. Para voltar ao estável, troque o canal; você fica na alfa instalada até sair uma versão estável mais nova. Deseja mudar para o canal alfa?"
+msgstr "On the alpha channel, KeyTune offers test builds, made with every change to the code. They may have bugs and work worse than the stable version. To go back to stable, change the channel; you keep the installed alpha until a newer stable version comes out. Do you want to switch to the alpha channel?"
+
+msgid "Esta é uma versão alfa, de testes, e pode ter erros."
+msgstr "This is an alpha test build, and it may have bugs."

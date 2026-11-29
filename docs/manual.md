@@ -943,6 +943,8 @@ A seção **Associação de arquivos** (Windows) tem o botão **Registrar como p
 
 A seção **Links do YouTube** (Windows) faz o KeyTune abrir os links do YouTube clicados em outros programas. Como o Windows não permite pegar só esses links, o KeyTune entra como navegador e repassa todos os outros. **Navegador para os outros links** escolhe para onde eles vão; **O navegador padrão anterior** é o que era o padrão antes do KeyTune. **Definir o KeyTune como navegador padrão...** abre os **Aplicativos padrão** do Windows, e **Parar de receber links** tira o KeyTune da lista de navegadores. Veja [Abrir no KeyTune os links do YouTube clicados em outros programas](#abrir-no-keytune-os-links-do-youtube-clicados-em-outros-programas).
 
+A seção **Atualizações** tem **Canal de atualização**. **Estável**, o padrão, recebe só as versões normais. **Alfa (versões de teste)** recebe também as versões de teste, que podem ter erros; veja [Receber versões de teste (canal alfa)](#receber-versoes-de-teste-canal-alfa).
+
 A seção **Registro de logs** ajuda a investigar problemas. **Registrar logs de diagnóstico** grava um arquivo de log, em inglês, na pasta de dados, útil para anexar a um relato de bug. **Nível de detalhe** vai de *Apenas erros*, o mais silencioso, a *Depuração*, que gera arquivos grandes. **Abrir pasta de logs** leva até eles.
 
 ### Reprodução
@@ -1060,6 +1062,18 @@ Quando há versão nova, o aplicativo mostra as notas da release, o nome do arqu
 Na versão portátil, o arquivo baixado é o `KeyTune-Portable.zip`. O `KeyTuneUpdater.exe` troca os arquivos da pasta depois que o player fecha e não usa o instalador. Se a troca falhar, o atualizador tenta restaurar e reabrir a versão anterior. Veja [Versão portátil](#versao-portatil).
 
 Para ler o que mudou em cada versão, inclusive nas anteriores, use **Ajuda > Histórico de mudanças**: escolha a versão na lista e leia o texto logo abaixo.
+
+### Receber versões de teste (canal alfa)
+
+O KeyTune tem dois canais de atualização. No **Estável**, o padrão, ele só oferece as versões normais. No **Alfa (versões de teste)**, oferece também as versões de teste, publicadas a cada mudança no código, antes de virarem uma versão estável. Elas trazem as novidades primeiro, mas podem ter erros.
+
+1. Pressione `Ctrl+,` e fique na aba **Geral**.
+2. No grupo **Atualizações**, escolha **Alfa (versões de teste)** em **Canal de atualização**.
+3. Ative **Salvar**. O KeyTune avisa que as versões de teste podem ter erros e pergunta se você quer mudar. Responda **Sim**.
+
+A partir daí, a verificação de atualizações oferece a versão mais nova entre a estável e a alfa. Uma versão alfa tem um número como `2.7.0-alpha.12`, e a janela da atualização avisa que é uma versão de testes. Se você instalar uma alfa baixada direto do GitHub, o KeyTune já começa no canal alfa.
+
+Para voltar, escolha **Estável**. O KeyTune não instala uma versão mais antiga do que a que você tem: você fica na alfa instalada até sair uma versão estável mais nova que ela, e a partir dela recebe só as estáveis.
 
 ## Solução de problemas
 

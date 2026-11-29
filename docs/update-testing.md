@@ -144,6 +144,18 @@ Use uma cópia de teste para simular falhas.
 - Abra a cópia portátil com a versão instalada em execução. Envie um arquivo com `--enqueue` para cada executável e confira se a mídia entra na instância correspondente. Repita com a pasta `data` sem permissão de escrita. Na abertura da cópia portátil, confira o aviso e o uso de `%APPDATA%\KeyTune`.
 - Com outro player como padrão, confira **Adicionar à playlist do KeyTune** no menu de contexto de cada formato de áudio ou vídeo escolhido na instalação. Os registros por extensão se limitam aos formatos selecionados. Repita o teste após registrar e desregistrar pela seção **Associação de arquivos** nas Preferências da cópia portátil. O desregistro da cópia portátil deve preservar as associações da versão instalada.
 
+## Canal alfa
+
+Como publicar uma alfa ou uma estável está em [Publicar uma versão](releases.md). No repositório de teste, publique uma release normal e uma pré-release com número maior (por exemplo `v2.7.0` e `v2.7.1-alpha.1`), as duas com os mesmos arquivos, e confira:
+
+- No canal **Estável**, o app oferece a `2.7.0` e nunca a pré-release, mesmo que ela seja a mais nova.
+- Depois de escolher **Alfa (versões de teste)** em **Preferências > Geral > Atualizações**, o app avisa que as versões de teste podem ter erros; com **Não**, as preferências continuam abertas e o canal não muda.
+- No canal alfa, o app oferece a `2.7.1-alpha.1`, e a janela da atualização diz que é uma versão alfa. Depois de instalar, **Ajuda > Sobre o KeyTune** mostra `2.7.1-alpha.1` e o aviso de atualização incompleta não aparece.
+- Publique uma estável maior (`v2.7.1`): a alfa instalada recebe a estável.
+- Volte ao canal **Estável** com uma alfa instalada: o app não oferece a estável mais antiga e diz que você está na versão mais recente.
+- Instale do zero uma alfa: as preferências já abrem com o canal alfa.
+- Os recursos adicionais (YouTube, AutoDJ) instalados numa alfa vêm da própria pré-release.
+
 ## Verificações extras úteis
 
 - Testar com release sem notas para validar a mensagem padrão.

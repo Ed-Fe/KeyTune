@@ -27,6 +27,9 @@ from ..constants import (
 from ..i18n import SOURCE_LANGUAGE, _, get_active_language
 from ..install_info import read_install_info
 from ..log import get_logger
+from . import channels
+from .channels import ALPHA as CHANNEL_ALPHA
+from .channels import STABLE as CHANNEL_STABLE
 
 
 _logger = get_logger(__name__)
@@ -56,12 +59,23 @@ class UpdateInfo:
     archive_size_bytes: int
     checksum_name: str | None = None
     checksum_url: str | None = None
+    # Verdadeiro quando a versão oferecida é uma alfa (pré-release).
+    prerelease: bool = False
 
 
-def check_for_update() -> UpdateInfo | None:
+# Quantas releases o canal alfa lê de uma vez; as mais novas vêm primeiro.
+_ALPHA_RELEASES_PAGE_SIZE = 30
+
+
+def check_for_update(channel: str = CHANNEL_STABLE) -> UpdateInfo | None:
+    channel = channels.normalize_channel(channel)
     current_version = normalize_version(APP_VERSION)
-    _logger.info("Checking for updates (current version: %s)", current_version)
-    latest_release = fetch_latest_release()
+    _logger.info("Checking for updates (current version: %s, channel: %s)", current_version, channel)
+    payload = _fetch_release_payload(channel)
+    if payload is None:
+        _logger.info("No release available on the %s channel", channel)
+        return None
+    latest_release = _update_info_from_payload(payload)
     if not is_newer_version(latest_release.latest_version, current_version):
         _logger.info("No update available; already on latest version %s", latest_release.latest_version)
         return None
@@ -69,12 +83,41 @@ def check_for_update() -> UpdateInfo | None:
     return latest_release
 
 
-def fetch_latest_release() -> UpdateInfo:
+def fetch_latest_release(channel: str = CHANNEL_STABLE) -> UpdateInfo:
+    payload = _fetch_release_payload(channels.normalize_channel(channel))
+    if payload is None:
+        raise UpdateError(_("Não foi possível ler a versão mais recente."))
+    return _update_info_from_payload(payload)
+
+
+def _fetch_release_payload(channel: str) -> dict | None:
+    """A release mais nova do canal, já com os arquivos que esta instalação usa.
+
+    Estável: ``/releases/latest``, que o GitHub nunca aponta para uma
+    pré-release. Alfa: a lista de releases, de onde sai a mais nova entre as
+    estáveis e as alfas.
+    """
     repository_owner, repository_name = _configured_update_repository()
-    api_url = f"https://api.github.com/repos/{repository_owner}/{repository_name}/releases/latest"
+    base_url = f"https://api.github.com/repos/{repository_owner}/{repository_name}/releases"
+    if channel == CHANNEL_ALPHA:
+        api_url = f"{base_url}?per_page={_ALPHA_RELEASES_PAGE_SIZE}"
+        _logger.debug("Fetching release list from: %s", api_url)
+        releases = _fetch_json_list(api_url)
+        return channels.pick_release(releases, CHANNEL_ALPHA, has_required_assets=_release_has_archive)
+
+    api_url = f"{base_url}/latest"
     _logger.debug("Fetching latest release info from: %s", api_url)
     payload = _fetch_json(api_url)
+    # Mesmo que /latest aponte por engano para uma alfa, o canal estável não a oferece.
+    return channels.pick_release([payload], CHANNEL_STABLE)
 
+
+def _release_has_archive(payload: dict) -> bool:
+    assets = payload.get("assets")
+    return isinstance(assets, list) and _select_archive_asset(assets) is not None
+
+
+def _update_info_from_payload(payload: dict) -> UpdateInfo:
     tag_name = normalize_version(payload.get("tag_name") or payload.get("name") or "")
     if not tag_name:
         raise UpdateError(_("Não foi possível ler a versão mais recente."))
@@ -106,6 +149,7 @@ def fetch_latest_release() -> UpdateInfo:
         archive_size_bytes=_safe_int(archive_asset.get("size")),
         checksum_name=str(checksum_asset.get("name") or "").strip() or None if checksum_asset else None,
         checksum_url=str(checksum_asset.get("browser_download_url") or "").strip() or None if checksum_asset else None,
+        prerelease=bool(payload.get("prerelease")) or channels.is_prerelease_version(tag_name),
     )
 
 
@@ -356,15 +400,13 @@ def _launch_elevated(installer: Path) -> None:
 
 
 def normalize_version(value: str) -> str:
-    text = str(value or "").strip()
-    if text.lower().startswith("v"):
-        text = text[1:]
-    match = re.search(r"\d+(?:\.\d+)*", text)
-    return match.group(0) if match else text
+    """``v2.6.0`` -> ``2.6.0``; ``v2.7.0-alpha.3`` -> ``2.7.0-alpha.3``."""
+    return channels.normalize_version(value)
 
 
 def is_newer_version(candidate: str, current: str) -> bool:
-    return _version_key(candidate) > _version_key(current)
+    """Compara como o SemVer: ``2.7.0-alpha.3`` < ``2.7.0`` < ``2.7.1-alpha.1``."""
+    return channels.is_newer_version(candidate, current)
 
 
 def format_byte_count(byte_count: int) -> str:
@@ -394,11 +436,6 @@ def release_notes_to_plain_text(release_notes: str) -> str:
     text = re.sub(r"(?<!\w)([*_])(.+?)\1", r"\2", text)
     text = re.sub(r"(?m)^\[(\d+(?:\.\d+)*)\]", r"\1", text)
     return "\n".join(line.rstrip() for line in text.splitlines()).strip()
-
-
-def _version_key(version: str) -> tuple[int, ...]:
-    parts = [int(part) for part in re.findall(r"\d+", normalize_version(version))]
-    return tuple(parts or [0])
 
 
 def _in_portable_mode() -> bool:
@@ -471,6 +508,21 @@ def _fetch_json(url: str) -> dict:
     if not isinstance(payload, dict):
         raise UpdateError(_("Não foi possível verificar as atualizações."))
     return payload
+
+
+def _fetch_json_list(url: str) -> list[dict]:
+    try:
+        payload = json.loads(_download_text(url, accept_header="application/vnd.github+json"))
+    except error.URLError as exc:
+        _logger.warning("Network error while fetching release list: %s", exc)
+        raise UpdateError(_("Não foi possível verificar as atualizações.")) from exc
+    except json.JSONDecodeError as exc:
+        _logger.warning("Failed to parse release list response: %s", exc)
+        raise UpdateError(_("Não foi possível verificar as atualizações.")) from exc
+
+    if not isinstance(payload, list):
+        raise UpdateError(_("Não foi possível verificar as atualizações."))
+    return [item for item in payload if isinstance(item, dict)]
 
 
 def _download_expected_checksum(url: str) -> str:
