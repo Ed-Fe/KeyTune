@@ -7,7 +7,7 @@ msgstr ""
 msgid "Biblioteca"
 msgstr ""
 
-#. tab_playlists
+#. tab_playlists, keytube_search_playlists
 msgid "Playlists"
 msgstr ""
 
@@ -47,7 +47,7 @@ msgstr ""
 msgid "Fechar"
 msgstr ""
 
-#. open
+#. open, keytube_open
 msgid "Abrir"
 msgstr ""
 
@@ -263,7 +263,7 @@ msgstr ""
 msgid "Buscar na biblioteca pelo nome"
 msgstr ""
 
-#. playlists_heading
+#. playlists_heading, keytube_playlists
 msgid "Minhas playlists"
 msgstr ""
 
@@ -1073,4 +1073,180 @@ msgstr ""
 
 #. eq_desc_techno
 msgid "Enfatiza batida, subgrave e brilho eletrônico."
+msgstr ""
+
+#. playback_error
+msgid "Não deu para tocar %1$s."
+msgstr ""
+
+#. keytube_title
+msgid "KeyTube"
+msgstr ""
+
+#. keytube_search_hint
+msgid "Buscar no YouTube Music"
+msgstr ""
+
+#. keytube_search_kind
+msgid "Tipo de busca"
+msgstr ""
+
+#. keytube_search_kind_button
+msgid "Buscar: %1$s"
+msgstr ""
+
+#. keytube_search_songs
+msgid "Músicas"
+msgstr ""
+
+#. keytube_search_videos
+msgid "Vídeos"
+msgstr ""
+
+#. keytube_search_albums
+msgid "Álbuns"
+msgstr ""
+
+#. keytube_results_for
+msgid "%1$s: resultados para %2$s"
+msgstr ""
+
+#. keytube_start
+msgid "Busque músicas, vídeos, álbuns e playlists do YouTube Music. Para ver as suas playlists, curtidas, histórico e recomendações, entre na conta."
+msgstr ""
+
+#. keytube_start_signed_in
+msgid "Busque no YouTube Music ou abra as suas recomendações, playlists, curtidas e histórico."
+msgstr ""
+
+#. keytube_home
+msgid "Para você"
+msgstr ""
+
+#. keytube_liked
+msgid "Músicas curtidas"
+msgstr ""
+
+#. keytube_history
+msgid "Histórico"
+msgstr ""
+
+#. keytube_sign_in
+msgid "Entrar na conta"
+msgstr ""
+
+#. keytube_sign_out
+msgid "Sair da conta"
+msgstr ""
+
+#. keytube_sign_out_message
+msgid "O KeyTune vai apagar a sessão do YouTube Music guardada neste aparelho. A busca continua funcionando sem conta."
+msgstr ""
+
+#. keytube_signed_out
+msgid "Você saiu da conta do YouTube Music."
+msgstr ""
+
+#. keytube_sign_in_intro
+msgid "Entre com a sua conta do Google. A senha fica na página do Google: o KeyTune guarda só a sessão, cifrada neste aparelho, e você pode sair quando quiser."
+msgstr ""
+
+#. keytube_sign_in_cancel
+msgid "Cancelar o login"
+msgstr ""
+
+#. keytube_signed_in
+msgid "Conta do YouTube Music conectada."
+msgstr ""
+
+#. keytube_sign_in_failed
+msgid "Não deu para guardar a sessão do YouTube Music. Tente entrar de novo."
+msgstr ""
+
+#. keytube_kind_song
+msgid "Música"
+msgstr ""
+
+#. keytube_kind_video
+msgid "Vídeo"
+msgstr ""
+
+#. keytube_kind_album
+msgid "Álbum"
+msgstr ""
+
+#. keytube_kind_playlist
+msgid "Playlist"
+msgstr ""
+
+#. keytube_kind_artist
+msgid "Artista"
+msgstr ""
+
+#. keytube_kind_shelf
+msgid "Seção"
+msgstr ""
+
+#. keytube_shelf_count
+msgid "%1$d itens"
+msgstr ""
+
+#. keytube_play_all
+msgid "Tocar tudo"
+msgstr ""
+
+#. keytube_enqueue_all
+msgid "Adicionar tudo à fila"
+msgstr ""
+
+#. keytube_opening
+msgid "Abrindo %1$s."
+msgstr ""
+
+#. keytube_count
+msgid "Itens: %1$d."
+msgstr ""
+
+#. keytube_load_more
+msgid "Carregar mais"
+msgstr ""
+
+#. keytube_more_loaded
+msgid "Mais %1$d itens."
+msgstr ""
+
+#. keytube_empty_list
+msgid "Nada por aqui."
+msgstr ""
+
+#. keytube_shelf_gone
+msgid "Esta seção não está mais na memória. Volte e abra de novo."
+msgstr ""
+
+#. keytube_error_network
+msgid "Não deu para falar com o YouTube. Confira a internet e tente de novo."
+msgstr ""
+
+#. keytube_error_bot
+msgid "O YouTube pediu para confirmar que não é um robô. Tente de novo mais tarde."
+msgstr ""
+
+#. keytube_error_unavailable
+msgid "Este vídeo não está disponível: pode ser privado, ter restrição de idade ou estar bloqueado no seu país."
+msgstr ""
+
+#. keytube_error_live
+msgid "Transmissões ao vivo do KeyTube ainda não tocam no Android."
+msgstr ""
+
+#. keytube_error_no_audio
+msgid "O YouTube não entregou o áudio deste vídeo."
+msgstr ""
+
+#. keytube_error_signed_out
+msgid "A sessão do YouTube Music acabou ou não vale mais. Saia da conta e entre de novo."
+msgstr ""
+
+#. keytube_error_failed
+msgid "Não deu para abrir isto no KeyTube."
 msgstr ""

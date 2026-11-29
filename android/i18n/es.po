@@ -1075,3 +1075,179 @@ msgstr "Techno"
 #. eq_desc_techno
 msgid "Enfatiza batida, subgrave e brilho eletrônico."
 msgstr "Enfatiza el ritmo, el subgrave y el brillo electrónico."
+
+#. playback_error
+msgid "Não deu para tocar %1$s."
+msgstr "No se pudo reproducir %1$s."
+
+#. keytube_title
+msgid "KeyTube"
+msgstr "KeyTube"
+
+#. keytube_search_hint
+msgid "Buscar no YouTube Music"
+msgstr "Buscar en YouTube Music"
+
+#. keytube_search_kind
+msgid "Tipo de busca"
+msgstr "Tipo de búsqueda"
+
+#. keytube_search_kind_button
+msgid "Buscar: %1$s"
+msgstr "Buscar: %1$s"
+
+#. keytube_search_songs
+msgid "Músicas"
+msgstr "Canciones"
+
+#. keytube_search_videos
+msgid "Vídeos"
+msgstr "Videos"
+
+#. keytube_search_albums
+msgid "Álbuns"
+msgstr "Álbumes"
+
+#. keytube_results_for
+msgid "%1$s: resultados para %2$s"
+msgstr "%1$s: resultados para %2$s"
+
+#. keytube_start
+msgid "Busque músicas, vídeos, álbuns e playlists do YouTube Music. Para ver as suas playlists, curtidas, histórico e recomendações, entre na conta."
+msgstr "Busca canciones, videos, álbumes y listas de YouTube Music. Para ver tus listas, me gusta, historial y recomendaciones, inicia sesión."
+
+#. keytube_start_signed_in
+msgid "Busque no YouTube Music ou abra as suas recomendações, playlists, curtidas e histórico."
+msgstr "Busca en YouTube Music o abre tus recomendaciones, listas, me gusta e historial."
+
+#. keytube_home
+msgid "Para você"
+msgstr "Para ti"
+
+#. keytube_liked
+msgid "Músicas curtidas"
+msgstr "Canciones que me gustan"
+
+#. keytube_history
+msgid "Histórico"
+msgstr "Historial"
+
+#. keytube_sign_in
+msgid "Entrar na conta"
+msgstr "Iniciar sesión"
+
+#. keytube_sign_out
+msgid "Sair da conta"
+msgstr "Cerrar sesión"
+
+#. keytube_sign_out_message
+msgid "O KeyTune vai apagar a sessão do YouTube Music guardada neste aparelho. A busca continua funcionando sem conta."
+msgstr "KeyTune borrará la sesión de YouTube Music guardada en este aparato. La búsqueda sigue funcionando sin cuenta."
+
+#. keytube_signed_out
+msgid "Você saiu da conta do YouTube Music."
+msgstr "Cerraste la sesión de YouTube Music."
+
+#. keytube_sign_in_intro
+msgid "Entre com a sua conta do Google. A senha fica na página do Google: o KeyTune guarda só a sessão, cifrada neste aparelho, e você pode sair quando quiser."
+msgstr "Inicia sesión con tu cuenta de Google. La contraseña se queda en la página de Google: KeyTune guarda solo la sesión, cifrada en este aparato, y puedes cerrarla cuando quieras."
+
+#. keytube_sign_in_cancel
+msgid "Cancelar o login"
+msgstr "Cancelar el inicio de sesión"
+
+#. keytube_signed_in
+msgid "Conta do YouTube Music conectada."
+msgstr "Cuenta de YouTube Music conectada."
+
+#. keytube_sign_in_failed
+msgid "Não deu para guardar a sessão do YouTube Music. Tente entrar de novo."
+msgstr "No se pudo guardar la sesión de YouTube Music. Intenta iniciar sesión de nuevo."
+
+#. keytube_kind_song
+msgid "Música"
+msgstr "Canción"
+
+#. keytube_kind_video
+msgid "Vídeo"
+msgstr "Video"
+
+#. keytube_kind_album
+msgid "Álbum"
+msgstr "Álbum"
+
+#. keytube_kind_playlist
+msgid "Playlist"
+msgstr "Lista de reproducción"
+
+#. keytube_kind_artist
+msgid "Artista"
+msgstr "Artista"
+
+#. keytube_kind_shelf
+msgid "Seção"
+msgstr "Sección"
+
+#. keytube_shelf_count
+msgid "%1$d itens"
+msgstr "%1$d elementos"
+
+#. keytube_play_all
+msgid "Tocar tudo"
+msgstr "Reproducir todo"
+
+#. keytube_enqueue_all
+msgid "Adicionar tudo à fila"
+msgstr "Añadir todo a la cola"
+
+#. keytube_opening
+msgid "Abrindo %1$s."
+msgstr "Abriendo %1$s."
+
+#. keytube_count
+msgid "Itens: %1$d."
+msgstr "Elementos: %1$d."
+
+#. keytube_load_more
+msgid "Carregar mais"
+msgstr "Cargar más"
+
+#. keytube_more_loaded
+msgid "Mais %1$d itens."
+msgstr "%1$d elementos más."
+
+#. keytube_empty_list
+msgid "Nada por aqui."
+msgstr "Nada por aquí."
+
+#. keytube_shelf_gone
+msgid "Esta seção não está mais na memória. Volte e abra de novo."
+msgstr "Esta sección ya no está en memoria. Vuelve y ábrela de nuevo."
+
+#. keytube_error_network
+msgid "Não deu para falar com o YouTube. Confira a internet e tente de novo."
+msgstr "No se pudo conectar con YouTube. Revisa la conexión a internet e inténtalo de nuevo."
+
+#. keytube_error_bot
+msgid "O YouTube pediu para confirmar que não é um robô. Tente de novo mais tarde."
+msgstr "YouTube pidió confirmar que no es un robot. Inténtalo de nuevo más tarde."
+
+#. keytube_error_unavailable
+msgid "Este vídeo não está disponível: pode ser privado, ter restrição de idade ou estar bloqueado no seu país."
+msgstr "Este video no está disponible: puede ser privado, tener restricción de edad o estar bloqueado en tu país."
+
+#. keytube_error_live
+msgid "Transmissões ao vivo do KeyTube ainda não tocam no Android."
+msgstr "Las transmisiones en vivo de KeyTube todavía no se reproducen en Android."
+
+#. keytube_error_no_audio
+msgid "O YouTube não entregou o áudio deste vídeo."
+msgstr "YouTube no entregó el audio de este video."
+
+#. keytube_error_signed_out
+msgid "A sessão do YouTube Music acabou ou não vale mais. Saia da conta e entre de novo."
+msgstr "La sesión de YouTube Music terminó o ya no es válida. Cierra la sesión e iníciala de nuevo."
+
+#. keytube_error_failed
+msgid "Não deu para abrir isto no KeyTube."
+msgstr "No se pudo abrir esto en KeyTube."

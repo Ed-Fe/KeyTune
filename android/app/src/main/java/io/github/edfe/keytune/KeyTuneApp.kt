@@ -7,6 +7,7 @@ import io.github.edfe.keytune.data.PodcastStore
 import io.github.edfe.keytune.data.RadioFavoritesStore
 import io.github.edfe.keytune.data.ResumeStore
 import io.github.edfe.keytune.data.Settings
+import io.github.edfe.keytune.keytube.YouTubeMusicAccount
 import io.github.edfe.keytune.library.LibraryRepository
 import io.github.edfe.keytune.podcasts.PodcastRepository
 import io.github.edfe.keytune.radio.RadioBrowserClient
@@ -25,4 +26,5 @@ class KeyTuneApp : Application() {
     val library by lazy { LibraryRepository(this, settings) }
     val radioBrowser by lazy { RadioBrowserClient() }
     val podcasts by lazy { PodcastRepository() }
+    val keyTubeAccount by lazy { YouTubeMusicAccount(this) }
 }

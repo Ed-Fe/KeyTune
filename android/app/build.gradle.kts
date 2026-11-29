@@ -26,6 +26,9 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // A NewPipeExtractor usa APIs do Java (java.nio, java.time) que o Android só tem do 13
+        // em diante; o desugaring as traz para o Android 8.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
@@ -64,6 +67,9 @@ dependencies {
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.session)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.newpipe.extractor)
+
+    coreLibraryDesugaring(libs.desugar.jdk.libs.nio)
 
     testImplementation(libs.junit)
 

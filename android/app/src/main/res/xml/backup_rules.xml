@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A pasta da biblioteca é uma permissão deste aparelho; não vale em outro. -->
+<!-- A pasta da biblioteca é uma permissão deste aparelho; não vale em outro. O navegador
+     interno (login do KeyTube) também fica de fora; a sessão em si já vai na pasta sem backup. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="keytune.xml" />
+    <exclude domain="root" path="app_webview/" />
 </full-backup-content>

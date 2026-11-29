@@ -7,6 +7,8 @@ import androidx.media3.common.MediaMetadata
 import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.core.PodcastEpisode
 import io.github.edfe.keytune.core.PodcastShow
+import io.github.edfe.keytune.keytube.KeyTubeItem
+import io.github.edfe.keytune.keytube.YouTubeLinks
 import io.github.edfe.keytune.radio.RadioStation
 
 /**
@@ -19,8 +21,31 @@ object MediaItems {
     fun local(uri: Uri, fileName: String): MediaItem =
         build(uri.toString(), null, metadata(displayTitle = MediaTypes.baseName(fileName), type = MediaMetadata.MEDIA_TYPE_MUSIC))
 
+    /**
+     * Uma música ou um vídeo do KeyTube. O item guarda o link `watch?v=`; o endereço do
+     * áudio vem na hora de tocar, porque vence em algumas horas.
+     */
+    fun keyTube(item: KeyTubeItem): MediaItem? {
+        val videoId = item.videoId ?: return null
+        return build(
+            YouTubeLinks.watchUrl(videoId),
+            null,
+            metadata(
+                title = item.title,
+                displayTitle = item.title,
+                artist = item.artist.ifEmpty { null },
+                type = if (item.kind == KeyTubeItem.Kind.VIDEO) MediaMetadata.MEDIA_TYPE_VIDEO else MediaMetadata.MEDIA_TYPE_MUSIC,
+            ),
+        )
+    }
+
     /** Uma linha de playlist: um arquivo da biblioteca (`content://`) ou um link. */
     fun fromLocation(location: String, title: String?): MediaItem {
+        YouTubeLinks.videoId(location)?.let { videoId ->
+            // Um vídeo do YouTube numa playlist (do Android ou do Windows) toca pelo KeyTube.
+            val name = title?.takeIf { it.isNotBlank() } ?: location
+            return build(YouTubeLinks.watchUrl(videoId), null, metadata(title = title, displayTitle = name, type = MediaMetadata.MEDIA_TYPE_MUSIC))
+        }
         val lastSegment = Uri.decode(location.substringBefore('?').trimEnd('/')).substringAfterLast('/').substringAfterLast(':')
         val fallback = MediaTypes.baseName(lastSegment).ifEmpty { location }
         return build(location, null, metadata(displayTitle = title ?: fallback, type = MediaMetadata.MEDIA_TYPE_MUSIC))

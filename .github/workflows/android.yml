@@ -141,7 +141,24 @@ jobs:
 
       - name: Open every tab
         timeout-minutes: 15
-        run: ./gradlew --no-daemon connectedDebugAndroidTest
+        run: >-
+          ./gradlew --no-daemon connectedDebugAndroidTest
+          -Pandroid.testInstrumentationRunnerArguments.notClass=io.github.edfe.keytune.keytube.KeyTubeOnlineTest
+
+      # Busca e abre um áudio de verdade pelo KeyTube. Depende do YouTube (que às vezes
+      # barra os servidores do GitHub), então avisa sem derrubar a compilação.
+      - name: KeyTube online check
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"
+          "$adb" logcat -c || true
+          status=0
+          ./gradlew --no-daemon connectedDebugAndroidTest \
+            -Pandroid.testInstrumentationRunnerArguments.class=io.github.edfe.keytune.keytube.KeyTubeOnlineTest || status=$?
+          timeout 20 "$adb" logcat -d -s KeyTubeOnline:I || true
+          exit $status
 
       - name: Show crash log
         if: failure()

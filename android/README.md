@@ -2,8 +2,10 @@
 
 Primeira versão do KeyTune para celular, feita para quem usa o TalkBack. Ela segue as
 regras do KeyTune para Windows (marcadores, repetição A-B, pular silêncio, retomada de
-mídias longas, temporizador, equalizador, playlists M3U, rádios do Radio Browser e
-podcasts), com componentes nativos do Android.
+mídias longas, temporizador, equalizador, playlists M3U, rádios do Radio Browser,
+podcasts e o KeyTube, do YouTube Music), com componentes nativos do Android.
+
+Este app não vai para a Play Store: ele é instalado pelo APK.
 
 O app fica nesta pasta por enquanto e não mexe no app do Windows. Ele pode ir para um
 repositório próprio depois, sem mudanças no código.
@@ -37,6 +39,18 @@ repositório próprio depois, sem mudanças no código.
 - **Rádios:** favoritas, mais ouvidas no país, busca pelo nome e um endereço colado.
 - **Podcasts:** busca no diretório da Apple, assinatura pelo feed, episódios com data,
   duração, "ouvido" e "parou em".
+- **KeyTube (YouTube Music):** abre pelo botão KeyTube da barra do alto. Busca músicas,
+  vídeos, álbuns e playlists sem precisar de conta, e toca pelo player do app (fila,
+  marcadores, retomada, temporizador e equalizador valem para ele). Álbuns e playlists
+  abrem numa lista própria, com tocar, tocar em ordem aleatória e adicionar à fila ou a
+  uma playlist do KeyTune. As músicas vão para as playlists M3U pelo link
+  `music.youtube.com/watch?v=`, o mesmo do Windows, então as playlists servem nos dois.
+- **Conta do YouTube Music (opcional):** **Entrar na conta** abre a página de login do
+  Google dentro do app. A senha fica na página do Google; o KeyTune guarda só o cookie da
+  sessão, cifrado com uma chave do Android Keystore e fora do backup, e apaga o que
+  ficou no navegador interno. Com a conta aparecem **Para você** (as recomendações, em
+  seções), **Minhas playlists**, **Músicas curtidas** e **Histórico**. **Sair da conta**
+  apaga a sessão e a chave.
 - **Idiomas:** português (origem), inglês e espanhol.
 
 ## Como compilar
@@ -52,8 +66,8 @@ O APK fica em `app/build/outputs/apk/debug/`. A cada push que muda a pasta `andr
 o GitHub Actions compila, roda os testes e o lint, e guarda o APK de teste como artefato
 da execução (workflow "Android").
 
-Testes de unidade (regras de marcadores, A-B, M3U, caminhos, feeds, retomada e curvas do
-equalizador):
+Testes de unidade (regras de marcadores, A-B, M3U, caminhos, feeds, retomada, curvas do
+equalizador e links e assinatura do KeyTube):
 
 ```
 ./gradlew testDebugUnitTest
@@ -93,6 +107,12 @@ Textos sem marcadores que já existem no catálogo do Windows são aproveitados 
    de avisos e o TalkBack as lê sem tirar o foco de onde está.
 8. Bloqueie a tela com a música tocando: ela tem que continuar, e os controles da
    notificação e da tela de bloqueio têm que funcionar.
+9. Toque em **KeyTube** na barra do alto, busque uma música e toque nela. Troque o tipo da
+   busca para álbuns, abra um álbum e use **Tocar**. Pelo menu de ações, mande uma música
+   para uma playlist do KeyTune e confira que ela toca pela aba Playlists.
+10. Toque em **Entrar na conta** e entre na conta do Google (de preferência uma conta de
+    teste). Confira **Para você**, **Minhas playlists**, **Músicas curtidas** e
+    **Histórico**, e depois **Sair da conta**.
 
 Para conferir se o áudio em segundo plano segue as regras novas do Android 17 (que corta
 o áudio de apps sem serviço de mídia ativo), rode antes:
@@ -103,9 +123,16 @@ adb shell cmd audio set-enable-hardening throw
 
 ## O que fica para depois
 
-- KeyTube (YouTube): fora desta versão; a Play Store não aceita esse tipo de app. Pode
-  virar um build separado, fora da loja.
-- Crossfade e AutoDJ, equalizador e gravação de tags.
+- KeyTube: transmissões ao vivo, artistas na busca, letras, capítulos, comentários,
+  curtir e criar playlists na conta, e escolher entre várias contas do Google.
+- Crossfade e AutoDJ, e gravação de tags.
 - Exportar playlists em M3U para a biblioteca.
 - Atalhos de teclado físico.
 - Retomar a reprodução depois de reiniciar o celular.
+
+## Licença
+
+O app Android é distribuído sob a **GPL-3.0** (o texto está em [LICENSE](LICENSE)),
+porque usa a [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), que é
+GPL-3.0. Isso vale só para a pasta `android/`; o KeyTune para Windows segue com a
+licença da raiz do repositório.

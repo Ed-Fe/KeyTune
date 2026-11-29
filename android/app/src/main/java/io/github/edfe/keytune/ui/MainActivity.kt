@@ -18,7 +18,9 @@ import io.github.edfe.keytune.playback.MediaItems
 /**
  * A janela do app: a barra do alto, a linha de avisos, o conteúdo, o mini player e as
  * abas de baixo. Cada aba é uma tela que fica guardada; as telas de detalhe (uma
- * playlist, os episódios de um podcast) entram por cima e saem com o Voltar.
+ * playlist, os episódios de um podcast) entram por cima e saem com o Voltar. O KeyTube
+ * (YouTube Music) e os ajustes abrem pela barra do alto, porque as abas de baixo vão
+ * até cinco.
  */
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
@@ -60,6 +62,10 @@ class MainActivity : AppCompatActivity() {
         binding.toolbar.inflateMenu(R.menu.main)
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_keytube -> {
+                    if (visibleFragment() !is KeyTubeFragment) push(KeyTubeFragment())
+                    true
+                }
                 R.id.action_settings -> {
                     push(SettingsFragment())
                     true

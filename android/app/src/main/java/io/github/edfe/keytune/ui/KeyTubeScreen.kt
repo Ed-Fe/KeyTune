@@ -1,0 +1,244 @@
+package io.github.edfe.keytune.ui
+
+import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.M3uEntry
+import io.github.edfe.keytune.core.PositionText
+import io.github.edfe.keytune.keytube.KeyTubeException
+import io.github.edfe.keytune.keytube.KeyTubeExtractor
+import io.github.edfe.keytune.keytube.KeyTubeItem
+import io.github.edfe.keytune.keytube.KeyTubePage
+import io.github.edfe.keytune.keytube.YouTubeLinks
+import io.github.edfe.keytune.playback.MediaItems
+import kotlinx.coroutines.Job
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * A base das telas do KeyTube: mostra uma lista de músicas, vídeos, álbuns, playlists e
+ * seções, com "Carregar mais" no fim quando o YouTube tem mais. As músicas tocam pelo
+ * player do app; o resto abre numa tela por cima.
+ */
+abstract class KeyTubeScreen : ListScreen() {
+    protected var items: List<KeyTubeItem> = emptyList()
+        private set
+    private var more: (() -> KeyTubePage)? = null
+    private var loadJob: Job? = null
+    private var emptyText = ""
+
+    /** Tocar uma linha toca a lista inteira a partir dela (playlists) ou só ela (busca). */
+    protected open val playsWholeList: Boolean = true
+
+    /** Carrega a primeira página; [work] roda fora da thread principal. */
+    protected fun load(emptyText: String, work: () -> KeyTubePage, onLoaded: (KeyTubePage) -> Unit = {}) {
+        loadJob?.cancel()
+        this.emptyText = emptyText
+        items = emptyList()
+        more = null
+        showRows(emptyList(), getString(R.string.loading))
+        loadJob = background(
+            work = work,
+            onError = { exc -> showError(exc) },
+        ) { page ->
+            items = page.items
+            more = page.more
+            render(focusIndex = 0)
+            announce(getString(R.string.keytube_count, items.size))
+            onLoaded(page)
+        }
+    }
+
+    /** Mostra itens que já estão na memória (uma seção da página inicial). */
+    protected fun showLoaded(found: List<KeyTubeItem>, emptyText: String) {
+        loadJob?.cancel()
+        this.emptyText = emptyText
+        items = found
+        more = null
+        render(focusIndex = null)
+    }
+
+    protected fun showMessage(text: String) {
+        loadJob?.cancel()
+        items = emptyList()
+        more = null
+        showRows(emptyList(), text)
+    }
+
+    private fun showError(exc: Exception) {
+        val message = KeyTubeException.message(requireContext(), exc)
+        showRows(emptyList(), message)
+        announce(message)
+        onLoadError(exc)
+    }
+
+    protected open fun onLoadError(exc: Exception) {}
+
+    private fun loadMore() {
+        val next = more ?: return
+        val firstNew = items.size
+        more = null
+        render(focusIndex = null, loading = true)
+        loadJob = background(
+            work = next,
+            onError = { exc ->
+                more = next
+                render(focusIndex = null)
+                announce(KeyTubeException.message(requireContext(), exc))
+            },
+        ) { page ->
+            items = items + page.items
+            more = page.more
+            render(focusIndex = firstNew)
+            announce(getString(R.string.keytube_more_loaded, page.items.size))
+        }
+    }
+
+    private fun render(focusIndex: Int?, loading: Boolean = false) {
+        val rows = items.mapIndexed { index, item -> rowFor(item, index) }.toMutableList()
+        if (loading) {
+            rows += Row(id = "more", title = getString(R.string.loading))
+        } else if (more != null) {
+            rows += Row(
+                id = "more",
+                title = getString(R.string.keytube_load_more),
+                clickLabel = getString(R.string.keytube_load_more),
+                onClick = { loadMore() },
+            )
+        }
+        showRows(rows, emptyText, focusIndex)
+    }
+
+    private fun rowFor(item: KeyTubeItem, index: Int): Row {
+        val detail = buildList {
+            add(kindLabel(item.kind))
+            if (item.kind == KeyTubeItem.Kind.SHELF) {
+                add(getString(R.string.keytube_shelf_count, item.children.size))
+            }
+            if (item.subtitle.isNotEmpty()) add(item.subtitle)
+            if (item.durationSeconds > 0) add(PositionText.format(item.durationSeconds * 1000))
+        }.joinToString(". ")
+        if (item.isPlayable) {
+            return Row(
+                id = "${item.videoId}-$index",
+                title = item.title,
+                detail = detail,
+                clickLabel = getString(if (playsWholeList) R.string.play_from_here else R.string.play),
+                onClick = { playFrom(item) },
+                actions = listOf(
+                    RowAction(getString(R.string.play_next)) {
+                        MediaItems.keyTube(item)?.let { main.hub.playNext(listOf(it)) }
+                        announce(getString(R.string.added_next))
+                    },
+                    RowAction(getString(R.string.add_to_queue)) {
+                        MediaItems.keyTube(item)?.let { main.hub.enqueue(listOf(it)) }
+                        announce(getString(R.string.added_to_queue))
+                    },
+                    RowAction(getString(R.string.add_to_playlist)) { PlaylistPicker.add(this, entriesOf(listOf(item))) },
+                ),
+            )
+        }
+        val canPlayAll = item.kind != KeyTubeItem.Kind.ARTIST
+        return Row(
+            id = "${item.openRef ?: item.title}-$index",
+            title = item.title,
+            detail = detail,
+            clickLabel = getString(R.string.keytube_open),
+            onClick = { open(item) },
+            actions = if (canPlayAll) {
+                listOf(
+                    RowAction(getString(R.string.keytube_play_all)) { withContents(item) { play(it, 0, shuffled = false) } },
+                    RowAction(getString(R.string.play_shuffled)) { withContents(item) { play(it, 0, shuffled = true) } },
+                    RowAction(getString(R.string.keytube_enqueue_all)) { withContents(item) { enqueue(it) } },
+                )
+            } else {
+                emptyList()
+            },
+        )
+    }
+
+    private fun playFrom(item: KeyTubeItem) {
+        if (!playsWholeList) {
+            play(listOf(item), 0, shuffled = false)
+            return
+        }
+        val playable = items.filter { it.isPlayable }
+        play(playable, playable.indexOf(item).coerceAtLeast(0), shuffled = false)
+    }
+
+    /** Toca as músicas de [list]; [startIndex] conta só as que tocam. */
+    protected fun play(list: List<KeyTubeItem>, startIndex: Int, shuffled: Boolean) {
+        val playable = list.filter { it.isPlayable }
+        val ordered = if (shuffled) playable.shuffled() else playable
+        val media = ordered.mapNotNull(MediaItems::keyTube)
+        if (media.isEmpty()) {
+            announce(getString(R.string.playlist_nothing_to_play))
+            return
+        }
+        val start = if (shuffled) 0 else startIndex.coerceIn(0, media.lastIndex)
+        main.hub.play(media, start)
+        announce(getString(R.string.keytube_opening, ordered[start].title))
+    }
+
+    protected fun enqueue(list: List<KeyTubeItem>) {
+        val media = list.mapNotNull(MediaItems::keyTube)
+        if (media.isEmpty()) {
+            announce(getString(R.string.playlist_nothing_to_play))
+            return
+        }
+        main.hub.enqueue(media)
+        announce(getString(R.string.added_count_to_queue, media.size))
+    }
+
+    protected fun entriesOf(list: List<KeyTubeItem>): List<M3uEntry> =
+        list.mapNotNull { item -> item.videoId?.let { M3uEntry(YouTubeLinks.watchUrl(it), item.title) } }
+
+    /** Carrega a primeira página de um álbum ou playlist e faz [then] com as faixas. */
+    private fun withContents(item: KeyTubeItem, then: (List<KeyTubeItem>) -> Unit) {
+        if (item.kind == KeyTubeItem.Kind.SHELF) {
+            then(item.children)
+            return
+        }
+        announce(getString(R.string.loading))
+        background(
+            work = { contentsLoader(item)?.invoke()?.items.orEmpty() },
+            onError = { exc -> announce(KeyTubeException.message(requireContext(), exc)) },
+        ) { found -> then(found) }
+    }
+
+    private fun open(item: KeyTubeItem) {
+        main.push(KeyTubeListFragment.create(item))
+    }
+
+    private fun kindLabel(kind: KeyTubeItem.Kind): String = getString(
+        when (kind) {
+            KeyTubeItem.Kind.SONG -> R.string.keytube_kind_song
+            KeyTubeItem.Kind.VIDEO -> R.string.keytube_kind_video
+            KeyTubeItem.Kind.ALBUM -> R.string.keytube_kind_album
+            KeyTubeItem.Kind.PLAYLIST -> R.string.keytube_kind_playlist
+            KeyTubeItem.Kind.ARTIST -> R.string.keytube_kind_artist
+            KeyTubeItem.Kind.SHELF -> R.string.keytube_kind_shelf
+        },
+    )
+
+    /** O que carrega o conteúdo de um item que se abre: pela conta (browseId) ou sem ela (link). */
+    protected fun contentsLoader(item: KeyTubeItem): (() -> KeyTubePage)? {
+        val ref = item.openRef ?: return null
+        return if (ref.startsWith("http")) {
+            { KeyTubeExtractor.playlist(ref) }
+        } else {
+            { app.keyTubeAccount.open(ref, item.kind) }
+        }
+    }
+}
+
+/** As seções da página inicial ficam na memória enquanto a tela delas está aberta. */
+object KeyTubeShelves {
+    private val shelves = ConcurrentHashMap<String, List<KeyTubeItem>>()
+
+    fun put(items: List<KeyTubeItem>): String = UUID.randomUUID().toString().also { shelves[it] = items }
+
+    fun get(key: String): List<KeyTubeItem>? = shelves[key]
+
+    fun remove(key: String) {
+        shelves.remove(key)
+    }
+}

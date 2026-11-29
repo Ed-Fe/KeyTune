@@ -13,8 +13,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Abre cada aba como o usuário faz (tocando nela), volta a cada uma, abre os ajustes e o
- * equalizador e recria a janela. Se alguma tela fechar o app, o teste falha.
+ * Abre cada aba como o usuário faz (tocando nela), volta a cada uma, abre os ajustes, o
+ * equalizador, o KeyTube e o login dele, e recria a janela. Se alguma tela fechar o app, o teste falha.
  */
 @RunWith(AndroidJUnit4::class)
 class TabsSmokeTest {
@@ -66,6 +66,31 @@ class TabsSmokeTest {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 assertTrue(activity.visibleFragment() is EqualizerFragment)
+                activity.onBackPressedDispatcher.onBackPressed()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertEquals(NowPlayingFragment::class.java, activity.visibleFragment()?.javaClass)
+            }
+
+            // O KeyTube abre pela barra do alto; o login (a página do Google) abre por cima
+            // dele, e os dois saem com o Voltar.
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.action_keytube).performClick()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is KeyTubeFragment)
+                activity.push(KeyTubeLoginFragment())
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is KeyTubeLoginFragment)
+                activity.onBackPressedDispatcher.onBackPressed()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is KeyTubeFragment)
                 activity.onBackPressedDispatcher.onBackPressed()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()

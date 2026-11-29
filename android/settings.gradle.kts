@@ -11,6 +11,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // A NewPipeExtractor (busca e áudio do KeyTube) só é publicada no JitPack.
+        maven("https://jitpack.io") {
+            content { includeGroupByRegex("(?i)com\\.github\\.teamnewpipe(\\..*)?") }
+        }
     }
 }
 

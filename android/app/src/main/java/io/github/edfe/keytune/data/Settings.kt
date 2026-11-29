@@ -53,6 +53,11 @@ class Settings(context: Context) {
         get() = prefs.getString(KEY_EQ_CUSTOM, null)
         set(value) = prefs.edit { putString(KEY_EQ_CUSTOM, value) }
 
+    /** O tipo da busca do KeyTube: um nome de [io.github.edfe.keytune.keytube.KeyTubeExtractor.SearchKind]. */
+    var keyTubeSearchKind: String
+        get() = prefs.getString(KEY_KEYTUBE_KIND, null) ?: "SONGS"
+        set(value) = prefs.edit { putString(KEY_KEYTUBE_KIND, value) }
+
     companion object {
         const val MIN_SPEED = 0.25f
         const val MAX_SPEED = 4f
@@ -67,5 +72,6 @@ class Settings(context: Context) {
         private const val KEY_EQ_ENABLED = "equalizer_enabled"
         private const val KEY_EQ_PRESET = "equalizer_preset"
         private const val KEY_EQ_CUSTOM = "equalizer_custom_bands"
+        private const val KEY_KEYTUBE_KIND = "keytube_search_kind"
     }
 }
