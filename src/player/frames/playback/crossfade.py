@@ -9,6 +9,7 @@ from ...autodj import TransitionProfile, mix_values
 from ...constants import CROSSFADE_TIMER_INTERVAL_MS, SHORT_FADE_MS, SHORT_FADE_STEPS
 from ...library import is_audio_playback_media
 from ...log import get_logger
+from ...replaygain import REPLAYGAIN_OFF, normalize_replaygain_mode
 from .helpers import is_youtube_music_media
 from .monitor import monitoring_enabled, playback_output_volume, track_output_volume
 from ...announcements import ANNOUNCE_TRACK_CHANGE
@@ -123,10 +124,13 @@ class CrossfadeMixin:
         if preloaded is None:
             self._stop_player(incoming_key, unload=True)
         outgoing_gain_db = float(getattr(self, "_current_track_gain_db", 0.0) or 0.0)
-        normalization_on = bool(getattr(getattr(self, "settings", None), "audio_normalization_enabled", False))
+        settings = getattr(self, "settings", None)
+        normalization_on = bool(getattr(settings, "audio_normalization_enabled", False)) or (
+            normalize_replaygain_mode(getattr(settings, "audio_replaygain_mode", "")) != REPLAYGAIN_OFF
+        )
         if normalization_on:
-            # A normalização já iguala o volume das duas faixas; o ajuste do
-            # AutoDJ, medido nos arquivos originais, corrigiria duas vezes.
+            # A normalização (ou o ReplayGain) já iguala o volume das duas faixas;
+            # o ajuste do AutoDJ, medido nos arquivos originais, corrigiria duas vezes.
             outgoing_gain_db = 0.0
         self._apply_volume_to_player(
             outgoing_key,

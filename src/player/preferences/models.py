@@ -112,6 +112,7 @@ from ..announcer import voices as announcer_voices
 from ..equalizer.dynamics import DEFAULT_COMPRESSOR_MODE, normalize_compressor_mode
 from ..equalizer.effects import DEFAULT_EFFECT, normalize_effect
 from ..equalizer.loudness import DEFAULT_VOLUME_NORMALIZATION_ENABLED
+from ..replaygain import DEFAULT_REPLAYGAIN_MODE, normalize_replaygain_mode
 from ..equalizer.models import DEFAULT_EQUALIZER_PRESET_ID, EqualizerPreset
 
 
@@ -239,6 +240,8 @@ class AppSettings:
     audio_effect: str = DEFAULT_EFFECT
     # Normalização de volume (dynaudnorm), para todas as abas.
     audio_normalization_enabled: bool = DEFAULT_VOLUME_NORMALIZATION_ENABLED
+    # ReplayGain gravado nos arquivos: "off", "track" ou "album".
+    audio_replaygain_mode: str = DEFAULT_REPLAYGAIN_MODE
     # Pular silêncio: o player acelera enquanto a mídia está em silêncio.
     audio_skip_silence_enabled: bool = False
     # Presets escondidos já liberados pelo código Konami.
@@ -372,6 +375,7 @@ class AppSettings:
             "audio_compressor_mode": self.audio_compressor_mode,
             "audio_effect": self.audio_effect,
             "audio_normalization_enabled": self.audio_normalization_enabled,
+            "audio_replaygain_mode": self.audio_replaygain_mode,
             "audio_skip_silence_enabled": self.audio_skip_silence_enabled,
             "secret_presets_unlocked": self.secret_presets_unlocked,
             "logging_enabled": self.logging_enabled,
@@ -629,6 +633,7 @@ class AppSettings:
         settings.audio_normalization_enabled = bool(
             data.get("audio_normalization_enabled", DEFAULT_VOLUME_NORMALIZATION_ENABLED)
         )
+        settings.audio_replaygain_mode = normalize_replaygain_mode(data.get("audio_replaygain_mode"))
         settings.audio_skip_silence_enabled = bool(data.get("audio_skip_silence_enabled", False))
         settings.secret_presets_unlocked = bool(data.get("secret_presets_unlocked", False))
         settings.logging_enabled = bool(data.get("logging_enabled", settings.logging_enabled))

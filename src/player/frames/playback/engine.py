@@ -547,6 +547,8 @@ class PlaybackEngineMixin:
 
         playback_media_path, playback_http_headers = self._resolve_media_for_playback(media_path)
         media = player_instance.media_new(playback_media_path, http_headers=playback_http_headers)
+        # Um início de repetição A-B marcado vale só para a mídia em que foi marcado.
+        self._ab_repeat_pending_start = None
         self.player.set_media(media)
         self._set_player_loaded_media_path(self._active_player_key, media_path)
         self._update_title()

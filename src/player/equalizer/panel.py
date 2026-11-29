@@ -4,6 +4,7 @@ from ..accessibility import attach_named_accessible
 from ..i18n import _
 from ..reading_dialog import create_reading_field
 from ..widgets import ROW_BORDER, add_choice_row, create_group, describe_control
+from ..replaygain import REPLAYGAIN_MODES, normalize_replaygain_mode, replaygain_mode_labels
 from .dynamics import COMPRESSOR_MODES, compressor_mode_labels
 from .effects import EFFECTS, effect_labels
 from .models import format_frequency_label
@@ -25,6 +26,7 @@ class EqualizerTabPanel(wx.Panel):
         on_select_effect=None,
         on_toggle_normalization=None,
         on_toggle_skip_silence=None,
+        on_select_replaygain=None,
     ):
         super().__init__(parent, style=wx.TAB_TRAVERSAL)
 
@@ -41,6 +43,7 @@ class EqualizerTabPanel(wx.Panel):
         self._on_select_effect = on_select_effect
         self._on_toggle_normalization = on_toggle_normalization
         self._on_toggle_skip_silence = on_toggle_skip_silence
+        self._on_select_replaygain = on_select_replaygain
         self._band_value_labels = []
 
         root_sizer = wx.BoxSizer(wx.VERTICAL)
@@ -150,6 +153,14 @@ class EqualizerTabPanel(wx.Panel):
             _("Mídias gravadas baixo e alto tocam com volume parecido, em todas as abas."),
         )
         effects_box.Add(self.normalization_checkbox, 0, wx.ALL | wx.EXPAND, ROW_BORDER)
+        labels = replaygain_mode_labels()
+        self.replaygain_choice = add_choice_row(
+            box,
+            effects_box,
+            _("&ReplayGain"),
+            _("Usa o ganho gravado nas tags dos arquivos; neles, a normalização fica de fora."),
+            [labels[mode] for mode in REPLAYGAIN_MODES],
+        )
         self.skip_silence_checkbox = wx.CheckBox(box, label=_("P&ular silêncio"))
         describe_control(
             self.skip_silence_checkbox,
@@ -198,6 +209,7 @@ class EqualizerTabPanel(wx.Panel):
         self.effect_choice.Bind(wx.EVT_CHOICE, self.on_select_effect)
         self.normalization_checkbox.Bind(wx.EVT_CHECKBOX, self.on_toggle_normalization)
         self.skip_silence_checkbox.Bind(wx.EVT_CHECKBOX, self.on_toggle_skip_silence)
+        self.replaygain_choice.Bind(wx.EVT_CHOICE, self.on_select_replaygain)
 
     def _configure_action_button(self, button, *, name):
         button.SetName(name)
@@ -260,6 +272,7 @@ class EqualizerTabPanel(wx.Panel):
         effect=EFFECTS[0],
         normalization_enabled=False,
         skip_silence_enabled=False,
+        replaygain_mode=REPLAYGAIN_MODES[0],
     ):
         self.Freeze()
         self._updating_controls = True
@@ -310,6 +323,7 @@ class EqualizerTabPanel(wx.Panel):
                 self.effect_choice.SetSelection(EFFECTS.index(effect))
             self.normalization_checkbox.SetValue(bool(normalization_enabled))
             self.skip_silence_checkbox.SetValue(bool(skip_silence_enabled))
+            self.replaygain_choice.SetSelection(REPLAYGAIN_MODES.index(normalize_replaygain_mode(replaygain_mode)))
             if rows_added:
                 self.Layout()
         finally:
@@ -358,6 +372,15 @@ class EqualizerTabPanel(wx.Panel):
             return
 
         self._on_toggle_normalization(self.normalization_checkbox.GetValue())
+
+    def on_select_replaygain(self, event):
+        if self._updating_controls or self._on_select_replaygain is None:
+            event.Skip()
+            return
+
+        selection = self.replaygain_choice.GetSelection()
+        if 0 <= selection < len(REPLAYGAIN_MODES):
+            self._on_select_replaygain(REPLAYGAIN_MODES[selection])
 
     def on_toggle_skip_silence(self, event):
         if self._updating_controls or self._on_toggle_skip_silence is None:

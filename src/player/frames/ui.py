@@ -250,6 +250,11 @@ class FrameUIMixin:
             "Ctrl+Alt+M — Lista de marcadores da mídia atual (ir, criar, renomear e apagar)"
         )
         text += "\n\n" + _(
+            "Repetição A-B\n"
+            "L — Marcar o início do trecho, depois o fim (e repetir), depois desligar\n"
+            "Shift+L — Repetir do marcador atual até o próximo"
+        )
+        text += "\n\n" + _(
             "Personalização\n"
             "Configurações > Personalizar teclado — Trocar, remover ou restaurar atalhos e definir atalhos globais, "
             "que funcionam com o KeyTune minimizado ou na bandeja do sistema"
@@ -488,6 +493,9 @@ class FrameUIMixin:
         self.menu_previous_bookmark_id = wx.NewIdRef()
         self.menu_next_bookmark_id = wx.NewIdRef()
         self.menu_show_bookmarks_id = wx.NewIdRef()
+        self.menu_toggle_ab_repeat_id = wx.NewIdRef()
+        self.menu_repeat_between_bookmarks_id = wx.NewIdRef()
+        self.menu_clear_ab_repeat_id = wx.NewIdRef()
         self.menu_show_media_transcript_id = wx.NewIdRef()
         self.menu_choose_audio_track_id = wx.NewIdRef()
         self.menu_sponsorblock_skip_id = wx.NewIdRef()
@@ -534,7 +542,7 @@ class FrameUIMixin:
         playback_menu.Append(self.menu_show_media_comments_id, _("Ver &comentários da mídia atual\tCtrl+Shift+M"))
         playback_menu.Append(self.menu_show_media_details_id, _("Ver &detalhes da mídia atual\tCtrl+Shift+I"))
         playback_menu.Append(self.menu_show_media_live_chat_id, _("Ver c&hat ao vivo da mídia atual"))
-        playback_menu.AppendSubMenu(self._build_chapters_bookmarks_menu(), _("Ca&pítulos e marcadores"))
+        playback_menu.AppendSubMenu(self._build_chapters_bookmarks_menu(), _("Ca&pítulos, marcadores e repetição A-B"))
         playback_menu.Append(self.menu_show_media_transcript_id, _("Ver &transcrição da mídia atual"))
         playback_menu.Append(self.menu_choose_audio_track_id, _("&Idioma do áudio da mídia atual..."))
         playback_menu.Append(self.menu_enqueue_item_id, _("Adicionar à &Fila de Reprodução\tCtrl+Shift+F"))
@@ -859,6 +867,9 @@ class FrameUIMixin:
         self.Bind(wx.EVT_MENU, lambda _event: self.go_to_previous_bookmark(), id=self.menu_previous_bookmark_id)
         self.Bind(wx.EVT_MENU, lambda _event: self.go_to_next_bookmark(), id=self.menu_next_bookmark_id)
         self.Bind(wx.EVT_MENU, lambda _event: self.show_bookmark_list(), id=self.menu_show_bookmarks_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.toggle_ab_repeat(), id=self.menu_toggle_ab_repeat_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.repeat_between_bookmarks(), id=self.menu_repeat_between_bookmarks_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.clear_ab_repeat(), id=self.menu_clear_ab_repeat_id)
         self.Bind(wx.EVT_MENU, self.on_show_media_transcript, id=self.menu_show_media_transcript_id)
         self.Bind(wx.EVT_MENU, self.on_choose_audio_track, id=self.menu_choose_audio_track_id)
         self.Bind(wx.EVT_MENU, self.on_sponsorblock_skip_segment, id=self.menu_sponsorblock_skip_id)
@@ -1052,6 +1063,10 @@ class FrameUIMixin:
         menu.Append(self.menu_previous_bookmark_id, _("&Marcador anterior (Shift+Page Up)"))
         menu.Append(self.menu_next_bookmark_id, _("Pró&ximo marcador (Shift+Page Down)"))
         menu.Append(self.menu_show_bookmarks_id, _("Ver &todos os marcadores...\tCtrl+Alt+M"))
+        menu.AppendSeparator()
+        menu.Append(self.menu_toggle_ab_repeat_id, _("&Repetição A-B: marcar início, fim ou desligar (L)"))
+        menu.Append(self.menu_repeat_between_bookmarks_id, _("Repetir &entre os marcadores (Shift+L)"))
+        menu.Append(self.menu_clear_ab_repeat_id, _("&Desligar a repetição A-B"))
         return menu
 
     def _build_sponsorblock_menu(self):

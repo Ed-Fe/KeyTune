@@ -185,6 +185,11 @@ class AppCommandsMixin:
         maybe_keepalive_smtc = getattr(self, "_maybe_keepalive_smtc", None)
         if callable(maybe_keepalive_smtc):
             maybe_keepalive_smtc()
+        # Com um trecho em repetição A-B a faixa não chega ao fim: nada de
+        # preparar a próxima, nem de começar o crossfade perto do fim.
+        ab_repeat_active = getattr(self, "_ab_repeat_active", None)
+        if callable(ab_repeat_active) and ab_repeat_active():
+            return
         maybe_prepare_autodj = getattr(self, "_maybe_prepare_autodj_transition", None)
         if callable(maybe_prepare_autodj):
             maybe_prepare_autodj()
