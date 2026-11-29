@@ -18,6 +18,13 @@ from ..equalizer.effects import (
     normalize_effect,
 )
 from ..equalizer.loudness import volume_normalization_description
+from ..replaygain import (
+    REPLAYGAIN_OFF,
+    next_replaygain_mode,
+    normalize_replaygain_mode,
+    replaygain_mode_descriptions,
+    replaygain_mode_labels,
+)
 from ..equalizer.models import (
     SECRET_PRESET_KEYS,
     DEFAULT_EQUALIZER_PRESET_ID,
@@ -169,6 +176,25 @@ class FrameEqualizerMixin:
 
     def on_toggle_volume_normalization(self, _event=None):
         self.on_set_volume_normalization(not bool(getattr(self.settings, "audio_normalization_enabled", False)))
+
+    def on_select_replaygain_mode(self, mode):
+        mode = normalize_replaygain_mode(mode)
+        if mode == normalize_replaygain_mode(getattr(self.settings, "audio_replaygain_mode", "")):
+            return
+        self.settings.audio_replaygain_mode = mode
+        self._save_settings()
+        self._apply_equalizer_state_to_current_playback()
+        self._refresh_equalizer_screen()
+        message = _("ReplayGain: {mode}. {description}").format(
+            mode=replaygain_mode_labels()[mode],
+            description=replaygain_mode_descriptions()[mode],
+        )
+        if mode != REPLAYGAIN_OFF and bool(getattr(self.settings, "audio_normalization_enabled", False)):
+            message += " " + _("A normalização de volume fica só para os arquivos sem ReplayGain.")
+        self._announce(message, ANNOUNCE_STATE)
+
+    def on_cycle_replaygain_mode(self, _event=None):
+        self.on_select_replaygain_mode(next_replaygain_mode(getattr(self.settings, "audio_replaygain_mode", "")))
 
     def on_set_skip_silence(self, enabled):
         enabled = bool(enabled)
@@ -343,6 +369,7 @@ class FrameEqualizerMixin:
             on_select_effect=self.on_select_audio_effect,
             on_toggle_normalization=self.on_set_volume_normalization,
             on_toggle_skip_silence=self.on_set_skip_silence,
+            on_select_replaygain=self.on_select_replaygain_mode,
         )
 
     def _prime_equalizer_ui(self):
@@ -413,6 +440,7 @@ class FrameEqualizerMixin:
             effect=normalize_effect(getattr(self.settings, "audio_effect", "")),
             normalization_enabled=bool(getattr(self.settings, "audio_normalization_enabled", False)),
             skip_silence_enabled=bool(getattr(self.settings, "audio_skip_silence_enabled", False)),
+            replaygain_mode=normalize_replaygain_mode(getattr(self.settings, "audio_replaygain_mode", "")),
         )
 
     def _ensure_equalizer_available(self):

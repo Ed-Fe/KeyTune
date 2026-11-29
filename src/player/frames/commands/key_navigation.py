@@ -466,6 +466,15 @@ class KeyNavigationMixin:
             self._toggle_related_autoplay()
             return
 
+        # L marca o início e o fim da repetição A-B (e desliga); Shift+L repete
+        # o trecho entre os marcadores em volta da posição.
+        if not event.ControlDown() and not event.AltDown() and key_code in (ord("L"), ord("l")):
+            if event.ShiftDown():
+                self.repeat_between_bookmarks()
+            else:
+                self.toggle_ab_repeat()
+            return
+
         if event.AltDown() and not event.ControlDown() and key_code == wx.WXK_UP:
             self._move_current_item(-1)
             return

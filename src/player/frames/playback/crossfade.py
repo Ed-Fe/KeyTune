@@ -9,6 +9,7 @@ from ...autodj import TransitionProfile, mix_values
 from ...constants import CROSSFADE_TIMER_INTERVAL_MS, SHORT_FADE_MS, SHORT_FADE_STEPS
 from ...library import is_audio_playback_media
 from ...log import get_logger
+from ...replaygain import REPLAYGAIN_OFF, normalize_replaygain_mode
 from .helpers import is_youtube_music_media
 from .monitor import monitoring_enabled, playback_output_volume, track_output_volume
 from ...announcements import ANNOUNCE_TRACK_CHANGE
@@ -123,10 +124,10 @@ class CrossfadeMixin:
         if preloaded is None:
             self._stop_player(incoming_key, unload=True)
         outgoing_gain_db = float(getattr(self, "_current_track_gain_db", 0.0) or 0.0)
-        normalization_on = bool(getattr(getattr(self, "settings", None), "audio_normalization_enabled", False))
-        if normalization_on:
-            # A normalização já iguala o volume das duas faixas; o ajuste do
-            # AutoDJ, medido nos arquivos originais, corrigiria duas vezes.
+        normalization_on = self._volume_normalization_on()
+        if normalization_on or self._replaygain_levels_player(outgoing_key):
+            # A normalização (ou o ReplayGain da faixa) já iguala o volume; o ajuste
+            # do AutoDJ, medido nos arquivos originais, corrigiria duas vezes.
             outgoing_gain_db = 0.0
         self._apply_volume_to_player(
             outgoing_key,
@@ -278,6 +279,15 @@ class CrossfadeMixin:
             return False
         return held
 
+    def _release_silence_skip_transition_hold(self):
+        """Solta o pular silêncio seguro para uma transição que não vai mais acontecer."""
+        hold = getattr(getattr(self, "player", None), "set_silence_skip_held", None)
+        if callable(hold):
+            try:
+                hold(False)
+            except Exception:
+                pass
+
     def _set_silence_skip_suspended(self, suspended):
         """Liga ou desliga, em todos os players, a pausa do pular silêncio."""
         managed_player = getattr(self, "_managed_player", None)
@@ -386,6 +396,9 @@ class CrossfadeMixin:
             incoming_volume = int(round(volume * math.sin((math.pi / 2.0) * progress)))
             outgoing_volume = int(round(volume * math.cos((math.pi / 2.0) * progress)))
         incoming_gain_db = float(crossfade_state.get("incoming_gain_db", 0.0) or 0.0)
+        if incoming_gain_db and self._replaygain_levels_player(crossfade_state["incoming_key"]):
+            # Só dá para saber se a faixa que entra tem ReplayGain depois que o MPV a abre.
+            incoming_gain_db = 0.0
         if crossfade_state.get("autodj"):
             # Loudness matching only protects the overlap. Restore the incoming
             # track to its original level during the second half of the mix.
@@ -406,6 +419,27 @@ class CrossfadeMixin:
             self._finish_crossfade()
 
         return True
+
+    def _volume_normalization_on(self):
+        return bool(getattr(getattr(self, "settings", None), "audio_normalization_enabled", False))
+
+    def _replaygain_levels_player(self, player_key):
+        """Se o ReplayGain está ajustando o volume da mídia aberta no player *player_key*.
+
+        Um arquivo sem ReplayGain toca sem ajuste (ou com a normalização, se ligada),
+        então o ajuste do AutoDJ continua valendo para ele.
+        """
+        settings = getattr(self, "settings", None)
+        if normalize_replaygain_mode(getattr(settings, "audio_replaygain_mode", "")) == REPLAYGAIN_OFF:
+            return False
+        player = (getattr(self, "_players", None) or {}).get(player_key)
+        has_replaygain = getattr(player, "media_has_replaygain", None)
+        if not callable(has_replaygain):
+            return False
+        try:
+            return bool(has_replaygain())
+        except Exception:
+            return False
 
     def _finish_crossfade(self):
         crossfade_state = getattr(self, "_crossfade_state", None)

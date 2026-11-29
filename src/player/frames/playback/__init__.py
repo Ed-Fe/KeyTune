@@ -7,6 +7,7 @@ import surface (``from player.frames.playback import FramePlaybackMixin``) and
 ``base.py`` composition stay unchanged.
 """
 
+from .ab_repeat import AbRepeatMixin
 from .adoption import AdoptedPlayback, PlaybackAdoptionMixin
 from .announcer import AnnouncerMixin
 from .audio_output import AudioOutputMixin
@@ -46,6 +47,7 @@ class FramePlaybackMixin(
     SponsorBlockMixin,
     ChaptersMixin,
     BookmarksMixin,
+    AbRepeatMixin,
     MediaMetadataMixin,
     MonitorPlaybackMixin,
     PlaybackControlsMixin,

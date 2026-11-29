@@ -152,10 +152,20 @@ class QuickPlayerFrame(wx.Frame):
     def _apply_default_equalizer(self):
         try:
             from ..equalizer.backend import default_audio_filter
+            from ..equalizer.loudness import build_mpv_normalization_filter
+            from ..replaygain import normalize_replaygain_mode
 
+            self._player.set_replaygain_mode(
+                normalize_replaygain_mode(getattr(self.settings, "audio_replaygain_mode", ""))
+            )
             audio_filter = default_audio_filter(self.settings)
             if audio_filter:
-                self._player.set_audio_filters(audio_filter)
+                self._player.set_audio_filters(
+                    audio_filter,
+                    replaygain_replaces=build_mpv_normalization_filter(
+                        getattr(self.settings, "audio_normalization_enabled", False)
+                    ),
+                )
         except Exception as exc:
             _logger.warning("Quick player could not apply the equalizer: %s", exc)
 

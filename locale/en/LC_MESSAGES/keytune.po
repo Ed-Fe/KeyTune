@@ -5573,9 +5573,6 @@ msgstr "Add the radio station that is playing to favorites"
 msgid "Ainda não revisado"
 msgstr "Not reviewed yet"
 
-msgid "Ajuda rápida de atalhos\n\nArquivos e playlists\nCtrl+O — Abrir arquivos na playlist atual e tocar (um arquivo de playlist abre como playlist)\nCtrl+Shift+O — Abrir arquivos sem tocar: vão para o fim da playlist atual\nCtrl+V — Colar links, arquivos ou pastas copiados (inclusive no Explorador do Windows) na playlist atual e tocar\nCtrl+Shift+V — Colar sem tocar\nCtrl+E — Abrir o explorador de pastas ao lado da playlist; de novo, com o foco nele, fecha\nCtrl+T — Nova playlist (abra ou cole nela para começar outra lista)\nCtrl+C — Copiar a seleção; arquivos copiados também podem ser colados no Explorador do Windows\nCtrl+Shift+C — Copiar o caminho da mídia atual (no explorador, o caminho da seleção)\nCtrl+Shift+S — Salvar playlist atual\nCtrl+Shift+K — Converter: com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+Shift+B — Baixar da internet: com o foco numa lista, a seleção; no player, a mídia atual (playlist inteira em Arquivo > Baixar da internet)\nCtrl+W — Fechar aba ou playlist atual\nCtrl+Shift+W — Fechar mídia atual\n\nReprodução\nEspaço — Play/Pause\nEnter — No player, tocar a playlist da aba à vista, de onde ela parou\nSeta esquerda / direita — Voltar ou avançar no arquivo\nShift+Seta esquerda / direita — Voltar ou avançar 1 minuto\nHome / End — Ir para o início ou para o fim\nSeta cima / baixo — Aumentar ou diminuir o volume\n] / [ — Aumentar ou diminuir a velocidade de reprodução\n\\ — Restaurar velocidade normal (1x)\nShift+] / Shift+[ — Aumentar ou diminuir o tom (pitch), em semitons, sem alterar a velocidade\nShift+\\ — Restaurar o tom original\nAlt+D — Selecionar dispositivo de áudio\nCtrl+PageUp / Ctrl+PageDown — Faixa anterior ou próxima\nAlt+Seta esquerda / direita — Faixa anterior ou próxima na playlist\nAlt+Seta cima / baixo — Mover o item atual na playlist\nAlt+Home / End — Ir para o primeiro ou último item da playlist\nCtrl+L — Curtir mídia atual no YouTube Music\nCtrl+Alt+L — Alternar painel de letras\nCtrl+Alt+V — Ativar ou desativar a saída de vídeo\nAlt+Enter — Tela cheia do vídeo (Esc também sai)\nCtrl+Shift+L — Marcar mídia atual como não gostei no YouTube Music\nCtrl+Shift+A — Adicionar a mídia atual a uma playlist do YouTube Music\nCtrl+Shift+M — Ver os comentários da mídia atual\nCtrl+Shift+I — Ver os detalhes da mídia atual (descrição, canal, visualizações)\nCtrl+Shift+F — Adicionar o item selecionado à fila de reprodução\nCtrl+Shift+Q — Gerenciar a fila de reprodução (ver, remover, reordenar)\nCtrl+Shift+D — Temporizador (durações prontas ou fim da faixa)\nE — Alternar modo aleatório\nR — Alternar modo de repetição\nA — Alternar conteúdo relacionado do YouTube Music (rádio automática ao fim da playlist)\nT — Anunciar tempo\nV — Anunciar volume\nS — Anunciar status\n\nExplorador de pastas\nEnter — Entrar na pasta ou tocar o arquivo, adicionando-o à playlist atual\nShift+Enter — Adicionar a seleção (arquivos ou pastas inteiras) à playlist sem tocar\nCtrl+Shift+F — Adicionar a seleção à fila de reprodução\nCtrl+Shift+K — Converter a seleção\nBackspace — Voltar para a pasta acima\nCtrl+Espaço — Classificar a pasta\nF5 — Atualizar a pasta\nShift+F10 — Todas as ações da seleção\nTab / Shift+Tab — Ir para a playlist ou para o player; Esc volta para onde o foco estava\n\nNavegação\nTab — Alternar entre a lista de itens e o player (e o explorador, quando aberto)\nCtrl+B — Alternar foco entre a lista de itens e o player\nCtrl+Shift+Y — Abrir a central do KeyTube em uma aba, quando a integração estiver ativada\nCtrl+Shift+N — Abrir as rádios online em uma aba\nCtrl+Shift+P — Abrir os podcasts em uma aba\nCtrl+F — Localizar item na playlist ou pasta atual\nF3 / Shift+F3 — Próximo ou anterior resultado da busca\nCtrl+G — Buscar na biblioteca inteira (playlists, pastas e histórico)\nCtrl+D — Favoritar ou desfavoritar a seleção\nCtrl+0 a Ctrl+5 — Avaliar a seleção de zero a cinco estrelas\nCtrl+Shift+H — Histórico de reprodução\nCtrl+Shift+R — Continuar ouvindo o que ficou pela metade\nMenu Biblioteca > Playlists inteligentes — Abrir uma regra salva\nEnter — Tocar o item selecionado\nDelete — Remover item da playlist\nDigite letras ou números — Ir rapidamente para itens com esse início\nCtrl+Tab / Ctrl+Shift+Tab — Próxima ou aba anterior\nF1 — Mostrar esta ajuda"
-msgstr "Quick shortcut help\n\nFiles and playlists\nCtrl+O — Open files in the current playlist and play (a playlist file opens as a playlist)\nCtrl+Shift+O — Open files without playing: they go to the end of the current playlist\nCtrl+V — Paste copied links, files or folders (including from Windows Explorer) into the current playlist and play\nCtrl+Shift+V — Paste without playing\nCtrl+E — Open the folder explorer next to the playlist; press again while focused on it to close\nCtrl+T — New playlist (open or paste into it to start another list)\nCtrl+C — Copy the selection; copied files can also be pasted into Windows Explorer\nCtrl+Shift+C — Copy the path of the current media (in the explorer, the path of the selection)\nCtrl+Shift+S — Save current playlist\nCtrl+Shift+K — Convert: with focus on a list, the selection; on the player, the current media\nCtrl+Shift+B — Download from the internet: with focus on a list, the selection; on the player, the current media (whole playlist in File > Download from the internet)\nCtrl+W — Close current tab or playlist\nCtrl+Shift+W — Close current media\n\nPlayback\nSpace — Play/Pause\nEnter — On the player, play the playlist of the tab on screen, from where it stopped\nLeft / Right arrow — Rewind or fast-forward in the file\nShift+Left / Right arrow — Rewind or fast-forward 1 minute\nHome / End — Go to the start or the end\nUp / Down arrow — Raise or lower the volume\n] / [ — Raise or lower the playback speed\n\\ — Restore normal speed (1x)\nShift+] / Shift+[ — Raise or lower the pitch, in semitones, without changing the speed\nShift+\\ — Restore the original pitch\nAlt+D — Choose audio device\nCtrl+PageUp / Ctrl+PageDown — Previous or next track\nAlt+Left / Right arrow — Previous or next track in the playlist\nAlt+Up / Down arrow — Move the current item in the playlist\nAlt+Home / End — Go to the first or last item in the playlist\nCtrl+L — Like current media on YouTube Music\nCtrl+Alt+L — Toggle lyrics panel\nCtrl+Alt+V — Turn video output on or off\nAlt+Enter — Full-screen video (Esc also exits)\nCtrl+Shift+L — Mark current media as disliked on YouTube Music\nCtrl+Shift+A — Add current media to a YouTube Music playlist\nCtrl+Shift+M — View the comments of the current media\nCtrl+Shift+I — View the details of the current media (description, channel, views)\nCtrl+Shift+F — Add the selected item to the playback queue\nCtrl+Shift+Q — Manage the playback queue (view, remove, reorder)\nCtrl+Shift+D — Sleep timer (preset durations or end of track)\nE — Toggle shuffle\nR — Toggle repeat mode\nA — Toggle YouTube Music related content (automatic radio at the end of the playlist)\nT — Announce time\nV — Announce volume\nS — Announce status\n\nFolder explorer\nEnter — Enter the folder or play the file, adding it to the current playlist\nShift+Enter — Add the selection (files or whole folders) to the playlist without playing\nCtrl+Shift+F — Add the selection to the playback queue\nCtrl+Shift+K — Convert the selection\nBackspace — Go up to the parent folder\nCtrl+Space — Sort the folder\nF5 — Refresh the folder\nShift+F10 — All actions for the selection\nTab / Shift+Tab — Go to the playlist or to the player; Esc returns to where focus was\n\nNavigation\nTab — Switch between the item list and the player (and the explorer, when open)\nCtrl+B — Switch focus between the item list and the player\nCtrl+Shift+Y — Open the KeyTube hub in a tab, when the integration is enabled\nCtrl+Shift+N — Open online radio in a tab\nCtrl+Shift+P — Open podcasts in a tab\nCtrl+F — Find an item in the current playlist or folder\nF3 / Shift+F3 — Next or previous search result\nCtrl+G — Search the whole library (playlists, folders and history)\nCtrl+D — Favorite or unfavorite the selection\nCtrl+0 to Ctrl+5 — Rate the selection from zero to five stars\nCtrl+Shift+H — Playback history\nCtrl+Shift+R — Continue listening to what was left halfway\nLibrary menu > Smart playlists — Open a saved rule\nEnter — Play the selected item\nDelete — Remove item from the playlist\nType letters or numbers — Jump quickly to items starting with them\nCtrl+Tab / Ctrl+Shift+Tab — Next or previous tab\nF1 — Show this help"
-
 msgid "Alterar biblioteca, playlists, favoritos e avaliações"
 msgstr "Change the library, playlists, favorites and ratings"
 
@@ -9571,9 +9568,6 @@ msgstr "&View chapters of the current media...\tCtrl+Alt+P"
 msgid "A mídia mudou: feche a lista e abra de novo."
 msgstr "The media changed: close the list and open it again."
 
-msgid "Ca&pítulos e marcadores"
-msgstr "Cha&pters and bookmarks"
-
 msgid "Capítulo &anterior (Page Up)"
 msgstr "&Previous chapter (Page Up)"
 
@@ -9982,3 +9976,283 @@ msgstr "{name} already exists. Replace it?"
 
 msgid "Nenhuma das suas assinaturas respondeu. Confira a conexão com a internet."
 msgstr "None of your subscriptions answered. Check your internet connection."
+
+msgid "&Artista"
+msgstr "&Artist"
+
+msgid "&Capa:"
+msgstr "&Cover:"
+
+msgid "&Desligar a repetição A-B"
+msgstr "&Turn off A-B repeat"
+
+msgid "&Número da faixa"
+msgstr "Track &number"
+
+msgid "&Repetição A-B: marcar início, fim ou desligar (L)"
+msgstr "A-B &repeat: mark start, end or turn off (L)"
+
+msgid "&Título"
+msgstr "&Title"
+
+msgid "A capa precisa ser uma imagem JPEG ou PNG."
+msgstr "The cover must be a JPEG or PNG image."
+
+msgid "A imagem é grande demais para ser capa (o limite é 10 MB)."
+msgstr "The image is too large to be a cover (the limit is 10 MB)."
+
+msgid "A normalização de volume fica só para os arquivos sem ReplayGain."
+msgstr "Volume normalization only applies to files without ReplayGain."
+
+msgid "A repetição A-B não está disponível neste player."
+msgstr "A-B repeat is not available in this player."
+
+msgid "Aguarde: as tags ainda estão sendo gravadas."
+msgstr "Please wait: the tags are still being saved."
+
+msgid "Ajuda rápida de atalhos\n\nArquivos e playlists\nCtrl+O — Abrir arquivos na playlist atual e tocar (um arquivo de playlist abre como playlist)\nCtrl+Shift+O — Abrir arquivos sem tocar: vão para o fim da playlist atual\nCtrl+V — Colar links, arquivos ou pastas copiados (inclusive no Explorador do Windows) na playlist atual e tocar\nCtrl+Shift+V — Colar sem tocar\nCtrl+E — Abrir o explorador de pastas ao lado da playlist; de novo, com o foco nele, fecha\nCtrl+T — Nova playlist (abra ou cole nela para começar outra lista)\nCtrl+C — Copiar a seleção; arquivos copiados também podem ser colados no Explorador do Windows\nCtrl+Shift+C — Copiar o caminho da mídia atual (no explorador, o caminho da seleção)\nCtrl+Shift+S — Salvar playlist atual\nCtrl+Shift+K — Converter: com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+Shift+B — Baixar da internet: com o foco numa lista, a seleção; no player, a mídia atual (playlist inteira em Arquivo > Baixar da internet)\nCtrl+I — Editar tags (título, artista, álbum, número da faixa e capa): com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+W — Fechar aba ou playlist atual\nCtrl+Shift+W — Fechar mídia atual\n\nReprodução\nEspaço — Play/Pause\nEnter — No player, tocar a playlist da aba à vista, de onde ela parou\nSeta esquerda / direita — Voltar ou avançar no arquivo\nShift+Seta esquerda / direita — Voltar ou avançar 1 minuto\nHome / End — Ir para o início ou para o fim\nSeta cima / baixo — Aumentar ou diminuir o volume\n] / [ — Aumentar ou diminuir a velocidade de reprodução\n\\ — Restaurar velocidade normal (1x)\nShift+] / Shift+[ — Aumentar ou diminuir o tom (pitch), em semitons, sem alterar a velocidade\nShift+\\ — Restaurar o tom original\nAlt+D — Selecionar dispositivo de áudio\nCtrl+PageUp / Ctrl+PageDown — Faixa anterior ou próxima\nAlt+Seta esquerda / direita — Faixa anterior ou próxima na playlist\nAlt+Seta cima / baixo — Mover o item atual na playlist\nAlt+Home / End — Ir para o primeiro ou último item da playlist\nCtrl+L — Curtir mídia atual no YouTube Music\nCtrl+Alt+L — Alternar painel de letras\nCtrl+Alt+V — Ativar ou desativar a saída de vídeo\nAlt+Enter — Tela cheia do vídeo (Esc também sai)\nCtrl+Shift+L — Marcar mídia atual como não gostei no YouTube Music\nCtrl+Shift+A — Adicionar a mídia atual a uma playlist do YouTube Music\nCtrl+Shift+M — Ver os comentários da mídia atual\nCtrl+Shift+I — Ver os detalhes da mídia atual (descrição, canal, visualizações)\nCtrl+Shift+F — Adicionar o item selecionado à fila de reprodução\nCtrl+Shift+Q — Gerenciar a fila de reprodução (ver, remover, reordenar)\nCtrl+Shift+D — Temporizador (durações prontas ou fim da faixa)\nE — Alternar modo aleatório\nR — Alternar modo de repetição\nA — Alternar conteúdo relacionado do YouTube Music (rádio automática ao fim da playlist)\nT — Anunciar tempo\nV — Anunciar volume\nS — Anunciar status\n\nExplorador de pastas\nEnter — Entrar na pasta ou tocar o arquivo, adicionando-o à playlist atual\nShift+Enter — Adicionar a seleção (arquivos ou pastas inteiras) à playlist sem tocar\nCtrl+Shift+F — Adicionar a seleção à fila de reprodução\nCtrl+Shift+K — Converter a seleção\nCtrl+I — Editar as tags da seleção\nBackspace — Voltar para a pasta acima\nCtrl+Espaço — Classificar a pasta\nF5 — Atualizar a pasta\nShift+F10 — Todas as ações da seleção\nTab / Shift+Tab — Ir para a playlist ou para o player; Esc volta para onde o foco estava\n\nNavegação\nTab — Alternar entre a lista de itens e o player (e o explorador, quando aberto)\nCtrl+B — Alternar foco entre a lista de itens e o player\nCtrl+Shift+Y — Abrir a central do KeyTube em uma aba, quando a integração estiver ativada\nCtrl+Shift+N — Abrir as rádios online em uma aba\nCtrl+Shift+P — Abrir os podcasts em uma aba\nCtrl+F — Localizar item na playlist ou pasta atual\nF3 / Shift+F3 — Próximo ou anterior resultado da busca\nCtrl+G — Buscar na biblioteca inteira (playlists, pastas e histórico)\nCtrl+D — Favoritar ou desfavoritar a seleção\nCtrl+0 a Ctrl+5 — Avaliar a seleção de zero a cinco estrelas\nCtrl+Shift+H — Histórico de reprodução\nCtrl+Shift+R — Continuar ouvindo o que ficou pela metade\nMenu Biblioteca > Playlists inteligentes — Abrir uma regra salva\nEnter — Tocar o item selecionado\nDelete — Remover item da playlist\nDigite letras ou números — Ir rapidamente para itens com esse início\nCtrl+Tab / Ctrl+Shift+Tab — Próxima ou aba anterior\nF1 — Mostrar esta ajuda"
+msgstr "Quick shortcut help\n\nFiles and playlists\nCtrl+O — Open files in the current playlist and play (a playlist file opens as a playlist)\nCtrl+Shift+O — Open files without playing: they go to the end of the current playlist\nCtrl+V — Paste copied links, files or folders (including from Windows Explorer) into the current playlist and play\nCtrl+Shift+V — Paste without playing\nCtrl+E — Open the folder explorer next to the playlist; press again while focused on it to close\nCtrl+T — New playlist (open or paste into it to start another list)\nCtrl+C — Copy the selection; copied files can also be pasted into Windows Explorer\nCtrl+Shift+C — Copy the path of the current media (in the explorer, the path of the selection)\nCtrl+Shift+S — Save current playlist\nCtrl+Shift+K — Convert: with focus on a list, the selection; on the player, the current media\nCtrl+Shift+B — Download from the internet: with focus on a list, the selection; on the player, the current media (whole playlist in File > Download from the internet)\nCtrl+I — Edit tags (title, artist, album, track number and cover): with focus on a list, the selection; on the player, the current media\nCtrl+W — Close current tab or playlist\nCtrl+Shift+W — Close current media\n\nPlayback\nSpace — Play/Pause\nEnter — On the player, play the playlist of the tab on screen, from where it stopped\nLeft / Right arrow — Rewind or fast-forward in the file\nShift+Left / Right arrow — Rewind or fast-forward 1 minute\nHome / End — Go to the start or the end\nUp / Down arrow — Raise or lower the volume\n] / [ — Raise or lower the playback speed\n\\ — Restore normal speed (1x)\nShift+] / Shift+[ — Raise or lower the pitch, in semitones, without changing the speed\nShift+\\ — Restore the original pitch\nAlt+D — Choose audio device\nCtrl+PageUp / Ctrl+PageDown — Previous or next track\nAlt+Left / Right arrow — Previous or next track in the playlist\nAlt+Up / Down arrow — Move the current item in the playlist\nAlt+Home / End — Go to the first or last item in the playlist\nCtrl+L — Like current media on YouTube Music\nCtrl+Alt+L — Toggle lyrics panel\nCtrl+Alt+V — Turn video output on or off\nAlt+Enter — Full-screen video (Esc also exits)\nCtrl+Shift+L — Mark current media as disliked on YouTube Music\nCtrl+Shift+A — Add current media to a YouTube Music playlist\nCtrl+Shift+M — View the comments of the current media\nCtrl+Shift+I — View the details of the current media (description, channel, views)\nCtrl+Shift+F — Add the selected item to the playback queue\nCtrl+Shift+Q — Manage the playback queue (view, remove, reorder)\nCtrl+Shift+D — Sleep timer (preset durations or end of track)\nE — Toggle shuffle\nR — Toggle repeat mode\nA — Toggle YouTube Music related content (automatic radio at the end of the playlist)\nT — Announce time\nV — Announce volume\nS — Announce status\n\nFolder explorer\nEnter — Enter the folder or play the file, adding it to the current playlist\nShift+Enter — Add the selection (files or whole folders) to the playlist without playing\nCtrl+Shift+F — Add the selection to the playback queue\nCtrl+Shift+K — Convert the selection\nCtrl+I — Edit the tags of the selection\nBackspace — Go up to the parent folder\nCtrl+Space — Sort the folder\nF5 — Refresh the folder\nShift+F10 — All actions for the selection\nTab / Shift+Tab — Go to the playlist or to the player; Esc returns to where focus was\n\nNavigation\nTab — Switch between the item list and the player (and the explorer, when open)\nCtrl+B — Switch focus between the item list and the player\nCtrl+Shift+Y — Open the KeyTube hub in a tab, when the integration is enabled\nCtrl+Shift+N — Open online radio in a tab\nCtrl+Shift+P — Open podcasts in a tab\nCtrl+F — Find an item in the current playlist or folder\nF3 / Shift+F3 — Next or previous search result\nCtrl+G — Search the whole library (playlists, folders and history)\nCtrl+D — Favorite or unfavorite the selection\nCtrl+0 to Ctrl+5 — Rate the selection from zero to five stars\nCtrl+Shift+H — Playback history\nCtrl+Shift+R — Continue listening to what was left halfway\nLibrary menu > Smart playlists — Open a saved rule\nEnter — Play the selected item\nDelete — Remove item from the playlist\nType letters or numbers — Jump quickly to items starting with them\nCtrl+Tab / Ctrl+Shift+Tab — Next or previous tab\nF1 — Show this help"
+
+msgid "Ca&pítulos, marcadores e repetição A-B"
+msgstr "Cha&pters, bookmarks and A-B repeat"
+
+msgid "Cada arquivo recebe o número da sua posição na lista."
+msgstr "Each file gets the number of its position in the list."
+
+msgid "Cada faixa toca no volume medido para ela."
+msgstr "Each track plays at the volume measured for it."
+
+msgid "Capa"
+msgstr "Cover"
+
+msgid "Capa escolhida: {name}, {kind} de {size}. Ela é gravada ao salvar."
+msgstr "Cover chosen: {name}, {kind} of {size}. It is written when you save."
+
+msgid "Desligar a repetição A-B"
+msgstr "Turn off A-B repeat"
+
+msgid "Editar ta&gs...\tCtrl+I"
+msgstr "Edit ta&gs...\tCtrl+I"
+
+msgid "Editar ta&gs... (Ctrl+I)"
+msgstr "Edit ta&gs... (Ctrl+I)"
+
+msgid "Editar tags"
+msgstr "Edit tags"
+
+msgid "Editar tags da seleção ou da mídia atual"
+msgstr "Edit the tags of the selection or of the current media"
+
+msgid "Editar tags de {count} arquivos"
+msgstr "Edit tags of {count} files"
+
+msgid "Editar tags de {name}"
+msgstr "Edit tags of {name}"
+
+msgid "Editar tags...\tCtrl+I"
+msgstr "Edit tags...\tCtrl+I"
+
+msgid "Escolher &imagem..."
+msgstr "Choose &image..."
+
+msgid "Escolher a imagem da capa"
+msgstr "Choose the cover image"
+
+msgid "Escolher imagem"
+msgstr "Choose image"
+
+msgid "Este arquivo Ogg não tem áudio que aceite tags."
+msgstr "This Ogg file has no audio that accepts tags."
+
+msgid "Este tipo de arquivo não aceita tags."
+msgstr "This type of file does not accept tags."
+
+msgid "Gravando as tags..."
+msgstr "Saving the tags..."
+
+msgid "Imagens JPEG ou PNG"
+msgstr "JPEG or PNG images"
+
+msgid "Início da repetição desmarcado."
+msgstr "Repeat start cleared."
+
+msgid "Início da repetição em {position}."
+msgstr "Repeat start at {position}."
+
+msgid "Início da repetição em {position}. Marque o fim do trecho."
+msgstr "Repeat start at {position}. Mark the end of the section."
+
+msgid "Lendo as tags..."
+msgstr "Reading the tags..."
+
+msgid "Manter como está"
+msgstr "Keep as it is"
+
+msgid "Nada mudou nas tags."
+msgstr "Nothing changed in the tags."
+
+msgid "Nenhum arquivo foi gravado."
+msgstr "No file was saved."
+
+msgid "Nenhum arquivo selecionado aceita tags. O editor aceita MP3, FLAC, Ogg, Opus e M4A."
+msgstr "None of the selected files accepts tags. The editor accepts MP3, FLAC, Ogg, Opus and M4A."
+
+msgid "Nenhum dos arquivos tem capa."
+msgstr "None of the files has a cover."
+
+msgid "Nenhuma mídia está aberta para editar as tags."
+msgstr "No media is open to edit its tags."
+
+msgid "Nenhuma repetição A-B ligada."
+msgstr "No A-B repeat is on."
+
+msgid "Numerar as faixas na &ordem da lista"
+msgstr "Number the tracks in list &order"
+
+msgid "Numerar as faixas na ordem da lista"
+msgstr "Number the tracks in list order"
+
+msgid "Não foi possível abrir a imagem: {error}"
+msgstr "Could not open the image: {error}"
+
+msgid "Não foi possível gravar as tags: {error}"
+msgstr "Could not save the tags: {error}"
+
+msgid "Não foi possível gravar o arquivo: {error}"
+msgstr "Could not save the file: {error}"
+
+msgid "Não foi possível ler as tags dos arquivos selecionados."
+msgstr "Could not read the tags of the selected files."
+
+msgid "Não foi possível ler as tags: {error}"
+msgstr "Could not read the tags: {error}"
+
+msgid "Não foi possível ler o arquivo: {error}"
+msgstr "Could not read the file: {error}"
+
+msgid "Não foi possível ligar a repetição A-B."
+msgstr "Could not turn on A-B repeat."
+
+msgid "Número da faixa"
+msgstr "Track number"
+
+msgid "O arquivo está protegido contra gravação ou aberto em outro programa."
+msgstr "The file is write-protected or open in another program."
+
+msgid "O arquivo não foi encontrado."
+msgstr "The file was not found."
+
+msgid "O editor de tags funciona com arquivos do computador."
+msgstr "The tag editor works with files on the computer."
+
+msgid "O ganho gravado nos arquivos é ignorado."
+msgstr "The gain stored in the files is ignored."
+
+msgid "O número da faixa precisa ser um número, como 3 ou 3/12."
+msgstr "The track number must be a number, like 3 or 3/12."
+
+msgid "O primeiro arquivo da lista vira a faixa 1, o segundo a 2, e assim por diante."
+msgstr "The first file in the list becomes track 1, the second track 2, and so on."
+
+msgid "O trecho precisa ter pelo menos meio segundo. O início continua em {position}."
+msgstr "The section must be at least half a second long. The start stays at {position}."
+
+msgid "O álbum inteiro sobe ou desce junto, sem mudar a diferença entre as faixas."
+msgstr "The whole album goes up or down together, without changing the difference between tracks."
+
+msgid "Os arquivos têm valores diferentes; vazio mantém o de cada um."
+msgstr "The files have different values; leaving it empty keeps each one's own."
+
+msgid "Por faixa"
+msgstr "Per track"
+
+msgid "Por álbum"
+msgstr "Per album"
+
+msgid "Remover a capa"
+msgstr "Remove the cover"
+
+msgid "Repetindo de {start} a {end}."
+msgstr "Repeating from {start} to {end}."
+
+msgid "Repetir &entre os marcadores (Shift+L)"
+msgstr "Repeat b&etween bookmarks (Shift+L)"
+
+msgid "Repetir o trecho entre os marcadores"
+msgstr "Repeat the section between bookmarks"
+
+msgid "Repetição A-B\nL — Marcar o início do trecho, depois o fim (e repetir), depois desligar\nShift+L — Repetir do marcador atual até o próximo"
+msgstr "A-B repeat\nL — Mark the start of the section, then the end (and repeat), then turn off\nShift+L — Repeat from the current bookmark to the next one"
+
+msgid "Repetição A-B desligada."
+msgstr "A-B repeat off."
+
+msgid "Repetição A-B: marcar início, marcar fim ou desligar"
+msgstr "A-B repeat: mark start, mark end or turn off"
+
+msgid "Replay&Gain"
+msgstr "Replay&Gain"
+
+msgid "ReplayGain: {mode}. {description}"
+msgstr "ReplayGain: {mode}. {description}"
+
+msgid "Sem capa."
+msgstr "No cover."
+
+msgid "Tags"
+msgstr "Tags"
+
+msgid "Tags salvas em {written} de {total} arquivos."
+msgstr "Tags saved in {written} of {total} files."
+
+msgid "Tags salvas."
+msgid_plural "Tags salvas em {count} arquivos."
+msgstr[0] "Tags saved."
+msgstr[1] "Tags saved in {count} files."
+
+msgid "Tem capa {kind} de {size}."
+msgstr "Has a {kind} cover of {size}."
+
+msgid "Todos os arquivos têm capa."
+msgstr "All the files have a cover."
+
+msgid "Transmissões ao vivo não aceitam repetição A-B."
+msgstr "Live streams do not support A-B repeat."
+
+msgid "Trocar o modo do ReplayGain"
+msgstr "Change the ReplayGain mode"
+
+msgid "Trocar ou remover vale para todas as imagens do arquivo."
+msgstr "Replacing or removing applies to every image in the file."
+
+msgid "Um número, como 3, ou o número e o total, como 3/12."
+msgstr "A number, like 3, or the number and the total, like 3/12."
+
+msgid "Uma imagem JPEG ou PNG para a capa."
+msgstr "A JPEG or PNG image for the cover."
+
+msgid "Usa o ganho gravado nas tags dos arquivos; neles, a normalização fica de fora."
+msgstr "Uses the gain stored in the files' tags; normalization is left out for those files."
+
+msgid "Usar a imagem {name}"
+msgstr "Use the image {name}"
+
+msgid "imagem"
+msgstr "image"
+
+msgid "{count} arquivo ficou de fora: não aceita tags ou não pôde ser lido."
+msgid_plural "{count} arquivos ficaram de fora: não aceitam tags ou não puderam ser lidos."
+msgstr[0] "{count} file was left out: it does not accept tags or could not be read."
+msgstr[1] "{count} files were left out: they do not accept tags or could not be read."
+
+msgid "{count} de {total} arquivos têm capa."
+msgstr "{count} of {total} files have a cover."
+
+msgid "{size} KB"
+msgstr "{size} KB"
+
+msgid "Ál&bum"
+msgstr "Al&bum"
+
+msgid "Aguarde: as tags ainda estão sendo lidas."
+msgstr "Please wait: the tags are still being read."

@@ -463,6 +463,11 @@ class PlaybackControlsMixin:
                     _("Item {current} de {total}.").format(current=state.current_index + 1, total=state.item_count)
                 )
 
+            ab_repeat_status = getattr(self, "_ab_repeat_status_text", None)
+            ab_repeat_text = ab_repeat_status() if callable(ab_repeat_status) else ""
+            if ab_repeat_text:
+                status_parts.append(ab_repeat_text)
+
         status_parts.append(
             self._monitor_and_broadcast_volume_status()
             if monitoring_enabled(getattr(self, "settings", None))

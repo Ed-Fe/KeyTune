@@ -17,6 +17,7 @@ from .audio_output import (
 )
 from .log import get_logger
 from .mpv_runtime import ensure_c_numeric_locale
+from .replaygain import mpv_replaygain_value, remove_filter_from_chain, track_list_has_replaygain
 from .silence_skip import (
     SILENCE_DETECT_LABEL,
     SilenceTracker,
@@ -133,6 +134,15 @@ class MPVPlayer:
         self._silence_lock = threading.Lock()
         # "audio", "video" ou "stream"; None até ler as faixas da mídia atual.
         self._silence_media_kind = None
+        # ReplayGain: o MPV aplica o ganho das tags; a normalização de volume
+        # sai da cadeia nos arquivos que têm esse ganho (veja ``replaygain``).
+        self._filter_lock = threading.RLock()
+        self._requested_audio_filter_chain = None
+        self._replaygain_replaces = ""
+        self._replaygain_mode = "no"
+        self._media_has_replaygain = False
+        # Até o MPV abrir a mídia nova, o valor acima ainda é o da anterior.
+        self._media_replaygain_known = False
         player_kwargs = {
             "input_default_bindings": False,
             "input_vo_keyboard": False,
@@ -277,6 +287,9 @@ class MPVPlayer:
             self._needs_load = False
             current_media = self._media
             self._loaded_media_path = current_media.path if current_media is not None else self._loaded_media_path
+            # Só depois de abrir o arquivo o MPV diz se ele tem ReplayGain. A
+            # cadeia só é reescrita quando isso muda o que ela deve ter.
+            self._refresh_replaygain_for_media()
             self._event_manager.emit(PlayerEventType.MEDIA_PLAYER_PLAYING, event)
 
         # Detect the natural end of a track. ``keep-open=yes`` makes MPV pause on
@@ -486,6 +499,10 @@ class MPVPlayer:
             # A fresh load clears any previous end-of-track state so the next
             # eof-reached transition is detected.
             self._eof_reached_state = False
+            # The A-B loop points are options in MPV and would survive into the
+            # next file; they belong to the media they were marked on.
+            self.clear_ab_loop()
+            self._media_replaygain_known = False
             self._player.loadfile(media.path, "replace", **loadfile_options)
             self._loaded_media_path = media.path
             self._needs_load = False
@@ -812,7 +829,26 @@ class MPVPlayer:
         except Exception:
             pass
 
-    def set_audio_filters(self, filter_chain: str):
+    def set_audio_filters(self, filter_chain: str, *, replaygain_replaces: str = ""):
+        """Escreve a cadeia ``af``.
+
+        *replaygain_replaces* é o filtro da cadeia que o ReplayGain substitui (a
+        normalização de volume): ele sai da cadeia enquanto a mídia carregada
+        tem ReplayGain e o modo está ligado, para o volume não ser ajustado duas
+        vezes.
+        """
+        with self._filter_lock:
+            self._requested_audio_filter_chain = filter_chain or ""
+            self._replaygain_replaces = replaygain_replaces or ""
+            self._write_audio_filters(self._effective_audio_filter_chain())
+
+    def _effective_audio_filter_chain(self):
+        chain = self._requested_audio_filter_chain or ""
+        if self._replaygain_mode != "no" and self._media_has_replaygain and self._replaygain_replaces:
+            chain = remove_filter_from_chain(chain, self._replaygain_replaces)
+        return chain
+
+    def _write_audio_filters(self, filter_chain: str):
         filter_chain = filter_chain or ""
         # Clearing a chain that was never set would still make MPV rebuild the
         # audio chain, an audible glitch on a media that is already playing.
@@ -836,6 +872,92 @@ class MPVPlayer:
         self._update_silence_state(
             lambda tracker: tracker.set_enabled(chain_has_silence_detect(filter_chain)) | tracker.mark_discontinuity()
         )
+
+    # ------------------------------------------------------------------
+    # ReplayGain
+    def set_replaygain_mode(self, mode: str):
+        """Liga o ReplayGain do MPV (``off``, ``track`` ou ``album``)."""
+        value = mpv_replaygain_value(mode)
+        with self._filter_lock:
+            if value == self._replaygain_mode:
+                return
+            try:
+                self._set_option("replaygain", value)
+            except Exception:
+                _logger.warning("Could not set MPV replaygain to %s", value)
+                return
+            self._replaygain_mode = value
+            self._rewrite_filters_if_changed()
+
+    def get_replaygain_mode(self) -> str:
+        return self._replaygain_mode
+
+    def media_has_replaygain(self) -> bool:
+        """Se a mídia carregada tem ReplayGain gravado (só se sabe depois de o MPV abri-la)."""
+        return self._media_replaygain_known and self._media_has_replaygain
+
+    def _refresh_replaygain_for_media(self):
+        try:
+            track_list = self._player.track_list
+        except Exception:
+            track_list = None
+        has_replaygain = track_list_has_replaygain(track_list)
+        with self._filter_lock:
+            self._media_has_replaygain = has_replaygain
+            self._media_replaygain_known = True
+            self._rewrite_filters_if_changed()
+
+    def _rewrite_filters_if_changed(self):
+        """Reescreve a cadeia só se a parte do ReplayGain mudou: reescrever à toa reinicia os filtros."""
+        if self._requested_audio_filter_chain is None:
+            return
+        effective = self._effective_audio_filter_chain()
+        if effective != (getattr(self, "_audio_filter_chain", None) or ""):
+            self._write_audio_filters(effective)
+
+    # ------------------------------------------------------------------
+    # Repetição A-B
+    def set_ab_loop(self, start_ms, end_ms) -> bool:
+        """Repete de *start_ms* a *end_ms* (milissegundos) até ``clear_ab_loop``."""
+        try:
+            start_seconds = max(0.0, float(start_ms) / 1000.0)
+            end_seconds = max(0.0, float(end_ms) / 1000.0)
+        except (TypeError, ValueError):
+            return False
+        if end_seconds <= start_seconds:
+            return False
+        try:
+            # B first, then A: with only A set MPV would already loop the whole
+            # end of the file back to it.
+            self._set_option("ab-loop-b", end_seconds)
+            self._set_option("ab-loop-a", start_seconds)
+        except Exception:
+            _logger.warning("Could not set the A-B loop", exc_info=True)
+            self.clear_ab_loop()
+            return False
+        return True
+
+    def clear_ab_loop(self):
+        # B first: with only B set, MPV would loop from the start of the file to B.
+        for option_name in ("ab-loop-b", "ab-loop-a"):
+            try:
+                self._set_option(option_name, "no")
+            except Exception:
+                pass
+
+    def get_ab_loop(self):
+        """``(início, fim)`` em milissegundos, ou ``None`` quando não há repetição A-B."""
+        points = []
+        for option_name in ("ab-loop-a", "ab-loop-b"):
+            value = self._get_option(option_name, default=None)
+            try:
+                points.append(int(round(float(value) * 1000)))
+            except (TypeError, ValueError):
+                return None
+        start_ms, end_ms = points
+        if end_ms <= start_ms:
+            return None
+        return start_ms, end_ms
 
     def command_audio_filter(self, label, command, argument, target="all"):
         try:

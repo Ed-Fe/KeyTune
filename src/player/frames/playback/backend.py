@@ -10,6 +10,8 @@ import wx
 from ...autodj.sound_effects import transition_sound_path
 from ...log import get_logger
 from ...mpv_backend import PlayerEventType, create_player_instance
+from ...equalizer.loudness import build_mpv_normalization_filter
+from ...replaygain import normalize_replaygain_mode
 from ...silence_skip import build_silence_detect_filter
 from .helpers import is_youtube_music_media
 from .live import is_live_media
@@ -481,8 +483,22 @@ class PlayerBackendMixin:
         if silence_filter:
             filter_parts.append(silence_filter)
 
+        settings = getattr(self, "settings", None)
+        # ReplayGain: o MPV aplica o ganho das tags, e a normalização sai da
+        # cadeia nos arquivos que o têm (o ``MPVPlayer`` decide arquivo a arquivo).
+        set_replaygain_mode = getattr(player, "set_replaygain_mode", None)
+        if callable(set_replaygain_mode):
+            try:
+                set_replaygain_mode(normalize_replaygain_mode(getattr(settings, "audio_replaygain_mode", "")))
+            except Exception:
+                pass
+        filter_chain = ",".join(filter_parts)
+        normalization_filter = build_mpv_normalization_filter(getattr(settings, "audio_normalization_enabled", False))
         try:
-            player.set_audio_filters(",".join(filter_parts))
+            if callable(set_replaygain_mode):
+                player.set_audio_filters(filter_chain, replaygain_replaces=normalization_filter)
+            else:
+                player.set_audio_filters(filter_chain)
         except Exception:
             return False
 

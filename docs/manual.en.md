@@ -14,7 +14,7 @@ Here you will find the app's features and step-by-step instructions for the most
 - Search in the current playlist or folder, with navigation between results
 - Smart library: global search, favorites, ratings, history and per-file resume
 - Sleep timer with preset durations or a pause at the end of the track
-- Chapters and bookmarks inside a track, for audiobooks, podcasts and videos
+- Chapters, bookmarks and A-B repeat inside a track, for audiobooks, podcasts, videos and practice
 - Equalizer for all tabs or just for one, with presets and your own presets
 - Lyrics panel with automatic search and synced lyrics that follow the song
 - KeyTube tab, with YouTube Music and YouTube (`Ctrl+Shift+Y`)
@@ -23,6 +23,8 @@ Here you will find the app's features and step-by-step instructions for the most
 - Podcasts, with search in Apple's directory, subscriptions and resume (`Ctrl+Shift+P`)
 - Download of YouTube songs and videos (`Ctrl+Shift+B`)
 - Audio and video conversion between formats (`Ctrl+Shift+K`)
+- Tag editor: title, artist, album, track number and cover, for one file or several (`Ctrl+I`)
+- ReplayGain, which plays each track at the volume stored in its tags
 - AutoDJ, which mixes the tracks of the playlist
 - Plugins and marketplace
 - Restoring what was open in the last session
@@ -134,6 +136,8 @@ These open straight in the main window, as before: `.m3u` and `.m3u8` playlists,
 | `Ctrl+M` | Create a bookmark at the current position |
 | `Shift+Page Up` / `Shift+Page Down` | Previous or next bookmark |
 | `Ctrl+Alt+M` | Bookmark list of the current media |
+| `L` | A-B repeat: mark the start of the section, then the end, then turn it off |
+| `Shift+L` | Repeat from the current bookmark to the next one |
 | `Up arrow` / `Down arrow` | Raise or lower the monitoring volume when enabled, or the playback volume |
 | Unassigned | **Raise broadcast volume** / **Lower broadcast volume**, while monitoring is enabled |
 | `Ctrl+.` | Stop |
@@ -156,7 +160,7 @@ These open straight in the main window, as before: `.m3u` and `.m3u8` playlists,
 | `Ctrl+Shift+D` | Configure the sleep timer |
 | `T`, `V`, `S` | Announce the time, the volume and the status |
 
-The shortcuts for YouTube Music, download and convert are in [KeyTube](#keytube-youtube-and-youtube-music), [Download from the internet](#download-from-the-internet) and [Convert media](#convert-media).
+The shortcuts for YouTube Music, download, convert and tag editing are in [KeyTube](#keytube-youtube-and-youtube-music), [Download from the internet](#download-from-the-internet), [Convert media](#convert-media) and [Edit tags](#edit-tags).
 
 `Ctrl+W` closes the active tab. `Ctrl+Shift+W` closes, or unloads, only the current media.
 
@@ -212,7 +216,7 @@ In the lyrics field, `Down Arrow` on the last line goes to **Read the current li
 
 ### Chapters
 
-M4B audiobooks, MP3 podcasts and many videos split the media into chapters. `Page Up` and `Page Down` (or **Playback > Chapters and bookmarks**) go to the previous or the next chapter, and KeyTune says the chapter's name and position, like "Interview, chapter 3 of 8". After 3 seconds into a chapter, `Page Up` goes back to its start; pressed right at the start, it goes to the one before. These keys work with focus on the player; in a list of items, `Page Up` and `Page Down` still scroll the list, and the same goes for bookmarks with `Shift`.
+M4B audiobooks, MP3 podcasts and many videos split the media into chapters. `Page Up` and `Page Down` (or **Playback > Chapters, bookmarks and A-B repeat**) go to the previous or the next chapter, and KeyTune says the chapter's name and position, like "Interview, chapter 3 of 8". After 3 seconds into a chapter, `Page Up` goes back to its start; pressed right at the start, it goes to the one before. These keys work with focus on the player; in a list of items, `Page Up` and `Page Down` still scroll the list, and the same goes for bookmarks with `Shift`.
 
 `Ctrl+Alt+P` (or **View chapters of the current media...**) opens the list with the name and start of each chapter, already on the chapter that is playing. `Enter` goes straight to the chosen one.
 
@@ -224,13 +228,30 @@ Chapters come from the file itself: M4B and M4A, MP3 with chapters, MKV, OGG and
 
 A bookmark keeps a point in the track for you to come back to later: the audiobook page where you stopped, the interview question, the passage to study.
 
-- `Ctrl+M` (or **Playback > Chapters and bookmarks > Create bookmark at current position**) creates a bookmark where the media is. Within 1 second of an existing bookmark, KeyTune tells you and does not create another.
+- `Ctrl+M` (or **Playback > Chapters, bookmarks and A-B repeat > Create bookmark at current position**) creates a bookmark where the media is. Within 1 second of an existing bookmark, KeyTune tells you and does not create another.
 - `Shift+Page Down` and `Shift+Page Up` go to the next and the previous bookmark, and KeyTune says its name and time.
 - `Ctrl+Alt+M` (or **View all bookmarks...**) opens the bookmark list of the current media. There, `Enter` or **Go to bookmark** goes to the chosen one, **New bookmark here** creates one at the current position, **Rename...** (or `F2`) gives it a name and **Delete** (or `Delete`) removes it.
 
 Without a name, a bookmark is called "Bookmark 1", "Bookmark 2" and so on, by its order in the track. To go back to the automatic name, rename it with the field empty.
 
 Bookmarks are saved in the `bookmarks.json` file, in KeyTune's data folder, for each file or link. The ones of a YouTube video work for any link to the same video, including on YouTube Music. A file that is moved or renamed loses its bookmarks. Live broadcasts don't take bookmarks.
+
+### A-B repeat
+
+A-B repeat plays a section of the track over and over until you turn it off: the chorus to learn the lyrics, the solo to work out on your instrument, a sentence from a language course. The key is `L`, with focus on the player, and the same commands are in **Playback > Chapters, bookmarks and A-B repeat**.
+
+1. At the start of the section, press `L`. KeyTune says the position and asks for the end.
+2. At the end of the section, press `L` again. The media goes back to the start of the section and keeps repeating it.
+3. To turn it off, press `L` once more (or **Turn off A-B repeat**). The media keeps playing from there.
+
+The section must be at least half a second long. If you mark the end before the start, KeyTune swaps them.
+
+With bookmarks, `Shift+L` (or **Repeat between bookmarks**) repeats from the bookmark the media is at to the next one. Before the first bookmark, it repeats from the start of the track to it. See [Bookmarks](#bookmarks).
+
+- While the section repeats, the track never reaches its end: the next one doesn't start, and neither the crossfade nor AutoDJ kicks in.
+- Changing tracks turns the repeat off and forgets the marked start.
+- `S` (announce status) says the section that is repeating, or the start already marked.
+- Live broadcasts don't take A-B repeat.
 
 ## Playlists, folders and tabs
 
@@ -296,12 +317,12 @@ In addition to the keys in [How lists work](#how-lists-work):
 
 - `Enter` goes into the folder or plays the file. The file plays in the **Outside the playlist** tab, without going into the current playlist: each `Enter` replaces that tab with the new file, so when it ends playback stops instead of going on through the ones you heard before. The visible tab and the focus stay in the explorer. With video output on, a video goes into the current playlist, as before, so the picture shows. `Ctrl+Shift+W` closes the file playing in **Outside the playlist** without touching the visible playlist. If you change the **Outside the playlist** tab (add, remove or load something else into it), it becomes a regular playlist and the next `Enter` creates another one.
 - `Shift+Enter` puts the file, or all the media in a folder, including those in subfolders, at the end of the current playlist, without playing. To build a playlist from the explorer, use `Shift+Enter`. If you prefer `Enter` to add the file to the current playlist and play it, as before, uncheck **Play opened files without adding them to the playlist** in `Ctrl+,` > **Playback**.
-- `Ctrl+Shift+F` adds the selection to the queue, and `Ctrl+Shift+K` converts the selected files (see [Convert media](#convert-media)).
+- `Ctrl+Shift+F` adds the selection to the queue, `Ctrl+Shift+K` converts the selected files (see [Convert media](#convert-media)) and `Ctrl+I` edits their tags (see [Edit tags](#edit-tags)).
 - `Backspace` goes up to the parent folder.
 - `Ctrl+C` copies the selected files or folders, to paste into a playlist or into Windows Explorer. `Ctrl+Shift+C` copies the paths as text.
 - `Ctrl+Space` opens the sort menu: by name, date modified, date created, type or size, in ascending or descending order.
 - `F5` refreshes the folder.
-- `Shift+F10` opens the menu with all the actions: **Play now**, **Add to playlist without playing**, **Add to playback queue**, **Open in new playlist**, **Add the whole current folder to the playlist**, **Convert...**, **Index folder in the library**, **Copy**, **Copy path**, **Show in Windows File Explorer**, sorting, **Refresh** and **Close explorer**.
+- `Shift+F10` opens the menu with all the actions: **Play now**, **Add to playlist without playing**, **Add to playback queue**, **Open in new playlist**, **Add the whole current folder to the playlist**, **Convert...**, **Edit tags...**, **Index folder in the library**, **Copy**, **Copy path**, **Show in Windows File Explorer**, sorting, **Refresh** and **Close explorer**.
 - `Esc` gives focus back to where it was before you opened the explorer.
 
 ### Finding items
@@ -364,6 +385,25 @@ The dialog remembers your last choices. The original file is never changed or ov
 Conversion runs in the background, and playback continues. Press `Ctrl+Shift+K` during a conversion to hear the progress or cancel; an incomplete file is never left behind.
 
 Conversion uses FFmpeg, the same one as the download. If it isn't found, KeyTune asks whether it can download it, as described in [Download from the internet](#download-from-the-internet). Only files on the computer are converted; for media from the internet, use `Ctrl+Shift+B`.
+
+## Edit tags
+
+Tags are the information stored inside a music file: title, artist, album, track number and cover. Other players, your phone and your car show the track by them. KeyTune edits these five in MP3, FLAC, Ogg, Opus and M4A files (also M4B and MP4).
+
+`Ctrl+I` follows the same rule as `Ctrl+Shift+K`: with focus on a list (the playlist or the folder explorer), it edits the **selection**; with focus on the player, it edits the **current media**. The command is also in **File > Edit tags...** and in the context menu of the lists.
+
+1. Select one file or several and press `Ctrl+I`.
+2. Change the **Title**, **Artist**, **Album** and **Track number** fields. The number can be just the track, like `3`, or the track and the total, like `3/12`.
+3. In **Cover**, leave **Keep as it is**, choose **Remove the cover** or use **Choose image...** to add a JPEG or PNG image of up to 10 MB.
+4. Press **Save** (or `Enter`). `Esc` cancels without writing anything.
+
+Only what you changed is written. Leaving a field empty deletes that tag. Replacing or removing the cover applies to every image stored in the file. The tags go into the file itself, not into a copy.
+
+**Several files.** Each field shows the value they all share. When the values differ, the field opens empty and the screen reader says so; left empty, each file keeps its own. A value you type applies to all of them. **Number the tracks in list order** gives each file the number of its position in the selection: the first becomes track 1, the second track 2, and so on. The total the file already had, like the 12 in `3/12`, stays. Files in other formats are left out, and KeyTune says how many. If a file can't be written, the others are written anyway, and the list of failures can be opened and copied, as with conversions.
+
+**The file that is playing.** KeyTune releases it before writing and then plays it again from the same point, paused if it was paused. The playlist then shows the new title and artist.
+
+Only files on the computer have editable tags: YouTube links, radio stations and podcast episodes are left out. A write-protected file, or one open in another program, isn't written, and KeyTune says why.
 
 ## Smart library
 
@@ -594,7 +634,7 @@ With the account connected, a post with a poll has **Vote in the poll...**, in t
 
 In the **Actions...** menu of a YouTube video, **View chapters** opens its chapters in the list itself; `Enter` on a chapter plays the video from that point. **View transcript** opens the video's subtitles as text, with the time of each line, in a reading box. KeyTune uses the author's subtitles in your language and, without them, the ones generated in the video's original language.
 
-For the video that is playing, `Ctrl+Alt+P` (or **Playback > Chapters and bookmarks > View chapters of the current media...**) opens the chapter list without leaving the player; see [Chapters](#chapters). **Playback > View transcript of the current media** has no default shortcut; to give it one, use **Settings > Customize keyboard**.
+For the video that is playing, `Ctrl+Alt+P` (or **Playback > Chapters, bookmarks and A-B repeat > View chapters of the current media...**) opens the chapter list without leaving the player; see [Chapters](#chapters). **Playback > View transcript of the current media** has no default shortcut; to give it one, use **Settings > Customize keyboard**.
 
 Long YouTube videos also come back from where you stopped, like podcasts: the position is kept between sessions, and **Continue listening** lists them. A video the account left halfway, in any YouTube list, starts where the account stopped and KeyTune announces the position. This follows the rules of [Resume where you stopped](#resume-where-you-stopped): the video must be longer than the minimum duration and the position must be outside the margin at the start and the end, so a song you listened to halfway in the browser starts from the beginning. Once the video plays in KeyTune, the position kept here is the one that counts. With the account connected, YouTube.js turned on and **Save what I listened to and watched in the YouTube history** on, it also tells YouTube how far you watched, every half minute and when the video leaves. A video that reached the margin at the end counts as watched to the end. Your phone, TV and the site show the video at the same point.
 
@@ -944,6 +984,18 @@ The FM radio presets already carry their own compression. With the compressor on
 The adjustment is made gradually, looking a few seconds ahead, so the music does not "breathe" with every beat. Because of that, with radio and other media played over the internet, the sound may take up to about 2 extra seconds to start while that stretch arrives, and the same happens after every jump. In recordings with a lot of background hiss, the hiss also comes up a little in the quiet parts.
 
 Normalization comes before the compressor: with both on, the compressor works on a volume that is already even.
+
+### ReplayGain
+
+Many music programs, such as foobar2000, MusicBrainz Picard and rsgain, measure the loudness of each track once and store the adjustment in the file's tags: that is ReplayGain. **ReplayGain**, in the **Effects** group, plays each file with that adjustment. Only the volume of the whole track changes; the dynamics stay as recorded.
+
+- **Off** (the default): the stored adjustment is ignored.
+- **Per track**: each track plays at the volume measured for it, good for mixed playlists.
+- **Per album**: the whole album goes up or down together, without changing the difference between the quiet track and the loud one on the same record. A file without the album adjustment uses the track one.
+
+It applies to every tab, including the quick player, and works with the equalizer off. It has no default shortcut; **Change the ReplayGain mode** can get one in **Settings > Customize keyboard**.
+
+ReplayGain and normalization never act on the same file together, so the volume is not adjusted twice. With both on, a file that has ReplayGain plays with it alone, and a file without ReplayGain, like a radio station or a YouTube video, keeps the normalization.
 
 ### Skip silence
 

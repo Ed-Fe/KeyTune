@@ -68,7 +68,7 @@ SCREENS = [
     ),
     (
         "Equalizador",
-        ["Prese&t:", "Descr&ição do preset:"],
+        ["Prese&t:", "Descr&ição do preset:", "Replay&Gain"],
         [
             "Usar um equalizador só para esta a&ba",
             "Ativar &equalizador",
@@ -97,6 +97,19 @@ SCREENS = [
         + LYRICS_PANEL,
     ),
     ("Editor de preset", ["&Pré-amplificação:"], ["&Salvar", "&Cancelar"]),
+    (
+        "Editor de tags",
+        [
+            "&Título",
+            "&Artista",
+            "Ál&bum",
+            "&Número da faixa",
+            "Numerar as faixas na &ordem da lista",
+            "&Capa:",
+            "Escolher &imagem...",
+        ],
+        ["&Salvar"],
+    ),
     (
         "Preferências > Acessibilidade",
         ["O&uvir o som", "Escolher um a&rquivo para o som...", "&Voltar ao som original"],

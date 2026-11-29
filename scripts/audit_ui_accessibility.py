@@ -299,6 +299,8 @@ def _build_screens():
     from player.smart_library.history_dialog import PlaybackHistoryDialog
     from player.smart_library.search_dialog import GlobalSearchDialog
     from player.smart_library.smart_playlist_dialog import SmartPlaylistEditorDialog, SmartPlaylistManagerDialog
+    from player.tags.dialog import TagEditorDialog
+    from player.tags.editor import FileTags
     from player.task_failures_dialog import TaskFailuresDialog
     from player.update.dialog import UpdateAvailableDialog, UpdateDownloadDialog
     from player.welcome.dialog import WelcomeDialog
@@ -410,6 +412,13 @@ def _build_screens():
         "SleepTimerDialog": lambda parent: SleepTimerDialog(parent),
         "SmartPlaylistEditorDialog": lambda parent: SmartPlaylistEditorDialog(parent),
         "SmartPlaylistManagerDialog": lambda parent: SmartPlaylistManagerDialog(parent, []),
+        "TagEditorDialog": lambda parent: TagEditorDialog(
+            parent,
+            [
+                FileTags("um.mp3", title="Um", artist="Banda", album="Disco", track="1", cover_mime="image/jpeg", cover_size=2048),
+                FileTags("dois.flac", title="Dois", artist="Banda", album="Disco", track="2"),
+            ],
+        ),
         "TaskFailuresDialog": lambda parent: TaskFailuresDialog(parent, "Falhas", [("item", "motivo")]),
         "UpdateAvailableDialog": lambda parent: UpdateAvailableDialog(parent, _update_info()),
         "UpdateDownloadDialog": lambda parent: UpdateDownloadDialog(parent, _update_info()),

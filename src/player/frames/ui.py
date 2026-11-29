@@ -176,6 +176,7 @@ class FrameUIMixin:
             "Ctrl+Shift+S — Salvar playlist atual\n"
             "Ctrl+Shift+K — Converter: com o foco numa lista, a seleção; no player, a mídia atual\n"
             "Ctrl+Shift+B — Baixar da internet: com o foco numa lista, a seleção; no player, a mídia atual (playlist inteira em Arquivo > Baixar da internet)\n"
+            "Ctrl+I — Editar tags (título, artista, álbum, número da faixa e capa): com o foco numa lista, a seleção; no player, a mídia atual\n"
             "Ctrl+W — Fechar aba ou playlist atual\n"
             "Ctrl+Shift+W — Fechar mídia atual\n\n"
             "Reprodução\n"
@@ -216,6 +217,7 @@ class FrameUIMixin:
             "Shift+Enter — Adicionar a seleção (arquivos ou pastas inteiras) à playlist sem tocar\n"
             "Ctrl+Shift+F — Adicionar a seleção à fila de reprodução\n"
             "Ctrl+Shift+K — Converter a seleção\n"
+            "Ctrl+I — Editar as tags da seleção\n"
             "Backspace — Voltar para a pasta acima\n"
             "Ctrl+Espaço — Classificar a pasta\n"
             "F5 — Atualizar a pasta\n"
@@ -248,6 +250,11 @@ class FrameUIMixin:
             "Ctrl+M — Criar um marcador na posição atual\n"
             "Shift+Page Up / Shift+Page Down — Marcador anterior ou próximo\n"
             "Ctrl+Alt+M — Lista de marcadores da mídia atual (ir, criar, renomear e apagar)"
+        )
+        text += "\n\n" + _(
+            "Repetição A-B\n"
+            "L — Marcar o início do trecho, depois o fim (e repetir), depois desligar\n"
+            "Shift+L — Repetir do marcador atual até o próximo"
         )
         text += "\n\n" + _(
             "Personalização\n"
@@ -432,6 +439,7 @@ class FrameUIMixin:
         # da lista em foco ou, fora de uma lista, na mídia atual.
         self.menu_convert_shortcut_id = wx.NewIdRef()
         self.menu_download_shortcut_id = wx.NewIdRef()
+        self.menu_edit_tags_id = wx.NewIdRef()
         self.menu_copy_current_item_path_id = wx.NewIdRef()
         self.menu_paste_open_from_clipboard_id = wx.NewIdRef()
         self.menu_paste_without_playing_id = wx.NewIdRef()
@@ -462,6 +470,7 @@ class FrameUIMixin:
         download_menu.Append(self.menu_download_selection_id, _("Baixar &seleção... (Ctrl+Shift+B na lista)"))
         download_menu.Append(self.menu_download_playlist_id, _("Baixar &playlist inteira..."))
         file_menu.AppendSubMenu(download_menu, _("&Baixar da internet"))
+        file_menu.Append(self.menu_edit_tags_id, _("Editar ta&gs... (Ctrl+I)"))
         file_menu.AppendSeparator()
         file_menu.Append(self.menu_save_playlist_id, _("Salvar Playli&st\tCtrl+Shift+S"))
         file_menu.Append(self.menu_close_media_id, _("Fechar Mí&dia\tCtrl+Shift+W"))
@@ -488,6 +497,9 @@ class FrameUIMixin:
         self.menu_previous_bookmark_id = wx.NewIdRef()
         self.menu_next_bookmark_id = wx.NewIdRef()
         self.menu_show_bookmarks_id = wx.NewIdRef()
+        self.menu_toggle_ab_repeat_id = wx.NewIdRef()
+        self.menu_repeat_between_bookmarks_id = wx.NewIdRef()
+        self.menu_clear_ab_repeat_id = wx.NewIdRef()
         self.menu_show_media_transcript_id = wx.NewIdRef()
         self.menu_choose_audio_track_id = wx.NewIdRef()
         self.menu_sponsorblock_skip_id = wx.NewIdRef()
@@ -534,7 +546,7 @@ class FrameUIMixin:
         playback_menu.Append(self.menu_show_media_comments_id, _("Ver &comentários da mídia atual\tCtrl+Shift+M"))
         playback_menu.Append(self.menu_show_media_details_id, _("Ver &detalhes da mídia atual\tCtrl+Shift+I"))
         playback_menu.Append(self.menu_show_media_live_chat_id, _("Ver c&hat ao vivo da mídia atual"))
-        playback_menu.AppendSubMenu(self._build_chapters_bookmarks_menu(), _("Ca&pítulos e marcadores"))
+        playback_menu.AppendSubMenu(self._build_chapters_bookmarks_menu(), _("Ca&pítulos, marcadores e repetição A-B"))
         playback_menu.Append(self.menu_show_media_transcript_id, _("Ver &transcrição da mídia atual"))
         playback_menu.Append(self.menu_choose_audio_track_id, _("&Idioma do áudio da mídia atual..."))
         playback_menu.Append(self.menu_enqueue_item_id, _("Adicionar à &Fila de Reprodução\tCtrl+Shift+F"))
@@ -859,6 +871,9 @@ class FrameUIMixin:
         self.Bind(wx.EVT_MENU, lambda _event: self.go_to_previous_bookmark(), id=self.menu_previous_bookmark_id)
         self.Bind(wx.EVT_MENU, lambda _event: self.go_to_next_bookmark(), id=self.menu_next_bookmark_id)
         self.Bind(wx.EVT_MENU, lambda _event: self.show_bookmark_list(), id=self.menu_show_bookmarks_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.toggle_ab_repeat(), id=self.menu_toggle_ab_repeat_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.repeat_between_bookmarks(), id=self.menu_repeat_between_bookmarks_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.clear_ab_repeat(), id=self.menu_clear_ab_repeat_id)
         self.Bind(wx.EVT_MENU, self.on_show_media_transcript, id=self.menu_show_media_transcript_id)
         self.Bind(wx.EVT_MENU, self.on_choose_audio_track, id=self.menu_choose_audio_track_id)
         self.Bind(wx.EVT_MENU, self.on_sponsorblock_skip_segment, id=self.menu_sponsorblock_skip_id)
@@ -876,6 +891,7 @@ class FrameUIMixin:
         self.Bind(wx.EVT_MENU, self.on_convert_focused_selection, id=self.menu_convert_selection_id)
         self.Bind(wx.EVT_MENU, self.on_convert_current_media, id=self.menu_convert_current_id)
         self.Bind(wx.EVT_MENU, self.on_convert_shortcut, id=self.menu_convert_shortcut_id)
+        self.Bind(wx.EVT_MENU, self.on_edit_tags_shortcut, id=self.menu_edit_tags_id)
         self.Bind(wx.EVT_MENU, self.on_open_equalizer, id=self.menu_open_equalizer_id)
         self.Bind(wx.EVT_MENU, self.on_next_equalizer_preset, id=self.menu_next_equalizer_preset_id)
         self.Bind(wx.EVT_MENU, self.on_previous_equalizer_preset, id=self.menu_previous_equalizer_preset_id)
@@ -1052,6 +1068,10 @@ class FrameUIMixin:
         menu.Append(self.menu_previous_bookmark_id, _("&Marcador anterior (Shift+Page Up)"))
         menu.Append(self.menu_next_bookmark_id, _("Pró&ximo marcador (Shift+Page Down)"))
         menu.Append(self.menu_show_bookmarks_id, _("Ver &todos os marcadores...\tCtrl+Alt+M"))
+        menu.AppendSeparator()
+        menu.Append(self.menu_toggle_ab_repeat_id, _("&Repetição A-B: marcar início, fim ou desligar (L)"))
+        menu.Append(self.menu_repeat_between_bookmarks_id, _("Repetir &entre os marcadores (Shift+L)"))
+        menu.Append(self.menu_clear_ab_repeat_id, _("&Desligar a repetição A-B"))
         return menu
 
     def _build_sponsorblock_menu(self):

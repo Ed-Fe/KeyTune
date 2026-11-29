@@ -14,7 +14,7 @@ Aquí encontrarás las funciones de la aplicación y el paso a paso de las tarea
 - Búsqueda en la playlist o en la carpeta actual, con navegación entre los resultados
 - Biblioteca inteligente: búsqueda global, favoritos, valoraciones, historial y reanudación por archivo
 - Temporizador con duraciones predefinidas o pausa al final de la pista
-- Capítulos y marcadores dentro de la pista, para audiolibros, pódcasts y vídeos
+- Capítulos, marcadores y repetición A-B dentro de la pista, para audiolibros, pódcasts, vídeos y práctica
 - Ecualizador para todas las pestañas o solo para una, con preajustes y presets propios
 - Panel de letras con búsqueda automática y letra sincronizada, que sigue la canción
 - Pestaña KeyTube, con YouTube Music y YouTube (`Ctrl+Shift+Y`)
@@ -23,6 +23,8 @@ Aquí encontrarás las funciones de la aplicación y el paso a paso de las tarea
 - Podcasts, con búsqueda en el directorio de Apple, suscripciones y reanudación (`Ctrl+Shift+P`)
 - Descarga de canciones y vídeos de YouTube (`Ctrl+Shift+B`)
 - Conversión de audio y vídeo entre formatos (`Ctrl+Shift+K`)
+- Editor de etiquetas: título, artista, álbum, número de pista y portada, de un archivo o de varios (`Ctrl+I`)
+- ReplayGain, que reproduce cada pista con el volumen guardado en sus etiquetas
 - AutoDJ, que mezcla las pistas de la playlist
 - Plugins y marketplace
 - Restauración de lo que estaba abierto en la última sesión
@@ -134,6 +136,8 @@ Se abren directamente en la ventana principal, como antes: playlists `.m3u` y `.
 | `Ctrl+M` | Crear un marcador en la posición actual |
 | `Shift+Re Pág` / `Shift+Av Pág` | Marcador anterior o siguiente |
 | `Ctrl+Alt+M` | Lista de marcadores del medio actual |
+| `L` | Repetición A-B: marcar el inicio del tramo, luego el final, luego desactivar |
+| `Shift+L` | Repetir desde el marcador actual hasta el siguiente |
 | `Flecha arriba` / `Flecha abajo` | Subir o bajar el volumen del monitoreo, si está activo, o de la reproducción |
 | Sin atajo predeterminado | **Subir el volumen de la transmisión** / **Bajar el volumen de la transmisión**, con el monitoreo activo |
 | `Ctrl+.` | Detener |
@@ -156,7 +160,7 @@ Se abren directamente en la ventana principal, como antes: playlists `.m3u` y `.
 | `Ctrl+Shift+D` | Configurar el temporizador |
 | `T`, `V`, `S` | Anunciar el tiempo, el volumen y el estado |
 
-Los atajos de YouTube Music, de descargar y de convertir están en [KeyTube](#keytube-youtube-y-youtube-music), [Descargar de internet](#descargar-de-internet) y [Convertir medios](#convertir-medios).
+Los atajos de YouTube Music, de descargar, de convertir y de editar etiquetas están en [KeyTube](#keytube-youtube-y-youtube-music), [Descargar de internet](#descargar-de-internet), [Convertir medios](#convertir-medios) y [Editar etiquetas](#editar-etiquetas).
 
 `Ctrl+W` cierra la pestaña activa. `Ctrl+Shift+W` cierra, o descarga de memoria, solo el medio actual.
 
@@ -212,7 +216,7 @@ En el campo de la letra, `Flecha abajo` en la última línea lleva a **Leer en v
 
 ### Capítulos
 
-Los audiolibros en M4B, los pódcasts en MP3 y muchos vídeos dividen el medio en capítulos. `Re Pág` y `Av Pág` (o **Reproducción > Capítulos y marcadores**) van al capítulo anterior o al siguiente, y KeyTune dice el nombre del capítulo y su posición, como "Entrevista, capítulo 3 de 8". Pasados 3 segundos dentro de un capítulo, `Re Pág` vuelve a su comienzo; pulsada justo al principio, va al de atrás. Estas teclas valen con el foco en el reproductor; en una lista de elementos, `Re Pág` y `Av Pág` siguen desplazando la lista, y lo mismo vale para los marcadores con `Shift`.
+Los audiolibros en M4B, los pódcasts en MP3 y muchos vídeos dividen el medio en capítulos. `Re Pág` y `Av Pág` (o **Reproducción > Capítulos, marcadores y repetición A-B**) van al capítulo anterior o al siguiente, y KeyTune dice el nombre del capítulo y su posición, como "Entrevista, capítulo 3 de 8". Pasados 3 segundos dentro de un capítulo, `Re Pág` vuelve a su comienzo; pulsada justo al principio, va al de atrás. Estas teclas valen con el foco en el reproductor; en una lista de elementos, `Re Pág` y `Av Pág` siguen desplazando la lista, y lo mismo vale para los marcadores con `Shift`.
 
 `Ctrl+Alt+P` (o **Ver capítulos del medio actual...**) abre la lista con el nombre y el comienzo de cada capítulo, ya en el capítulo que suena. `Enter` va directo al elegido.
 
@@ -224,13 +228,30 @@ Los capítulos vienen del propio archivo: M4B y M4A, MP3 con capítulos, MKV, OG
 
 Un marcador guarda un punto de la pista para que vuelvas a él después: la página del audiolibro donde te quedaste, la pregunta de la entrevista, el pasaje para estudiar.
 
-- `Ctrl+M` (o **Reproducción > Capítulos y marcadores > Crear marcador en la posición actual**) crea un marcador donde está el medio. A menos de 1 segundo de un marcador que ya existe, KeyTune avisa y no crea otro.
+- `Ctrl+M` (o **Reproducción > Capítulos, marcadores y repetición A-B > Crear marcador en la posición actual**) crea un marcador donde está el medio. A menos de 1 segundo de un marcador que ya existe, KeyTune avisa y no crea otro.
 - `Shift+Av Pág` y `Shift+Re Pág` van al marcador siguiente y al anterior, y KeyTune dice su nombre y su tiempo.
 - `Ctrl+Alt+M` (o **Ver todos los marcadores...**) abre la lista de marcadores del medio actual. En ella, `Enter` o **Ir al marcador** va al elegido, **Nuevo marcador aquí** crea uno en la posición actual, **Renombrar...** (o `F2`) le da un nombre y **Eliminar** (o `Supr`) lo quita.
 
 Sin nombre, el marcador se llama "Marcador 1", "Marcador 2" y así sucesivamente, por su orden en la pista. Para volver al nombre automático, renómbralo con el campo vacío.
 
 Los marcadores se guardan en el archivo `bookmarks.json`, en la carpeta de datos de KeyTune, para cada archivo o enlace. Los de un vídeo de YouTube sirven para cualquier enlace del mismo vídeo, también en YouTube Music. Un archivo que cambia de carpeta o de nombre pierde sus marcadores. Las transmisiones en vivo no admiten marcadores.
+
+### Repetición A-B
+
+La repetición A-B reproduce un tramo de la pista una y otra vez, hasta que la desactives: el estribillo para aprender la letra, el solo para sacarlo con el instrumento, una frase de un curso de idiomas. La tecla es `L`, con el foco en el reproductor, y los mismos comandos están en **Reproducción > Capítulos, marcadores y repetición A-B**.
+
+1. Al principio del tramo, pulsa `L`. KeyTune dice la posición y pide el final.
+2. Al final del tramo, pulsa `L` otra vez. El medio vuelve al principio del tramo y lo repite.
+3. Para desactivarla, pulsa `L` una vez más (o **Desactivar la repetición A-B**). El medio sigue sonando desde ahí.
+
+El tramo debe durar al menos medio segundo. Si marcas el final antes del inicio, KeyTune los intercambia.
+
+Con marcadores, `Shift+L` (o **Repetir entre los marcadores**) repite desde el marcador en que está el medio hasta el siguiente. Antes del primer marcador, repite desde el principio de la pista hasta él. Consulta [Marcadores](#marcadores).
+
+- Mientras el tramo se repite, la pista no llega al final: la siguiente no empieza, y ni el crossfade ni el AutoDJ entran.
+- Cambiar de pista desactiva la repetición y olvida el inicio marcado.
+- `S` (anunciar el estado) dice el tramo que se repite, o el inicio ya marcado.
+- Las transmisiones en vivo no admiten repetición A-B.
 
 ## Playlists, carpetas y pestañas
 
@@ -296,12 +317,12 @@ Además de las teclas de [Cómo funcionan las listas](#como-funcionan-las-listas
 
 - `Enter` entra en la carpeta o reproduce el archivo. El archivo suena en la pestaña **Fuera de la playlist**, sin entrar en la playlist actual: cada `Enter` reemplaza esa pestaña por el archivo nuevo, así que cuando termina la reproducción se detiene en lugar de seguir por los que escuchaste antes. La pestaña visible y el foco siguen en el explorador. Con la salida de vídeo activada, un vídeo entra en la playlist actual, como antes, para que se vea la imagen. `Ctrl+Shift+W` cierra el archivo que suena en **Fuera de la playlist** sin tocar la playlist visible. Si cambias la pestaña **Fuera de la playlist** (añadir, quitar o cargar otra cosa en ella), se convierte en una playlist común y el próximo `Enter` crea otra.
 - `Shift+Enter` pone el archivo, o todos los medios de una carpeta, incluidos los de las subcarpetas, al final de la playlist actual, sin reproducir. Para armar una playlist desde el explorador, usa `Shift+Enter`. Si prefieres que `Enter` ponga el archivo en la playlist actual y lo reproduzca, como antes, desmarca **Reproducir archivos abiertos sin ponerlos en la playlist** en `Ctrl+,` > **Reproducción**.
-- `Ctrl+Shift+F` añade la selección a la cola, y `Ctrl+Shift+K` convierte los archivos seleccionados (consulta [Convertir medios](#convertir-medios)).
+- `Ctrl+Shift+F` añade la selección a la cola, `Ctrl+Shift+K` convierte los archivos seleccionados (consulta [Convertir medios](#convertir-medios)) y `Ctrl+I` edita sus etiquetas (consulta [Editar etiquetas](#editar-etiquetas)).
 - `Retroceso` sube a la carpeta superior.
 - `Ctrl+C` copia los archivos o carpetas seleccionados, para pegar en una playlist o en el Explorador de Windows. `Ctrl+Shift+C` copia las rutas como texto.
 - `Ctrl+Espacio` abre el menú de ordenación: por nombre, fecha de modificación, fecha de creación, tipo o tamaño, en orden ascendente o descendente.
 - `F5` actualiza la carpeta.
-- `Shift+F10` abre el menú con todas las acciones: **Reproducir ahora**, **Añadir a la playlist sin reproducir**, **Añadir a la cola de reproducción**, **Abrir en una playlist nueva**, **Añadir toda la carpeta actual a la playlist**, **Convertir selección...**, **Indexar carpeta en la biblioteca**, **Copiar**, **Copiar ruta**, **Mostrar en el Explorador de archivos de Windows**, la ordenación, **Actualizar** y **Cerrar explorador**.
+- `Shift+F10` abre el menú con todas las acciones: **Reproducir ahora**, **Añadir a la playlist sin reproducir**, **Añadir a la cola de reproducción**, **Abrir en una playlist nueva**, **Añadir toda la carpeta actual a la playlist**, **Convertir selección...**, **Editar etiquetas...**, **Indexar carpeta en la biblioteca**, **Copiar**, **Copiar ruta**, **Mostrar en el Explorador de archivos de Windows**, la ordenación, **Actualizar** y **Cerrar explorador**.
 - `Esc` devuelve el foco a donde estaba antes de que abrieras el explorador.
 
 ### Buscar elementos
@@ -364,6 +385,25 @@ El diálogo recuerda tus últimas elecciones. El archivo original nunca se modif
 La conversión se ejecuta en segundo plano, y la reproducción continúa. Pulsa `Ctrl+Shift+K` durante una conversión para oír el progreso o cancelar; nunca se deja un archivo incompleto.
 
 La conversión usa FFmpeg, el mismo de la descarga. Si no se encuentra, KeyTune pregunta si puede descargarlo, como se describe en [Descargar de internet](#descargar-de-internet). Solo se convierten archivos del equipo; para medios de internet, usa `Ctrl+Shift+B`.
+
+## Editar etiquetas
+
+Las etiquetas son la información guardada dentro del archivo de música: título, artista, álbum, número de pista y portada. Otros reproductores, el móvil y el coche muestran la pista por ellas. KeyTune edita estas cinco en archivos MP3, FLAC, Ogg, Opus y M4A (también M4B y MP4).
+
+`Ctrl+I` sigue la misma regla que `Ctrl+Shift+K`: con el foco en una lista (la playlist o el explorador de carpetas), edita la **selección**; con el foco en el reproductor, edita el **medio actual**. El comando también está en **Archivo > Editar etiquetas...** y en el menú contextual de las listas.
+
+1. Selecciona un archivo o varios y pulsa `Ctrl+I`.
+2. Cambia los campos **Título**, **Artista**, **Álbum** y **Número de pista**. El número puede ser solo la pista, como `3`, o la pista y el total, como `3/12`.
+3. En **Portada**, deja **Dejar como está**, elige **Quitar la portada** o usa **Elegir imagen...** para poner una imagen JPEG o PNG de hasta 10 MB.
+4. Pulsa **Guardar** (o `Enter`). `Esc` cancela sin guardar nada.
+
+Solo se guarda lo que cambiaste. Dejar un campo vacío borra esa etiqueta. Cambiar o quitar la portada se aplica a todas las imágenes guardadas en el archivo. Las etiquetas van al propio archivo, no a una copia.
+
+**Varios archivos.** Cada campo muestra el valor que todos comparten. Cuando los valores difieren, el campo se abre vacío y el lector de pantalla lo avisa; si lo dejas vacío, cada archivo conserva el suyo. Un valor escrito vale para todos. **Numerar las pistas en el orden de la lista** da a cada archivo el número de su posición en la selección: el primero pasa a ser la pista 1, el segundo la 2, y así sucesivamente. El total que ya tenía el archivo, como el 12 de `3/12`, se mantiene. Los archivos de otros formatos quedan fuera, y KeyTune dice cuántos. Si algún archivo no se puede guardar, los demás se guardan igualmente, y la lista de fallos se puede abrir y copiar, como en las conversiones.
+
+**El archivo que está sonando.** KeyTune lo suelta antes de guardar y luego vuelve a reproducirlo desde el mismo punto, en pausa si estaba en pausa. La playlist pasa a mostrar el título y el artista nuevos.
+
+Solo los archivos del equipo tienen etiquetas editables: los enlaces de YouTube, las radios y los episodios de pódcast quedan fuera. Un archivo protegido contra escritura, o abierto en otro programa, no se guarda, y KeyTune dice el motivo.
 
 ## Biblioteca inteligente
 
@@ -594,7 +634,7 @@ Con la cuenta conectada, una publicación con encuesta trae **Votar en la encues
 
 En el menú **Acciones...** de un vídeo de YouTube, **Ver capítulos** abre sus capítulos en la propia lista; `Enter` en un capítulo reproduce el vídeo desde ese punto. **Ver transcripción** abre los subtítulos del vídeo como texto, con el tiempo de cada frase, en un cuadro de lectura. KeyTune usa los subtítulos del autor en tu idioma y, sin ellos, los generados en el idioma original del vídeo.
 
-Para el vídeo que se está reproduciendo, `Ctrl+Alt+P` (o **Reproducción > Capítulos y marcadores > Ver capítulos del medio actual...**) abre la lista de capítulos sin salir del reproductor; consulta [Capítulos](#capitulos). **Reproducción > Ver transcripción del medio actual** no tiene atajo de fábrica; para darle uno, usa **Configuración > Personalizar teclado**.
+Para el vídeo que se está reproduciendo, `Ctrl+Alt+P` (o **Reproducción > Capítulos, marcadores y repetición A-B > Ver capítulos del medio actual...**) abre la lista de capítulos sin salir del reproductor; consulta [Capítulos](#capitulos). **Reproducción > Ver transcripción del medio actual** no tiene atajo de fábrica; para darle uno, usa **Configuración > Personalizar teclado**.
 
 Los vídeos largos de YouTube también vuelven desde donde los dejaste, como los pódcast: la posición se guarda entre sesiones, y **Continuar escuchando** los lista. Un vídeo que la cuenta dejó a medias, en cualquier lista de YouTube, empieza donde la cuenta lo dejó y KeyTune anuncia la posición. Esto sigue las reglas de [Reanudar donde lo dejaste](#reanudar-donde-lo-dejaste): el vídeo tiene que superar la duración mínima y la posición tiene que quedar fuera del margen del principio y del final, así que una canción escuchada a medias en el navegador empieza desde el principio. Cuando el vídeo suena en KeyTune, vale la posición guardada aquí. Con la cuenta conectada, YouTube.js activado y **Guardar lo que escuché y vi en el historial de YouTube** activado, también informa a YouTube hasta dónde lo viste, cada medio minuto y cuando el vídeo sale. Un vídeo que llegó al margen del final cuenta como visto hasta el final. El teléfono, la tele y el sitio muestran el vídeo en el mismo punto.
 
@@ -944,6 +984,18 @@ Los presets de radio FM ya traen su propia compresión. Con el compresor activad
 El ajuste se hace poco a poco, mirando unos segundos por delante, así que la música no "respira" con cada golpe. Por eso, en radios y otros medios reproducidos por internet, el sonido puede tardar hasta unos 2 segundos más en empezar, mientras llega ese tramo, y lo mismo pasa después de cada salto. En grabaciones con mucho ruido de fondo, el ruido también sube un poco en las partes suaves.
 
 La normalización va antes del compresor: con los dos activados, el compresor trabaja sobre un volumen que ya es uniforme.
+
+### ReplayGain
+
+Muchos programas de música, como foobar2000, MusicBrainz Picard y rsgain, miden el volumen de cada pista una vez y guardan el ajuste en las etiquetas del archivo: eso es ReplayGain. **Usar ReplayGain**, en el grupo **Efectos**, reproduce cada archivo con ese ajuste. Solo cambia el volumen de la pista entera; la dinámica queda como se grabó.
+
+- **Desactivado** (el predeterminado): se ignora el ajuste guardado.
+- **Por pista**: cada pista suena al volumen medido para ella, útil para playlists mezcladas.
+- **Por álbum**: todo el álbum sube o baja a la vez, sin cambiar la diferencia entre la pista tranquila y la fuerte del mismo disco. Un archivo sin el ajuste del álbum usa el de la pista.
+
+Vale para todas las pestañas, también el reproductor rápido, y funciona con el ecualizador desactivado. No tiene atajo de fábrica; **Cambiar el modo de ReplayGain** puede recibir uno en **Configuración > Personalizar teclado**.
+
+ReplayGain y la normalización nunca actúan juntos sobre el mismo archivo, para que el volumen no se ajuste dos veces. Con los dos activados, un archivo que tiene ReplayGain suena solo con él, y un archivo sin ReplayGain, como una radio o un vídeo de YouTube, sigue con la normalización.
 
 ### Saltar silencios
 

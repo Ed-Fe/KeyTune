@@ -292,6 +292,7 @@ def _local_actions():
         A("reset_pitch", "playback", _("Restaurar tom original"), "Shift+\\", "on_reset_pitch", "menu_reset_pitch_id"),
         A("toggle_volume_normalization", "playback", _("Ligar ou desligar a normalização de volume"), "", "on_toggle_volume_normalization"),
         A("toggle_skip_silence", "playback", _("Ligar ou desligar pular silêncio"), "", "on_toggle_skip_silence"),
+        A("cycle_replaygain", "playback", _("Trocar o modo do ReplayGain"), "", "on_cycle_replaygain_mode"),
         A("start_radio", "playback", _("Iniciar rádio desta faixa"), "Ctrl+R", "on_start_radio_from_current", "menu_start_radio_id"),
         A(
             "enqueue_item",
@@ -359,6 +360,30 @@ def _local_actions():
             "show_bookmark_list",
             "menu_show_bookmarks_id",
         ),
+        A(
+            "toggle_ab_repeat",
+            "navigation",
+            _("Repetição A-B: marcar início, marcar fim ou desligar"),
+            "L",
+            "toggle_ab_repeat",
+            "menu_toggle_ab_repeat_id",
+        ),
+        A(
+            "repeat_between_bookmarks",
+            "navigation",
+            _("Repetir o trecho entre os marcadores"),
+            "Shift+L",
+            "repeat_between_bookmarks",
+            "menu_repeat_between_bookmarks_id",
+        ),
+        A(
+            "clear_ab_repeat",
+            "navigation",
+            _("Desligar a repetição A-B"),
+            "",
+            "clear_ab_repeat",
+            "menu_clear_ab_repeat_id",
+        ),
         # Anúncios
         A("announce_time", "announce", _("Anunciar tempo"), "T", "on_announce_time", "menu_announce_time_id"),
         A("announce_volume", "announce", _("Anunciar volume"), "V", "on_announce_volume", "menu_announce_volume_id"),
@@ -386,6 +411,7 @@ def _local_actions():
         A("copy_playing_path", "files", _("Copiar o caminho da mídia em execução"), "Ctrl+Shift+C", "on_copy_playing_media_path"),
         A("convert", "files", _("Converter seleção ou mídia atual"), "Ctrl+Shift+K", "on_convert_shortcut", "menu_convert_shortcut_id", accelerator=True),
         A("download", "files", _("Baixar seleção ou mídia atual"), "Ctrl+Shift+B", "on_download_shortcut", "menu_download_shortcut_id", accelerator=True),
+        A("edit_tags", "files", _("Editar tags da seleção ou da mídia atual"), "Ctrl+I", "on_edit_tags_shortcut", "menu_edit_tags_id", accelerator=True),
         # Exibir e ferramentas
         A("toggle_item_navigation", "view", _("Alternar foco entre itens e player"), "Ctrl+B", "on_toggle_playlist_browser"),
         A("find_item", "view", _("Localizar item"), "Ctrl+F", "_open_item_search_dialog", "menu_find_item_id"),
