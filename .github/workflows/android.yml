@@ -102,26 +102,40 @@ jobs:
         run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
 
       - name: Start emulator
+        timeout-minutes: 15
         run: |
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
-          image="system-images;android-34;google_apis;x86_64"
+          adb="$ANDROID_HOME/platform-tools/adb"
+          image="system-images;android-34;default;x86_64"
+          log="$RUNNER_TEMP/emulator.log"
           yes | "$sdk/sdkmanager" --licenses > /dev/null || true
+          echo "Installing $image"
           "$sdk/sdkmanager" --install emulator platform-tools "$image" > /dev/null
           echo no | "$sdk/avdmanager" create avd -n smoke -k "$image" -d pixel_6 --force
+          echo "Starting the emulator"
           nohup "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim \
-            -no-snapshot -gpu swiftshader_indirect -camera-back none > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          adb="$ANDROID_HOME/platform-tools/adb"
-          "$adb" wait-for-device
-          for i in $(seq 1 120); do
-            [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
+            -no-snapshot -no-metrics -accel on -gpu swiftshader_indirect < /dev/null > "$log" 2>&1 &
+          booted=0
+          for i in $(seq 1 90); do
+            if [ "$(timeout 10 "$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+              booted=1
+              break
+            fi
             sleep 5
           done
+          if [ "$booted" != "1" ]; then
+            echo "The emulator did not finish booting"
+            tail -n 80 "$log"
+            exit 1
+          fi
+          echo "Emulator ready"
           "$adb" shell settings put global window_animation_scale 0
           "$adb" shell settings put global transition_animation_scale 0
           "$adb" shell settings put global animator_duration_scale 0
           "$adb" logcat -c
 
       - name: Open every tab
+        timeout-minutes: 15
         run: ./gradlew --no-daemon connectedDebugAndroidTest
 
       - name: Show crash log
