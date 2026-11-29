@@ -69,12 +69,14 @@ class FrameUpdateMixin:
         self._update_check_in_progress = True
         if hasattr(self, "_set_status_message") and manual:
             self._set_status_message(_("Verificando atualizações..."), auto_clear_ms=0)
-        worker_thread = threading.Thread(target=self._update_check_worker, args=(manual,), daemon=True)
+        # Lido aqui, na thread da interface; a verificação roda em outra thread.
+        channel = getattr(getattr(self, "settings", None), "update_channel", "") or ""
+        worker_thread = threading.Thread(target=self._update_check_worker, args=(manual, channel), daemon=True)
         worker_thread.start()
 
-    def _update_check_worker(self, manual):
+    def _update_check_worker(self, manual, channel=""):
         try:
-            update_info = check_for_update()
+            update_info = check_for_update(channel)
         except UpdateError as exc:
             wx.CallAfter(self._finish_update_check, manual, None, str(exc))
             return

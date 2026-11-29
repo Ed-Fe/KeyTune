@@ -1756,6 +1756,10 @@ msgstr ""
 msgid "Alemão suíço"
 msgstr ""
 
+#: src/player/preferences/dialog.py
+msgid "Alfa (versões de teste)"
+msgstr ""
+
 #: src/player/keyboard/dialog.py
 msgid "Alterar atalho"
 msgstr ""
@@ -2294,6 +2298,7 @@ msgid "Atualização nova do KeyTune"
 msgstr ""
 
 #: src/player/frames/update.py
+#: src/player/preferences/dialog.py
 msgid "Atualizações"
 msgstr ""
 
@@ -2822,6 +2827,10 @@ msgstr ""
 msgid "Búlgaro"
 msgstr ""
 
+#: src/player/preferences/dialog.py
+msgid "C&anal de atualização"
+msgstr ""
+
 #: src/player/keyboard/dialog.py
 msgid "Ca&ncelar"
 msgstr ""
@@ -2887,6 +2896,10 @@ msgstr ""
 
 #: src/player/youtube_music/folders.py
 msgid "Canais inscritos"
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Canal de atualização"
 msgstr ""
 
 #: src/player/frames/youtube_music/navigation.py
@@ -4602,6 +4615,10 @@ msgstr ""
 msgid "Esta é a versão portátil. A atualização troca os arquivos desta pasta, mantém o portable.ini e a pasta data, e abre o KeyTune de novo. O instalador do Windows não é usado."
 msgstr ""
 
+#: src/player/update/dialog.py
+msgid "Esta é uma versão alfa, de testes, e pode ter erros."
+msgstr ""
+
 #: src/player/plugins/dialog.py
 msgid "Estado"
 msgstr ""
@@ -4716,6 +4733,10 @@ msgstr ""
 
 #: src/player/diagnostics/checks.py
 msgid "Está desativado nas preferências."
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Estável"
 msgstr ""
 
 #: src/player/youtube_music/models.py
@@ -6705,6 +6726,10 @@ msgid "Nigéria"
 msgstr ""
 
 #: src/player/preferences/dialog.py
+msgid "No canal alfa, o KeyTune oferece versões de teste, geradas a cada mudança no código. Elas podem ter erros e funcionar pior que a versão estável. Para voltar ao estável, troque o canal; você fica na alfa instalada até sair uma versão estável mais nova. Deseja mudar para o canal alfa?"
+msgstr ""
+
+#: src/player/preferences/dialog.py
 msgid "No modo portátil, esta opção grava no Windows deste computador, não só na pasta do KeyTune. Deseja continuar?"
 msgstr ""
 
@@ -7780,6 +7805,10 @@ msgstr ""
 
 #: src/player/youtube_music/youtubejs_runtime.py
 msgid "O YouTube.js não retornou uma URL direta de áudio."
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "O alfa recebe versões de teste a cada mudança, que podem ter erros."
 msgstr ""
 
 #: src/player/autodj/librosa_analyzer.py

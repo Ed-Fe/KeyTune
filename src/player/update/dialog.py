@@ -33,19 +33,19 @@ class UpdateAvailableDialog(wx.Dialog):
             if update_info.archive_size_bytes > 0
             else _("tamanho não informado")
         )
-        details_label = wx.StaticText(
-            panel,
-            label=_(
-                "Nova versão disponível: {current} → {latest}.\n"
-                "Arquivo: {file}.\n"
-                "Tamanho do download: {size}."
-            ).format(
-                current=update_info.current_version,
-                latest=update_info.latest_version,
-                file=update_info.archive_name,
-                size=size_label,
-            ),
+        details_text = _(
+            "Nova versão disponível: {current} → {latest}.\n"
+            "Arquivo: {file}.\n"
+            "Tamanho do download: {size}."
+        ).format(
+            current=update_info.current_version,
+            latest=update_info.latest_version,
+            file=update_info.archive_name,
+            size=size_label,
         )
+        if update_info.prerelease:
+            details_text += "\n" + _("Esta é uma versão alfa, de testes, e pode ter erros.")
+        details_label = wx.StaticText(panel, label=details_text)
         details_label.Wrap(560)
         details_label.SetName(_("Resumo da atualização"))
 

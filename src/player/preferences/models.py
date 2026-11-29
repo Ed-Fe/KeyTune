@@ -44,6 +44,7 @@ from ..constants import (
     DEFAULT_SPONSORBLOCK_CATEGORIES,
     DEFAULT_SPONSORBLOCK_CONTRIBUTE,
     DEFAULT_SPONSORBLOCK_ENABLED,
+    DEFAULT_UPDATE_CHANNEL,
     SPONSORBLOCK_CATEGORIES,
     SPONSORBLOCK_MODE_SKIP,
     SPONSORBLOCK_MODES,
@@ -67,6 +68,8 @@ from ..constants import (
     REPEAT_MODES,
     REPEAT_OFF,
     SEEK_STEP_MS,
+    UPDATE_CHANNEL_ALPHA,
+    UPDATE_CHANNELS,
     VOLUME_STEP,
     YOUTUBE_NOTIFICATION_CHECK_MINUTES,
 )
@@ -235,6 +238,8 @@ class AppSettings:
     secret_presets_unlocked: bool = False
     logging_enabled: bool = DEFAULT_LOGGING_ENABLED
     logging_level: str = DEFAULT_LOGGING_LEVEL
+    # Canal de atualização: "stable" (só versões normais) ou "alpha" (também as de teste).
+    update_channel: str = field(default_factory=lambda: default_update_channel())
     welcome_screen_completed: bool = False
     # Atalhos personalizados: {id da ação: atalho}, só o que difere do padrão;
     # "" deixa a ação sem atalho. Ver keyboard/shortcuts.py.
@@ -361,6 +366,7 @@ class AppSettings:
             "secret_presets_unlocked": self.secret_presets_unlocked,
             "logging_enabled": self.logging_enabled,
             "logging_level": self.logging_level,
+            "update_channel": self.update_channel,
             "welcome_screen_completed": self.welcome_screen_completed,
             "custom_shortcuts": dict(self.custom_shortcuts),
             "global_hotkeys_enabled": self.global_hotkeys_enabled,
@@ -611,6 +617,7 @@ class AppSettings:
         settings.logging_enabled = bool(data.get("logging_enabled", settings.logging_enabled))
         raw_logging_level = str(data.get("logging_level") or "").upper()
         settings.logging_level = raw_logging_level if raw_logging_level in LOGGING_LEVELS else DEFAULT_LOGGING_LEVEL
+        settings.update_channel = _normalize_update_channel(data.get("update_channel"))
         settings.welcome_screen_completed = bool(data.get("welcome_screen_completed", settings.welcome_screen_completed))
         settings.custom_shortcuts = normalize_overrides(data.get("custom_shortcuts"), SCOPE_LOCAL)
         settings.global_hotkeys_enabled = bool(data.get("global_hotkeys_enabled", settings.global_hotkeys_enabled))
@@ -618,6 +625,25 @@ class AppSettings:
         settings.minimize_to_tray = bool(data.get("minimize_to_tray", settings.minimize_to_tray))
         settings.close_to_tray = bool(data.get("close_to_tray", settings.close_to_tray))
         return settings
+
+
+def default_update_channel():
+    """Sem um canal salvo, quem roda uma versão alfa continua recebendo alfas."""
+    from .. import constants
+
+    # "2.7.0-alpha.3": a parte depois do hífen marca uma versão de teste.
+    if "-" in str(constants.APP_VERSION or "").split("+", 1)[0]:
+        return UPDATE_CHANNEL_ALPHA
+    return DEFAULT_UPDATE_CHANNEL
+
+
+def _normalize_update_channel(value):
+    text = str(value or "").strip().casefold()
+    if text in UPDATE_CHANNELS:
+        return text
+    if value is None:
+        return default_update_channel()
+    return DEFAULT_UPDATE_CHANNEL
 
 
 def _normalize_language_preference(value):

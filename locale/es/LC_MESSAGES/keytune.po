@@ -9334,3 +9334,24 @@ msgid "cerca de {count} rádio"
 msgid_plural "cerca de {count} rádios"
 msgstr[0] "unas {count} radio"
 msgstr[1] "unas {count} radios"
+
+msgid "Estável"
+msgstr "Estable"
+
+msgid "Alfa (versões de teste)"
+msgstr "Alfa (versiones de prueba)"
+
+msgid "C&anal de atualização"
+msgstr "Canal de actuali&zación"
+
+msgid "O alfa recebe versões de teste a cada mudança, que podem ter erros."
+msgstr "Alfa recibe versiones de prueba con cada cambio, que pueden tener errores."
+
+msgid "Canal de atualização"
+msgstr "Canal de actualización"
+
+msgid "No canal alfa, o KeyTune oferece versões de teste, geradas a cada mudança no código. Elas podem ter erros e funcionar pior que a versão estável. Para voltar ao estável, troque o canal; você fica na alfa instalada até sair uma versão estável mais nova. Deseja mudar para o canal alfa?"
+msgstr "En el canal alfa, KeyTune ofrece versiones de prueba, generadas con cada cambio en el código. Pueden tener errores y funcionar peor que la versión estable. Para volver a la estable, cambia el canal; te quedas con la alfa instalada hasta que salga una versión estable más nueva. ¿Quieres cambiar al canal alfa?"
+
+msgid "Esta é uma versão alfa, de testes, e pode ter erros."
+msgstr "Esta es una versión alfa, de pruebas, y puede tener errores."
