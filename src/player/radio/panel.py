@@ -48,13 +48,13 @@ class RadioTabPanel(wx.Panel):
         root_sizer = wx.BoxSizer(wx.VERTICAL)
 
         search_row = wx.BoxSizer(wx.HORIZONTAL)
-        search_label = wx.StaticText(self, label=_("Buscar rádio ou colar endereço:"))
+        search_label = wx.StaticText(self, label=_("B&uscar rádio ou colar endereço:"))
         self.search_query_ctrl = wx.TextCtrl(self, style=wx.TE_PROCESS_ENTER)
         self.search_query_ctrl.SetName(_("Buscar rádio pelo nome, ou colar o endereço de um stream"))
         self.search_query_ctrl.SetToolTip(
             _("Digite o nome da rádio e pressione Enter. O endereço de um stream colado aqui toca direto.")
         )
-        search_scope_label = wx.StaticText(self, label=_("Em:"))
+        search_scope_label = wx.StaticText(self, label=_("&Onde buscar:"))
         self.search_scope_choice = wx.Choice(self, choices=list(search_scope_labels))
         self.search_scope_choice.SetSelection(0)
         self.search_scope_choice.SetName(_("Onde buscar"))
