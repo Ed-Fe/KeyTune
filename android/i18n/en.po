@@ -816,17 +816,13 @@ msgstr "Preset: %1$s"
 msgid "Preset"
 msgstr "Preset"
 
-#. equalizer_custom
-msgid "Personalizado"
-msgstr "Custom"
-
 #. equalizer_custom_description
-msgid "Ajuste feito por você, banda por banda."
-msgstr "Your own setting, band by band."
+msgid "Preset personalizado sem descrição adicional."
+msgstr "Custom preset with no additional description."
 
 #. equalizer_bands_heading
-msgid "Bandas"
-msgstr "Bands"
+msgid "Bandas do equalizador"
+msgstr "Equalizer bands"
 
 #. equalizer_hz
 msgid "%1$s Hz"
@@ -840,13 +836,9 @@ msgstr "%1$s kHz"
 msgid "%1$s dB"
 msgstr "%1$s dB"
 
-#. equalizer_reset
-msgid "Voltar ao som original"
-msgstr "Back to the original sound"
-
 #. equalizer_help
-msgid "Os presets são os do KeyTune para Windows, ajustados às bandas deste aparelho. Mexer numa banda cria um ajuste personalizado. As rádios, o telefone, o vinil e os outros efeitos especiais ainda não existem aqui."
-msgstr "The presets are the ones from KeyTune for Windows, fitted to this device's bands. Changing a band makes a custom setting. The radios, telephone, vinyl and the other special effects are not here yet."
+msgid "Os presets, as bandas e os efeitos são os do KeyTune para Windows. No Android 9 ou mais novo, a curva de cada preset vale como no Windows; antes dele, ela é levada às bandas que o aparelho tem. Ainda não existem aqui a normalização de volume, o Áudio 8D, o Salão de show e o preset 8 bits."
+msgstr "The presets, bands and effects are the ones from KeyTune for Windows. On Android 9 or newer, each preset's curve works as on Windows; before that, it's fitted to the bands the device has. Volume normalization, 8D audio, Concert hall and the 8-bit preset don't exist here yet."
 
 #. equalizer_unavailable
 msgid "Este aparelho não oferece equalizador para o KeyTune. Se você usa um app de efeitos de som, ele pode estar com o equalizador."
@@ -1863,3 +1855,235 @@ msgstr "Podcast: %1$s"
 #. info_published
 msgid "Publicado em: %1$s"
 msgstr "Published on: %1$s"
+
+#. eq_preset_fmradio
+msgid "Rádio FM"
+msgstr "FM radio"
+
+#. eq_desc_fmradio
+msgid "Imita o som de uma rádio FM: corta o extremo dos graves e dos agudos, realça grave e presença e comprime a música para soar alta e constante."
+msgstr "Imitates the sound of an FM station: trims the deepest bass and highest treble, lifts bass and presence and compresses the music so it sounds loud and steady."
+
+#. eq_preset_fmradiowarm
+msgid "Rádio FM encorpado"
+msgstr "Full-bodied FM radio"
+
+#. eq_desc_fmradiowarm
+msgid "Rádio FM mais suave: a mesma faixa de frequências, com compressão leve que preserva a batida e mais corpo nos graves e médios graves."
+msgstr "Gentler FM radio: the same frequency range, with light compression that keeps the beat and more body in the bass and low mids."
+
+#. eq_preset_amradio
+msgid "Rádio AM"
+msgstr "AM radio"
+
+#. eq_desc_amradio
+msgid "Rádio AM antiga: som mono, fino e abafado, só com os médios."
+msgstr "Old AM radio: mono, thin and muffled sound, mids only."
+
+#. eq_preset_telephone
+msgid "Telefone"
+msgstr "Telephone"
+
+#. eq_desc_telephone
+msgid "Como se a música tocasse do outro lado da linha."
+msgstr "As if the music were playing on the other end of the line."
+
+#. eq_preset_vinyl
+msgid "Vinil antigo"
+msgstr "Old vinyl"
+
+#. eq_desc_vinyl
+msgid "Som quente de disco antigo, com graves cheios e sem o brilho do topo."
+msgstr "Warm old-record sound, with full bass and without the top-end sparkle."
+
+#. eq_preset_neighborparty
+msgid "Festa no vizinho"
+msgstr "Neighbor's party"
+
+#. eq_desc_neighborparty
+msgid "A música abafada atrás da parede, como a festa do vizinho."
+msgstr "The music muffled behind the wall, like the neighbor's party."
+
+#. eq_preset_carsound
+msgid "Som automotivo"
+msgstr "Car sound system"
+
+#. eq_desc_carsound
+msgid "Grave exagerado de carro de som, com a música comprimida."
+msgstr "Exaggerated sound-truck bass, with the music compressed."
+
+#. equalizer_active_group
+msgid "Preset ativo"
+msgstr "Active preset"
+
+#. equalizer_effects_group
+msgid "Efeitos"
+msgstr "Effects"
+
+#. equalizer_preamp
+msgid "Pré-amplificação"
+msgstr "Preamp"
+
+#. equalizer_new
+msgid "Novo…"
+msgstr "New…"
+
+#. equalizer_duplicate
+msgid "Duplicar…"
+msgstr "Duplicate…"
+
+#. equalizer_rename
+msgid "Renomear…"
+msgstr "Rename…"
+
+#. equalizer_delete
+msgid "Excluir"
+msgstr "Delete"
+
+#. equalizer_preset_name
+msgid "Nome do preset"
+msgstr "Preset name"
+
+#. equalizer_new_title
+msgid "Novo preset do equalizador"
+msgstr "New equalizer preset"
+
+#. equalizer_duplicate_title
+msgid "Duplicar preset: %1$s"
+msgstr "Duplicate preset: %1$s"
+
+#. equalizer_rename_title
+msgid "Renomear preset do equalizador"
+msgstr "Rename equalizer preset"
+
+#. equalizer_delete_title
+msgid "Excluir preset do equalizador"
+msgstr "Delete equalizer preset"
+
+#. equalizer_delete_question
+msgid "Deseja realmente excluir o preset %1$s?"
+msgstr "Do you really want to delete the preset %1$s?"
+
+#. equalizer_created
+msgid "Preset criado e aplicado: %1$s."
+msgstr "Preset created and applied: %1$s."
+
+#. equalizer_updated
+msgid "Preset atualizado: %1$s."
+msgstr "Preset updated: %1$s."
+
+#. equalizer_deleted
+msgid "Preset excluído: %1$s."
+msgstr "Preset deleted: %1$s."
+
+#. equalizer_name_taken
+msgid "Já existe um preset com esse nome. Escolha outro nome."
+msgstr "A preset with that name already exists. Choose another name."
+
+#. equalizer_custom_name
+msgid "Preset personalizado"
+msgstr "Custom preset"
+
+#. equalizer_custom_copy
+msgid "%1$s personalizado"
+msgstr "Custom %1$s"
+
+#. equalizer_builtin_suffix
+msgid "%1$s (embutido)"
+msgstr "%1$s (built-in)"
+
+#. equalizer_bands_builtin_hint
+msgid "Os presets embutidos não mudam. Para ajustar a pré-amplificação e as bandas, use Duplicar."
+msgstr "Built-in presets don't change. To adjust the preamp and the bands, use Duplicate."
+
+#. equalizer_bands_custom_hint
+msgid "O que você muda nas barras fica salvo neste preset na hora."
+msgstr "What you change on the bars is saved to this preset right away."
+
+#. equalizer_android_lacks
+msgid "No Android, o som mono e o eco deste preset ficam de fora."
+msgstr "On Android, this preset's mono sound and echo are left out."
+
+#. equalizer_compressor
+msgid "Compressor"
+msgstr "Compressor"
+
+#. equalizer_compressor_button
+msgid "Compressor: %1$s"
+msgstr "Compressor: %1$s"
+
+#. equalizer_compressor_changed
+msgid "Compressor: %1$s. %2$s"
+msgstr "Compressor: %1$s. %2$s"
+
+#. equalizer_replaygain
+msgid "ReplayGain"
+msgstr "ReplayGain"
+
+#. equalizer_replaygain_button
+msgid "ReplayGain: %1$s"
+msgstr "ReplayGain: %1$s"
+
+#. equalizer_replaygain_changed
+msgid "ReplayGain: %1$s. %2$s"
+msgstr "ReplayGain: %1$s. %2$s"
+
+#. equalizer_option_with_description
+msgid "%1$s. %2$s"
+msgstr "%1$s. %2$s"
+
+#. audio_mode_off
+msgid "Desligado"
+msgstr "Off"
+
+#. compressor_light
+msgid "Leve"
+msgstr "Light"
+
+#. compressor_strong
+msgid "Forte"
+msgstr "Strong"
+
+#. compressor_night
+msgid "Modo noturno"
+msgstr "Night mode"
+
+#. compressor_off_desc
+msgid "O som fica com a dinâmica original da mídia."
+msgstr "The sound keeps the original dynamics of the media."
+
+#. compressor_light_desc
+msgid "Segura os picos e deixa o volume mais uniforme, sem achatar a música."
+msgstr "Holds back the peaks and evens out the volume without flattening the music."
+
+#. compressor_strong_desc
+msgid "Som denso e alto, como o de uma rádio."
+msgstr "Dense, loud sound, like a radio station."
+
+#. compressor_night_desc
+msgid "Para ouvir baixo: as partes quietas sobem e as mais altas não estouram."
+msgstr "For listening quietly: soft parts come up and the loudest ones do not blast."
+
+#. replaygain_track
+msgid "Por faixa"
+msgstr "Per track"
+
+#. replaygain_album
+msgid "Por álbum"
+msgstr "Per album"
+
+#. replaygain_off_desc
+msgid "O ganho gravado nos arquivos é ignorado."
+msgstr "The gain stored in the files is ignored."
+
+#. replaygain_track_desc
+msgid "Cada faixa toca no volume medido para ela."
+msgstr "Each track plays at the volume measured for it."
+
+#. replaygain_album_desc
+msgid "O álbum inteiro sobe ou desce junto, sem mudar a diferença entre as faixas."
+msgstr "The whole album goes up or down together, without changing the difference between tracks."
+
+#. equalizer_needs_android9
+msgid "Neste aparelho, o compressor e o ReplayGain precisam do Android 9 ou mais novo."
+msgstr "On this device, the compressor and ReplayGain need Android 9 or newer."

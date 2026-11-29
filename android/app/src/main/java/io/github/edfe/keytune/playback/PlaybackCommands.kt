@@ -36,10 +36,8 @@ object PlaybackCommands {
     const val EXTRA_SLEEP_END_OF_ITEM = "sleep_end_of_item"
     /** O aparelho oferece equalizador para o player. */
     const val EXTRA_EQ_AVAILABLE = "eq_available"
-    /** As frequências centrais das bandas do aparelho, em hertz. */
-    const val EXTRA_EQ_CENTERS = "eq_centers_hz"
-    const val EXTRA_EQ_MIN = "eq_min_millibels"
-    const val EXTRA_EQ_MAX = "eq_max_millibels"
+    /** O aparelho tem o processador de dinâmica (Android 9 ou mais novo): compressor e ReplayGain funcionam. */
+    const val EXTRA_EQ_DYNAMICS = "eq_dynamics"
 
     val ALL = listOf(AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY)
 

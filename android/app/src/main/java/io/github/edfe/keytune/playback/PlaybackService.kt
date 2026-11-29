@@ -16,12 +16,16 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.PlayerMessage
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.metadata.id3.InternalFrame
+import androidx.media3.extractor.metadata.id3.TextInformationFrame
+import androidx.media3.extractor.metadata.vorbis.VorbisComment
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -35,6 +39,7 @@ import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AbLoopState
 import io.github.edfe.keytune.core.AbRange
 import io.github.edfe.keytune.core.AbRepeat
+import io.github.edfe.keytune.core.AudioDynamics
 import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.core.ResumePolicy
 import io.github.edfe.keytune.keytube.KeyTubeException
@@ -100,7 +105,7 @@ class PlaybackService : MediaSessionService() {
             ?.takeIf { it > 0 }
             ?.let { player.audioSessionId = it }
         sleepTimer = SleepTimer(this, player, handler, notice = ::notice, changed = ::publishState)
-        equalizer = PlayerEqualizer(settings)
+        equalizer = PlayerEqualizer(settings, app.equalizerPresets)
         equalizer.attach(player.audioSessionId)
         player.addListener(playerListener)
         crossfader = Crossfader(
@@ -267,6 +272,10 @@ class PlaybackService : MediaSessionService() {
             sleepTimer.onPlayWhenReadyChanged(playWhenReady, reason)
         }
 
+        override fun onTracksChanged(tracks: Tracks) {
+            equalizer.setReplayGain(replayGainOf(tracks))
+        }
+
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
             equalizer.attach(audioSessionId)
             publishState()
@@ -304,6 +313,28 @@ class PlaybackService : MediaSessionService() {
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
             app.settings.shuffle = shuffleModeEnabled
         }
+    }
+
+    // --- ReplayGain ------------------------------------------------------------
+
+    /** As tags de ReplayGain da faixa de áudio que está tocando, como o MPV as lê no Windows. */
+    private fun replayGainOf(tracks: Tracks): AudioDynamics.ReplayGainTags? {
+        val pairs = mutableListOf<Pair<String, String>>()
+        for (group in tracks.groups) {
+            if (group.type != C.TRACK_TYPE_AUDIO || !group.isSelected) continue
+            for (index in 0 until group.length) {
+                if (!group.isTrackSelected(index)) continue
+                val metadata = group.getTrackFormat(index).metadata ?: continue
+                for (entry in 0 until metadata.length()) {
+                    when (val item = metadata.get(entry)) {
+                        is TextInformationFrame -> item.description?.let { name -> item.values.firstOrNull()?.let { pairs += name to it } }
+                        is VorbisComment -> pairs += item.key to item.value
+                        is InternalFrame -> pairs += item.description to item.text
+                    }
+                }
+            }
+        }
+        return AudioDynamics.replayGainTags(pairs).takeUnless { it.isEmpty }
     }
 
     // --- Crossfade -------------------------------------------------------------

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- O equalizador: a chave, o preset com a descrição, uma barra por banda do aparelho e
-     o botão que volta ao som original. As barras são criadas pelo código, uma por banda. -->
+<!-- O equalizador, com os grupos do Windows: o preset ativo e os botões dos presets,
+     os efeitos e as bandas. As barras são criadas pelo código: a pré-amplificação e
+     uma por banda do Windows. -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -18,6 +19,14 @@
             android:paddingBottom="8dp"
             android:textAppearance="?attr/textAppearanceBodyLarge"
             android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/presetHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="4dp"
+            android:text="@string/equalizer_active_group"
+            android:textAppearance="?attr/textAppearanceTitleMedium" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/enable"
@@ -39,28 +48,91 @@
             android:paddingBottom="8dp"
             android:textAppearance="?attr/textAppearanceBodyMedium" />
 
+        <Button
+            android:id="@+id/newPreset"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/equalizer_new" />
+
+        <Button
+            android:id="@+id/duplicatePreset"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/equalizer_duplicate" />
+
+        <Button
+            android:id="@+id/renamePreset"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/equalizer_rename" />
+
+        <Button
+            android:id="@+id/deletePreset"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/equalizer_delete" />
+
+        <TextView
+            android:id="@+id/effectsHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="16dp"
+            android:paddingBottom="4dp"
+            android:text="@string/equalizer_effects_group"
+            android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+        <Button
+            android:id="@+id/compressor"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <Button
+            android:id="@+id/replayGain"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/effectsNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/equalizer_needs_android9"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:visibility="gone" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/skipSilence"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/skip_silence" />
+
         <TextView
             android:id="@+id/bandsHeading"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="8dp"
+            android:paddingTop="16dp"
             android:paddingBottom="4dp"
             android:text="@string/equalizer_bands_heading"
             android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+        <TextView
+            android:id="@+id/bandsHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="8dp"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
 
         <LinearLayout
             android:id="@+id/bands"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical" />
-
-        <Button
-            android:id="@+id/reset"
-            style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/equalizer_reset" />
 
         <TextView
             android:id="@+id/help"

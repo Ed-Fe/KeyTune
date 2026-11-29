@@ -423,7 +423,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
 
     private fun equalizerText(): String {
         val settings = app.settings
-        return if (settings.equalizerEnabled) EqualizerFragment.presetLabel(requireContext(), settings.equalizerPreset)
+        return if (settings.equalizerEnabled) EqualizerFragment.presetName(requireContext(), app.equalizerPresets.resolve(settings.equalizerPresetId))
         else getString(R.string.equalizer_button_off)
     }
 

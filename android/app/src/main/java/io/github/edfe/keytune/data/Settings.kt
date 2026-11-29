@@ -2,7 +2,9 @@ package io.github.edfe.keytune.data
 
 import android.content.Context
 import androidx.core.content.edit
+import io.github.edfe.keytune.core.AudioDynamics
 import io.github.edfe.keytune.core.CrossfadeCurve
+import io.github.edfe.keytune.core.EqualizerCurves
 
 /** Os ajustes que duram entre uma vez e outra que o app é aberto. */
 class Settings(context: Context) {
@@ -54,15 +56,20 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_EQ_ENABLED, false)
         set(value) = prefs.edit { putBoolean(KEY_EQ_ENABLED, value) }
 
-    /** A chave de um preset de [io.github.edfe.keytune.core.EqualizerCurves], ou "custom". */
-    var equalizerPreset: String
-        get() = prefs.getString(KEY_EQ_PRESET, null) ?: "flat"
-        set(value) = prefs.edit { putString(KEY_EQ_PRESET, value) }
+    /** O id do preset, como no Windows: "builtin:flat" ou "custom:" e o id do personalizado. */
+    var equalizerPresetId: String
+        get() = EqualizerCurves.normalizeId(prefs.getString(KEY_EQ_PRESET, null))
+        set(value) = prefs.edit { putString(KEY_EQ_PRESET, EqualizerCurves.normalizeId(value)) }
 
-    /** Os ganhos do ajuste próprio, em milibéis, uma banda do aparelho por vez. */
-    var equalizerCustomBands: String?
-        get() = prefs.getString(KEY_EQ_CUSTOM, null)
-        set(value) = prefs.edit { putString(KEY_EQ_CUSTOM, value) }
+    /** O compressor: "off", "light", "strong" ou "night", como no Windows. */
+    var audioCompressorMode: String
+        get() = AudioDynamics.normalizeCompressorMode(prefs.getString(KEY_COMPRESSOR, null))
+        set(value) = prefs.edit { putString(KEY_COMPRESSOR, AudioDynamics.normalizeCompressorMode(value)) }
+
+    /** O ReplayGain: "off", "track" ou "album", como no Windows. */
+    var audioReplayGainMode: String
+        get() = AudioDynamics.normalizeReplayGainMode(prefs.getString(KEY_REPLAYGAIN, null))
+        set(value) = prefs.edit { putString(KEY_REPLAYGAIN, AudioDynamics.normalizeReplayGainMode(value)) }
 
     /** O tipo da busca do KeyTube: um nome de [io.github.edfe.keytune.keytube.KeyTubeExtractor.SearchKind]. */
     var keyTubeSearchKind: String
@@ -84,7 +91,8 @@ class Settings(context: Context) {
         private const val KEY_RADIO_COUNTRY = "radio_country"
         private const val KEY_EQ_ENABLED = "equalizer_enabled"
         private const val KEY_EQ_PRESET = "equalizer_preset"
-        private const val KEY_EQ_CUSTOM = "equalizer_custom_bands"
+        private const val KEY_COMPRESSOR = "audio_compressor_mode"
+        private const val KEY_REPLAYGAIN = "audio_replaygain_mode"
         private const val KEY_KEYTUBE_KIND = "keytube_search_kind"
     }
 }
