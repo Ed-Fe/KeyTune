@@ -375,6 +375,7 @@ def _local_actions():
         A("previous_equalizer_preset", "view", _("Equalizador: preset anterior"), "Ctrl+Alt+,", "on_previous_equalizer_preset", "menu_previous_equalizer_preset_id"),
         A("open_youtube_music", "view", _("KeyTube por aba"), "Ctrl+Shift+Y", "on_open_youtube_music", "menu_open_youtube_music_id"),
         A("open_radio", "view", _("Rádios online por aba"), "Ctrl+Shift+N", "on_open_radio", "menu_open_radio_id"),
+        A("open_podcasts", "view", _("Podcasts por aba"), "Ctrl+Shift+P", "on_open_podcasts", "menu_open_podcasts_id"),
         A(
             "open_youtube_notifications",
             "view",

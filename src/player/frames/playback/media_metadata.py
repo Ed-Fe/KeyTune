@@ -8,6 +8,7 @@ from ...i18n import _
 
 from ...library import is_remote_media_path
 from ...playlists import PlaylistState
+from ...podcasts.media import is_podcast_media, podcast_enclosure_url
 from ...radio.media import is_radio_media, radio_stream_url
 from ...remote_media_metadata import resolve_remote_media_metadata, resolve_remote_media_playback
 from .helpers import _should_apply_runtime_stream_title, is_youtube_music_media
@@ -37,6 +38,11 @@ class MediaMetadataMixin:
             # A radio is already a direct stream: nothing to resolve, and it is
             # always live (no duration, reconnects when the connection drops).
             return radio_stream_url(media_path), {}, "", "", True
+
+        if is_podcast_media(media_path):
+            # The episode file named by the feed: opened as is, without the
+            # marker that tells KeyTune it is a podcast.
+            return podcast_enclosure_url(media_path), {}, "", "", False
 
         if is_remote_media_path(media_path) and not is_youtube_music_media(media_path):
             resolved_playback = resolve_remote_media_playback(media_path)
@@ -175,6 +181,9 @@ class MediaMetadataMixin:
             return
         if is_youtube_music_media(normalized_media_path) or is_radio_media(normalized_media_path):
             return
+        if is_podcast_media(normalized_media_path):
+            # The feed already named the episode; the file's tags add nothing.
+            return
 
         self._remote_media_metadata_request_serial += 1
         request_serial = self._remote_media_metadata_request_serial
@@ -228,6 +237,11 @@ class MediaMetadataMixin:
             handle_radio_title = getattr(self, "_handle_radio_stream_title", None)
             if callable(handle_radio_title):
                 handle_radio_title(media_path, runtime_title)
+            return
+
+        if is_podcast_media(media_path):
+            # The episode keeps the title the feed gave it.
+            self._last_runtime_stream_title = runtime_title
             return
 
         current_label = self._media_label_from_playlist_state(state, media_path) if state else ""

@@ -158,6 +158,7 @@ ALLOWED = {
     ),
     ("YouTubeMusicTabPanel", "VirtualItemsListCtrl"): "named by the summary label above it, empty until the first load",
     ("RadioTabPanel", "VirtualItemsListCtrl"): "named by the summary label above it, empty until the first load",
+    ("PodcastsTabPanel", "VirtualItemsListCtrl"): "named by the summary label above it, empty until the first load",
 }
 
 
@@ -286,6 +287,7 @@ def _build_screens():
     from player.preferences.audio_output_dialog import AudioOutputDialog
     from player.preferences.dialog import PreferencesDialog
     from player.preferences.models import AppSettings
+    from player.podcasts.panel import PodcastsTabPanel
     from player.quick_player.panel import QuickPlayerPanel
     from player.radio.directory_dialog import AddRadioToDirectoryDialog, ConfirmRadioDirectoryDialog
     from player.radio.manual_dialog import AddRadioManuallyDialog
@@ -352,6 +354,21 @@ def _build_screens():
         "PermissionDialog": lambda parent: PermissionDialog(parent, _manifest()),
         "PlaybackHistoryDialog": lambda parent: PlaybackHistoryDialog(parent, _empty),
         "PlaylistBrowserPanel": lambda parent: PlaylistBrowserPanel(parent, _noop, _noop),
+        "PodcastsTabPanel": lambda parent: PodcastsTabPanel(
+            parent,
+            search_scope_labels=["Podcasts", "Episódios"],
+            on_search=_noop,
+            on_activate=_noop,
+            on_browse=_noop,
+            on_back=_noop,
+            on_load_more=_noop,
+            on_toggle_subscription=_noop,
+            on_copy_address=_noop,
+            on_refresh=_noop,
+            on_show_actions_menu=_noop,
+            on_import_opml=_noop,
+            on_export_opml=_noop,
+        ),
         "PortableUpdateDialog": lambda parent: _ProgressDialog(parent).dialog,
         "PluginManagerDialog": lambda parent: PluginManagerDialog(parent, plugin_service),
         "PreferencesDialog": lambda parent: PreferencesDialog(parent, AppSettings()),

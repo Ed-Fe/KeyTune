@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Podcast de Teste</title>
+    <link>https://exemplo.com.br/podcast</link>
+    <itunes:author>Equipe Teste</itunes:author>
+    <description>&lt;p&gt;Um podcast &lt;b&gt;acessível&lt;/b&gt; sobre tecnologia.&lt;/p&gt;</description>
+    <itunes:image href="https://exemplo.com.br/capa.jpg"/>
+    <item>
+      <title>Episódio 1: o começo</title>
+      <guid>ep-1</guid>
+      <pubDate>Mon, 06 Jan 2025 10:00:00 +0000</pubDate>
+      <itunes:duration>45:30</itunes:duration>
+      <description>&lt;p&gt;Primeiro parágrafo.&lt;/p&gt;&lt;p&gt;Segundo &amp;amp; último.&lt;/p&gt;</description>
+      <enclosure url="https://cdn.exemplo.com.br/ep1.mp3" length="1234567" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Episódio 2: em vídeo</title>
+      <guid>ep-2</guid>
+      <pubDate>Mon, 13 Jan 2025 10:00:00 +0000</pubDate>
+      <itunes:duration>3725</itunes:duration>
+      <enclosure url="https://cdn.exemplo.com.br/ep2.mp4" length="99" type="video/mp4"/>
+    </item>
+    <item>
+      <title>Sem arquivo</title>
+      <guid>ep-3</guid>
+    </item>
+    <item>
+      <title>Episódio 1 repetido</title>
+      <guid>ep-1b</guid>
+      <enclosure url="https://cdn.exemplo.com.br/ep1.mp3" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

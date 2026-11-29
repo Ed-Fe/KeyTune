@@ -2,6 +2,8 @@
 
 ### Agregado
 
+- **Podcasts**: `Ctrl+Shift+P` (o **Ver > Podcasts en una pestaña**) abre una pestaña para buscar podcasts y episodios en el directorio gratuito de Apple, o abrir un feed pegando su dirección. La lista sigue el modelo de las radios en línea. El inicio tiene tus suscripciones, sus episodios nuevos, lo que quedó a medias, los escuchados recientemente y los más populares de tu país. `Ctrl+D` te suscribe o cancela la suscripción, `Ctrl+C` copia la dirección, `F5` lee el feed de nuevo y `Ctrl+Shift+B` descarga los episodios seleccionados. El episodio vuelve donde se detuvo y aparece en **Continuar escuchando**. Las suscripciones se pueden importar y exportar en OPML.
+
 - **Publicar una radio en el directorio**: en la pestaña **Radios en línea**, **Añadir radio al directorio...** (el botón junto a **Añadir radio manualmente...**, o el mismo elemento del menú **Acciones...**) registra la radio en Radio Browser. El registro es público y KeyTune no puede deshacerlo ni editarlo. Si la dirección ya existe, KeyTune dice el nombre de la radio que ya está ahí y no la envía. Si el directorio rechaza, la comprobación falla o la respuesta no llega después del envío, muestra lo que pasó y pregunta si quieres volver al formulario, con No marcado. Cuando la respuesta no llega, busca la radio antes de intentarlo de nuevo.
 
 - **Presets de radio FM en el ecualizador**: **Radio FM** imita el sonido de una emisora FM, con el rango de frecuencias limitado y la música comprimida para que suene fuerte y constante. **Radio FM con cuerpo** es la versión más suave, con compresión ligera que conserva el ritmo y más cuerpo en los graves.

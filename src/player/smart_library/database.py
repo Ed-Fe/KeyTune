@@ -76,6 +76,24 @@ _SCHEMA_STATEMENTS = (
         updated_epoch INTEGER NOT NULL DEFAULT 0
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS podcast_subscriptions (
+        feed_key TEXT PRIMARY KEY,
+        feed_url TEXT NOT NULL,
+        title TEXT NOT NULL DEFAULT '',
+        details TEXT NOT NULL DEFAULT '',
+        subscribed_epoch INTEGER NOT NULL DEFAULT 0,
+        updated_epoch INTEGER NOT NULL DEFAULT 0
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS podcast_episodes (
+        media_id INTEGER PRIMARY KEY REFERENCES media(id) ON DELETE CASCADE,
+        feed_key TEXT NOT NULL DEFAULT '',
+        details TEXT NOT NULL DEFAULT '',
+        updated_epoch INTEGER NOT NULL DEFAULT 0
+    )
+    """,
 )
 
 

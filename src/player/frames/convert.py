@@ -40,7 +40,7 @@ from ..log import get_logger
 from ..task_failures_dialog import offer_task_failures
 from ..process_control import CancelToken
 from .background import run_in_background
-from .selection import SCOPE_EXPLORER, SCOPE_SEARCH, focused_list_scope, selected_list_entries
+from .selection import SCOPE_EXPLORER, SCOPE_PODCASTS, SCOPE_SEARCH, focused_list_scope, selected_list_entries
 from .task_progress import TaskProgressMixin
 from ..announcements import ANNOUNCE_CONFIRMATIONS, ANNOUNCE_ERRORS, ANNOUNCE_PROGRESS
 
@@ -92,8 +92,8 @@ class FrameConvertMixin(TaskProgressMixin):
         scope = focused_list_scope(self)
         if scope == SCOPE_EXPLORER:
             self._explorer_convert_paths(self._explorer_selected_paths())
-        elif scope == SCOPE_SEARCH:
-            # Os resultados da busca do YouTube não são arquivos do computador.
+        elif scope in (SCOPE_SEARCH, SCOPE_PODCASTS):
+            # Os resultados da busca do YouTube e os episódios de podcast não são arquivos do computador.
             self._announce_convert_needs_local_file()
         else:
             self.on_convert_selection()

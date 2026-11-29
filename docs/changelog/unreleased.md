@@ -2,6 +2,8 @@
 
 ### Adicionado
 
+- **Podcasts**: `Ctrl+Shift+P` (ou **Exibir > Podcasts por aba**) abre uma aba para buscar podcasts e episódios no diretório gratuito da Apple, ou abrir um feed colando o endereço dele. A lista segue o modelo das rádios online. O início tem as suas assinaturas, os episódios novos delas, o que ficou pela metade, os ouvidos recentemente e os mais populares do seu país. `Ctrl+D` assina ou cancela, `Ctrl+C` copia o endereço, `F5` lê o feed de novo e `Ctrl+Shift+B` baixa os episódios selecionados. O episódio volta de onde parou e aparece em **Continuar ouvindo**. As assinaturas podem ser importadas e exportadas em OPML.
+
 - **Publicar rádio no diretório**: na aba **Rádios online**, **Adicionar rádio ao diretório...** (o botão ao lado de **Adicionar rádio manualmente...**, ou o mesmo item no menu **Ações...**) cadastra a rádio no Radio Browser. O cadastro é público e o KeyTune não consegue desfazê-lo nem editá-lo. Se o endereço já existir, o KeyTune avisa o nome da rádio que já está lá e não envia. Se o diretório recusar, a verificação falhar ou a resposta não chegar depois do envio, ele mostra o que aconteceu e pergunta se você quer voltar ao formulário, com Não marcado. Quando a resposta não chega, procure a rádio antes de tentar de novo.
 
 - **Presets de rádio FM no equalizador**: **Rádio FM** imita o som de uma emissora FM, com a faixa de frequências limitada e a música comprimida para soar alta e constante. **Rádio FM encorpado** é a versão mais suave, com compressão leve que preserva a batida e mais corpo nos graves.

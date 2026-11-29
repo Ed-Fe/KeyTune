@@ -25,6 +25,7 @@ from .library import FrameLibraryMixin
 from .lyrics_panel import LyricsPanel
 from .playback import FramePlaybackMixin
 from .plugins import FramePluginMixin
+from .podcasts import FramePodcastsMixin
 from .radio import FrameRadioMixin
 from .recents import FrameRecentsMixin
 from .session import FrameSessionMixin
@@ -40,6 +41,7 @@ from .youtube_music import FrameYouTubeMusicMixin
 class MediaPlayerFrame(
     FrameYouTubeMusicMixin,
     FrameRadioMixin,
+    FramePodcastsMixin,
     FrameCommandMixin,
     FrameConvertMixin,
     FrameDiagnosticsMixin,
