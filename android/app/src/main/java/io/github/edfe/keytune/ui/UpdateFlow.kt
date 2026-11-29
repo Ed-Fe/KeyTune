@@ -1,0 +1,269 @@
+package io.github.edfe.keytune.ui
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.text.format.Formatter
+import android.util.Log
+import android.view.LayoutInflater
+import androidx.appcompat.app.AlertDialog
+import androidx.core.view.ViewCompat
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.github.edfe.keytune.KeyTuneApp
+import io.github.edfe.keytune.R
+import io.github.edfe.keytune.databinding.DialogUpdateAvailableBinding
+import io.github.edfe.keytune.databinding.DialogUpdateDownloadBinding
+import io.github.edfe.keytune.update.UpdateInstaller
+import io.github.edfe.keytune.update.Updates
+import io.github.edfe.keytune.update.Updates.Reason
+import io.github.edfe.keytune.update.Updates.UpdateInfo
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * O caminho de uma atualização, como `frames/update.py` no Windows: a verificação sozinha
+ * logo depois de abrir (que só fala quando há versão nova), a verificação pelos ajustes (que
+ * sempre responde), a caixa com as mudanças, o download com o SHA-256 conferido e a
+ * instalação pelo instalador do Android.
+ */
+class UpdateFlow(private val activity: MainActivity) {
+    private val app: KeyTuneApp get() = activity.applicationContext as KeyTuneApp
+    private var checkJob: Job? = null
+    /** O APK baixado que espera a liberação de "Instalar apps desconhecidos". */
+    private var waitingApk: File? = null
+
+    /** A verificação de quando o app abre; uma vez por processo, como no Windows. */
+    fun scheduleStartupCheck() {
+        if (startupChecked) return
+        startupChecked = true
+        activity.lifecycleScope.launch {
+            delay(Updates.STARTUP_CHECK_DELAY_MS)
+            check(manual = false)
+        }
+    }
+
+    fun check(manual: Boolean) {
+        if (checkJob?.isActive == true) {
+            if (manual) message(activity.getString(R.string.update_check_running))
+            return
+        }
+        if (manual) activity.announce(activity.getString(R.string.update_checking))
+        val channel = app.settings.updateChannel
+        val language = activity.resources.configuration.locales[0].language
+        checkJob = activity.lifecycleScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { Updates.check(channel, language) }
+            } catch (exc: CancellationException) {
+                throw exc
+            } catch (exc: Updates.UpdateException) {
+                // Sozinha, a verificação não incomoda com erros; pelos ajustes, explica.
+                if (manual) message(reasonText(exc))
+                return@launch
+            }
+            when {
+                result != null -> showAvailable(result)
+                manual -> message(activity.getString(R.string.update_latest))
+            }
+        }
+    }
+
+    /** Volta dos ajustes do Android: instala se a pessoa liberou o KeyTune. */
+    fun onResume() {
+        val apk = waitingApk ?: return
+        waitingApk = null
+        if (UpdateInstaller.canInstall(activity)) {
+            install(apk)
+        } else {
+            message(activity.getString(R.string.update_permission_denied))
+        }
+    }
+
+    /** A resposta do instalador do Android, que chega à janela como uma intenção. */
+    fun onInstallStatus(intent: Intent) {
+        when (val status = UpdateInstaller.status(intent)) {
+            is UpdateInstaller.Status.NeedsConfirmation -> try {
+                activity.startActivity(status.intent)
+            } catch (exc: ActivityNotFoundException) {
+                Log.w(TAG, "No installer confirmation screen", exc)
+                message(activity.getString(R.string.update_install_failed))
+            }
+            UpdateInstaller.Status.Success -> Unit
+            UpdateInstaller.Status.Cancelled -> activity.announce(activity.getString(R.string.update_install_cancelled))
+            UpdateInstaller.Status.Conflict -> message(activity.getString(R.string.update_other_key))
+            UpdateInstaller.Status.NoSpace -> message(activity.getString(R.string.update_install_no_space))
+            UpdateInstaller.Status.Failed -> message(activity.getString(R.string.update_install_failed))
+        }
+    }
+
+    private fun showAvailable(info: UpdateInfo) {
+        val binding = DialogUpdateAvailableBinding.inflate(LayoutInflater.from(activity))
+        val size = if (info.apkSizeBytes > 0) {
+            Formatter.formatShortFileSize(activity, info.apkSizeBytes)
+        } else {
+            activity.getString(R.string.update_size_unknown)
+        }
+        val lines = mutableListOf(
+            activity.getString(R.string.update_new_version, info.currentVersion, info.latestVersion),
+            activity.getString(R.string.update_file, info.apkName),
+            activity.getString(R.string.update_size, size),
+        )
+        if (info.prerelease) lines += activity.getString(R.string.update_alpha_warning)
+        binding.details.text = lines.joinToString("\n")
+        ViewCompat.setAccessibilityHeading(binding.notesHeading, true)
+        binding.notes.text = info.notes.ifBlank { activity.getString(R.string.update_notes_missing) }
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.update_available)
+            .setView(binding.root)
+            .setPositiveButton(R.string.update_download_install) { _, _ -> download(info) }
+            .setNegativeButton(R.string.update_not_now, null)
+            .show()
+    }
+
+    private fun download(info: UpdateInfo) {
+        val binding = DialogUpdateDownloadBinding.inflate(LayoutInflater.from(activity))
+        binding.status.text = activity.getString(R.string.update_preparing, info.latestVersion)
+        binding.detail.text = activity.getString(R.string.update_waiting)
+        val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
+        val dialog: AlertDialog = MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.update_downloading)
+            .setView(binding.root)
+            .setCancelable(false)
+            .setNegativeButton(R.string.cancel) { _, _ -> cancelled.set(true) }
+            .show()
+        var lastStep = -1
+        activity.lifecycleScope.launch {
+            val apk = try {
+                withContext(Dispatchers.IO) {
+                    Updates.download(
+                        info,
+                        File(activity.cacheDir, "updates"),
+                        onProgress = { done, total ->
+                            // Um texto novo a cada 5%, para o TalkBack não falar sem parar.
+                            val step = if (total > 0) (done * 20 / total).toInt() else (done / (1024 * 1024)).toInt()
+                            if (step != lastStep) {
+                                lastStep = step
+                                activity.runOnUiThread { showProgress(binding, done, total) }
+                            }
+                        },
+                        isCancelled = { cancelled.get() || !isActive },
+                    )
+                }
+            } catch (exc: CancellationException) {
+                cancelled.set(true)
+                throw exc
+            } catch (exc: Updates.UpdateException) {
+                if (dialog.isShowing) dialog.dismiss()
+                if (exc.reason == Reason.CANCELLED) {
+                    activity.announce(activity.getString(R.string.update_download_cancelled))
+                } else {
+                    message(reasonText(exc))
+                }
+                return@launch
+            }
+            if (dialog.isShowing) dialog.dismiss()
+            activity.announce(activity.getString(R.string.update_download_done))
+            afterDownload(info, apk)
+        }
+    }
+
+    private fun showProgress(binding: DialogUpdateDownloadBinding, done: Long, total: Long) {
+        val downloaded = Formatter.formatShortFileSize(activity, done)
+        if (total > 0) {
+            val percent = (done * 100 / total).toInt().coerceIn(0, 100)
+            binding.progress.setProgressCompat(percent, true)
+            binding.detail.text = activity.getString(
+                R.string.update_progress,
+                downloaded,
+                Formatter.formatShortFileSize(activity, total),
+                percent.toString(),
+            )
+        } else {
+            binding.detail.text = activity.getString(R.string.update_progress_unknown, downloaded)
+        }
+    }
+
+    private fun afterDownload(info: UpdateInfo, apk: File) {
+        if (!UpdateInstaller.sameSigner(activity, apk)) {
+            apk.delete()
+            val builder = MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.update_other_key_title)
+                .setMessage(R.string.update_other_key)
+                .setNegativeButton(R.string.close, null)
+            if (info.pageUrl.startsWith("https://")) {
+                builder.setPositiveButton(R.string.update_open_page) { _, _ -> openPage(info.pageUrl) }
+            }
+            builder.show()
+            return
+        }
+        if (UpdateInstaller.canInstall(activity)) {
+            install(apk)
+            return
+        }
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.update_permission_title)
+            .setMessage(R.string.update_permission_message)
+            .setPositiveButton(R.string.update_open_settings) { _, _ ->
+                try {
+                    activity.startActivity(UpdateInstaller.unknownSourcesIntent(activity))
+                    waitingApk = apk
+                } catch (exc: ActivityNotFoundException) {
+                    Log.w(TAG, "No unknown sources settings screen", exc)
+                    message(activity.getString(R.string.update_permission_denied))
+                }
+            }
+            .setNegativeButton(R.string.update_not_now, null)
+            .show()
+    }
+
+    private fun install(apk: File) {
+        activity.announce(activity.getString(R.string.update_installing))
+        activity.lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) { UpdateInstaller.install(activity, apk, MainActivity::class.java) }
+            } catch (exc: CancellationException) {
+                throw exc
+            } catch (exc: Exception) {
+                Log.w(TAG, "Could not start the installation", exc)
+                message(activity.getString(R.string.update_install_failed))
+            }
+        }
+    }
+
+    private fun openPage(url: String) {
+        try {
+            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (exc: ActivityNotFoundException) {
+            Log.w(TAG, "No browser", exc)
+        }
+    }
+
+    private fun reasonText(exc: Updates.UpdateException): String = when (exc.reason) {
+        Reason.CHECK_FAILED -> activity.getString(R.string.update_check_failed)
+        Reason.NO_APK -> activity.getString(R.string.update_no_apk, exc.version)
+        Reason.DOWNLOAD_FAILED -> activity.getString(R.string.update_download_failed)
+        Reason.CHECKSUM_FAILED -> activity.getString(R.string.update_checksum_failed)
+        Reason.CANCELLED -> activity.getString(R.string.update_download_cancelled)
+    }
+
+    private fun message(text: String) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.update_group)
+            .setMessage(text)
+            .setPositiveButton(R.string.ok, null)
+            .show()
+    }
+
+    private companion object {
+        const val TAG = "KeyTuneUpdates"
+        /** A verificação sozinha já rodou neste processo (girar a tela não repete). */
+        var startupChecked = false
+    }
+}

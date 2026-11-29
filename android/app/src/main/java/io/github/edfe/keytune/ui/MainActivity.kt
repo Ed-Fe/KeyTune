@@ -14,6 +14,7 @@ import androidx.media3.common.Player
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.databinding.ActivityMainBinding
 import io.github.edfe.keytune.playback.MediaItems
+import io.github.edfe.keytune.update.UpdateInstaller
 
 /**
  * A janela do app: a barra do alto, a linha de avisos, o conteúdo, o mini player e as
@@ -26,6 +27,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     lateinit var hub: PlayerHub
         private set
+    /** As atualizações: a verificação de quando o app abre e a dos ajustes. */
+    val updates = UpdateFlow(this)
 
     private val tabs = listOf(
         Tab(R.id.tab_library, "tab_library") { LibraryFragment() },
@@ -99,6 +102,13 @@ class MainActivity : AppCompatActivity() {
         }
         hub.addPlayerListener(miniListener)
         hub.addConnectionListener(connectionListener)
+        if (savedInstanceState == null && intent.action == UpdateInstaller.ACTION_STATUS) updates.onInstallStatus(intent)
+        updates.scheduleStartupCheck()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updates.onResume()
     }
 
     override fun onStart() {
@@ -114,6 +124,10 @@ class MainActivity : AppCompatActivity() {
     /** A notificação do player abre o app já no player. */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        if (intent.action == UpdateInstaller.ACTION_STATUS) {
+            updates.onInstallStatus(intent)
+            return
+        }
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
     }
 

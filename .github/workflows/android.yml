@@ -8,11 +8,15 @@ on:
     paths:
       - "android/**"
       - "locale/**"
+      # A versão do app Android vem do APP_VERSION do Windows.
+      - "src/player/constants.py"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
       - "android/**"
       - "locale/**"
+      # A versão do app Android vem do APP_VERSION do Windows.
+      - "src/player/constants.py"
       - ".github/workflows/android.yml"
 
 permissions:

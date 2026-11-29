@@ -79,5 +79,58 @@ object Http {
         }
     }
 
+    /**
+     * Baixa [url] para [target], seguindo redirecionamentos (os arquivos das releases do GitHub
+     * ficam em outro servidor). [onProgress] recebe os bytes baixados e o total, 0 quando o
+     * servidor não informa; [isCancelled] interrompe o download, que então lança [IOException].
+     */
+    @Throws(IOException::class)
+    fun download(
+        url: String,
+        target: java.io.File,
+        timeoutMs: Int = 20_000,
+        onProgress: (Long, Long) -> Unit = { _, _ -> },
+        isCancelled: () -> Boolean = { false },
+    ) {
+        var current = URL(url)
+        repeat(MAX_REDIRECTS + 1) {
+            if (current.protocol != "https") throw IOException("unsupported protocol")
+            val connection = current.openConnection() as HttpURLConnection
+            try {
+                connection.instanceFollowRedirects = false
+                connection.connectTimeout = timeoutMs
+                connection.readTimeout = timeoutMs
+                connection.setRequestProperty("User-Agent", USER_AGENT)
+                connection.setRequestProperty("Accept", "application/octet-stream")
+                val code = connection.responseCode
+                if (code in 300..399) {
+                    val location = connection.getHeaderField("Location") ?: throw IOException("redirect without location")
+                    current = URL(current, location)
+                    return@repeat
+                }
+                if (code !in 200..299) throw IOException("HTTP $code")
+                val total = connection.contentLengthLong.coerceAtLeast(0)
+                connection.inputStream.use { input ->
+                    target.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        var downloaded = 0L
+                        while (true) {
+                            if (isCancelled()) throw IOException("cancelled")
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            downloaded += read
+                            onProgress(downloaded, total)
+                        }
+                    }
+                }
+                return
+            } finally {
+                connection.disconnect()
+            }
+        }
+        throw IOException("too many redirects")
+    }
+
     fun encode(value: String): String = java.net.URLEncoder.encode(value, "UTF-8")
 }

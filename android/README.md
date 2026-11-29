@@ -21,18 +21,29 @@ repositório próprio depois, sem mudanças no código.
   relógio e carro. Continua tocando com a tela desligada e fora do app.
 - **Playlists:** criar, renomear, apagar, tocar, tocar em ordem aleatória, mudar itens de
   lugar e tirar itens. São gravadas em M3U8, como no Windows.
-- **Tocando:** o que está tocando num bloco só, que é o título da tela e tem tocar,
-  pausar, trocar de faixa, voltar, avançar e novo marcador no menu de ações do TalkBack.
-  Depois vêm a barra de posição, tocar/pausar, anterior e próxima, voltar e avançar (o
-  botão diz o passo), a fila, e os grupos **Reprodução** (velocidade, repetição,
-  aleatório, pular silêncio, temporizador, equalizador) e **Marcadores e repetição A-B**.
+- **Player:** abre pelo mini player (e pela notificação). Tem só o que está tocando, num
+  bloco que é o título da tela e tem tocar, pausar, trocar de faixa, voltar, avançar e
+  novo marcador no menu de ações do TalkBack; a barra de posição; anterior, tocar/pausar
+  e próxima; a fila; e **Mais opções**, com velocidade, repetição, aleatório, pular
+  silêncio, temporizador, equalizador, marcadores, repetição A-B, adicionar a uma
+  playlist e informações.
+- **Ações da faixa:** a fila, as playlists, a biblioteca, o KeyTube e os episódios
+  oferecem as mesmas: tocar, tocar em seguida, adicionar à fila, adicionar a uma playlist
+  e informações.
 - **Temporizador:** pausa depois de 5, 10, 15, 30, 45, 60, 90 ou 120 minutos, de um
   tempo digitado (1 a 720) ou ao fim da faixa atual, e avisa quando faltam 5 minutos e
   quando falta 1. Pausa em vez de parar, como no Windows.
-- **Equalizador:** o do próprio Android, com os presets de curva do Windows ajustados às
-  bandas do aparelho, e uma barra por banda que anda meio decibel por gesto. Os presets
-  que precisam de outros efeitos (rádios FM e AM, telefone, vinil, festa no vizinho, som
-  automotivo) ainda não existem aqui.
+- **Equalizador:** os presets do Windows, com as mesmas curvas e filtros (rádios FM e AM,
+  telefone, vinil, festa no vizinho e som automotivo incluídos), e presets próprios:
+  novo, duplicar, renomear e excluir. A pré-amplificação e as 10 bandas do Windows andam
+  meio decibel por gesto; os presets embutidos não mudam (use Duplicar). No grupo
+  **Efeitos** ficam o **Compressor** (desligado, leve, forte, noturno) e o
+  **ReplayGain** (por faixa ou por álbum, com as tags da faixa), além de pular silêncio.
+  No Android 9 ou mais novo, o processador de dinâmica do sistema segue a curva do
+  Windows em 30 bandas, com o compressor e um limitador no fim; antes do Android 9 sobra
+  o equalizador do aparelho (em geral 5 bandas), sem compressor nem ReplayGain. O som
+  mono e o eco de alguns presets, a normalização de volume, o áudio 8D, o salão de show e
+  o 8-bit não existem no Android.
 - **Marcadores e repetição A-B:** criar, ir para o anterior e o próximo, renomear e apagar;
   repetição A-B marcando início e fim, ou entre os marcadores.
 - **Retomada:** mídias com mais de 10 minutos voltam de onde pararam.
@@ -48,11 +59,19 @@ repositório próprio depois, sem mudanças no código.
   ações da tela ao lado (o nome da ação, quando é uma só, ou **Ações**, que abre um
   menu), e a lista. Pastas e resultados de busca abrem na mesma lista, e o gesto de
   voltar volta à lista anterior.
-- **Rádios:** no início, as pastas **Rádios favoritas**, **Mais ouvidas** do país e
-  **Mais ouvidas no mundo**; busca pelo nome; **País das rádios** e **Tocar endereço** no
-  botão Ações.
-- **Podcasts:** busca no diretório da Apple, assinatura pelo feed, episódios com data,
-  duração, "ouvido" e "parou em".
+- **Rádios:** as pastas do Windows: favoritas, recentes, mais ouvidas do país e do
+  mundo, países (com o top, os estados e a lista em ordem alfabética), gêneros e
+  idiomas. Busca com **Onde buscar**, endereço de stream colado na busca, rádios
+  cadastradas à mão e o envio de uma rádio ao diretório.
+- **Podcasts:** as pastas do Windows: assinaturas, episódios novos, continuar ouvindo,
+  ouvidos recentemente e os mais ouvidos do país. Busca por podcast ou episódio,
+  endereço de feed colado, e importar e exportar OPML.
+- **Atualizações:** como no Windows. Em **Ajustes**, no grupo **Atualizações**, ficam o
+  **Canal de atualização** (Estável, o padrão, ou Alfa, com confirmação) e **Verificar
+  atualizações**. O app também verifica sozinho 2 segundos depois de abrir e só fala
+  quando há versão nova. A caixa mostra as duas versões, o arquivo, o tamanho, o aviso
+  de alfa e o que mudou; **Baixar e instalar** baixa o `KeyTune-Android.apk` da release
+  do GitHub, confere o SHA-256 do `.sha256` ao lado e entrega ao instalador do Android.
 - **KeyTube (YouTube Music):** abre pelo botão KeyTube da barra do alto. A tela segue o
   Windows: a busca (**Buscar ou colar link**), os botões **Onde buscar** (YouTube Music
   ou YouTube) e **Tipo**, o Buscar e a lista. No YouTube Music, o Tipo é músicas, vídeos,
@@ -97,8 +116,9 @@ dessa chave precisa desinstalar o KeyTune uma vez. A cada push que muda a pasta 
 o GitHub Actions compila, roda os testes e o lint, e guarda o APK de teste como artefato
 da execução (workflow "Android").
 
-Testes de unidade (regras de marcadores, A-B, M3U, caminhos, feeds, retomada, curvas do
-equalizador e links e assinatura do KeyTube):
+Testes de unidade (regras de marcadores, A-B, M3U, caminhos, feeds, OPML, retomada,
+curvas do equalizador, compressor e ReplayGain, versões e canais de atualização, e links
+e assinatura do KeyTube):
 
 ```
 ./gradlew testDebugUnitTest
@@ -132,8 +152,9 @@ Textos sem marcadores que já existem no catálogo do Windows são aproveitados 
    TalkBack lê o tempo, não a porcentagem; deslize para cima e para baixo para voltar e
    avançar) e as chaves.
 6. Ligue o temporizador por 5 minutos e espere o aviso; ligue **ao fim da faixa atual** e
-   veja a reprodução pausar quando a faixa acaba. Abra o equalizador, escolha um preset
-   e mexa numa banda com o deslizar para cima e para baixo.
+   veja a reprodução pausar quando a faixa acaba. Abra o equalizador, escolha um preset,
+   duplique-o e mexa numa banda com o deslizar para cima e para baixo; troque o
+   compressor e o ReplayGain.
 7. Crie um marcador, use a repetição A-B e o pular silêncio: as frases aparecem na linha
    de avisos e o TalkBack as lê sem tirar o foco de onde está.
 8. Bloqueie a tela com a música tocando: ela tem que continuar, e os controles da
@@ -154,6 +175,10 @@ Textos sem marcadores que já existem no catálogo do Windows são aproveitados 
     **Suas playlists e mixes**, **Curtidas** e **Histórico**, e depois use **Desconectar
     conta** no menu do botão.
 
+12. Em **Ajustes**, toque em **Verificar atualizações**: sem versão nova, a resposta é
+    "Você já está na versão mais recente." Troque o **Canal de atualização** para Alfa e
+    confira a confirmação.
+
 Para conferir se o áudio em segundo plano segue as regras novas do Android 17 (que corta
 o áudio de apps sem serviço de mídia ativo), rode antes:
 
@@ -161,12 +186,33 @@ o áudio de apps sem serviço de mídia ativo), rode antes:
 adb shell cmd audio set-enable-hardening throw
 ```
 
+## Atualizações e releases
+
+O atualizador lê as mesmas releases do Windows (`ed-fe/KeyTune`; as variáveis
+`MEDIA_PLAYER_UPDATE_REPOSITORY_OWNER` e `_NAME`, na hora de compilar, apontam para outro
+repositório para testes). O canal estável lê `/releases/latest`; o alfa lê as 30
+releases mais novas e escolhe a maior versão que já tem o `KeyTune-Android.apk` e o
+`KeyTune-Android.apk.sha256`. A versão do app é o `APP_VERSION` de
+`src/player/constants.py`, a mesma do Windows; o workflow de release pode trocá-la com
+`-Pkeytune.versionName=2.7.0-alpha.12 -Pkeytune.versionCode=12`.
+
+Para instalar, o Android exige a permissão `REQUEST_INSTALL_PACKAGES` (no manifesto) e,
+do Android 8 em diante, que a pessoa libere o KeyTune em **Instalar apps
+desconhecidos**; o app abre essa tela de ajustes e continua sozinho na volta. O sistema
+ainda pede a confirmação de instalar.
+
+O Android só instala um APK por cima de outro assinado com a mesma chave. Os APKs de
+teste usam a chave de testes do repositório; os das releases precisam de uma chave
+própria, guardada nos secrets do GitHub, e quem estiver com um APK de teste desinstala o
+KeyTune uma vez para passar para eles. O app avisa antes de tentar quando as chaves não
+batem. Ainda não há APK nas releases: falta o job de Android no workflow de release.
+
 ## O que fica para depois
 
 - KeyTube: letras, capítulos, comentários, curtir e criar playlists na conta, as pastas
   do YouTube com a conta (recomendados, inscrições, assistir mais tarde) e escolher entre
   várias contas do Google.
-- AutoDJ, ReplayGain e gravação de tags.
+- AutoDJ e gravação de tags.
 - Exportar playlists em M3U para a biblioteca.
 - Atalhos de teclado físico.
 - Retomar a reprodução depois de reiniciar o celular.

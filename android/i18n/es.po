@@ -2087,3 +2087,179 @@ msgstr "Todo el álbum sube o baja a la vez, sin cambiar la diferencia entre las
 #. equalizer_needs_android9
 msgid "Neste aparelho, o compressor e o ReplayGain precisam do Android 9 ou mais novo."
 msgstr "En este dispositivo, el compresor y ReplayGain necesitan Android 9 o posterior."
+
+#. update_group
+msgid "Atualizações"
+msgstr "Actualizaciones"
+
+#. update_channel
+msgid "Canal de atualização"
+msgstr "Canal de actualización"
+
+#. update_channel_button
+msgid "Canal de atualização: %1$s"
+msgstr "Canal de actualización: %1$s"
+
+#. update_channel_help
+msgid "O alfa recebe versões de teste a cada mudança, que podem ter erros."
+msgstr "Alfa recibe versiones de prueba con cada cambio, que pueden tener errores."
+
+#. update_channel_stable
+msgid "Estável"
+msgstr "Estable"
+
+#. update_channel_alpha
+msgid "Alfa (versões de teste)"
+msgstr "Alfa (versiones de prueba)"
+
+#. update_alpha_confirm
+msgid "No canal alfa, o KeyTune oferece versões de teste, geradas a cada mudança no código. Elas podem ter erros e funcionar pior que a versão estável. Para voltar ao estável, troque o canal; você fica na alfa instalada até sair uma versão estável mais nova. Deseja mudar para o canal alfa?"
+msgstr "En el canal alfa, KeyTune ofrece versiones de prueba, generadas con cada cambio en el código. Pueden tener errores y funcionar peor que la versión estable. Para volver a la estable, cambia el canal; te quedas con la alfa instalada hasta que salga una versión estable más nueva. ¿Quieres cambiar al canal alfa?"
+
+#. update_switch_to_alpha
+msgid "Mudar para o alfa"
+msgstr "Cambiar a alfa"
+
+#. update_check
+msgid "Verificar atualizações"
+msgstr "Comprobar actualizaciones"
+
+#. update_checking
+msgid "Verificando atualizações…"
+msgstr "Comprobando actualizaciones…"
+
+#. update_check_running
+msgid "A verificação já está em andamento."
+msgstr "La comprobación ya está en curso."
+
+#. update_check_failed
+msgid "Não foi possível verificar as atualizações."
+msgstr "No se pudieron comprobar las actualizaciones."
+
+#. update_latest
+msgid "Você já está na versão mais recente."
+msgstr "Ya estás en la versión más reciente."
+
+#. update_no_apk
+msgid "A versão %1$s já saiu, mas ainda sem o arquivo do Android. Tente de novo mais tarde."
+msgstr "La versión %1$s ya salió, pero todavía sin el archivo de Android. Vuelve a intentarlo más tarde."
+
+#. update_available
+msgid "Atualização disponível"
+msgstr "Actualización disponible"
+
+#. update_new_version
+msgid "Nova versão disponível: %1$s → %2$s."
+msgstr "Nueva versión disponible: %1$s → %2$s."
+
+#. update_file
+msgid "Arquivo: %1$s."
+msgstr "Archivo: %1$s."
+
+#. update_size
+msgid "Tamanho do download: %1$s."
+msgstr "Tamaño de la descarga: %1$s."
+
+#. update_size_unknown
+msgid "tamanho não informado"
+msgstr "tamaño no indicado"
+
+#. update_alpha_warning
+msgid "Esta é uma versão alfa, de testes, e pode ter erros."
+msgstr "Esta es una versión alfa, de pruebas, y puede tener errores."
+
+#. update_notes_heading
+msgid "O que mudou nesta versão"
+msgstr "Qué cambió en esta versión"
+
+#. update_notes_missing
+msgid "As notas desta versão ainda não foram publicadas na release do GitHub."
+msgstr "Las notas de esta versión aún no se han publicado en la versión de GitHub."
+
+#. update_download_install
+msgid "Baixar e instalar"
+msgstr "Descargar e instalar"
+
+#. update_not_now
+msgid "Agora não"
+msgstr "Ahora no"
+
+#. update_downloading
+msgid "Baixando atualização"
+msgstr "Descargando actualización"
+
+#. update_preparing
+msgid "Preparando o download da versão %1$s…"
+msgstr "Preparando la descarga de la versión %1$s…"
+
+#. update_waiting
+msgid "Aguardando resposta do servidor…"
+msgstr "Esperando la respuesta del servidor…"
+
+#. update_progress
+msgid "%1$s de %2$s baixados (%3$s%%)."
+msgstr "%1$s de %2$s descargados (%3$s%%)."
+
+#. update_progress_unknown
+msgid "%1$s baixados."
+msgstr "%1$s descargados."
+
+#. update_download_done
+msgid "Download concluído."
+msgstr "Descarga completada."
+
+#. update_download_failed
+msgid "Não foi possível baixar a atualização."
+msgstr "No se pudo descargar la actualización."
+
+#. update_download_cancelled
+msgid "Download da atualização cancelado."
+msgstr "Descarga de la actualización cancelada."
+
+#. update_checksum_failed
+msgid "Não foi possível validar a integridade do arquivo."
+msgstr "No se pudo validar la integridad del archivo."
+
+#. update_permission_title
+msgid "Permitir instalar a atualização"
+msgstr "Permitir instalar la actualización"
+
+#. update_permission_message
+msgid "Para instalar a versão nova, o Android pede que você libere o KeyTune em Instalar apps desconhecidos. Toque em Abrir ajustes, ative Permitir desta fonte e volte ao KeyTune; a instalação continua sozinha."
+msgstr "Para instalar la versión nueva, Android pide que permitas KeyTune en Instalar apps desconocidas. Toca Abrir ajustes, activa Permitir desde esta fuente y vuelve a KeyTune; la instalación sigue sola."
+
+#. update_open_settings
+msgid "Abrir ajustes"
+msgstr "Abrir ajustes"
+
+#. update_permission_denied
+msgid "Sem essa liberação, o KeyTune não consegue instalar a atualização. Tente de novo em Ajustes, Verificar atualizações."
+msgstr "Sin ese permiso, KeyTune no puede instalar la actualización. Vuelve a intentarlo en Ajustes, Comprobar actualizaciones."
+
+#. update_installing
+msgid "Atualização baixada. Confirme a instalação; o KeyTune fecha para trocar de versão, e depois é só abrir de novo."
+msgstr "Actualización descargada. Confirma la instalación; KeyTune se cierra para cambiar de versión, y luego solo tienes que abrirlo de nuevo."
+
+#. update_install_cancelled
+msgid "Instalação da atualização cancelada."
+msgstr "Instalación de la actualización cancelada."
+
+#. update_other_key_title
+msgid "Atualização com outra assinatura"
+msgstr "Actualización con otra firma"
+
+#. update_other_key
+msgid "Esta atualização foi assinada com outra chave que a deste KeyTune, como acontece com o APK de testes do GitHub, e o Android não instala uma por cima da outra. Para usá-la, desinstale este KeyTune e instale o arquivo da página da versão. Os ajustes e as listas deste aparelho são apagados."
+msgstr "Esta actualización se firmó con una clave distinta de la de este KeyTune, como pasa con el APK de pruebas de GitHub, y Android no instala una encima de la otra. Para usarla, desinstala este KeyTune e instala el archivo de la página de la versión. Los ajustes y las listas de este dispositivo se borran."
+
+#. update_open_page
+msgid "Abrir a página da versão"
+msgstr "Abrir la página de la versión"
+
+#. update_install_no_space
+msgid "Não há espaço livre para instalar a atualização."
+msgstr "No hay espacio libre para instalar la actualización."
+
+#. update_install_failed
+msgid "O Android não conseguiu instalar a atualização."
+msgstr "Android no pudo instalar la actualización."

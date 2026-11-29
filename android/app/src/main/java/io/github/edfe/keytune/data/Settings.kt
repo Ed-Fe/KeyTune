@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import io.github.edfe.keytune.core.AudioDynamics
 import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.core.EqualizerCurves
+import io.github.edfe.keytune.core.UpdateChannels
 
 /** Os ajustes que duram entre uma vez e outra que o app é aberto. */
 class Settings(context: Context) {
@@ -76,6 +77,11 @@ class Settings(context: Context) {
         get() = prefs.getString(KEY_KEYTUBE_KIND, null) ?: "SONGS"
         set(value) = prefs.edit { putString(KEY_KEYTUBE_KIND, value) }
 
+    /** O canal das atualizações: "stable" ou "alpha", como `update_channel` no Windows. */
+    var updateChannel: String
+        get() = UpdateChannels.normalizeChannel(prefs.getString(KEY_UPDATE_CHANNEL, null))
+        set(value) = prefs.edit { putString(KEY_UPDATE_CHANNEL, UpdateChannels.normalizeChannel(value)) }
+
     companion object {
         const val MIN_SPEED = 0.25f
         const val MAX_SPEED = 4f
@@ -94,5 +100,6 @@ class Settings(context: Context) {
         private const val KEY_COMPRESSOR = "audio_compressor_mode"
         private const val KEY_REPLAYGAIN = "audio_replaygain_mode"
         private const val KEY_KEYTUBE_KIND = "keytube_search_kind"
+        private const val KEY_UPDATE_CHANNEL = "update_channel"
     }
 }
