@@ -34,6 +34,7 @@ from ..library import (
     scan_explorer_folder,
 )
 from ..log import get_logger
+from ..tags.editor import is_taggable
 from ..playlists import PlaylistState, ScreenTabState
 from ..announcements import (
     ANNOUNCE_CONFIRMATIONS,
@@ -474,6 +475,11 @@ class FrameExplorerMixin:
             bool(folders) or any(media_kind(path) for path in paths),
         )
         add(
+            _("Editar ta&gs...\tCtrl+I"),
+            lambda: self._explorer_with_media(paths, self._edit_tags_of_paths),
+            bool(folders) or any(is_taggable(path) for path in paths),
+        )
+        add(
             _("&Indexar pasta na biblioteca"),
             lambda: self._index_folder_in_library(folders[0] if folders else current_path),
             bool(folders or current_path),
@@ -534,6 +540,8 @@ class FrameExplorerMixin:
             self._explorer_enqueue_paths(paths)
         elif shift and key_code in (ord("K"), ord("k")):
             self._explorer_convert_paths(paths)
+        elif not shift and key_code in (ord("I"), ord("i")):
+            self._explorer_with_media(paths, self._edit_tags_of_paths)
         elif key_code in (ord("C"), ord("c")):
             self._explorer_copy_selection(as_text=shift)
         else:

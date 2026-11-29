@@ -11,12 +11,12 @@ Player de música e vídeo para Windows, pensado para quem usa teclado e leitor 
 ## O que ele faz
 
 - Toca áudio e vídeo com controle de velocidade, tom e saída de áudio. Playlists ficam em abas, com fila, explorador de pastas e suporte a `.m3u`.
-- Biblioteca com busca global (`Ctrl+G`), favoritos, notas, histórico e playlists inteligentes. Podcasts e audiolivros continuam de onde pararam, com navegação por capítulos (`Page Up`/`Page Down`) e marcadores dentro da faixa (`Ctrl+M`).
+- Biblioteca com busca global (`Ctrl+G`), favoritos, notas, histórico e playlists inteligentes. Podcasts e audiolivros continuam de onde pararam, com navegação por capítulos (`Page Up`/`Page Down`), marcadores dentro da faixa (`Ctrl+M`) e repetição A-B de um trecho (`L`).
 - KeyTube (`Ctrl+Shift+Y`): YouTube e YouTube Music numa lista só, com busca, suas playlists, inscrições, comentários, chat ao vivo, notificações, capítulos e transcrição. Tem SponsorBlock, desligado por padrão.
 - Rádios online do [Radio Browser](https://www.radio-browser.info/), por país, gênero e idioma (`Ctrl+Shift+N`).
 - Podcasts do diretório gratuito da Apple ou de qualquer feed, com assinaturas, importação e exportação em OPML e download (`Ctrl+Shift+P`).
-- Download de músicas, vídeos e playlists com o [yt-dlp](https://github.com/yt-dlp/yt-dlp) (`Ctrl+Shift+B`) e conversão entre formatos com o FFmpeg (`Ctrl+Shift+K`).
-- Letras da faixa atual (`Ctrl+Alt+L`), equalizador, timer de desligamento e um AutoDJ que faz as transições na batida.
+- Download de músicas, vídeos e playlists com o [yt-dlp](https://github.com/yt-dlp/yt-dlp) (`Ctrl+Shift+B`) e conversão entre formatos com o FFmpeg (`Ctrl+Shift+K`). Um editor de tags muda título, artista, álbum, número da faixa e capa em MP3, FLAC, Ogg, Opus e M4A (`Ctrl+I`).
+- Letras da faixa atual (`Ctrl+Alt+L`), equalizador com ReplayGain e normalização de volume, timer de desligamento e um AutoDJ que faz as transições na batida.
 - Todos os atalhos podem ser trocados. Há atalhos globais, ícone na bandeja e plugins (veja o [guia de plugins](docs/plugins.md)).
 - Interface em português, inglês e espanhol.
 

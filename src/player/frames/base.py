@@ -31,6 +31,7 @@ from .radio import FrameRadioMixin
 from .recents import FrameRecentsMixin
 from .session import FrameSessionMixin
 from .sleep_timer import FrameSleepTimerMixin
+from .tags import FrameTagEditorMixin
 from .smart_library import FrameSmartLibraryMixin
 from .smtc import FrameSmtcMixin
 from .tray import FrameTrayMixin
@@ -45,6 +46,7 @@ class MediaPlayerFrame(
     FramePodcastsMixin,
     FrameCommandMixin,
     FrameConvertMixin,
+    FrameTagEditorMixin,
     FrameDiagnosticsMixin,
     FrameDownloadMixin,
     FrameSessionMixin,

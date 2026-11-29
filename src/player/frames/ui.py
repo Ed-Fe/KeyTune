@@ -176,6 +176,7 @@ class FrameUIMixin:
             "Ctrl+Shift+S — Salvar playlist atual\n"
             "Ctrl+Shift+K — Converter: com o foco numa lista, a seleção; no player, a mídia atual\n"
             "Ctrl+Shift+B — Baixar da internet: com o foco numa lista, a seleção; no player, a mídia atual (playlist inteira em Arquivo > Baixar da internet)\n"
+            "Ctrl+I — Editar tags (título, artista, álbum, número da faixa e capa): com o foco numa lista, a seleção; no player, a mídia atual\n"
             "Ctrl+W — Fechar aba ou playlist atual\n"
             "Ctrl+Shift+W — Fechar mídia atual\n\n"
             "Reprodução\n"
@@ -216,6 +217,7 @@ class FrameUIMixin:
             "Shift+Enter — Adicionar a seleção (arquivos ou pastas inteiras) à playlist sem tocar\n"
             "Ctrl+Shift+F — Adicionar a seleção à fila de reprodução\n"
             "Ctrl+Shift+K — Converter a seleção\n"
+            "Ctrl+I — Editar as tags da seleção\n"
             "Backspace — Voltar para a pasta acima\n"
             "Ctrl+Espaço — Classificar a pasta\n"
             "F5 — Atualizar a pasta\n"
@@ -437,6 +439,7 @@ class FrameUIMixin:
         # da lista em foco ou, fora de uma lista, na mídia atual.
         self.menu_convert_shortcut_id = wx.NewIdRef()
         self.menu_download_shortcut_id = wx.NewIdRef()
+        self.menu_edit_tags_id = wx.NewIdRef()
         self.menu_copy_current_item_path_id = wx.NewIdRef()
         self.menu_paste_open_from_clipboard_id = wx.NewIdRef()
         self.menu_paste_without_playing_id = wx.NewIdRef()
@@ -467,6 +470,7 @@ class FrameUIMixin:
         download_menu.Append(self.menu_download_selection_id, _("Baixar &seleção... (Ctrl+Shift+B na lista)"))
         download_menu.Append(self.menu_download_playlist_id, _("Baixar &playlist inteira..."))
         file_menu.AppendSubMenu(download_menu, _("&Baixar da internet"))
+        file_menu.Append(self.menu_edit_tags_id, _("Editar ta&gs... (Ctrl+I)"))
         file_menu.AppendSeparator()
         file_menu.Append(self.menu_save_playlist_id, _("Salvar Playli&st\tCtrl+Shift+S"))
         file_menu.Append(self.menu_close_media_id, _("Fechar Mí&dia\tCtrl+Shift+W"))
@@ -887,6 +891,7 @@ class FrameUIMixin:
         self.Bind(wx.EVT_MENU, self.on_convert_focused_selection, id=self.menu_convert_selection_id)
         self.Bind(wx.EVT_MENU, self.on_convert_current_media, id=self.menu_convert_current_id)
         self.Bind(wx.EVT_MENU, self.on_convert_shortcut, id=self.menu_convert_shortcut_id)
+        self.Bind(wx.EVT_MENU, self.on_edit_tags_shortcut, id=self.menu_edit_tags_id)
         self.Bind(wx.EVT_MENU, self.on_open_equalizer, id=self.menu_open_equalizer_id)
         self.Bind(wx.EVT_MENU, self.on_next_equalizer_preset, id=self.menu_next_equalizer_preset_id)
         self.Bind(wx.EVT_MENU, self.on_previous_equalizer_preset, id=self.menu_previous_equalizer_preset_id)

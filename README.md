@@ -11,12 +11,12 @@ A music and video player for Windows, made for people who use a keyboard and a s
 ## What it does
 
 - Plays audio and video with speed, pitch and output device control. Playlists live in tabs, with a queue, a folder browser and `.m3u` support.
-- Library with global search (`Ctrl+G`), favorites, ratings, history and smart playlists. Podcasts and audiobooks pick up where you left off, with chapter navigation (`Page Up`/`Page Down`) and bookmarks inside a track (`Ctrl+M`).
+- Library with global search (`Ctrl+G`), favorites, ratings, history and smart playlists. Podcasts and audiobooks pick up where you left off, with chapter navigation (`Page Up`/`Page Down`) bookmarks inside a track (`Ctrl+M`) and A-B repeat of a section (`L`).
 - KeyTube (`Ctrl+Shift+Y`): YouTube and YouTube Music in one list, with search, your playlists, subscriptions, comments, live chat, notifications, chapters and transcripts. SponsorBlock is available, off by default.
 - Online radio from [Radio Browser](https://www.radio-browser.info/), by country, genre and language (`Ctrl+Shift+N`).
 - Podcasts from Apple's free directory or any feed address, with subscriptions, OPML import and export, and downloads (`Ctrl+Shift+P`).
-- Downloads songs, videos and playlists with [yt-dlp](https://github.com/yt-dlp/yt-dlp) (`Ctrl+Shift+B`) and converts between formats with FFmpeg (`Ctrl+Shift+K`).
-- Lyrics for the current track (`Ctrl+Alt+L`), an equalizer, a sleep timer and an AutoDJ that mixes on the beat.
+- Downloads songs, videos and playlists with [yt-dlp](https://github.com/yt-dlp/yt-dlp) (`Ctrl+Shift+B`) and converts between formats with FFmpeg (`Ctrl+Shift+K`). A tag editor changes title, artist, album, track number and cover in MP3, FLAC, Ogg, Opus and M4A (`Ctrl+I`).
+- Lyrics for the current track (`Ctrl+Alt+L`), an equalizer with ReplayGain and volume normalization, a sleep timer and an AutoDJ that mixes on the beat.
 - Every shortcut can be changed. There are global hotkeys, a tray icon and plugins (see the [plugin guide](docs/plugins.en.md)).
 - Interface in English, Portuguese and Spanish.
 

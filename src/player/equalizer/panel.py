@@ -157,7 +157,7 @@ class EqualizerTabPanel(wx.Panel):
         self.replaygain_choice = add_choice_row(
             box,
             effects_box,
-            _("&ReplayGain"),
+            _("Replay&Gain"),
             _("Usa o ganho gravado nas tags dos arquivos; neles, a normalização fica de fora."),
             [labels[mode] for mode in REPLAYGAIN_MODES],
         )

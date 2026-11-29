@@ -411,6 +411,7 @@ def _local_actions():
         A("copy_playing_path", "files", _("Copiar o caminho da mídia em execução"), "Ctrl+Shift+C", "on_copy_playing_media_path"),
         A("convert", "files", _("Converter seleção ou mídia atual"), "Ctrl+Shift+K", "on_convert_shortcut", "menu_convert_shortcut_id", accelerator=True),
         A("download", "files", _("Baixar seleção ou mídia atual"), "Ctrl+Shift+B", "on_download_shortcut", "menu_download_shortcut_id", accelerator=True),
+        A("edit_tags", "files", _("Editar tags da seleção ou da mídia atual"), "Ctrl+I", "on_edit_tags_shortcut", "menu_edit_tags_id", accelerator=True),
         # Exibir e ferramentas
         A("toggle_item_navigation", "view", _("Alternar foco entre itens e player"), "Ctrl+B", "on_toggle_playlist_browser"),
         A("find_item", "view", _("Localizar item"), "Ctrl+F", "_open_item_search_dialog", "menu_find_item_id"),
