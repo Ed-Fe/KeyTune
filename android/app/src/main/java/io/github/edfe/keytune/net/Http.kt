@@ -50,5 +50,34 @@ object Http {
         throw IOException("too many redirects")
     }
 
+    /**
+     * Um POST de formulário, sem seguir redirecionamentos e sem nova tentativa: quem chama
+     * decide o que fazer se a resposta não chegar (o envio pode ter sido gravado mesmo assim).
+     */
+    @Throws(IOException::class)
+    fun postForm(url: String, fields: Map<String, String>, accept: String = "application/json", timeoutMs: Int = 15_000): ByteArray {
+        val target = URL(url)
+        if (target.protocol != "https") throw IOException("unsupported protocol")
+        val body = fields.entries.joinToString("&") { "${encode(it.key)}=${encode(it.value)}" }.toByteArray(Charsets.UTF_8)
+        val connection = target.openConnection() as HttpURLConnection
+        try {
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = timeoutMs
+            connection.readTimeout = timeoutMs
+            connection.requestMethod = "POST"
+            connection.doOutput = true
+            connection.setRequestProperty("User-Agent", USER_AGENT)
+            connection.setRequestProperty("Accept", accept)
+            connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+            connection.setFixedLengthStreamingMode(body.size)
+            connection.outputStream.use { it.write(body) }
+            val code = connection.responseCode
+            if (code !in 200..299) throw IOException("HTTP $code")
+            return connection.inputStream.use { it.readBytes() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     fun encode(value: String): String = java.net.URLEncoder.encode(value, "UTF-8")
 }

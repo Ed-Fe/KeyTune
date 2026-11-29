@@ -57,6 +57,72 @@ object Dialogs {
         builder.show()
     }
 
+    /** Um campo de [askFields]: o rótulo, a ajuda que o TalkBack lê depois dele e o valor inicial. */
+    data class Field(
+        val label: String,
+        val help: String = "",
+        val initial: String = "",
+        val inputType: Int = InputType.TYPE_CLASS_TEXT,
+    )
+
+    /**
+     * Vários campos numa caixa só (o cadastro de uma rádio, por exemplo). [onOk] recebe os
+     * textos, na ordem dos campos, e devolve o índice do campo com problema e a mensagem;
+     * com `null`, a caixa fecha. Com problema, ela fica aberta, com o foco e o erro no campo.
+     */
+    fun askFields(
+        context: Context,
+        title: String,
+        intro: String,
+        fields: List<Field>,
+        onOk: (List<String>) -> Pair<Int, String>?,
+    ) {
+        val padding = (context.resources.displayMetrics.density * 24).toInt()
+        val column = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(padding, padding / 3, padding, 0)
+        }
+        if (intro.isNotEmpty()) {
+            column.addView(
+                android.widget.TextView(context).apply {
+                    text = intro
+                    setPadding(0, 0, 0, padding / 3)
+                },
+            )
+        }
+        val layouts = fields.map { field ->
+            val layout = com.google.android.material.textfield.TextInputLayout(context)
+            val input = com.google.android.material.textfield.TextInputEditText(layout.context)
+            input.inputType = field.inputType
+            input.maxLines = 1
+            input.setText(field.initial)
+            layout.addView(input)
+            layout.hint = field.label
+            if (field.help.isNotEmpty()) layout.helperText = field.help
+            column.addView(layout)
+            layout
+        }
+        val scroll = android.widget.ScrollView(context).apply { addView(column) }
+        val dialog = MaterialAlertDialogBuilder(context)
+            .setTitle(title)
+            .setView(scroll)
+            .setPositiveButton(R.string.ok, null)
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+        layouts.firstOrNull()?.editText?.requestFocus()
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            layouts.forEach { it.error = null }
+            val problem = onOk(layouts.map { it.editText?.text?.toString()?.trim().orEmpty() })
+            if (problem == null) {
+                dialog.dismiss()
+            } else {
+                val layout = layouts.getOrNull(problem.first) ?: return@setOnClickListener
+                layout.error = problem.second
+                layout.editText?.requestFocus()
+            }
+        }
+    }
+
     fun showText(context: Context, title: String, text: String) {
         MaterialAlertDialogBuilder(context)
             .setTitle(title)

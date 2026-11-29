@@ -336,37 +336,13 @@ msgstr "No favorite stations yet. Search for a station or open the most played o
 msgid "Mais ouvidas de %1$s"
 msgstr "Most listened in %1$s"
 
-#. radio_all_countries
-msgid "todos os países"
-msgstr "all countries"
-
-#. radio_country
-msgid "País das rádios"
-msgstr "Radio country"
-
-#. radio_country_label
-msgid "Código do país, como BR, PT ou US (vazio usa o do aparelho)"
-msgstr "Country code, such as BR, PT or US (empty uses the device's)"
-
-#. radio_country_invalid
-msgid "Use as duas letras do país, como BR."
-msgstr "Use the two letters of the country, such as US."
-
-#. radio_play_address
-msgid "Tocar endereço"
-msgstr "Play address"
-
-#. radio_address_label
-msgid "Endereço do stream (http ou https)"
-msgstr "Stream address (http or https)"
-
 #. radio_address_invalid
 msgid "O endereço precisa começar com http:// ou https://."
 msgstr "The address must start with http:// or https://."
 
 #. radio_search_hint
-msgid "Buscar rádio pelo nome"
-msgstr "Search for a station by name"
+msgid "Buscar rádio ou colar endereço"
+msgstr "Search for a radio station or paste an address"
 
 #. radio_error
 msgid "Não foi possível falar com o diretório de rádios. Confira a internet e tente de novo."
@@ -1439,3 +1415,323 @@ msgstr "New position, from 1 to %1$d"
 #. move_to_position_invalid
 msgid "Digite um número de 1 a %1$d."
 msgstr "Type a number from 1 to %1$d."
+
+#. info_country
+msgid "País: %1$s"
+msgstr "Country: %1$s"
+
+#. info_state
+msgid "Estado ou região: %1$s"
+msgstr "State or region: %1$s"
+
+#. info_language
+msgid "Idioma: %1$s"
+msgstr "Language: %1$s"
+
+#. info_tags
+msgid "Gêneros: %1$s"
+msgstr "Genres: %1$s"
+
+#. info_quality
+msgid "Qualidade: %1$s"
+msgstr "Quality: %1$s"
+
+#. info_listeners
+msgid "Ouvintes nas últimas 24 horas: %1$d"
+msgstr "Listeners in the last 24 hours: %1$d"
+
+#. info_site
+msgid "Site: %1$s"
+msgstr "Website: %1$s"
+
+#. radio_recents_folder
+msgid "Ouvidas recentemente"
+msgstr "Recently listened"
+
+#. radio_recents_empty
+msgid "Nenhuma rádio ouvida ainda."
+msgstr "No radio station played yet."
+
+#. radio_my_country_folder
+msgid "Rádios do seu país"
+msgstr "Radio stations in your country"
+
+#. radio_countries_folder
+msgid "Países"
+msgstr "Countries"
+
+#. radio_tags_folder
+msgid "Gêneros"
+msgstr "Genres"
+
+#. radio_languages_folder
+msgid "Idiomas"
+msgstr "Languages"
+
+#. radio_country_top
+msgid "Mais ouvidas"
+msgstr "Most listened"
+
+#. radio_country_states
+msgid "Por estado ou região"
+msgstr "By state or region"
+
+#. radio_country_all
+msgid "Todas, em ordem alfabética"
+msgstr "All, in alphabetical order"
+
+#. radio_place_title
+msgid "Rádios de %1$s"
+msgstr "Radio stations in %1$s"
+
+#. radio_country_all_title
+msgid "Todas as rádios de %1$s"
+msgstr "All radio stations in %1$s"
+
+#. radio_states_title
+msgid "Estados e regiões de %1$s"
+msgstr "States and regions of %1$s"
+
+#. radio_tag_title
+msgid "Gênero %1$s"
+msgstr "Genre %1$s"
+
+#. radio_language_title
+msgid "Idioma %1$s"
+msgstr "Language %1$s"
+
+#. radio_count_short
+msgid "Rádios: %1$d"
+msgstr "Stations: %1$d"
+
+#. radio_count_estimate
+msgid "Cerca de %1$d rádios"
+msgstr "About %1$d radio stations"
+
+#. radio_items_count
+msgid "Itens na lista: %1$d."
+msgstr "Items in the list: %1$d."
+
+#. radio_scope_world
+msgid "Todo o mundo"
+msgstr "Worldwide"
+
+#. radio_set_country
+msgid "Definir %1$s como o meu país"
+msgstr "Set %1$s as my country"
+
+#. radio_country_set
+msgid "%1$s definido como o seu país nas rádios online."
+msgstr "%1$s set as your country in online radio."
+
+#. radio_open_site
+msgid "Abrir o site da rádio no navegador"
+msgstr "Open the radio station's website in the browser"
+
+#. radio_opening_site
+msgid "Abrindo o site de %1$s no navegador."
+msgstr "Opening the %1$s website in the browser."
+
+#. radio_site_failed
+msgid "Não foi possível abrir o site desta rádio."
+msgstr "Could not open this radio station's website."
+
+#. radio_copy_stream
+msgid "Copiar o endereço do stream"
+msgstr "Copy the stream address"
+
+#. radio_stream_copied
+msgid "Endereço do stream copiado."
+msgstr "Stream address copied."
+
+#. radio_vote
+msgid "Votar nesta rádio no diretório"
+msgstr "Vote for this radio station in the directory"
+
+#. radio_voted
+msgid "Voto registrado para %1$s."
+msgstr "Vote registered for %1$s."
+
+#. radio_vote_rejected
+msgid "O diretório não aceitou o voto: %1$s"
+msgstr "The directory did not accept the vote: %1$s"
+
+#. radio_vote_failed
+msgid "Não foi possível votar nesta rádio agora."
+msgstr "Could not vote for this radio station right now."
+
+#. radio_add_manually
+msgid "Adicionar rádio manualmente"
+msgstr "Add radio manually"
+
+#. radio_manual_intro
+msgid "Use quando não achar a rádio na busca: digite um nome para ela e o endereço direto do stream ou de um arquivo M3U. Ao confirmar, ela vai para as rádios favoritas."
+msgstr "Use this when you cannot find the radio in the search: type a name for it and the direct address of the stream or of an M3U file. When you confirm, it goes to your favorite radios."
+
+#. radio_manual_name
+msgid "Nome da rádio"
+msgstr "Radio name"
+
+#. radio_manual_url
+msgid "Endereço do stream ou M3U"
+msgstr "Stream or M3U address"
+
+#. radio_manual_name_missing
+msgid "Digite um nome para a rádio."
+msgstr "Type a name for the radio."
+
+#. radio_manual_url_missing
+msgid "Digite o endereço do stream ou do arquivo M3U."
+msgstr "Type the address of the stream or of the M3U file."
+
+#. radio_manual_added
+msgid "%1$s adicionada às rádios favoritas."
+msgstr "%1$s added to favorite radio stations."
+
+#. radio_add_directory
+msgid "Adicionar rádio ao diretório"
+msgstr "Add radio to the directory"
+
+#. radio_directory_intro
+msgid "Publica a rádio no diretório do Radio Browser."
+msgstr "Publishes the station on the Radio Browser directory."
+
+#. radio_dir_name
+msgid "Nome"
+msgstr "Name"
+
+#. radio_dir_url
+msgid "Endereço do stream"
+msgstr "Stream address"
+
+#. radio_dir_country
+msgid "Código do país"
+msgstr "Country code"
+
+#. radio_dir_languages
+msgid "Códigos de idioma"
+msgstr "Language codes"
+
+#. radio_dir_site
+msgid "Site"
+msgstr "Website"
+
+#. radio_dir_icon
+msgid "Endereço do ícone"
+msgstr "Icon address"
+
+#. radio_dir_name_help
+msgid "Até %1$d caracteres."
+msgstr "Up to %1$d characters."
+
+#. radio_dir_url_help
+msgid "Começa com http:// ou https://."
+msgstr "Starts with http:// or https://."
+
+#. radio_dir_country_help
+msgid "Duas letras, como BR, ou em branco."
+msgstr "Two letters, like BR, or blank."
+
+#. radio_dir_languages_help
+msgid "Separados por vírgula, como pt,en."
+msgstr "Separated by commas, like pt,en."
+
+#. radio_dir_tags_help
+msgid "Separados por vírgula, como rock,pop."
+msgstr "Separated by commas, like rock,pop."
+
+#. radio_dir_name_missing
+msgid "Digite o nome da rádio."
+msgstr "Type the station name."
+
+#. radio_dir_name_long
+msgid "O nome pode ter no máximo %1$d caracteres."
+msgstr "The name can have at most %1$d characters."
+
+#. radio_dir_url_missing
+msgid "Digite o endereço do stream."
+msgstr "Type the stream address."
+
+#. radio_dir_url_invalid
+msgid "O endereço do stream precisa começar com http:// ou https://."
+msgstr "The stream address must start with http:// or https://."
+
+#. radio_dir_country_invalid
+msgid "O código do país fica em branco ou tem duas letras, como BR."
+msgstr "The country code stays blank or has two letters, like BR."
+
+#. radio_dir_site_invalid
+msgid "O site precisa começar com http:// ou https://."
+msgstr "The website must start with http:// or https://."
+
+#. radio_dir_icon_invalid
+msgid "O endereço do ícone precisa começar com http:// ou https://."
+msgstr "The icon address must start with http:// or https://."
+
+#. radio_dir_preview_name
+msgid "Nome: %1$s"
+msgstr "Name: %1$s"
+
+#. radio_dir_preview_url
+msgid "Endereço do stream: %1$s"
+msgstr "Stream address: %1$s"
+
+#. radio_dir_preview_country
+msgid "Código do país: %1$s"
+msgstr "Country code: %1$s"
+
+#. radio_dir_preview_languages
+msgid "Códigos de idioma: %1$s"
+msgstr "Language codes: %1$s"
+
+#. radio_dir_preview_icon
+msgid "Endereço do ícone: %1$s"
+msgstr "Icon address: %1$s"
+
+#. radio_dir_public
+msgid "O cadastro é público e o KeyTune não pode desfazê-lo."
+msgstr "The listing is public and KeyTune cannot undo it."
+
+#. radio_dir_confirm_title
+msgid "Publicar no diretório?"
+msgstr "Publish to the directory?"
+
+#. radio_dir_publish
+msgid "Publicar"
+msgstr "Publish"
+
+#. radio_dir_edit
+msgid "Corrigir"
+msgstr "Edit"
+
+#. radio_dir_sending
+msgid "Enviando %1$s ao diretório."
+msgstr "Sending %1$s to the directory."
+
+#. radio_dir_added
+msgid "%1$s foi adicionada ao diretório."
+msgstr "%1$s was added to the directory."
+
+#. radio_dir_duplicate
+msgid "Este endereço já está no diretório, na rádio %1$s."
+msgstr "This address is already in the directory, on the station %1$s."
+
+#. radio_dir_duplicate_plain
+msgid "Este endereço já está no diretório."
+msgstr "This address is already in the directory."
+
+#. radio_dir_rejected
+msgid "O diretório não aceitou o cadastro: %1$s"
+msgstr "The directory did not accept the entry: %1$s"
+
+#. radio_dir_rejected_plain
+msgid "O diretório não aceitou o cadastro."
+msgstr "The directory did not accept the entry."
+
+#. radio_dir_unknown
+msgid "Não dá para saber se o cadastro de %1$s foi gravado. Procure a rádio antes de tentar de novo."
+msgstr "There is no way to tell whether the entry for %1$s was saved. Search for the station before trying again."
+
+#. radio_dir_check_failed
+msgid "Não foi possível verificar se este endereço já está no diretório. Nada foi enviado."
+msgstr "Could not check whether this address is already in the directory. Nothing was sent."

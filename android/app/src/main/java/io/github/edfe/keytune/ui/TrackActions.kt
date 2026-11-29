@@ -33,6 +33,7 @@ object TrackActions {
         play: (() -> Unit)? = null,
         inQueue: Boolean = false,
         duration: Long? = null,
+        extraInfo: List<String> = emptyList(),
     ): List<RowAction> = buildList {
         val context = screen.requireContext()
         val main = screen.activity as? MainActivity
@@ -50,11 +51,11 @@ object TrackActions {
         entryOf(item)?.let { entry ->
             add(RowAction(context.getString(R.string.add_to_playlist)) { PlaylistPicker.add(screen, listOf(entry)) })
         }
-        add(RowAction(context.getString(R.string.track_info)) { showInfo(screen, item, duration) })
+        add(RowAction(context.getString(R.string.track_info)) { showInfo(screen, item, duration, extraInfo) })
     }
 
     /** Título, artista, álbum, duração, tipo e endereço, numa janela que o TalkBack lê inteira. */
-    fun showInfo(screen: Fragment, item: MediaItem, duration: Long? = null) {
+    fun showInfo(screen: Fragment, item: MediaItem, duration: Long? = null, extraInfo: List<String> = emptyList()) {
         val context = screen.requireContext()
         val metadata = item.mediaMetadata
         val title = MediaItems.label(metadata).ifEmpty { context.getString(R.string.untitled) }
@@ -65,6 +66,7 @@ object TrackActions {
             metadata.station?.takeIf { it.isNotBlank() && it != title }?.let { add(context.getString(R.string.info_station, it)) }
             duration?.takeIf { it > 0 }?.let { add(context.getString(R.string.info_duration, PositionText.format(it))) }
             add(context.getString(R.string.info_kind, kindText(screen, metadata)))
+            addAll(extraInfo)
             val location = item.requestMetadata.mediaUri?.toString() ?: item.mediaId
             if (location.isNotEmpty()) add(context.getString(R.string.info_location, readableLocation(location)))
         }
