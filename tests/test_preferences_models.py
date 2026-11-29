@@ -205,6 +205,14 @@ class AppSettingsTests(unittest.TestCase):
         self.assertEqual(restored_settings.download_sample_rate, 0)
         self.assertEqual(restored_settings.download_directory, "")
 
+    def test_lyrics_read_current_line_round_trips(self):
+        self.assertFalse(AppSettings().lyrics_read_current_line)
+        self.assertTrue(AppSettings.from_dict({"lyrics_read_current_line": True}).lyrics_read_current_line)
+        self.assertFalse(AppSettings.from_dict({}).lyrics_read_current_line)
+        settings = AppSettings()
+        settings.lyrics_read_current_line = True
+        self.assertTrue(AppSettings.from_dict(settings.to_dict()).lyrics_read_current_line)
+
 
 if __name__ == "__main__":
     unittest.main()

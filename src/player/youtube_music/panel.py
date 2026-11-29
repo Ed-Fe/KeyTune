@@ -131,20 +131,20 @@ class YouTubeMusicTabPanel(wx.Panel):
 		root_sizer.Add(status_box, 0, wx.ALL | wx.EXPAND, 10)
 
 		search_row = wx.BoxSizer(wx.HORIZONTAL)
-		search_label = wx.StaticText(self, label=_("Buscar ou colar link:"))
+		search_label = wx.StaticText(self, label=_("B&uscar ou colar link:"))
 		self.search_query_ctrl = wx.TextCtrl(self, style=wx.TE_PROCESS_ENTER)
 		self.search_query_ctrl.SetName(_("Buscar no YouTube Music e no YouTube, ou colar um link"))
 		self.search_query_ctrl.SetToolTip(
 			_("Digite o que procura e pressione Enter. Um link de playlist, mix ou vídeo colado aqui é aberto direto.")
 		)
-		search_source_label = wx.StaticText(self, label=_("Em:"))
+		search_source_label = wx.StaticText(self, label=_("&Onde buscar:"))
 		self.search_source_choice = wx.Choice(
 			self,
 			choices=[label for _source, label in YOUTUBE_SEARCH_SOURCE_LABELS],
 		)
 		self.search_source_choice.SetSelection(0)
 		self.search_source_choice.SetName(_("Onde buscar"))
-		search_type_label = wx.StaticText(self, label=_("Tipo:"))
+		search_type_label = wx.StaticText(self, label=_("&Tipo:"))
 		self.search_type_choice = wx.Choice(self)
 		self.search_type_choice.SetName(_("Tipo"))
 		self._search_type_options = ()

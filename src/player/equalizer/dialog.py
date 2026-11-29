@@ -56,6 +56,7 @@ class EqualizerPresetDialog(wx.Dialog):
         preamp_group, self.preamp_ctrl = self._build_gain_control_group(
             box,
             label_text=_("Pré-amplificação"),
+            visible_label=_("&Pré-amplificação:"),
             help_text=_("Ajusta o ganho geral antes das bandas. Se o som distorcer, reduza este valor."),
         )
         preamp_box.Add(preamp_group, 0, wx.ALL | wx.EXPAND, 6)
@@ -151,8 +152,12 @@ class EqualizerPresetDialog(wx.Dialog):
         control.Bind(wx.EVT_SPINCTRLDOUBLE, self.on_gain_control_changed)
         return control
 
-    def _build_gain_control_group(self, parent, *, label_text, help_text):
-        label = wx.StaticText(parent, label=_("{label}:").format(label=label_text))
+    def _build_gain_control_group(self, parent, *, label_text, help_text, visible_label=None):
+        # ``visible_label`` carries the access key (``&``); ``label_text`` stays
+        # plain because it is also the name spoken on focus and on change.
+        if visible_label is None:
+            visible_label = _("{label}:").format(label=label_text)
+        label = wx.StaticText(parent, label=visible_label)
         label.Wrap(250)
         # O NVDA junta à descrição do diálogo todo texto que não dá nome ao
         # controle seguinte, e o campo de ganho não herda nome. O rótulo fica

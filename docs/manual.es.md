@@ -16,7 +16,7 @@ Aquí encontrarás las funciones de la aplicación y el paso a paso de las tarea
 - Temporizador con duraciones predefinidas o pausa al final de la pista
 - Capítulos y marcadores dentro de la pista, para audiolibros, pódcasts y vídeos
 - Ecualizador para todas las pestañas o solo para una, con preajustes y presets propios
-- Panel de letras con búsqueda automática
+- Panel de letras con búsqueda automática y letra sincronizada, que sigue la canción
 - Pestaña KeyTube, con YouTube Music y YouTube (`Ctrl+Shift+Y`)
 - Transmisiones en vivo de YouTube, con audio y vídeo opcional
 - Radios en línea de todo el mundo (`Ctrl+Shift+N`)
@@ -196,7 +196,19 @@ El submenú también tiene **Tiempo restante** y **Cancelar temporizador**. El r
 
 ### Letras
 
-`Ctrl+Alt+L`, o la casilla **Letras** del panel de tiempo, muestra u oculta el panel de letras. Al cambiar de pista, KeyTune busca la letra por sí solo, primero en LRCLIB y después en YouTube Music. El botón **Copiar letra completa** lleva el texto al portapapeles.
+`Ctrl+Alt+L`, o la casilla **Letras** del panel de tiempo, muestra u oculta el panel de letras. Al cambiar de pista, KeyTune busca la letra por sí solo, primero en LRCLIB y después en YouTube Music. En LRCLIB, la búsqueda usa el artista, el título y la duración de la pista, lo que ayuda a encontrar la versión correcta de la canción; los adornos de los títulos de video, como *(Official Video)*, quedan fuera.
+
+Cuando LRCLIB tiene la letra sincronizada, el encabezado del panel dice *LRCLIB, sincronizada* y la letra sigue la canción:
+
+- **Línea actual**, justo debajo de la letra, muestra la parte que está sonando.
+- Con el foco fuera del campo de la letra, el cursor va solo a la línea que está sonando, y al abrir el panel caes directamente en ella. Mientras lees con las flechas, el cursor se queda donde lo dejaste.
+- **Leer en voz la línea actual** (`Alt+O`) hace que el lector de pantalla diga cada línea cuando empieza. La opción se guarda y solo habla con el panel abierto y los anuncios de accesibilidad activados.
+
+Sin letra sincronizada, el panel muestra la letra simple, de LRCLIB o de YouTube Music, y **Línea actual** avisa que la letra no sigue la canción.
+
+Sin internet, el panel avisa que no pudo buscar la letra. KeyTune lo intenta de nuevo cuando vuelves a abrir el panel con `Ctrl+Alt+L`.
+
+En el campo de la letra, `Flecha abajo` en la última línea lleva a **Leer en voz la línea actual** y de ahí al botón **Copiar letra completa** (`Alt+C`), que lleva el texto al portapapeles; `Flecha arriba` vuelve. `Esc` cierra el panel desde cualquiera de ellos.
 
 ### Capítulos
 
@@ -490,9 +502,9 @@ Justo encima de la lista, una línea indica dónde estás y cuántos elementos h
 
 ### Buscar y abrir enlaces
 
-- **Buscar o pegar un enlace**: escribe lo que buscas y pulsa `Enter`. Los resultados entran encima de **Inicio**, y `Retroceso` vuelve a él.
+- **Buscar o pegar un enlace** (`Alt+U`): escribe lo que buscas y pulsa `Enter`. Los resultados entran encima de **Inicio**, y `Retroceso` vuelve a él.
 - **Pegar un enlace**: un enlace de playlist, mix o vídeo de YouTube Music o de YouTube pegado en ese campo se abre con `Enter`, en lugar de buscarse.
-- **En** y **Tipo**: dos cuadros junto al campo. **En** elige dónde buscar (*YouTube Music* o *YouTube*) y **Tipo**, qué buscar allí. En ambos, la primera letra salta a la opción.
+- **Buscar en** (`Alt+E`) y **Tipo** (`Alt+T`): dos cuadros junto al campo. **Buscar en** elige dónde buscar (*YouTube Music* o *YouTube*) y **Tipo**, qué buscar allí. En ambos, la primera letra salta a la opción.
     - En *YouTube Music*: *Canciones* (pistas del catálogo), *Vídeos* (videoclips y vídeos de YouTube Music), *Álbumes* (álbumes, sencillos y EP), *Artistas* y *Playlists* (del catálogo de YouTube Music).
     - En *YouTube*: *Vídeos* (en general, sin exigir cuenta), *Canales* y *Playlists*.
 - **Dentro de un canal o artista**: al entrar, la lista muestra primero lo que hay para ver. En un canal de YouTube: *Vídeos*, *Shorts*, *En vivo*, *Playlists* y *Publicaciones*, seguidos de **Buscar en este canal...**, **Suscripción y notificaciones del canal...** y **Acerca del canal**. **Buscar en este canal...** pide un texto y muestra los vídeos del canal que coinciden con él. En un artista de YouTube Music: *Canciones*, *Álbumes*, *Sencillos y EP*, *Vídeos* y *Artistas similares*. Entra en lo que quieras; `Retroceso` vuelve para elegir otro.
@@ -756,7 +768,7 @@ Además de las teclas de [Cómo funcionan las listas](#como-funcionan-las-listas
 
 ### Buscar y pegar direcciones
 
-Escribe el nombre de una radio en el campo de búsqueda y pulsa `Enter`. El cuadro **En** elige dónde buscar: **Todo el mundo** o solo tu país. Si pegas en el campo la dirección de un stream, suena directamente, sin búsqueda.
+Escribe el nombre de una radio en el campo **Buscar una radio o pegar una dirección** (`Alt+U`) y pulsa `Enter`. El cuadro **Buscar en** (`Alt+E`) elige dónde buscar: **Todo el mundo** o solo tu país. Si pegas en el campo la dirección de un stream, suena directamente, sin búsqueda.
 
 ### Añadir una radio manualmente
 
@@ -845,7 +857,7 @@ La descarga guarda el archivo del episodio en la carpeta de descargas, dentro de
 
 La casilla **Activar ecualizador** activa o desactiva el efecto.
 
-El campo **Preset** lista todos los presets. Los integrados llevan el sufijo *(integrado)*. Al elegir uno, **Descripción** muestra una nota sobre el perfil sonoro y **Resumen del preset** trae la preamplificación y el valor de cada banda, para que lo compruebes antes de aplicar.
+El campo **Preset** (`Alt+T`) lista todos los presets. Los integrados llevan el sufijo *(integrado)*. Al elegir uno, **Descripción del preset** (`Alt+I`) muestra una nota sobre el perfil sonoro y **Resumen del preset** trae la preamplificación y el valor de cada banda, para que lo compruebes antes de aplicar.
 
 #### Botones de gestión
 
@@ -864,7 +876,7 @@ Una playlist puede sonar distinta de las demás: audiolibros con la voz realzada
 
 #### Editor de presets
 
-El editor tiene el campo del nombre, la preamplificación y un control por banda de frecuencia. Cada banda va de -12,0 dB a +12,0 dB: los valores positivos refuerzan la frecuencia y los negativos la atenúan. La preamplificación ajusta la ganancia general antes de todas las bandas.
+El editor tiene el campo del nombre, la **Preamplificación** (`Alt+P`) y un control por banda de frecuencia. Cada banda va de -12,0 dB a +12,0 dB: los valores positivos refuerzan la frecuencia y los negativos la atenúan. La preamplificación ajusta la ganancia general antes de todas las bandas.
 
 ### Presets integrados
 
@@ -1019,7 +1031,7 @@ La primera opción es **Activar anuncios de accesibilidad**. Es el interruptor g
 
 **Interrumpir la voz del lector de pantalla** viene desactivada: el anuncio espera a que el lector termine lo que está diciendo, en lugar de cortarlo. Activada, el anuncio habla al instante, por encima. **Decir los avisos de eventos con KeyTune activo** decide si los avisos que llegan solos hablan mientras estás en la ventana de KeyTune; desactivada, solo hablan con KeyTune en segundo plano (los sonidos siguen sonando). La lista **Avisos que hablan** activa y desactiva cada tipo de aviso por separado: reproducción (pausa, reanudación, inicio y fin del archivo, dispositivo de audio); cambio de pista y SponsorBlock (la pista que empezó y los tramos saltados o silenciados); velocidad y tono al cambiar; modos activados o desactivados (aleatorio, repetición, ecualizador, AutoDJ); navegación (pestañas, inicio y fin de listas, apertura de elementos); progreso (cargando, buscando, iniciando); confirmaciones (copiado, guardado, añadido, quitado); errores y acciones no disponibles; capítulo que empezó durante la reproducción; mensajes nuevos del chat en vivo; mensaje enviado o chat terminado; notificaciones nuevas de YouTube; descarga terminada; y avisos del temporizador. Solo los seis últimos, que llegan solos, obedecen a la opción de hablar con KeyTune activo. Todos vienen activados. Los anuncios que pides con `T` (tiempo), `V` (volumen) y `S` (estado) siguen solo el interruptor general. Con el monitoreo activo, los avisos al cambiar el volumen siguen la categoría **Reproducción**. Los avisos que dan los propios diálogos (por ejemplo, al activar una opción en Preferencias) siguen solo el interruptor general.
 
-El grupo **Sonidos de aviso** tiene **Reproducir sonidos de aviso**, que los activa o desactiva todos a la vez, **Volumen de los sonidos de aviso** y la lista **Sonidos que suenan**, con una casilla por sonido: `Espacio` activa o desactiva el sonido del elemento y, al activarlo, suena para que sepas cuál es. Debajo de la lista, **Escuchar el sonido** reproduce el del elemento seleccionado, **Elegir un archivo para el sonido...** pone un audio de tu equipo en su lugar y **Volver al sonido original** deshace el cambio. El archivo elegido se copia a los datos de KeyTune y se corta a los 5 segundos; con FFmpeg instalado sirve cualquier formato de audio, sin él solo WAV de 16 bits. Son sonidos cortos, cada uno para un suceso:
+El grupo **Sonidos de aviso** tiene **Reproducir sonidos de aviso**, que los activa o desactiva todos a la vez, **Volumen de los sonidos de aviso** y la lista **Sonidos que suenan**, con una casilla por sonido: `Espacio` activa o desactiva el sonido del elemento y, al activarlo, suena para que sepas cuál es. Debajo de la lista, **Escuchar el sonido** (`Alt+O`) reproduce el del elemento seleccionado, **Elegir un archivo para el sonido...** (`Alt+A`) pone un audio de tu equipo en su lugar y **Volver al sonido original** (`Alt+V`) deshace el cambio. El archivo elegido se copia a los datos de KeyTune y se corta a los 5 segundos; con FFmpeg instalado sirve cualquier formato de audio, sin él solo WAV de 16 bits. Son sonidos cortos, cada uno para un suceso:
 
 - **Chat en vivo**: mensaje nuevo, mensaje pagado, mensaje de otra persona que cita tu nombre, mensaje enviado y fin del chat. Cuando llegan varios mensajes juntos, suena uno solo, el del más importante: el que cita tu nombre, después el pagado.
 - **Cuenta de YouTube**: notificación nueva, dar me gusta, quitar el me gusta o marcar no me gusta, y acción que salió bien o falló (comentar, suscribirse, votar, marcar una notificación como leída).

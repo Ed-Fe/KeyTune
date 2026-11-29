@@ -191,6 +191,14 @@ class KeyNavigationMixin:
         text_ctrl = getattr(lyrics_panel, "lyrics_text_ctrl", None)
         return text_ctrl is not None and wx.Window.FindFocus() == text_ctrl
 
+    def _lyrics_panel_has_focus(self):
+        """Focus anywhere in the open lyrics panel: text, checkbox or button."""
+        lyrics_panel = getattr(self, "lyrics_panel", None)
+        if lyrics_panel is None or not lyrics_panel.IsShown():
+            return False
+        focused = wx.Window.FindFocus()
+        return focused is not None and self._window_is_descendant_of(focused, lyrics_panel)
+
     def _close_lyrics_panel(self):
         lyrics_panel = getattr(self, "lyrics_panel", None)
         if lyrics_panel is None or not lyrics_panel.IsShown():
@@ -354,10 +362,11 @@ class KeyNavigationMixin:
             self.show_bookmark_list()
             return
 
-        # While the lyrics text is focused, Esc closes the panel. Caret keys are
-        # handled natively — the player-surface guard above already lets the
-        # text control own them instead of driving seek/volume.
-        if self._lyrics_text_is_focused() and key_code == wx.WXK_ESCAPE:
+        # While the lyrics panel has focus (its text, checkbox or button), Esc
+        # closes it. Caret keys are handled natively — the player-surface guard
+        # above already lets the text control own them instead of driving
+        # seek/volume.
+        if key_code == wx.WXK_ESCAPE and (self._lyrics_text_is_focused() or self._lyrics_panel_has_focus()):
             self._close_lyrics_panel()
             return
 

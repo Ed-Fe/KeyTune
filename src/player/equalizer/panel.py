@@ -76,12 +76,12 @@ class EqualizerTabPanel(wx.Panel):
         self.enable_checkbox.SetName(_("Ativar equalizador"))
         self.enable_checkbox.SetToolTip(_("Liga ou desliga o equalizador."))
 
-        preset_label = wx.StaticText(box, label=_("Preset:"))
+        preset_label = wx.StaticText(box, label=_("Prese&t:"))
         self.preset_choice = wx.Choice(box)
         self.preset_choice.SetName(_("Preset do equalizador"))
         self.preset_choice.SetToolTip(_("Escolha o preset do equalizador."))
 
-        preset_description_label = wx.StaticText(box, label=_("Descrição do preset:"))
+        preset_description_label = wx.StaticText(box, label=_("Descr&ição do preset:"))
         self.preset_description_ctrl = create_reading_field(box, _("Descrição do preset atual"))
         self.preset_description_ctrl.SetMinSize((-1, 72))
         self.preset_description_ctrl.SetToolTip(

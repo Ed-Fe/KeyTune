@@ -573,12 +573,21 @@ msgstr ""
 msgid "&Ocultar na bandeja do sistema"
 msgstr ""
 
+#: src/player/radio/panel.py
+#: src/player/youtube_music/panel.py
+msgid "&Onde buscar:"
+msgstr ""
+
 #: src/player/smart_library/smart_playlist_dialog.py
 msgid "&Ordenar por"
 msgstr ""
 
 #: src/player/convert/dialog.py
 msgid "&Outra pasta"
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "&Ouvir o som"
 msgstr ""
 
 #: src/player/quick_player/panel.py
@@ -619,6 +628,10 @@ msgstr ""
 
 #: src/player/youtube_music/dialog.py
 msgid "&Procurar..."
+msgstr ""
+
+#: src/player/equalizer/dialog.py
+msgid "&Pré-amplificação:"
 msgstr ""
 
 #: src/player/frames/tray.py
@@ -778,6 +791,10 @@ msgstr ""
 msgid "&Tipo de download padrão"
 msgstr ""
 
+#: src/player/youtube_music/panel.py
+msgid "&Tipo:"
+msgstr ""
+
 #: src/player/frames/explorer.py
 msgid "&Tocar agora"
 msgstr ""
@@ -808,6 +825,10 @@ msgstr ""
 
 #: src/player/welcome/dialog.py
 msgid "&Voltar"
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "&Voltar ao som original"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -2613,6 +2634,14 @@ msgstr ""
 msgid "Ações do item selecionado"
 msgstr ""
 
+#: src/player/youtube_music/panel.py
+msgid "B&uscar ou colar link:"
+msgstr ""
+
+#: src/player/radio/panel.py
+msgid "B&uscar rádio ou colar endereço:"
+msgstr ""
+
 #: src/player/keyboard/shortcuts.py
 msgid "Backspace"
 msgstr ""
@@ -2918,20 +2947,12 @@ msgstr ""
 msgid "Buscar nos vídeos de {channel}:"
 msgstr ""
 
-#: src/player/youtube_music/panel.py
-msgid "Buscar ou colar link:"
-msgstr ""
-
 #: src/player/podcasts/panel.py
 msgid "Buscar podcast pelo nome, ou colar o endereço de um feed"
 msgstr ""
 
 #: src/player/podcasts/panel.py
 msgid "Buscar por"
-msgstr ""
-
-#: src/player/radio/panel.py
-msgid "Buscar rádio ou colar endereço:"
 msgstr ""
 
 #: src/player/radio/panel.py
@@ -3301,6 +3322,10 @@ msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "Colômbia"
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Com a letra sincronizada, o leitor de tela fala cada linha quando ela começa."
 msgstr ""
 
 #: src/player/frames/youtube_music/comments.py
@@ -3917,6 +3942,10 @@ msgstr ""
 msgid "Desconhecido"
 msgstr ""
 
+#: src/player/equalizer/panel.py
+msgid "Descr&ição do preset:"
+msgstr ""
+
 #: src/player/welcome/dialog.py
 msgid "Descreve as áreas principais da janela do player: abas, lista de itens, player e barras inferiores."
 msgstr ""
@@ -3927,10 +3956,6 @@ msgstr ""
 
 #: src/player/equalizer/panel.py
 msgid "Descrição do preset atual"
-msgstr ""
-
-#: src/player/equalizer/panel.py
-msgid "Descrição do preset:"
 msgstr ""
 
 #: src/player/youtube_music/details.py
@@ -4418,11 +4443,6 @@ msgstr[1] ""
 msgid "Em&baralhar (E)"
 msgstr ""
 
-#: src/player/radio/panel.py
-#: src/player/youtube_music/panel.py
-msgid "Em:"
-msgstr ""
-
 #: src/player/keyboard/shortcuts.py
 msgid "Embaralhar"
 msgstr ""
@@ -4736,7 +4756,7 @@ msgid "Escolher pasta de download"
 msgstr ""
 
 #: src/player/preferences/dialog.py
-msgid "Escolher um arquivo para o som..."
+msgid "Escolher um &arquivo para o som..."
 msgstr ""
 
 #: src/player/frames/youtube_music/comment_actions.py
@@ -6042,6 +6062,10 @@ msgstr ""
 msgid "LRCLIB"
 msgstr ""
 
+#: src/player/lyrics/service.py
+msgid "LRCLIB, sincronizada"
+msgstr ""
+
 #: src/player/radio/languages.py
 msgid "Latim"
 msgstr ""
@@ -6066,8 +6090,16 @@ msgstr ""
 msgid "Lendo as pastas selecionadas..."
 msgstr ""
 
+#: src/player/frames/lyrics_panel.py
+msgid "Ler a &linha atual"
+msgstr ""
+
 #: src/player/plugins/manifest.py
 msgid "Ler a faixa, a posição e o estado de reprodução"
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Ler a linha atual"
 msgstr ""
 
 #: src/player/frames/youtube_music/actions_menu.py
@@ -6174,6 +6206,26 @@ msgstr ""
 
 #: src/player/frames/recents.py
 msgid "Limpar playlists recentes"
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Linha atual da letra"
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Linha atual: a letra ainda não começou."
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Linha atual: esta letra não acompanha a música."
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Linha atual: trecho sem letra."
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Linha atual: {line}"
 msgstr ""
 
 #: src/player/frames/commands/open_commands.py
@@ -8972,10 +9024,6 @@ msgid "Ouvintes nas últimas 24 horas: {value}"
 msgstr ""
 
 #: src/player/preferences/dialog.py
-msgid "Ouvir o som"
-msgstr ""
-
-#: src/player/preferences/dialog.py
 msgid "Ouvir um exemplo a&gora"
 msgstr ""
 
@@ -9566,6 +9614,10 @@ msgid "Preparação pausada."
 msgstr ""
 
 #: src/player/equalizer/panel.py
+msgid "Prese&t:"
+msgstr ""
+
+#: src/player/equalizer/panel.py
 msgid "Preset ativo"
 msgstr ""
 
@@ -9605,10 +9657,6 @@ msgstr ""
 
 #: src/player/frames/equalizer.py
 msgid "Preset personalizado."
-msgstr ""
-
-#: src/player/equalizer/panel.py
-msgid "Preset:"
 msgstr ""
 
 #: src/player/frames/equalizer.py
@@ -10562,6 +10610,10 @@ msgstr ""
 msgid "Segunda-feira"
 msgstr ""
 
+#: src/player/frames/lyrics_panel.py
+msgid "Segundo o LRCLIB, esta faixa é instrumental: não tem letra."
+msgstr ""
+
 #: src/player/equalizer/dynamics.py
 msgid "Segura os picos e deixa o volume mais uniforme, sem achatar a música."
 msgstr ""
@@ -10673,6 +10725,10 @@ msgstr ""
 #: src/player/frames/commands/browser_commands.py
 #: src/player/keyboard/shortcuts.py
 msgid "Sem avaliação"
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Sem conexão para buscar a letra de: {query}. O KeyTune tenta de novo quando você reabrir o painel de letras."
 msgstr ""
 
 #: src/player/youtube_music/details.py
@@ -11177,10 +11233,6 @@ msgstr ""
 #: src/player/frames/explorer.py
 #: src/player/youtube_music/panel.py
 msgid "Tipo"
-msgstr ""
-
-#: src/player/youtube_music/panel.py
-msgid "Tipo:"
 msgstr ""
 
 #: src/player/frames/podcasts/actions.py
@@ -11830,10 +11882,6 @@ msgstr ""
 #: src/player/keyboard/shortcuts.py
 #: src/player/welcome/dialog.py
 msgid "Voltar"
-msgstr ""
-
-#: src/player/preferences/dialog.py
-msgid "Voltar ao som original"
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py

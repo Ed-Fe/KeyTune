@@ -22,6 +22,8 @@
 
 - **Chapters**: `Page Up` and `Page Down` go to the previous and the next chapter in M4B audiobooks, MP3 podcasts and videos, YouTube included, and `Ctrl+Alt+P` opens the chapter list to go straight to one. While the media plays, KeyTune says the name of each chapter that starts; the announcement has its own category in **Announcements that speak**.
 - **Bookmarks**: `Ctrl+M` marks the current point of the track, `Shift+Page Up` and `Shift+Page Down` move between bookmarks and `Ctrl+Alt+M` opens the list, where you can go, create, rename and delete. They are saved for each file or link and work for the same YouTube video on any link. The items are in **Playback > Chapters and bookmarks**.
+- **Synced lyrics**: when LRCLIB has synced lyrics, the lyrics panel (`Ctrl+Alt+L`) follows the song. **Current line** shows the part that is playing, the cursor of the lyrics field moves to it while focus is outside the field, and **Read the current line aloud** (`Alt+U`) makes the screen reader speak each line as it starts. Without synced lyrics, the panel shows the plain lyrics, as before.
+- **Shortcuts on more fields**: in the **Radios** tab, **Search for a radio station or paste an address** (`Alt+E`) and **Where to search** (`Alt+W`); in **KeyTube**, **Search or paste a link** (`Alt+E`), **Where to search** (`Alt+W`) and **Type** (`Alt+T`); in the **Equalizer**, **Preset** (`Alt+T`), **Preset description** (`Alt+I`) and, in the preset editor, **Preamp** (`Alt+P`); in **Preferences > Accessibility**, **Listen to the sound** (`Alt+L`), **Choose a file for the sound...** (`Alt+F`) and **Back to the original sound** (`Alt+B`).
 
 ### Changed
 
@@ -29,7 +31,11 @@
 - **Radio languages in a single list**: in **Online radio > Languages**, each language appears once, named in the interface language, and opens all its stations in a single list. Before, the same language showed up in several items, such as "portuguese", "brazilian portuguese" and "português", spread over several pages. The station details box also shows the language with these names.
 - **Esc in the radio and KeyTube tabs**: when you open the tab again after closing it with `Esc`, the list comes back on the same item and, if the focus was on it, the focus goes back to the list. Before, the selection went back to the first item and the focus landed on the search field.
 - **View chapters of the current media**: it now works for any media with chapters, has the `Ctrl+Alt+P` shortcut and opens the list in a window, without leaving the player. Before, it only worked with YouTube videos and opened the KeyTube tab.
+- **Lyrics search**: LRCLIB is now queried by the artist, the title and the length of the track, and video title decorations such as *(Official Video)* are left out. This finds the right version of the song more often.
+- **Radios and KeyTube**: the **In** box next to the search field is now called **Where to search**.
 
 ### Fixed
 
 - **Equalizer preset editor description**: when it opens, the screen reader now reads only the introduction, without the help texts and band labels.
+- **Lyrics without internet**: the panel said the lyrics did not exist when the problem was the missing connection. It now says it could not look them up and tries again when you reopen the panel.
+- **Lyrics panel**: `Esc` closes the panel with focus on the **Copy full lyrics** button too, not only on the lyrics field.

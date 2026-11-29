@@ -16,7 +16,7 @@ Here you will find the app's features and step-by-step instructions for the most
 - Sleep timer with preset durations or a pause at the end of the track
 - Chapters and bookmarks inside a track, for audiobooks, podcasts and videos
 - Equalizer for all tabs or just for one, with presets and your own presets
-- Lyrics panel with automatic search
+- Lyrics panel with automatic search and synced lyrics that follow the song
 - KeyTube tab, with YouTube Music and YouTube (`Ctrl+Shift+Y`)
 - YouTube live broadcasts, with audio and optional video
 - Online radio from all over the world (`Ctrl+Shift+N`)
@@ -196,7 +196,19 @@ The submenu also has **Time remaining** and **Cancel timer**. The player warns y
 
 ### Lyrics
 
-`Ctrl+Alt+L`, or the **Lyrics** box in the time panel, shows or hides the lyrics panel. When the track changes, KeyTune looks for the lyrics on its own, first on LRCLIB and then on YouTube Music. The **Copy full lyrics** button copies the text to the clipboard.
+`Ctrl+Alt+L`, or the **Lyrics** box in the time panel, shows or hides the lyrics panel. When the track changes, KeyTune looks for the lyrics on its own, first on LRCLIB and then on YouTube Music. On LRCLIB, the search uses the artist, the title and the length of the track, which helps find the right version of the song; video title decorations such as *(Official Video)* are left out.
+
+When LRCLIB has synced lyrics, the panel header says *LRCLIB, synced* and the lyrics follow the song:
+
+- **Current line**, right below the lyrics, shows the part that is playing.
+- While focus is outside the lyrics field, the cursor moves on its own to the line that is playing, and when you open the panel you land right on it. While you read with the arrows, the cursor stays where you left it.
+- **Read the current line aloud** (`Alt+U`) makes the screen reader speak each line as it starts. The option is saved, and it only speaks while the panel is open and accessibility announcements are on.
+
+Without synced lyrics, the panel shows the plain lyrics, from LRCLIB or YouTube Music, and **Current line** says that the lyrics do not follow the song.
+
+Without internet, the panel says it could not look up the lyrics. KeyTune tries again when you reopen the panel with `Ctrl+Alt+L`.
+
+In the lyrics field, `Down Arrow` on the last line goes to **Read the current line aloud** and from there to the **Copy full lyrics** button (`Alt+C`), which copies the text to the clipboard; `Up Arrow` goes back. `Esc` closes the panel from any of them.
 
 ### Chapters
 
@@ -490,9 +502,9 @@ Just above the list, a line tells you where you are and how many items there are
 
 ### Search and open links
 
-- **Search or paste a link**: type what you are looking for and press `Enter`. The results appear on top of **Home**, and `Backspace` goes back to it.
+- **Search or paste a link** (`Alt+E`): type what you are looking for and press `Enter`. The results appear on top of **Home**, and `Backspace` goes back to it.
 - **Paste a link**: a YouTube Music or YouTube playlist, mix or video link pasted into that field is opened with `Enter`, instead of being searched.
-- **In** and **Type**: two boxes next to the field. **In** chooses where to search (*YouTube Music* or *YouTube*) and **Type**, what to search for there. In both, the first letter jumps to the option.
+- **Where to search** (`Alt+W`) and **Type** (`Alt+T`): two boxes next to the field. **Where to search** chooses where to search (*YouTube Music* or *YouTube*) and **Type**, what to search for there. In both, the first letter jumps to the option.
     - In *YouTube Music*: *Songs* (tracks from the catalog), *Videos* (music videos and YouTube Music videos), *Albums* (albums, singles and EPs), *Artists* and *Playlists* (from the YouTube Music catalog).
     - In *YouTube*: *Videos* (in general, no account required), *Channels* and *Playlists*.
 - **Inside a channel or artist**: when you go in, the list shows what there is to see first. In a YouTube channel: *Videos*, *Shorts*, *Live*, *Playlists* and *Posts*, followed by **Search in this channel...**, **Channel subscription and notifications...** and **About the channel**. **Search in this channel...** asks for a text and lists the channel's videos that match it. In a YouTube Music artist: *Songs*, *Albums*, *Singles and EPs*, *Videos* and *Similar artists*. Go into whichever you like; `Backspace` goes back to choose another.
@@ -756,7 +768,7 @@ In addition to the keys in [How lists work](#how-lists-work):
 
 ### Search and paste addresses
 
-Type the name of a radio station in the search field and press `Enter`. The **In** box chooses where to search: **Worldwide** or only your country. If you paste a stream address into the field, it plays right away, with no search.
+Type the name of a radio station in the **Search for a radio station or paste an address** field (`Alt+E`) and press `Enter`. The **Where to search** box (`Alt+W`) chooses where to search: **Worldwide** or only your country. If you paste a stream address into the field, it plays right away, with no search.
 
 ### Add a radio manually
 
@@ -845,7 +857,7 @@ Downloading saves the episode file in the downloads folder, inside a folder name
 
 The **Enable equalizer** box turns the effect on or off.
 
-The **Preset** field lists all the presets. The built-in ones carry the suffix *(built-in)*. When you choose one, **Description** shows a note about the sound profile and **Preset summary** brings the preamp and the value of each band, so you can check before applying.
+The **Preset** field (`Alt+T`) lists all the presets. The built-in ones carry the suffix *(built-in)*. When you choose one, **Preset description** (`Alt+I`) shows a note about the sound profile and **Preset summary** brings the preamp and the value of each band, so you can check before applying.
 
 #### Management buttons
 
@@ -864,7 +876,7 @@ A playlist can sound different from the others: audiobooks with the voice brough
 
 #### Preset editor
 
-The editor has the name field, the preamp and one control per frequency band. Each band goes from -12.0 dB to +12.0 dB: positive values boost the frequency and negative ones cut it. The preamp adjusts the overall gain before all the bands.
+The editor has the name field, the **Preamp** (`Alt+P`) and one control per frequency band. Each band goes from -12.0 dB to +12.0 dB: positive values boost the frequency and negative ones cut it. The preamp adjusts the overall gain before all the bands.
 
 ### Built-in presets
 
@@ -1019,7 +1031,7 @@ The first option is **Enable accessibility announcements**. It is the master swi
 
 **Interrupt the screen reader speech** comes off: the announcement waits for the reader to finish what it is saying instead of cutting it off. When on, the announcement speaks at once, over it. **Speak event notices while KeyTune is active** decides whether the notices that arrive by themselves speak while you are in the KeyTune window; when off, they only speak with KeyTune in the background (the sounds keep playing). The **Notices that speak** list turns each kind of notice on or off separately: playback (pause, resume, start and end of the file, audio device); track change and SponsorBlock (the track that started and the skipped or muted segments); speed and pitch when they change; modes turned on or off (shuffle, repeat, equalizer, AutoDJ); navigation (tabs, start and end of lists, opening items); progress (loading, searching, starting); confirmations (copied, saved, added, removed); errors and unavailable actions; chapter that started during playback; new live chat messages; message sent or chat ended; new YouTube notifications; finished download; and sleep timer warnings. Only the last six, which arrive by themselves, follow the option to speak while KeyTune is active. All of them come on. Announcements requested with `T` (time), `V` (volume) and `S` (status) follow only the master switch. When monitoring is enabled, volume changes follow the **Playback** category. The notices that dialogs give about themselves (for example, when you turn on an option in Preferences) follow only the master switch.
 
-The **Alert sounds** group has **Play alert sounds**, which turns all of them on or off at once, **Alert sounds volume** and the **Sounds that play** list, with one box per sound: `Space` turns the item's sound on or off and, when turned on, it plays so you know which one it is. Below the list, **Listen to the sound** plays the selected item's, **Choose a file for the sound...** puts an audio file from your computer in its place and **Back to the original sound** undoes the change. The chosen file is copied into KeyTune's data and cut at 5 seconds; with FFmpeg installed any audio format works, without it only 16-bit WAV. They are short sounds, each for one event:
+The **Alert sounds** group has **Play alert sounds**, which turns all of them on or off at once, **Alert sounds volume** and the **Sounds that play** list, with one box per sound: `Space` turns the item's sound on or off and, when turned on, it plays so you know which one it is. Below the list, **Listen to the sound** (`Alt+L`) plays the selected item's, **Choose a file for the sound...** (`Alt+F`) puts an audio file from your computer in its place and **Back to the original sound** (`Alt+B`) undoes the change. The chosen file is copied into KeyTune's data and cut at 5 seconds; with FFmpeg installed any audio format works, without it only 16-bit WAV. They are short sounds, each for one event:
 
 - **Live chat**: a new message, a paid message, a message from someone else that mentions your name, a message sent and the chat ending. When several messages arrive together, only one sound plays, the one for the most important: the one that mentions your name, then the paid one.
 - **YouTube account**: a new notification, liking, removing the like or disliking, and an action that worked or failed (commenting, subscribing, voting, marking a notification as read).
