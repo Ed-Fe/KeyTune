@@ -19,6 +19,7 @@ Aquí encontrarás las funciones de la aplicación y el paso a paso de las tarea
 - Pestaña KeyTube, con YouTube Music y YouTube (`Ctrl+Shift+Y`)
 - Transmisiones en vivo de YouTube, con audio y vídeo opcional
 - Radios en línea de todo el mundo (`Ctrl+Shift+N`)
+- Podcasts, con búsqueda en el directorio de Apple, suscripciones y reanudación (`Ctrl+Shift+P`)
 - Descarga de canciones y vídeos de YouTube (`Ctrl+Shift+B`)
 - Conversión de audio y vídeo entre formatos (`Ctrl+Shift+K`)
 - AutoDJ, que mezcla las pistas de la playlist
@@ -234,13 +235,13 @@ El navegador está a la izquierda de cada pestaña y lista los elementos de la p
 
 ### Cómo funcionan las listas
 
-El explorador de carpetas, KeyTube y las radios en línea se recorren del mismo modo: entras en los elementos, ves lo que hay dentro y vuelves. Las teclas son las mismas en los tres.
+El explorador de carpetas, KeyTube, las radios en línea y los podcasts se recorren del mismo modo: entras en los elementos, ves lo que hay dentro y vuelves. Las teclas son las mismas en todos.
 
 - `Enter`: entra en el elemento cuando contiene otros elementos (una carpeta, un canal, un artista, un país) y **reproduce** cuando es algo que suena (un archivo, una pista, un vídeo, una radio). Los álbumes y las playlists entran completos en la playlist actual.
 - `Shift+Enter`: añade a la playlist actual **sin reproducir**.
 - `Flecha derecha`: muestra lo que hay dentro del elemento, en la misma lista, incluso cuando `Enter` reproduciría.
-- `Retroceso`: vuelve a la lista anterior, con la selección en el elemento que habías abierto. En KeyTube y en las radios, `Flecha izquierda` y `Alt+Flecha izquierda` también vuelven.
-- `Flecha abajo` o `AvPág` en el último elemento: carga más, en KeyTube y en las radios.
+- `Retroceso`: vuelve a la lista anterior, con la selección en el elemento que habías abierto. En KeyTube, en las radios y en los podcasts, `Flecha izquierda` y `Alt+Flecha izquierda` también vuelven.
+- `Flecha abajo` o `AvPág` en el último elemento: carga más, en KeyTube, en las radios y en los podcasts.
 - Letras: saltan al elemento que empieza por ellas.
 - `Shift+F10`, la tecla Aplicaciones o el botón derecho del ratón: abren el menú de acciones del elemento.
 - Selección múltiple: `Shift+Flechas` seleccionan un intervalo y `Ctrl+Flechas` mueven el foco sin cambiar la selección. `Ctrl+Espacio` marca o desmarca el elemento con el foco (en el explorador, `Ctrl+Espacio` abre la ordenación).
@@ -386,7 +387,7 @@ Este historial es local y no tiene relación con **Guardar lo que escuché y vi 
 
 Los podcasts, audiolibros y vídeos largos vuelven a sonar desde el punto en el que se detuvieron. La regla es conservadora a propósito:
 
-- vale solo para archivos locales, porque los streams no tienen una línea de tiempo estable entre sesiones;
+- vale solo para archivos locales y episodios de podcast, porque los streams no tienen una línea de tiempo estable entre sesiones;
 - vale solo para medios que superan la **duración mínima** configurada (5 minutos, por defecto);
 - detenerse dentro del **margen** configurado (30 segundos, por defecto) del principio o del final no crea un punto de reanudación;
 - llegar al final de la pista borra la marca, y la próxima vez empieza desde el principio.
@@ -752,6 +753,61 @@ Cuando solo hay una radio seleccionada y todavía no está en el directorio, el 
 La radio entra en la playlist actual con el nombre de la emisora. Suena como una transmisión en vivo solo de audio: no se puede avanzar ni retroceder, y queda fuera de AutoDJ y del crossfade.
 
 La canción que anuncia la emisora aparece en la barra de estado, con el formato *Emisora: título*, y entra en el anuncio de estado (`S`). Las recientes salen del historial de reproducción.
+
+## Podcasts
+
+`Ctrl+Shift+P` (o **Ver > Podcasts en una pestaña**) abre una pestaña para buscar, suscribirte y escuchar podcasts. La búsqueda usa el directorio gratuito de podcasts de Apple, y los episodios vienen directamente del feed de cada podcast. No hace falta cuenta ni activar nada en **Recursos adicionales**.
+
+La pestaña sigue el modelo de las radios en línea: un campo de búsqueda y, debajo, una sola lista en la que entras en los elementos y vuelves.
+
+### El inicio
+
+La lista empieza en **Inicio**, con estos elementos:
+
+- **Mis suscripciones**: los podcasts a los que te suscribiste con `Ctrl+D`, con cuántos son.
+- **Episodios nuevos de las suscripciones**: los episodios más nuevos de todas las suscripciones juntos, del más reciente al más antiguo. Si un feed no responde, los demás aparecen igual.
+- **Continuar escuchando**: los episodios que quedaron a medias, con cuántos son.
+- **Escuchados recientemente**: los últimos episodios que reprodujiste.
+- **Más populares en** tu país: los podcasts más escuchados en el país de las radios en línea (mira **Mi país**, en **Preferencias > Radios en línea**).
+
+Al entrar en un podcast, la lista muestra sus episodios, del más nuevo al más antiguo. Cada episodio dice la fecha y la duración, y la lista avisa cuando se detuvo a medias ("se detuvo en 12:30") o ya se escuchó. Un podcast al que estás suscrito aparece como "suscrito".
+
+### Teclas y acciones
+
+Además de las teclas de [Cómo funcionan las listas](#como-funcionan-las-listas):
+
+- `Enter` en un episodio: lo reproduce. `Shift+Enter` lo añade a la playlist actual sin reproducir. En un podcast, `Enter` muestra los episodios.
+- `Ctrl+D`: te suscribe al podcast seleccionado o cancela la suscripción. En un episodio, vale para su podcast.
+- `Ctrl+C`: copia la dirección del feed, en un podcast, o la del archivo, en un episodio.
+- `F5`: actualiza la lista, leyendo el feed de nuevo. Sin eso, un feed leído hace menos de 15 minutos no se descarga otra vez.
+- `Ctrl+Shift+B`: descarga los episodios seleccionados.
+- `Esc`: cierra la pestaña. Al abrirla de nuevo, la lista vuelve donde estaba, en el mismo elemento, y el foco vuelve a la lista si estaba en ella cuando la cerraste.
+- El botón **Acciones...** (o `Shift+F10` en la lista) abre el menú con **Reproducir**, **Añadir sin reproducir**, **Ver contenido**, **Volver a la lista anterior**, **Actualizar la lista**, **Suscribirse** (o **Cancelar la suscripción**), **Ver detalles**, **Copiar la dirección**, **Descargar los episodios seleccionados**, **Empezar desde el principio los episodios seleccionados**, **Importar suscripciones (OPML)...**, **Exportar suscripciones (OPML)...** y, con un episodio sonando, **Abrir el podcast del episodio que se está reproduciendo**.
+
+**Ver detalles** abre un cuadro de lectura. En un podcast, muestra el nombre, el autor, el género, el número de episodios, el sitio web, la dirección del feed y la descripción, con un botón para abrir el sitio. En un episodio, muestra el podcast, la fecha, la duración, si es audio o vídeo, el tamaño, la página del episodio, la dirección del archivo y la descripción, con un botón para abrir la página.
+
+### Buscar y pegar la dirección de un feed
+
+Escribe el nombre de un podcast en el campo de búsqueda y pulsa `Enter`. El cuadro **Buscar por** elige qué buscar: **Podcasts** o **Episodios**. La búsqueda usa el país de las radios en línea.
+
+Un podcast que no está en el directorio de Apple también funciona: pega en el campo la dirección del feed (empieza con `http://` o `https://`) y pulsa `Enter`. La lista abre sus episodios, y puedes suscribirte con `Ctrl+D`.
+
+### Importar y exportar suscripciones
+
+OPML es el formato que usan las aplicaciones de podcasts para llevar las suscripciones de una a otra.
+
+- **Importar suscripciones (OPML)...** (el botón justo después del campo **Buscar por**, o el mismo elemento del menú **Acciones...**) lee un archivo `.opml` o `.xml` y te suscribe a sus podcasts. KeyTune dice a cuántos te suscribió y a cuántos ya estabas suscrito.
+- **Exportar suscripciones (OPML)...** guarda todas tus suscripciones en un archivo, `keytune-podcasts.opml` por defecto.
+
+Las suscripciones quedan en la biblioteca de KeyTune, junto con los favoritos y el historial. Con la biblioteca desactivada en **Preferencias > Biblioteca**, no se puede suscribir.
+
+### Cómo suena el episodio
+
+El episodio entra en la playlist actual con su nombre y el del podcast. Suena directamente desde la dirección que da el feed, como un archivo: se puede avanzar y retroceder. Un episodio en vídeo muestra la imagen.
+
+El episodio vuelve desde el punto en que se detuvo, con las mismas reglas de [Reanudar donde lo dejaste](#reanudar-donde-lo-dejaste), y aparece también en **Biblioteca > Continuar escuchando**. **Empezar desde el principio los episodios seleccionados** borra ese punto.
+
+La descarga guarda el archivo del episodio en la carpeta de descargas, dentro de una carpeta con el nombre del podcast.
 
 ## Ecualizador
 

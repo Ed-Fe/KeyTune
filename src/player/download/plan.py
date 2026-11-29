@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlparse
 
 from ..i18n import _
 from ..library.playlist_io import is_playlist_source
+from ..podcasts.media import is_podcast_media, podcast_enclosure_url
 from ..radio.media import is_radio_media
 from .options import (
     AUDIO_QUALITY_SPECS,
@@ -62,6 +63,9 @@ def download_source_url(media_path) -> str:
     normalized = str(media_path or "").strip()
     if is_radio_media(normalized):
         return ""
+    if is_podcast_media(normalized):
+        # O arquivo do episódio, sem a marca de podcast que só o KeyTune entende.
+        normalized = podcast_enclosure_url(normalized)
     parsed = urlparse(normalized)
     if parsed.scheme.lower() not in {"http", "https"}:
         return ""

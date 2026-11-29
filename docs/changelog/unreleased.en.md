@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Podcasts**: `Ctrl+Shift+P` (or **View > Podcasts in a tab**) opens a tab to search for podcasts and episodes in Apple's free directory, or open a feed by pasting its address. The list follows the online radio model. The home has your subscriptions, their new episodes, what was left halfway, the recently heard and the most popular in your country. `Ctrl+D` subscribes or unsubscribes, `Ctrl+C` copies the address, `F5` reads the feed again and `Ctrl+Shift+B` downloads the selected episodes. An episode resumes where it stopped and shows in **Continue listening**. Subscriptions can be imported and exported as OPML.
+
 - **Publish a radio station to the directory**: in the **Online radio** tab, **Add radio to the directory...** (the button next to **Add radio manually...**, or the same item in the **Actions...** menu) registers the station on Radio Browser. The listing is public and KeyTune cannot undo or edit it. If the address already exists, KeyTune says the name of the station that is already there and does not send it. If the directory refuses, the check fails, or the answer does not arrive after sending, it shows what happened and asks whether you want to return to the form, with No selected. When the answer does not arrive, search for the station before trying again.
 
 - **FM radio presets in the equalizer**: **FM radio** imitates the sound of an FM station, with a limited frequency range and the music compressed to sound loud and steady. **Full-bodied FM radio** is the gentler version, with light compression that keeps the beat and more body in the bass.

@@ -19,6 +19,7 @@ Here you will find the app's features and step-by-step instructions for the most
 - KeyTube tab, with YouTube Music and YouTube (`Ctrl+Shift+Y`)
 - YouTube live broadcasts, with audio and optional video
 - Online radio from all over the world (`Ctrl+Shift+N`)
+- Podcasts, with search in Apple's directory, subscriptions and resume (`Ctrl+Shift+P`)
 - Download of YouTube songs and videos (`Ctrl+Shift+B`)
 - Audio and video conversion between formats (`Ctrl+Shift+K`)
 - AutoDJ, which mixes the tracks of the playlist
@@ -234,13 +235,13 @@ The browser sits on the left of each tab and lists the playlist items. What is p
 
 ### How lists work
 
-The folder explorer, KeyTube and online radio navigate the same way: you go into items, see what is inside and go back. The keys are the same in all three.
+The folder explorer, KeyTube, online radio and podcasts navigate the same way: you go into items, see what is inside and go back. The keys are the same in all of them.
 
 - `Enter`: goes into the item when it holds other items (a folder, a channel, an artist, a country) and **plays** when it plays (a file, a track, a video, a radio station). Albums and playlists go whole into the current playlist.
 - `Shift+Enter`: adds to the current playlist **without playing**.
 - `Right arrow`: shows what is inside the item, in the same list, even when `Enter` would play.
-- `Backspace`: goes back to the previous list, with the selection on the item you had opened. In KeyTube and online radio, `Left arrow` and `Alt+Left arrow` also go back.
-- `Down arrow` or `Page Down` on the last item: loads more, in KeyTube and online radio.
+- `Backspace`: goes back to the previous list, with the selection on the item you had opened. In KeyTube, online radio and podcasts, `Left arrow` and `Alt+Left arrow` also go back.
+- `Down arrow` or `Page Down` on the last item: loads more, in KeyTube, online radio and podcasts.
 - Letters: jump to the item that starts with them.
 - `Shift+F10`, the Applications key or the right mouse button: open the item's actions menu.
 - Multiple selection: `Shift+arrows` select a range and `Ctrl+arrows` move focus without changing the selection. `Ctrl+Space` selects or deselects the item in focus (in the explorer, `Ctrl+Space` opens sorting).
@@ -386,7 +387,7 @@ This history is local and has no relation to **Save what I listened to and watch
 
 Podcasts, audiobooks and long videos pick up from the point where they stopped. The rule is deliberately conservative:
 
-- it only applies to local files, because streams don't have a stable timeline between sessions;
+- it only applies to local files and podcast episodes, because streams don't have a stable timeline between sessions;
 - it only applies to media longer than the configured **minimum duration** (5 minutes by default);
 - stopping within the configured **margin** (30 seconds by default) of the start or the end does not create a resume point;
 - reaching the end of the track erases the mark, and the next time it starts from the beginning.
@@ -752,6 +753,61 @@ When only one station is selected and it is not listed in the directory yet, the
 The station goes into the current playlist under the station's name. It plays as an audio-only live broadcast: you can't rewind or fast-forward, and it stays out of AutoDJ and crossfade.
 
 The song the station announces appears in the status bar, in the format *Station: title*, and goes into the status announcement (`S`). Recent stations come from the playback history.
+
+## Podcasts
+
+`Ctrl+Shift+P` (or **View > Podcasts in a tab**) opens a tab to search for, subscribe to and listen to podcasts. The search uses Apple's free podcast directory, and the episodes come straight from each podcast's feed. You don't need an account or to turn anything on in **Additional resources**.
+
+The tab follows the online radio model: a search field and, below it, a single list where you go into items and come back.
+
+### The home
+
+The list starts at **Home**, with these items:
+
+- **My subscriptions**: the podcasts you subscribed to with `Ctrl+D`, with how many there are.
+- **New episodes from subscriptions**: the newest episodes from all subscriptions together, from the most recent to the oldest. If a feed doesn't respond, the others still show.
+- **Continue listening**: the episodes left halfway, with how many there are.
+- **Recently heard**: the last episodes you played.
+- **Most popular in** your country: the most listened podcasts in the online radio country (see **My country**, in **Preferences > Online radio**).
+
+When you go into a podcast, the list shows its episodes, from the newest to the oldest. Each episode gives the date and the length, and the list says when it stopped halfway ("stopped at 12:30") or was already heard. A podcast you subscribe to shows as "subscribed".
+
+### Keys and actions
+
+Besides the keys in [How lists work](#how-lists-work):
+
+- `Enter` on an episode: plays it. `Shift+Enter` adds it to the current playlist without playing. On a podcast, `Enter` shows the episodes.
+- `Ctrl+D`: subscribes to the selected podcast or unsubscribes. On an episode, it applies to its podcast.
+- `Ctrl+C`: copies the feed address, on a podcast, or the file address, on an episode.
+- `F5`: refreshes the list, reading the feed again. Without it, a feed read less than 15 minutes ago is not downloaded again.
+- `Ctrl+Shift+B`: downloads the selected episodes.
+- `Esc`: closes the tab. When you open it again, the list comes back where it was, on the same item, and focus goes back to the list if it was there when you closed it.
+- The **Actions...** button (or `Shift+F10` in the list) opens the menu with **Play**, **Add without playing**, **View contents**, **Back to the previous list**, **Refresh the list**, **Subscribe** (or **Unsubscribe**), **View details**, **Copy the address**, **Download the selected episodes**, **Start the selected episodes over from the beginning**, **Import subscriptions (OPML)...**, **Export subscriptions (OPML)...** and, with an episode playing, **Open the podcast of the episode that is playing**.
+
+**View details** opens a reading box. On a podcast, it shows the name, author, genre, number of episodes, website, feed address and the description, with a button to open the website. On an episode, it shows the podcast, the date, the length, whether it is audio or video, the size, the episode page, the file address and the description, with a button to open the page.
+
+### Search and paste a feed address
+
+Type the name of a podcast in the search field and press `Enter`. The **Search for** box chooses what to look for: **Podcasts** or **Episodes**. The search uses the online radio country.
+
+A podcast that is not in Apple's directory also works: paste its feed address (it starts with `http://` or `https://`) in the field and press `Enter`. The list opens its episodes, and you can subscribe with `Ctrl+D`.
+
+### Import and export subscriptions
+
+OPML is the format podcast apps use to carry subscriptions from one to another.
+
+- **Import subscriptions (OPML)...** (the button right after the **Search for** field, or the same item in the **Actions...** menu) reads an `.opml` or `.xml` file and subscribes to its podcasts. KeyTune says how many were subscribed and how many you already had.
+- **Export subscriptions (OPML)...** saves all your subscriptions to a file, `keytune-podcasts.opml` by default.
+
+Subscriptions live in the KeyTune library, along with favorites and history. With the library turned off in **Preferences > Library**, you can't subscribe.
+
+### How an episode plays
+
+The episode goes into the current playlist with its name and the podcast's. It plays straight from the address the feed gives, like a file: you can seek forward and back. A video episode shows the picture.
+
+The episode resumes from where it stopped, with the same rules as [Resume where you stopped](#resume-where-you-stopped), and also shows in **Library > Continue listening**. **Start the selected episodes over from the beginning** erases that point.
+
+Downloading saves the episode file in the downloads folder, inside a folder named after the podcast.
 
 ## Equalizer
 

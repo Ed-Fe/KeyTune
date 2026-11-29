@@ -19,6 +19,7 @@ Aqui você encontra os recursos do aplicativo e o passo a passo das tarefas mais
 - Aba KeyTube, com o YouTube Music e o YouTube (`Ctrl+Shift+Y`)
 - Transmissões ao vivo do YouTube, com áudio e vídeo opcional
 - Rádios online de todo o mundo (`Ctrl+Shift+N`)
+- Podcasts, com busca no diretório da Apple, assinaturas e retomada (`Ctrl+Shift+P`)
 - Download de músicas e vídeos do YouTube (`Ctrl+Shift+B`)
 - Conversão de áudio e vídeo entre formatos (`Ctrl+Shift+K`)
 - AutoDJ, que mistura as faixas da playlist
@@ -234,13 +235,13 @@ O navegador fica à esquerda de cada aba e lista os itens da playlist. O que est
 
 ### Como as listas funcionam
 
-O explorador de pastas, o KeyTube e as rádios online navegam do mesmo jeito: você entra nos itens, vê o que há dentro e volta. As teclas são as mesmas nos três.
+O explorador de pastas, o KeyTube, as rádios online e os podcasts navegam do mesmo jeito: você entra nos itens, vê o que há dentro e volta. As teclas são as mesmas em todos.
 
 - `Enter`: entra no item quando ele guarda outros itens (uma pasta, um canal, um artista, um país) e **toca** quando ele toca (um arquivo, uma faixa, um vídeo, uma rádio). Álbuns e playlists entram inteiros na playlist atual.
 - `Shift+Enter`: adiciona à playlist atual **sem tocar**.
 - `Seta para a direita`: mostra o que há dentro do item, na mesma lista, mesmo quando `Enter` tocaria.
-- `Backspace`: volta à lista anterior, com a seleção no item que você tinha aberto. No KeyTube e nas rádios, `Seta para a esquerda` e `Alt+Seta para a esquerda` também voltam.
-- `Seta para baixo` ou `Page Down` no último item: carrega mais, no KeyTube e nas rádios.
+- `Backspace`: volta à lista anterior, com a seleção no item que você tinha aberto. No KeyTube, nas rádios e nos podcasts, `Seta para a esquerda` e `Alt+Seta para a esquerda` também voltam.
+- `Seta para baixo` ou `Page Down` no último item: carrega mais, no KeyTube, nas rádios e nos podcasts.
 - Letras: pulam para o item que começa com elas.
 - `Shift+F10`, a tecla Aplicativos ou o botão direito do mouse: abrem o menu de ações do item.
 - Seleção múltipla: `Shift+Setas` selecionam um intervalo e `Ctrl+Setas` movem o foco sem mudar a seleção. `Ctrl+Espaço` marca ou desmarca o item em foco (no explorador, `Ctrl+Espaço` abre a classificação).
@@ -386,7 +387,7 @@ Este histórico é local e não tem relação com **Salvar o que ouvi e assisti 
 
 Podcasts, audiolivros e vídeos longos voltam a tocar do ponto em que pararam. A regra é conservadora de propósito:
 
-- vale só para arquivos locais, porque streams não têm uma linha do tempo estável entre sessões;
+- vale só para arquivos locais e episódios de podcast, porque streams não têm uma linha do tempo estável entre sessões;
 - vale só para mídias acima da **duração mínima** configurada (5 minutos, por padrão);
 - parar dentro da **margem** configurada (30 segundos, por padrão) do começo ou do fim não cria ponto de retomada;
 - chegar ao fim da faixa apaga a marca, e na próxima vez ela recomeça do início.
@@ -760,6 +761,61 @@ Quando só uma rádio está selecionada e ela ainda não tem cadastro no diretó
 A rádio entra na playlist atual com o nome da estação. Ela toca como uma transmissão ao vivo só de áudio: não dá para avançar nem voltar, e ela fica fora do AutoDJ e do crossfade.
 
 A música que a estação anuncia aparece na barra de status, no formato *Estação: título*, e entra no anúncio de status (`S`). As recentes saem do histórico de reprodução.
+
+## Podcasts
+
+`Ctrl+Shift+P` (ou **Exibir > Podcasts por aba**) abre uma aba para buscar, assinar e ouvir podcasts. A busca usa o diretório gratuito de podcasts da Apple, e os episódios vêm direto do feed de cada podcast. Não é preciso conta nem ativar nada em **Recursos adicionais**.
+
+A aba segue o modelo das rádios online: um campo de busca e, embaixo, uma lista só, em que você entra nos itens e volta.
+
+### O início
+
+A lista começa no **Início**, com estes itens:
+
+- **Minhas assinaturas**: os podcasts que você assinou com `Ctrl+D`, com o número deles.
+- **Episódios novos das assinaturas**: os episódios mais novos de todas as assinaturas juntos, do mais recente para o mais antigo. Se um feed não responder, os outros aparecem mesmo assim.
+- **Continuar ouvindo**: os episódios que ficaram pela metade, com o número deles.
+- **Ouvidos recentemente**: os últimos episódios que você tocou.
+- **Mais populares em** seu país: os podcasts mais ouvidos no país das rádios online (veja **Meu país**, em **Preferências > Rádios online**).
+
+Ao entrar num podcast, a lista mostra os episódios dele, do mais novo para o mais antigo. Cada episódio diz a data e a duração, e a lista avisa quando ele parou no meio ("parou em 12:30") ou já foi ouvido. Um podcast que você assina aparece como "assinado".
+
+### Teclas e ações
+
+Além das teclas de [Como as listas funcionam](#como-as-listas-funcionam):
+
+- `Enter` num episódio: toca. `Shift+Enter` adiciona à playlist atual sem tocar. Num podcast, `Enter` mostra os episódios.
+- `Ctrl+D`: assina o podcast selecionado ou cancela a assinatura. Num episódio, vale para o podcast dele.
+- `Ctrl+C`: copia o endereço do feed, num podcast, ou o do arquivo, num episódio.
+- `F5`: atualiza a lista, lendo o feed de novo. Sem isso, um feed lido há menos de 15 minutos não é baixado outra vez.
+- `Ctrl+Shift+B`: baixa os episódios selecionados.
+- `Esc`: fecha a aba. Ao abri-la de novo, a lista volta onde estava, no mesmo item, e o foco volta para a lista se estava nela quando você fechou.
+- O botão **Ações...** (ou `Shift+F10` na lista) abre o menu com **Tocar**, **Adicionar sem tocar**, **Ver conteúdo**, **Voltar à lista anterior**, **Atualizar a lista**, **Assinar** (ou **Cancelar a assinatura**), **Ver detalhes**, **Copiar o endereço**, **Baixar os episódios selecionados**, **Recomeçar do início os episódios selecionados**, **Importar assinaturas (OPML)...**, **Exportar assinaturas (OPML)...** e, com um episódio tocando, **Abrir o podcast do episódio que está tocando**.
+
+**Ver detalhes** abre uma caixa de leitura. Num podcast, ela mostra nome, autor, gênero, número de episódios, site, endereço do feed e a descrição, com um botão para abrir o site. Num episódio, mostra o podcast, a data, a duração, se é áudio ou vídeo, o tamanho, a página do episódio, o endereço do arquivo e a descrição, com um botão para abrir a página.
+
+### Buscar e colar o endereço de um feed
+
+Digite o nome de um podcast no campo de busca e pressione `Enter`. A caixa **Buscar por** escolhe o que procurar: **Podcasts** ou **Episódios**. A busca vale para o país das rádios online.
+
+Um podcast que não está no diretório da Apple também funciona: cole no campo o endereço do feed (começa com `http://` ou `https://`) e pressione `Enter`. A lista abre os episódios dele, e você pode assiná-lo com `Ctrl+D`.
+
+### Importar e exportar assinaturas
+
+OPML é o formato que os aplicativos de podcast usam para levar as assinaturas de um para o outro.
+
+- **Importar assinaturas (OPML)...** (o botão logo depois do campo **Buscar por**, ou o mesmo item no menu **Ações...**) lê um arquivo `.opml` ou `.xml` e assina os podcasts dele. O KeyTune diz quantos foram assinados e quantos você já assinava.
+- **Exportar assinaturas (OPML)...** grava todas as suas assinaturas num arquivo, por padrão `keytune-podcasts.opml`.
+
+As assinaturas ficam na biblioteca do KeyTune, junto com os favoritos e o histórico. Com a biblioteca desligada em **Preferências > Biblioteca**, não dá para assinar.
+
+### Como o episódio toca
+
+O episódio entra na playlist atual com o nome dele e o do podcast. Ele toca direto do endereço que o feed informa, como um arquivo: dá para avançar e voltar. Um episódio em vídeo mostra a imagem.
+
+O episódio volta do ponto em que parou, com as mesmas regras de [Retomar de onde parou](#retomar-de-onde-parou), e aparece também em **Biblioteca > Continuar ouvindo**. **Recomeçar do início os episódios selecionados** apaga esse ponto.
+
+O download salva o arquivo do episódio na pasta de downloads, dentro de uma pasta com o nome do podcast.
 
 ## Equalizador
 

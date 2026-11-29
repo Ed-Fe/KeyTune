@@ -226,6 +226,7 @@ class FrameUIMixin:
             "Ctrl+B — Alternar foco entre a lista de itens e o player\n"
             "Ctrl+Shift+Y — Abrir a central do KeyTube em uma aba, quando a integração estiver ativada\n"
             "Ctrl+Shift+N — Abrir as rádios online em uma aba\n"
+            "Ctrl+Shift+P — Abrir os podcasts em uma aba\n"
             "Ctrl+F — Localizar item na playlist ou pasta atual\n"
             "F3 / Shift+F3 — Próximo ou anterior resultado da busca\n"
             "Ctrl+G — Buscar na biblioteca inteira (playlists, pastas e histórico)\n"
@@ -409,6 +410,7 @@ class FrameUIMixin:
         self.menu_youtube_music_refresh_library_id = wx.NewIdRef()
         self.menu_open_youtube_music_id = wx.NewIdRef()
         self.menu_open_radio_id = wx.NewIdRef()
+        self.menu_open_podcasts_id = wx.NewIdRef()
         self.menu_open_youtube_notifications_id = wx.NewIdRef()
         self.menu_save_playlist_id = wx.NewIdRef()
         self.menu_close_media_id = wx.NewIdRef()
@@ -561,6 +563,7 @@ class FrameUIMixin:
         view_menu.Append(self.menu_open_youtube_music_id, _("&KeyTube por aba\tCtrl+Shift+Y"))
         view_menu.Append(self.menu_open_youtube_notifications_id, _("&Notificações do YouTube"))
         view_menu.Append(self.menu_open_radio_id, _("&Rádios online por aba\tCtrl+Shift+N"))
+        view_menu.Append(self.menu_open_podcasts_id, _("Po&dcasts por aba\tCtrl+Shift+P"))
         view_menu.AppendSeparator()
         self.menu_find_item_id = wx.NewIdRef()
         self.menu_find_next_item_id = wx.NewIdRef()
@@ -821,6 +824,7 @@ class FrameUIMixin:
         self.Bind(wx.EVT_MENU, self.on_refresh_youtube_music_library, id=self.menu_youtube_music_refresh_library_id)
         self.Bind(wx.EVT_MENU, self.on_open_youtube_music, id=self.menu_open_youtube_music_id)
         self.Bind(wx.EVT_MENU, self.on_open_radio, id=self.menu_open_radio_id)
+        self.Bind(wx.EVT_MENU, self.on_open_podcasts, id=self.menu_open_podcasts_id)
         self.Bind(wx.EVT_MENU, self.on_open_youtube_notifications, id=self.menu_open_youtube_notifications_id)
         self.Bind(wx.EVT_MENU, self.on_save_playlist, id=self.menu_save_playlist_id)
         self.Bind(wx.EVT_MENU, self.on_previous_track, id=self.menu_previous_track_id)
