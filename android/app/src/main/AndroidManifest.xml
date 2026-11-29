@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- A notificação de mídia; o Android 13+ não pede permissão para os controles de mídia. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- O equalizador do Android, preso à sessão de áudio do player. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <application
         android:name=".KeyTuneApp"

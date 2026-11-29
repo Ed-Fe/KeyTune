@@ -39,6 +39,20 @@ class Settings(context: Context) {
         get() = prefs.getString(KEY_RADIO_COUNTRY, null)
         set(value) = prefs.edit { putString(KEY_RADIO_COUNTRY, value) }
 
+    var equalizerEnabled: Boolean
+        get() = prefs.getBoolean(KEY_EQ_ENABLED, false)
+        set(value) = prefs.edit { putBoolean(KEY_EQ_ENABLED, value) }
+
+    /** A chave de um preset de [io.github.edfe.keytune.core.EqualizerCurves], ou "custom". */
+    var equalizerPreset: String
+        get() = prefs.getString(KEY_EQ_PRESET, null) ?: "flat"
+        set(value) = prefs.edit { putString(KEY_EQ_PRESET, value) }
+
+    /** Os ganhos do ajuste próprio, em milibéis, uma banda do aparelho por vez. */
+    var equalizerCustomBands: String?
+        get() = prefs.getString(KEY_EQ_CUSTOM, null)
+        set(value) = prefs.edit { putString(KEY_EQ_CUSTOM, value) }
+
     companion object {
         const val MIN_SPEED = 0.25f
         const val MAX_SPEED = 4f
@@ -50,5 +64,8 @@ class Settings(context: Context) {
         private const val KEY_SEEK_STEP = "seek_step_seconds"
         private const val KEY_LIBRARY_ROOT = "library_root"
         private const val KEY_RADIO_COUNTRY = "radio_country"
+        private const val KEY_EQ_ENABLED = "equalizer_enabled"
+        private const val KEY_EQ_PRESET = "equalizer_preset"
+        private const val KEY_EQ_CUSTOM = "equalizer_custom_bands"
     }
 }

@@ -2,6 +2,7 @@ package io.github.edfe.keytune.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -41,8 +42,8 @@ import io.github.edfe.keytune.ui.MainActivity
  * que o Android 17 pede para o áudio não ser cortado com a tela desligada. Fones,
  * relógio, carro e a tela de bloqueio controlam o player por aqui.
  *
- * Além do player comum, o serviço cuida da repetição A-B, do pular silêncio e de
- * lembrar onde as mídias longas pararam.
+ * Além do player comum, o serviço cuida da repetição A-B, do pular silêncio, de
+ * lembrar onde as mídias longas pararam, do temporizador e do equalizador.
  */
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
@@ -57,6 +58,8 @@ class PlaybackService : MediaSessionService() {
     private var noticeText = ""
     private var noticeSequence = 0
     private val durations = mutableMapOf<String, Long>()
+    private lateinit var sleepTimer: SleepTimer
+    private lateinit var equalizer: PlayerEqualizer
 
     private val saveRunnable = object : Runnable {
         override fun run() {
@@ -79,6 +82,13 @@ class PlaybackService : MediaSessionService() {
         player.playbackParameters = PlaybackParameters(settings.speed)
         player.repeatMode = settings.repeatMode
         player.shuffleModeEnabled = settings.shuffle
+        // Uma sessão de áudio só do KeyTune, para o equalizador valer só para o que ele toca.
+        getSystemService(AudioManager::class.java)?.generateAudioSessionId()
+            ?.takeIf { it > 0 }
+            ?.let { player.audioSessionId = it }
+        sleepTimer = SleepTimer(this, player, handler, notice = ::notice, changed = ::publishState)
+        equalizer = PlayerEqualizer(settings)
+        equalizer.attach(player.audioSessionId)
         player.addListener(playerListener)
 
         val openApp = PendingIntent.getActivity(
@@ -110,6 +120,8 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        sleepTimer.release()
+        equalizer.release()
         rememberCurrentPosition()
         session?.run {
             player.release()
@@ -148,6 +160,16 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.AB_BOOKMARKS -> loopBetweenBookmarks()
                 PlaybackCommands.AB_CLEAR -> clearAb(announce = true)
                 PlaybackCommands.SET_SKIP_SILENCE -> setSkipSilence(args.getBoolean(PlaybackCommands.ARG_ENABLED))
+                PlaybackCommands.SLEEP_SET -> {
+                    val minutes = args.getInt(PlaybackCommands.ARG_MINUTES, 0)
+                    if (minutes > 0) sleepTimer.start(minutes) else sleepTimer.startAtEndOfItem(isLive())
+                }
+                PlaybackCommands.SLEEP_CANCEL -> sleepTimer.cancel()
+                PlaybackCommands.EQ_APPLY -> {
+                    equalizer.apply()
+                    publishState()
+                    ""
+                }
                 else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
             }
             val extras = Bundle().apply { putString(PlaybackCommands.RESULT_MESSAGE, message) }
@@ -183,7 +205,17 @@ class PlaybackService : MediaSessionService() {
             notice(getString(R.string.notice_resumed, PositionText.format(target)))
         }
 
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            sleepTimer.onPlayWhenReadyChanged(playWhenReady, reason)
+        }
+
+        override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            equalizer.attach(audioSessionId)
+            publishState()
+        }
+
         override fun onPlaybackStateChanged(playbackState: Int) {
+            sleepTimer.onPlaybackStateChanged(playbackState)
             val item = player.currentMediaItem ?: return
             when (playbackState) {
                 Player.STATE_READY -> recordDuration()
@@ -250,10 +282,12 @@ class PlaybackService : MediaSessionService() {
     // --- Pular silêncio -------------------------------------------------------
 
     /** Rádio ao vivo toca normal: não há o que adiantar num stream que chega em tempo real. */
-    private fun applySkipSilence() {
-        val live = player.isCurrentMediaItemLive || MediaItems.isLiveRadio(player.mediaMetadata) ||
+    private fun isLive(): Boolean =
+        player.isCurrentMediaItemLive || MediaItems.isLiveRadio(player.mediaMetadata) ||
             (player.currentMediaItem?.mediaMetadata?.let(MediaItems::isLiveRadio) ?: false)
-        val wanted = app.settings.skipSilence && !live
+
+    private fun applySkipSilence() {
+        val wanted = app.settings.skipSilence && !isLive()
         if (player.skipSilenceEnabled != wanted) player.skipSilenceEnabled = wanted
     }
 
@@ -343,6 +377,8 @@ class PlaybackService : MediaSessionService() {
             putBoolean(PlaybackCommands.EXTRA_SKIP_SILENCE, app.settings.skipSilence)
             putString(PlaybackCommands.EXTRA_NOTICE, noticeText)
             putInt(PlaybackCommands.EXTRA_NOTICE_SEQUENCE, noticeSequence)
+            sleepTimer.putState(this)
+            equalizer.putState(this)
         }
         session?.setSessionExtras(extras)
     }

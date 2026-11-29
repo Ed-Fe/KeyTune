@@ -12,8 +12,14 @@ object PlaybackCommands {
     const val AB_BOOKMARKS = "io.github.edfe.keytune.AB_BOOKMARKS"
     const val AB_CLEAR = "io.github.edfe.keytune.AB_CLEAR"
     const val SET_SKIP_SILENCE = "io.github.edfe.keytune.SET_SKIP_SILENCE"
+    /** Liga o temporizador: [ARG_MINUTES] minutos, ou 0 para pausar ao fim da faixa atual. */
+    const val SLEEP_SET = "io.github.edfe.keytune.SLEEP_SET"
+    const val SLEEP_CANCEL = "io.github.edfe.keytune.SLEEP_CANCEL"
+    /** Relê os ajustes do equalizador e aplica no player. */
+    const val EQ_APPLY = "io.github.edfe.keytune.EQ_APPLY"
 
     const val ARG_ENABLED = "enabled"
+    const val ARG_MINUTES = "minutes"
 
     /** Na resposta de um comando: a frase que a tela anuncia. */
     const val RESULT_MESSAGE = "message"
@@ -25,8 +31,17 @@ object PlaybackCommands {
     const val EXTRA_SKIP_SILENCE = "skip_silence"
     const val EXTRA_NOTICE = "notice"
     const val EXTRA_NOTICE_SEQUENCE = "notice_sequence"
+    /** Quando o temporizador termina, no relógio de [android.os.SystemClock.elapsedRealtime]. */
+    const val EXTRA_SLEEP_AT = "sleep_at_elapsed_ms"
+    const val EXTRA_SLEEP_END_OF_ITEM = "sleep_end_of_item"
+    /** O aparelho oferece equalizador para o player. */
+    const val EXTRA_EQ_AVAILABLE = "eq_available"
+    /** As frequências centrais das bandas do aparelho, em hertz. */
+    const val EXTRA_EQ_CENTERS = "eq_centers_hz"
+    const val EXTRA_EQ_MIN = "eq_min_millibels"
+    const val EXTRA_EQ_MAX = "eq_max_millibels"
 
-    val ALL = listOf(AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE)
+    val ALL = listOf(AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY)
 
     fun command(action: String) = SessionCommand(action, Bundle.EMPTY)
 }

@@ -759,3 +759,319 @@ msgstr "About"
 #. settings_version
 msgid "KeyTune para Android, versão %1$s"
 msgstr "KeyTune for Android, version %1$s"
+
+#. now_in_queue
+msgid "%1$d de %2$d na fila"
+msgstr "%1$d of %2$d in the queue"
+
+#. rewind_step
+msgid "Voltar %1$d s"
+msgstr "Back %1$d s"
+
+#. rewind_step_description
+msgid "Voltar %1$d segundos"
+msgstr "Back %1$d seconds"
+
+#. forward_step
+msgid "Avançar %1$d s"
+msgstr "Forward %1$d s"
+
+#. forward_step_description
+msgid "Avançar %1$d segundos"
+msgstr "Forward %1$d seconds"
+
+#. sleep_title
+msgid "Temporizador"
+msgstr "Sleep timer"
+
+#. sleep_button
+msgid "Temporizador: %1$s"
+msgstr "Sleep timer: %1$s"
+
+#. sleep_button_end_of_item
+msgid "ao fim da faixa atual"
+msgstr "at the end of the current track"
+
+#. sleep_button_left_one
+msgid "falta 1 minuto"
+msgstr "1 minute left"
+
+#. sleep_button_left_many
+msgid "faltam %1$d minutos"
+msgstr "%1$d minutes left"
+
+#. sleep_minutes
+msgid "%1$d minutos"
+msgstr "%1$d minutes"
+
+#. sleep_option_end_of_item
+msgid "Ao fim da faixa atual"
+msgstr "At the end of the current track"
+
+#. sleep_option_custom
+msgid "Tempo personalizado…"
+msgstr "Custom time…"
+
+#. sleep_custom_label
+msgid "Minutos, de 1 a 720"
+msgstr "Minutes, from 1 to 720"
+
+#. sleep_custom_invalid
+msgid "Digite um número de 1 a 720."
+msgstr "Type a number from 1 to 720."
+
+#. sleep_option_cancel
+msgid "Cancelar temporizador"
+msgstr "Cancel sleep timer"
+
+#. sleep_set_one
+msgid "Temporizador ligado: 1 minuto."
+msgstr "Sleep timer on: 1 minute."
+
+#. sleep_set_many
+msgid "Temporizador ligado: %1$d minutos."
+msgstr "Sleep timer on: %1$d minutes."
+
+#. sleep_set_end_of_item
+msgid "Temporizador ligado: ao fim da faixa atual."
+msgstr "Sleep timer on: at the end of the current track."
+
+#. sleep_end_of_item_live
+msgid "Ao fim da faixa não vale para transmissões ao vivo."
+msgstr "End of track does not work with live streams."
+
+#. sleep_cancelled
+msgid "Temporizador cancelado."
+msgstr "Sleep timer cancelled."
+
+#. sleep_none
+msgid "Nenhum temporizador ativo."
+msgstr "No timer is active."
+
+#. sleep_left_one
+msgid "Temporizador: falta 1 minuto."
+msgstr "Sleep timer: 1 minute left."
+
+#. sleep_left_many
+msgid "Temporizador: faltam %1$d minutos."
+msgstr "Sleep timer: %1$d minutes left."
+
+#. sleep_done
+msgid "Temporizador concluído. Reprodução pausada."
+msgstr "Sleep timer finished. Playback paused."
+
+#. sleep_done_end_of_item
+msgid "Temporizador: fim da faixa. Reprodução pausada."
+msgstr "Sleep timer: end of track. Playback paused."
+
+#. equalizer_title
+msgid "Equalizador"
+msgstr "Equalizer"
+
+#. equalizer_button
+msgid "Equalizador: %1$s"
+msgstr "Equalizer: %1$s"
+
+#. equalizer_enable
+msgid "Ativar equalizador"
+msgstr "Enable equalizer"
+
+#. equalizer_preset_button
+msgid "Preset: %1$s"
+msgstr "Preset: %1$s"
+
+#. equalizer_preset_title
+msgid "Preset"
+msgstr "Preset"
+
+#. equalizer_custom
+msgid "Personalizado"
+msgstr "Custom"
+
+#. equalizer_custom_description
+msgid "Ajuste feito por você, banda por banda."
+msgstr "Your own setting, band by band."
+
+#. equalizer_bands_heading
+msgid "Bandas"
+msgstr "Bands"
+
+#. equalizer_hz
+msgid "%1$s Hz"
+msgstr "%1$s Hz"
+
+#. equalizer_khz
+msgid "%1$s kHz"
+msgstr "%1$s kHz"
+
+#. equalizer_db
+msgid "%1$s dB"
+msgstr "%1$s dB"
+
+#. equalizer_reset
+msgid "Voltar ao som original"
+msgstr "Back to the original sound"
+
+#. equalizer_help
+msgid "Os presets são os do KeyTune para Windows, ajustados às bandas deste aparelho. Mexer numa banda cria um ajuste personalizado. As rádios, o telefone, o vinil e os outros efeitos especiais ainda não existem aqui."
+msgstr "The presets are the ones from KeyTune for Windows, fitted to this device's bands. Changing a band makes a custom setting. The radios, telephone, vinyl and the other special effects are not here yet."
+
+#. equalizer_unavailable
+msgid "Este aparelho não oferece equalizador para o KeyTune. Se você usa um app de efeitos de som, ele pode estar com o equalizador."
+msgstr "This device offers no equalizer to KeyTune. If you use a sound effects app, it may be holding the equalizer."
+
+#. equalizer_waiting
+msgid "Conectando ao player…"
+msgstr "Connecting to the player…"
+
+#. equalizer_on
+msgid "Equalizador ligado: %1$s."
+msgstr "Equalizer on: %1$s."
+
+#. equalizer_disabled
+msgid "Equalizador desligado."
+msgstr "Equalizer off."
+
+#. equalizer_preset_applied
+msgid "Preset: %1$s."
+msgstr "Preset: %1$s."
+
+#. eq_preset_flat
+msgid "Padrão"
+msgstr "Default"
+
+#. eq_desc_flat
+msgid "Curva neutra, útil para manter o som original da mídia."
+msgstr "Neutral curve, useful to keep the original sound of the media."
+
+#. eq_preset_classical
+msgid "Clássico"
+msgstr "Classical"
+
+#. eq_desc_classical
+msgid "Realça definição e brilho sem exagerar nos graves."
+msgstr "Highlights definition and brightness without overdoing the bass."
+
+#. eq_preset_club
+msgid "Club"
+msgstr "Club"
+
+#. eq_desc_club
+msgid "Empurra graves e agudos para uma escuta mais animada."
+msgstr "Pushes bass and treble for a livelier listen."
+
+#. eq_preset_dance
+msgid "Dance"
+msgstr "Dance"
+
+#. eq_desc_dance
+msgid "Dá mais impacto ao grave e mais brilho ao topo."
+msgstr "Gives more impact to the bass and more brightness to the top."
+
+#. eq_preset_fullbass
+msgid "Graves profundos"
+msgstr "Deep bass"
+
+#. eq_desc_fullbass
+msgid "Prioriza subgraves e graves para dar mais peso à batida."
+msgstr "Prioritizes sub-bass and bass to give more weight to the beat."
+
+#. eq_preset_fullbasstreble
+msgid "Graves e agudos"
+msgstr "Bass and treble"
+
+#. eq_desc_fullbasstreble
+msgid "Curva em V com graves fortes e agudos brilhantes."
+msgstr "V-shaped curve with strong bass and bright treble."
+
+#. eq_preset_fulltreble
+msgid "Agudos realçados"
+msgstr "Enhanced treble"
+
+#. eq_desc_fulltreble
+msgid "Destaca detalhes, pratos, vozes e brilho geral."
+msgstr "Highlights details, cymbals, vocals and overall brightness."
+
+#. eq_preset_headphones
+msgid "Fones de ouvido"
+msgstr "Headphones"
+
+#. eq_desc_headphones
+msgid "Equilíbrio pensado para fones com sensação de clareza."
+msgstr "Balance designed for headphones with a sense of clarity."
+
+#. eq_preset_largehall
+msgid "Sala ampla"
+msgstr "Large hall"
+
+#. eq_desc_largehall
+msgid "Cria uma sensação mais aberta e ampla no som."
+msgstr "Creates a more open and spacious feeling in the sound."
+
+#. eq_desc_live
+msgid "Tenta trazer presença de palco e mais ambiência."
+msgstr "Tries to bring stage presence and more ambiance."
+
+#. eq_preset_party
+msgid "Festa"
+msgstr "Party"
+
+#. eq_desc_party
+msgid "Curva divertida para volumes casuais e músicas animadas."
+msgstr "A fun curve for casual volumes and upbeat music."
+
+#. eq_preset_pop
+msgid "Pop"
+msgstr "Pop"
+
+#. eq_desc_pop
+msgid "Favorece voz, brilho e graves limpos para pop moderno."
+msgstr "Favors vocals, brightness and clean bass for modern pop."
+
+#. eq_preset_reggae
+msgid "Reggae"
+msgstr "Reggae"
+
+#. eq_desc_reggae
+msgid "Dá mais corpo aos graves com médios mais relaxados."
+msgstr "Gives more body to the bass with more relaxed mids."
+
+#. eq_preset_rock
+msgid "Rock"
+msgstr "Rock"
+
+#. eq_desc_rock
+msgid "Realça ataque de guitarras, caixa e presença geral."
+msgstr "Highlights guitar attack, snare and overall presence."
+
+#. eq_preset_ska
+msgid "Ska"
+msgstr "Ska"
+
+#. eq_desc_ska
+msgid "Mantém baixo firme com médios e agudos vivos."
+msgstr "Keeps a firm bass with lively mids and treble."
+
+#. eq_preset_soft
+msgid "Suave"
+msgstr "Smooth"
+
+#. eq_desc_soft
+msgid "Escuta suave para reduzir agressividade em faixas brilhantes."
+msgstr "Gentle listening to reduce harshness on bright tracks."
+
+#. eq_preset_softrock
+msgid "Rock suave"
+msgstr "Soft rock"
+
+#. eq_desc_softrock
+msgid "Mistura equilíbrio com leve presença de voz e brilho."
+msgstr "Mixes balance with a slight presence of voice and brightness."
+
+#. eq_preset_techno
+msgid "Techno"
+msgstr "Techno"
+
+#. eq_desc_techno
+msgid "Enfatiza batida, subgrave e brilho eletrônico."
+msgstr "Emphasizes the beat, sub-bass and electronic brightness."

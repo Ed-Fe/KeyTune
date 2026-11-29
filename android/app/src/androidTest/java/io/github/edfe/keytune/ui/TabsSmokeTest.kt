@@ -13,8 +13,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Abre cada aba como o usuário faz (tocando nela), volta a cada uma, abre os ajustes e
- * recria a janela. Se alguma tela fechar o app, o teste falha.
+ * Abre cada aba como o usuário faz (tocando nela), volta a cada uma, abre os ajustes e o
+ * equalizador e recria a janela. Se alguma tela fechar o app, o teste falha.
  */
 @RunWith(AndroidJUnit4::class)
 class TabsSmokeTest {
@@ -56,6 +56,21 @@ class TabsSmokeTest {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 assertEquals(PlaylistsFragment::class.java, activity.visibleFragment()?.javaClass)
+            }
+
+            // A tela do equalizador abre por cima da tela Tocando e sai com o Voltar.
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.tab_now_playing).performClick()
+                activity.push(EqualizerFragment())
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is EqualizerFragment)
+                activity.onBackPressedDispatcher.onBackPressed()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertEquals(NowPlayingFragment::class.java, activity.visibleFragment()?.javaClass)
             }
 
             // Girar a tela ou trocar o tema recria a janela com as abas guardadas.

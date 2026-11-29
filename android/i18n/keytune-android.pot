@@ -99,7 +99,7 @@ msgstr ""
 msgid "Sem título"
 msgstr ""
 
-#. live
+#. live, eq_preset_live
 msgid "Ao vivo"
 msgstr ""
 
@@ -543,7 +543,7 @@ msgstr ""
 msgid "Repetir: %1$s"
 msgstr ""
 
-#. repeat_off
+#. repeat_off, sleep_button_off, equalizer_button_off
 msgid "desligado"
 msgstr ""
 
@@ -719,7 +719,7 @@ msgstr ""
 msgid "Não há marcador depois deste ponto para fechar o trecho."
 msgstr ""
 
-#. settings_playback
+#. settings_playback, now_playback_heading
 msgid "Reprodução"
 msgstr ""
 
@@ -757,4 +757,320 @@ msgstr ""
 
 #. settings_version
 msgid "KeyTune para Android, versão %1$s"
+msgstr ""
+
+#. now_in_queue
+msgid "%1$d de %2$d na fila"
+msgstr ""
+
+#. rewind_step
+msgid "Voltar %1$d s"
+msgstr ""
+
+#. rewind_step_description
+msgid "Voltar %1$d segundos"
+msgstr ""
+
+#. forward_step
+msgid "Avançar %1$d s"
+msgstr ""
+
+#. forward_step_description
+msgid "Avançar %1$d segundos"
+msgstr ""
+
+#. sleep_title
+msgid "Temporizador"
+msgstr ""
+
+#. sleep_button
+msgid "Temporizador: %1$s"
+msgstr ""
+
+#. sleep_button_end_of_item
+msgid "ao fim da faixa atual"
+msgstr ""
+
+#. sleep_button_left_one
+msgid "falta 1 minuto"
+msgstr ""
+
+#. sleep_button_left_many
+msgid "faltam %1$d minutos"
+msgstr ""
+
+#. sleep_minutes
+msgid "%1$d minutos"
+msgstr ""
+
+#. sleep_option_end_of_item
+msgid "Ao fim da faixa atual"
+msgstr ""
+
+#. sleep_option_custom
+msgid "Tempo personalizado…"
+msgstr ""
+
+#. sleep_custom_label
+msgid "Minutos, de 1 a 720"
+msgstr ""
+
+#. sleep_custom_invalid
+msgid "Digite um número de 1 a 720."
+msgstr ""
+
+#. sleep_option_cancel
+msgid "Cancelar temporizador"
+msgstr ""
+
+#. sleep_set_one
+msgid "Temporizador ligado: 1 minuto."
+msgstr ""
+
+#. sleep_set_many
+msgid "Temporizador ligado: %1$d minutos."
+msgstr ""
+
+#. sleep_set_end_of_item
+msgid "Temporizador ligado: ao fim da faixa atual."
+msgstr ""
+
+#. sleep_end_of_item_live
+msgid "Ao fim da faixa não vale para transmissões ao vivo."
+msgstr ""
+
+#. sleep_cancelled
+msgid "Temporizador cancelado."
+msgstr ""
+
+#. sleep_none
+msgid "Nenhum temporizador ativo."
+msgstr ""
+
+#. sleep_left_one
+msgid "Temporizador: falta 1 minuto."
+msgstr ""
+
+#. sleep_left_many
+msgid "Temporizador: faltam %1$d minutos."
+msgstr ""
+
+#. sleep_done
+msgid "Temporizador concluído. Reprodução pausada."
+msgstr ""
+
+#. sleep_done_end_of_item
+msgid "Temporizador: fim da faixa. Reprodução pausada."
+msgstr ""
+
+#. equalizer_title
+msgid "Equalizador"
+msgstr ""
+
+#. equalizer_button
+msgid "Equalizador: %1$s"
+msgstr ""
+
+#. equalizer_enable
+msgid "Ativar equalizador"
+msgstr ""
+
+#. equalizer_preset_button
+msgid "Preset: %1$s"
+msgstr ""
+
+#. equalizer_preset_title
+msgid "Preset"
+msgstr ""
+
+#. equalizer_custom
+msgid "Personalizado"
+msgstr ""
+
+#. equalizer_custom_description
+msgid "Ajuste feito por você, banda por banda."
+msgstr ""
+
+#. equalizer_bands_heading
+msgid "Bandas"
+msgstr ""
+
+#. equalizer_hz
+msgid "%1$s Hz"
+msgstr ""
+
+#. equalizer_khz
+msgid "%1$s kHz"
+msgstr ""
+
+#. equalizer_db
+msgid "%1$s dB"
+msgstr ""
+
+#. equalizer_reset
+msgid "Voltar ao som original"
+msgstr ""
+
+#. equalizer_help
+msgid "Os presets são os do KeyTune para Windows, ajustados às bandas deste aparelho. Mexer numa banda cria um ajuste personalizado. As rádios, o telefone, o vinil e os outros efeitos especiais ainda não existem aqui."
+msgstr ""
+
+#. equalizer_unavailable
+msgid "Este aparelho não oferece equalizador para o KeyTune. Se você usa um app de efeitos de som, ele pode estar com o equalizador."
+msgstr ""
+
+#. equalizer_waiting
+msgid "Conectando ao player…"
+msgstr ""
+
+#. equalizer_on
+msgid "Equalizador ligado: %1$s."
+msgstr ""
+
+#. equalizer_disabled
+msgid "Equalizador desligado."
+msgstr ""
+
+#. equalizer_preset_applied
+msgid "Preset: %1$s."
+msgstr ""
+
+#. eq_preset_flat
+msgid "Padrão"
+msgstr ""
+
+#. eq_desc_flat
+msgid "Curva neutra, útil para manter o som original da mídia."
+msgstr ""
+
+#. eq_preset_classical
+msgid "Clássico"
+msgstr ""
+
+#. eq_desc_classical
+msgid "Realça definição e brilho sem exagerar nos graves."
+msgstr ""
+
+#. eq_preset_club
+msgid "Club"
+msgstr ""
+
+#. eq_desc_club
+msgid "Empurra graves e agudos para uma escuta mais animada."
+msgstr ""
+
+#. eq_preset_dance
+msgid "Dance"
+msgstr ""
+
+#. eq_desc_dance
+msgid "Dá mais impacto ao grave e mais brilho ao topo."
+msgstr ""
+
+#. eq_preset_fullbass
+msgid "Graves profundos"
+msgstr ""
+
+#. eq_desc_fullbass
+msgid "Prioriza subgraves e graves para dar mais peso à batida."
+msgstr ""
+
+#. eq_preset_fullbasstreble
+msgid "Graves e agudos"
+msgstr ""
+
+#. eq_desc_fullbasstreble
+msgid "Curva em V com graves fortes e agudos brilhantes."
+msgstr ""
+
+#. eq_preset_fulltreble
+msgid "Agudos realçados"
+msgstr ""
+
+#. eq_desc_fulltreble
+msgid "Destaca detalhes, pratos, vozes e brilho geral."
+msgstr ""
+
+#. eq_preset_headphones
+msgid "Fones de ouvido"
+msgstr ""
+
+#. eq_desc_headphones
+msgid "Equilíbrio pensado para fones com sensação de clareza."
+msgstr ""
+
+#. eq_preset_largehall
+msgid "Sala ampla"
+msgstr ""
+
+#. eq_desc_largehall
+msgid "Cria uma sensação mais aberta e ampla no som."
+msgstr ""
+
+#. eq_desc_live
+msgid "Tenta trazer presença de palco e mais ambiência."
+msgstr ""
+
+#. eq_preset_party
+msgid "Festa"
+msgstr ""
+
+#. eq_desc_party
+msgid "Curva divertida para volumes casuais e músicas animadas."
+msgstr ""
+
+#. eq_preset_pop
+msgid "Pop"
+msgstr ""
+
+#. eq_desc_pop
+msgid "Favorece voz, brilho e graves limpos para pop moderno."
+msgstr ""
+
+#. eq_preset_reggae
+msgid "Reggae"
+msgstr ""
+
+#. eq_desc_reggae
+msgid "Dá mais corpo aos graves com médios mais relaxados."
+msgstr ""
+
+#. eq_preset_rock
+msgid "Rock"
+msgstr ""
+
+#. eq_desc_rock
+msgid "Realça ataque de guitarras, caixa e presença geral."
+msgstr ""
+
+#. eq_preset_ska
+msgid "Ska"
+msgstr ""
+
+#. eq_desc_ska
+msgid "Mantém baixo firme com médios e agudos vivos."
+msgstr ""
+
+#. eq_preset_soft
+msgid "Suave"
+msgstr ""
+
+#. eq_desc_soft
+msgid "Escuta suave para reduzir agressividade em faixas brilhantes."
+msgstr ""
+
+#. eq_preset_softrock
+msgid "Rock suave"
+msgstr ""
+
+#. eq_desc_softrock
+msgid "Mistura equilíbrio com leve presença de voz e brilho."
+msgstr ""
+
+#. eq_preset_techno
+msgid "Techno"
+msgstr ""
+
+#. eq_desc_techno
+msgid "Enfatiza batida, subgrave e brilho eletrônico."
 msgstr ""

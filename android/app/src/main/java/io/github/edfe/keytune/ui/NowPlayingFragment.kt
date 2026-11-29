@@ -3,6 +3,8 @@ package io.github.edfe.keytune.ui
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.text.InputType
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.widget.CompoundButton
@@ -23,12 +25,19 @@ import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.databinding.FragmentNowPlayingBinding
 import io.github.edfe.keytune.playback.MediaItems
 import io.github.edfe.keytune.playback.PlaybackCommands
+import io.github.edfe.keytune.playback.SleepTimer
 import java.text.NumberFormat
 
 /**
- * A tela do que está tocando: os controles do player, a velocidade, a repetição, o
- * aleatório, o pular silêncio, os marcadores e a repetição A-B. Todos os controles são
- * botões e chaves comuns, na ordem em que o TalkBack passa por eles.
+ * A tela do que está tocando, em grupos, na ordem em que o TalkBack passa por eles:
+ *
+ * 1. o que está tocando (título, artista, álbum e lugar na fila), num bloco só, que é o
+ *    título da tela e tem as ações de tocar, pausar e trocar de faixa no menu do TalkBack;
+ * 2. a barra de posição;
+ * 3. tocar ou pausar, faixa anterior e próxima, voltar e avançar, e a fila;
+ * 4. os ajustes da reprodução: velocidade, repetição, aleatório, pular silêncio,
+ *    temporizador e equalizador;
+ * 5. os marcadores e a repetição A-B.
  */
 class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
     private var _binding: FragmentNowPlayingBinding? = null
@@ -40,6 +49,9 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
     private var syncing = false
     /** Com o foco do TalkBack na barra, ela não anda sozinha: senão ele leria o tempo a cada segundo. */
     private var seekFocused = false
+    /** As ações do bloco do título no menu do TalkBack, e se foram montadas com "Pausar". */
+    private val infoActionIds = mutableListOf<Int>()
+    private var infoActionsPlaying: Boolean? = null
 
     override val screenTitle: String get() = getString(R.string.tab_now_playing)
 
@@ -63,7 +75,9 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentNowPlayingBinding.bind(view)
-        ViewCompat.setAccessibilityHeading(binding.nowTitle, true)
+        ViewCompat.setScreenReaderFocusable(binding.nowInfo, true)
+        ViewCompat.setAccessibilityHeading(binding.nowInfo, true)
+        ViewCompat.setAccessibilityHeading(binding.playbackHeading, true)
         ViewCompat.setAccessibilityHeading(binding.bookmarksHeading, true)
         ViewCompat.setAccessibilityPaneTitle(view, screenTitle)
 
@@ -75,6 +89,8 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         binding.speed.setOnClickListener { withMedia(::chooseSpeed) }
         binding.repeat.setOnClickListener { withMedia(::cycleRepeat) }
         binding.queue.setOnClickListener { main.push(QueueFragment()) }
+        binding.sleepTimer.setOnClickListener { chooseSleepTimer() }
+        binding.equalizer.setOnClickListener { main.push(EqualizerFragment()) }
 
         binding.addBookmark.setOnClickListener { withMedia(::addBookmark) }
         binding.previousBookmark.setOnClickListener { withMedia { jumpToBookmark(it, forward = false) } }
@@ -138,6 +154,9 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         main.hub.addConnectionListener(connectionListener)
         app.bookmarks.addListener(bookmarksListener)
         bindSwitches()
+        updateStepLabels()
+        updateSleepTimer(main.hub.state)
+        updateEqualizerButton()
         if (main.hub.controller == null) showEmpty()
     }
 
@@ -163,7 +182,14 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
-        if (hidden) handler.removeCallbacks(ticker) else startTicker()
+        if (hidden) {
+            handler.removeCallbacks(ticker)
+        } else {
+            startTicker()
+            // O passo e o equalizador podem ter mudado nos ajustes ou na tela do equalizador.
+            updateStepLabels()
+            updateEqualizerButton()
+        }
     }
 
     private fun startTicker() {
@@ -198,8 +224,10 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
     private fun showEmpty() {
         binding.nowTitle.text = getString(R.string.nothing_playing)
         binding.nowDetail.isVisible = false
+        binding.nowQueuePlace.isVisible = false
         binding.nowPosition.text = ""
         setControlsEnabled(false)
+        setInfoActions(null)
     }
 
     private fun setControlsEnabled(enabled: Boolean) {
@@ -223,7 +251,10 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         val detail = listOfNotNull(metadata.artist, metadata.albumTitle).joinToString(", ")
         binding.nowDetail.text = detail
         binding.nowDetail.isVisible = detail.isNotEmpty()
+        binding.nowQueuePlace.text = getString(R.string.now_in_queue, player.currentMediaItemIndex + 1, player.mediaItemCount)
+        binding.nowQueuePlace.isVisible = player.mediaItemCount > 1
         binding.playPause.text = getString(if (player.wantsToPlay) R.string.pause else R.string.play)
+        setInfoActions(player.wantsToPlay)
         val live = player.isCurrentMediaItemLive || MediaItems.isLiveRadio(metadata)
         binding.seek.isEnabled = !live && player.isCurrentMediaItemSeekable
         binding.rewind.isEnabled = !live
@@ -256,6 +287,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
             else -> getString(R.string.position_text, PositionText.format(position), PositionText.format(duration))
         }
         binding.nowPosition.text = text
+        updateSleepTimer(main.hub.state)
         if (seekFocused) return
         if (!userSeeking) {
             val max = if (duration == C.TIME_UNSET || live) 0 else (duration / 1000).toInt()
@@ -283,6 +315,39 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
 
     private fun seekStepMs(): Long = app.settings.seekStepSeconds * 1000L
 
+    /** Voltar e avançar dizem de quanto é o passo, que muda nos ajustes. */
+    private fun updateStepLabels() {
+        if (_binding == null) return
+        val step = app.settings.seekStepSeconds
+        binding.rewind.text = getString(R.string.rewind_step, step)
+        binding.rewind.contentDescription = getString(R.string.rewind_step_description, step)
+        binding.forward.text = getString(R.string.forward_step, step)
+        binding.forward.contentDescription = getString(R.string.forward_step_description, step)
+    }
+
+    /**
+     * No bloco do título, o menu de ações do TalkBack toca, pausa e troca de faixa sem
+     * precisar ir até os botões. As ações só são refeitas quando o Tocar vira Pausar.
+     */
+    private fun setInfoActions(playing: Boolean?) {
+        if (infoActionsPlaying == playing && (playing == null || infoActionIds.isNotEmpty())) return
+        infoActionsPlaying = playing
+        infoActionIds.forEach { ViewCompat.removeAccessibilityAction(binding.nowInfo, it) }
+        infoActionIds.clear()
+        if (playing == null) return
+        fun add(label: String, block: (Player) -> Unit) {
+            infoActionIds += ViewCompat.addAccessibilityAction(binding.nowInfo, label) { _, _ ->
+                withMedia(block)
+                true
+            }
+        }
+        add(getString(if (playing) R.string.pause else R.string.play), ::togglePlayPause)
+        add(getString(R.string.next)) { if (it.hasNextMediaItem()) it.seekToNext() else announce(getString(R.string.no_next_item)) }
+        add(getString(R.string.previous)) { it.seekToPrevious() }
+        add(getString(R.string.rewind_step_description, app.settings.seekStepSeconds)) { seekBy(it, -seekStepMs()) }
+        add(getString(R.string.forward_step_description, app.settings.seekStepSeconds)) { seekBy(it, seekStepMs()) }
+        add(getString(R.string.bookmark_new_here), ::addBookmark)
+    }
     private fun seekBy(player: Player, deltaMs: Long) {
         val duration = player.duration
         var target = (player.currentPosition + deltaMs).coerceAtLeast(0)
@@ -326,6 +391,75 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         announce(getString(R.string.repeat_button, repeatText(next)))
     }
 
+    // --- Temporizador ---------------------------------------------------------
+
+    private fun updateSleepTimer(state: Bundle) {
+        if (_binding == null) return
+        val endAt = state.getLong(PlaybackCommands.EXTRA_SLEEP_AT, -1)
+        val endOfItem = state.getBoolean(PlaybackCommands.EXTRA_SLEEP_END_OF_ITEM, false)
+        val value = when {
+            endOfItem -> getString(R.string.sleep_button_end_of_item)
+            endAt > 0 -> {
+                // Arredonda para cima: com 4 minutos e meio, ainda "faltam 5 minutos".
+                val leftMs = (endAt - SystemClock.elapsedRealtime()).coerceAtLeast(0)
+                val minutes = ((leftMs + SleepTimer.ONE_MINUTE_MS - 1) / SleepTimer.ONE_MINUTE_MS).toInt().coerceAtLeast(1)
+                if (minutes == 1) getString(R.string.sleep_button_left_one) else getString(R.string.sleep_button_left_many, minutes)
+            }
+            else -> getString(R.string.sleep_button_off)
+        }
+        val text = getString(R.string.sleep_button, value)
+        if (binding.sleepTimer.text.toString() != text) binding.sleepTimer.text = text
+    }
+
+    private fun chooseSleepTimer() {
+        val state = main.hub.state
+        val active = state.getLong(PlaybackCommands.EXTRA_SLEEP_AT, -1) > 0 ||
+            state.getBoolean(PlaybackCommands.EXTRA_SLEEP_END_OF_ITEM, false)
+        val labels = SLEEP_MINUTES.map { getString(R.string.sleep_minutes, it) }.toMutableList()
+        labels += getString(R.string.sleep_option_end_of_item)
+        labels += getString(R.string.sleep_option_custom)
+        if (active) labels += getString(R.string.sleep_option_cancel)
+        Dialogs.choose(requireContext(), getString(R.string.sleep_title), labels) { which ->
+            when {
+                which < SLEEP_MINUTES.size -> setSleepTimer(SLEEP_MINUTES[which])
+                which == SLEEP_MINUTES.size -> setSleepTimer(0)
+                which == SLEEP_MINUTES.size + 1 -> askSleepMinutes()
+                else -> sendCommand(PlaybackCommands.SLEEP_CANCEL, onMessage = ::announce)
+            }
+        }
+    }
+
+    private fun askSleepMinutes() {
+        Dialogs.askText(
+            requireContext(),
+            getString(R.string.sleep_title),
+            getString(R.string.sleep_custom_label),
+            inputType = InputType.TYPE_CLASS_NUMBER,
+        ) { text ->
+            val minutes = text.toIntOrNull()
+            if (minutes == null || minutes !in 1..SleepTimer.MAX_MINUTES) {
+                announce(getString(R.string.sleep_custom_invalid))
+            } else {
+                setSleepTimer(minutes)
+            }
+        }
+    }
+
+    /** [minutes] igual a 0 pausa ao fim da faixa atual. */
+    private fun setSleepTimer(minutes: Int) {
+        sendCommand(PlaybackCommands.SLEEP_SET, bundleOf(PlaybackCommands.ARG_MINUTES to minutes), onMessage = ::announce)
+    }
+
+    // --- Equalizador ----------------------------------------------------------
+
+    private fun updateEqualizerButton() {
+        if (_binding == null) return
+        val settings = app.settings
+        val value = if (settings.equalizerEnabled) EqualizerFragment.presetLabel(requireContext(), settings.equalizerPreset)
+        else getString(R.string.equalizer_button_off)
+        binding.equalizer.text = getString(R.string.equalizer_button, value)
+    }
+
     // --- Marcadores -----------------------------------------------------------
 
     private fun mediaKey(player: Player): String? = player.currentMediaItem?.mediaId?.takeIf { it.isNotEmpty() }
@@ -366,6 +500,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
 
     private fun updateLoopState(state: Bundle) {
         if (_binding == null) return
+        updateSleepTimer(state)
         val start = state.getLong(PlaybackCommands.EXTRA_AB_START, -1)
         val end = state.getLong(PlaybackCommands.EXTRA_AB_END, -1)
         val pending = state.getLong(PlaybackCommands.EXTRA_AB_PENDING, -1)
@@ -383,6 +518,9 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
                 binding.abState.text = getString(R.string.ab_state_off)
             }
         }
+        // O estado vai junto do botão: o TalkBack lê "marcar o fim, início em 1:20".
+        val looping = (start >= 0 && end >= 0) || pending >= 0
+        ViewCompat.setStateDescription(binding.abRepeat, if (looping) binding.abState.text else null)
         val skip = state.getBoolean(PlaybackCommands.EXTRA_SKIP_SILENCE, app.settings.skipSilence)
         setChecked(binding.skipSilence, skip)
     }
@@ -391,6 +529,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
 
     private companion object {
         const val TICK_MS = 1_000L
+        val SLEEP_MINUTES = listOf(5, 10, 15, 30, 45, 60, 90, 120)
         val SPEEDS = listOf(0.5f, 0.75f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
     }
 }

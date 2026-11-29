@@ -2,8 +2,8 @@
 
 Primeira versão do KeyTune para celular, feita para quem usa o TalkBack. Ela segue as
 regras do KeyTune para Windows (marcadores, repetição A-B, pular silêncio, retomada de
-mídias longas, playlists M3U, rádios do Radio Browser e podcasts), com componentes
-nativos do Android.
+mídias longas, temporizador, equalizador, playlists M3U, rádios do Radio Browser e
+podcasts), com componentes nativos do Android.
 
 O app fica nesta pasta por enquanto e não mexe no app do Windows. Ele pode ir para um
 repositório próprio depois, sem mudanças no código.
@@ -19,8 +19,18 @@ repositório próprio depois, sem mudanças no código.
   relógio e carro. Continua tocando com a tela desligada e fora do app.
 - **Playlists:** criar, renomear, apagar, tocar, tocar em ordem aleatória, mudar itens de
   lugar e tirar itens. São gravadas em M3U8, como no Windows.
-- **Tocando:** tocar/pausar, anterior, próxima, voltar e avançar (passo ajustável),
-  barra de posição, velocidade, repetição, aleatório e pular silêncio.
+- **Tocando:** o que está tocando num bloco só, que é o título da tela e tem tocar,
+  pausar, trocar de faixa, voltar, avançar e novo marcador no menu de ações do TalkBack.
+  Depois vêm a barra de posição, tocar/pausar, anterior e próxima, voltar e avançar (o
+  botão diz o passo), a fila, e os grupos **Reprodução** (velocidade, repetição,
+  aleatório, pular silêncio, temporizador, equalizador) e **Marcadores e repetição A-B**.
+- **Temporizador:** pausa depois de 5, 10, 15, 30, 45, 60, 90 ou 120 minutos, de um
+  tempo digitado (1 a 720) ou ao fim da faixa atual, e avisa quando faltam 5 minutos e
+  quando falta 1. Pausa em vez de parar, como no Windows.
+- **Equalizador:** o do próprio Android, com os presets de curva do Windows ajustados às
+  bandas do aparelho, e uma barra por banda que anda meio decibel por gesto. Os presets
+  que precisam de outros efeitos (rádios FM e AM, telefone, vinil, festa no vizinho, som
+  automotivo) ainda não existem aqui.
 - **Marcadores e repetição A-B:** criar, ir para o anterior e o próximo, renomear e apagar;
   repetição A-B marcando início e fim, ou entre os marcadores.
 - **Retomada:** mídias com mais de 10 minutos voltam de onde pararam.
@@ -42,7 +52,8 @@ O APK fica em `app/build/outputs/apk/debug/`. A cada push que muda a pasta `andr
 o GitHub Actions compila, roda os testes e o lint, e guarda o APK de teste como artefato
 da execução (workflow "Android").
 
-Testes de unidade (regras de marcadores, A-B, M3U, caminhos, feeds e retomada):
+Testes de unidade (regras de marcadores, A-B, M3U, caminhos, feeds, retomada e curvas do
+equalizador):
 
 ```
 ./gradlew testDebugUnitTest
@@ -71,11 +82,16 @@ Textos sem marcadores que já existem no catálogo do Windows são aproveitados 
    adicionar a uma playlist) ficam no menu de ações do TalkBack e no toque longo.
 4. Ao entrar numa pasta, o foco vai para a primeira linha; ao voltar, para a pasta de onde
    você saiu. O gesto de voltar sobe uma pasta.
-5. Na aba Tocando, confira os botões, a barra de posição (o TalkBack lê o tempo, não a
-   porcentagem; deslize para cima e para baixo para voltar e avançar) e as chaves.
-6. Crie um marcador, use a repetição A-B e o pular silêncio: as frases aparecem na linha
+5. Na aba Tocando, o primeiro item é o bloco do título: abra o menu de ações do TalkBack
+   nele para tocar, pausar e trocar de faixa. Confira os botões, a barra de posição (o
+   TalkBack lê o tempo, não a porcentagem; deslize para cima e para baixo para voltar e
+   avançar) e as chaves.
+6. Ligue o temporizador por 5 minutos e espere o aviso; ligue **ao fim da faixa atual** e
+   veja a reprodução pausar quando a faixa acaba. Abra o equalizador, escolha um preset
+   e mexa numa banda com o deslizar para cima e para baixo.
+7. Crie um marcador, use a repetição A-B e o pular silêncio: as frases aparecem na linha
    de avisos e o TalkBack as lê sem tirar o foco de onde está.
-7. Bloqueie a tela com a música tocando: ela tem que continuar, e os controles da
+8. Bloqueie a tela com a música tocando: ela tem que continuar, e os controles da
    notificação e da tela de bloqueio têm que funcionar.
 
 Para conferir se o áudio em segundo plano segue as regras novas do Android 17 (que corta

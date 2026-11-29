@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- A ordem aqui é a ordem em que o TalkBack lê: o que está tocando, a posição, os
+     controles do player, a fila, os ajustes da reprodução e, por último, os marcadores e
+     a repetição A-B. Os textos que já aparecem em outro controle (a posição, o estado do
+     A-B) ficam visíveis, mas fora da leitura, para não serem lidos duas vezes. -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -9,31 +13,59 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <TextView
-            android:id="@+id/nowTitle"
+        <!-- Título, artista e álbum, e o lugar na fila: um bloco só para o TalkBack. -->
+        <LinearLayout
+            android:id="@+id/nowInfo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceHeadlineSmall" />
+            android:focusable="true"
+            android:minHeight="48dp"
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/nowDetail"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
-            android:visibility="gone" />
+            <TextView
+                android:id="@+id/nowTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="?attr/textAppearanceHeadlineSmall" />
 
-        <TextView
-            android:id="@+id/nowPosition"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="8dp"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            <TextView
+                android:id="@+id/nowDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/nowQueuePlace"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <SeekBar
             android:id="@+id/seek"
             android:layout_width="match_parent"
             android:layout_height="48dp"
+            android:layout_marginTop="8dp"
             android:contentDescription="@string/seek_bar" />
+
+        <TextView
+            android:id="@+id/nowPosition"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:importantForAccessibility="no"
+            android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+        <Button
+            android:id="@+id/playPause"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="64dp"
+            android:text="@string/play"
+            android:textAppearance="?attr/textAppearanceTitleMedium" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -48,14 +80,6 @@
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:text="@string/previous" />
-
-            <Button
-                android:id="@+id/playPause"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1"
-                android:text="@string/play" />
 
             <Button
                 android:id="@+id/next"
@@ -90,6 +114,28 @@
         </LinearLayout>
 
         <Button
+            android:id="@+id/queue"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/queue_title" />
+
+        <!-- Ajustes da reprodução. -->
+        <com.google.android.material.divider.MaterialDivider
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" />
+
+        <TextView
+            android:id="@+id/playbackHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="12dp"
+            android:paddingBottom="4dp"
+            android:text="@string/now_playback_heading"
+            android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+        <Button
             android:id="@+id/speed"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
@@ -116,17 +162,29 @@
             android:text="@string/skip_silence" />
 
         <Button
-            android:id="@+id/queue"
+            android:id="@+id/sleepTimer"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <Button
+            android:id="@+id/equalizer"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <!-- Marcadores e repetição A-B. -->
+        <com.google.android.material.divider.MaterialDivider
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/queue_title" />
+            android:layout_marginTop="16dp" />
 
         <TextView
             android:id="@+id/bookmarksHeading"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="4dp"
             android:text="@string/bookmarks_heading"
             android:textAppearance="?attr/textAppearanceTitleMedium" />
 
@@ -167,19 +225,20 @@
             android:layout_height="wrap_content"
             android:text="@string/bookmarks_title" />
 
-        <TextView
-            android:id="@+id/abState"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="8dp"
-            android:textAppearance="?attr/textAppearanceBodyMedium" />
-
         <Button
             android:id="@+id/abRepeat"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/ab_button_start" />
+
+        <TextView
+            android:id="@+id/abState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:paddingBottom="4dp"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
 
         <Button
             android:id="@+id/abBookmarks"
