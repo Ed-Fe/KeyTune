@@ -17,7 +17,7 @@ repositório próprio depois, sem mudanças no código.
   adiciona à fila e busca pelo nome em toda a biblioteca. Playlists M3U da pasta tocam
   direto ou são importadas; caminhos do Windows (`D:\Música\faixa.mp3`) são procurados
   entre os arquivos da pasta escolhida.
-- **Player:** serviço de mídia do Media3 com notificação, tela de bloqueio, fones,
+- **Segundo plano:** serviço de mídia do Media3 com notificação, tela de bloqueio, fones,
   relógio e carro. Continua tocando com a tela desligada e fora do app.
 - **Playlists:** criar, renomear, apagar, tocar, tocar em ordem aleatória, mudar itens de
   lugar e tirar itens. São gravadas em M3U8, como no Windows.
