@@ -1,0 +1,40 @@
+package io.github.edfe.keytune
+
+import android.app.Application
+import io.github.edfe.keytune.data.BookmarkStore
+import io.github.edfe.keytune.data.PlaylistStore
+import io.github.edfe.keytune.data.PodcastStore
+import io.github.edfe.keytune.data.RadioFavoritesStore
+import io.github.edfe.keytune.data.ResumeStore
+import io.github.edfe.keytune.data.Settings
+import io.github.edfe.keytune.keytube.KeyTubeStreams
+import io.github.edfe.keytune.keytube.YouTubeMusicAccount
+import io.github.edfe.keytune.library.LibraryRepository
+import io.github.edfe.keytune.podcasts.PodcastRepository
+import io.github.edfe.keytune.radio.RadioBrowserClient
+
+/**
+ * Guarda os objetos que a interface e o serviço de reprodução dividem. Tudo roda
+ * num processo só, então o serviço e as telas veem os mesmos marcadores e ajustes.
+ */
+class KeyTuneApp : Application() {
+    val settings by lazy { Settings(this) }
+    val bookmarks by lazy { BookmarkStore(filesDir) }
+    val resume by lazy { ResumeStore(filesDir) }
+    val playlists by lazy { PlaylistStore(filesDir) }
+    val radioFavorites by lazy { RadioFavoritesStore(filesDir) }
+    val radioRecents by lazy { io.github.edfe.keytune.data.RadioRecentsStore(filesDir) }
+    val podcastStore by lazy { PodcastStore(filesDir) }
+    val podcastHistory by lazy { io.github.edfe.keytune.data.PodcastHistoryStore(filesDir) }
+    val equalizerPresets by lazy { io.github.edfe.keytune.data.EqualizerPresetStore(filesDir) }
+    val library by lazy { LibraryRepository(this, settings) }
+    val radioBrowser by lazy { RadioBrowserClient() }
+    val podcasts by lazy { PodcastRepository() }
+    val keyTubeAccount by lazy { YouTubeMusicAccount(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // O áudio do KeyTube usa a conta só quando o YouTube pede para confirmar que não é robô.
+        KeyTubeStreams.session = { keyTubeAccount.sessionCookie() }
+    }
+}

@@ -1,0 +1,45 @@
+package io.github.edfe.keytune.playback
+
+import android.os.Bundle
+import androidx.media3.session.SessionCommand
+
+/**
+ * Os comandos do KeyTune que não fazem parte do player padrão. Só as telas do próprio
+ * app recebem esses comandos; outros controles (relógio, carro, fones) ficam com os comuns.
+ */
+object PlaybackCommands {
+    const val AB_PRESS = "io.github.edfe.keytune.AB_PRESS"
+    const val AB_BOOKMARKS = "io.github.edfe.keytune.AB_BOOKMARKS"
+    const val AB_CLEAR = "io.github.edfe.keytune.AB_CLEAR"
+    const val SET_SKIP_SILENCE = "io.github.edfe.keytune.SET_SKIP_SILENCE"
+    /** Liga o temporizador: [ARG_MINUTES] minutos, ou 0 para pausar ao fim da faixa atual. */
+    const val SLEEP_SET = "io.github.edfe.keytune.SLEEP_SET"
+    const val SLEEP_CANCEL = "io.github.edfe.keytune.SLEEP_CANCEL"
+    /** Relê os ajustes do equalizador e aplica no player. */
+    const val EQ_APPLY = "io.github.edfe.keytune.EQ_APPLY"
+
+    const val ARG_ENABLED = "enabled"
+    const val ARG_MINUTES = "minutes"
+
+    /** Na resposta de um comando: a frase que a tela anuncia. */
+    const val RESULT_MESSAGE = "message"
+
+    // O estado que o serviço publica nos extras da sessão.
+    const val EXTRA_AB_START = "ab_start_ms"
+    const val EXTRA_AB_END = "ab_end_ms"
+    const val EXTRA_AB_PENDING = "ab_pending_ms"
+    const val EXTRA_SKIP_SILENCE = "skip_silence"
+    const val EXTRA_NOTICE = "notice"
+    const val EXTRA_NOTICE_SEQUENCE = "notice_sequence"
+    /** Quando o temporizador termina, no relógio de [android.os.SystemClock.elapsedRealtime]. */
+    const val EXTRA_SLEEP_AT = "sleep_at_elapsed_ms"
+    const val EXTRA_SLEEP_END_OF_ITEM = "sleep_end_of_item"
+    /** O aparelho oferece equalizador para o player. */
+    const val EXTRA_EQ_AVAILABLE = "eq_available"
+    /** O aparelho tem o processador de dinâmica (Android 9 ou mais novo): compressor e ReplayGain funcionam. */
+    const val EXTRA_EQ_DYNAMICS = "eq_dynamics"
+
+    val ALL = listOf(AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY)
+
+    fun command(action: String) = SessionCommand(action, Bundle.EMPTY)
+}

@@ -1,0 +1,159 @@
+package io.github.edfe.keytune.ui
+
+import android.view.View
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import io.github.edfe.keytune.R
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Abre cada aba como o usuário faz (tocando nela), volta a cada uma, abre os ajustes, o
+ * player (que não é mais uma aba), o equalizador, o KeyTube e o login dele, e recria a janela. Se alguma tela fechar o app, o teste falha.
+ */
+@RunWith(AndroidJUnit4::class)
+class TabsSmokeTest {
+    private val tabs = listOf(
+        R.id.tab_library to LibraryFragment::class.java,
+        R.id.tab_playlists to PlaylistsFragment::class.java,
+        R.id.tab_radios to RadiosFragment::class.java,
+        R.id.tab_podcasts to PodcastsFragment::class.java,
+    )
+
+    @Test
+    fun everyTabOpensWithoutClosingTheApp() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            repeat(2) {
+                for ((menuId, screen) in tabs) {
+                    scenario.onActivity { activity ->
+                        activity.findViewById<View>(menuId).performClick()
+                    }
+                    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                    scenario.onActivity { activity ->
+                        assertEquals(screen, activity.visibleFragment()?.javaClass)
+                        val nav = activity.findViewById<BottomNavigationView>(R.id.bottomNav)
+                        assertEquals(menuId, nav.selectedItemId)
+                    }
+                }
+            }
+
+            // Tocar de novo na aba atual, abrir os ajustes e voltar para outra aba.
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.tab_podcasts).performClick()
+                activity.push(SettingsFragment())
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is SettingsFragment)
+                // O crossfade fica nos ajustes com o nome e o valor padrão do Windows (0 desativa).
+                val settingsView = activity.visibleFragment()!!.requireView()
+                assertEquals(
+                    activity.getString(R.string.settings_crossfade, 0),
+                    settingsView.findViewById<android.widget.Button>(R.id.crossfade).text.toString(),
+                )
+                assertTrue(!settingsView.findViewById<android.widget.CompoundButton>(R.id.crossfadeManual).isChecked)
+                activity.findViewById<View>(R.id.tab_playlists).performClick()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertEquals(PlaylistsFragment::class.java, activity.visibleFragment()?.javaClass)
+            }
+
+            // O player abre por cima da aba (é o mini player que o abre), só com os controles,
+            // a fila e Mais opções; a barra de baixo tem só as quatro abas.
+            scenario.onActivity { activity ->
+                val nav = activity.findViewById<BottomNavigationView>(R.id.bottomNav)
+                assertEquals(4, nav.menu.size())
+                activity.openPlayer()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is NowPlayingFragment)
+                val playerView = activity.visibleFragment()!!.requireView()
+                assertNotNull(playerView.findViewById<View>(R.id.moreOptions))
+                assertNotNull(playerView.findViewById<View>(R.id.queue))
+                assertEquals(View.GONE, activity.findViewById<View>(R.id.miniPlayer).visibility)
+                // Abrir de novo não empilha outro player.
+                activity.openPlayer()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            // A tela do equalizador abre por cima do player e sai com o Voltar.
+            scenario.onActivity { activity ->
+                activity.push(EqualizerFragment())
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is EqualizerFragment)
+                activity.onBackPressedDispatcher.onBackPressed()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertEquals(NowPlayingFragment::class.java, activity.visibleFragment()?.javaClass)
+            }
+
+            // O KeyTube abre pela barra do alto; o login (a página do Google) abre por cima
+            // dele, e os dois saem com o Voltar.
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.action_keytube).performClick()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            // No KeyTube, a conta fica no canto direito da barra do alto: sem conta, o botão
+            // se chama Conectar conta e abre o login.
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is KeyTubeFragment)
+                val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+                val account = toolbar.menu.findItem(R.id.action_account)
+                assertTrue(account.isVisible)
+                assertEquals(activity.getString(R.string.keytube_connect), account.title.toString())
+                assertTrue(!toolbar.menu.findItem(R.id.action_keytube).isVisible)
+                // Sem conta, o início mostra Para você, Em alta e Moods e gêneros, e a busca
+                // tem Onde buscar ao lado do Tipo, como no Windows.
+                val keyTubeView = activity.visibleFragment()!!.requireView()
+                val list = keyTubeView.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
+                assertEquals(3, list.adapter?.itemCount)
+                val source = keyTubeView.findViewById<android.widget.Button>(R.id.searchSource)
+                assertEquals(View.VISIBLE, source.visibility)
+                assertEquals(
+                    activity.getString(R.string.keytube_search_source_button, activity.getString(R.string.keytube_source_music)),
+                    source.text.toString(),
+                )
+                activity.findViewById<View>(R.id.action_account).performClick()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            // Sem sessão, Concluir login avisa o que falta e a tela continua aberta.
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is KeyTubeLoginFragment)
+                activity.findViewById<View>(R.id.finish).performClick()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is KeyTubeLoginFragment)
+                assertEquals(
+                    activity.getString(R.string.keytube_sign_in_not_yet),
+                    activity.findViewById<android.widget.TextView>(R.id.status).text.toString(),
+                )
+                activity.onBackPressedDispatcher.onBackPressed()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is KeyTubeFragment)
+                activity.onBackPressedDispatcher.onBackPressed()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertEquals(NowPlayingFragment::class.java, activity.visibleFragment()?.javaClass)
+            }
+
+            // Girar a tela ou trocar o tema recria a janela com as abas guardadas.
+            scenario.recreate()
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity -> assertNotNull(activity.visibleFragment()) }
+        }
+    }
+}
