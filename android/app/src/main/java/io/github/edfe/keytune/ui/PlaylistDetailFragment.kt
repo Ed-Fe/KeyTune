@@ -51,7 +51,7 @@ class PlaylistDetailFragment : ListScreen() {
                     if (index < count - 1) add(RowAction(getString(R.string.move_down)) { move(index, index + 1) })
                     add(RowAction(getString(R.string.play_next)) { main.hub.playNext(listOf(item(entry))); announce(getString(R.string.added_next)) })
                     add(RowAction(getString(R.string.add_to_queue)) { main.hub.enqueue(listOf(item(entry))); announce(getString(R.string.added_to_queue)) })
-                    add(RowAction(getString(R.string.remove_from_playlist)) { remove(index) })
+                    add(RowAction(getString(R.string.remove_from_playlist)) { removeEntry(index) })
                 },
             )
         }
@@ -92,7 +92,7 @@ class PlaylistDetailFragment : ListScreen() {
         announce(getString(R.string.moved_to, to + 1, entries.size))
     }
 
-    private fun remove(index: Int) {
+    private fun removeEntry(index: Int) {
         val current = playlist ?: return
         val entries = current.entries.toMutableList()
         if (index !in entries.indices) return

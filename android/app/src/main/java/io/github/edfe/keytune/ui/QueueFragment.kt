@@ -69,7 +69,7 @@ class QueueFragment : ListScreen() {
                 actions = buildList {
                     if (index > 0) add(RowAction(getString(R.string.move_up)) { move(index, index - 1) })
                     if (index < count - 1) add(RowAction(getString(R.string.move_down)) { move(index, index + 1) })
-                    add(RowAction(getString(R.string.queue_remove)) { remove(index, title) })
+                    add(RowAction(getString(R.string.queue_remove)) { removeItem(index, title) })
                 },
             )
         }
@@ -87,7 +87,7 @@ class QueueFragment : ListScreen() {
         }
     }
 
-    private fun remove(index: Int, title: String) {
+    private fun removeItem(index: Int, title: String) {
         main.hub.run { player ->
             if (index !in 0 until player.mediaItemCount) return@run
             pendingFocus = index.coerceAtMost(player.mediaItemCount - 2).coerceAtLeast(0)
