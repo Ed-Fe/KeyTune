@@ -157,7 +157,7 @@ jobs:
           status=0
           ./gradlew --no-daemon connectedDebugAndroidTest \
             -Pandroid.testInstrumentationRunnerArguments.class=io.github.edfe.keytune.keytube.KeyTubeOnlineTest || status=$?
-          timeout 20 "$adb" logcat -d -s KeyTubeOnline:I || true
+          timeout 20 "$adb" logcat -d -s KeyTubeOnline:V || true
           exit $status
 
       - name: Show crash log

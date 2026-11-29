@@ -19,12 +19,28 @@ import java.net.URL
 class KeyTubeOnlineTest {
     @Test
     fun searchesAndOpensTheAudio() {
-        val songs = KeyTubeExtractor.search("Beethoven Für Elise", KeyTubeExtractor.SearchKind.SONGS).items
-        Log.i(TAG, "songs: ${songs.size} first: ${songs.firstOrNull()}")
-        assertFalse("no songs found", songs.isEmpty())
-        val song = songs.first { it.isPlayable }
+        val failures = mutableListOf<String>()
+        step("songs", failures) {
+            val songs = KeyTubeExtractor.search("Beethoven Für Elise", KeyTubeExtractor.SearchKind.SONGS).items
+            Log.i(TAG, "songs: ${songs.size} first: ${songs.firstOrNull()}")
+            assertFalse("no songs found", songs.isEmpty())
+            val song = songs.first { it.isPlayable }
+            step("audio", failures) { openAudio(song.videoId!!) }
+        }
+        step("albums", failures) {
+            val albums = KeyTubeExtractor.search("Beethoven Symphony 5", KeyTubeExtractor.SearchKind.ALBUMS).items
+            Log.i(TAG, "albums: ${albums.size} first: ${albums.firstOrNull()}")
+            val album = albums.firstOrNull { it.openRef != null }
+            assertNotNull("no album found", album)
+            val tracks = KeyTubeExtractor.playlist(album!!.openRef!!).items
+            Log.i(TAG, "album tracks: ${tracks.size}")
+            assertFalse("album has no tracks", tracks.isEmpty())
+        }
+        assertTrue("failed steps: $failures", failures.isEmpty())
+    }
 
-        val audio = KeyTubeExtractor.resolveAudio(song.videoId!!)
+    private fun openAudio(videoId: String) {
+        val audio = KeyTubeExtractor.resolveAudio(videoId)
         Log.i(TAG, "client: ${StreamHeaders.client(audio.url)} expires: ${audio.expiresAtMs}")
         val connection = URL(audio.url).openConnection() as HttpURLConnection
         try {
@@ -38,14 +54,22 @@ class KeyTubeOnlineTest {
         } finally {
             connection.disconnect()
         }
+    }
 
-        val albums = KeyTubeExtractor.search("Beethoven Symphony 5", KeyTubeExtractor.SearchKind.ALBUMS).items
-        Log.i(TAG, "albums: ${albums.size} first: ${albums.firstOrNull()}")
-        val album = albums.firstOrNull { it.openRef != null }
-        assertNotNull("no album found", album)
-        val tracks = KeyTubeExtractor.playlist(album!!.openRef!!).items
-        Log.i(TAG, "album tracks: ${tracks.size}")
-        assertFalse("album has no tracks", tracks.isEmpty())
+    /** Roda um passo e, se ele falhar, anota o erro com a causa inteira no log e segue. */
+    private fun step(name: String, failures: MutableList<String>, block: () -> Unit) {
+        try {
+            block()
+            Log.i(TAG, "$name: ok")
+        } catch (error: Throwable) {
+            Log.e(TAG, "$name failed", error)
+            var cause: Throwable? = error
+            while (cause != null) {
+                Log.e(TAG, "$name cause: ${cause.javaClass.name}: ${cause.message}")
+                cause = cause.cause.takeIf { it !== cause }
+            }
+            failures += name
+        }
     }
 
     private companion object {
