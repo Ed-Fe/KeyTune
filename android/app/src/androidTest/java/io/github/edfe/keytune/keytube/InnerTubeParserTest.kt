@@ -110,4 +110,17 @@ class InnerTubeParserTest {
         assertEquals(false, InnerTubeParser.isLoggedIn(response))
         assertTrue(InnerTubeParser.items(response).isEmpty())
     }
+
+    @Test
+    fun readsTheAccountName() {
+        val response = JSONObject(
+            """
+            {"actions":[{"openPopupAction":{"popup":{"multiPageMenuRenderer":{
+              "header":{"activeAccountHeaderRenderer":{"accountName":${runs("Eduardo Teste")},"channelHandle":${runs("@teste")}}}
+            }}}}]}
+            """,
+        )
+        assertEquals("Eduardo Teste", InnerTubeParser.accountName(response))
+        assertEquals("", InnerTubeParser.accountName(JSONObject("{}")))
+    }
 }

@@ -36,23 +36,34 @@ repositório próprio depois, sem mudanças no código.
 - **Marcadores e repetição A-B:** criar, ir para o anterior e o próximo, renomear e apagar;
   repetição A-B marcando início e fim, ou entre os marcadores.
 - **Retomada:** mídias com mais de 10 minutos voltam de onde pararam.
-- **Rádios:** favoritas, mais ouvidas no país, busca pelo nome e um endereço colado.
+- **Telas de lista:** todas seguem a ordem do KeyTune para Windows: a busca no alto
+  (quando a tela tem), o nome da lista atual como cabeçalho do TalkBack, com o botão de
+  ações da tela ao lado (o nome da ação, quando é uma só, ou **Ações**, que abre um
+  menu), e a lista. Pastas e resultados de busca abrem na mesma lista, e o gesto de
+  voltar volta à lista anterior.
+- **Rádios:** no início, as pastas **Rádios favoritas**, **Mais ouvidas** do país e
+  **Mais ouvidas no mundo**; busca pelo nome; **País das rádios** e **Tocar endereço** no
+  botão Ações.
 - **Podcasts:** busca no diretório da Apple, assinatura pelo feed, episódios com data,
   duração, "ouvido" e "parou em".
-- **KeyTube (YouTube Music):** abre pelo botão KeyTube da barra do alto. Busca músicas,
-  vídeos, álbuns e playlists sem precisar de conta, e toca pelo player do app (fila,
+- **KeyTube (YouTube Music):** abre pelo botão KeyTube da barra do alto. A tela segue o
+  Windows: a busca, o botão **Tipo** (músicas, vídeos, álbuns ou playlists), o Buscar e a
+  lista. Com a conta, o início da lista mostra as pastas **Para você**, **Suas playlists
+  e mixes**, **Curtidas** e **Histórico**. A conta fica no botão do canto direito da barra
+  do alto: **Conectar conta** sem conta, **Conta:** e o nome com ela, com **Desconectar
+  conta** no menu. Busca músicas, vídeos, álbuns e playlists sem precisar de conta, e toca pelo player do app (fila,
   marcadores, retomada, temporizador e equalizador valem para ele). Álbuns e playlists
   abrem numa lista própria, com tocar, tocar em ordem aleatória e adicionar à fila ou a
   uma playlist do KeyTune. As músicas vão para as playlists M3U pelo link
   `music.youtube.com/watch?v=`, o mesmo do Windows, então as playlists servem nos dois.
   Transmissões ao vivo aparecem na busca com "Ao vivo" e tocam pela lista HLS do YouTube.
-- **Conta do YouTube Music (opcional):** **Entrar na conta** abre a página de login do
+- **Conta do YouTube Music (opcional):** **Conectar conta** abre a página de login do
   Google dentro do app. A senha fica na página do Google; o KeyTune guarda só o cookie da
   sessão, cifrado com uma chave do Android Keystore e fora do backup, e apaga o que
   ficou no navegador interno. A tela de login fecha sozinha quando chega a qualquer página
   do YouTube com a sessão gravada; se não fechar, **Concluir login** guarda a sessão (ou
   avisa que ela ainda não existe). Com a conta aparecem **Para você** (as recomendações, em
-  seções), **Minhas playlists**, **Músicas curtidas** e **Histórico**. **Sair da conta**
+  seções), **Suas playlists e mixes**, **Curtidas** e **Histórico**. **Desconectar conta**
   apaga a sessão e a chave. O áudio é pedido sem a conta; só quando o YouTube pede para
   confirmar que não é um robô o pedido é refeito com a sessão, e ela vai só para o
   youtube.com.
@@ -115,14 +126,16 @@ Textos sem marcadores que já existem no catálogo do Windows são aproveitados 
    de avisos e o TalkBack as lê sem tirar o foco de onde está.
 8. Bloqueie a tela com a música tocando: ela tem que continuar, e os controles da
    notificação e da tela de bloqueio têm que funcionar.
-9. Toque em **KeyTube** na barra do alto, busque uma música e toque nela. Troque o tipo da
-   busca para álbuns, abra um álbum e use **Tocar**. Pelo menu de ações, mande uma música
+9. Toque em **KeyTube** na barra do alto, busque uma música e toque nela. Troque o
+   **Tipo** para álbuns, abra um álbum e use **Ações** e **Tocar**. O gesto de voltar sai
+   dos resultados e volta ao início. Pelo menu de ações, mande uma música
    para uma playlist do KeyTune e confira que ela toca pela aba Playlists.
-10. Toque em **Entrar na conta** e entre na conta do Google (de preferência uma conta de
-    teste). A tela deve fechar sozinha e o TalkBack deve falar "Conta do YouTube Music
-    conectada" junto com a contagem da página inicial; se não fechar, toque em **Concluir
-    login**. Confira **Para você**, **Minhas playlists**, **Músicas curtidas** e
-    **Histórico**, e depois **Sair da conta**.
+10. Toque no botão **Conectar conta**, no canto direito da barra do alto, e entre na
+    conta do Google (de preferência uma conta de teste). A tela deve fechar sozinha e o
+    TalkBack deve falar "Conta do YouTube Music conectada"; se não fechar, toque em
+    **Concluir login**. O botão passa a dizer **Conta:** e o nome. Abra **Para você**,
+    **Suas playlists e mixes**, **Curtidas** e **Histórico**, e depois use **Desconectar
+    conta** no menu do botão.
 
 Para conferir se o áudio em segundo plano segue as regras novas do Android 17 (que corta
 o áudio de apps sem serviço de mídia ativo), rode antes:

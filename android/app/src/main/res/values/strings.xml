@@ -19,6 +19,8 @@
     <string name="cancel">Cancelar</string>
     <string name="close">Fechar</string>
     <string name="open">Abrir</string>
+    <string name="screen_actions">Ações</string>
+    <string name="list_root">Início</string>
     <string name="play">Tocar</string>
     <string name="pause">Pausar</string>
     <string name="previous">Anterior</string>
@@ -96,10 +98,8 @@
     <string name="remove_from_playlist">Tirar da playlist</string>
 
     <!-- Rádios -->
-    <string name="radio_favorites">Favoritas</string>
     <string name="radio_favorites_empty">Nenhuma rádio favorita ainda. Busque uma rádio ou abra as mais ouvidas e adicione às favoritas.</string>
-    <string name="radio_top">Mais ouvidas</string>
-    <string name="radio_top_in">Mais ouvidas: %1$s</string>
+    <string name="radio_top_in">Mais ouvidas de %1$s</string>
     <string name="radio_all_countries">todos os países</string>
     <string name="radio_country">País das rádios</string>
     <string name="radio_country_label">Código do país, como BR, PT ou US (vazio usa o do aparelho)</string>
@@ -108,6 +108,8 @@
     <string name="radio_address_label">Endereço do stream (http ou https)</string>
     <string name="radio_address_invalid">O endereço precisa começar com http:// ou https://.</string>
     <string name="radio_search_hint">Buscar rádio pelo nome</string>
+    <string name="radio_favorites_folder">Rádios favoritas</string>
+    <string name="radio_top_world">Mais ouvidas no mundo</string>
     <string name="radio_error">Não foi possível falar com o diretório de rádios. Confira a internet e tente de novo.</string>
     <string name="radio_count">Rádios encontradas: %1$d.</string>
     <string name="radio_is_favorite">Favorita</string>
@@ -308,23 +310,24 @@
     <string name="keytube_title">KeyTube</string>
     <string name="keytube_search_hint">Buscar no YouTube Music</string>
     <string name="keytube_search_kind">Tipo de busca</string>
-    <string name="keytube_search_kind_button">Buscar: %1$s</string>
+    <string name="keytube_search_kind_button">Tipo: %1$s</string>
     <string name="keytube_search_songs">Músicas</string>
     <string name="keytube_search_videos">Vídeos</string>
     <string name="keytube_search_albums">Álbuns</string>
     <string name="keytube_search_playlists">Playlists</string>
     <string name="keytube_results_for">%1$s: resultados para %2$s</string>
-    <string name="keytube_start">Busque músicas, vídeos, álbuns e playlists do YouTube Music. Para ver as suas playlists, curtidas, histórico e recomendações, entre na conta.</string>
-    <string name="keytube_start_signed_in">Busque no YouTube Music ou abra as suas recomendações, playlists, curtidas e histórico.</string>
+    <string name="keytube_start">Busque no YouTube Music. Para ver as suas playlists, conecte a conta no botão Conta.</string>
     <string name="keytube_home">Para você</string>
-    <string name="keytube_playlists">Minhas playlists</string>
-    <string name="keytube_liked">Músicas curtidas</string>
+    <string name="keytube_playlists">Suas playlists e mixes</string>
+    <string name="keytube_liked">Curtidas</string>
     <string name="keytube_history">Histórico</string>
-    <string name="keytube_sign_in">Entrar na conta</string>
-    <string name="keytube_sign_out">Sair da conta</string>
+    <string name="keytube_connect">Conectar conta</string>
+    <string name="keytube_disconnect">Desconectar conta</string>
+    <string name="keytube_account_named">Conta: %1$s</string>
+    <string name="keytube_account_connected">Conta: conectada</string>
     <string name="keytube_sign_out_message">O KeyTune vai apagar a sessão do YouTube Music guardada neste aparelho. A busca continua funcionando sem conta.</string>
     <string name="keytube_signed_out">Você saiu da conta do YouTube Music.</string>
-    <string name="keytube_sign_in_intro">Entre com a sua conta do Google. A senha fica na página do Google: o KeyTune guarda só a sessão, cifrada neste aparelho, e você pode sair quando quiser. Depois de entrar, esta tela fecha sozinha; se não fechar, toque em Concluir login.</string>
+    <string name="keytube_sign_in_intro">A senha fica na página do Google; o KeyTune guarda só a sessão, cifrada. Se esta tela não fechar sozinha, toque em Concluir login.</string>
     <string name="keytube_sign_in_finish">Concluir login</string>
     <string name="keytube_sign_in_cancel">Cancelar o login</string>
     <string name="keytube_sign_in_not_yet">Ainda não há sessão do YouTube. Termine de entrar na página do Google e toque em Concluir login de novo.</string>

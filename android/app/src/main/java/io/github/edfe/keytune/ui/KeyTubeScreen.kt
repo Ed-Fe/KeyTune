@@ -65,6 +65,14 @@ abstract class KeyTubeScreen : ListScreen() {
         render(focusIndex = null)
     }
 
+    /** Mostra linhas que não são itens do YouTube (as pastas do início do KeyTube). */
+    protected fun showFolders(rows: List<Row>, emptyText: String, focusIndex: Int?) {
+        loadJob?.cancel()
+        items = emptyList()
+        more = null
+        showRows(rows, emptyText, focusIndex)
+    }
+
     protected fun showMessage(text: String) {
         loadJob?.cancel()
         items = emptyList()

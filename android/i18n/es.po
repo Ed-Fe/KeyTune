@@ -336,21 +336,13 @@ msgstr "No se pudo leer la playlist."
 msgid "Tirar da playlist"
 msgstr "Quitar de la playlist"
 
-#. radio_favorites
-msgid "Favoritas"
-msgstr "Favoritas"
-
 #. radio_favorites_empty
 msgid "Nenhuma rádio favorita ainda. Busque uma rádio ou abra as mais ouvidas e adicione às favoritas."
 msgstr "Todavía no hay radios favoritas. Busca una radio o abre las más escuchadas y añádelas a favoritas."
 
-#. radio_top
-msgid "Mais ouvidas"
-msgstr "Más escuchadas"
-
 #. radio_top_in
-msgid "Mais ouvidas: %1$s"
-msgstr "Más escuchadas: %1$s"
+msgid "Mais ouvidas de %1$s"
+msgstr "Más escuchadas de %1$s"
 
 #. radio_all_countries
 msgid "todos os países"
@@ -1093,8 +1085,8 @@ msgid "Tipo de busca"
 msgstr "Tipo de búsqueda"
 
 #. keytube_search_kind_button
-msgid "Buscar: %1$s"
-msgstr "Buscar: %1$s"
+msgid "Tipo: %1$s"
+msgstr "Tipo: %1$s"
 
 #. keytube_search_songs
 msgid "Músicas"
@@ -1113,32 +1105,20 @@ msgid "%1$s: resultados para %2$s"
 msgstr "%1$s: resultados para %2$s"
 
 #. keytube_start
-msgid "Busque músicas, vídeos, álbuns e playlists do YouTube Music. Para ver as suas playlists, curtidas, histórico e recomendações, entre na conta."
-msgstr "Busca canciones, videos, álbumes y listas de YouTube Music. Para ver tus listas, me gusta, historial y recomendaciones, inicia sesión."
-
-#. keytube_start_signed_in
-msgid "Busque no YouTube Music ou abra as suas recomendações, playlists, curtidas e histórico."
-msgstr "Busca en YouTube Music o abre tus recomendaciones, listas, me gusta e historial."
+msgid "Busque no YouTube Music. Para ver as suas playlists, conecte a conta no botão Conta."
+msgstr "Busca en YouTube Music. Para ver tus playlists, conecta la cuenta con el botón Cuenta."
 
 #. keytube_home
 msgid "Para você"
 msgstr "Para ti"
 
 #. keytube_liked
-msgid "Músicas curtidas"
-msgstr "Canciones que me gustan"
+msgid "Curtidas"
+msgstr "Me gusta"
 
 #. keytube_history
 msgid "Histórico"
 msgstr "Historial"
-
-#. keytube_sign_in
-msgid "Entrar na conta"
-msgstr "Iniciar sesión"
-
-#. keytube_sign_out
-msgid "Sair da conta"
-msgstr "Cerrar sesión"
 
 #. keytube_sign_out_message
 msgid "O KeyTune vai apagar a sessão do YouTube Music guardada neste aparelho. A busca continua funcionando sem conta."
@@ -1149,8 +1129,8 @@ msgid "Você saiu da conta do YouTube Music."
 msgstr "Cerraste la sesión de YouTube Music."
 
 #. keytube_sign_in_intro
-msgid "Entre com a sua conta do Google. A senha fica na página do Google: o KeyTune guarda só a sessão, cifrada neste aparelho, e você pode sair quando quiser. Depois de entrar, esta tela fecha sozinha; se não fechar, toque em Concluir login."
-msgstr "Inicia sesión con tu cuenta de Google. La contraseña se queda en la página de Google: KeyTune guarda solo la sesión, cifrada en este aparato, y puedes cerrarla cuando quieras. Después de iniciar sesión, esta pantalla se cierra sola; si no se cierra, toca Terminar el inicio de sesión."
+msgid "A senha fica na página do Google; o KeyTune guarda só a sessão, cifrada. Se esta tela não fechar sozinha, toque em Concluir login."
+msgstr "La contraseña se queda en la página de Google; KeyTune guarda solo la sesión, cifrada. Si esta pantalla no se cierra sola, toca Terminar el inicio de sesión."
 
 #. keytube_sign_in_finish
 msgid "Concluir login"
@@ -1259,3 +1239,39 @@ msgstr "La sesión de YouTube Music terminó o ya no es válida. Cierra la sesi�
 #. keytube_error_failed
 msgid "Não deu para abrir isto no KeyTube."
 msgstr "No se pudo abrir esto en KeyTube."
+
+#. list_root
+msgid "Início"
+msgstr "Inicio"
+
+#. screen_actions
+msgid "Ações"
+msgstr "Acciones"
+
+#. keytube_playlists
+msgid "Suas playlists e mixes"
+msgstr "Tus playlists y mixes"
+
+#. keytube_connect
+msgid "Conectar conta"
+msgstr "Conectar cuenta"
+
+#. keytube_disconnect
+msgid "Desconectar conta"
+msgstr "Desconectar cuenta"
+
+#. keytube_account_named
+msgid "Conta: %1$s"
+msgstr "Cuenta: %1$s"
+
+#. keytube_account_connected
+msgid "Conta: conectada"
+msgstr "Cuenta: conectada"
+
+#. radio_favorites_folder
+msgid "Rádios favoritas"
+msgstr "Radios favoritas"
+
+#. radio_top_world
+msgid "Mais ouvidas no mundo"
+msgstr "Más escuchadas del mundo"

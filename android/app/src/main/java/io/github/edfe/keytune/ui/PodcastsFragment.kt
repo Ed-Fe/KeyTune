@@ -7,7 +7,10 @@ import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.core.PodcastShow
 
-/** Os podcasts assinados e a busca no diretório da Apple, como no KeyTune para Windows. */
+/**
+ * Os podcasts assinados e a busca no diretório da Apple, como no KeyTune para Windows:
+ * a busca no alto, as assinaturas na lista, e o Voltar sai dos resultados da busca.
+ */
 class PodcastsFragment : ListScreen() {
     override val screenTitle: String get() = getString(R.string.tab_podcasts)
 
@@ -17,12 +20,7 @@ class PodcastsFragment : ListScreen() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        setActions(
-            listOf(
-                ScreenAction(getString(R.string.podcast_subscriptions)) { showSubscriptions() },
-                ScreenAction(getString(R.string.podcast_add_feed)) { addFeed() },
-            ),
-        )
+        setActions(listOf(ScreenAction(getString(R.string.podcast_add_feed)) { addFeed() }))
         enableSearch(getString(R.string.podcast_search_hint)) { text -> search(text) }
         val previous = results
         if (previous != null) showResults(previous, focusIndex = null) else showSubscriptions()
@@ -33,9 +31,12 @@ class PodcastsFragment : ListScreen() {
         if (!hidden && isViewReady && results == null) showSubscriptions()
     }
 
+    override fun onBack() = showSubscriptions()
+
     private fun showSubscriptions(focusIndex: Int? = null) {
         results = null
         request++
+        setCanGoBack(false)
         setHeading(getString(R.string.podcast_subscriptions))
         val shows = app.podcastStore.subscriptions()
         showRows(shows.map(::rowFor), getString(R.string.podcast_subscriptions_empty), focusIndex)
@@ -48,6 +49,7 @@ class PodcastsFragment : ListScreen() {
             return
         }
         query = term
+        setCanGoBack(true)
         val id = ++request
         setHeading(getString(R.string.search_results_for, term))
         showRows(emptyList(), getString(R.string.loading))
@@ -68,6 +70,7 @@ class PodcastsFragment : ListScreen() {
     }
 
     private fun showResults(found: List<PodcastShow>, focusIndex: Int?) {
+        setCanGoBack(true)
         setHeading(getString(R.string.search_results_for, query))
         showRows(found.map(::rowFor), getString(R.string.search_nothing_found), focusIndex)
     }

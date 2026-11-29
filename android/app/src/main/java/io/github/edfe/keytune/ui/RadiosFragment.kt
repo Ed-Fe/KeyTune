@@ -10,15 +10,17 @@ import io.github.edfe.keytune.radio.RadioStation
 import java.util.Locale
 
 /**
- * As rádios online, do diretório aberto Radio Browser (o mesmo do KeyTune para
- * Windows): favoritas, mais ouvidas no país, busca pelo nome e um endereço colado.
+ * As rádios online, do diretório aberto Radio Browser, organizadas como no KeyTune para
+ * Windows: a busca no alto, e no início as pastas Rádios favoritas, Mais ouvidas do país
+ * e Mais ouvidas no mundo. As pastas e a busca abrem na mesma lista, e o Voltar volta ao
+ * início. País das rádios e Tocar endereço ficam no botão Ações.
  */
 class RadiosFragment : ListScreen() {
     override val screenTitle: String get() = getString(R.string.tab_radios)
 
-    private enum class Mode { FAVORITES, TOP, SEARCH }
+    private enum class Mode { ROOT, FAVORITES, TOP_COUNTRY, TOP_WORLD, SEARCH }
 
-    private var mode = Mode.FAVORITES
+    private var mode = Mode.ROOT
     private var stations: List<RadioStation> = emptyList()
     private var query = ""
     private var request = 0
@@ -27,16 +29,16 @@ class RadiosFragment : ListScreen() {
         super.onViewCreated(view, savedInstanceState)
         setActions(
             listOf(
-                ScreenAction(getString(R.string.radio_favorites)) { showFavorites() },
-                ScreenAction(getString(R.string.radio_top)) { showTop() },
                 ScreenAction(getString(R.string.radio_country)) { chooseCountry() },
                 ScreenAction(getString(R.string.radio_play_address)) { playAddress() },
             ),
         )
         enableSearch(getString(R.string.radio_search_hint)) { text -> search(text) }
         when (mode) {
+            Mode.ROOT -> showRoot()
             Mode.FAVORITES -> showFavorites()
-            Mode.TOP -> showTop()
+            Mode.TOP_COUNTRY -> showTop(country())
+            Mode.TOP_WORLD -> showTop("")
             Mode.SEARCH -> search(query)
         }
     }
@@ -52,29 +54,62 @@ class RadiosFragment : ListScreen() {
             code
         }
 
+    /** As pastas do início, na ordem do Windows; sem país definido, fica só a do mundo. */
+    private fun showRoot(focusIndex: Int? = null) {
+        mode = Mode.ROOT
+        request++
+        stations = emptyList()
+        setCanGoBack(false)
+        setHeading(getString(R.string.list_root))
+        val code = country()
+        val rows = buildList {
+            add(folderRow(Mode.FAVORITES, getString(R.string.radio_favorites_folder), getString(R.string.library_kind_folder)) { showFavorites() })
+            if (code.isNotEmpty()) {
+                add(folderRow(Mode.TOP_COUNTRY, getString(R.string.radio_top_in, countryName(code)), getString(R.string.library_kind_folder)) { showTop(code) })
+            }
+            add(folderRow(Mode.TOP_WORLD, getString(R.string.radio_top_world), getString(R.string.library_kind_folder)) { showTop("") })
+        }
+        showRows(rows, "", focusIndex)
+    }
+
+    private fun folderRow(target: Mode, title: String, detail: String, open: () -> Unit) = Row(
+        id = target.name,
+        title = title,
+        detail = detail,
+        clickLabel = getString(R.string.open),
+        onClick = open,
+    )
+
+    /** O Voltar sai da pasta ou da busca e volta ao início, com o foco na pasta de onde se saiu. */
+    override fun onBack() {
+        val from = mode
+        showRoot()
+        val index = adapter.rows.indexOfFirst { it.id == from.name }
+        if (index >= 0) showRows(adapter.rows, "", focusIndex = index)
+    }
+
     private fun showFavorites(focusIndex: Int? = null) {
         mode = Mode.FAVORITES
         request++
+        setCanGoBack(true)
         stations = app.radioFavorites.all()
-        setHeading(getString(R.string.radio_favorites))
+        setHeading(getString(R.string.radio_favorites_folder))
         showRows(stations.map(::rowFor), getString(R.string.radio_favorites_empty), focusIndex)
     }
 
-    private fun showTop() {
-        mode = Mode.TOP
-        val code = country()
-        setHeading(getString(R.string.radio_top_in, countryName(code)))
+    private fun showTop(code: String) {
+        mode = if (code.isEmpty()) Mode.TOP_WORLD else Mode.TOP_COUNTRY
+        setCanGoBack(true)
+        setHeading(if (code.isEmpty()) getString(R.string.radio_top_world) else getString(R.string.radio_top_in, countryName(code)))
         load { app.radioBrowser.search("", code) }
     }
 
     private fun search(text: String) {
         val name = text.trim()
-        if (name.isEmpty()) {
-            showFavorites()
-            return
-        }
+        if (name.isEmpty()) return
         mode = Mode.SEARCH
         query = name
+        setCanGoBack(true)
         setHeading(getString(R.string.search_results_for, name))
         load { app.radioBrowser.search(name) }
     }
@@ -163,7 +198,8 @@ class RadiosFragment : ListScreen() {
                 return@askText
             }
             app.settings.radioCountry = code.ifEmpty { null }
-            showTop()
+            val chosen = country()
+            if (chosen.isEmpty()) showRoot() else showTop(chosen)
         }
     }
 

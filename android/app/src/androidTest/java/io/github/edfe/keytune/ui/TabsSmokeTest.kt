@@ -79,9 +79,16 @@ class TabsSmokeTest {
                 activity.findViewById<View>(R.id.action_keytube).performClick()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            // No KeyTube, a conta fica no canto direito da barra do alto: sem conta, o botão
+            // se chama Conectar conta e abre o login.
             scenario.onActivity { activity ->
                 assertTrue(activity.visibleFragment() is KeyTubeFragment)
-                activity.push(KeyTubeLoginFragment())
+                val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+                val account = toolbar.menu.findItem(R.id.action_account)
+                assertTrue(account.isVisible)
+                assertEquals(activity.getString(R.string.keytube_connect), account.title.toString())
+                assertTrue(!toolbar.menu.findItem(R.id.action_keytube).isVisible)
+                activity.findViewById<View>(R.id.action_account).performClick()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             // Sem sessão, Concluir login avisa o que falta e a tela continua aberta.

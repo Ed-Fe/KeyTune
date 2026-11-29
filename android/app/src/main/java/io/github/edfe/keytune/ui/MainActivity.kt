@@ -67,7 +67,12 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
                 R.id.action_settings -> {
-                    push(SettingsFragment())
+                    if (visibleFragment() !is SettingsFragment) push(SettingsFragment())
+                    true
+                }
+                R.id.action_account -> {
+                    val anchor = binding.toolbar.findViewById<android.view.View>(R.id.action_account) ?: binding.toolbar
+                    (visibleFragment() as? AccountScreen)?.openAccount(anchor)
                     true
                 }
                 else -> false
@@ -141,9 +146,23 @@ class MainActivity : AppCompatActivity() {
     fun refreshTitleNow() = refreshTitle()
 
     private fun refreshTitle() {
-        val title = (visibleFragment() as? Titled)?.screenTitle ?: getString(R.string.app_name)
+        val visible = visibleFragment()
+        val title = (visible as? Titled)?.screenTitle ?: getString(R.string.app_name)
         binding.toolbar.title = title
         setTitle(title)
+        // A barra do alto não oferece a tela em que já se está; a conta só aparece no
+        // KeyTube, no canto direito, com o nome dela no rótulo que o TalkBack lê.
+        val menu = binding.toolbar.menu
+        menu.findItem(R.id.action_keytube)?.isVisible = visible !is KeyTubeFragment
+        menu.findItem(R.id.action_settings)?.isVisible = visible !is SettingsFragment
+        menu.findItem(R.id.action_account)?.let { item ->
+            val account = visible as? AccountScreen
+            item.isVisible = account != null
+            if (account != null) {
+                item.title = account.accountLabel
+                item.contentDescription = account.accountLabel
+            }
+        }
     }
 
     /** Fala uma frase pelo TalkBack (e a mostra na linha de avisos) sem tirar o foco de onde está. */

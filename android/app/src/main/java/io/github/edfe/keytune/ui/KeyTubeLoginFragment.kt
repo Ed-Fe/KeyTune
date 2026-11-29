@@ -30,7 +30,7 @@ class KeyTubeLoginFragment : Fragment(R.layout.fragment_keytube_login), Titled {
     private var binding: FragmentKeytubeLoginBinding? = null
     private var finished = false
 
-    override val screenTitle: String get() = getString(R.string.keytube_sign_in)
+    override val screenTitle: String get() = getString(R.string.keytube_connect)
 
     private val main: MainActivity get() = requireActivity() as MainActivity
 

@@ -79,6 +79,19 @@ object InnerTubeParser {
         return result
     }
 
+    /**
+     * O nome da conta, do menu da conta (`account/account_menu`): o mesmo que o site
+     * mostra no alto do menu. Vazio quando a resposta não traz o nome.
+     */
+    fun accountName(root: JSONObject): String {
+        var name = ""
+        walk(root) { key, node ->
+            if (name.isEmpty() && key == "activeAccountHeaderRenderer") name = text(node.optJSONObject("accountName"))
+            name.isNotEmpty()
+        }
+        return name
+    }
+
     /** Se a resposta veio de uma sessão aberta (`logged_in` = 1), quando ela diz. */
     fun isLoggedIn(root: JSONObject): Boolean? {
         val tracking = root.optJSONObject("responseContext")?.optJSONArray("serviceTrackingParams") ?: return null

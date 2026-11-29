@@ -336,21 +336,13 @@ msgstr "Could not read the playlist."
 msgid "Tirar da playlist"
 msgstr "Remove from the playlist"
 
-#. radio_favorites
-msgid "Favoritas"
-msgstr "Favorites"
-
 #. radio_favorites_empty
 msgid "Nenhuma rádio favorita ainda. Busque uma rádio ou abra as mais ouvidas e adicione às favoritas."
 msgstr "No favorite stations yet. Search for a station or open the most played ones and add them to favorites."
 
-#. radio_top
-msgid "Mais ouvidas"
-msgstr "Most listened"
-
 #. radio_top_in
-msgid "Mais ouvidas: %1$s"
-msgstr "Most listened: %1$s"
+msgid "Mais ouvidas de %1$s"
+msgstr "Most listened in %1$s"
 
 #. radio_all_countries
 msgid "todos os países"
@@ -1093,8 +1085,8 @@ msgid "Tipo de busca"
 msgstr "Search type"
 
 #. keytube_search_kind_button
-msgid "Buscar: %1$s"
-msgstr "Search: %1$s"
+msgid "Tipo: %1$s"
+msgstr "Type: %1$s"
 
 #. keytube_search_songs
 msgid "Músicas"
@@ -1113,32 +1105,20 @@ msgid "%1$s: resultados para %2$s"
 msgstr "%1$s: results for %2$s"
 
 #. keytube_start
-msgid "Busque músicas, vídeos, álbuns e playlists do YouTube Music. Para ver as suas playlists, curtidas, histórico e recomendações, entre na conta."
-msgstr "Search YouTube Music for songs, videos, albums and playlists. To see your playlists, likes, history and recommendations, sign in."
-
-#. keytube_start_signed_in
-msgid "Busque no YouTube Music ou abra as suas recomendações, playlists, curtidas e histórico."
-msgstr "Search YouTube Music or open your recommendations, playlists, likes and history."
+msgid "Busque no YouTube Music. Para ver as suas playlists, conecte a conta no botão Conta."
+msgstr "Search YouTube Music. To see your playlists, connect your account with the Account button."
 
 #. keytube_home
 msgid "Para você"
 msgstr "For you"
 
 #. keytube_liked
-msgid "Músicas curtidas"
-msgstr "Liked songs"
+msgid "Curtidas"
+msgstr "Liked"
 
 #. keytube_history
 msgid "Histórico"
 msgstr "History"
-
-#. keytube_sign_in
-msgid "Entrar na conta"
-msgstr "Sign in"
-
-#. keytube_sign_out
-msgid "Sair da conta"
-msgstr "Sign out"
 
 #. keytube_sign_out_message
 msgid "O KeyTune vai apagar a sessão do YouTube Music guardada neste aparelho. A busca continua funcionando sem conta."
@@ -1149,8 +1129,8 @@ msgid "Você saiu da conta do YouTube Music."
 msgstr "You signed out of YouTube Music."
 
 #. keytube_sign_in_intro
-msgid "Entre com a sua conta do Google. A senha fica na página do Google: o KeyTune guarda só a sessão, cifrada neste aparelho, e você pode sair quando quiser. Depois de entrar, esta tela fecha sozinha; se não fechar, toque em Concluir login."
-msgstr "Sign in with your Google account. Your password stays on Google's page: KeyTune keeps only the session, encrypted on this device, and you can sign out at any time. Once you're signed in, this screen closes by itself; if it doesn't, tap Finish sign-in."
+msgid "A senha fica na página do Google; o KeyTune guarda só a sessão, cifrada. Se esta tela não fechar sozinha, toque em Concluir login."
+msgstr "Your password stays on Google's page; KeyTune keeps only the encrypted session. If this screen doesn't close by itself, tap Finish sign-in."
 
 #. keytube_sign_in_finish
 msgid "Concluir login"
@@ -1259,3 +1239,39 @@ msgstr "The YouTube Music session ended or is no longer valid. Sign out and sign
 #. keytube_error_failed
 msgid "Não deu para abrir isto no KeyTube."
 msgstr "Could not open this in KeyTube."
+
+#. list_root
+msgid "Início"
+msgstr "Home"
+
+#. screen_actions
+msgid "Ações"
+msgstr "Actions"
+
+#. keytube_playlists
+msgid "Suas playlists e mixes"
+msgstr "Your playlists and mixes"
+
+#. keytube_connect
+msgid "Conectar conta"
+msgstr "Connect account"
+
+#. keytube_disconnect
+msgid "Desconectar conta"
+msgstr "Disconnect account"
+
+#. keytube_account_named
+msgid "Conta: %1$s"
+msgstr "Account: %1$s"
+
+#. keytube_account_connected
+msgid "Conta: conectada"
+msgstr "Account: connected"
+
+#. radio_favorites_folder
+msgid "Rádios favoritas"
+msgstr "Favorite stations"
+
+#. radio_top_world
+msgid "Mais ouvidas no mundo"
+msgstr "Most listened worldwide"

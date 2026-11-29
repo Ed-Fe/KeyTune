@@ -26,6 +26,11 @@ class YouTubeMusicAccount(context: Context) {
     @Volatile
     private var loaded = false
 
+    /** O nome da conta, depois de [loadAccountName]; some ao sair da conta. */
+    @Volatile
+    var accountName: String? = null
+        private set
+
     val isSignedIn: Boolean get() = currentCookie() != null
 
     /** A sessão guardada, para refazer o pedido do áudio quando o YouTube pede a conta. */
@@ -59,8 +64,17 @@ class YouTubeMusicAccount(context: Context) {
         synchronized(this) {
             vault.clear()
             cookie = null
+            accountName = null
             loaded = true
         }
+    }
+
+    /** Busca o nome da conta, como o Windows mostra em "Conta: nome". Roda fora da thread principal. */
+    fun loadAccountName(): String? {
+        val response = post(ACCOUNT_MENU_URL, JSONObject().put("context", context()))
+        val name = InnerTubeParser.accountName(response).ifEmpty { null }
+        if (name != null && isSignedIn) accountName = name
+        return name
     }
 
     /** A página inicial: as seções de recomendações ("Para você", "Ouvir de novo"...). */
@@ -159,6 +173,7 @@ class YouTubeMusicAccount(context: Context) {
         /** A página de login do Google que volta para o YouTube Music. */
         const val SIGN_IN_URL = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F"
 
+        private const val ACCOUNT_MENU_URL = "https://music.youtube.com/youtubei/v1/account/account_menu?prettyPrint=false"
         private const val BROWSE_URL = "https://music.youtube.com/youtubei/v1/browse?prettyPrint=false"
         private const val CLIENT_NAME = "WEB_REMIX"
         private const val CLIENT_ID = "67"

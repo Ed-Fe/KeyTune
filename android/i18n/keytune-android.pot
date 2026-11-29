@@ -51,6 +51,14 @@ msgstr ""
 msgid "Abrir"
 msgstr ""
 
+#. screen_actions
+msgid "Ações"
+msgstr ""
+
+#. list_root
+msgid "Início"
+msgstr ""
+
 #. play
 msgid "Tocar"
 msgstr ""
@@ -263,7 +271,7 @@ msgstr ""
 msgid "Buscar na biblioteca pelo nome"
 msgstr ""
 
-#. playlists_heading, keytube_playlists
+#. playlists_heading
 msgid "Minhas playlists"
 msgstr ""
 
@@ -335,20 +343,12 @@ msgstr ""
 msgid "Tirar da playlist"
 msgstr ""
 
-#. radio_favorites
-msgid "Favoritas"
-msgstr ""
-
 #. radio_favorites_empty
 msgid "Nenhuma rádio favorita ainda. Busque uma rádio ou abra as mais ouvidas e adicione às favoritas."
 msgstr ""
 
-#. radio_top
-msgid "Mais ouvidas"
-msgstr ""
-
 #. radio_top_in
-msgid "Mais ouvidas: %1$s"
+msgid "Mais ouvidas de %1$s"
 msgstr ""
 
 #. radio_all_countries
@@ -381,6 +381,14 @@ msgstr ""
 
 #. radio_search_hint
 msgid "Buscar rádio pelo nome"
+msgstr ""
+
+#. radio_favorites_folder
+msgid "Rádios favoritas"
+msgstr ""
+
+#. radio_top_world
+msgid "Mais ouvidas no mundo"
 msgstr ""
 
 #. radio_error
@@ -1092,7 +1100,7 @@ msgid "Tipo de busca"
 msgstr ""
 
 #. keytube_search_kind_button
-msgid "Buscar: %1$s"
+msgid "Tipo: %1$s"
 msgstr ""
 
 #. keytube_search_songs
@@ -1112,31 +1120,39 @@ msgid "%1$s: resultados para %2$s"
 msgstr ""
 
 #. keytube_start
-msgid "Busque músicas, vídeos, álbuns e playlists do YouTube Music. Para ver as suas playlists, curtidas, histórico e recomendações, entre na conta."
-msgstr ""
-
-#. keytube_start_signed_in
-msgid "Busque no YouTube Music ou abra as suas recomendações, playlists, curtidas e histórico."
+msgid "Busque no YouTube Music. Para ver as suas playlists, conecte a conta no botão Conta."
 msgstr ""
 
 #. keytube_home
 msgid "Para você"
 msgstr ""
 
+#. keytube_playlists
+msgid "Suas playlists e mixes"
+msgstr ""
+
 #. keytube_liked
-msgid "Músicas curtidas"
+msgid "Curtidas"
 msgstr ""
 
 #. keytube_history
 msgid "Histórico"
 msgstr ""
 
-#. keytube_sign_in
-msgid "Entrar na conta"
+#. keytube_connect
+msgid "Conectar conta"
 msgstr ""
 
-#. keytube_sign_out
-msgid "Sair da conta"
+#. keytube_disconnect
+msgid "Desconectar conta"
+msgstr ""
+
+#. keytube_account_named
+msgid "Conta: %1$s"
+msgstr ""
+
+#. keytube_account_connected
+msgid "Conta: conectada"
 msgstr ""
 
 #. keytube_sign_out_message
@@ -1148,7 +1164,7 @@ msgid "Você saiu da conta do YouTube Music."
 msgstr ""
 
 #. keytube_sign_in_intro
-msgid "Entre com a sua conta do Google. A senha fica na página do Google: o KeyTune guarda só a sessão, cifrada neste aparelho, e você pode sair quando quiser. Depois de entrar, esta tela fecha sozinha; se não fechar, toque em Concluir login."
+msgid "A senha fica na página do Google; o KeyTune guarda só a sessão, cifrada. Se esta tela não fechar sozinha, toque em Concluir login."
 msgstr ""
 
 #. keytube_sign_in_finish
