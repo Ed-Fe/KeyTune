@@ -12,6 +12,7 @@ import wx
 
 from player.podcasts.feeds import PodcastFeedError
 from player.podcasts.folders import (
+    FOLDER_COUNTRY,
     FOLDER_IN_PROGRESS,
     FOLDER_NEW_EPISODES,
     FOLDER_RECENTS,
@@ -46,6 +47,7 @@ class PodcastResultsView:
     kind: str = ""
     # O podcast aberto, na lista de episódios de um.
     show: object = None
+    country_code: str = ""
 
 
 def podcast_view_summary(view, *, with_hint=True):
@@ -171,7 +173,7 @@ class PodcastNavigationMixin:
 
         self._run_podcast_task(worker, on_success, lambda error: self._show_podcast_error(error_message, error))
 
-    def _install_podcast_view(self, view, mode, *, focus_results=False):
+    def _install_podcast_view(self, view, mode, *, focus_results=False, announce=True):
         views = self._podcast_views()
         if mode == "push":
             views[-1].selected_id = self._podcast_selected_result_id()
@@ -187,7 +189,7 @@ class PodcastNavigationMixin:
             # Depois de pesquisar, o foco vai do campo de busca para a lista.
             focus_results = True
         self._podcast_pending_results_focus = bool(focus_results and view.results)
-        self._show_podcast_view(announce=True)
+        self._show_podcast_view(announce=announce)
 
     def _podcast_selected_result_id(self):
         panel = self._get_podcasts_panel()
@@ -209,6 +211,7 @@ class PodcastNavigationMixin:
             fetch_page=content.fetch_page,
             kind=content.kind,
             show=content.show,
+            country_code=content.country_code,
         )
         if content.fetch_page is None:
             view.results = list(content.results or [])
@@ -216,6 +219,8 @@ class PodcastNavigationMixin:
 
     def on_browse_podcast_result(self, result=None):
         """Abre a pasta ou o podcast selecionado para ver o que há dentro."""
+        if getattr(self, "_podcast_loading", False):
+            return False
         if result is None:
             result = self._selected_podcast_result()
         content = (
@@ -230,9 +235,12 @@ class PodcastNavigationMixin:
         view = self._podcast_view_from_content(content)
         if view.fetch_page is not None:
             self._announce(_("Abrindo {title}.").format(title=view.title), ANNOUNCE_NAVIGATION)
+        if view.kind == FOLDER_COUNTRY:
+            self._podcast_loading = True
+            self._install_podcast_view(view, "push", announce=False)
         self._load_podcast_view(
             view,
-            mode="push",
+            mode="replace" if view.kind == FOLDER_COUNTRY else "push",
             error_message=_("Não foi possível abrir esta lista de podcasts agora."),
         )
         return True
@@ -253,6 +261,8 @@ class PodcastNavigationMixin:
 
     def on_refresh_podcast_results(self):
         """F5: lê de novo a lista atual (o feed do podcast aberto, os episódios novos)."""
+        if getattr(self, "_podcast_loading", False):
+            return False
         view = self._podcast_current_view()
         service = self._get_podcast_service()
         if view.fetch_page is None:
@@ -270,6 +280,7 @@ class PodcastNavigationMixin:
             fetch_page=view.fetch_page,
             kind=view.kind,
             show=view.show,
+            country_code=view.country_code,
             selected_id=view.selected_id,
         )
         interface_sounds.play_for(self, interface_sounds.SOUND_LOADING)
@@ -358,7 +369,8 @@ class PodcastNavigationMixin:
 
         service = self._get_podcast_service()
         scope = self._podcast_search_scopes()[panel.get_search_scope_index()][0]
-        country_code = self._podcast_region()[0]
+        country_view = next((view for view in reversed(self._podcast_views()) if view.country_code), None)
+        country_code = country_view.country_code if country_view else self._podcast_region()[0]
         self._announce(_("Pesquisando {query}.").format(query=query), ANNOUNCE_PROGRESS)
 
         if scope == "episodes":
@@ -374,7 +386,8 @@ class PodcastNavigationMixin:
 
         self._load_podcast_view(
             PodcastResultsView(title=title, fetch_page=fetch_page),
-            mode="reset",
+            mode="push" if country_view else "reset",
+            focus_results=True,
             error_message=_("Não foi possível concluir a busca de podcasts agora."),
         )
         return True

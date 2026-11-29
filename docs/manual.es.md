@@ -848,7 +848,9 @@ La lista empieza en **Inicio**, con estos elementos:
 - **Episodios nuevos de las suscripciones**: los episodios más nuevos de todas las suscripciones juntos, del más reciente al más antiguo. Si un feed no responde, los demás aparecen igual.
 - **Continuar escuchando**: los episodios que quedaron a medias, con cuántos son.
 - **Escuchados recientemente**: los últimos episodios que reprodujiste.
-- **Más populares en** tu país: los podcasts más escuchados en el país de las radios en línea (mira **Mi país**, en **Preferencias > Radios en línea**).
+- **Más populares en**: los podcasts más escuchados en el país seleccionado en **Preferencias > Podcasts > País del catálogo**.
+
+Abre **Países** en el inicio de Podcasts y pulsa `Enter` sobre un país para ver sus podcasts más populares. La búsqueda usa el catálogo de ese país mientras navegas por su lista o una vista abierta desde ella. Pulsa `Backspace` para volver. Tu país predeterminado sigue guardado en Preferencias.
 
 Al entrar en un podcast, la lista muestra sus episodios, del más nuevo al más antiguo. Cada episodio dice la fecha y la duración, y la lista avisa cuando se detuvo a medias ("se detuvo en 12:30") o ya se escuchó. Un podcast al que estás suscrito aparece como "suscrito".
 
@@ -868,7 +870,7 @@ Además de las teclas de [Cómo funcionan las listas](#como-funcionan-las-listas
 
 ### Buscar y pegar la dirección de un feed
 
-Escribe el nombre de un podcast en el campo de búsqueda (`Alt+U`) y pulsa `Enter`. El cuadro **Buscar por** (`Alt+S`) elige qué buscar: **Podcasts** o **Episodios**. La búsqueda usa el país de las radios en línea.
+Escribe el nombre de un podcast en el campo de búsqueda (`Alt+U`) y pulsa `Enter`. El cuadro **Buscar por** (`Alt+S`) elige qué buscar: **Podcasts** o **Episodios**. La búsqueda usa el **País del catálogo**. **Usar el país de Radios en línea** aplica el país configurado en **Preferencias > Radios en línea**.
 
 Un podcast que no está en el directorio de Apple también funciona: pega en el campo la dirección del feed (empieza con `http://` o `https://`) y pulsa `Enter`. La lista abre sus episodios, y puedes suscribirte con `Ctrl+D`.
 

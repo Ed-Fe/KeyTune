@@ -856,7 +856,9 @@ A lista começa no **Início**, com estes itens:
 - **Episódios novos das assinaturas**: os episódios mais novos de todas as assinaturas juntos, do mais recente para o mais antigo. Se um feed não responder, os outros aparecem mesmo assim.
 - **Continuar ouvindo**: os episódios que ficaram pela metade, com o número deles.
 - **Ouvidos recentemente**: os últimos episódios que você tocou.
-- **Mais populares em** seu país: os podcasts mais ouvidos no país das rádios online (veja **Meu país**, em **Preferências > Rádios online**).
+- **Mais populares em**: os podcasts mais ouvidos no país selecionado em **Preferências > Podcasts > País do catálogo**.
+
+Abra **Países** no início da aba e pressione `Enter` no país desejado para ver os mais populares de lá. Enquanto estiver nessa lista ou em uma tela aberta a partir dela, a busca usa o catálogo desse país. Use `Backspace` para voltar. O país padrão fica salvo nas preferências.
 
 Ao entrar num podcast, a lista mostra os episódios dele, do mais novo para o mais antigo. Cada episódio diz a data e a duração, e a lista avisa quando ele parou no meio ("parou em 12:30") ou já foi ouvido. Um podcast que você assina aparece como "assinado".
 
@@ -876,7 +878,7 @@ Além das teclas de [Como as listas funcionam](#como-as-listas-funcionam):
 
 ### Buscar e colar o endereço de um feed
 
-Digite o nome de um podcast no campo de busca (`Alt+U`) e pressione `Enter`. A caixa **Buscar por** (`Alt+P`) escolhe o que procurar: **Podcasts** ou **Episódios**. A busca vale para o país das rádios online.
+Digite o nome de um podcast no campo de busca (`Alt+U`) e pressione `Enter`. A caixa **Buscar por** (`Alt+P`) escolhe o que procurar: **Podcasts** ou **Episódios**. A busca usa o **País do catálogo**. A opção **Seguir as rádios online** usa o país configurado em **Preferências > Rádios online**.
 
 Um podcast que não está no diretório da Apple também funciona: cole no campo o endereço do feed (começa com `http://` ou `https://`) e pressione `Enter`. A lista abre os episódios dele, e você pode assiná-lo com `Ctrl+D`.
 

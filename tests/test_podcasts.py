@@ -28,6 +28,7 @@ from player.podcasts.folders import (
     FOLDER_SHOW,
     FOLDER_SUBSCRIPTIONS,
     FOLDER_TOP,
+    FOLDER_COUNTRIES,
     home_folder_items,
     open_podcast_folder,
 )
@@ -466,10 +467,20 @@ class PodcastFolderTests(_LibraryTestCase):
         items = home_folder_items(self.service, ("BR", "Brasil"))
         self.assertEqual(
             [item.kind for item in items],
-            [FOLDER_SUBSCRIPTIONS, FOLDER_NEW_EPISODES, FOLDER_IN_PROGRESS, "recents", FOLDER_TOP],
+            [FOLDER_SUBSCRIPTIONS, FOLDER_NEW_EPISODES, FOLDER_IN_PROGRESS, "recents", FOLDER_TOP, FOLDER_COUNTRIES],
         )
         self.assertEqual(items[0].choice_label, "Minhas assinaturas — 1 podcast")
-        self.assertEqual(items[-1].title, "Mais populares em Brasil")
+        self.assertEqual(items[-2].title, "Mais populares em Brasil")
+
+    def test_opening_a_country_uses_its_chart(self):
+        region = ("BR", "Brasil")
+        countries_item = home_folder_items(self.service, region)[-1]
+        countries = open_podcast_folder(countries_item, self.service, region)
+        portugal = next(item for item in countries.results if item.payload == "PT")
+        chart = open_podcast_folder(portugal, self.service, region)
+        self.assertEqual(chart.country_code, "PT")
+        self.assertEqual(chart.title, "Mais populares em Portugal")
+        self.assertEqual(len(chart.fetch_page(0, 50).results), 1)
 
     def test_opening_a_show_lists_its_episodes(self):
         show = PodcastShow(title="Podcast de Teste", feed_url=FEED_URL)

@@ -10256,3 +10256,12 @@ msgstr "Ál&bum"
 
 msgid "Aguarde: as tags ainda estão sendo lidas."
 msgstr "Espera: las etiquetas todavía se están leyendo."
+
+msgid "&País do catálogo"
+msgstr "&País del catálogo"
+
+msgid "Define o país da busca e da lista de podcasts mais populares."
+msgstr "Define el país de la búsqueda y de la lista de podcasts más populares."
+
+msgid "Seguir as rádios online"
+msgstr "Usar el país de Radios en línea"

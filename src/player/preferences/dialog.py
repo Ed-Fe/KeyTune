@@ -101,6 +101,7 @@ class PreferencesDialog(wx.Dialog):
         self._build_download_tab()
         self._build_keytube_tab()
         self._build_radio_tab()
+        self._build_podcasts_tab()
         self._build_additional_resources_tab()
         equalize_row_controls(self.notebook)
 
@@ -844,6 +845,20 @@ class PreferencesDialog(wx.Dialog):
 
         self.notebook.AddPage(page, _("Rádios online"))
 
+    def _build_podcasts_tab(self):
+        from ..youtube_music.content_locale import CONTENT_REGIONS
+
+        page, page_sizer = self._create_tab_page()
+        self._podcast_country_codes = [""] + [code for code, _label in CONTENT_REGIONS]
+        self.podcast_country_choice = self._add_choice(
+            page,
+            page_sizer,
+            _("&País do catálogo"),
+            _("Define o país da busca e da lista de podcasts mais populares."),
+            [_("Seguir as rádios online")] + [label for _code, label in CONTENT_REGIONS],
+        )
+        self.notebook.AddPage(page, _("Podcasts"))
+
     def _build_additional_resources_tab(self):
         page, page_sizer = self._create_tab_page()
 
@@ -1265,6 +1280,9 @@ class PreferencesDialog(wx.Dialog):
             self.broadcast_volume_ctrl.SetValue(settings.broadcast_volume)
             self._on_toggle_monitor()
 
+        self.podcast_country_choice.SetSelection(
+            self._choice_index(self._podcast_country_codes, settings.podcast_country_code)
+        )
         self.radio_country_choice.SetSelection(
             self._choice_index([code for code, _label in self._radio_country_choices], settings.radio_country_code)
         )
@@ -1390,6 +1408,9 @@ class PreferencesDialog(wx.Dialog):
         if not settings.remember_last_folder:
             settings.last_open_dir = ""
 
+        settings.podcast_country_code = self._podcast_country_codes[
+            max(self.podcast_country_choice.GetSelection(), 0)
+        ]
         radio_country_code, radio_country_name = self._radio_country_choices[
             max(self.radio_country_choice.GetSelection(), 0)
         ]

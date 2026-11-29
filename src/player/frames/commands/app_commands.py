@@ -32,6 +32,7 @@ class AppCommandsMixin:
 
     def on_open_preferences(self, _event):
         previous_settings = self.settings
+        previous_podcast_region = self._podcast_region()
         dialog = PreferencesDialog(
             self,
             self.settings,
@@ -90,6 +91,8 @@ class AppCommandsMixin:
         handle_radio_preferences_change = getattr(self, "_handle_radio_preferences_change", None)
         if callable(handle_radio_preferences_change):
             handle_radio_preferences_change(previous_settings)
+
+        self._handle_podcast_preferences_change(previous_podcast_region)
 
         if monitor_announcement:
             self._announce(monitor_announcement, ANNOUNCE_PLAYBACK)

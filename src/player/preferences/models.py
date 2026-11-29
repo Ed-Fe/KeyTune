@@ -190,6 +190,7 @@ class AppSettings:
     youtube_content_language: str = ""
     youtube_content_region: str = ""
     # País das rádios online; vazio segue o país configurado no sistema.
+    podcast_country_code: str = ""
     radio_country_code: str = ""
     radio_country_name: str = ""
     # Vazio: a faixa de áudio que o YouTube entrega; "original" ou um idioma para os vídeos dublados.
@@ -333,6 +334,7 @@ class AppSettings:
             "youtube_notification_windows_toast": self.youtube_notification_windows_toast,
             "youtube_content_language": self.youtube_content_language,
             "youtube_content_region": self.youtube_content_region,
+            "podcast_country_code": self.podcast_country_code,
             "radio_country_code": self.radio_country_code,
             "radio_country_name": self.radio_country_name,
             "youtube_audio_language": self.youtube_audio_language,
@@ -519,6 +521,7 @@ class AppSettings:
         )
         settings.youtube_content_language = str(data.get("youtube_content_language") or "").strip()
         settings.youtube_content_region = str(data.get("youtube_content_region") or "").strip().upper()
+        settings.podcast_country_code = str(data.get("podcast_country_code") or "").strip().upper()
         settings.radio_country_code = str(data.get("radio_country_code") or "").strip().upper()
         settings.radio_country_name = str(data.get("radio_country_name") or "").strip()
         settings.youtube_audio_language = str(data.get("youtube_audio_language") or "").strip()

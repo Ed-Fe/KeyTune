@@ -7,10 +7,13 @@ from player.podcasts.models import PODCASTS_SCREEN_ID, format_duration
 from player.podcasts.service import PodcastService
 from player.podcasts.store import PodcastLibraryStore
 from player.radio.region import default_radio_region
+from player.youtube_music.content_locale import CONTENT_REGIONS
 
 from ...i18n import _
 from ...playlists import ScreenTabState
 from .navigation import podcast_view_summary
+
+PODCAST_COUNTRY_LABELS = dict(CONTENT_REGIONS)
 
 SEARCH_SCOPE_SHOWS = "shows"
 SEARCH_SCOPE_EPISODES = "episodes"
@@ -31,7 +34,10 @@ class PodcastLifecycleMixin:
         return service
 
     def _podcast_region(self):
-        """O país do usuário, o mesmo das rádios: o diretório da Apple muda de país para país."""
+        """O país escolhido para podcasts ou o das rádios online."""
+        country_code = getattr(getattr(self, "settings", None), "podcast_country_code", "")
+        if country_code in PODCAST_COUNTRY_LABELS:
+            return country_code, PODCAST_COUNTRY_LABELS[country_code]
         radio_region = getattr(self, "_radio_region", None)
         if callable(radio_region):
             return radio_region()
@@ -40,6 +46,15 @@ class PodcastLifecycleMixin:
             region = default_radio_region()
             self._podcast_default_region = region
         return region
+
+    def _handle_podcast_preferences_change(self, previous_region):
+        if self._podcast_region() == previous_region or not getattr(self, "_podcast_view_stack", None):
+            return
+        self._cancel_podcast_task()
+        self._podcast_view_stack = [self._podcast_home_view()]
+        self._podcast_pending_results_focus = False
+        self._podcast_pending_result_selection = ""
+        self._refresh_podcasts_screen()
 
     def _podcast_search_scopes(self):
         return [

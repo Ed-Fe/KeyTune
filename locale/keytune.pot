@@ -622,6 +622,10 @@ msgstr ""
 msgid "&Pausar preparação"
 msgstr ""
 
+#: src/player/preferences/dialog.py
+msgid "&País do catálogo"
+msgstr ""
+
 #: src/player/playlists/autodj_dialog.py
 msgid "&Perfil"
 msgstr ""
@@ -4043,6 +4047,10 @@ msgstr ""
 
 #: src/player/frames/explorer.py
 msgid "Decrescente"
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Define o país da busca e da lista de podcasts mais populares."
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -9687,6 +9695,7 @@ msgstr ""
 msgid "País: {value}"
 msgstr ""
 
+#: src/player/podcasts/folders.py
 #: src/player/radio/folders.py
 msgid "Países"
 msgstr ""
@@ -9926,6 +9935,7 @@ msgstr ""
 #: src/player/frames/podcasts/navigation.py
 #: src/player/frames/podcasts/opml.py
 #: src/player/podcasts/panel.py
+#: src/player/preferences/dialog.py
 msgid "Podcasts"
 msgstr ""
 
@@ -11094,6 +11104,10 @@ msgstr ""
 
 #: src/player/playlists/autodj_settings.py
 msgid "Seguir as preferências: {value}"
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Seguir as rádios online"
 msgstr ""
 
 #: src/player/smart_library/retrospective.py

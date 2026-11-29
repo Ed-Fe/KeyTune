@@ -17,8 +17,8 @@ from player.frames.podcasts.actions import PodcastActionsMixin
 from player.frames.podcasts.lifecycle import PodcastLifecycleMixin
 from player.frames.podcasts.navigation import PodcastNavigationMixin, PodcastResultsView
 from player.frames.podcasts.now_playing import PodcastNowPlayingMixin
-from player.podcasts.folders import FOLDER_SHOW
-from player.podcasts.models import PodcastEpisode, PodcastShow
+from player.podcasts.folders import FOLDER_COUNTRY, FOLDER_SHOW
+from player.podcasts.models import PodcastEpisode, PodcastFolderItem, PodcastResultPage, PodcastShow
 
 FEED_URL = "https://exemplo.com.br/feed.xml"
 
@@ -129,6 +129,30 @@ class _PodcastsFrame(PodcastLifecycleMixin, PodcastNavigationMixin, PodcastActio
 
     def _media_label(self, _media_path):
         return "Rótulo"
+
+
+class PodcastCountryNavigationTests(unittest.TestCase):
+    def test_country_opens_while_loading_and_repeated_open_keeps_the_first_request(self):
+        country = PodcastFolderItem(FOLDER_COUNTRY, "Portugal", payload="PT")
+        panel = _Panel(selected=[country])
+        frame = _PodcastsFrame(panel)
+        show = PodcastShow(title="Podcast", feed_url=FEED_URL)
+        frame.service.fetch_top_shows = Mock(return_value=PodcastResultPage(results=[show]))
+        with patch("player.frames.podcasts.navigation.threading.Thread") as thread:
+            with patch("player.frames.podcasts.navigation.wx.CallAfter", side_effect=lambda callback, *args: callback(*args)):
+                self.assertTrue(frame.on_browse_podcast_result())
+                self.assertEqual(frame._podcast_current_view().country_code, "PT")
+                self.assertTrue(panel.views[-1]["loading"])
+                self.assertFalse(frame.on_browse_podcast_result(country))
+                self.assertFalse(frame.on_refresh_podcast_results())
+                thread.assert_called_once()
+                thread.call_args.kwargs["target"]()
+
+        frame.service.fetch_top_shows.assert_called_once_with(country_code="PT")
+        self.assertEqual(frame._podcast_current_view().results, [show])
+        self.assertFalse(panel.views[-1]["loading"])
+        self.assertTrue(frame.on_podcast_results_back())
+        self.assertEqual(frame._podcast_current_view().selected_id, country.stable_id)
 
 
 class PodcastReopenTests(unittest.TestCase):

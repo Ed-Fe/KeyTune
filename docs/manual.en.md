@@ -848,7 +848,9 @@ The list starts at **Home**, with these items:
 - **New episodes from subscriptions**: the newest episodes from all subscriptions together, from the most recent to the oldest. If a feed doesn't respond, the others still show.
 - **Continue listening**: the episodes left halfway, with how many there are.
 - **Recently heard**: the last episodes you played.
-- **Most popular in** your country: the most listened podcasts in the online radio country (see **My country**, in **Preferences > Online radio**).
+- **Most popular in**: the top podcasts in the country selected in **Preferences > Podcasts > Catalog country**.
+
+Open **Countries** from the Podcasts home and press `Enter` on a country to see its top podcasts. Searches use that country's catalog while you browse its list or a view opened from it. Press `Backspace` to go back. Your default country stays saved in Preferences.
 
 When you go into a podcast, the list shows its episodes, from the newest to the oldest. Each episode gives the date and the length, and the list says when it stopped halfway ("stopped at 12:30") or was already heard. A podcast you subscribe to shows as "subscribed".
 
@@ -868,7 +870,7 @@ Besides the keys in [How lists work](#how-lists-work):
 
 ### Search and paste a feed address
 
-Type the name of a podcast in the search field (`Alt+D`) and press `Enter`. The **Search by** box (`Alt+B`) chooses what to look for: **Podcasts** or **Episodes**. The search uses the online radio country.
+Type the name of a podcast in the search field (`Alt+D`) and press `Enter`. The **Search by** box (`Alt+B`) chooses what to look for: **Podcasts** or **Episodes**. Outside country browsing, search uses the **Catalog country**. **Follow Online radio** uses the country set in **Preferences > Online radio**.
 
 A podcast that is not in Apple's directory also works: paste its feed address (it starts with `http://` or `https://`) in the field and press `Enter`. The list opens its episodes, and you can subscribe with `Ctrl+D`.
 

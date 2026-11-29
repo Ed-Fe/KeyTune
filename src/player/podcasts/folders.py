@@ -8,6 +8,7 @@ cima, como uma pasta, e um podcast aberto mostra os episódios dele.
 from dataclasses import dataclass
 
 from ..i18n import _, ngettext
+from ..youtube_music.content_locale import CONTENT_REGIONS
 from .models import PodcastFolderItem, PodcastResultPage, PodcastShow
 
 
@@ -16,6 +17,8 @@ FOLDER_NEW_EPISODES = "new_episodes"
 FOLDER_IN_PROGRESS = "in_progress"
 FOLDER_RECENTS = "recents"
 FOLDER_TOP = "top"
+FOLDER_COUNTRIES = "countries"
+FOLDER_COUNTRY = "country"
 # Um podcast aberto: a lista dos episódios do feed.
 FOLDER_SHOW = "show"
 
@@ -37,6 +40,7 @@ class PodcastFolderContent:
     kind: str = ""
     # O podcast aberto, quando a pasta é a lista de episódios de um.
     show: PodcastShow = None
+    country_code: str = ""
 
 
 def _podcast_count_text(count):
@@ -71,6 +75,7 @@ def home_folder_items(service, region):
         items.append(PodcastFolderItem(FOLDER_TOP, _("Mais populares em {country}").format(country=country_name)))
     else:
         items.append(PodcastFolderItem(FOLDER_TOP, _("Mais populares")))
+    items.append(PodcastFolderItem(FOLDER_COUNTRIES, _("Países")))
     return items
 
 
@@ -122,6 +127,24 @@ def open_podcast_folder(item, service, region):
             title=_("Episódios novos das assinaturas"),
             fetch_page=_single_page(build_new_episodes),
             kind=kind,
+        )
+
+    if kind == FOLDER_COUNTRIES:
+        return PodcastFolderContent(
+            title=item.title,
+            results=[
+                PodcastFolderItem(FOLDER_COUNTRY, name, payload=code)
+                for code, name in CONTENT_REGIONS
+            ],
+            kind=kind,
+        )
+
+    if kind == FOLDER_COUNTRY:
+        return PodcastFolderContent(
+            title=_("Mais populares em {country}").format(country=item.title),
+            fetch_page=_single_page(lambda: service.fetch_top_shows(country_code=item.payload).results),
+            kind=kind,
+            country_code=item.payload,
         )
 
     if kind == FOLDER_TOP:
