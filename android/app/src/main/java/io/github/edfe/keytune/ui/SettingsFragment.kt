@@ -29,7 +29,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings), Titled {
         binding.skipSilence.isChecked = settings.skipSilence
         binding.skipSilence.setOnCheckedChangeListener { _, checked ->
             settings.skipSilence = checked
-            main.hub.send(PlaybackCommands.SET_SKIP_SILENCE, bundleOf(PlaybackCommands.ARG_ENABLED to checked)) { }
+            sendCommand(PlaybackCommands.SET_SKIP_SILENCE, bundleOf(PlaybackCommands.ARG_ENABLED to checked))
         }
 
         binding.resume.isChecked = settings.resumeLongMedia

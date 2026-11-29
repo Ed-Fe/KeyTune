@@ -10,6 +10,7 @@ import android.widget.SeekBar
 import androidx.core.os.bundleOf
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.media3.common.C
@@ -66,21 +67,21 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         ViewCompat.setAccessibilityHeading(binding.bookmarksHeading, true)
         ViewCompat.setAccessibilityPaneTitle(view, screenTitle)
 
-        binding.playPause.setOnClickListener { withPlayer { if (it.isPlaying) it.pause() else playOrRestart(it) } }
-        binding.previous.setOnClickListener { withPlayer { it.seekToPrevious() } }
-        binding.next.setOnClickListener { withPlayer { if (it.hasNextMediaItem()) it.seekToNext() else announce(getString(R.string.no_next_item)) } }
-        binding.rewind.setOnClickListener { withPlayer { seekBy(it, -seekStepMs()) } }
-        binding.forward.setOnClickListener { withPlayer { seekBy(it, seekStepMs()) } }
-        binding.speed.setOnClickListener { withPlayer(::chooseSpeed) }
-        binding.repeat.setOnClickListener { withPlayer(::cycleRepeat) }
+        binding.playPause.setOnClickListener { withMedia(::togglePlayPause) }
+        binding.previous.setOnClickListener { withMedia { it.seekToPrevious() } }
+        binding.next.setOnClickListener { withMedia { if (it.hasNextMediaItem()) it.seekToNext() else announce(getString(R.string.no_next_item)) } }
+        binding.rewind.setOnClickListener { withMedia { seekBy(it, -seekStepMs()) } }
+        binding.forward.setOnClickListener { withMedia { seekBy(it, seekStepMs()) } }
+        binding.speed.setOnClickListener { withMedia(::chooseSpeed) }
+        binding.repeat.setOnClickListener { withMedia(::cycleRepeat) }
         binding.queue.setOnClickListener { main.push(QueueFragment()) }
 
-        binding.addBookmark.setOnClickListener { withPlayer(::addBookmark) }
-        binding.previousBookmark.setOnClickListener { withPlayer { jumpToBookmark(it, forward = false) } }
-        binding.nextBookmark.setOnClickListener { withPlayer { jumpToBookmark(it, forward = true) } }
+        binding.addBookmark.setOnClickListener { withMedia(::addBookmark) }
+        binding.previousBookmark.setOnClickListener { withMedia { jumpToBookmark(it, forward = false) } }
+        binding.nextBookmark.setOnClickListener { withMedia { jumpToBookmark(it, forward = true) } }
         binding.bookmarksList.setOnClickListener { main.push(BookmarksFragment()) }
-        binding.abRepeat.setOnClickListener { main.hub.send(PlaybackCommands.AB_PRESS, onMessage = ::announce) }
-        binding.abBookmarks.setOnClickListener { main.hub.send(PlaybackCommands.AB_BOOKMARKS, onMessage = ::announce) }
+        binding.abRepeat.setOnClickListener { sendCommand(PlaybackCommands.AB_PRESS, onMessage = ::announce) }
+        binding.abBookmarks.setOnClickListener { sendCommand(PlaybackCommands.AB_BOOKMARKS, onMessage = ::announce) }
 
         binding.seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -109,6 +110,25 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
                         AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED -> seekFocused = false
                     }
                     super.sendAccessibilityEvent(host, eventType)
+                }
+
+                // O TalkBack ajusta a barra com estas ações; sem isso ela andaria 5% da duração
+                // por vez, a partir de onde estava quando recebeu o foco.
+                override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
+                    val player = main.hub.controller
+                    if (player == null || !host.isEnabled) return super.performAccessibilityAction(host, action, args)
+                    val target = when (action) {
+                        AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD -> player.currentPosition + seekStepMs()
+                        AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD -> player.currentPosition - seekStepMs()
+                        android.R.id.accessibilityActionSetProgress -> {
+                            val value = args?.getFloat(AccessibilityNodeInfoCompat.ACTION_ARGUMENT_PROGRESS_VALUE)
+                                ?: return false
+                            (value * 1000).toLong()
+                        }
+                        else -> return super.performAccessibilityAction(host, action, args)
+                    }
+                    seekFromBar(player, target)
+                    return true
                 }
             },
         )
@@ -151,24 +171,19 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         handler.post(ticker)
     }
 
-    private fun withPlayer(block: (Player) -> Unit) {
-        main.hub.run { player ->
+    /** Como [withPlayer], mas avisa quando não há nada na fila. */
+    private fun withMedia(block: (Player) -> Unit) {
+        withPlayer { player ->
             if (player.mediaItemCount == 0) announce(getString(R.string.nothing_playing)) else block(player)
         }
     }
 
-    private fun playOrRestart(player: Player) {
-        if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition(0)
-        if (player.playbackState == Player.STATE_IDLE) player.prepare()
-        player.play()
-    }
-
     private fun bindSwitches() {
         binding.shuffle.setOnCheckedChangeListener { _, checked ->
-            if (!syncing) main.hub.run { it.shuffleModeEnabled = checked }
+            if (!syncing) withPlayer { it.shuffleModeEnabled = checked }
         }
         binding.skipSilence.setOnCheckedChangeListener { _, checked ->
-            if (!syncing) main.hub.send(PlaybackCommands.SET_SKIP_SILENCE, bundleOf(PlaybackCommands.ARG_ENABLED to checked)) { }
+            if (!syncing) sendCommand(PlaybackCommands.SET_SKIP_SILENCE, bundleOf(PlaybackCommands.ARG_ENABLED to checked))
         }
     }
 
@@ -208,8 +223,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         val detail = listOfNotNull(metadata.artist, metadata.albumTitle).joinToString(", ")
         binding.nowDetail.text = detail
         binding.nowDetail.isVisible = detail.isNotEmpty()
-        val playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED
-        binding.playPause.text = getString(if (playing) R.string.pause else R.string.play)
+        binding.playPause.text = getString(if (player.wantsToPlay) R.string.pause else R.string.play)
         val live = player.isCurrentMediaItemLive || MediaItems.isLiveRadio(metadata)
         binding.seek.isEnabled = !live && player.isCurrentMediaItemSeekable
         binding.rewind.isEnabled = !live
@@ -251,6 +265,15 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         ViewCompat.setStateDescription(binding.seek, text)
     }
 
+    private fun seekFromBar(player: Player, wantedMs: Long) {
+        val duration = player.duration
+        var target = wantedMs.coerceAtLeast(0)
+        if (duration != C.TIME_UNSET) target = target.coerceAtMost((duration - 1).coerceAtLeast(0))
+        player.seekTo(target)
+        binding.seek.progress = (target / 1000).toInt().coerceAtMost(binding.seek.max)
+        describeSeek(target, duration)
+    }
+
     private fun describeSeek(target: Long, duration: Long) {
         val text = if (duration == C.TIME_UNSET) PositionText.format(target)
         else getString(R.string.position_text, PositionText.format(target), PositionText.format(duration))
@@ -280,7 +303,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         val checked = SPEEDS.indexOfFirst { kotlin.math.abs(it - current) < 0.01f }
         Dialogs.choose(requireContext(), getString(R.string.speed_title), labels, checked.coerceAtLeast(0)) { which ->
             val speed = SPEEDS[which]
-            main.hub.run { it.playbackParameters = PlaybackParameters(speed) }
+            withPlayer { it.playbackParameters = PlaybackParameters(speed) }
             announce(getString(R.string.speed_button, speedText(speed)))
         }
     }

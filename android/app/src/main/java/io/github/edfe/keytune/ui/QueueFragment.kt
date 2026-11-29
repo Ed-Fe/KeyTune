@@ -60,7 +60,7 @@ class QueueFragment : ListScreen() {
                 detail = detail,
                 clickLabel = getString(R.string.play),
                 onClick = {
-                    main.hub.run {
+                    withPlayer {
                         it.seekToDefaultPosition(index)
                         if (it.playbackState == Player.STATE_IDLE) it.prepare()
                         it.play()
@@ -79,7 +79,7 @@ class QueueFragment : ListScreen() {
     }
 
     private fun move(from: Int, to: Int) {
-        main.hub.run { player ->
+        withPlayer { player ->
             if (from !in 0 until player.mediaItemCount || to !in 0 until player.mediaItemCount) return@run
             pendingFocus = to
             player.moveMediaItem(from, to)
@@ -88,7 +88,7 @@ class QueueFragment : ListScreen() {
     }
 
     private fun removeItem(index: Int, title: String) {
-        main.hub.run { player ->
+        withPlayer { player ->
             if (index !in 0 until player.mediaItemCount) return@run
             pendingFocus = index.coerceAtMost(player.mediaItemCount - 2).coerceAtLeast(0)
             player.removeMediaItem(index)
@@ -97,7 +97,7 @@ class QueueFragment : ListScreen() {
     }
 
     private fun focusCurrent() {
-        main.hub.run { player ->
+        withPlayer { player ->
             if (player.mediaItemCount == 0) return@run
             pendingFocus = player.currentMediaItemIndex
             refresh(player)
@@ -105,7 +105,7 @@ class QueueFragment : ListScreen() {
     }
 
     private fun saveAsPlaylist() {
-        main.hub.run { player ->
+        withPlayer { player ->
             val entries = (0 until player.mediaItemCount).mapNotNull { index ->
                 val item = player.getMediaItemAt(index)
                 val location = item.requestMetadata.mediaUri?.toString() ?: item.mediaId
@@ -123,7 +123,7 @@ class QueueFragment : ListScreen() {
 
     private fun clear() {
         Dialogs.confirm(requireContext(), getString(R.string.queue_clear), getString(R.string.queue_clear_message), getString(R.string.queue_clear)) {
-            main.hub.run { player ->
+            withPlayer { player ->
                 player.stop()
                 player.clearMediaItems()
                 announce(getString(R.string.queue_cleared))

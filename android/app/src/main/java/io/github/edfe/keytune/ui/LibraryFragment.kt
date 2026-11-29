@@ -6,6 +6,7 @@ import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.media3.common.MediaItem
+import kotlinx.coroutines.Job
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.M3u
 import io.github.edfe.keytune.core.M3uEntry
@@ -25,6 +26,8 @@ class LibraryFragment : ListScreen() {
     private val focusStack = mutableListOf<Int>()
     private var children: List<LibraryEntry> = emptyList()
     private var searchQuery: String? = null
+    /** A leitura da pasta em andamento; uma pasta nova cancela a anterior. */
+    private var loadJob: Job? = null
 
     private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree: Uri? ->
         if (tree == null) return@registerForActivityResult
@@ -99,12 +102,16 @@ class LibraryFragment : ListScreen() {
         setActions(folderActions())
         showRows(emptyList(), getString(R.string.loading))
         updateBack()
-        background(
+        loadJob?.cancel()
+        // Um provedor lento pode responder fora de ordem; só vale a resposta da pasta que está aberta.
+        fun stillWanted() = folders.lastOrNull() === folder && searchQuery == null
+        loadJob = background(
             work = { app.library.children(folder) },
             onError = {
-                showRows(emptyList(), getString(R.string.library_folder_error))
+                if (stillWanted()) showRows(emptyList(), getString(R.string.library_folder_error))
             },
         ) { entries ->
+            if (!stillWanted()) return@background
             children = entries
             showFolder(focusIndex)
         }
@@ -298,6 +305,7 @@ class LibraryFragment : ListScreen() {
             return
         }
         searchQuery = text
+        loadJob?.cancel()
         setHeading(getString(R.string.search_results_for, text))
         setActions(listOf(ScreenAction(getString(R.string.clear_search)) { clearSearch() }))
         showRows(emptyList(), getString(R.string.loading))

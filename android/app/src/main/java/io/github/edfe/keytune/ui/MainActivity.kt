@@ -77,7 +77,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.miniTitle.setOnClickListener { binding.bottomNav.selectedItemId = R.id.tab_now_playing }
         binding.miniPlayPause.setOnClickListener {
-            hub.run { player -> if (player.isPlaying) player.pause() else player.play() }
+            hub.run { player -> if (player.mediaItemCount > 0) togglePlayPause(player) }
         }
 
         if (savedInstanceState == null) {

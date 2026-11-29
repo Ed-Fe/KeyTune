@@ -52,6 +52,7 @@ class PlayerHub(private val context: Context) {
             } catch (exc: Exception) {
                 Log.e(TAG, "Could not connect to the player", exc)
                 future = null
+                pending.clear()
                 return@addListener
             }
             controller = connected
@@ -69,6 +70,7 @@ class PlayerHub(private val context: Context) {
         future?.let(MediaController::releaseFuture)
         future = null
         controller = null
+        pending.clear()
     }
 
     private fun handleState(extras: Bundle) {

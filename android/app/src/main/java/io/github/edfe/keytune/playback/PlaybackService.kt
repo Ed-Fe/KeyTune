@@ -8,6 +8,7 @@ import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackParameters
@@ -52,7 +53,6 @@ class PlaybackService : MediaSessionService() {
 
     private val abLoop = AbLoopState()
     private var abMessage: PlayerMessage? = null
-    private var abIndex = C.INDEX_UNSET
 
     private var noticeText = ""
     private var noticeSequence = 0
@@ -75,8 +75,6 @@ class PlaybackService : MediaSessionService() {
             )
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
-            .setSeekBackIncrementMs(settings.seekStepSeconds * 1000L)
-            .setSeekForwardIncrementMs(settings.seekStepSeconds * 1000L)
             .build()
         player.playbackParameters = PlaybackParameters(settings.speed)
         player.repeatMode = settings.repeatMode
@@ -89,7 +87,7 @@ class PlaybackService : MediaSessionService() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaSession.Builder(this, player)
+        session = MediaSession.Builder(this, SeekStepPlayer(player))
             .setCallback(sessionCallback)
             .setSessionActivity(openApp)
             .build()
@@ -160,6 +158,12 @@ class PlaybackService : MediaSessionService() {
     }
 
     private val playerListener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            // A duração aparece quando a mídia carrega, mesmo que a passagem de uma
+            // faixa para a outra não passe por STATE_READY de novo.
+            recordDuration()
+        }
+
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
             val oldItem = oldPosition.mediaItem ?: return
             if (oldPosition.mediaItemIndex != newPosition.mediaItemIndex || oldItem != newPosition.mediaItem) {
@@ -184,10 +188,7 @@ class PlaybackService : MediaSessionService() {
         override fun onPlaybackStateChanged(playbackState: Int) {
             val item = player.currentMediaItem ?: return
             when (playbackState) {
-                Player.STATE_READY -> {
-                    val duration = player.duration
-                    if (duration != C.TIME_UNSET) durations[item.mediaId] = duration
-                }
+                Player.STATE_READY -> recordDuration()
                 Player.STATE_ENDED -> {
                     app.resume.remove(item.mediaId)
                     markEpisodeFinished(item)
@@ -219,7 +220,14 @@ class PlaybackService : MediaSessionService() {
 
     // --- Retomada -------------------------------------------------------------
 
+    private fun recordDuration() {
+        val item = player.currentMediaItem ?: return
+        val duration = player.duration
+        if (item.mediaId.isNotEmpty() && duration != C.TIME_UNSET) durations[item.mediaId] = duration
+    }
+
     private fun rememberCurrentPosition() {
+        recordDuration()
         val item = player.currentMediaItem ?: return
         remember(item.mediaId, player.currentPosition, ended = player.playbackState == Player.STATE_ENDED)
     }
@@ -300,10 +308,12 @@ class PlaybackService : MediaSessionService() {
     /** Uma mensagem do player no ponto B volta ao ponto A; ela fica valendo a cada passagem. */
     private fun armLoop(range: AbRange) {
         disarmLoop()
-        abIndex = player.currentMediaItemIndex
-        val index = abIndex
+        // A mensagem segue a faixa mesmo se a fila for reorganizada; por isso a conferência
+        // é pela própria faixa, não pela posição dela na fila.
+        val index = player.currentMediaItemIndex
+        val item = player.currentMediaItem
         abMessage = player.createMessage { _, _ ->
-            if (abLoop.range == range && player.currentMediaItemIndex == index) player.seekTo(index, range.startMs)
+            if (abLoop.range == range && player.currentMediaItem === item) player.seekTo(player.currentMediaItemIndex, range.startMs)
         }
             .setLooper(Looper.getMainLooper())
             .setPosition(index, range.endMs)
@@ -315,7 +325,6 @@ class PlaybackService : MediaSessionService() {
     private fun disarmLoop() {
         abMessage?.cancel()
         abMessage = null
-        abIndex = C.INDEX_UNSET
     }
 
     // --- Estado para as telas ------------------------------------------------
@@ -347,6 +356,30 @@ class PlaybackService : MediaSessionService() {
     private class TitleFallbackNotificationProvider(service: MediaSessionService) : DefaultMediaNotificationProvider(service) {
         override fun getNotificationContentTitle(metadata: MediaMetadata): CharSequence? =
             metadata.title ?: metadata.displayTitle ?: metadata.station
+    }
+
+    /**
+     * O player que a sessão mostra a fones, relógio, carro e tela de bloqueio: avançar e
+     * voltar usam o passo das configurações na hora, mesmo depois que ele muda.
+     */
+    private inner class SeekStepPlayer(player: ExoPlayer) : ForwardingPlayer(player) {
+        private val stepMs: Long get() = app.settings.seekStepSeconds * 1000L
+
+        override fun getSeekBackIncrement(): Long = stepMs
+
+        override fun getSeekForwardIncrement(): Long = stepMs
+
+        override fun seekBack() = seekByStep(-stepMs)
+
+        override fun seekForward() = seekByStep(stepMs)
+
+        private fun seekByStep(deltaMs: Long) {
+            if (!isCurrentMediaItemSeekable) return
+            var target = (currentPosition + deltaMs).coerceAtLeast(0)
+            val length = duration
+            if (length != C.TIME_UNSET) target = target.coerceAtMost(length)
+            seekTo(target)
+        }
     }
 
     private companion object {

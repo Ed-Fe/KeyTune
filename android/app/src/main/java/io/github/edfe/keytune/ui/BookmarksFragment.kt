@@ -53,7 +53,7 @@ class BookmarksFragment : ListScreen() {
                 title = describe(requireContext(), bookmarks, bookmark),
                 clickLabel = getString(R.string.bookmark_go),
                 onClick = {
-                    main.hub.run { it.seekTo(bookmark.positionMs) }
+                    withPlayer { it.seekTo(bookmark.positionMs) }
                     announce(PositionText.format(bookmark.positionMs))
                 },
                 actions = listOf(
@@ -68,7 +68,7 @@ class BookmarksFragment : ListScreen() {
     }
 
     private fun addHere() {
-        main.hub.run { player ->
+        withPlayer { player ->
             val key = player.currentMediaItem?.mediaId?.takeIf { it.isNotEmpty() }
             if (key == null || player.isCurrentMediaItemLive || MediaItems.isLiveRadio(player.mediaMetadata)) {
                 announce(getString(R.string.bookmark_live))

@@ -145,9 +145,16 @@ class LibraryRepository(private val context: Context, private val settings: Sett
         try {
             val stream = resolver.openInputStream(uri) ?: throw IOException("unavailable")
             return stream.use { input ->
-                val bytes = input.readBytes()
-                if (bytes.size > maxBytes) throw IOException("file too large")
-                bytes
+                // Lê aos pedaços e para no limite, para um arquivo enorme não ir todo para a memória.
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    if (output.size() + read > maxBytes) throw IOException("file too large")
+                    output.write(buffer, 0, read)
+                }
+                output.toByteArray()
             }
         } catch (exc: SecurityException) {
             throw IOException(exc)

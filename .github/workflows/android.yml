@@ -7,10 +7,12 @@ on:
   push:
     paths:
       - "android/**"
+      - "locale/**"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
       - "android/**"
+      - "locale/**"
       - ".github/workflows/android.yml"
 
 permissions:
@@ -38,7 +40,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Check translations
-        run: python3 scripts/po_to_strings.py check
+        run: |
+          python3 scripts/po_to_strings.py check
+          # Os strings.xml de inglês e espanhol são gerados; falha se estiverem desatualizados.
+          python3 scripts/po_to_strings.py build
+          git diff --exit-code -- app/src/main/res
 
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
