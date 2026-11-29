@@ -9415,3 +9415,92 @@ msgstr "On the alpha channel, KeyTune offers test builds, made with every change
 
 msgid "Esta é uma versão alfa, de testes, e pode ter erros."
 msgstr "This is an alpha test build, and it may have bugs."
+
+#: src/player/playlists/autodj_settings.py, autodj_dialog.py, frames/autodj_playlist.py
+msgid "&AutoDJ"
+msgstr "&AutoDJ"
+
+msgid "&Crossfade"
+msgstr "&Crossfade"
+
+msgid "&Efeitos de DJ"
+msgstr "DJ &effects"
+
+msgid "&Perfil"
+msgstr "&Profile"
+
+msgid "A playlist {title} continua com o AutoDJ {status}."
+msgstr "The playlist {title} keeps AutoDJ {status}."
+
+msgid "A playlist {title} segue o AutoDJ das preferências."
+msgstr "The playlist {title} follows the AutoDJ in Preferences."
+
+msgid "Abra uma playlist para configurar o AutoDJ dela."
+msgstr "Open a playlist to set up its AutoDJ."
+
+msgid "AutoDJ da playlist {title}"
+msgstr "AutoDJ for playlist {title}"
+
+msgid "AutoDJ desligado nesta playlist."
+msgstr "AutoDJ off in this playlist."
+
+msgid "AutoDJ desta playlist..."
+msgstr "AutoDJ for this playlist..."
+
+msgid "AutoDJ desta playlist: desligado."
+msgstr "AutoDJ for this playlist: off."
+
+msgid "AutoDJ desta playlist: ligado, perfil {profile}, {beats} batidas."
+msgstr "AutoDJ for this playlist: on, {profile} profile, {beats} beats."
+
+msgid "AutoDJ ligado nesta playlist. Perfil, transição e efeitos disponíveis."
+msgstr "AutoDJ on in this playlist. Profile, transition and effects available."
+
+msgid "Cancela&r"
+msgstr "&Cancel"
+
+msgid "Desligados"
+msgstr "Off"
+
+msgid "Duração da &transição"
+msgstr "&Transition length"
+
+msgid "Liga ou desliga o AutoDJ só nesta playlist."
+msgstr "Turns AutoDJ on or off in this playlist only."
+
+msgid "Ligado"
+msgstr "On"
+
+msgid "Ligados"
+msgstr "On"
+
+msgid "O AutoDJ está desligado nesta playlist. Mude em Reprodução, AutoDJ desta playlist."
+msgstr "AutoDJ is off in this playlist. Change it in Playback, AutoDJ for this playlist."
+
+msgid "Seguir as preferências: {value}"
+msgstr "Follow Preferences: {value}"
+
+msgid "Sobreposição entre duas faixas quando o AutoDJ não prepara a transição."
+msgstr "Overlap between two tracks when AutoDJ does not prepare the transition."
+
+msgid "desligado"
+msgstr "off"
+
+msgid "desligados"
+msgstr "off"
+
+msgid "ligado"
+msgstr "on"
+
+msgid "ligados"
+msgstr "on"
+
+msgid "Crossfade de {seconds} segundo."
+msgid_plural "Crossfade de {seconds} segundos."
+msgstr[0] "Crossfade of {seconds} second."
+msgstr[1] "Crossfade of {seconds} seconds."
+
+msgid "{seconds} segundo"
+msgid_plural "{seconds} segundos"
+msgstr[0] "{seconds} second"
+msgstr[1] "{seconds} seconds"

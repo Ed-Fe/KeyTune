@@ -46,9 +46,14 @@ class CrossfadeMixin:
         if timer is not None and timer.IsRunning():
             timer.Stop()
 
-    def _crossfade_duration_ms(self):
-        crossfade_seconds = int(getattr(self.settings, "crossfade_seconds", 0) or 0)
-        return max(0, crossfade_seconds * 1000)
+    def _crossfade_duration_ms(self, state=None):
+        # Uma playlist pode ter o crossfade dela; sem isso, vale o das preferências.
+        resolve = getattr(self, "_effective_autodj_settings", None)
+        if callable(resolve):
+            crossfade_seconds = resolve(state).crossfade_seconds
+        else:
+            crossfade_seconds = int(getattr(self.settings, "crossfade_seconds", 0) or 0)
+        return max(0, int(crossfade_seconds or 0) * 1000)
 
     def _crossfade_startup_headroom_ms(self):
         duration_ms = self._crossfade_duration_ms()
@@ -153,6 +158,11 @@ class CrossfadeMixin:
                 autodj_transition.get("profile", TransitionProfile.SMOOTH.value)
                 if autodj_transition is not None
                 else None
+            ),
+            "autodj_transition_sounds": (
+                bool(autodj_transition.get("transition_sounds", False))
+                if autodj_transition is not None
+                else False
             ),
             "autodj_filter_step": None,
             "tempo_ratio": float(getattr(autodj_plan, "tempo_ratio", 1.0) or 1.0),
@@ -565,7 +575,10 @@ class CrossfadeMixin:
         )
         self._schedule_crossfade_samples(crossfade_state)
         if crossfade_state.get("autodj") and bool(
-            getattr(self.settings, "autodj_transition_sounds_enabled", False)
+            crossfade_state.get(
+                "autodj_transition_sounds",
+                getattr(self.settings, "autodj_transition_sounds_enabled", False),
+            )
         ):
             self._play_autodj_transition_sound(crossfade_state.get("autodj_profile"))
         self._apply_crossfade_volumes()

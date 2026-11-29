@@ -130,7 +130,13 @@ class FrameEqualizerMixin:
             return False
 
         extra_filters = ()
-        if bool(getattr(self.settings, "autodj_enabled", False)):
+        autodj_enabled_for = getattr(self, "_autodj_enabled_for", None)
+        autodj_enabled = (
+            autodj_enabled_for(state or self._get_equalizer_target_state())
+            if callable(autodj_enabled_for)
+            else bool(getattr(self.settings, "autodj_enabled", False))
+        )
+        if autodj_enabled:
             from ..autodj import build_mix_lavfi_filters
 
             extra_filters = build_mix_lavfi_filters(0.0, 0.0)

@@ -3,6 +3,7 @@ from urllib import error, parse, request
 
 from ..constants import UPDATE_HTTP_TIMEOUT_SECONDS
 from ..i18n import _
+from ..playlists.autodj_settings import PlaylistAutoDJSettings
 
 
 REMOTE_PREFIXES = (
@@ -86,6 +87,16 @@ def load_playlist_entries(file_path):
     *title* comes from the ``#EXTINF`` line right before the entry, or is
     ``None`` when the file has none (a plain M3U).
     """
+    return load_playlist_document(file_path)[0]
+
+
+def load_playlist_document(file_path):
+    """Read a playlist as ``(entries, autodj_settings)``.
+
+    *entries* are the ``(item, title)`` pairs of :func:`load_playlist_entries`;
+    *autodj_settings* is the :class:`PlaylistAutoDJSettings` that KeyTune wrote
+    in the file, or an empty one (follow Preferences) when there is none.
+    """
     normalized_source = str(file_path or "").strip()
     if normalized_source.lower().startswith(REMOTE_PLAYLIST_PREFIXES):
         base_dir = ""
@@ -99,6 +110,7 @@ def load_playlist_entries(file_path):
 
     entries = []
     pending_title = None
+    autodj_settings = PlaylistAutoDJSettings()
     for raw_line in candidates:
         line = raw_line.strip()
         if not line:
@@ -106,6 +118,8 @@ def load_playlist_entries(file_path):
         if line.startswith("#"):
             if line[:8].upper() == "#EXTINF:":
                 pending_title = _parse_extinf_title(line)
+            else:
+                autodj_settings = PlaylistAutoDJSettings.from_m3u_directive(line) or autodj_settings
             continue
 
         resolved = _resolve_playlist_entry(base_dir, line, base_url=base_url)
@@ -113,7 +127,7 @@ def load_playlist_entries(file_path):
             entries.append((resolved, pending_title))
         pending_title = None
 
-    return entries
+    return entries, autodj_settings
 
 
 def _parse_extinf_title(line):
@@ -163,16 +177,21 @@ def _download_playlist_lines(url):
     return payload.decode("latin-1").splitlines()
 
 
-def save_playlist(file_path, items, labels=None):
+def save_playlist(file_path, items, labels=None, autodj_settings=None):
     """Write *items* as an extended M3U.
 
     *labels* (optional, parallel to *items*) are the names shown in the list;
     they go into ``#EXTINF`` so YouTube links and other streams keep their
-    titles when the playlist is opened again.
+    titles when the playlist is opened again. *autodj_settings* (a
+    :class:`PlaylistAutoDJSettings`) goes into one comment line that other
+    players ignore; nothing is written when the playlist follows Preferences.
     """
     base_dir = os.path.dirname(file_path)
     labels = list(labels or [])
     lines = ["#EXTM3U"]
+    directive = autodj_settings.to_m3u_directive() if isinstance(autodj_settings, PlaylistAutoDJSettings) else ""
+    if directive:
+        lines.append(directive)
 
     for index, item in enumerate(items):
         label = labels[index] if index < len(labels) else ""

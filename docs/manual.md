@@ -884,6 +884,12 @@ Ele analisa a faixa atual e as próximas opções em segundo plano e escolhe a s
 
 Os controles da sessão trocam a próxima faixa, recalculam a sequência, adicionam arquivos, pausam ou retomam a preparação e encerram a sessão mantendo o trecho já preparado. As mesmas ações estão em `Shift+F10`, sobre a lista. A sessão é restaurada junto com o player.
 
+### AutoDJ de uma playlist só
+
+Cada playlist pode ter o próprio AutoDJ e o próprio crossfade. Com a playlist aberta, use **Reprodução > AutoDJ desta playlist...** ou o mesmo item em `Shift+F10`, sobre a lista. O diálogo tem cinco campos: **AutoDJ**, **Perfil**, **Duração da transição**, **Efeitos de DJ** e **Crossfade**. Cada um começa em **Seguir as preferências**, que diz o valor usado agora; só o que você mudar fica guardado na playlist. **Perfil**, **Duração da transição** e **Efeitos de DJ** ficam indisponíveis quando o AutoDJ dessa playlist está desligado. O crossfade vale mesmo sem AutoDJ.
+
+Assim dá para ter, por exemplo, uma playlist de festa com AutoDJ ligado e uma de audiolivros com ele desligado, sem mexer nas preferências. Ao trocar para uma aba que tem configuração própria, o leitor de tela fala o que ela usa, como "AutoDJ desta playlist: desligado". **Reprodução > Ativar AutoDJ** continua mudando o padrão; se a playlist aberta tiver a própria escolha, o KeyTune avisa que ela continua como está. A configuração é restaurada com o player e vai junto quando você salva a playlist com `Ctrl+Shift+S`. Outros players ignoram essa linha do arquivo.
+
 As opções do AutoDJ estão em **Preferências > Reprodução** e **Recursos adicionais**; veja [Configurações](#configuracoes).
 
 ## Personalizar o teclado

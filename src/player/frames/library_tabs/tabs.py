@@ -394,14 +394,20 @@ class TabManagementMixin:
                 state.loading_message or _("Carregando {title}.").format(title=state.title),
                 ANNOUNCE_PROGRESS,
             )
-        elif not state.current_media_path:
-            self._announce(_("{title}. Nenhuma mídia tocando agora.").format(title=state.title), ANNOUNCE_NAVIGATION)
         else:
-            self._announce(
-                f'{_("Aba {num}: {title}.").format(num=index + 1, title=state.title)} '
-                f"{self._describe_playlist_position(state)}".strip(),
-                ANNOUNCE_NAVIGATION
-            )
+            if not state.current_media_path:
+                message = _("{title}. Nenhuma mídia tocando agora.").format(title=state.title)
+            else:
+                message = (
+                    f'{_("Aba {num}: {title}.").format(num=index + 1, title=state.title)} '
+                    f"{self._describe_playlist_position(state)}".strip()
+                )
+            # Só a playlist com AutoDJ próprio fala dele: as outras seguem as preferências.
+            autodj_note = getattr(self, "_playlist_autodj_tab_note", None)
+            note = autodj_note(state) if callable(autodj_note) else ""
+            if note:
+                message = f"{message} {note}"
+            self._announce(message, ANNOUNCE_NAVIGATION)
 
     def _set_active_playlist(self, index):
         """Passa o player para a playlist *index*; devolve se ela já era a dona dele."""

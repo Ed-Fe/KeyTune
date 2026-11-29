@@ -65,10 +65,13 @@ class PreloadMixin:
         """Faixa seguinte que vale pré-carregar, como ``(caminho, aba)``, ou None."""
         if self._crossfade_duration_ms() <= 0 or getattr(self, "_crossfade_state", None) is not None:
             return None
-        settings = getattr(self, "settings", None)
-        if bool(getattr(settings, "autodj_enabled", False)):
-            return None
         state = self._get_active_playlist_state()
+        autodj_enabled_for = getattr(self, "_autodj_enabled_for", None)
+        if callable(autodj_enabled_for):
+            if autodj_enabled_for(state):
+                return None
+        elif bool(getattr(getattr(self, "settings", None), "autodj_enabled", False)):
+            return None
         if not state or state.is_folder_tab or not state.current_media_path or state.autodj_session:
             return None
         if state.repeat_mode in (REPEAT_ONE, REPEAT_STOP) or self._autoplay_next_is_off(state):

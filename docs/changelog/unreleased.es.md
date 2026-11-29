@@ -20,6 +20,7 @@
 - **Retrospectiva del año**: **Biblioteca > Retrospectiva del año...** resume tu año de música a partir del historial: pistas y artistas más escuchados, tiempo de escucha, el mes y el día favoritos y la primera pista del año.
 
 - **Modo locutor**: en **Preferencias > Reproducción**, en el grupo **Locutor**, una voz anuncia cada canción sobre su comienzo, con la música bajando poco a poco. Puedes elegir el motor de voz, la voz, la velocidad y el volumen, y escuchar un ejemplo.
+- **AutoDJ por playlist**: **Reproducción > AutoDJ de esta playlist...** (también en `Shift+F10` sobre la lista) activa o desactiva el AutoDJ solo en esa playlist y elige su perfil, la duración de la transición, los efectos de DJ y el crossfade. Lo que no cambies sigue las preferencias. Al cambiar de pestaña, el lector de pantalla dice el AutoDJ de la playlist que tiene configuración propia. La elección vuelve con el reproductor y va incluida al guardar la playlist.
 
 - **Canal de actualización alfa**: en **Preferencias > General**, en el grupo **Actualizaciones**, **Canal de actualización** elige entre **Estable**, el predeterminado, y **Alfa (versiones de prueba)**. En alfa, KeyTune ofrece también las versiones de prueba, publicadas con cada cambio en el código, y siempre la más nueva entre la estable y la alfa. Pueden tener errores, y KeyTune lo avisa al cambiar de canal. En estable, nada cambia: las versiones de prueba nunca se ofrecen.
 

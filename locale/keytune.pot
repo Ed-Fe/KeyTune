@@ -88,6 +88,10 @@ msgstr ""
 msgid "&Ativar ou desativar"
 msgstr ""
 
+#: src/player/playlists/autodj_dialog.py
+msgid "&AutoDJ"
+msgstr ""
+
 #: src/player/frames/ui.py
 msgid "&Avaliação"
 msgstr ""
@@ -217,6 +221,10 @@ msgstr ""
 msgid "&Criar"
 msgstr ""
 
+#: src/player/playlists/autodj_dialog.py
+msgid "&Crossfade"
+msgstr ""
+
 #: src/player/youtube_music/dialog.py
 msgid "&Dados copiados do navegador (opcional):"
 msgstr ""
@@ -268,6 +276,10 @@ msgstr ""
 #: src/player/equalizer/panel.py
 #: src/player/smart_library/smart_playlist_dialog.py
 msgid "&Editar..."
+msgstr ""
+
+#: src/player/playlists/autodj_dialog.py
+msgid "&Efeitos de DJ"
 msgstr ""
 
 #: src/player/frames/autodj_panel.py
@@ -550,6 +562,10 @@ msgstr ""
 msgid "&Pausar preparação"
 msgstr ""
 
+#: src/player/playlists/autodj_dialog.py
+msgid "&Perfil"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "&Perfil do AutoDJ"
 msgstr ""
@@ -677,6 +693,7 @@ msgstr ""
 
 #: src/player/equalizer/dialog.py
 #: src/player/keyboard/dialog.py
+#: src/player/playlists/autodj_dialog.py
 #: src/player/preferences/dialog.py
 #: src/player/smart_library/smart_playlist_dialog.py
 msgid "&Salvar"
@@ -1135,6 +1152,14 @@ msgstr ""
 msgid "A playlist selecionada é inválida."
 msgstr ""
 
+#: src/player/frames/autodj.py
+msgid "A playlist {title} continua com o AutoDJ {status}."
+msgstr ""
+
+#: src/player/frames/autodj_playlist.py
+msgid "A playlist {title} segue o AutoDJ das preferências."
+msgstr ""
+
 #: src/player/download/plan.py
 msgid "A qualidade {requested}p não estava disponível; o vídeo foi baixado em {actual}p."
 msgstr ""
@@ -1346,6 +1371,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/playlists.py
 msgid "Abra uma playlist do YouTube Music para remover faixas dela."
+msgstr ""
+
+#: src/player/frames/autodj_playlist.py
+msgid "Abra uma playlist para configurar o AutoDJ dela."
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
@@ -2358,8 +2387,33 @@ msgstr ""
 msgid "AutoDJ analisando a faixa atual e as próximas opções..."
 msgstr ""
 
+#: src/player/playlists/autodj_dialog.py
+msgid "AutoDJ da playlist {title}"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "AutoDJ desativado."
+msgstr ""
+
+#: src/player/playlists/autodj_dialog.py
+msgid "AutoDJ desligado nesta playlist."
+msgstr ""
+
+#: src/player/frames/commands/browser_commands.py
+#: src/player/frames/ui.py
+msgid "AutoDJ desta playlist..."
+msgstr ""
+
+#: src/player/playlists/autodj_settings.py
+msgid "AutoDJ desta playlist: desligado."
+msgstr ""
+
+#: src/player/playlists/autodj_settings.py
+msgid "AutoDJ desta playlist: ligado, perfil {profile}, {beats} batidas."
+msgstr ""
+
+#: src/player/playlists/autodj_dialog.py
+msgid "AutoDJ ligado nesta playlist. Perfil, transição e efeitos disponíveis."
 msgstr ""
 
 #: src/player/frames/autodj.py
@@ -2630,6 +2684,7 @@ msgstr ""
 msgid "Basco"
 msgstr ""
 
+#: src/player/playlists/autodj_dialog.py
 #: src/player/preferences/dialog.py
 msgid "Batidas de sobreposição entre duas faixas."
 msgstr ""
@@ -2916,6 +2971,10 @@ msgstr ""
 
 #: src/player/youtube_music/details.py
 msgid "Canal: {name}"
+msgstr ""
+
+#: src/player/playlists/autodj_dialog.py
+msgid "Cancela&r"
 msgstr ""
 
 #: src/player/update/dialog.py
@@ -3613,6 +3672,12 @@ msgstr ""
 msgid "Croata"
 msgstr ""
 
+#: src/player/playlists/autodj_settings.py
+msgid "Crossfade de {seconds} segundo."
+msgid_plural "Crossfade de {seconds} segundos."
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/player/frames/ui.py
 msgid "Créditos do KeyTune"
 msgstr ""
@@ -3820,6 +3885,7 @@ msgid "Deseja remover todos os {count} itens da fila de reprodução?"
 msgstr ""
 
 #: src/player/equalizer/dynamics.py
+#: src/player/playlists/autodj_settings.py
 msgid "Desligado"
 msgstr ""
 
@@ -3829,6 +3895,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Desligado, o aviso espera o leitor terminar o que está dizendo."
+msgstr ""
+
+#: src/player/playlists/autodj_settings.py
+msgid "Desligados"
 msgstr ""
 
 #: src/player/equalizer/panel.py
@@ -4136,6 +4206,10 @@ msgstr ""
 msgid "Duplicar preset: {name}"
 msgstr ""
 
+#: src/player/playlists/autodj_dialog.py
+msgid "Duração da &transição"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Duração da &transição do AutoDJ"
 msgstr ""
@@ -4200,6 +4274,7 @@ msgstr ""
 msgid "El Salvador"
 msgstr ""
 
+#: src/player/playlists/autodj_settings.py
 #: src/player/preferences/dialog.py
 msgid "Eletrônica"
 msgstr ""
@@ -4731,6 +4806,7 @@ msgstr ""
 msgid "Estes cookies deixam de valer quando você volta a usar o YouTube nesse navegador. Feche o navegador antes de conectar."
 msgstr ""
 
+#: src/player/playlists/autodj_dialog.py
 #: src/player/preferences/dialog.py
 msgid "Estilo da sequência e das transições."
 msgstr ""
@@ -5002,6 +5078,7 @@ msgid "Feliz ano novo!"
 msgstr ""
 
 #: src/player/equalizer/models.py
+#: src/player/playlists/autodj_settings.py
 #: src/player/preferences/dialog.py
 msgid "Festa"
 msgstr ""
@@ -5880,8 +5957,20 @@ msgstr ""
 msgid "Licença: {license}"
 msgstr ""
 
+#: src/player/playlists/autodj_dialog.py
+msgid "Liga ou desliga o AutoDJ só nesta playlist."
+msgstr ""
+
 #: src/player/equalizer/panel.py
 msgid "Liga ou desliga o equalizador."
+msgstr ""
+
+#: src/player/playlists/autodj_settings.py
+msgid "Ligado"
+msgstr ""
+
+#: src/player/playlists/autodj_settings.py
+msgid "Ligados"
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py
@@ -7627,6 +7716,10 @@ msgid "O AutoDJ está desativado. Ative em Preferências, Recursos adicionais."
 msgstr ""
 
 #: src/player/frames/autodj.py
+msgid "O AutoDJ está desligado nesta playlist. Mude em Reprodução, AutoDJ desta playlist."
+msgstr ""
+
+#: src/player/frames/autodj.py
 msgid "O AutoDJ não conseguiu analisar estas faixas. Será usada a transição normal."
 msgstr ""
 
@@ -7635,6 +7728,7 @@ msgid "O AutoDJ não encontrou batidas compatíveis. Será usada a transição n
 msgstr ""
 
 #: src/player/frames/autodj.py
+#: src/player/frames/autodj_playlist.py
 msgid "O AutoDJ precisa dos recursos adicionais. Instale em Preferências, Recursos adicionais."
 msgstr ""
 
@@ -10174,6 +10268,10 @@ msgstr ""
 msgid "Segredo da KeyTune FM 87.9: a música como num videogame antigo."
 msgstr ""
 
+#: src/player/playlists/autodj_settings.py
+msgid "Seguir as preferências: {value}"
+msgstr ""
+
 #: src/player/smart_library/retrospective.py
 msgid "Segunda-feira"
 msgstr ""
@@ -10460,6 +10558,10 @@ msgstr ""
 msgid "Sobreposição entre duas faixas de áudio."
 msgstr ""
 
+#: src/player/playlists/autodj_dialog.py
+msgid "Sobreposição entre duas faixas quando o AutoDJ não prepara a transição."
+msgstr ""
+
 #: src/player/equalizer/models.py
 msgid "Som automotivo"
 msgstr ""
@@ -10559,6 +10661,7 @@ msgid "Suas playlists e mixes"
 msgstr ""
 
 #: src/player/equalizer/models.py
+#: src/player/playlists/autodj_settings.py
 #: src/player/preferences/dialog.py
 msgid "Suave"
 msgstr ""
@@ -10988,6 +11091,7 @@ msgstr ""
 msgid "Um atalho global precisa de Ctrl, Alt ou Windows, senão a tecla deixaria de funcionar nos outros programas."
 msgstr ""
 
+#: src/player/playlists/autodj_dialog.py
 #: src/player/preferences/dialog.py
 msgid "Um efeito curto no início de cada transição."
 msgstr ""
@@ -11706,6 +11810,15 @@ msgid "desconhecida"
 msgstr ""
 
 #: src/player/frames/autodj.py
+#: src/player/playlists/autodj_settings.py
+msgid "desligado"
+msgstr ""
+
+#: src/player/playlists/autodj_settings.py
+msgid "desligados"
+msgstr ""
+
+#: src/player/frames/autodj.py
 msgid "diferença de BPM acima do limite seguro"
 msgstr ""
 
@@ -11771,6 +11884,15 @@ msgstr ""
 
 #: src/player/youtube_music/transcript.py
 msgid "legenda do autor"
+msgstr ""
+
+#: src/player/frames/autodj.py
+#: src/player/playlists/autodj_settings.py
+msgid "ligado"
+msgstr ""
+
+#: src/player/playlists/autodj_settings.py
+msgid "ligados"
 msgstr ""
 
 #: src/player/plugins/manifest.py
@@ -12040,6 +12162,7 @@ msgstr[1] ""
 msgid "{count} arquivos foram ignorados."
 msgstr ""
 
+#: src/player/playlists/autodj_settings.py
 #: src/player/preferences/dialog.py
 msgid "{count} batidas"
 msgstr ""
@@ -12530,6 +12653,12 @@ msgstr ""
 #: src/player/frames/sleep_timer.py
 msgid "{seconds} s"
 msgstr ""
+
+#: src/player/playlists/autodj_settings.py
+msgid "{seconds} segundo"
+msgid_plural "{seconds} segundos"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/player/frames/playback/controls.py
 msgid "{semitones:+d} semitons"
