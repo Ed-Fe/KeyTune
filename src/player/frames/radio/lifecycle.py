@@ -1,5 +1,7 @@
 """A aba de rádios online: abrir, achar o painel e mantê-lo em dia."""
 
+import wx
+
 from player.radio.models import RADIO_SCREEN_ID
 from player.radio.region import default_radio_region
 from player.radio.service import RadioService
@@ -123,11 +125,43 @@ class RadioLifecycleMixin:
         self._refresh_radio_screen()
 
     def _on_radio_screen_closed(self):
+        self._remember_radio_place()
         # O que ainda estiver sendo buscado não tem mais onde aparecer.
         self._cancel_radio_task()
 
+    def _remember_radio_place(self):
+        """Guarda o item selecionado e se o foco estava na lista, para a aba reabrir ali.
+
+        A pilha de listas já sobrevive ao fechamento da aba; só a seleção e o
+        foco morriam com o painel.
+        """
+        panel = self._get_radio_panel()
+        if panel is None:
+            return
+        selected_ids = panel.get_selected_result_ids()
+        if selected_ids:
+            self._radio_current_view().selected_id = selected_ids[0]
+        self._radio_resume_in_results = bool(selected_ids) and panel.results_have_focus()
+
+    def _prepare_radio_reopen(self):
+        """A aba vai ser criada de novo: seleciona o item de antes e diz se o foco volta à lista."""
+        resume_in_results = bool(getattr(self, "_radio_resume_in_results", False))
+        self._radio_resume_in_results = False
+        selected_id = self._radio_current_view().selected_id
+        if selected_id:
+            self._radio_pending_result_selection = selected_id
+        return resume_in_results and bool(selected_id)
+
+    def _focus_radio_results_after_reopen(self):
+        panel = self._get_radio_panel()
+        if panel is not None and panel.IsShownOnScreen():
+            panel.focus_results()
+
     def on_open_radio(self, _event=None):
         self._sync_radio_local_views()
+        # Com Esc a aba fecha; ao reabrir, a lista volta no mesmo item e, se o
+        # foco estava nela, ele volta para lá em vez de cair na busca.
+        resume_in_results = self._get_radio_panel() is None and self._prepare_radio_reopen()
         self._open_screen_tab(
             RADIO_SCREEN_ID,
             _("Rádios online"),
@@ -137,3 +171,6 @@ class RadioLifecycleMixin:
             on_activate=self._on_radio_screen_activated,
             on_close=self._on_radio_screen_closed,
         )
+        if resume_in_results:
+            # Depois do wx, que ao mostrar a aba nova dá o foco ao primeiro campo.
+            wx.CallAfter(self._focus_radio_results_after_reopen)

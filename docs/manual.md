@@ -451,6 +451,7 @@ A lista funciona como o explorador de pastas (veja [Como as listas funcionam](#c
 No KeyTube, vale ainda:
 
 - `Backspace` volta um nível por vez, até o **Início**. Dá para encadear: de um artista para um álbum, de um canal para uma playlist dele.
+- `Esc` fecha a aba. Ao abri-la de novo, a lista volta onde estava, no mesmo item. Se o foco estava na lista quando você fechou, ele volta para a lista, e não para o campo de busca.
 - Cada lista traz uma parte dos itens por vez (25, ou o que estiver em **Itens carregados por vez**, nas preferências). Ao chegar ao fim, descer mais traz a parte seguinte. **Carregar a lista inteira**, no menu **Ações...**, traz de uma vez o que falta; numa busca ou num canal, que não têm fim conhecido, para em 1000 itens por vez.
 - O botão **Ações...** (ou `Shift+F10`) abre o menu do item, só com o que vale para ele, em blocos. Primeiro, o que `Enter` e as setas fazem: **Tocar** e **Adicionar sem tocar** num vídeo, numa faixa ou numa playlist; **Abrir** numa pasta, num canal ou num artista; **Ver conteúdo** numa playlist ou num álbum. Depois, o que mais dá para fazer com o item: **Ver comentários**, **Ver detalhes** e **Ir para o canal** (ou **Ir para o artista**, seguido do nome) num vídeo ou numa faixa; **Inscrição e notificações do canal...** e **Sobre o canal** num canal do YouTube; as ações de um comentário, de um post ou de uma notificação, descritas mais abaixo. Em seguida, para onde levar a seleção: **Adicionar seleção...** (numa nova playlist ou numa aberta), **Baixar seleção...**, **Salvar no YouTube Music** (playlists ou faixas compatíveis) e, numa playlist que você criou, **Excluir playlist do YouTube Music...**, com confirmação. Por último, o que vale para a lista na tela: **Escrever um comentário...** numa lista de comentários, **Carregar a lista inteira** quando ainda há itens a trazer e **Voltar à lista anterior**.
 - `Shift+Enter` numa das suas playlists adiciona as faixas à playlist atual sem tocar.
@@ -719,7 +720,7 @@ A lista começa no **Início**, com estes itens:
 - **Mais ouvidas no mundo**.
 - **Países**: escolha um país e veja as **Mais ouvidas**, **Todas, em ordem alfabética** ou **Por estado ou região**.
 - **Gêneros**: escolha um gênero para ver as rádios dele.
-- **Idiomas**: escolha um idioma para ver as rádios dele.
+- **Idiomas**: escolha um idioma para ver todas as rádios dele numa lista só, das mais ouvidas para as menos. O diretório escreve o mesmo idioma de vários jeitos ("portuguese", "brazilian portuguese", "português", "pt-br"); o KeyTune junta todos num item só, com o nome no idioma da interface, então o **Português** reúne as rádios do Brasil, de Portugal e de outros países. Um idioma que o KeyTune não reconhece aparece como o diretório o escreveu.
 
 ### Teclas e ações
 
@@ -727,6 +728,7 @@ Além das teclas de [Como as listas funcionam](#como-as-listas-funcionam):
 
 - `Ctrl+D`: adiciona a rádio às favoritas ou a tira delas. É o mesmo favorito das playlists, e a lista marca a rádio como "favorita".
 - `Ctrl+C`: copia o endereço do stream da rádio selecionada.
+- `Esc`: fecha a aba. Ao abri-la de novo, a lista volta onde estava, no mesmo item. Se o foco estava na lista quando você fechou, ele volta para a lista, e não para o campo de busca.
 - O botão **Ações...** abre o menu com **Tocar**, **Adicionar sem tocar**, **Ver conteúdo**, **Voltar à lista anterior**, **Adicionar rádio manualmente...**, **Adicionar rádio ao diretório...**, **Adicionar às favoritas** (ou **Remover das favoritas**), **Ver detalhes da rádio**, **Abrir o site da rádio no navegador**, **Copiar o endereço do stream** e **Votar nesta rádio no diretório**. Com uma rádio tocando, o menu também deixa favoritá-la mesmo que ela não esteja selecionada.
 
 **Ver detalhes da rádio** abre uma caixa de leitura com nome, país, estado ou região, idioma, gêneros, qualidade (codec e taxa de bits), votos, ouvintes nas últimas 24 horas, site e endereço do stream, com um botão para abrir o site. **Votar nesta rádio no diretório** registra o seu voto no Radio Browser.

@@ -37,13 +37,18 @@ class RadioFolderContent:
     kind: str = ""
 
 
-def _station_count_text(count):
+def _station_count_text(count, *, estimate=False):
     try:
         normalized_count = int(count or 0)
     except (TypeError, ValueError):
         normalized_count = 0
     if normalized_count <= 0:
         return ""
+    if estimate:
+        # Grafias somadas contam duas vezes a rádio que aparece em mais de uma.
+        return ngettext("cerca de {count} rádio", "cerca de {count} rádios", normalized_count).format(
+            count=normalized_count
+        )
     return ngettext("{count} rádio", "{count} rádios", normalized_count).format(count=normalized_count)
 
 
@@ -198,19 +203,25 @@ def open_radio_folder(item, service):
         )
 
     if kind == FOLDER_LANGUAGES:
-        def fetch_languages(start, count):
-            groups = service.list_languages(start=start, count=count)
-            return RadioResultPage(
-                results=_group_items(groups, FOLDER_LANGUAGE, payload_for=lambda _group, name: name),
-                has_more=len(groups) >= count,
-            )
+        def build_languages():
+            return [
+                RadioFolderItem(
+                    FOLDER_LANGUAGE,
+                    group.title,
+                    _station_count_text(group.station_count, estimate=group.station_count_is_estimate),
+                    payload=group,
+                )
+                for group in service.list_language_groups()
+            ]
 
-        return RadioFolderContent(title=_("Idiomas"), fetch_page=fetch_languages)
+        # A lista vem inteira: cada idioma aparece uma vez só, com todas as suas grafias.
+        return RadioFolderContent(title=_("Idiomas"), fetch_page=_single_page(build_languages))
 
     if kind == FOLDER_LANGUAGE:
+        pager = service.language_group_pager(payload)
         return RadioFolderContent(
-            title=_("Idioma {name}").format(name=payload),
-            fetch_page=lambda start, count: service.fetch_language_page(payload, start=start, count=count),
+            title=_("Idioma {name}").format(name=payload.title),
+            fetch_page=pager.page,
         )
 
     return None

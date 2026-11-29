@@ -220,6 +220,9 @@ class RadioTabPanel(wx.Panel):
         self.search_scope_choice.Set(list(labels))
         self.search_scope_choice.SetSelection(min(selection, len(labels) - 1))
 
+    def results_have_focus(self):
+        return wx.Window.FindFocus() is self.results_list
+
     def focus_results(self):
         """Leva o foco à lista, se houver algo nela."""
         if self.results_list.GetItemCount() > 0:

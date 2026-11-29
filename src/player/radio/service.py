@@ -9,10 +9,15 @@ import threading
 from dataclasses import dataclass
 
 from .client import RadioBrowserClient, RadioBrowserError
+from .languages import group_radio_languages
 from .media import build_radio_media_path, is_radio_media, radio_station_uuid, radio_stream_url
-from .models import RadioResultPage, RadioStation
+from .merge import MergedStationPager
+from .models import RADIO_RESULTS_PAGE_SIZE, RadioResultPage, RadioStation
 
 _GROUP_LIST_LIMIT = 500
+# O diretório tem algumas centenas de grafias de idioma; a lista vem inteira,
+# para que cada idioma junte todas as suas antes de aparecer.
+_LANGUAGE_LIST_LIMIT = 5000
 
 DIRECTORY_ADDED = "added"
 DIRECTORY_DUPLICATE = "duplicate"
@@ -113,8 +118,23 @@ class RadioService:
     def list_tags(self, *, start=0, count=50):
         return self._client.tags(offset=start, limit=count)
 
-    def list_languages(self, *, start=0, count=50):
-        return self._client.languages(offset=start, limit=count)
+    def list_language_groups(self):
+        """Os idiomas do diretório, cada um com todas as grafias que o nomeiam."""
+        return group_radio_languages(self._client.languages(limit=_LANGUAGE_LIST_LIMIT))
+
+    def language_group_pager(self, group, *, chunk_size=RADIO_RESULTS_PAGE_SIZE):
+        """As rádios de todas as grafias do idioma, numa lista só, das mais ouvidas para as menos."""
+
+        def source(name):
+            return lambda start, count: self.fetch_language_page(name, start=start, count=count)
+
+        # Uma grafia com 3 rádios pede 3, e não um pedaço inteiro; a contagem do
+        # diretório pode estar velha, então o pedido seguinte confere se há mais.
+        return MergedStationPager(
+            [source(variant.name) for variant in group.variants],
+            chunk_size=chunk_size,
+            chunk_sizes=[variant.station_count or chunk_size for variant in group.variants],
+        )
 
     def favorites(self):
         return self._store.favorites()

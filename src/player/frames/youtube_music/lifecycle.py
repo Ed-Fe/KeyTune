@@ -155,6 +155,9 @@ class LifecycleMixin:
                     ANNOUNCE_PROGRESS
                 )
 
+        # Com Esc a aba fecha; ao reabrir, a lista volta no mesmo item e, se o
+        # foco estava nela, ele volta para lá em vez de cair na busca.
+        resume_in_results = self._get_youtube_music_panel() is None and self._prepare_youtube_music_reopen()
         self._open_screen_tab(
             YOUTUBE_MUSIC_SCREEN_ID,
             "KeyTube",
@@ -164,13 +167,49 @@ class LifecycleMixin:
                 "Central do KeyTube. Navegue pela lista, faça uma busca ou cole um link."
             ),
             on_activate=self._refresh_youtube_music_screen_later,
-            on_close=self._on_youtube_music_screen_closed,
+            on_close=self._on_youtube_music_tab_closed,
         )
+        if resume_in_results:
+            # Depois do wx, que ao mostrar a aba nova dá o foco ao primeiro campo,
+            # e depois da atualização da aba, que põe a seleção de volta.
+            wx.CallAfter(self._focus_youtube_music_results_after_reopen)
 
         # Library auto-load. Dependency auto-update no longer runs here: it
         # was moved to startup so it can finish (or fail) before the user even
         # opens the tab, instead of stalling tab opening for several seconds.
         self._auto_load_youtube_music_library_if_needed()
+
+    def _on_youtube_music_tab_closed(self):
+        self._remember_youtube_music_place()
+        self._on_youtube_music_screen_closed()
+
+    def _remember_youtube_music_place(self):
+        """Guarda o item selecionado e se o foco estava na lista, para a aba reabrir ali.
+
+        A pilha de listas já sobrevive ao fechamento da aba; só a seleção e o
+        foco morriam com o painel. É o mesmo que a aba de rádios faz.
+        """
+        panel = self._get_youtube_music_panel()
+        if panel is None:
+            return
+        selected_ids = panel.get_selected_search_result_ids()
+        if selected_ids:
+            self._youtube_music_current_results_view().selected_id = selected_ids[0]
+        self._youtube_music_resume_in_results = bool(selected_ids) and panel.search_results_have_focus()
+
+    def _prepare_youtube_music_reopen(self):
+        """A aba vai ser criada de novo: seleciona o item de antes e diz se o foco volta à lista."""
+        resume_in_results = bool(getattr(self, "_youtube_music_resume_in_results", False))
+        self._youtube_music_resume_in_results = False
+        selected_id = self._youtube_music_current_results_view().selected_id
+        if selected_id:
+            self._youtube_music_pending_result_selection = selected_id
+        return resume_in_results and bool(selected_id)
+
+    def _focus_youtube_music_results_after_reopen(self):
+        panel = self._get_youtube_music_panel()
+        if panel is not None and panel.IsShownOnScreen():
+            panel.focus_search_results()
 
     def _auto_load_youtube_music_library_if_needed(self):
         service = self._get_youtube_music_service()

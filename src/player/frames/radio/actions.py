@@ -6,6 +6,7 @@ import wx
 
 from player.radio.client import RadioBrowserError
 from player.radio.folders import FOLDER_COUNTRY
+from player.radio.languages import describe_station_languages
 from player.radio.manual_dialog import AddRadioManuallyDialog
 from player.radio.media import is_radio_media
 
@@ -218,7 +219,7 @@ class RadioActionsMixin:
         for template, value in (
             (_("País: {value}"), station.country),
             (_("Estado ou região: {value}"), station.state),
-            (_("Idioma: {value}"), station.language),
+            (_("Idioma: {value}"), describe_station_languages(station.language)),
             (_("Gêneros: {value}"), ", ".join(station.tags)),
             (_("Qualidade: {value}"), station.quality_text),
             (_("Votos: {value}"), station.votes or ""),
