@@ -11,6 +11,7 @@ from player.radio.manual_dialog import AddRadioManuallyDialog
 from player.radio.media import is_radio_media
 
 from ...i18n import _, ngettext
+from ...widgets import show_context_menu
 from ...links import open_link
 from ...playlists import PlaylistState
 from ...announcements import ANNOUNCE_CONFIRMATIONS, ANNOUNCE_ERRORS, ANNOUNCE_NAVIGATION
@@ -330,8 +331,4 @@ class RadioActionsMixin:
         append(current_label, self._toggle_current_radio_favorite, current_station)
 
         popup_parent = anchor_window or self._get_radio_panel() or self
-        try:
-            popup_parent.PopupMenu(menu)
-        finally:
-            menu.Destroy()
-        return True
+        return show_context_menu(popup_parent, menu)

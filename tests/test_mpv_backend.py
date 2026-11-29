@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import pathlib
 import sys
 import unittest
@@ -193,6 +194,69 @@ class MPVPlayerTests(unittest.TestCase):
         self._set_eof_reached(core, True)
 
         self.assertEqual(len(end_reached), 1)
+
+    def test_sub_text_is_observed_with_the_load_epoch(self):
+        player, core = self._make_player_with_loaded_media()
+        seen = []
+        player.event_manager().event_attach(
+            mpv_backend.PlayerEventType.MEDIA_PLAYER_SUBTITLE_TEXT,
+            lambda payload: seen.append(payload),
+        )
+
+        for callback in core.property_observers["sub-text"]:
+            callback("sub-text", "Olá")
+
+        self.assertEqual(seen, [(1, "Olá")])
+        self.assertEqual(player.subtitle_epoch(), 1)
+        self.assertEqual(core.created_with_kwargs["sub_auto"], "no")
+        self.assertEqual(core.created_with_kwargs["sub_codepage"], "auto")
+
+    def test_subtitle_tracks_can_be_listed_selected_and_added(self):
+        player = mpv_backend.MPVPlayer(video_output_enabled=False)
+        core = self.fake_module.created_players[-1]
+        core.track_list = [
+            {"id": 1, "type": "audio", "title": "áudio"},
+            {
+                "id": 2,
+                "type": "sub",
+                "title": "Português",
+                "lang": "pt",
+                "external": True,
+                "selected": True,
+                "image": False,
+                "codec": "subrip",
+            },
+        ]
+        core.sub_text = "fala"
+
+        tracks = player.list_subtitle_tracks()
+        self.assertEqual([track["id"] for track in tracks], [2])
+        self.assertEqual(player.get_subtitle_text(), "fala")
+        player.set_subtitle_track(None)
+        player.set_subtitle_track(2)
+        player.add_subtitle_file("legenda.srt")
+
+        self.assertIn(("sid", "no"), core.option_sets)
+        self.assertIn(("sid", 2), core.option_sets)
+        self.assertEqual(core.commands[-1], ("sub-add", ("legenda.srt", "select")))
+
+    def test_file_loaded_adds_real_subtitles_and_skips_lyrics(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            media = os.path.join(directory, "musica.wav")
+            open(media, "w").close()
+            open(os.path.join(directory, "musica.lrc"), "w").close()
+            open(os.path.join(directory, "musica.srt"), "w").close()
+            open(os.path.join(directory, "musica 2.srt"), "w").close()
+            player = mpv_backend.MPVPlayer(video_output_enabled=False)
+            core = self.fake_module.created_players[-1]
+            player.set_media(mpv_backend.MPVMedia(path=media))
+            player.play()
+            core.callbacks["file-loaded"](object())
+
+        added = [args[0] for name, args in core.commands if name == "sub-add"]
+        self.assertEqual(added, [os.path.join(directory, "musica.srt")])
 
     def test_eof_reached_emits_only_on_rising_edge(self):
         player, core = self._make_player_with_loaded_media()
@@ -587,6 +651,19 @@ class MPVLiveMediaTests(unittest.TestCase):
         player.play(start_seconds=120.0)
 
         self.assertEqual(core.load_options[0]["start"], "120.000")
+
+    def test_replay_keeps_the_selected_audio_track_without_affecting_other_files(self):
+        player, core = self._make_player()
+        player.set_media(mpv_backend.MPVMedia("film.mkv"))
+        player.play()
+
+        player.set_audio_track(2)
+        self._set_eof_reached(core, True)
+        player.play()
+        player.set_media(mpv_backend.MPVMedia("other.mkv"))
+        player.play()
+
+        self.assertEqual([options["aid"] for options in core.load_options], ["auto", "2", "auto"])
 
     def test_media_without_a_video_override_leaves_the_track_selection_alone(self):
         player, core = self._make_player()

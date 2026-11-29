@@ -16,6 +16,7 @@ from ..reading_dialog import create_reading_field, show_reading_dialog
 from ..welcome import WelcomeDialog
 from ..widgets import wrap_text_to_width
 from .autodj_panel import AutoDJSessionPanel
+from .menu_availability import bind_menu_availability
 from .playback.live import is_live_media
 
 
@@ -198,6 +199,7 @@ class FrameUIMixin:
             "Ctrl+L — Curtir mídia atual no YouTube Music\n"
             "Ctrl+Alt+L — Alternar painel de letras\n"
             "Ctrl+Alt+V — Ativar ou desativar a saída de vídeo\n"
+            "Ctrl+Alt+G — Ler ou deixar de ler as legendas de um arquivo local\n"
             "Alt+Enter — Tela cheia do vídeo (Esc também sai)\n"
             "Ctrl+Shift+L — Marcar mídia atual como não gostei no YouTube Music\n"
             "Ctrl+Shift+A — Adicionar a mídia atual a uma playlist do YouTube Music\n"
@@ -472,7 +474,7 @@ class FrameUIMixin:
         file_menu.AppendSubMenu(download_menu, _("&Baixar da internet"))
         file_menu.Append(self.menu_edit_tags_id, _("Editar ta&gs... (Ctrl+I)"))
         file_menu.AppendSeparator()
-        file_menu.Append(self.menu_save_playlist_id, _("Salvar Playli&st\tCtrl+Shift+S"))
+        file_menu.Append(self.menu_save_playlist_id, _("Salvar &playlist\tCtrl+Shift+S"))
         file_menu.Append(self.menu_close_media_id, _("Fechar Mí&dia\tCtrl+Shift+W"))
         file_menu.AppendSeparator()
         self.menu_hide_to_tray_id = wx.NewIdRef()
@@ -502,6 +504,9 @@ class FrameUIMixin:
         self.menu_clear_ab_repeat_id = wx.NewIdRef()
         self.menu_show_media_transcript_id = wx.NewIdRef()
         self.menu_choose_audio_track_id = wx.NewIdRef()
+        self.menu_toggle_read_subtitles_id = wx.NewIdRef()
+        self.menu_load_subtitle_id = wx.NewIdRef()
+        self.menu_choose_subtitle_id = wx.NewIdRef()
         self.menu_sponsorblock_skip_id = wx.NewIdRef()
         self.menu_sponsorblock_undo_id = wx.NewIdRef()
         self.menu_sponsorblock_mark_start_id = wx.NewIdRef()
@@ -538,46 +543,64 @@ class FrameUIMixin:
         announce_menu = wx.Menu()
         playback_menu.Append(self.menu_previous_track_id, _("Faixa &Anterior\tCtrl+PageUp"))
         playback_menu.Append(self.menu_play_pause_id, _("Reproduzir / Pa&usar (Espaço)"))
-        playback_menu.Append(self.menu_stop_id, _("P&arar\tCtrl+."))
+        playback_menu.Append(self.menu_stop_id, _("Para&r\tCtrl+."))
         playback_menu.Append(self.menu_next_track_id, _("Próxima Fai&xa\tCtrl+PageDown"))
         playback_menu.AppendSeparator()
-        playback_menu.Append(self.menu_start_radio_id, _("Iniciar &rádio desta faixa\tCtrl+R"))
-        playback_menu.Append(self.menu_add_to_youtube_playlist_id, _("Adicionar à Playlist do &YouTube Music\tCtrl+Shift+A"))
-        playback_menu.Append(self.menu_show_media_comments_id, _("Ver &comentários da mídia atual\tCtrl+Shift+M"))
-        playback_menu.Append(self.menu_show_media_details_id, _("Ver &detalhes da mídia atual\tCtrl+Shift+I"))
-        playback_menu.Append(self.menu_show_media_live_chat_id, _("Ver c&hat ao vivo da mídia atual"))
-        playback_menu.AppendSubMenu(self._build_chapters_bookmarks_menu(), _("Ca&pítulos, marcadores e repetição A-B"))
-        playback_menu.Append(self.menu_show_media_transcript_id, _("Ver &transcrição da mídia atual"))
-        playback_menu.Append(self.menu_choose_audio_track_id, _("&Idioma do áudio da mídia atual..."))
-        playback_menu.Append(self.menu_enqueue_item_id, _("Adicionar à &Fila de Reprodução\tCtrl+Shift+F"))
-        playback_menu.Append(self.menu_manage_queue_id, _("&Gerenciar Fila de Reprodução\tCtrl+Shift+Q"))
-        playback_menu.AppendSeparator()
         playback_menu.Append(self.menu_toggle_shuffle_id, _("Em&baralhar (E)"))
-        playback_menu.Append(self.menu_cycle_repeat_id, _("Modo de &Repetição (R)"))
-        autodj_item = playback_menu.AppendCheckItem(self.menu_toggle_autodj_id, _("Ativar Auto&DJ"))
-        autodj_item.Check(bool(getattr(self.settings, "autodj_enabled", False)))
-        # Keep the command reachable so its handler can announce any blocker.
-        playback_menu.Append(self.menu_start_autodj_session_id, _("Reproduzir playlist com AutoDJ"))
-        playback_menu.Append(self.menu_stop_autodj_session_id, _("Encerrar sessão AutoDJ"))
-        playback_menu.Append(self.menu_playlist_autodj_settings_id, _("AutoDJ desta playlist..."))
+        playback_menu.Append(self.menu_cycle_repeat_id, _("Modo de Repetiçã&o (R)"))
         self.menu_autoplay_next_item = playback_menu.AppendCheckItem(
             self.menu_autoplay_next_id, _("R&eprodução automática")
         )
         self.menu_autoplay_next_item.Check(bool(getattr(self.settings, "autoplay_next", True)))
-        playback_menu.Append(self.menu_toggle_related_autoplay_id, _("&Conteúdo Relacionado do YouTube Music (A)"))
-        playback_menu.Append(self.menu_increase_playback_rate_id, _("Aumentar &Velocidade (])"))
-        playback_menu.Append(self.menu_decrease_playback_rate_id, _("Diminuir Ve&locidade ([)"))
-        playback_menu.Append(self.menu_reset_playback_rate_id, _("Restaurar Velocidade &Normal (\\)"))
-        playback_menu.Append(self.menu_increase_pitch_id, _("Aumentar &Tom (Shift+])"))
-        playback_menu.Append(self.menu_decrease_pitch_id, _("Diminuir T&om (Shift+[)"))
-        playback_menu.Append(self.menu_reset_pitch_id, _("Restaurar &Tom Original (Shift+\\)"))
-        playback_menu.Append(self.menu_cycle_audio_output_device_id, _("Selecionar dispositivo de á&udio\tAlt+D"))
+        playback_menu.AppendSeparator()
+        audio_menu = wx.Menu()
+        audio_menu.Append(self.menu_choose_audio_track_id, _("Escolher &faixa de áudio..."))
+        self.menu_toggle_read_subtitles_item = audio_menu.AppendCheckItem(
+            self.menu_toggle_read_subtitles_id,
+            _("Ler &legendas\tCtrl+Alt+G"),
+        )
+        self.menu_toggle_read_subtitles_item.Check(bool(getattr(self.settings, "read_subtitles", True)))
+        audio_menu.Append(self.menu_load_subtitle_id, _("Carregar arqui&vo de legenda..."))
+        audio_menu.Append(self.menu_choose_subtitle_id, _("&Escolher legenda..."))
+        audio_menu.Append(self.menu_cycle_audio_output_device_id, _("Selecionar dispositivo de á&udio\tAlt+D"))
+        playback_menu.AppendSubMenu(audio_menu, _("Áudio e &legendas"))
+        playback_menu.AppendSubMenu(self._build_chapters_bookmarks_menu(), _("Ca&pítulos, marcadores e repetição A-B"))
+        queue_menu = wx.Menu()
+        queue_menu.Append(self.menu_enqueue_item_id, _("Adicionar à &Fila de Reprodução\tCtrl+Shift+F"))
+        queue_menu.Append(self.menu_manage_queue_id, _("&Gerenciar Fila de Reprodução\tCtrl+Shift+Q"))
+        playback_menu.AppendSubMenu(queue_menu, _("&Fila de reprodução"))
+        autodj_menu = wx.Menu()
+        autodj_item = autodj_menu.AppendCheckItem(self.menu_toggle_autodj_id, _("Ativar Auto&DJ"))
+        autodj_item.Check(bool(getattr(self.settings, "autodj_enabled", False)))
+        # Keep the command reachable so its handler can announce any blocker.
+        autodj_menu.Append(self.menu_start_autodj_session_id, _("&Reproduzir playlist com AutoDJ"))
+        autodj_menu.Append(self.menu_stop_autodj_session_id, _("&Encerrar sessão AutoDJ"))
+        autodj_menu.Append(self.menu_playlist_autodj_settings_id, _("AutoDJ desta &playlist..."))
+        playback_menu.AppendSubMenu(autodj_menu, _("Auto&DJ"))
+        speed_menu = wx.Menu()
+        speed_menu.Append(self.menu_increase_playback_rate_id, _("Aumentar &Velocidade (])"))
+        speed_menu.Append(self.menu_decrease_playback_rate_id, _("Diminuir Ve&locidade ([)"))
+        speed_menu.Append(self.menu_reset_playback_rate_id, _("Restaurar Velocidade &Normal (\\)"))
+        speed_menu.Append(self.menu_increase_pitch_id, _("Aumentar &Tom (Shift+])"))
+        speed_menu.Append(self.menu_decrease_pitch_id, _("Diminuir T&om (Shift+[)"))
+        speed_menu.Append(self.menu_reset_pitch_id, _("Restaurar Tom Ori&ginal (Shift+\\)"))
+        playback_menu.AppendSubMenu(speed_menu, _("&Velocidade e tom"))
         playback_menu.AppendSubMenu(self._build_sleep_timer_menu(), _("Te&mporizador"))
-        playback_menu.AppendSubMenu(self._build_sponsorblock_menu(), _("&SponsorBlock"))
+        playback_menu.AppendSeparator()
+        youtube_playback_menu = wx.Menu()
+        youtube_playback_menu.Append(self.menu_start_radio_id, _("&Iniciar rádio desta faixa\tCtrl+R"))
+        youtube_playback_menu.Append(self.menu_add_to_youtube_playlist_id, _("Adicionar à Playlist do &YouTube Music\tCtrl+Shift+A"))
+        youtube_playback_menu.Append(self.menu_show_media_comments_id, _("Ver &comentários da mídia atual\tCtrl+Shift+M"))
+        youtube_playback_menu.Append(self.menu_show_media_details_id, _("Ver &detalhes da mídia atual\tCtrl+Shift+I"))
+        youtube_playback_menu.Append(self.menu_show_media_live_chat_id, _("Ver c&hat ao vivo da mídia atual"))
+        youtube_playback_menu.Append(self.menu_show_media_transcript_id, _("Ver &transcrição da mídia atual"))
+        youtube_playback_menu.Append(self.menu_toggle_related_autoplay_id, _("Conteúdo &relacionado do YouTube Music (A)"))
+        youtube_playback_menu.AppendSubMenu(self._build_sponsorblock_menu(), _("&SponsorBlock"))
+        playback_menu.AppendSubMenu(youtube_playback_menu, _("&YouTube"))
         announce_menu.Append(self.menu_announce_time_id, _("Anunciar &Tempo (T)"))
         announce_menu.Append(self.menu_announce_volume_id, _("Anunciar &Volume (V)"))
         announce_menu.Append(self.menu_announce_status_id, _("Anunciar &Status (S)"))
-        playback_menu.AppendSubMenu(announce_menu, _("&Anunciar"))
+        playback_menu.AppendSubMenu(announce_menu, _("Anun&ciar"))
 
         view_menu = wx.Menu()
         self.view_menu = view_menu
@@ -585,9 +608,11 @@ class FrameUIMixin:
         view_menu.Append(self.menu_playlist_browser_id, _("Alternar foco entre &itens e player (Tab)"))
         self.menu_toggle_video_fullscreen_id = wx.NewIdRef()
         view_menu.Append(self.menu_toggle_video_fullscreen_id, _("&Tela cheia do vídeo (Alt+Enter)"))
+        view_menu.AppendSeparator()
         view_menu.Append(self.menu_open_equalizer_id, _("Eq&ualizador\tCtrl+Shift+E"))
         view_menu.Append(self.menu_next_equalizer_preset_id, _("Pró&ximo preset do equalizador\tCtrl+Alt+."))
         view_menu.Append(self.menu_previous_equalizer_preset_id, _("&Preset anterior do equalizador\tCtrl+Alt+,"))
+        view_menu.AppendSeparator()
         view_menu.Append(self.menu_open_youtube_music_id, _("&KeyTube por aba\tCtrl+Shift+Y"))
         view_menu.Append(self.menu_open_youtube_notifications_id, _("&Notificações do YouTube"))
         view_menu.Append(self.menu_open_radio_id, _("&Rádios online por aba\tCtrl+Shift+N"))
@@ -597,7 +622,7 @@ class FrameUIMixin:
         self.menu_find_next_item_id = wx.NewIdRef()
         self.menu_find_previous_item_id = wx.NewIdRef()
         view_menu.Append(self.menu_find_item_id, _("&Localizar item...\tCtrl+F"))
-        view_menu.Append(self.menu_find_next_item_id, _("Próximo &resultado\tF3"))
+        view_menu.Append(self.menu_find_next_item_id, _("Próximo resultad&o\tF3"))
         view_menu.Append(self.menu_find_previous_item_id, _("Resultado &anterior\tShift+F3"))
 
         library_menu = self._build_library_menu()
@@ -608,9 +633,9 @@ class FrameUIMixin:
         tabs_menu.Append(self.menu_new_playlist_id, _("&Nova playlist\tCtrl+T"))
         tabs_menu.AppendSeparator()
         tabs_menu.Append(self.menu_next_tab_id, _("Próxima A&ba\tCtrl+Tab"))
-        tabs_menu.Append(self.menu_previous_tab_id, _("Aba A&nterior\tCtrl+Shift+Tab"))
+        tabs_menu.Append(self.menu_previous_tab_id, _("Aba An&terior\tCtrl+Shift+Tab"))
         tabs_menu.AppendSeparator()
-        tabs_menu.Append(self.menu_close_tab_id, _("Fechar A&ba / Playlist\tCtrl+W"))
+        tabs_menu.Append(self.menu_close_tab_id, _("&Fechar aba / playlist\tCtrl+W"))
 
         settings_menu = wx.Menu()
         self.menu_check_updates_id = wx.NewIdRef()
@@ -620,7 +645,7 @@ class FrameUIMixin:
         settings_menu.Append(self.menu_preferences_id, _("&Preferências\tCtrl+,"))
         settings_menu.Append(self.menu_customize_keyboard_id, _("Personalizar &teclado..."))
         settings_menu.AppendSeparator()
-        settings_menu.Append(self.menu_manage_plugins_id, _("Gerenciar &plugins..."))
+        settings_menu.Append(self.menu_manage_plugins_id, _("&Gerenciar plugins..."))
         self.plugins_extensions_menu = wx.Menu()
         settings_menu.AppendSubMenu(self.plugins_extensions_menu, _("Ações de p&lugins"))
 
@@ -675,8 +700,8 @@ class FrameUIMixin:
         self.smart_playlist_menu = wx.Menu()
 
         library_menu.Append(self.menu_search_library_id, _("&Buscar na biblioteca...\tCtrl+G"))
-        library_menu.Append(self.menu_continue_listening_id, _("&Continuar ouvindo\tCtrl+Shift+R"))
-        library_menu.Append(self.menu_open_favorites_id, _("Abrir &favoritos em nova playlist"))
+        library_menu.Append(self.menu_continue_listening_id, _("C&ontinuar ouvindo\tCtrl+Shift+R"))
+        library_menu.Append(self.menu_open_favorites_id, _("Abrir favoritos em &nova playlist"))
         library_menu.AppendSubMenu(self.smart_playlist_menu, _("Playlists &inteligentes"))
         library_menu.AppendSeparator()
         library_menu.Append(self.menu_toggle_favorite_id, _("&Favoritar ou desfavoritar seleção\tCtrl+D"))
@@ -687,10 +712,10 @@ class FrameUIMixin:
         library_menu.Append(self.menu_retrospective_id, _("R&etrospectiva do ano..."))
         library_menu.Append(self.menu_clear_playback_history_id, _("&Limpar histórico de reprodução"))
         library_menu.AppendSeparator()
-        library_menu.Append(self.menu_index_library_folder_id, _("&Indexar pasta na biblioteca..."))
+        library_menu.Append(self.menu_index_library_folder_id, _("Inde&xar pasta na biblioteca..."))
         library_menu.Append(self.menu_refresh_library_index_id, _("A&tualizar pastas indexadas"))
         library_menu.Append(self.menu_clear_resume_positions_id, _("Apagar &posições de retomada"))
-        library_menu.Append(self.menu_clear_library_index_id, _("Limpar &biblioteca..."))
+        library_menu.Append(self.menu_clear_library_index_id, _("Limpar bibliote&ca..."))
         library_menu.AppendSeparator()
         library_menu.Append(self.menu_library_statistics_id, _("&Resumo da biblioteca"))
         self._refresh_smart_playlist_menu()
@@ -836,6 +861,7 @@ class FrameUIMixin:
                 timer.StartOnce(auto_clear_ms)
 
     def _bind_events(self):
+        bind_menu_availability(self)
         # A tabela de aceleradores (Ctrl+O, Alt+D, Ctrl+Shift+F...) e os rótulos
         # dos menus seguem os atalhos personalizados; ver frames/keyboard.py.
         self._apply_keyboard_customization()
@@ -876,6 +902,9 @@ class FrameUIMixin:
         self.Bind(wx.EVT_MENU, lambda _event: self.clear_ab_repeat(), id=self.menu_clear_ab_repeat_id)
         self.Bind(wx.EVT_MENU, self.on_show_media_transcript, id=self.menu_show_media_transcript_id)
         self.Bind(wx.EVT_MENU, self.on_choose_audio_track, id=self.menu_choose_audio_track_id)
+        self.Bind(wx.EVT_MENU, self.on_toggle_read_subtitles, id=self.menu_toggle_read_subtitles_id)
+        self.Bind(wx.EVT_MENU, self.on_load_subtitle_file, id=self.menu_load_subtitle_id)
+        self.Bind(wx.EVT_MENU, self.on_choose_subtitle_track, id=self.menu_choose_subtitle_id)
         self.Bind(wx.EVT_MENU, self.on_sponsorblock_skip_segment, id=self.menu_sponsorblock_skip_id)
         self.Bind(wx.EVT_MENU, self.on_sponsorblock_undo_skip, id=self.menu_sponsorblock_undo_id)
         self.Bind(wx.EVT_MENU, self.on_sponsorblock_mark_start, id=self.menu_sponsorblock_mark_start_id)

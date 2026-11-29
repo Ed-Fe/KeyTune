@@ -63,10 +63,6 @@ msgstr ""
 msgid "&Alterar atalho..."
 msgstr ""
 
-#: src/player/frames/ui.py
-msgid "&Anunciar"
-msgstr ""
-
 #: src/player/bookmarks/dialog.py
 msgid "&Apagar"
 msgstr ""
@@ -198,20 +194,12 @@ msgstr ""
 msgid "&Confirmar"
 msgstr ""
 
-#: src/player/frames/ui.py
-msgid "&Conteúdo Relacionado do YouTube Music (A)"
-msgstr ""
-
 #: src/player/manual/dialog.py
 msgid "&Conteúdo:"
 msgstr ""
 
 #: src/player/quick_player/panel.py
 msgid "&Continuar no KeyTune completo"
-msgstr ""
-
-#: src/player/frames/ui.py
-msgid "&Continuar ouvindo\tCtrl+Shift+R"
 msgstr ""
 
 #: src/player/frames/explorer.py
@@ -311,6 +299,10 @@ msgstr ""
 msgid "&Encerrar AutoDJ"
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "&Encerrar sessão AutoDJ"
+msgstr ""
+
 #: src/player/radio/directory_dialog.py
 msgid "&Endereço do stream"
 msgstr ""
@@ -321,6 +313,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "&Entradas guardadas no cache"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "&Escolher legenda..."
 msgstr ""
 
 #: src/player/smart_library/smart_playlist_dialog.py
@@ -358,8 +354,16 @@ msgstr ""
 msgid "&Fechar"
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "&Fechar aba / playlist\tCtrl+W"
+msgstr ""
+
 #: src/player/frames/explorer.py
 msgid "&Fechar explorador\tCtrl+E"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "&Fila de reprodução"
 msgstr ""
 
 #: src/player/smart_library/search_dialog.py
@@ -386,6 +390,10 @@ msgstr ""
 msgid "&Gerenciar playlists inteligentes..."
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "&Gerenciar plugins..."
+msgstr ""
+
 #: src/player/radio/directory_dialog.py
 msgid "&Gêneros"
 msgstr ""
@@ -398,10 +406,6 @@ msgstr ""
 msgid "&Histórico de reprodução...\tCtrl+Shift+H"
 msgstr ""
 
-#: src/player/frames/ui.py
-msgid "&Idioma do áudio da mídia atual..."
-msgstr ""
-
 #: src/player/podcasts/panel.py
 msgid "&Importar assinaturas (OPML)..."
 msgstr ""
@@ -410,12 +414,12 @@ msgstr ""
 msgid "&Indexar pasta na biblioteca"
 msgstr ""
 
-#: src/player/frames/ui.py
-msgid "&Indexar pasta na biblioteca..."
-msgstr ""
-
 #: src/player/youtube_music/dialog.py
 msgid "&Informar manualmente (arquivo ou texto)"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "&Iniciar rádio desta faixa\tCtrl+R"
 msgstr ""
 
 #: src/player/plugins/dialog.py
@@ -736,6 +740,10 @@ msgid "&Reproduzir ou pausar"
 msgstr ""
 
 #: src/player/frames/ui.py
+msgid "&Reproduzir playlist com AutoDJ"
+msgstr ""
+
+#: src/player/frames/ui.py
 msgid "&Reprodução"
 msgstr ""
 
@@ -853,6 +861,10 @@ msgstr ""
 msgid "&Usar a capa do álbum como imagem, se houver"
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "&Velocidade e tom"
+msgstr ""
+
 #: src/player/smart_library/history_dialog.py
 msgid "&Ver"
 msgstr ""
@@ -879,6 +891,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/channel_actions.py
 msgid "&Votar na enquete..."
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "&YouTube"
 msgstr ""
 
 #: src/player/youtube_music/search.py
@@ -1086,6 +1102,18 @@ msgstr ""
 msgid "A legenda deste vídeo veio vazia."
 msgstr ""
 
+#: src/player/frames/playback/subtitles.py
+msgid "A leitura de legendas vale para um arquivo local."
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "A leitura de legendas vale para um arquivo local. Esta é uma rádio."
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "A leitura de legendas vale para um arquivo local. Este item é do YouTube."
+msgstr ""
+
 #: src/player/plugins/marketplace.py
 msgid "A lista de plugins do catálogo é inválida."
 msgstr ""
@@ -1166,10 +1194,6 @@ msgstr ""
 msgid "A mídia atual não é do YouTube: não há detalhes para mostrar."
 msgstr ""
 
-#: src/player/frames/youtube_music/audio_tracks.py
-msgid "A mídia atual não é do YouTube: não há faixas de áudio para escolher."
-msgstr ""
-
 #: src/player/frames/youtube_music/chapters_transcript.py
 msgid "A mídia atual não é do YouTube: não há transcrição para mostrar."
 msgstr ""
@@ -1187,6 +1211,7 @@ msgid "A mídia mudou: feche a lista e abra de novo."
 msgstr ""
 
 #: src/player/autodj/librosa_analyzer.py
+#: src/player/frames/playback/audio_tracks.py
 msgid "A mídia não contém uma faixa de áudio."
 msgstr ""
 
@@ -1427,7 +1452,7 @@ msgid "AVI"
 msgstr ""
 
 #: src/player/frames/ui.py
-msgid "Aba A&nterior\tCtrl+Shift+Tab"
+msgid "Aba An&terior\tCtrl+Shift+Tab"
 msgstr ""
 
 #: src/player/frames/equalizer.py
@@ -1510,10 +1535,6 @@ msgstr ""
 msgid "Abre o diálogo para conectar uma conta do YouTube ou atualizar a autenticação salva."
 msgstr ""
 
-#: src/player/radio/panel.py
-msgid "Abre o menu com as ações do item selecionado: tocar, adicionar, favoritar, ver detalhes e outras."
-msgstr ""
-
 #: src/player/youtube_music/panel.py
 msgid "Abre o menu com as ações do item selecionado: tocar, adicionar, ver conteúdo, baixar, salvar e outras."
 msgstr ""
@@ -1577,10 +1598,6 @@ msgid "Abrir &central do KeyTube...\tCtrl+Shift+Y"
 msgstr ""
 
 #: src/player/frames/ui.py
-msgid "Abrir &favoritos em nova playlist"
-msgstr ""
-
-#: src/player/frames/ui.py
 #: src/player/welcome/dialog.py
 msgid "Abrir &manual do usuário"
 msgstr ""
@@ -1603,6 +1620,10 @@ msgstr ""
 
 #: src/player/frames/explorer.py
 msgid "Abrir em &nova playlist"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "Abrir favoritos em &nova playlist"
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
@@ -1816,6 +1837,10 @@ msgstr ""
 msgid "Aguarde enquanto a atualização é aplicada."
 msgstr ""
 
+#: src/player/frames/playback/audio_tracks.py
+msgid "Aguarde o carregamento da mídia."
+msgstr ""
+
 #: src/player/library/browser.py
 msgid "Aguarde o carregamento da pasta. Tab volta ao player."
 msgstr ""
@@ -1878,7 +1903,7 @@ msgid "Ajuda rápida de atalhos"
 msgstr ""
 
 #: src/player/frames/ui.py
-msgid "Ajuda rápida de atalhos\n\nArquivos e playlists\nCtrl+O — Abrir arquivos na playlist atual e tocar (um arquivo de playlist abre como playlist)\nCtrl+Shift+O — Abrir arquivos sem tocar: vão para o fim da playlist atual\nCtrl+V — Colar links, arquivos ou pastas copiados (inclusive no Explorador do Windows) na playlist atual e tocar\nCtrl+Shift+V — Colar sem tocar\nCtrl+E — Abrir o explorador de pastas ao lado da playlist; de novo, com o foco nele, fecha\nCtrl+T — Nova playlist (abra ou cole nela para começar outra lista)\nCtrl+C — Copiar a seleção; arquivos copiados também podem ser colados no Explorador do Windows\nCtrl+Shift+C — Copiar o caminho da mídia atual (no explorador, o caminho da seleção)\nCtrl+Shift+S — Salvar playlist atual\nCtrl+Shift+K — Converter: com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+Shift+B — Baixar da internet: com o foco numa lista, a seleção; no player, a mídia atual (playlist inteira em Arquivo > Baixar da internet)\nCtrl+I — Editar tags (título, artista, álbum, número da faixa e capa): com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+W — Fechar aba ou playlist atual\nCtrl+Shift+W — Fechar mídia atual\n\nReprodução\nEspaço — Play/Pause\nEnter — No player, tocar a playlist da aba à vista, de onde ela parou\nSeta esquerda / direita — Voltar ou avançar no arquivo\nShift+Seta esquerda / direita — Voltar ou avançar 1 minuto\nHome / End — Ir para o início ou para o fim\nSeta cima / baixo — Aumentar ou diminuir o volume\n] / [ — Aumentar ou diminuir a velocidade de reprodução\n\\ — Restaurar velocidade normal (1x)\nShift+] / Shift+[ — Aumentar ou diminuir o tom (pitch), em semitons, sem alterar a velocidade\nShift+\\ — Restaurar o tom original\nAlt+D — Selecionar dispositivo de áudio\nCtrl+PageUp / Ctrl+PageDown — Faixa anterior ou próxima\nAlt+Seta esquerda / direita — Faixa anterior ou próxima na playlist\nAlt+Seta cima / baixo — Mover o item atual na playlist\nAlt+Home / End — Ir para o primeiro ou último item da playlist\nCtrl+L — Curtir mídia atual no YouTube Music\nCtrl+Alt+L — Alternar painel de letras\nCtrl+Alt+V — Ativar ou desativar a saída de vídeo\nAlt+Enter — Tela cheia do vídeo (Esc também sai)\nCtrl+Shift+L — Marcar mídia atual como não gostei no YouTube Music\nCtrl+Shift+A — Adicionar a mídia atual a uma playlist do YouTube Music\nCtrl+Shift+M — Ver os comentários da mídia atual\nCtrl+Shift+I — Ver os detalhes da mídia atual (descrição, canal, visualizações)\nCtrl+Shift+F — Adicionar o item selecionado à fila de reprodução\nCtrl+Shift+Q — Gerenciar a fila de reprodução (ver, remover, reordenar)\nCtrl+Shift+D — Temporizador (durações prontas ou fim da faixa)\nE — Alternar modo aleatório\nR — Alternar modo de repetição\nA — Alternar conteúdo relacionado do YouTube Music (rádio automática ao fim da playlist)\nT — Anunciar tempo\nV — Anunciar volume\nS — Anunciar status\n\nExplorador de pastas\nEnter — Entrar na pasta ou tocar o arquivo, adicionando-o à playlist atual\nShift+Enter — Adicionar a seleção (arquivos ou pastas inteiras) à playlist sem tocar\nCtrl+Shift+F — Adicionar a seleção à fila de reprodução\nCtrl+Shift+K — Converter a seleção\nCtrl+I — Editar as tags da seleção\nBackspace — Voltar para a pasta acima\nCtrl+Espaço — Classificar a pasta\nF5 — Atualizar a pasta\nShift+F10 — Todas as ações da seleção\nTab / Shift+Tab — Ir para a playlist ou para o player; Esc volta para onde o foco estava\n\nNavegação\nTab — Alternar entre a lista de itens e o player (e o explorador, quando aberto)\nCtrl+B — Alternar foco entre a lista de itens e o player\nCtrl+Shift+Y — Abrir a central do KeyTube em uma aba, quando a integração estiver ativada\nCtrl+Shift+N — Abrir as rádios online em uma aba\nCtrl+Shift+P — Abrir os podcasts em uma aba\nCtrl+F — Localizar item na playlist ou pasta atual\nF3 / Shift+F3 — Próximo ou anterior resultado da busca\nCtrl+G — Buscar na biblioteca inteira (playlists, pastas e histórico)\nCtrl+D — Favoritar ou desfavoritar a seleção\nCtrl+0 a Ctrl+5 — Avaliar a seleção de zero a cinco estrelas\nCtrl+Shift+H — Histórico de reprodução\nCtrl+Shift+R — Continuar ouvindo o que ficou pela metade\nMenu Biblioteca > Playlists inteligentes — Abrir uma regra salva\nEnter — Tocar o item selecionado\nDelete — Remover item da playlist\nDigite letras ou números — Ir rapidamente para itens com esse início\nCtrl+Tab / Ctrl+Shift+Tab — Próxima ou aba anterior\nF1 — Mostrar esta ajuda"
+msgid "Ajuda rápida de atalhos\n\nArquivos e playlists\nCtrl+O — Abrir arquivos na playlist atual e tocar (um arquivo de playlist abre como playlist)\nCtrl+Shift+O — Abrir arquivos sem tocar: vão para o fim da playlist atual\nCtrl+V — Colar links, arquivos ou pastas copiados (inclusive no Explorador do Windows) na playlist atual e tocar\nCtrl+Shift+V — Colar sem tocar\nCtrl+E — Abrir o explorador de pastas ao lado da playlist; de novo, com o foco nele, fecha\nCtrl+T — Nova playlist (abra ou cole nela para começar outra lista)\nCtrl+C — Copiar a seleção; arquivos copiados também podem ser colados no Explorador do Windows\nCtrl+Shift+C — Copiar o caminho da mídia atual (no explorador, o caminho da seleção)\nCtrl+Shift+S — Salvar playlist atual\nCtrl+Shift+K — Converter: com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+Shift+B — Baixar da internet: com o foco numa lista, a seleção; no player, a mídia atual (playlist inteira em Arquivo > Baixar da internet)\nCtrl+I — Editar tags (título, artista, álbum, número da faixa e capa): com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+W — Fechar aba ou playlist atual\nCtrl+Shift+W — Fechar mídia atual\n\nReprodução\nEspaço — Play/Pause\nEnter — No player, tocar a playlist da aba à vista, de onde ela parou\nSeta esquerda / direita — Voltar ou avançar no arquivo\nShift+Seta esquerda / direita — Voltar ou avançar 1 minuto\nHome / End — Ir para o início ou para o fim\nSeta cima / baixo — Aumentar ou diminuir o volume\n] / [ — Aumentar ou diminuir a velocidade de reprodução\n\\ — Restaurar velocidade normal (1x)\nShift+] / Shift+[ — Aumentar ou diminuir o tom (pitch), em semitons, sem alterar a velocidade\nShift+\\ — Restaurar o tom original\nAlt+D — Selecionar dispositivo de áudio\nCtrl+PageUp / Ctrl+PageDown — Faixa anterior ou próxima\nAlt+Seta esquerda / direita — Faixa anterior ou próxima na playlist\nAlt+Seta cima / baixo — Mover o item atual na playlist\nAlt+Home / End — Ir para o primeiro ou último item da playlist\nCtrl+L — Curtir mídia atual no YouTube Music\nCtrl+Alt+L — Alternar painel de letras\nCtrl+Alt+V — Ativar ou desativar a saída de vídeo\nCtrl+Alt+G — Ler ou deixar de ler as legendas de um arquivo local\nAlt+Enter — Tela cheia do vídeo (Esc também sai)\nCtrl+Shift+L — Marcar mídia atual como não gostei no YouTube Music\nCtrl+Shift+A — Adicionar a mídia atual a uma playlist do YouTube Music\nCtrl+Shift+M — Ver os comentários da mídia atual\nCtrl+Shift+I — Ver os detalhes da mídia atual (descrição, canal, visualizações)\nCtrl+Shift+F — Adicionar o item selecionado à fila de reprodução\nCtrl+Shift+Q — Gerenciar a fila de reprodução (ver, remover, reordenar)\nCtrl+Shift+D — Temporizador (durações prontas ou fim da faixa)\nE — Alternar modo aleatório\nR — Alternar modo de repetição\nA — Alternar conteúdo relacionado do YouTube Music (rádio automática ao fim da playlist)\nT — Anunciar tempo\nV — Anunciar volume\nS — Anunciar status\n\nExplorador de pastas\nEnter — Entrar na pasta ou tocar o arquivo, adicionando-o à playlist atual\nShift+Enter — Adicionar a seleção (arquivos ou pastas inteiras) à playlist sem tocar\nCtrl+Shift+F — Adicionar a seleção à fila de reprodução\nCtrl+Shift+K — Converter a seleção\nCtrl+I — Editar as tags da seleção\nBackspace — Voltar para a pasta acima\nCtrl+Espaço — Classificar a pasta\nF5 — Atualizar a pasta\nShift+F10 — Todas as ações da seleção\nTab / Shift+Tab — Ir para a playlist ou para o player; Esc volta para onde o foco estava\n\nNavegação\nTab — Alternar entre a lista de itens e o player (e o explorador, quando aberto)\nCtrl+B — Alternar foco entre a lista de itens e o player\nCtrl+Shift+Y — Abrir a central do KeyTube em uma aba, quando a integração estiver ativada\nCtrl+Shift+N — Abrir as rádios online em uma aba\nCtrl+Shift+P — Abrir os podcasts em uma aba\nCtrl+F — Localizar item na playlist ou pasta atual\nF3 / Shift+F3 — Próximo ou anterior resultado da busca\nCtrl+G — Buscar na biblioteca inteira (playlists, pastas e histórico)\nCtrl+D — Favoritar ou desfavoritar a seleção\nCtrl+0 a Ctrl+5 — Avaliar a seleção de zero a cinco estrelas\nCtrl+Shift+H — Histórico de reprodução\nCtrl+Shift+R — Continuar ouvindo o que ficou pela metade\nMenu Biblioteca > Playlists inteligentes — Abrir uma regra salva\nEnter — Tocar o item selecionado\nDelete — Remover item da playlist\nDigite letras ou números — Ir rapidamente para itens com esse início\nCtrl+Tab / Ctrl+Shift+Tab — Próxima ou aba anterior\nF1 — Mostrar esta ajuda"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -1987,6 +2012,10 @@ msgstr ""
 
 #: src/player/frames/smart_library/history.py
 msgid "Ano da retrospectiva"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "Anun&ciar"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -2152,6 +2181,10 @@ msgstr ""
 
 #: src/player/youtube_music/dialog.py
 msgid "Arquivos de autenticação (*.json;*.txt)"
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "Arquivos de legenda ({extensions})|{extensions}"
 msgstr ""
 
 #: src/player/diagnostics/report.py
@@ -2551,6 +2584,10 @@ msgstr ""
 msgid "Autenticação do navegador salva em:\n{path}\n\nConta conectada: {name}"
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "Auto&DJ"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "AutoDJ"
 msgstr ""
@@ -2571,8 +2608,11 @@ msgstr ""
 msgid "AutoDJ desligado nesta playlist."
 msgstr ""
 
-#: src/player/frames/commands/browser_commands.py
 #: src/player/frames/ui.py
+msgid "AutoDJ desta &playlist..."
+msgstr ""
+
+#: src/player/frames/commands/browser_commands.py
 msgid "AutoDJ desta playlist..."
 msgstr ""
 
@@ -2732,6 +2772,10 @@ msgstr ""
 msgid "Ação que falhou"
 msgstr ""
 
+#: src/player/radio/panel.py
+msgid "Ações das rádios"
+msgstr ""
+
 #: src/player/frames/ui.py
 msgid "Ações de p&lugins"
 msgstr ""
@@ -2740,10 +2784,12 @@ msgstr ""
 msgid "Ações do AutoDJ"
 msgstr ""
 
-#: src/player/podcasts/panel.py
-#: src/player/radio/panel.py
 #: src/player/youtube_music/panel.py
 msgid "Ações do item selecionado"
+msgstr ""
+
+#: src/player/podcasts/panel.py
+msgid "Ações dos podcasts"
 msgstr ""
 
 #: src/player/youtube_music/panel.py
@@ -3088,6 +3134,10 @@ msgstr ""
 msgid "C&anal de atualização"
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "C&ontinuar ouvindo\tCtrl+Shift+R"
+msgstr ""
+
 #: src/player/keyboard/dialog.py
 msgid "Ca&ncelar"
 msgstr ""
@@ -3345,6 +3395,10 @@ msgstr ""
 msgid "Carregar a lista inteira"
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "Carregar arqui&vo de legenda..."
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Cat&egorias de trecho:"
 msgstr ""
@@ -3423,6 +3477,10 @@ msgstr ""
 
 #: src/player/radio/languages.py
 msgid "Chinês"
+msgstr ""
+
+#: src/player/equalizer/effects.py
+msgid "Cinema imersivo"
 msgstr ""
 
 #: src/player/radio/languages.py
@@ -3695,6 +3753,10 @@ msgstr ""
 
 #: src/player/manual/dialog.py
 msgid "Conteúdo"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "Conteúdo &relacionado do YouTube Music (A)"
 msgstr ""
 
 #: src/player/welcome/dialog.py
@@ -4163,6 +4225,10 @@ msgstr ""
 #: src/player/playlists/autodj_settings.py
 #: src/player/replaygain.py
 msgid "Desligado"
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Desligado, a fala nova espera o leitor terminar a anterior."
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -4679,10 +4745,6 @@ msgstr ""
 msgid "Encerrar a reprodução"
 msgstr ""
 
-#: src/player/frames/ui.py
-msgid "Encerrar sessão AutoDJ"
-msgstr ""
-
 #: src/player/diagnostics/checks.py
 msgid "Encontrado em {path}."
 msgstr ""
@@ -4884,6 +4946,10 @@ msgstr ""
 msgid "Escolha a saída de áudio usada na reprodução."
 msgstr ""
 
+#: src/player/frames/playback/subtitles.py
+msgid "Escolha o arquivo de legenda"
+msgstr ""
+
 #: src/player/equalizer/panel.py
 msgid "Escolha o preset do equalizador."
 msgstr ""
@@ -4938,6 +5004,10 @@ msgstr ""
 msgid "Escolhendo outra próxima faixa."
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "Escolher &faixa de áudio..."
+msgstr ""
+
 #: src/player/tags/dialog.py
 msgid "Escolher &imagem..."
 msgstr ""
@@ -4956,6 +5026,10 @@ msgstr ""
 
 #: src/player/tags/dialog.py
 msgid "Escolher imagem"
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "Escolher legenda"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -4998,6 +5072,7 @@ msgstr ""
 msgid "Espanha"
 msgstr ""
 
+#: src/player/frames/playback/audio_tracks.py
 #: src/player/radio/languages.py
 msgid "Espanhol"
 msgstr ""
@@ -5030,6 +5105,10 @@ msgstr ""
 msgid "Esta combinação de teclas não é reconhecida."
 msgstr ""
 
+#: src/player/frames/playback/subtitles.py
+msgid "Esta legenda é de imagem e não tem texto para ler."
+msgstr ""
+
 #: src/player/frames/youtube_music/navigation.py
 msgid "Esta lista já está inteira."
 msgstr ""
@@ -5042,11 +5121,16 @@ msgstr ""
 msgid "Esta mídia não tem capítulos."
 msgstr ""
 
+#: src/player/frames/playback/subtitles.py
+msgid "Esta mídia não tem legendas."
+msgstr ""
+
 #: src/player/frames/playback/ab_repeat.py
 #: src/player/frames/playback/bookmarks.py
 msgid "Esta mídia não tem marcadores."
 msgstr ""
 
+#: src/player/frames/playback/audio_tracks.py
 #: src/player/frames/youtube_music/audio_tracks.py
 msgid "Esta mídia tem só uma faixa de áudio."
 msgstr ""
@@ -5327,8 +5411,16 @@ msgstr ""
 msgid "Faixa anterior (alternativo)"
 msgstr ""
 
-#: src/player/frames/youtube_music/audio_tracks.py
+#: src/player/frames/playback/audio_tracks.py
+msgid "Faixa de áudio"
+msgstr ""
+
+#: src/player/frames/playback/audio_tracks.py
 msgid "Faixa de áudio desta mídia:"
+msgstr ""
+
+#: src/player/frames/playback/audio_tracks.py
+msgid "Faixa de áudio: {name}."
 msgstr ""
 
 #: src/player/frames/library_tabs/playback_control.py
@@ -5347,8 +5439,20 @@ msgstr ""
 msgid "Faixa tocada nos vídeos com mais de um áudio."
 msgstr ""
 
+#: src/player/frames/playback/audio_tracks.py
+msgid "Faixa {number}"
+msgstr ""
+
+#: src/player/frames/playback/audio_tracks.py
+msgid "Faixa {number}: {name}"
+msgstr ""
+
 #: src/player/smart_library/retrospective.py
 msgid "Faixas no replay"
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Fala cada fala da legenda de um arquivo local. Ctrl+Alt+G alterna durante a reprodução."
 msgstr ""
 
 #: src/player/frames/youtube_music/live_chat.py
@@ -5433,10 +5537,6 @@ msgstr ""
 
 #: src/player/youtube_music/dialog.py
 msgid "Fechar"
-msgstr ""
-
-#: src/player/frames/ui.py
-msgid "Fechar A&ba / Playlist\tCtrl+W"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -5614,10 +5714,6 @@ msgstr ""
 
 #: src/player/plugins/dialog.py
 msgid "Gerenciador de plugins"
-msgstr ""
-
-#: src/player/frames/ui.py
-msgid "Gerenciar &plugins..."
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py
@@ -5798,10 +5894,6 @@ msgstr ""
 msgid "Idioma da interface"
 msgstr ""
 
-#: src/player/frames/youtube_music/audio_tracks.py
-msgid "Idioma do áudio"
-msgstr ""
-
 #: src/player/preferences/dialog.py
 msgid "Idioma e região"
 msgstr ""
@@ -5858,6 +5950,10 @@ msgstr ""
 msgid "Incluir mídias remotas"
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "Inde&xar pasta na biblioteca..."
+msgstr ""
+
 #: src/player/frames/smart_library/indexing.py
 msgid "Indexando {name} na biblioteca. Isso continua em segundo plano."
 msgstr ""
@@ -5905,6 +6001,7 @@ msgstr ""
 msgid "Informe um nome para a nova playlist."
 msgstr ""
 
+#: src/player/frames/playback/audio_tracks.py
 #: src/player/radio/languages.py
 msgid "Inglês"
 msgstr ""
@@ -5931,10 +6028,6 @@ msgstr ""
 
 #: src/player/frames/download.py
 msgid "Iniciando o download."
-msgstr ""
-
-#: src/player/frames/ui.py
-msgid "Iniciar &rádio desta faixa\tCtrl+R"
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py
@@ -6324,8 +6417,32 @@ msgstr ""
 msgid "Latim"
 msgstr ""
 
+#: src/player/frames/playback/subtitles.py
+msgid "Legenda carregada: {name}."
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "Legenda desta mídia:"
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "Legenda {number}"
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "Legenda: {name}."
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Leitor de tela"
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "Leitura de legendas desligada."
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "Leitura de legendas ligada."
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -6348,6 +6465,14 @@ msgstr ""
 msgid "Lendo as tags..."
 msgstr ""
 
+#: src/player/preferences/dialog.py
+msgid "Ler &legendas"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "Ler &legendas\tCtrl+Alt+G"
+msgstr ""
+
 #: src/player/frames/lyrics_panel.py
 msgid "Ler a &linha atual"
 msgstr ""
@@ -6362,6 +6487,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/actions_menu.py
 msgid "Ler a mensagem inteira (Enter)"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Ler legendas"
 msgstr ""
 
 #: src/player/frames/youtube_music/actions_menu.py
@@ -6457,16 +6586,16 @@ msgstr ""
 msgid "Limitar à &pasta (vazio ignora)"
 msgstr ""
 
-#: src/player/frames/ui.py
-msgid "Limpar &biblioteca..."
-msgstr ""
-
 #: src/player/playlists/queue_dialog.py
 msgid "Limpar a fila de reprodução"
 msgstr ""
 
 #: src/player/frames/recents.py
 msgid "Limpar arquivos recentes"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "Limpar bibliote&ca..."
 msgstr ""
 
 #: src/player/frames/smart_library/indexing.py
@@ -6852,7 +6981,7 @@ msgid "Modo controle do player."
 msgstr ""
 
 #: src/player/frames/ui.py
-msgid "Modo de &Repetição (R)"
+msgid "Modo de Repetiçã&o (R)"
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
@@ -6923,6 +7052,11 @@ msgstr ""
 
 #: src/player/equalizer/panel.py
 msgid "Mostra a descrição do preset atualmente selecionado. Campo somente leitura."
+msgstr ""
+
+#: src/player/podcasts/panel.py
+#: src/player/radio/panel.py
+msgid "Mostra os comandos da lista e do item selecionado."
 msgstr ""
 
 #: src/player/plugins/manifest.py
@@ -7256,6 +7390,10 @@ msgstr ""
 msgid "Nenhum trecho do SponsorBlock passou nesta mídia para votar."
 msgstr ""
 
+#: src/player/frames/playback/subtitles.py
+msgid "Nenhuma"
+msgstr ""
+
 #: src/player/frames/equalizer.py
 msgid "Nenhuma aba de mídia ativa para configurar o equalizador."
 msgstr ""
@@ -7288,6 +7426,10 @@ msgstr ""
 msgid "Nenhuma faixa válida do YouTube Music foi selecionada."
 msgstr ""
 
+#: src/player/frames/playback/subtitles.py
+msgid "Nenhuma legenda selecionada."
+msgstr ""
+
 #: src/player/frames/library_tabs/item_removal.py
 #: src/player/frames/playback/ab_repeat.py
 #: src/player/frames/playback/bookmarks.py
@@ -7318,6 +7460,10 @@ msgstr ""
 msgid "Nenhuma mídia compatível para adicionar."
 msgstr ""
 
+#: src/player/frames/youtube_music/audio_tracks.py
+msgid "Nenhuma mídia em reprodução."
+msgstr ""
+
 #: src/player/frames/convert.py
 msgid "Nenhuma mídia está aberta para converter."
 msgstr ""
@@ -7344,6 +7490,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/playlists.py
 msgid "Nenhuma mídia está tocando para ser adicionada."
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "Nenhuma mídia local está em reprodução."
 msgstr ""
 
 #: src/player/frames/library_tabs/playback_control.py
@@ -7862,6 +8012,10 @@ msgstr ""
 msgid "Não foi possível carregar mixes personalizadas."
 msgstr ""
 
+#: src/player/frames/playback/subtitles.py
+msgid "Não foi possível carregar o arquivo de legenda."
+msgstr ""
+
 #: src/player/plugins/dialog.py
 msgid "Não foi possível carregar o marketplace: {error}"
 msgstr ""
@@ -8224,6 +8378,14 @@ msgstr ""
 msgid "Não foi possível tirar de Assistir mais tarde."
 msgstr ""
 
+#: src/player/frames/playback/audio_tracks.py
+msgid "Não foi possível trocar a faixa de áudio."
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "Não foi possível trocar a legenda."
+msgstr ""
+
 #: src/player/frames/playback/engine.py
 msgid "Não foi possível trocar de faixa; a reprodução continua em {name}."
 msgstr ""
@@ -8299,6 +8461,10 @@ msgstr ""
 
 #: src/player/frames/item_search.py
 msgid "Não há itens para localizar nesta aba."
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "Não há legendas nesta mídia."
 msgstr ""
 
 #: src/player/frames/lyrics_panel.py
@@ -8645,6 +8811,10 @@ msgstr ""
 
 #: src/player/frames/convert.py
 msgid "O arquivo da mídia atual não foi encontrado."
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "O arquivo de legenda não foi encontrado."
 msgstr ""
 
 #: src/player/convert/runner.py
@@ -9465,10 +9635,6 @@ msgstr ""
 msgid "P&arar"
 msgstr ""
 
-#: src/player/frames/ui.py
-msgid "P&arar\tCtrl+."
-msgstr ""
-
 #: src/player/plugins/dialog.py
 msgid "P&lugins instalados:"
 msgstr ""
@@ -9557,6 +9723,10 @@ msgstr ""
 
 #: src/player/frames/download.py
 msgid "Para {what} o KeyTune precisa do FFmpeg, que não foi encontrado. Ele será baixado das versões oficiais (cerca de {size} MB) e guardado na pasta de recursos do KeyTune.\n\nSim: instalar o FFmpeg e baixar.\nNão: baixar agora na qualidade original, sem conversão.\nCancelar: não baixar."
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "Para&r\tCtrl+."
 msgstr ""
 
 #: src/player/frames/commands/transport_commands.py
@@ -9987,6 +10157,7 @@ msgstr ""
 msgid "Portugal"
 msgstr ""
 
+#: src/player/frames/playback/audio_tracks.py
 #: src/player/radio/languages.py
 msgid "Português"
 msgstr ""
@@ -10271,16 +10442,16 @@ msgstr ""
 msgid "Próxima, transição normal"
 msgstr ""
 
-#: src/player/frames/ui.py
-msgid "Próximo &resultado\tF3"
-msgstr ""
-
 #: src/player/keyboard/shortcuts.py
 msgid "Próximo capítulo"
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py
 msgid "Próximo marcador"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "Próximo resultad&o\tF3"
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py
@@ -10711,7 +10882,6 @@ msgid "Reproduzir ou pausar"
 msgstr ""
 
 #: src/player/frames/commands/browser_commands.py
-#: src/player/frames/ui.py
 msgid "Reproduzir playlist com AutoDJ"
 msgstr ""
 
@@ -10797,12 +10967,12 @@ msgstr ""
 msgid "Restaura o tamanho da janela principal."
 msgstr ""
 
-#: src/player/frames/ui.py
-msgid "Restaurar &Tom Original (Shift+\\)"
-msgstr ""
-
 #: src/player/keyboard/dialog.py
 msgid "Restaurar &padrão"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "Restaurar Tom Ori&ginal (Shift+\\)"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -11002,7 +11172,7 @@ msgid "Salva o preset com o nome e os ajustes informados."
 msgstr ""
 
 #: src/player/frames/ui.py
-msgid "Salvar Playli&st\tCtrl+Shift+S"
+msgid "Salvar &playlist\tCtrl+Shift+S"
 msgstr ""
 
 #: src/player/equalizer/panel.py
@@ -11368,6 +11538,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/shorts.py
 msgid "Shorts: {title}. Próximo item passa para o seguinte."
+msgstr ""
+
+#: src/player/equalizer/effects.py
+msgid "Simula uma sala de cinema nos fones, com diálogo à frente e som ao redor."
 msgstr ""
 
 #: src/player/youtube_music/streams.py
@@ -11838,10 +12012,6 @@ msgstr ""
 msgid "Tocar faixas relacionadas ao fim da &playlist"
 msgstr ""
 
-#: src/player/podcasts/panel.py
-msgid "Tocar, adicionar, assinar, baixar, ver detalhes e outras ações do item selecionado."
-msgstr ""
-
 #: src/player/smart_library/history_dialog.py
 msgid "Todas as reproduções"
 msgstr ""
@@ -12025,6 +12195,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Um áudio do computador toca no lugar do som do item selecionado."
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Uma fala nova &interrompe a anterior"
 msgstr ""
 
 #: src/player/tags/dialog.py
@@ -12685,6 +12859,10 @@ msgstr ""
 msgid "api_version deve usar o formato principal.secundária."
 msgstr ""
 
+#: src/player/frames/playback/subtitles.py
+msgid "arquivo"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "artista"
 msgstr ""
@@ -12766,6 +12944,10 @@ msgstr ""
 
 #: src/player/frames/autodj.py
 msgid "diferença de BPM acima do limite seguro"
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "embutida"
 msgstr ""
 
 #: src/player/youtube_music/posts.py
@@ -13133,6 +13315,10 @@ msgstr[1] ""
 #: src/player/playlists/autodj_settings.py
 #: src/player/preferences/dialog.py
 msgid "{count} batidas"
+msgstr ""
+
+#: src/player/frames/playback/audio_tracks.py
+msgid "{count} canais"
 msgstr ""
 
 #: src/player/youtube_music/posts.py
@@ -13620,6 +13806,14 @@ msgstr ""
 msgid "{name}, {state}."
 msgstr ""
 
+#: src/player/frames/playback/subtitles.py
+msgid "{name}, {where}"
+msgstr ""
+
+#: src/player/frames/playback/subtitles.py
+msgid "{name}, {where}, imagem"
+msgstr ""
+
 #: src/player/frames/library_tabs/playback_control.py
 msgid "{name}. Item {current} de {total}."
 msgstr ""
@@ -13741,6 +13935,10 @@ msgstr ""
 msgid "{station}: {title}"
 msgstr ""
 
+#: src/player/frames/playback/subtitles.py
+msgid "{title} ({lang})"
+msgstr ""
+
 #: src/player/frames/youtube_music/watch_later.py
 msgid "{title} salvo em Assistir mais tarde."
 msgstr ""
@@ -13847,6 +14045,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Áudio dos &vídeos dublados"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "Áudio e &legendas"
 msgstr ""
 
 #: src/player/frames/youtube_music/audio_tracks.py

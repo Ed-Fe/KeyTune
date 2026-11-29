@@ -100,7 +100,7 @@ class PlaybackEngineMixin:
                     if not hasattr(self, "_player_playback_request_serials"):
                         self._player_playback_request_serials = {}
                     self._player_playback_request_serials[player_key] = request_serial
-                    media_kwargs = {"http_headers": playback_http_headers}
+                    media_kwargs = self._playback_media_options(request["media_path"], playback_http_headers)
                     live_video = False
                     if is_live:
                         # A live never resumes and shows its picture when video output is on.
@@ -555,13 +555,24 @@ class PlaybackEngineMixin:
             raise RuntimeError(_("Instância do backend de reprodução indisponível."))
 
         playback_media_path, playback_http_headers = self._resolve_media_for_playback(media_path)
-        media = player_instance.media_new(playback_media_path, http_headers=playback_http_headers)
+        media = player_instance.media_new(
+            playback_media_path, **self._playback_media_options(media_path, playback_http_headers)
+        )
         # Um início de repetição A-B marcado vale só para a mídia em que foi marcado.
         self._ab_repeat_pending_start = None
         self.player.set_media(media)
         self._set_player_loaded_media_path(self._active_player_key, media_path)
         self._update_title()
         self._update_time_bar()
+
+    def _playback_media_options(self, media_path, http_headers):
+        options = {"http_headers": http_headers}
+        choices = getattr(self, "_media_audio_choices", None)
+        if choices:
+            track_id = choices.get(self._normalize_media_comparison_path(media_path))
+            if track_id is not None:
+                options["audio_track_id"] = track_id
+        return options
 
     def _player_has_loaded_media(self, media_path):
         if not media_path or not hasattr(self, "player"):

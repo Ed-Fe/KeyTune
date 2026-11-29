@@ -22,6 +22,7 @@ from ..folder_sort import (
 )
 from .. import interface_sounds
 from ..i18n import _, ngettext
+from ..widgets import show_context_menu
 from .background import run_in_background
 from ..library import (
     EXPLORER_ROOT,
@@ -501,11 +502,7 @@ class FrameExplorerMixin:
         add(_("&Fechar explorador\tCtrl+E"), self._hide_explorer)
 
         popup_parent = anchor_window or self.explorer_panel.items_list
-        try:
-            popup_parent.PopupMenu(menu)
-        finally:
-            menu.Destroy()
-        return True
+        return show_context_menu(popup_parent, menu)
 
     # -- Teclado --------------------------------------------------------------
 

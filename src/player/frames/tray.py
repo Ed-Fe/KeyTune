@@ -48,17 +48,27 @@ if _wx_adv is not None:
         def CreatePopupMenu(self):
             frame = self._frame
             menu = wx.Menu()
-            entries = (
+            state = frame._get_active_playlist_state()
+            has_media = bool(getattr(state, "current_media_path", None))
+            has_playlist = bool(getattr(state, "items", ()))
+            entries = [
                 (_("&Ocultar KeyTune") if frame.IsShown() else _("&Mostrar KeyTune"), frame._toggle_tray_visibility),
                 None,
-                (_("&Reproduzir ou pausar"), lambda: frame.on_play_pause(None)),
-                (_("Faixa &anterior"), lambda: frame.on_previous_track(None)),
-                (_("&Próxima faixa"), lambda: frame.on_next_track(None)),
-                (_("P&arar"), lambda: frame.on_stop(None)),
+            ]
+            if has_media or has_playlist:
+                entries.append((_("&Reproduzir ou pausar"), lambda: frame.on_play_pause(None)))
+            if has_playlist:
+                entries.extend((
+                    (_("Faixa &anterior"), lambda: frame.on_previous_track(None)),
+                    (_("&Próxima faixa"), lambda: frame.on_next_track(None)),
+                ))
+            if has_media:
+                entries.append((_("P&arar"), lambda: frame.on_stop(None)))
+            entries.extend((
                 (_("Anunciar &status"), lambda: frame.on_announce_status(None)),
                 None,
                 (_("&Sair do KeyTune"), frame._exit_from_tray),
-            )
+            ))
             for entry in entries:
                 if entry is None:
                     menu.AppendSeparator()

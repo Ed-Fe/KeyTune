@@ -93,6 +93,9 @@ class AppCommandsMixin:
             handle_radio_preferences_change(previous_settings)
 
         self._handle_podcast_preferences_change(previous_podcast_region)
+        handle_subtitle_preferences_change = getattr(self, "_handle_subtitle_preferences_change", None)
+        if callable(handle_subtitle_preferences_change):
+            handle_subtitle_preferences_change(previous_settings)
 
         if monitor_announcement:
             self._announce(monitor_announcement, ANNOUNCE_PLAYBACK)

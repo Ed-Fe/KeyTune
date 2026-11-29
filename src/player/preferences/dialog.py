@@ -353,6 +353,19 @@ class PreferencesDialog(wx.Dialog):
             _("Desativar saída de &vídeo (tocar só o áudio)"),
             _("Toca só o áudio, mesmo em vídeos e transmissões ao vivo. Ctrl+Alt+V alterna."),
         )
+        self.read_subtitles_checkbox = self._add_checkbox(
+            box,
+            sizer,
+            _("Ler &legendas"),
+            _("Fala cada fala da legenda de um arquivo local. Ctrl+Alt+G alterna durante a reprodução."),
+        )
+        self.subtitle_speech_interrupt_checkbox = self._add_checkbox(
+            box,
+            sizer,
+            _("Uma fala nova &interrompe a anterior"),
+            _("Desligado, a fala nova espera o leitor terminar a anterior."),
+        )
+        self.read_subtitles_checkbox.Bind(wx.EVT_CHECKBOX, self._refresh_subtitle_speech_controls)
 
         if sys.platform == "win32":
             self._build_monitor_group(page, page_sizer)
@@ -972,6 +985,12 @@ class PreferencesDialog(wx.Dialog):
         self.announcements_interrupt_checkbox.Enable(enabled)
         self.announcements_in_window_checkbox.Enable(enabled)
         self.announcements_list.Enable(enabled)
+        self._refresh_subtitle_speech_controls()
+
+    def _refresh_subtitle_speech_controls(self, _event=None):
+        self.subtitle_speech_interrupt_checkbox.Enable(
+            self.read_subtitles_checkbox.GetValue() and self.announcements_enabled_checkbox.GetValue()
+        )
 
     def _on_toggle_interface_sounds(self, _event=None):
         enabled = self.interface_sounds_enabled_checkbox.GetValue()
@@ -1174,6 +1193,10 @@ class PreferencesDialog(wx.Dialog):
             self.link_browser_choice.SetSelection(link_index)
         self.minimize_to_tray_checkbox.SetValue(settings.minimize_to_tray)
         self.close_to_tray_checkbox.SetValue(settings.close_to_tray)
+        self.read_subtitles_checkbox.SetValue(bool(getattr(settings, "read_subtitles", True)))
+        self.subtitle_speech_interrupt_checkbox.SetValue(
+            bool(getattr(settings, "subtitle_speech_interrupt", True))
+        )
         self.announcements_enabled_checkbox.SetValue(settings.announcements_enabled)
         self.announcements_interrupt_checkbox.SetValue(settings.announcements_interrupt)
         self.announcements_in_window_checkbox.SetValue(settings.announcements_in_window)
@@ -1343,6 +1366,8 @@ class PreferencesDialog(wx.Dialog):
         ]
         settings.interface_sounds_custom = dict(self._interface_sounds_custom)
         settings.disable_video_output = self.disable_video_output_checkbox.GetValue()
+        settings.read_subtitles = self.read_subtitles_checkbox.GetValue()
+        settings.subtitle_speech_interrupt = self.subtitle_speech_interrupt_checkbox.GetValue()
         settings.default_volume = int(self.default_volume_ctrl.GetValue())
         settings.crossfade_seconds = int(self.crossfade_ctrl.GetValue())
         settings.crossfade_on_manual_track_change = self.crossfade_on_manual_change_checkbox.GetValue()

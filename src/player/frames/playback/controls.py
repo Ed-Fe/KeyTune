@@ -157,6 +157,9 @@ class PlaybackControlsMixin:
         target_time = max(0, current_time + delta_ms)
         self.player.set_time(target_time)
         self._update_time_bar()
+        note_subtitle_seek = getattr(self, "_note_subtitle_seek", None)
+        if callable(note_subtitle_seek):
+            note_subtitle_seek()
 
     def _change_volume(self, delta, *, announce=False):
         if monitoring_enabled(getattr(self, "settings", None)):
@@ -238,6 +241,9 @@ class PlaybackControlsMixin:
 
         self.player.set_time(0)
         self._update_time_bar()
+        note_subtitle_seek = getattr(self, "_note_subtitle_seek", None)
+        if callable(note_subtitle_seek):
+            note_subtitle_seek()
         self._announce(_("Início do arquivo."), ANNOUNCE_PLAYBACK)
 
     def _seek_to_end(self):
@@ -264,6 +270,9 @@ class PlaybackControlsMixin:
             self.player.set_time(max(0, media_length - 1000))
 
         self._update_time_bar()
+        note_subtitle_seek = getattr(self, "_note_subtitle_seek", None)
+        if callable(note_subtitle_seek):
+            note_subtitle_seek()
         self._announce(_("Fim do arquivo."), ANNOUNCE_PLAYBACK)
 
     def _play_selected_playlist(self):

@@ -154,7 +154,7 @@ msgid "&Localizar"
 msgstr "&Find"
 
 msgid "&Localizar item...\tCtrl+F"
-msgstr "&Find item...\tCtrl+F"
+msgstr "Find ite&m...\tCtrl+F"
 
 msgid "&Minutos personalizados"
 msgstr "Custom &minutes"
@@ -232,7 +232,7 @@ msgid "&Restaurar sessão ao iniciar"
 msgstr "&Restore session on startup"
 
 msgid "&Resumo da biblioteca"
-msgstr "Library &summary"
+msgstr "Library s&ummary"
 
 msgid "&Sair\tAlt+F4"
 msgstr "&Quit\tAlt+F4"
@@ -639,7 +639,7 @@ msgid "A&juda"
 msgstr "&Help"
 
 msgid "A&tualizar pastas indexadas"
-msgstr "&Refresh indexed folders"
+msgstr "Re&fresh indexed folders"
 
 msgid "A&valiação mínima (0 ignora)"
 msgstr "Minimum &rating (0 ignores it)"
@@ -1442,10 +1442,10 @@ msgid "Digite um texto para procurar na biblioteca."
 msgstr "Type some text to search the library."
 
 msgid "Diminuir T&om (Shift+[)"
-msgstr "Lower &pitch (Shift+[)"
+msgstr "&Lower pitch (Shift+[)"
 
 msgid "Diminuir Ve&locidade ([)"
-msgstr "Decrease &speed ([)"
+msgstr "&Decrease speed ([)"
 
 msgid "Dinamarca"
 msgstr "Denmark"
@@ -1670,7 +1670,7 @@ msgid "Fechar A&ba / Playlist\tCtrl+W"
 msgstr "Close t&ab / playlist\tCtrl+W"
 
 msgid "Fechar Mí&dia\tCtrl+Shift+W"
-msgstr "Close me&dia\tCtrl+Shift+W"
+msgstr "Close med&ia\tCtrl+Shift+W"
 
 msgid "Feche o {browser} completamente e tente exportar novamente."
 msgstr "Close {browser} completely and try exporting again."
@@ -2823,7 +2823,7 @@ msgid "Playlists"
 msgstr "Playlists"
 
 msgid "Playlists &inteligentes"
-msgstr "&Smart playlists"
+msgstr "Smar&t playlists"
 
 msgid "Playlists e mídias suportadas"
 msgstr "Supported playlists and media"
@@ -6466,7 +6466,7 @@ msgid "&Ocultar KeyTune"
 msgstr "&Hide KeyTune"
 
 msgid "&Ocultar na bandeja do sistema"
-msgstr "Hide to system tra&y"
+msgstr "&Hide to system tray"
 
 msgid "&Próxima faixa"
 msgstr "&Next track"
@@ -8742,7 +8742,7 @@ msgid "Desmarcada, o que você escolhe toca até o fim e para, sem tocar mais na
 msgstr "When unchecked, what you choose plays to the end and stops, with nothing else after it."
 
 msgid "R&eprodução automática"
-msgstr "Autopla&y"
+msgstr "Autop&lay"
 
 msgid "ativada"
 msgstr "on"
@@ -10265,3 +10265,240 @@ msgstr "Sets the country for podcast searches and the top podcasts chart."
 
 msgid "Seguir as rádios online"
 msgstr "Follow Online radio"
+
+msgid "Cinema imersivo"
+msgstr "Immersive cinema"
+
+msgid "Simula uma sala de cinema nos fones, com diálogo à frente e som ao redor."
+msgstr "Simulates a movie theater over headphones, with dialogue up front and sound all around."
+
+msgid "Ajuda rápida de atalhos\n\nArquivos e playlists\nCtrl+O — Abrir arquivos na playlist atual e tocar (um arquivo de playlist abre como playlist)\nCtrl+Shift+O — Abrir arquivos sem tocar: vão para o fim da playlist atual\nCtrl+V — Colar links, arquivos ou pastas copiados (inclusive no Explorador do Windows) na playlist atual e tocar\nCtrl+Shift+V — Colar sem tocar\nCtrl+E — Abrir o explorador de pastas ao lado da playlist; de novo, com o foco nele, fecha\nCtrl+T — Nova playlist (abra ou cole nela para começar outra lista)\nCtrl+C — Copiar a seleção; arquivos copiados também podem ser colados no Explorador do Windows\nCtrl+Shift+C — Copiar o caminho da mídia atual (no explorador, o caminho da seleção)\nCtrl+Shift+S — Salvar playlist atual\nCtrl+Shift+K — Converter: com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+Shift+B — Baixar da internet: com o foco numa lista, a seleção; no player, a mídia atual (playlist inteira em Arquivo > Baixar da internet)\nCtrl+W — Fechar aba ou playlist atual\nCtrl+Shift+W — Fechar mídia atual\n\nReprodução\nEspaço — Play/Pause\nEnter — No player, tocar a playlist da aba à vista, de onde ela parou\nSeta esquerda / direita — Voltar ou avançar no arquivo\nShift+Seta esquerda / direita — Voltar ou avançar 1 minuto\nHome / End — Ir para o início ou para o fim\nSeta cima / baixo — Aumentar ou diminuir o volume\n] / [ — Aumentar ou diminuir a velocidade de reprodução\n\\ — Restaurar velocidade normal (1x)\nShift+] / Shift+[ — Aumentar ou diminuir o tom (pitch), em semitons, sem alterar a velocidade\nShift+\\ — Restaurar o tom original\nAlt+D — Selecionar dispositivo de áudio\nCtrl+PageUp / Ctrl+PageDown — Faixa anterior ou próxima\nAlt+Seta esquerda / direita — Faixa anterior ou próxima na playlist\nAlt+Seta cima / baixo — Mover o item atual na playlist\nAlt+Home / End — Ir para o primeiro ou último item da playlist\nCtrl+L — Curtir mídia atual no YouTube Music\nCtrl+Alt+L — Alternar painel de letras\nCtrl+Alt+V — Ativar ou desativar a saída de vídeo\nCtrl+Alt+G — Ler ou deixar de ler as legendas de um arquivo local\nAlt+Enter — Tela cheia do vídeo (Esc também sai)\nCtrl+Shift+L — Marcar mídia atual como não gostei no YouTube Music\nCtrl+Shift+A — Adicionar a mídia atual a uma playlist do YouTube Music\nCtrl+Shift+M — Ver os comentários da mídia atual\nCtrl+Shift+I — Ver os detalhes da mídia atual (descrição, canal, visualizações)\nCtrl+Shift+F — Adicionar o item selecionado à fila de reprodução\nCtrl+Shift+Q — Gerenciar a fila de reprodução (ver, remover, reordenar)\nCtrl+Shift+D — Temporizador (durações prontas ou fim da faixa)\nE — Alternar modo aleatório\nR — Alternar modo de repetição\nA — Alternar conteúdo relacionado do YouTube Music (rádio automática ao fim da playlist)\nT — Anunciar tempo\nV — Anunciar volume\nS — Anunciar status\n\nExplorador de pastas\nEnter — Entrar na pasta ou tocar o arquivo, adicionando-o à playlist atual\nShift+Enter — Adicionar a seleção (arquivos ou pastas inteiras) à playlist sem tocar\nCtrl+Shift+F — Adicionar a seleção à fila de reprodução\nCtrl+Shift+K — Converter a seleção\nBackspace — Voltar para a pasta acima\nCtrl+Espaço — Classificar a pasta\nF5 — Atualizar a pasta\nShift+F10 — Todas as ações da seleção\nTab / Shift+Tab — Ir para a playlist ou para o player; Esc volta para onde o foco estava\n\nNavegação\nTab — Alternar entre a lista de itens e o player (e o explorador, quando aberto)\nCtrl+B — Alternar foco entre a lista de itens e o player\nCtrl+Shift+Y — Abrir a central do KeyTube em uma aba, quando a integração estiver ativada\nCtrl+Shift+N — Abrir as rádios online em uma aba\nCtrl+F — Localizar item na playlist ou pasta atual\nF3 / Shift+F3 — Próximo ou anterior resultado da busca\nCtrl+G — Buscar na biblioteca inteira (playlists, pastas e histórico)\nCtrl+D — Favoritar ou desfavoritar a seleção\nCtrl+0 a Ctrl+5 — Avaliar a seleção de zero a cinco estrelas\nCtrl+Shift+H — Histórico de reprodução\nCtrl+Shift+R — Continuar ouvindo o que ficou pela metade\nMenu Biblioteca > Playlists inteligentes — Abrir uma regra salva\nEnter — Tocar o item selecionado\nDelete — Remover item da playlist\nDigite letras ou números — Ir rapidamente para itens com esse início\nCtrl+Tab / Ctrl+Shift+Tab — Próxima ou aba anterior\nF1 — Mostrar esta ajuda"
+msgstr "Quick shortcut help\n\nFiles and playlists\nCtrl+O — Open files in the current playlist and play (a playlist file opens as a playlist)\nCtrl+Shift+O — Open files without playing: they go to the end of the current playlist\nCtrl+V — Paste copied links, files or folders (including from Windows Explorer) into the current playlist and play\nCtrl+Shift+V — Paste without playing\nCtrl+E — Open the folder explorer next to the playlist; press again while focused on it to close\nCtrl+T — New playlist (open or paste into it to start another list)\nCtrl+C — Copy the selection; copied files can also be pasted into Windows Explorer\nCtrl+Shift+C — Copy the path of the current media (in the explorer, the path of the selection)\nCtrl+Shift+S — Save current playlist\nCtrl+Shift+K — Convert: with focus on a list, the selection; on the player, the current media\nCtrl+Shift+B — Download from the internet: with focus on a list, the selection; on the player, the current media (whole playlist in File > Download from the internet)\nCtrl+W — Close current tab or playlist\nCtrl+Shift+W — Close current media\n\nPlayback\nSpace — Play/Pause\nEnter — On the player, play the playlist of the tab on screen, from where it stopped\nLeft / Right arrow — Rewind or fast-forward in the file\nShift+Left / Right arrow — Rewind or fast-forward 1 minute\nHome / End — Go to the start or the end\nUp / Down arrow — Raise or lower the volume\n] / [ — Raise or lower the playback speed\n\\ — Restore normal speed (1x)\nShift+] / Shift+[ — Raise or lower the pitch, in semitones, without changing the speed\nShift+\\ — Restore the original pitch\nAlt+D — Choose audio device\nCtrl+PageUp / Ctrl+PageDown — Previous or next track\nAlt+Left / Right arrow — Previous or next track in the playlist\nAlt+Up / Down arrow — Move the current item in the playlist\nAlt+Home / End — Go to the first or last item in the playlist\nCtrl+L — Like current media on YouTube Music\nCtrl+Alt+L — Toggle lyrics panel\nCtrl+Alt+V — Turn video output on or off\nCtrl+Alt+G — Speak or stop speaking subtitles of a local file\nAlt+Enter — Full-screen video (Esc also exits)\nCtrl+Shift+L — Mark current media as disliked on YouTube Music\nCtrl+Shift+A — Add current media to a YouTube Music playlist\nCtrl+Shift+M — View the comments of the current media\nCtrl+Shift+I — View the details of the current media (description, channel, views)\nCtrl+Shift+F — Add the selected item to the playback queue\nCtrl+Shift+Q — Manage the playback queue (view, remove, reorder)\nCtrl+Shift+D — Sleep timer (preset durations or end of track)\nE — Toggle shuffle\nR — Toggle repeat mode\nA — Toggle YouTube Music related content (automatic radio at the end of the playlist)\nT — Announce time\nV — Announce volume\nS — Announce status\n\nFolder explorer\nEnter — Enter the folder or play the file, adding it to the current playlist\nShift+Enter — Add the selection (files or whole folders) to the playlist without playing\nCtrl+Shift+F — Add the selection to the playback queue\nCtrl+Shift+K — Convert the selection\nBackspace — Go up to the parent folder\nCtrl+Space — Sort the folder\nF5 — Refresh the folder\nShift+F10 — All actions for the selection\nTab / Shift+Tab — Go to the playlist or to the player; Esc returns to where focus was\n\nNavigation\nTab — Switch between the item list and the player (and the explorer, when open)\nCtrl+B — Switch focus between the item list and the player\nCtrl+Shift+Y — Open the KeyTube hub in a tab, when the integration is enabled\nCtrl+Shift+N — Open online radio in a tab\nCtrl+F — Find an item in the current playlist or folder\nF3 / Shift+F3 — Next or previous search result\nCtrl+G — Search the whole library (playlists, folders and history)\nCtrl+D — Favorite or unfavorite the selection\nCtrl+0 to Ctrl+5 — Rate the selection from zero to five stars\nCtrl+Shift+H — Playback history\nCtrl+Shift+R — Continue listening to what was left halfway\nLibrary menu > Smart playlists — Open a saved rule\nEnter — Play the selected item\nDelete — Remove item from the playlist\nType letters or numbers — Jump quickly to items starting with them\nCtrl+Tab / Ctrl+Shift+Tab — Next or previous tab\nF1 — Show this help"
+
+msgid "A leitura de legendas vale para um arquivo local."
+msgstr "Spoken subtitles are for a local file."
+
+msgid "A leitura de legendas vale para um arquivo local. Esta é uma rádio."
+msgstr "Spoken subtitles are for a local file. This is a radio station."
+
+msgid "A leitura de legendas vale para um arquivo local. Este item é do YouTube."
+msgstr "Spoken subtitles are for a local file. This item is from YouTube."
+
+msgid "Arquivos de legenda ({extensions})|{extensions}"
+msgstr "Subtitle files ({extensions})|{extensions}"
+
+msgid "Carregar arqui&vo de legenda..."
+msgstr "Load subtitle &file..."
+
+msgid "Desligado, a fala nova espera o leitor terminar a anterior."
+msgstr "Off, the new line waits for the reader to finish the previous one."
+
+msgid "E&scolher legenda..."
+msgstr "&Choose subtitle..."
+
+msgid "Escolha o arquivo de legenda"
+msgstr "Choose the subtitle file"
+
+msgid "Escolher legenda"
+msgstr "Choose subtitle"
+
+msgid "Esta legenda é de imagem e não tem texto para ler."
+msgstr "This subtitle is an image and has no text to read."
+
+msgid "Esta mídia não tem legendas."
+msgstr "This media has no subtitles."
+
+msgid "Fala cada fala da legenda de um arquivo local. Ctrl+Alt+G alterna durante a reprodução."
+msgstr "Speaks each subtitle line of a local file. Ctrl+Alt+G toggles it during playback."
+
+msgid "Legenda carregada: {name}."
+msgstr "Subtitle loaded: {name}."
+
+msgid "Legenda desta mídia:"
+msgstr "Subtitle for this media:"
+
+msgid "Legenda {number}"
+msgstr "Subtitle {number}"
+
+msgid "Legenda: {name}."
+msgstr "Subtitle: {name}."
+
+msgid "Leitura de legendas desligada."
+msgstr "Subtitle reading off."
+
+msgid "Leitura de legendas ligada."
+msgstr "Subtitle reading on."
+
+msgid "Ler &legendas"
+msgstr "Speak &subtitles"
+
+msgid "Ler &legendas\tCtrl+Alt+G"
+msgstr "Speak &subtitles\tCtrl+Alt+G"
+
+msgid "Ler legendas"
+msgstr "Speak subtitles"
+
+msgid "Nenhuma"
+msgstr "None"
+
+msgid "Nenhuma legenda selecionada."
+msgstr "No subtitle selected."
+
+msgid "Nenhuma mídia local está em reprodução."
+msgstr "No local media is playing."
+
+msgid "Não foi possível carregar o arquivo de legenda."
+msgstr "The subtitle file could not be loaded."
+
+msgid "Não foi possível trocar a legenda."
+msgstr "The subtitle could not be changed."
+
+msgid "Não há legendas nesta mídia."
+msgstr "There are no subtitles in this media."
+
+msgid "O arquivo de legenda não foi encontrado."
+msgstr "The subtitle file was not found."
+
+msgid "Uma fala nova &interrompe a anterior"
+msgstr "A new line &interrupts the previous one"
+
+msgid "arquivo"
+msgstr "file"
+
+msgid "embutida"
+msgstr "embedded"
+
+msgid "{name}, {where}"
+msgstr "{name}, {where}"
+
+msgid "{name}, {where}, imagem"
+msgstr "{name}, {where}, image"
+
+msgid "{title} ({lang})"
+msgstr "{title} ({lang})"
+
+msgid "Escolher faixa de ?&udio..."
+msgstr "Choose a&udio track..."
+
+msgid "Faixa de ?udio"
+msgstr "Audio track"
+
+msgid "Ingl?s"
+msgstr "English"
+
+msgid "Portugu?s"
+msgstr "Portuguese"
+
+msgid "Faixa {number}"
+msgstr "Track {number}"
+
+msgid "{count} canais"
+msgstr "{count} channels"
+
+msgid "Faixa {number}: {name}"
+msgstr "Track {number}: {name}"
+
+msgid "N?o foi poss?vel trocar a faixa de ?udio."
+msgstr "Could not switch audio tracks."
+
+msgid "Faixa de ?udio: {name}."
+msgstr "Audio track: {name}."
+
+msgid "Aguarde o carregamento da m?dia."
+msgstr "Wait for the media to finish loading."
+
+msgid "Nenhuma m?dia em reprodu??o."
+msgstr "No media is playing."
+
+msgid "Salvar &playlist\tCtrl+Shift+S"
+msgstr "&Save playlist\tCtrl+Shift+S"
+
+msgid "Para&r\tCtrl+."
+msgstr "&Stop\tCtrl+."
+
+msgid "Modo de Repetiçã&o (R)"
+msgstr "Repea&t mode (R)"
+
+msgid "Escolher &faixa de áudio..."
+msgstr "Choose audio &track..."
+
+msgid "&Escolher legenda..."
+msgstr "&Choose subtitle..."
+
+msgid "Á&udio e legendas"
+msgstr "A&udio and subtitles"
+
+msgid "&Fila de reprodução"
+msgstr "Play &queue"
+
+msgid "&Reproduzir playlist com AutoDJ"
+msgstr "&Play playlist with AutoDJ"
+
+msgid "&Encerrar sessão AutoDJ"
+msgstr "&End AutoDJ session"
+
+msgid "AutoDJ desta &playlist..."
+msgstr "AutoDJ for &this playlist..."
+
+msgid "Auto&DJ"
+msgstr "Auto&DJ"
+
+msgid "Restaurar Tom &Original (Shift+\\)"
+msgstr "Restore &Original Pitch (Shift+\\)"
+
+msgid "&Velocidade e tom"
+msgstr "Sp&eed and pitch"
+
+msgid "Conteúdo &relacionado do YouTube Music (A)"
+msgstr "&Related YouTube Music content (A)"
+
+msgid "&YouTube"
+msgstr "&YouTube"
+
+msgid "Anun&ciar"
+msgstr "A&nnounce"
+
+msgid "&Fechar aba / playlist\tCtrl+W"
+msgstr "&Close tab / playlist\tCtrl+W"
+
+msgid "C&ontinuar ouvindo\tCtrl+Shift+R"
+msgstr "C&ontinue listening\tCtrl+Shift+R"
+
+msgid "Abrir favoritos em &nova playlist"
+msgstr "Open favorites in a &new playlist"
+
+msgid "Inde&xar pasta na biblioteca..."
+msgstr "Inde&x folder in library..."
+
+msgid "Limpar bibliote&ca..."
+msgstr "Clear the li&brary..."
+
+msgid "Áudio e &legendas"
+msgstr "Audio and su&btitles"
+
+msgid "&Iniciar rádio desta faixa\tCtrl+R"
+msgstr "Start radi&o from this track\tCtrl+R"
+
+msgid "Restaurar Tom Ori&ginal (Shift+\\)"
+msgstr "Restore &original pitch (Shift+\\)"
+
+msgid "Próximo res&ultado\tF3"
+msgstr "Next res&ult\tF3"
+
+msgid "Aba An&terior\tCtrl+Shift+Tab"
+msgstr "Pre&vious tab\tCtrl+Shift+Tab"
+
+msgid "&Gerenciar plugins..."
+msgstr "&Manage plugins..."
+
+msgid "Próximo resultad&o\tF3"
+msgstr "Next resul&t\tF3"
+
+msgid "Ações dos podcasts"
+msgstr "Podcast actions"
+
+msgid "Ações das rádios"
+msgstr "Radio actions"
+
+msgid "Mostra os comandos da lista e do item selecionado."
+msgstr "Shows commands for the list and the selected item."

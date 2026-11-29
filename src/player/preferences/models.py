@@ -147,6 +147,11 @@ class AppSettings:
     # O arquivo escolhido para tocar no lugar de cada som: {som: caminho}.
     interface_sounds_custom: dict = field(default_factory=dict)
     disable_video_output: bool = DEFAULT_DISABLE_VIDEO_OUTPUT
+    # Falar a legenda de um arquivo local. Não obedece às categorias de aviso;
+    # o interruptor geral de anúncios continua valendo.
+    read_subtitles: bool = True
+    # Uma fala nova corta a anterior. Independente de announcements_interrupt.
+    subtitle_speech_interrupt: bool = True
     audio_output_device_id: str = ""
     monitor_output_enabled: bool = False
     monitor_output_device_id: str = ""
@@ -293,6 +298,8 @@ class AppSettings:
             "interface_sounds_disabled": list(self.interface_sounds_disabled),
             "interface_sounds_custom": dict(self.interface_sounds_custom),
             "disable_video_output": self.disable_video_output,
+            "read_subtitles": self.read_subtitles,
+            "subtitle_speech_interrupt": self.subtitle_speech_interrupt,
             "audio_output_device_id": (
                 self.audio_output_device_id if is_selectable_audio_output_device_id(self.audio_output_device_id) else ""
             ),
@@ -424,6 +431,10 @@ class AppSettings:
         settings.interface_sounds_disabled = normalize_disabled(data.get("interface_sounds_disabled"))
         settings.interface_sounds_custom = normalize_custom(data.get("interface_sounds_custom"))
         settings.disable_video_output = bool(data.get("disable_video_output", settings.disable_video_output))
+        settings.read_subtitles = bool(data.get("read_subtitles", settings.read_subtitles))
+        settings.subtitle_speech_interrupt = bool(
+            data.get("subtitle_speech_interrupt", settings.subtitle_speech_interrupt)
+        )
         raw_audio_output_device_id = normalize_audio_output_device_id(data.get("audio_output_device_id"))
         settings.audio_output_device_id = (
             raw_audio_output_device_id if is_selectable_audio_output_device_id(raw_audio_output_device_id) else ""

@@ -12,6 +12,8 @@ O ângulo 0 é a frente, e o sentido é o do relógio: direita, trás, esquerda.
 
 import math
 
+from .room import room_impulse_filters
+
 ROTATION_HZ = 0.08  # uma volta a cada 12,5 s
 # Os dois canais giram juntos, a 40 graus um do outro. Mais longe, a voz (igual nos
 # dois) chegaria a cada ouvido em tempos diferentes o bastante para se cancelar.
@@ -49,14 +51,6 @@ _DB = math.log(10) / 20
 # A sala, com mais volume quando a música está atrás (mais longe) e um pouco mais na
 # parede do lado oposto a ela.
 _ROOM_LEVEL, _ROOM_REAR, _ROOM_OPPOSITE = 0.5, 0.3, 0.15
-# A resposta da sala é ruído que se apaga: milhares de reflexões irregulares, como as
-# de verdade. Poucas repetições exatas (aecho) soavam metálicas. Os graves duram mais
-# que os agudos, e cada ouvido tem o próprio ruído.
-# (filtro, velocidade com que se apaga, nível, sementes do ouvido esquerdo e do direito)
-_ROOM_PARTS = (
-    ("highpass=f=150,lowpass=f=2500", 7.5, 1.0, (11, 23)),
-    ("highpass=f=2500,lowpass=f=9000", 14.0, 0.5, (37, 41)),
-)
 _ROOM_SECONDS = 0.9
 _ROOM_ONSET_SECONDS = 0.012  # as reflexões crescem aos poucos, sem um golpe no começo
 _ROOM_PARTITION = 2048
@@ -132,16 +126,7 @@ def build_8d_graph():
         angle = _angle(0)
         level = f"{_ROOM_LEVEL}*(1-{_ROOM_REAR}*cos({angle}){-side * _ROOM_OPPOSITE:+}*sin({angle}))"
         parts.append(f"[w{letter}]{_volume(level)}[v{letter}]")
-        for index, (tone, decay, gain, seeds) in enumerate(_ROOM_PARTS):
-            envelope = f"{gain}*exp(-{decay}*t)*min(1,t/{_ROOM_ONSET_SECONDS})"
-            parts.append(
-                f"anoisesrc=r={_SAMPLE_RATE}:d={_ROOM_SECONDS}:c=white:seed={seeds[side > 0]},"
-                f"{tone},aeval='val(0)*{envelope}':c=same[n{letter}{index}]"
-            )
-        parts.append(
-            "".join(f"[n{letter}{index}]" for index in range(len(_ROOM_PARTS)))
-            + f"amix=inputs={len(_ROOM_PARTS)}:normalize=0,aformat=sample_fmts=fltp:channel_layouts=mono[ir{letter}]"
-        )
+        parts.extend(room_impulse_filters(letter, _SAMPLE_RATE, _ROOM_SECONDS, _ROOM_ONSET_SECONDS))
         # irnorm=2: a resposta tem energia 1, e o nível da sala é só o de cima.
         parts.append(
             f"[v{letter}][ir{letter}]afir=dry=1:wet=1:irnorm=2:minp={_ROOM_PARTITION}:maxp=8192[room{letter}]"

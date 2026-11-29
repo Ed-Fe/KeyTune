@@ -24,6 +24,7 @@ from .silence_skip import (
     chain_has_silence_detect,
     playback_speed,
 )
+from .subtitle_text import sibling_subtitle_files
 
 _logger = get_logger(__name__)
 
@@ -62,6 +63,9 @@ class PlayerEventType(Enum):
     # A live broadcast stopped delivering data. Unlike a track it has no "next":
     # the listener decides whether to reconnect or report that it ended.
     MEDIA_PLAYER_LIVE_ENDED = "media-player-live-ended"
+    # Texto da legenda que está na tela. O valor é uma string já decodificada;
+    # o ouvinte é que decide se fala. Chega na thread do MPV.
+    MEDIA_PLAYER_SUBTITLE_TEXT = "media-player-subtitle-text"
 
 
 @dataclass(slots=True)
@@ -73,6 +77,7 @@ class MPVMedia:
     # for this media only (e.g. showing the picture of a live while the rest of
     # the app plays audio only).
     video: bool | None = None
+    audio_track_id: int | None = None
 
 
 @dataclass(slots=True)
@@ -126,6 +131,7 @@ class MPVPlayer:
         # ``eof-reached`` property; this tracks its last value so we only react
         # to the transition into the "reached end" state.
         self._eof_reached_state = False
+        self._subtitle_epoch = 0
         self._audio_filters_applied = False
         # Pular silêncio: a velocidade do usuário fica em ``_base_rate`` e o
         # player só a troca por ``SKIP_SPEED`` enquanto o detector vê silêncio.
@@ -166,6 +172,12 @@ class MPVPlayer:
             "stream_lavf_o": "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5",
             "log_handler": self._handle_log_message,
             "loglevel": "warn",
+            # ``no``: o MPV não escolhe sozinho. ``fuzzy`` carregaria a letra
+            # ``.lrc`` e também ``Filme 2.srt`` junto de ``Filme.mkv``. As
+            # legendas certas são acrescentadas em ``_add_sibling_subtitles``.
+            # ``auto`` reconhece UTF-8 e Windows-1252 (uchardet do MPV).
+            "sub_auto": "no",
+            "sub_codepage": "auto",
         }
         if not video_output_enabled:
             player_kwargs["video"] = False
@@ -282,7 +294,6 @@ class MPVPlayer:
                 self._eof_reached_state = True
                 self._emit_natural_end(event)
 
-        @self._player.event_callback("file-loaded", "playback-restart")
         def _on_playback_event(event):
             self._needs_load = False
             current_media = self._media
@@ -291,6 +302,21 @@ class MPVPlayer:
             # cadeia só é reescrita quando isso muda o que ela deve ter.
             self._refresh_replaygain_for_media()
             self._event_manager.emit(PlayerEventType.MEDIA_PLAYER_PLAYING, event)
+
+        @self._player.event_callback("file-loaded")
+        def _on_file_loaded(event):
+            media = self._media
+            if media is not None and media.audio_track_id is not None:
+                tracks = self.list_audio_tracks()
+                if not any(track["id"] == media.audio_track_id for track in tracks):
+                    media.audio_track_id = None
+                    self._set_option("aid", "auto")
+            self._add_sibling_subtitles()
+            _on_playback_event(event)
+
+        @self._player.event_callback("playback-restart")
+        def _on_playback_restart(event):
+            _on_playback_event(event)
 
         # Detect the natural end of a track. ``keep-open=yes`` makes MPV pause on
         # the last frame and set ``eof-reached=yes`` instead of unloading the
@@ -310,6 +336,17 @@ class MPVPlayer:
             self._player.observe_property("eof-reached", _on_eof_reached)
         except Exception:
             _logger.warning("Could not observe 'eof-reached'; natural end of track may not be detected.")
+
+        def _on_sub_text(_property_name, value):
+            self._event_manager.emit(
+                PlayerEventType.MEDIA_PLAYER_SUBTITLE_TEXT,
+                (self._subtitle_epoch, _subtitle_property_text(value)),
+            )
+
+        try:
+            self._player.observe_property("sub-text", _on_sub_text)
+        except Exception:
+            _logger.warning("Could not observe 'sub-text'; subtitle speech will stay silent.")
 
         # Pular silêncio. Os metadados chegam pela thread de eventos do MPV;
         # trocar a velocidade ali mesmo evita a ida e volta à thread da
@@ -475,7 +512,10 @@ class MPVPlayer:
         if self._needs_load or self._loaded_media_path != media.path:
             self._last_playback_error_detail = ""
             self._apply_media_http_headers(media)
-            loadfile_options: dict[str, str] = {"pause": "yes" if pause_on_start else "no"}
+            loadfile_options: dict[str, str] = {
+                "pause": "yes" if pause_on_start else "no",
+                "aid": str(media.audio_track_id) if media.audio_track_id is not None else "auto",
+            }
             if media.video is not None:
                 loadfile_options["vid"] = "auto" if media.video else "no"
             # A live has no position to resume: it always joins at the live edge.
@@ -503,6 +543,9 @@ class MPVPlayer:
             # next file; they belong to the media they were marked on.
             self.clear_ab_loop()
             self._media_replaygain_known = False
+            # Uma carga nova esquece a fala anterior. Pausa e retomada não
+            # passam por aqui, então não repetem a legenda.
+            self._subtitle_epoch += 1
             self._player.loadfile(media.path, "replace", **loadfile_options)
             self._loaded_media_path = media.path
             self._needs_load = False
@@ -959,6 +1002,75 @@ class MPVPlayer:
             return None
         return start_ms, end_ms
 
+    def list_audio_tracks(self) -> list[dict]:
+        tracks = self._get_runtime_property("track-list", default=[])
+        if not isinstance(tracks, list):
+            return []
+        return [
+            track for track in tracks
+            if isinstance(track, dict) and track.get("type") == "audio" and type(track.get("id")) is int
+        ]
+
+    def set_audio_track(self, track_id: int) -> None:
+        self._set_option("aid", track_id)
+        if self._media is not None:
+            self._media.audio_track_id = track_id
+
+    def subtitle_epoch(self) -> int:
+        """Muda a cada arquivo carregado. Quem fala usa isso para não repetir a fala anterior."""
+        return int(getattr(self, "_subtitle_epoch", 0))
+
+    def get_subtitle_text(self) -> str:
+        return _subtitle_property_text(self._get_runtime_property("sub-text", default=""))
+
+    def list_subtitle_tracks(self) -> list[dict]:
+        raw_tracks = self._get_runtime_property("track-list", default=[]) or []
+        tracks = []
+        if not isinstance(raw_tracks, list):
+            return tracks
+        for entry in raw_tracks:
+            if not isinstance(entry, dict) or str(entry.get("type") or "") != "sub":
+                continue
+            tracks.append(
+                {
+                    "id": entry.get("id"),
+                    "title": str(entry.get("title") or ""),
+                    "lang": str(entry.get("lang") or ""),
+                    "external": bool(entry.get("external")),
+                    "selected": bool(entry.get("selected")),
+                    "image": bool(entry.get("image")),
+                    "codec": str(entry.get("codec") or ""),
+                }
+            )
+        return tracks
+
+    def set_subtitle_track(self, track_id) -> None:
+        """Seleciona a legenda. ``None`` desliga (``sid=no``)."""
+        if track_id in (None, "", "no"):
+            self._set_option("sid", "no")
+            return
+        self._set_option("sid", int(track_id))
+
+    def _add_sibling_subtitles(self) -> None:
+        """Carrega ``nome.srt`` e ``nome.pt-BR.srt`` sem pegar letra nem outro título."""
+        media = self._media
+        files = sibling_subtitle_files(getattr(media, "path", "") if media is not None else "")
+        if not files:
+            return
+        # A correspondência exata vem primeiro e fica selecionada. As outras
+        # entram na lista para o usuário escolher.
+        preferred = files[0]
+        ordered = [path for path in files if path != preferred] + [preferred]
+        for path in ordered:
+            try:
+                self._player.command("sub-add", path, "select" if path == preferred else "auto")
+            except Exception:
+                _logger.debug("Could not add sibling subtitle %s", path, exc_info=True)
+
+    def add_subtitle_file(self, path: str) -> None:
+        """Carrega um arquivo externo e o torna a legenda ativa."""
+        self._player.command("sub-add", str(path), "select")
+
     def command_audio_filter(self, label, command, argument, target="all"):
         try:
             self._player.command(
@@ -984,16 +1096,25 @@ class MPVInstance:
             audio_output_device_id=self._audio_output_device_id,
         )
 
-    def media_new(self, media_path, *, http_headers=None, is_live=False, video=None):
+    def media_new(self, media_path, *, http_headers=None, is_live=False, video=None, audio_track_id=None):
         return MPVMedia(
             path=str(media_path or "").strip(),
             http_headers=dict(http_headers or {}),
             is_live=bool(is_live),
             video=video,
+            audio_track_id=audio_track_id,
         )
 
     def release(self):
         return None
+
+
+def _subtitle_property_text(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return str(value)
 
 
 def create_player_instance(*, video_output_enabled: bool = True, audio_output_device_id: str = ""):

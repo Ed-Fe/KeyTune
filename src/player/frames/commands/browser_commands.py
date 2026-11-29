@@ -3,6 +3,7 @@ import wx
 from ...convert.options import media_kind
 from ...download.plan import download_source_url
 from ...i18n import _
+from ...widgets import show_context_menu
 from ...library import is_remote_media_path
 from ...tags.editor import is_taggable
 
@@ -81,7 +82,7 @@ class BrowserCommandsMixin:
                 (5, _("5 estrelas")),
             )
         ]
-        menu.AppendSubMenu(rating_menu, _("Avaliação"))
+        rating_item = menu.AppendSubMenu(rating_menu, _("Avaliação"))
         menu.AppendSeparator()
         like_item = menu.Append(wx.ID_ANY, _("Curtir no YouTube Music"))
         dislike_item = menu.Append(wx.ID_ANY, _("Não gostei no YouTube Music"))
@@ -122,6 +123,8 @@ class BrowserCommandsMixin:
             and not current_state.autodj_session
         ))
         remove_item.Enable(selected_count > 0 and can_edit_playlist)
+        favorite_item.Enable(selected_count > 0)
+        rating_item.Enable(selected_count > 0)
         like_item.Enable(has_youtube_items and bool(like_rateable_paths))
         dislike_item.Enable(has_youtube_items and bool(dislike_rateable_paths))
         add_to_playlist_item.Enable(bool(youtube_music_video_ids))
@@ -244,8 +247,4 @@ class BrowserCommandsMixin:
         )
 
         popup_parent = anchor_window or browser_panel
-        try:
-            popup_parent.PopupMenu(menu)
-        finally:
-            menu.Destroy()
-        return True
+        return show_context_menu(popup_parent, menu)

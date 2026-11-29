@@ -94,8 +94,8 @@ class PodcastsTabPanel(wx.Panel):
         self.actions_button = wx.Button(self, label=_("&Ações..."))
         describe_control(
             self.actions_button,
-            _("Ações do item selecionado"),
-            _("Tocar, adicionar, assinar, baixar, ver detalhes e outras ações do item selecionado."),
+            _("Ações dos podcasts"),
+            _("Mostra os comandos da lista e do item selecionado."),
         )
 
         help_label = wx.StaticText(
@@ -124,13 +124,10 @@ class PodcastsTabPanel(wx.Panel):
         self.import_button.Bind(wx.EVT_BUTTON, lambda _event: self._on_import_opml())
         self.export_button.Bind(wx.EVT_BUTTON, lambda _event: self._on_export_opml())
         self.actions_button.Bind(wx.EVT_BUTTON, self._on_actions_button)
-        self.results_list.Bind(wx.EVT_LIST_ITEM_SELECTED, self._on_selection_changed)
-        self.results_list.Bind(wx.EVT_LIST_ITEM_DESELECTED, self._on_selection_changed)
         self.results_list.Bind(wx.EVT_LIST_ITEM_ACTIVATED, self._on_item_activated)
         self.results_list.Bind(wx.EVT_CONTEXT_MENU, self._on_list_context_menu)
         self.results_list.Bind(wx.EVT_CHAR_HOOK, self._on_list_key_down)
 
-        self._update_actions()
 
     def update_view(
         self,
@@ -178,11 +175,6 @@ class PodcastsTabPanel(wx.Panel):
                 self.results_list.Select(selection_index, on=True)
             if selected_indices:
                 self.results_list.Focus(selected_indices[0])
-
-        self._update_actions()
-
-    def _update_actions(self):
-        self.actions_button.Enable(bool(self.get_selected_results() or self._can_go_back))
 
     def _get_result_label(self, index):
         if 0 <= index < len(self._labels):
@@ -232,9 +224,6 @@ class PodcastsTabPanel(wx.Panel):
     def _on_search_query_enter(self, _event):
         if self.get_search_query():
             self._on_search()
-
-    def _on_selection_changed(self, _event):
-        self._update_actions()
 
     def _on_actions_button(self, event):
         self._on_show_actions_menu(event.GetEventObject())

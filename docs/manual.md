@@ -154,6 +154,7 @@ Abrem direto na janela principal, como antes: playlists `.m3u` e `.m3u8`, vídeo
 | `Alt+D` | Escolher a saída de áudio |
 | `Ctrl+Alt+L` | Mostrar ou ocultar o painel de letras |
 | `Ctrl+Alt+V` | Ativar ou desativar a saída de vídeo |
+| `Ctrl+Alt+G` | Ler ou deixar de ler as legendas de um arquivo local |
 | `Alt+Enter` | Tela cheia do vídeo (`Esc` também sai) |
 | `Ctrl+Shift+F` | Pôr o item selecionado na fila |
 | `Ctrl+Shift+Q` | Gerenciar a fila |
@@ -183,7 +184,7 @@ Se o fone for desconectado, o KeyTune avisa e a transmissão continua. Para devo
 
 A fila define o que toca depois da faixa atual, sem depender da ordem da playlist que você está vendo. Ela pertence sempre à playlist que está tocando.
 
-`Ctrl+Shift+F` (ou **Reprodução > Adicionar à Fila de Reprodução**) põe um item na fila ou o tira dela. `Ctrl+Shift+Q` (ou **Reprodução > Gerenciar Fila de Reprodução**) mostra a fila e deixa remover, reordenar ou limpar.
+`Ctrl+Shift+F` (ou **Reprodução > Fila de reprodução > Adicionar à Fila de Reprodução**) põe um item na fila ou o tira dela. `Ctrl+Shift+Q` (ou **Reprodução > Fila de reprodução > Gerenciar Fila de Reprodução**) mostra a fila e deixa remover, reordenar ou limpar.
 
 ### Temporizador
 
@@ -573,11 +574,11 @@ Se nenhum navegador aceitar um link que não é do YouTube, o KeyTune avisa e pe
 
 ### Detalhes de vídeos e músicas
 
-**Ver detalhes**, no menu **Ações...** (ou no menu de contexto da playlist, para um item do YouTube), abre uma caixa de leitura com título, canal e inscritos, duração, visualizações, curtidas, data de publicação e a descrição inteira. Para a mídia que está tocando, use `Ctrl+Shift+I` (**Reprodução > Ver detalhes da mídia atual**). O botão **Ir para o canal**, ou **Ir para o artista** numa faixa do YouTube Music, abre o canal ou o artista no KeyTube; o mesmo comando está no menu **Ações...**.
+**Ver detalhes**, no menu **Ações...** (ou no menu de contexto da playlist, para um item do YouTube), abre uma caixa de leitura com título, canal e inscritos, duração, visualizações, curtidas, data de publicação e a descrição inteira. Para a mídia que está tocando, use `Ctrl+Shift+I` (**Reprodução > YouTube > Ver detalhes da mídia atual**). O botão **Ir para o canal**, ou **Ir para o artista** numa faixa do YouTube Music, abre o canal ou o artista no KeyTube; o mesmo comando está no menu **Ações...**.
 
 ### Comentários
 
-**Ver comentários**, no menu **Ações...** de um vídeo ou de uma música, abre os comentários na própria lista, por cima do que você via; `Backspace` volta. Para a mídia que está tocando, use `Ctrl+Shift+M` (**Reprodução > Ver comentários da mídia atual**), que abre a aba já nos comentários.
+**Ver comentários**, no menu **Ações...** de um vídeo ou de uma música, abre os comentários na própria lista, por cima do que você via; `Backspace` volta. Para a mídia que está tocando, use `Ctrl+Shift+M` (**Reprodução > YouTube > Ver comentários da mídia atual**), que abre a aba já nos comentários.
 
 - Cada linha traz o autor, o texto, a data, as curtidas e quantas respostas há. O comentário fixado pelo canal vem marcado como *fixado*.
 - `Enter` abre o comentário inteiro numa caixa de leitura; `Esc` fecha.
@@ -634,13 +635,13 @@ Com a conta conectada, um post com enquete traz **Votar na enquete...**, no menu
 
 No menu **Ações...** de um vídeo do YouTube, **Ver capítulos** abre a lista de capítulos dele, na própria lista; `Enter` num capítulo toca o vídeo a partir daquele ponto. **Ver transcrição** abre a legenda do vídeo como texto, com o tempo de cada fala, numa caixa de leitura. O KeyTune usa a legenda do autor no seu idioma e, sem ela, a gerada no idioma original do vídeo.
 
-Para o vídeo que está tocando, `Ctrl+Alt+P` (ou **Reprodução > Capítulos, marcadores e repetição A-B > Ver capítulos da mídia atual...**) abre a lista de capítulos sem sair do player; veja [Capítulos](#capitulos). **Reprodução > Ver transcrição da mídia atual** não tem atalho de fábrica; para dar um a ela, use **Configurações > Personalizar teclado**.
+Para o vídeo que está tocando, `Ctrl+Alt+P` (ou **Reprodução > Capítulos, marcadores e repetição A-B > Ver capítulos da mídia atual...**) abre a lista de capítulos sem sair do player; veja [Capítulos](#capitulos). **Reprodução > YouTube > Ver transcrição da mídia atual** não tem atalho de fábrica; para dar um a ela, use **Configurações > Personalizar teclado**.
 
 #### SponsorBlock
 
 O SponsorBlock é uma base aberta onde a comunidade marca trechos dos vídeos do YouTube: patrocínios, pedidos de inscrição, aberturas, ganchos e trechos sem música em clipes. Com **Preferências > KeyTube > SponsorBlock** ligado, o KeyTune pula esses trechos (ou só tira o som, quando a comunidade marcou o trecho para silenciar), toca um som curto (o "Trecho do SponsorBlock pulado", em **Preferências > Acessibilidade > Sons de aviso**) e fala o que pulou. No mesmo grupo você escolhe as categorias e se o KeyTube pula sozinho ou só avisa. A opção vem desligada. Se o SponsorBlock não responder, o KeyTune tenta de novo algumas vezes enquanto o vídeo toca.
 
-Os comandos ficam em **Reprodução > SponsorBlock**: **Pular o trecho avisado** (`Ctrl+J`, no modo "Só avisar") e **Voltar ao último trecho pulado** (`Ctrl+Shift+J`), para quando o trecho estiver errado.
+Os comandos ficam em **Reprodução > YouTube > SponsorBlock**: **Pular o trecho avisado** (`Ctrl+J`, no modo "Só avisar") e **Voltar ao último trecho pulado** (`Ctrl+Shift+J`), para quando o trecho estiver errado.
 
 Para ajudar o SponsorBlock, ligue **Ajudar o SponsorBlock: enviar trechos novos e votar**. Aí você usa **Marcar início de um trecho** (`Ctrl+[`) e, no fim dele, **Marcar fim e enviar o trecho...** (`Ctrl+]`), que pede a categoria. **Votar: último trecho está certo** (`Ctrl+U`) e **está errado** (`Ctrl+Shift+U`) avaliam o último trecho que passou. O KeyTune cria um identificador anônimo para os seus envios. Para trocar esses atalhos, use **Configurações > Personalizar teclado**. Os dados são do SponsorBlock (sponsor.ajay.app), sob a licença CC BY-NC-SA 4.0.
 
@@ -648,7 +649,7 @@ Os vídeos longos do YouTube também voltam de onde você parou, como os podcast
 
 ### Chat ao vivo
 
-Numa transmissão que está no ar, **Ver o chat ao vivo**, no menu **Ações...**, abre o chat na própria lista. Para a transmissão que está tocando, use **Reprodução > Ver chat ao vivo da mídia atual**. Exige o YouTube.js ativado.
+Numa transmissão que está no ar, **Ver o chat ao vivo**, no menu **Ações...**, abre o chat na própria lista. Para a transmissão que está tocando, use **Reprodução > YouTube > Ver chat ao vivo da mídia atual**. Exige o YouTube.js ativado.
 
 - A lista traz as mensagens mais recentes e cresce sozinha: o KeyTune busca as novas a cada 4 segundos e as põe no fim, guardando as últimas 500.
 - As mensagens que chegam são faladas, no máximo três por vez num chat movimentado. **Parar de falar as mensagens do chat**, no menu **Ações...**, desliga a fala; a lista continua crescendo.
@@ -660,7 +661,7 @@ O comando **Ver chat ao vivo da mídia atual** não tem atalho de fábrica; para
 
 ### Idioma do áudio
 
-**Reprodução > Idioma do áudio da mídia atual...** lista as faixas de áudio do vídeo do YouTube que está tocando (a original e as dublagens) e passa a tocar a escolhida a partir do mesmo ponto. A escolha vale para aquela mídia até você fechar o KeyTune. Para valer para todas, use **Áudio dos vídeos dublados** nas preferências.
+**Reprodução > Áudio e legendas > Escolher faixa de áudio...** troca o áudio sem voltar ao início. Em arquivos locais, a lista mostra título, idioma e canais quando disponíveis, como **Português · 2.0** ou **Inglês · 5.1**. No YouTube, a lista mostra o áudio original e as dublagens, e a escolha vale para aquele vídeo até você fechar o KeyTune. Para definir o idioma preferido para os vídeos, use **Áudio dos vídeos dublados** nas preferências.
 
 ### Transmissões ao vivo
 
@@ -675,7 +676,7 @@ Cole o link de uma transmissão ao vivo do YouTube no campo **Buscar ou colar li
 
 ### Rádio a partir da faixa atual
 
-Com uma música do YouTube Music tocando, pressione `Ctrl+R` (ou use **Reprodução > Iniciar rádio desta faixa**). O KeyTune abre uma aba nova, mantém a posição da reprodução e põe a faixa atual como item 1, sem continuar a fila da rádio anterior. Num vídeo do YouTube comum, a rádio e a reprodução de relacionados usam os vídeos que o próprio YouTube sugere depois dele.
+Com uma música do YouTube Music tocando, pressione `Ctrl+R` (ou use **Reprodução > YouTube > Iniciar rádio desta faixa**). O KeyTune abre uma aba nova, mantém a posição da reprodução e põe a faixa atual como item 1, sem continuar a fila da rádio anterior. Num vídeo do YouTube comum, a rádio e a reprodução de relacionados usam os vídeos que o próprio YouTube sugere depois dele.
 
 O KeyTune evita repetir faixas da playlist de origem e das últimas rádios que você abriu. Como quem escolhe os candidatos é o YouTube Music, não há garantia de músicas diferentes; se não houver novidades, a aba nova fica só com a faixa inicial.
 
@@ -973,6 +974,7 @@ No grupo **Efeitos**, **Efeito especial** põe um efeito por cima de tudo. Ele v
 - **Nenhum**: sem efeito.
 - **Áudio 8D**: a música dá uma volta na cabeça a cada 12 segundos: frente, direita, trás e esquerda. O atraso entre os ouvidos e a sombra da cabeça dão o lado; atrás, o som fica mais escuro. A música ecoa numa sala, mais forte quando está atrás. O grave não gira, para não perder força. É para fone de ouvido; em caixas de som o efeito se perde. A sensação de frente e trás muda de pessoa para pessoa.
 - **Salão de show**: eco de salão grande, como num show ao vivo.
+- **Cinema imersivo**: simula uma sala de cinema nos fones. Em trilhas 5.1 e 7.1, o diálogo fica à frente e os canais surround simulam caixas fixas ao redor. Em estéreo, o efeito cria a sensação de sala mantendo o diálogo à frente.
 
 Para o estilo *slowed + reverb*, use **Salão de show** com a velocidade e o tom mais baixos.
 
@@ -1029,7 +1031,7 @@ Com a normalização ligada, o AutoDJ não ajusta mais o volume da próxima faix
 
 ## AutoDJ
 
-O AutoDJ mistura as faixas da playlist como um DJ faria, em vez de cortar de uma para outra. Ele não faz parte do instalador: o KeyTune baixa as bibliotecas de análise (`librosa`, NumPy, SciPy, Numba e PyAV) depois que você confirma, em **Preferências > Recursos adicionais**. Depois de instalado, **Reprodução > Ativar AutoDJ** liga e desliga.
+O AutoDJ mistura as faixas da playlist como um DJ faria, em vez de cortar de uma para outra. Ele não faz parte do instalador: o KeyTune baixa as bibliotecas de análise (`librosa`, NumPy, SciPy, Numba e PyAV) depois que você confirma, em **Preferências > Recursos adicionais**. Depois de instalado, **Reprodução > AutoDJ > Ativar AutoDJ** liga e desliga.
 
 Ele analisa a faixa atual e as próximas opções em segundo plano e escolhe a seguinte pela energia, pela tonalidade, pelo volume e pelo andamento, evitando repetir artistas recentes. Quando o ritmo é confiável, alinha as batidas das duas faixas durante a sobreposição. A fila manual sempre tem prioridade. Se a análise atrasar, falhar ou não tiver confiança, o player usa o crossfade comum ou segue para a próxima faixa normalmente.
 
@@ -1039,9 +1041,9 @@ Os controles da sessão trocam a próxima faixa, recalculam a sequência, adicio
 
 ### AutoDJ de uma playlist só
 
-Cada playlist pode ter o próprio AutoDJ e o próprio crossfade. Com a playlist aberta, use **Reprodução > AutoDJ desta playlist...** ou o mesmo item em `Shift+F10`, sobre a lista. O diálogo tem cinco campos: **AutoDJ**, **Perfil**, **Duração da transição**, **Efeitos de DJ** e **Crossfade**. Cada um começa em **Seguir as preferências**, que diz o valor usado agora; só o que você mudar fica guardado na playlist. **Perfil**, **Duração da transição** e **Efeitos de DJ** ficam indisponíveis quando o AutoDJ dessa playlist está desligado. O crossfade vale mesmo sem AutoDJ.
+Cada playlist pode ter o próprio AutoDJ e o próprio crossfade. Com a playlist aberta, use **Reprodução > AutoDJ > AutoDJ desta playlist...** ou o mesmo item em `Shift+F10`, sobre a lista. O diálogo tem cinco campos: **AutoDJ**, **Perfil**, **Duração da transição**, **Efeitos de DJ** e **Crossfade**. Cada um começa em **Seguir as preferências**, que diz o valor usado agora; só o que você mudar fica guardado na playlist. **Perfil**, **Duração da transição** e **Efeitos de DJ** ficam indisponíveis quando o AutoDJ dessa playlist está desligado. O crossfade vale mesmo sem AutoDJ.
 
-Assim dá para ter, por exemplo, uma playlist de festa com AutoDJ ligado e uma de audiolivros com ele desligado, sem mexer nas preferências. Ao trocar para uma aba que tem configuração própria, o leitor de tela fala o que ela usa, como "AutoDJ desta playlist: desligado". **Reprodução > Ativar AutoDJ** continua mudando o padrão; se a playlist aberta tiver a própria escolha, o KeyTune avisa que ela continua como está. A configuração é restaurada com o player e vai junto quando você salva a playlist com `Ctrl+Shift+S`. Outros players ignoram essa linha do arquivo.
+Assim dá para ter, por exemplo, uma playlist de festa com AutoDJ ligado e uma de audiolivros com ele desligado, sem mexer nas preferências. Ao trocar para uma aba que tem configuração própria, o leitor de tela fala o que ela usa, como "AutoDJ desta playlist: desligado". **Reprodução > AutoDJ > Ativar AutoDJ** continua mudando o padrão; se a playlist aberta tiver a própria escolha, o KeyTune avisa que ela continua como está. A configuração é restaurada com o player e vai junto quando você salva a playlist com `Ctrl+Shift+S`. Outros players ignoram essa linha do arquivo.
 
 As opções do AutoDJ estão em **Preferências > Reprodução** e **Recursos adicionais**; veja [Configurações](#configuracoes).
 
@@ -1113,6 +1115,8 @@ A seção **Registro de logs** ajuda a investigar problemas. **Registrar logs de
 - **Dispositivo de áudio**: a saída de som. *Padrão do sistema* segue o dispositivo principal do Windows.
 - **Desativar saída de vídeo (tocar só o áudio)**: toca só o áudio, inclusive de arquivos de vídeo e transmissões ao vivo. Evita janelas externas de vídeo. `Ctrl+Alt+V` alterna a opção a qualquer momento.
 - Grupo **Locutor**: com **Modo locutor: anunciar cada música por cima do começo** marcado, uma voz fala o nome da faixa como numa rádio ("Você está ouvindo..., na KeyTune FM"). A música entra, abaixa aos poucos, e volta aos poucos quando a voz acaba. Num arquivo local com nome "Artista - Faixa", o locutor fala os dois. **Motor de fala** escolhe entre as vozes do Windows 10 e 11 (OneCore) e as SAPI 5, que incluem as de outros programas em 64 bits. **Voz do locutor** lista as vozes do motor; **Automática** segue o idioma do KeyTune. **Velocidade da fala**, **Volume da fala** e **Ouvir um exemplo agora** completam o ajuste. A voz sai pelo dispositivo de áudio escolhido no KeyTune. O aviso de troca de faixa continua: para não ouvir o nome duas vezes, desmarque-o em **Avisos que falam**. Vem desligado.
+- **Ler legendas**: fala cada fala da legenda de um arquivo local no momento em que ela aparece. Vem ligada. `Ctrl+Alt+G` alterna durante a reprodução, e o item **Reprodução > Áudio e legendas > Ler legendas** faz o mesmo. O KeyTune carrega a legenda com o mesmo nome do vídeo, também no formato `nome.pt-BR.srt`, e a legenda embutida, como a de um MKV. **Reprodução > Áudio e legendas > Carregar arquivo de legenda...** abre um SRT, ASS, SSA ou VTT, e **Reprodução > Áudio e legendas > Escolher legenda...** lista as faixas, com idioma e título, inclusive **Nenhuma**. Cada fala é dita uma vez, sem as marcas de formatação. Pausar e retomar não repete; um salto fala a legenda do ponto novo. Uma legenda de imagem, como PGS ou VobSub, não tem texto: o KeyTune avisa. YouTube, rádio e o player rápido ficam de fora.
+- **Uma fala nova interrompe a anterior**: vem ligada, então a fala nova entra no lugar da que ainda está saindo. Desligada, ela espera a anterior terminar. Não mexe na opção geral **Interromper a fala do leitor de tela**. Com **Ativar anúncios de acessibilidade** desligado, as legendas também ficam mudas; as categorias de aviso não as afetam.
 
 O **volume padrão**, os passos de **volume** e de **busca** (o quanto cada seta muda), a **repetição padrão** e o **embaralhamento** das playlists novas também fazem o que o nome diz. No grupo **Arquivos abertos**, **Tocar arquivos abertos sem pôr na playlist** vem marcado e decide se o `Enter` num arquivo do explorador de pastas e o arquivo aberto pelo Windows tocam numa aba à parte, **Fora da playlist**, ou entram na playlist atual (veja [Explorador de pastas](#explorador-de-pastas) e [Ouvir um arquivo direto do Explorador de Arquivos do Windows](#ouvir-um-arquivo-direto-do-explorador-de-arquivos-do-windows)).
 

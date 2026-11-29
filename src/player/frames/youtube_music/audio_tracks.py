@@ -14,9 +14,11 @@ class AudioTrackMixin:
         """Lista as faixas de áudio da mídia atual e passa a tocar a escolhida, do mesmo ponto."""
         state = self._get_active_playlist_state()
         media_path = str(getattr(state, "current_media_path", "") or "").strip()
-        if not media_path or not extract_video_id_from_text(media_path):
-            self._announce(_("A mídia atual não é do YouTube: não há faixas de áudio para escolher."), ANNOUNCE_ERRORS)
+        if not media_path:
+            self._announce(_("Nenhuma mídia em reprodução."), ANNOUNCE_ERRORS)
             return False
+        if not extract_video_id_from_text(media_path):
+            return self._choose_local_audio_track(media_path)
 
         self._announce(_("Procurando as faixas de áudio desta mídia."), ANNOUNCE_PROGRESS)
 
@@ -51,23 +53,13 @@ class AudioTrackMixin:
         current = youtube_audio_tracks.pick_track(tracks, choice) or next(
             (track for track in tracks if track.default), tracks[0]
         )
-        dialog = wx.SingleChoiceDialog(
-            self,
-            _("Faixa de áudio desta mídia:"),
-            _("Idioma do áudio"),
+        index = self._show_audio_track_choice(
             [youtube_audio_tracks.audio_track_label(track) for track in tracks],
+            tracks.index(current),
         )
-        try:
-            dialog.SetSelection(tracks.index(current))
-            if dialog.ShowModal() != wx.ID_OK:
-                return False
-            chosen = tracks[dialog.GetSelection()]
-        finally:
-            dialog.Destroy()
-
-        if chosen is current:
+        if index is None or self._get_active_playlist_state() is not state or state.current_media_path != media_path:
             return False
-        return self._play_current_media_with_audio_track(media_path, chosen)
+        return self._play_current_media_with_audio_track(media_path, tracks[index])
 
     def _play_current_media_with_audio_track(self, media_path, track):
         youtube_audio_tracks.set_media_audio_choice(media_path, track.track_id)

@@ -13,6 +13,7 @@ if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
 from player.equalizer import spatial
+from player.equalizer.room import ROOM_BANDS
 from player.equalizer.backend import build_mpv_equalizer_filter, default_audio_filter, load_equalizer_catalog
 from player.equalizer.effects import EFFECT_NONE, EFFECTS, build_mpv_effect_filter, effect_descriptions, effect_labels, normalize_effect
 from player.preferences import AppSettings
@@ -77,7 +78,7 @@ class EightDHeadModelTests(unittest.TestCase):
 
     def test_the_room_is_diffuse_and_differs_in_each_ear(self):
         self.assertNotIn("aecho", spatial.build_8d_graph())
-        seeds = [seed for *_rest, pair in spatial._ROOM_PARTS for seed in pair]
+        seeds = [seed for *_rest, pair in ROOM_BANDS for seed in pair]
         self.assertEqual(len(seeds), len(set(seeds)))
 
     def test_the_bass_stays_put(self):

@@ -50,6 +50,7 @@ applyTo:
   - `keyboard/shortcuts.py` is the catalog of remappable actions (id, default shortcut, frame handler, menu id) plus the canonical shortcut text and override rules; no wxPython. A new remappable shortcut is added here, not as another hard-coded branch
   - `keyboard/wx_keys.py` translates between that text and wx key events, accelerator entries and hotkey arguments; `keyboard/dialog.py` is the customization screen
   - `frames/keyboard.py` applies the overrides (dispatch before the fixed branches of `on_key_down`, menu labels, accelerator table); defaults stay handled where they always were, so with no overrides nothing changes
+  - Spoken subtitles for a local file: `subtitle_text.py` cleans the line and decides whether it was already spoken (no wxPython); `mpv_backend.py` observes `sub-text`, loads an external file and selects `sid`; `frames/playback/subtitles.py` speaks only the active player's line for the current media. YouTube, radio and the quick player are out of scope. The master announcements switch silences the lines; announcement categories do not
   - `frames/global_hotkeys.py` registers the global hotkeys (Windows only, degrades to nothing); `frames/tray.py` owns the tray icon, hide/restore and minimize/close to tray
 - Two different playlists matter to the window, and they are often not the same tab:
   - the one that **owns the player** (`_get_active_playlist_state()` / `_get_active_playlist_index()`): transport, end of track, crossfade, title, status and anything else about what is playing

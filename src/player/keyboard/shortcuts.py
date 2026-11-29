@@ -323,6 +323,15 @@ def _local_actions():
         ),
         A("sleep_timer", "playback", _("Configurar temporizador"), "Ctrl+Shift+D", "_open_sleep_timer_dialog", "menu_sleep_timer_dialog_id"),
         A("toggle_video_output", "playback", _("Ativar ou desativar a saída de vídeo"), "Ctrl+Alt+V", "_toggle_video_output"),
+        A(
+            "toggle_read_subtitles",
+            "playback",
+            _("Ler legendas"),
+            "Ctrl+Alt+G",
+            "on_toggle_read_subtitles",
+            "menu_toggle_read_subtitles_id",
+            accelerator=True,
+        ),
         A("like_media", "playback", _("Gostei da mídia atual (YouTube)"), "Ctrl+L", "_shortcut_like_media"),
         A("dislike_media", "playback", _("Não gostei da mídia atual (YouTube)"), "Ctrl+Shift+L", "_shortcut_dislike_media"),
         # Navegação na mídia

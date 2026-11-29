@@ -4,18 +4,21 @@ Ficam depois da curva do equalizador e antes do compressor na cadeia do MPV.
 """
 
 from ..i18n import _
+from .cinema import build_cinema_graph
 from .spatial import build_8d_graph
 
 
 EFFECT_NONE = "none"
 EFFECT_8D = "8d"
 EFFECT_CONCERT_HALL = "hall"
+EFFECT_CINEMA = "cinema"
 DEFAULT_EFFECT = EFFECT_NONE
-EFFECTS = (EFFECT_NONE, EFFECT_8D, EFFECT_CONCERT_HALL)
+EFFECTS = (EFFECT_NONE, EFFECT_8D, EFFECT_CONCERT_HALL, EFFECT_CINEMA)
 
 # Efeitos passados ao MPV como um grafo inteiro, e não uma fila de filtros.
 _EFFECT_GRAPHS = {
     EFFECT_8D: build_8d_graph(),
+    EFFECT_CINEMA: build_cinema_graph(),
 }
 
 _EFFECT_FILTERS = {
@@ -29,6 +32,7 @@ def effect_labels():
         EFFECT_NONE: _("Nenhum"),
         EFFECT_8D: _("Áudio 8D"),
         EFFECT_CONCERT_HALL: _("Salão de show"),
+        EFFECT_CINEMA: _("Cinema imersivo"),
     }
 
 
@@ -37,6 +41,7 @@ def effect_descriptions():
         EFFECT_NONE: _("Sem efeito especial."),
         EFFECT_8D: _("O som dá a volta na cabeça: frente, direita, trás e esquerda. Use fone de ouvido."),
         EFFECT_CONCERT_HALL: _("Eco de salão grande, como num show ao vivo."),
+        EFFECT_CINEMA: _("Simula uma sala de cinema nos fones, com diálogo à frente e som ao redor."),
     }
 
 

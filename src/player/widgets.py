@@ -11,6 +11,37 @@ from .i18n import _
 ROW_BORDER = 4
 
 
+def show_context_menu(parent, menu):
+    """Mostra só as ações disponíveis e descarta o menu temporário."""
+    def remove_unavailable(items_menu):
+        has_action = False
+        separator = None
+        for item in items_menu.GetMenuItems():
+            if item.IsSeparator():
+                if has_action and separator is None:
+                    separator = item
+                else:
+                    items_menu.DestroyItem(item)
+                continue
+            submenu = item.GetSubMenu()
+            if not item.IsEnabled() or (submenu is not None and not remove_unavailable(submenu)):
+                items_menu.DestroyItem(item)
+                continue
+            has_action = True
+            separator = None
+        if separator is not None:
+            items_menu.DestroyItem(separator)
+        return has_action
+
+    try:
+        if not remove_unavailable(menu):
+            return False
+        parent.PopupMenu(menu)
+        return True
+    finally:
+        menu.Destroy()
+
+
 class CheckList(wx.ListCtrl):
     """Lista de itens com caixa de marcação que o leitor de tela entende.
 

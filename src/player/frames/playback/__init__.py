@@ -11,6 +11,7 @@ from .ab_repeat import AbRepeatMixin
 from .adoption import AdoptedPlayback, PlaybackAdoptionMixin
 from .announcer import AnnouncerMixin
 from .audio_output import AudioOutputMixin
+from .audio_tracks import PlaybackAudioTracksMixin
 from .backend import PlayerBackendMixin
 from .bookmarks import BookmarksMixin
 from .chapters import ChaptersMixin
@@ -31,12 +32,14 @@ from .media_metadata import MediaMetadataMixin
 from .monitor import MonitorPlaybackMixin
 from .preload import PreloadMixin
 from .sponsorblock import SponsorBlockMixin
+from .subtitles import SubtitlesMixin
 from .youtube_history import YouTubeHistoryMixin
 
 
 class FramePlaybackMixin(
     PlayerBackendMixin,
     AudioOutputMixin,
+    PlaybackAudioTracksMixin,
     CrossfadeMixin,
     PreloadMixin,
     PlaybackEngineMixin,
@@ -51,6 +54,7 @@ class FramePlaybackMixin(
     MediaMetadataMixin,
     MonitorPlaybackMixin,
     PlaybackControlsMixin,
+    SubtitlesMixin,
 ):
     """Aggregate playback mixin composed from focused sub-mixins."""
 

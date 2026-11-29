@@ -154,6 +154,7 @@ These open straight in the main window, as before: `.m3u` and `.m3u8` playlists,
 | `Alt+D` | Choose the audio output |
 | `Ctrl+Alt+L` | Show or hide the lyrics panel |
 | `Ctrl+Alt+V` | Turn video output on or off |
+| `Ctrl+Alt+G` | Speak or stop speaking subtitles of a local file |
 | `Alt+Enter` | Full-screen video (`Esc` also exits) |
 | `Ctrl+Shift+F` | Put the selected item in the queue |
 | `Ctrl+Shift+Q` | Manage the queue |
@@ -183,7 +184,7 @@ If the headphones disconnect, KeyTune alerts you and the broadcast continues. To
 
 The queue defines what plays after the current track, regardless of the order of the playlist you are looking at. It always belongs to the playlist that is playing.
 
-`Ctrl+Shift+F` (or **Playback > Add to playback queue**) puts an item in the queue or takes it out. `Ctrl+Shift+Q` (or **Playback > Manage playback queue**) shows the queue and lets you remove, reorder or clear it.
+`Ctrl+Shift+F` (or **Playback > Play queue > Add to playback queue**) puts an item in the queue or takes it out. `Ctrl+Shift+Q` (or **Playback > Play queue > Manage playback queue**) shows the queue and lets you remove, reorder or clear it.
 
 ### Sleep timer
 
@@ -573,11 +574,11 @@ If no browser takes a link that is not from YouTube, KeyTune warns you and asks 
 
 ### Video and song details
 
-**View details**, in the **Actions...** menu (or in the playlist's context menu, for a YouTube item), opens a reading box with title, channel and subscribers, duration, views, likes, publication date and the whole description. For the media that is playing, use `Ctrl+Shift+I` (**Playback > View details of the current media**). The **Go to the channel** button, or **Go to the artist** on a YouTube Music track, opens the channel or the artist in KeyTube; the same command is in the **Actions...** menu.
+**View details**, in the **Actions...** menu (or in the playlist's context menu, for a YouTube item), opens a reading box with title, channel and subscribers, duration, views, likes, publication date and the whole description. For the media that is playing, use `Ctrl+Shift+I` (**Playback > YouTube > View details of the current media**). The **Go to the channel** button, or **Go to the artist** on a YouTube Music track, opens the channel or the artist in KeyTube; the same command is in the **Actions...** menu.
 
 ### Comments
 
-**View comments**, in the **Actions...** menu of a video or a song, opens the comments in the list itself, on top of what you were looking at; `Backspace` goes back. For the media that is playing, use `Ctrl+Shift+M` (**Playback > View comments on the current media**), which opens the tab already on the comments.
+**View comments**, in the **Actions...** menu of a video or a song, opens the comments in the list itself, on top of what you were looking at; `Backspace` goes back. For the media that is playing, use `Ctrl+Shift+M` (**Playback > YouTube > View comments on the current media**), which opens the tab already on the comments.
 
 - Each line has the author, the text, the date, the likes and how many replies there are. The comment pinned by the channel is marked as *pinned*.
 - `Enter` opens the whole comment in a reading box; `Esc` closes it.
@@ -634,13 +635,13 @@ With the account connected, a post with a poll has **Vote in the poll...**, in t
 
 In the **Actions...** menu of a YouTube video, **View chapters** opens its chapters in the list itself; `Enter` on a chapter plays the video from that point. **View transcript** opens the video's subtitles as text, with the time of each line, in a reading box. KeyTune uses the author's subtitles in your language and, without them, the ones generated in the video's original language.
 
-For the video that is playing, `Ctrl+Alt+P` (or **Playback > Chapters, bookmarks and A-B repeat > View chapters of the current media...**) opens the chapter list without leaving the player; see [Chapters](#chapters). **Playback > View transcript of the current media** has no default shortcut; to give it one, use **Settings > Customize keyboard**.
+For the video that is playing, `Ctrl+Alt+P` (or **Playback > Chapters, bookmarks and A-B repeat > View chapters of the current media...**) opens the chapter list without leaving the player; see [Chapters](#chapters). **Playback > YouTube > View transcript of the current media** has no default shortcut; to give it one, use **Settings > Customize keyboard**.
 
 Long YouTube videos also come back from where you stopped, like podcasts: the position is kept between sessions, and **Continue listening** lists them. A video the account left halfway, in any YouTube list, starts where the account stopped and KeyTune announces the position. This follows the rules of [Resume where you stopped](#resume-where-you-stopped): the video must be longer than the minimum duration and the position must be outside the margin at the start and the end, so a song you listened to halfway in the browser starts from the beginning. Once the video plays in KeyTune, the position kept here is the one that counts. With the account connected, YouTube.js turned on and **Save what I listened to and watched in the YouTube history** on, it also tells YouTube how far you watched, every half minute and when the video leaves. A video that reached the margin at the end counts as watched to the end. Your phone, TV and the site show the video at the same point.
 
 ### Live chat
 
-On a broadcast that is on air, **View the live chat**, in the **Actions...** menu, opens the chat in the list itself. For the broadcast that is playing, use **Playback > View live chat of the current media**. Requires YouTube.js turned on.
+On a broadcast that is on air, **View the live chat**, in the **Actions...** menu, opens the chat in the list itself. For the broadcast that is playing, use **Playback > YouTube > View live chat of the current media**. Requires YouTube.js turned on.
 
 - The list has the latest messages and grows by itself: KeyTune fetches the new ones every 4 seconds and puts them at the end, keeping the last 500.
 - Messages that arrive are spoken, at most three at a time in a busy chat. **Stop speaking the chat messages**, in the **Actions...** menu, turns the speech off; the list keeps growing.
@@ -652,7 +653,7 @@ The **View live chat of the current media** command has no default shortcut; to 
 
 ### Audio language
 
-**Playback > Audio language of the current media...** lists the audio tracks of the YouTube video that is playing (the original and the dubs) and starts playing the chosen one from the same point. The choice holds for that media until you close KeyTune. To make it hold for all of them, use **Audio of dubbed videos** in the preferences.
+**Playback > Audio and subtitles > Choose audio track...** switches the audio at the current position. For local files, the list shows titles, languages and channel layouts when available, such as **Portuguese · 2.0** or **English · 5.1**. For YouTube, it shows the original audio and dubs, and the choice applies to that video until you close KeyTune. To set a preferred language for videos, use **Audio of dubbed videos** in the preferences.
 
 ### Live broadcasts
 
@@ -667,7 +668,7 @@ Paste the link of a YouTube live broadcast into the **Search or paste a link** f
 
 ### Radio from the current track
 
-With a YouTube Music song playing, press `Ctrl+R` (or use **Playback > Start radio from this track**). KeyTune opens a new tab, keeps the playback position and puts the current track as item 1, without continuing the previous radio's queue. On a regular YouTube video, radio and related autoplay use the videos YouTube itself suggests after it.
+With a YouTube Music song playing, press `Ctrl+R` (or use **Playback > YouTube > Start radio from this track**). KeyTune opens a new tab, keeps the playback position and puts the current track as item 1, without continuing the previous radio's queue. On a regular YouTube video, radio and related autoplay use the videos YouTube itself suggests after it.
 
 KeyTune avoids repeating tracks from the source playlist and from the last radios you opened. Since YouTube Music is the one that picks the candidates, there is no guarantee of different songs; if there is nothing new, the new tab stays with just the first track.
 
@@ -965,6 +966,7 @@ In the **Effects** group, **Special effect** adds an effect on top of everything
 - **None**: no effect.
 - **8D audio**: the music goes around your head every 12 seconds: front, right, back and left. The delay between the ears and the head's shadow give the side; behind you, the sound gets darker. The music reverberates in a room, stronger when it is behind you. The bass does not move, so it keeps its strength. It is meant for headphones; on speakers the effect is lost. The sense of front and back varies from person to person.
 - **Concert hall**: echo of a large hall, like a live show.
+- **Immersive cinema**: simulates a movie theater over headphones. With 5.1 and 7.1 tracks, dialogue stays up front and the surround channels simulate fixed speakers around you. In stereo, the effect adds a sense of space while keeping dialogue up front.
 
 For the *slowed + reverb* style, use **Concert hall** with lower speed and pitch.
 
@@ -1021,7 +1023,7 @@ With normalization on, AutoDJ no longer adjusts the volume of the next track in 
 
 ## AutoDJ
 
-AutoDJ mixes the playlist's tracks the way a DJ would, instead of cutting from one to the next. It is not part of the installer: KeyTune downloads the analysis libraries (`librosa`, NumPy, SciPy, Numba and PyAV) after you confirm, in **Preferences > Additional resources**. Once installed, **Playback > Enable AutoDJ** turns it on and off.
+AutoDJ mixes the playlist's tracks the way a DJ would, instead of cutting from one to the next. It is not part of the installer: KeyTune downloads the analysis libraries (`librosa`, NumPy, SciPy, Numba and PyAV) after you confirm, in **Preferences > Additional resources**. Once installed, **Playback > AutoDJ > Enable AutoDJ** turns it on and off.
 
 It analyzes the current track and the next options in the background and picks the following one by energy, key, volume and tempo, avoiding repeating recent artists. When the rhythm is reliable, it aligns the beats of the two tracks during the overlap. The manual queue always takes priority. If the analysis is late, fails or isn't confident, the player uses the regular crossfade or moves on to the next track normally.
 
@@ -1031,9 +1033,9 @@ The session controls swap the next track, recalculate the sequence, add files, p
 
 ### AutoDJ for one playlist
 
-Each playlist can have its own AutoDJ and its own crossfade. With the playlist open, use **Playback > AutoDJ for this playlist...** or the same item in `Shift+F10`, on the list. The dialog has five fields: **AutoDJ**, **Profile**, **Transition length**, **DJ effects** and **Crossfade**. Each one starts at **Follow Preferences**, which says the value in use now; only what you change is kept in the playlist. **Profile**, **Transition length** and **DJ effects** are unavailable when that playlist's AutoDJ is off. The crossfade applies even without AutoDJ.
+Each playlist can have its own AutoDJ and its own crossfade. With the playlist open, use **Playback > AutoDJ > AutoDJ for this playlist...** or the same item in `Shift+F10`, on the list. The dialog has five fields: **AutoDJ**, **Profile**, **Transition length**, **DJ effects** and **Crossfade**. Each one starts at **Follow Preferences**, which says the value in use now; only what you change is kept in the playlist. **Profile**, **Transition length** and **DJ effects** are unavailable when that playlist's AutoDJ is off. The crossfade applies even without AutoDJ.
 
-This way you can have, for example, a party playlist with AutoDJ on and an audiobook playlist with it off, without touching Preferences. When you switch to a tab that has its own settings, the screen reader says what it uses, such as "AutoDJ for this playlist: off". **Playback > Enable AutoDJ** still changes the default; if the open playlist has its own choice, KeyTune says it stays as it is. The settings are restored with the player and go along when you save the playlist with `Ctrl+Shift+S`. Other players ignore that line of the file.
+This way you can have, for example, a party playlist with AutoDJ on and an audiobook playlist with it off, without touching Preferences. When you switch to a tab that has its own settings, the screen reader says what it uses, such as "AutoDJ for this playlist: off". **Playback > AutoDJ > Enable AutoDJ** still changes the default; if the open playlist has its own choice, KeyTune says it stays as it is. The settings are restored with the player and go along when you save the playlist with `Ctrl+Shift+S`. Other players ignore that line of the file.
 
 AutoDJ options are in **Preferences > Playback** and **Additional resources**; see [Settings](#settings).
 
@@ -1105,6 +1107,8 @@ The **Log recording** section helps investigate problems. **Record diagnostic lo
 - **Audio device**: the sound output. *System default* follows the main Windows device.
 - **Disable video output (play audio only)**: plays only the audio, including from video files and live broadcasts. Avoids external video windows. `Ctrl+Alt+V` toggles it at any time.
 - **Announcer** group: with **Announcer mode: say each song over the start** checked, a voice says the track name like on the radio ("You're listening to..., on KeyTune FM"). The music comes in, drops gradually, and comes back gradually when the voice ends. For a local file named "Artist - Track", the announcer says both. **Speech engine** chooses between the Windows 10 and 11 voices (OneCore) and the SAPI 5 ones, which include those from other 64-bit programs. **Announcer voice** lists the engine's voices; **Automatic** follows KeyTune's language. **Speech rate**, **Speech volume** and **Listen to a sample now** complete the setup. The voice plays on the audio device chosen in KeyTune. The track change announcement is still spoken: to avoid hearing the name twice, uncheck it in the list of spoken announcements. It comes off.
+- **Speak subtitles**: speaks each line of a local file's subtitles when it appears. On by default. `Ctrl+Alt+G` toggles it during playback, and **Playback > Audio and subtitles > Speak subtitles** does the same. KeyTune loads the subtitle file with the same name as the video, including `name.pt-BR.srt`, and an embedded subtitle, such as one in an MKV. **Playback > Audio and subtitles > Load subtitle file...** opens an SRT, ASS, SSA or VTT file, and **Playback > Audio and subtitles > Choose subtitle...** lists the tracks, with language and title, including **None**. Each line is spoken once, without formatting marks. Pausing and resuming does not repeat it; a seek speaks the line at the new position. An image subtitle, such as PGS or VobSub, has no text: KeyTune says so. YouTube, radio and the quick player are left out.
+- **A new line interrupts the previous one**: on by default, so the new line replaces the one still being spoken. Off, it waits for the previous line to finish. It does not change **Interrupt the screen reader speech**. With **Enable accessibility announcements** off, subtitles stay silent too; announcement categories do not affect them.
 
 The **default volume**, the **volume** and **seek** steps (how much each arrow changes), the **default repeat** and **shuffle** for new playlists also do what the name says. In the **Opened files** group, **Play opened files without adding them to the playlist** comes checked and decides whether `Enter` on a file in the folder explorer and a file opened from Windows play in a separate tab, **Outside the playlist**, or go into the current playlist (see [Folder explorer](#folder-explorer) and [Listening to a file straight from Windows File Explorer](#listening-to-a-file-straight-from-windows-file-explorer)).
 

@@ -208,11 +208,12 @@ class _Frame(AudioTrackMixin):
 
 
 class ChooseAudioTrackTests(_AudioChoiceCase):
-    def test_local_media_has_no_tracks_to_choose(self):
+    def test_local_media_uses_the_player_selector(self):
         frame = _Frame("C:/musica.mp3")
+        frame._choose_local_audio_track = Mock(return_value=True)
 
-        self.assertFalse(frame.choose_current_media_audio_track())
-        self.assertEqual(frame.announcements, ["A mídia atual não é do YouTube: não há faixas de áudio para escolher."])
+        self.assertTrue(frame.choose_current_media_audio_track())
+        frame._choose_local_audio_track.assert_called_once_with("C:/musica.mp3")
 
     def test_a_single_track_is_announced(self):
         frame = _Frame()

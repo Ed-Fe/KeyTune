@@ -91,9 +91,10 @@ class RadioTabPanel(wx.Panel):
         self.results_list.SetMinSize((-1, 180))
 
         self.actions_button = wx.Button(self, label=_("&Ações..."))
-        self.actions_button.SetName(_("Ações do item selecionado"))
-        self.actions_button.SetToolTip(
-            _("Abre o menu com as ações do item selecionado: tocar, adicionar, favoritar, ver detalhes e outras.")
+        describe_control(
+            self.actions_button,
+            _("Ações das rádios"),
+            _("Mostra os comandos da lista e do item selecionado."),
         )
 
         help_label = wx.StaticText(
@@ -122,13 +123,10 @@ class RadioTabPanel(wx.Panel):
         self.add_manually_button.Bind(wx.EVT_BUTTON, self._on_add_manually_button)
         self.add_to_directory_button.Bind(wx.EVT_BUTTON, self._on_add_to_directory_button)
         self.actions_button.Bind(wx.EVT_BUTTON, self._on_actions_button)
-        self.results_list.Bind(wx.EVT_LIST_ITEM_SELECTED, self._on_selection_changed)
-        self.results_list.Bind(wx.EVT_LIST_ITEM_DESELECTED, self._on_selection_changed)
         self.results_list.Bind(wx.EVT_LIST_ITEM_ACTIVATED, self._on_item_activated)
         self.results_list.Bind(wx.EVT_CONTEXT_MENU, self._on_list_context_menu)
         self.results_list.Bind(wx.EVT_CHAR_HOOK, self._on_list_key_down)
 
-        self._update_actions()
 
     def update_view(
         self,
@@ -176,11 +174,6 @@ class RadioTabPanel(wx.Panel):
                 self.results_list.Select(selection_index, on=True)
             if selected_indices:
                 self.results_list.Focus(selected_indices[0])
-
-        self._update_actions()
-
-    def _update_actions(self):
-        self.actions_button.Enable(bool(self.get_selected_results() or self._can_go_back))
 
     def _get_result_label(self, index):
         if not 0 <= index < len(self._results):
@@ -237,9 +230,6 @@ class RadioTabPanel(wx.Panel):
     def _on_search_query_enter(self, _event):
         if self.get_search_query():
             self._on_search()
-
-    def _on_selection_changed(self, _event):
-        self._update_actions()
 
     def _on_actions_button(self, event):
         self._on_show_actions_menu(event.GetEventObject())

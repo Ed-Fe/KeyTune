@@ -8,6 +8,7 @@ from player.podcasts.media import is_podcast_media
 from player.podcasts.models import format_date, format_duration
 
 from ...i18n import _, ngettext
+from ...widgets import show_context_menu
 from ...links import open_link
 from ...playlists import PlaylistState
 from ...announcements import ANNOUNCE_CONFIRMATIONS, ANNOUNCE_ERRORS, ANNOUNCE_NAVIGATION
@@ -362,8 +363,4 @@ class PodcastActionsMixin:
         )
 
         popup_parent = anchor_window or self._get_podcasts_panel() or self
-        try:
-            popup_parent.PopupMenu(menu)
-        finally:
-            menu.Destroy()
-        return True
+        return show_context_menu(popup_parent, menu)

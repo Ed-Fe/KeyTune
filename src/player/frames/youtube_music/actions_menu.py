@@ -11,6 +11,7 @@ from player.youtube_music.folders import ACTION_SEND_CHAT_MESSAGE, ACTION_WRITE_
 from player.youtube_music.playlists import is_watch_playlist_id
 
 from ...i18n import _
+from ...widgets import show_context_menu
 from ...announcements import ANNOUNCE_ERRORS
 
 
@@ -162,11 +163,7 @@ class ActionsMenuMixin:
             self._fill_youtube_music_actions_menu(menu, section)
 
         popup_parent = anchor_window or getattr(panel, "search_results_list", None) or self
-        try:
-            popup_parent.PopupMenu(menu)
-        finally:
-            menu.Destroy()
-        return True
+        return show_context_menu(popup_parent, menu)
 
     def _fill_youtube_music_actions_menu(self, menu, entries):
         for entry in entries:

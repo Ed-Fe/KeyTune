@@ -195,6 +195,13 @@ class PlayerBackendMixin:
             self._on_media_live_ended,
             player_key,
         )
+        on_subtitle_text = getattr(self, "_on_subtitle_text", None)
+        if callable(on_subtitle_text):
+            event_manager.event_attach(
+                PlayerEventType.MEDIA_PLAYER_SUBTITLE_TEXT,
+                on_subtitle_text,
+                player_key,
+            )
         return player, event_manager
 
     def _managed_player(self, player_key=None):
@@ -217,9 +224,16 @@ class PlayerBackendMixin:
         if player is None:
             return None
 
+        previous_key = getattr(self, "_active_player_key", None)
         self._active_player_key = player_key
         self.instance = self._instance_for_player(player_key)
         self.player = player
+        # Troca de slot (crossfade): a legenda do player que entra já pode estar
+        # na tela, sem um evento novo de ``sub-text``.
+        if previous_key != player_key:
+            note_subtitle_seek = getattr(self, "_note_subtitle_seek", None)
+            if callable(note_subtitle_seek):
+                note_subtitle_seek()
         return player
 
     def _player_loaded_media_path(self, player_key=None):
@@ -324,6 +338,9 @@ class PlayerBackendMixin:
     def _handle_player_started(self, player_key):
         if player_key == getattr(self, "_active_player_key", None):
             self._refresh_active_runtime_stream_title(force=True)
+            warn_image_subtitle = getattr(self, "_warn_image_subtitle_once", None)
+            if callable(warn_image_subtitle):
+                warn_image_subtitle(player_key)
 
         crossfade_state = getattr(self, "_crossfade_state", None)
         if not crossfade_state:
