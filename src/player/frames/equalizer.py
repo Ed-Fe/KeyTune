@@ -3,21 +3,21 @@ import wx
 from .. import interface_sounds
 from ..i18n import _
 from ..equalizer.backend import (
+    build_audio_processing_chain,
     build_mpv_equalizer_filter,
     load_equalizer_catalog,
 )
 from ..equalizer.dynamics import (
-    build_mpv_compressor_filter,
     compressor_mode_descriptions,
     compressor_mode_labels,
     normalize_compressor_mode,
 )
 from ..equalizer.effects import (
-    build_mpv_effect_filter,
     effect_descriptions,
     effect_labels,
     normalize_effect,
 )
+from ..equalizer.loudness import volume_normalization_description
 from ..equalizer.models import (
     SECRET_PRESET_KEYS,
     DEFAULT_EQUALIZER_PRESET_ID,
@@ -130,7 +130,13 @@ class FrameEqualizerMixin:
             return False
 
         extra_filters = ()
-        if bool(getattr(self.settings, "autodj_enabled", False)):
+        autodj_enabled_for = getattr(self, "_autodj_enabled_for", None)
+        autodj_enabled = (
+            autodj_enabled_for(state or self._get_equalizer_target_state())
+            if callable(autodj_enabled_for)
+            else bool(getattr(self.settings, "autodj_enabled", False))
+        )
+        if autodj_enabled:
             from ..autodj import build_mix_lavfi_filters
 
             extra_filters = build_mix_lavfi_filters(0.0, 0.0)
@@ -144,13 +150,42 @@ class FrameEqualizerMixin:
         )
 
     def _audio_processing_chain_for_state(self, state=None):
-        """Curva do equalizador, efeito especial e compressor; cada um pode estar desligado."""
-        parts = [
-            self._equalizer_filter_chain_for_state(state),
-            build_mpv_effect_filter(getattr(self.settings, "audio_effect", "")),
-            build_mpv_compressor_filter(getattr(self.settings, "audio_compressor_mode", "")),
-        ]
-        return ",".join(part for part in parts if part)
+        """Equalizador, efeito, normalização e compressor; cada um pode estar desligado."""
+        return build_audio_processing_chain(
+            self.settings,
+            equalizer_chain=self._equalizer_filter_chain_for_state(state),
+        )
+
+    def on_set_volume_normalization(self, enabled):
+        enabled = bool(enabled)
+        if enabled == bool(getattr(self.settings, "audio_normalization_enabled", False)):
+            return
+        self.settings.audio_normalization_enabled = enabled
+        self._save_settings()
+        self._apply_equalizer_state_to_current_playback()
+        self._refresh_equalizer_screen()
+        message = _("Normalização de volume ligada.") if enabled else _("Normalização de volume desligada.")
+        self._announce(f"{message} {volume_normalization_description(enabled)}", ANNOUNCE_STATE)
+
+    def on_toggle_volume_normalization(self, _event=None):
+        self.on_set_volume_normalization(not bool(getattr(self.settings, "audio_normalization_enabled", False)))
+
+    def on_set_skip_silence(self, enabled):
+        enabled = bool(enabled)
+        if enabled == bool(getattr(self.settings, "audio_skip_silence_enabled", False)):
+            return
+        self.settings.audio_skip_silence_enabled = enabled
+        self._save_settings()
+        self._apply_equalizer_state_to_current_playback()
+        self._refresh_equalizer_screen()
+        if enabled:
+            message = _("Pular silêncio ligado. As pausas longas passam rápido; rádios ao vivo tocam normal.")
+        else:
+            message = _("Pular silêncio desligado.")
+        self._announce(message, ANNOUNCE_STATE)
+
+    def on_toggle_skip_silence(self, _event=None):
+        self.on_set_skip_silence(not bool(getattr(self.settings, "audio_skip_silence_enabled", False)))
 
     def on_select_audio_effect(self, effect):
         effect = normalize_effect(effect)
@@ -306,6 +341,8 @@ class FrameEqualizerMixin:
             on_delete_preset=self.on_delete_equalizer_preset,
             on_select_compressor=self.on_select_audio_compressor,
             on_select_effect=self.on_select_audio_effect,
+            on_toggle_normalization=self.on_set_volume_normalization,
+            on_toggle_skip_silence=self.on_set_skip_silence,
         )
 
     def _prime_equalizer_ui(self):
@@ -374,6 +411,8 @@ class FrameEqualizerMixin:
             band_frequencies_hz=self._equalizer_band_frequencies(),
             compressor_mode=normalize_compressor_mode(getattr(self.settings, "audio_compressor_mode", "")),
             effect=normalize_effect(getattr(self.settings, "audio_effect", "")),
+            normalization_enabled=bool(getattr(self.settings, "audio_normalization_enabled", False)),
+            skip_silence_enabled=bool(getattr(self.settings, "audio_skip_silence_enabled", False)),
         )
 
     def _ensure_equalizer_available(self):

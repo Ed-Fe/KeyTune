@@ -1,19 +1,34 @@
 name: Build Windows Release
 
+# Canal estável: uma tag v* (por exemplo v2.7.0) gera a release normal.
+# Canal alfa: cada push no branch "alpha" gera uma pré-release v<versão>-alpha.<execução>,
+# que só quem escolheu o canal alfa no app recebe. Ver docs/releases.md.
 on:
   workflow_dispatch:
   push:
     tags:
       - "v*"
+    branches:
+      - alpha
 
+# Só o job que publica grava no repositório; o build roda com leitura.
 permissions:
-  contents: write
+  contents: read
+
+# Pushes seguidos no mesmo branch ou tag esperam a execução anterior terminar.
+concurrency:
+  group: release-windows-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-release:
     runs-on: windows-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+    outputs:
+      channel: ${{ steps.release.outputs.channel }}
+      version: ${{ steps.release.outputs.version }}
+      tag: ${{ steps.release.outputs.tag }}
 
     steps:
       - name: Checkout
@@ -34,6 +49,26 @@ jobs:
         run: |
           uv sync --frozen --no-default-groups --group dev
           echo "$PWD\.venv\Scripts" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Determine release version
+        id: release
+        shell: powershell
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if ($env:GITHUB_REF -eq "refs/heads/alpha") {
+            # Lê as tags estáveis do GitHub (a alfa fica acima da última) e grava a
+            # versão alfa em src/player/constants.py antes do build.
+            python scripts/alpha_release.py version --build-number ${{ github.run_number }} --write --github-output $env:GITHUB_OUTPUT
+            if ($LASTEXITCODE -ne 0) { throw "Falha ao calcular a versão alfa." }
+          } else {
+            $version = $env:REF_NAME -replace '^v', ''
+            if (-not ($version -match '^\d+(\.\d+)*$')) { $version = "0.0.0" }
+            "channel=stable" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            "tag=$env:REF_NAME" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            "numeric=" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          }
 
       - name: Build optional resource packages
         shell: powershell
@@ -213,22 +248,17 @@ jobs:
           if (-not (Test-Path "dist\KeyTune-Portable.zip")) { throw "Falha ao gerar o zip portátil." }
           if (-not (Test-Path "dist\KeyTune-Portable.zip.sha256")) { throw "Falha ao gerar o checksum do zip portátil." }
 
-      - name: Derive installer version
-        id: version
-        shell: powershell
-        run: |
-          $ref = "${{ github.ref_name }}"
-          $version = $ref -replace '^v', ''
-          if (-not ($version -match '^\d+(\.\d+)*$')) { $version = "0.0.0" }
-          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-
       - name: Build installer (Inno Setup)
         shell: powershell
         run: |
           choco install innosetup --no-progress -y
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe" }
-          & $iscc "/DAppVersion=${{ steps.version.outputs.version }}" installer\keytune.iss
+          $isccArgs = @("/DAppVersion=${{ steps.release.outputs.version }}")
+          # Uma alfa (2.7.0-alpha.12) leva também quatro números (2.7.0.12) nas propriedades do arquivo.
+          $numericVersion = "${{ steps.release.outputs.numeric }}"
+          if ($numericVersion) { $isccArgs += "/DAppVersionInfo=$numericVersion" }
+          & $iscc @isccArgs installer\keytune.iss
           if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar o instalador." }
 
       - name: Create installer checksum
@@ -238,6 +268,13 @@ jobs:
           $checksumFile = "$setup.sha256"
           $hash = (Get-FileHash -Path $setup -Algorithm SHA256).Hash.ToLowerInvariant()
           Set-Content -Path $checksumFile -Value "$hash  KeyTune-Setup.exe" -Encoding ascii
+
+      - name: Prepare alpha release notes
+        if: steps.release.outputs.channel == 'alpha'
+        shell: powershell
+        run: |
+          python scripts/alpha_release.py notes --version "${{ steps.release.outputs.version }}" --commit "${{ github.sha }}" --output-dir dist\alpha-notes
+          if ($LASTEXITCODE -ne 0) { throw "Falha ao preparar as notas da versão alfa." }
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v7
@@ -250,11 +287,14 @@ jobs:
             dist\KeyTune-Portable.zip.sha256
             dist\optional-resources\*.zip
             dist\optional-resources\*.sha256
+            dist\alpha-notes\*.md
 
   publish-release:
     needs: build-release
     runs-on: windows-latest
-    if: startsWith(github.ref, 'refs/tags/')
+    if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/alpha'
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -266,9 +306,12 @@ jobs:
           path: artifacts
 
       - name: Prepare release body
+        if: needs.build-release.outputs.channel == 'stable'
         shell: powershell
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          $version = "${{ github.ref_name }}".TrimStart("v")
+          $version = $env:REF_NAME.TrimStart("v")
           $utf8 = [System.Text.UTF8Encoding]::new($false)
           $artifacts = Resolve-Path "artifacts"
           $source = "docs/changelog/$version.md"
@@ -288,6 +331,7 @@ jobs:
           }
 
       - name: Publish installer to GitHub Release
+        if: needs.build-release.outputs.channel == 'stable'
         uses: softprops/action-gh-release@v3
         with:
           files: |
@@ -299,3 +343,24 @@ jobs:
             artifacts/optional-resources/*.sha256
             artifacts/release-notes.*.md
           body_path: artifacts/release-body.md
+
+      # Canal alfa: cria a tag no commit do push e publica como pré-release, que
+      # nunca vira a "latest" do GitHub e que o canal estável do app ignora.
+      - name: Publish alpha pre-release
+        if: needs.build-release.outputs.channel == 'alpha'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.build-release.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: KeyTune ${{ needs.build-release.outputs.version }} (alfa)
+          prerelease: true
+          make_latest: "false"
+          files: |
+            artifacts/KeyTune-Setup.exe
+            artifacts/KeyTune-Setup.exe.sha256
+            artifacts/KeyTune-Portable.zip
+            artifacts/KeyTune-Portable.zip.sha256
+            artifacts/optional-resources/*.zip
+            artifacts/optional-resources/*.sha256
+            artifacts/alpha-notes/release-notes.*.md
+          body_path: artifacts/alpha-notes/release-body.md

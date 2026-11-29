@@ -510,7 +510,12 @@ class OpenCommandsMixin:
         if not os.path.splitext(playlist_path)[1]:
             playlist_path += ".m3u8"
 
-        save_playlist(playlist_path, state.items, state.browser_item_labels)
+        save_playlist(
+            playlist_path,
+            state.items,
+            state.browser_item_labels,
+            autodj_settings=state.autodj_settings,
+        )
         self._remember_directory(playlist_path)
         state.source_path = playlist_path
         state.title = playlist_display_name(playlist_path)

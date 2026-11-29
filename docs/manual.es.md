@@ -937,6 +937,29 @@ Para el estilo *slowed + reverb*, usa **Sala de concierto** con la velocidad y e
 
 Los presets de radio FM ya traen su propia compresión. Con el compresor activado a la vez, el sonido queda aún más comprimido.
 
+### Normalizar volumen
+
+**Normalizar volumen**, en el grupo **Efectos**, hace que los medios grabados bajo y alto suenen con un volumen parecido, para que no tengas que tocar el volumen en cada pista o episodio. Vale para todas las pestañas, incluido el reproductor rápido, y funciona con el ecualizador desactivado.
+
+El ajuste se hace poco a poco, mirando unos segundos por delante, así que la música no "respira" con cada golpe. Por eso, en radios y otros medios reproducidos por internet, el sonido puede tardar hasta unos 2 segundos más en empezar, mientras llega ese tramo, y lo mismo pasa después de cada salto. En grabaciones con mucho ruido de fondo, el ruido también sube un poco en las partes suaves.
+
+La normalización va antes del compresor: con los dos activados, el compresor trabaja sobre un volumen que ya es uniforme.
+
+### Saltar silencios
+
+**Saltar silencios**, en el mismo grupo, hace que las pausas largas pasen rápido. Es útil para pódcasts, clases y audiolibros. Las pausas de más de medio segundo, más bajas que un ruido de fondo débil, suenan a 4 veces la velocidad y, cuando vuelve el sonido, la velocidad vuelve a la que elegiste. La posición del medio y el punto de reanudación siguen siendo correctos, porque no se corta nada.
+
+- Las radios y transmisiones en vivo, y otros medios por internet sin duración, suenan normal: no se puede adelantar lo que todavía no se ha transmitido.
+- Los videos también suenan normal, para que la imagen no vaya a 4 veces la velocidad. La portada de un álbum no cuenta como video.
+- Durante un crossfade o una mezcla del AutoDJ, y al final de una pista que va a tener uno, el silencio no se salta, para que la transición empiece a tiempo.
+- Justo después de volver atrás, la pausa de ese punto puede sonar normal una vez.
+- Al empezar el habla después de una pausa, un trozo muy corto puede salir acelerado.
+- Una pausa con ruido de fondo alto, o con el ruido subido por la normalización o el compresor, puede no saltarse.
+
+Ninguna de las dos opciones tiene atajo de fábrica. Para darles uno, asigna teclas a las acciones **Activar o desactivar la normalización de volumen** y **Activar o desactivar saltar silencios** en **Configuración > Personalizar teclado**. Al activarlas o desactivarlas, KeyTune dice el nuevo estado.
+
+Con la normalización activada, el AutoDJ ya no ajusta el volumen de la siguiente pista en la mezcla, porque las dos ya suenan con un volumen parecido.
+
 ### Consejos
 
 - Reduce la preamplificación si el sonido empieza a distorsionar.
@@ -951,6 +974,12 @@ Analiza la pista actual y las siguientes opciones en segundo plano y elige la si
 **Reproducir playlist con AutoDJ** crea una pestaña aparte, sin tocar la playlist original. La pista actual empieza al instante, y KeyTune mantiene hasta cinco canciones preparadas por delante. La pestaña tiene un campo de lectura con el origen, cuántas pistas están preparadas, la actividad del análisis y la próxima transición: BPM, ajuste de tempo y, cuando hace falta una transición normal, el motivo. Cada elemento aparece como reproducido, sonando, siguiente o preparado.
 
 Los controles de la sesión cambian la siguiente pista, recalculan la secuencia, añaden archivos, pausan o reanudan la preparación y finalizan la sesión conservando el tramo ya preparado. Las mismas acciones están en `Shift+F10`, sobre la lista. La sesión se restaura junto con el reproductor.
+
+### AutoDJ de una sola playlist
+
+Cada playlist puede tener su propio AutoDJ y su propio crossfade. Con la playlist abierta, usa **Reproducción > AutoDJ de esta playlist...** o el mismo elemento en `Shift+F10`, sobre la lista. El diálogo tiene cinco campos: **AutoDJ**, **Perfil**, **Duración de la transición**, **Efectos de DJ** y **Crossfade**. Cada uno empieza en **Seguir las preferencias**, que dice el valor que se usa ahora; solo lo que cambies queda guardado en la playlist. **Perfil**, **Duración de la transición** y **Efectos de DJ** no están disponibles cuando el AutoDJ de esa playlist está desactivado. El crossfade vale incluso sin AutoDJ.
+
+Así puedes tener, por ejemplo, una playlist de fiesta con el AutoDJ activado y una de audiolibros con él desactivado, sin tocar las preferencias. Al cambiar a una pestaña que tiene configuración propia, el lector de pantalla dice lo que usa, como "AutoDJ de esta playlist: desactivado". **Reproducción > Activar AutoDJ** sigue cambiando el valor predeterminado; si la playlist abierta tiene su propia elección, KeyTune avisa que sigue como está. La configuración se restaura con el reproductor y va incluida cuando guardas la playlist con `Ctrl+Shift+S`. Otros reproductores ignoran esa línea del archivo.
 
 Las opciones de AutoDJ están en **Preferencias > Reproducción** y **Recursos adicionales**; consulta [Configuración](#configuracion).
 
@@ -1010,6 +1039,8 @@ La sección **Bandeja del sistema** tiene **Al minimizar, ocultar en la bandeja 
 La sección **Asociación de archivos** (Windows) tiene el botón **Registrar como reproductor predeterminado**, que añade KeyTune al menú contextual del Explorador para formatos de audio, vídeo y playlists. **Abrir con KeyTune** cambia lo que está sonando. **Añadir a la lista de KeyTune** añade los archivos de audio y vídeo seleccionados sin interrumpir la música, aunque otro reproductor sea el predeterminado. Después de registrar, define la aplicación como predeterminada en la configuración de Windows, si quieres que esos archivos se abran directamente en ella. **Anular registro de asociaciones** deshace el registro, incluidas las dos opciones del menú.
 
 La sección **Enlaces de YouTube** (Windows) hace que KeyTune abra los enlaces de YouTube pulsados en otros programas. Como Windows no permite tomar solo esos enlaces, KeyTune se registra como navegador y pasa todos los demás. **Navegador para los otros enlaces** elige adónde van; **El navegador predeterminado anterior** es el que era el predeterminado antes de KeyTune. **Hacer de KeyTune el navegador predeterminado...** abre las **Aplicaciones predeterminadas** de Windows, y **Dejar de recibir enlaces** quita a KeyTune de la lista de navegadores. Consulta [Abrir en KeyTune los enlaces de YouTube pulsados en otros programas](#abrir-en-keytune-los-enlaces-de-youtube-pulsados-en-otros-programas).
+
+La sección **Actualizaciones** tiene **Canal de actualización**. **Estable**, el predeterminado, recibe solo las versiones normales. **Alfa (versiones de prueba)** recibe también las versiones de prueba, que pueden tener errores; consulta [Recibir versiones de prueba (canal alfa)](#recibir-versiones-de-prueba-canal-alfa).
 
 La sección **Registro de logs** ayuda a investigar problemas. **Registrar logs de diagnóstico** escribe un archivo de registro, en inglés, en la carpeta de datos, útil para adjuntar a un informe de errores. **Nivel de detalle** va de *Solo errores*, el más silencioso, a *Depuración*, que genera archivos grandes. **Abrir la carpeta de logs** te lleva hasta ellos.
 
@@ -1128,6 +1159,18 @@ Cuando hay una versión nueva, la aplicación muestra las notas de la release, e
 En la versión portátil, el archivo descargado es `KeyTune-Portable.zip`. `KeyTuneUpdater.exe` sustituye los archivos de la carpeta después de que el reproductor se cierra y no usa el instalador. Si falla la sustitución de archivos, el actualizador intenta restaurar y volver a abrir la versión anterior. Consulta [Versión portátil](#version-portatil).
 
 Para leer qué cambió en cada versión, incluidas las anteriores, usa **Ayuda > Historial de cambios**: elige la versión en la lista y lee el texto justo debajo.
+
+### Recibir versiones de prueba (canal alfa)
+
+KeyTune tiene dos canales de actualización. En **Estable**, el predeterminado, solo ofrece las versiones normales. En **Alfa (versiones de prueba)**, ofrece también las versiones de prueba, publicadas con cada cambio en el código, antes de convertirse en una versión estable. Traen las novedades primero, pero pueden tener errores.
+
+1. Pulsa `Ctrl+,` y quédate en la pestaña **General**.
+2. En el grupo **Actualizaciones**, elige **Alfa (versiones de prueba)** en **Canal de actualización**.
+3. Activa **Guardar**. KeyTune avisa que las versiones de prueba pueden tener errores y pregunta si quieres cambiar. Responde **Sí**.
+
+A partir de ahí, la comprobación de actualizaciones ofrece la versión más nueva entre la estable y la alfa. Una versión alfa tiene un número como `2.7.0-alpha.12`, y la ventana de la actualización avisa que es una versión de prueba. Si instalas una alfa descargada directamente de GitHub, KeyTune ya empieza en el canal alfa.
+
+Para volver, elige **Estable**. KeyTune no instala una versión más antigua que la que tienes: te quedas con la alfa instalada hasta que salga una versión estable más nueva que ella, y desde ella recibes solo las estables.
 
 ## Solución de problemas
 

@@ -279,6 +279,7 @@ def _build_screens():
     from player.keyboard.dialog import KeyboardCustomizationDialog, ShortcutCaptureDialog
     from player.library.browser import PlaylistBrowserPanel
     from player.library.search_dialog import ItemSearchDialog
+    from player.playlists.autodj_dialog import PlaylistAutoDJDialog
     from player.playlists.queue_dialog import QueueManagerDialog
     from player.plugins.dialog import (
         InstallationConfirmationDialog,
@@ -355,6 +356,8 @@ def _build_screens():
             on_duplicate_preset=_noop,
             on_delete_preset=_noop,
             on_select_compressor=_noop,
+            on_toggle_normalization=_noop,
+            on_toggle_skip_silence=_noop,
         ),
         "GlobalSearchDialog": lambda parent: GlobalSearchDialog(parent, _empty),
         "InstallationConfirmationDialog": lambda parent: InstallationConfirmationDialog(parent, _manifest(), "arquivo"),
@@ -364,6 +367,7 @@ def _build_screens():
         "MarketplaceDialog": lambda parent: MarketplaceDialog(parent, [], {}),
         "PermissionDialog": lambda parent: PermissionDialog(parent, _manifest()),
         "PlaybackHistoryDialog": lambda parent: PlaybackHistoryDialog(parent, _empty),
+        "PlaylistAutoDJDialog": lambda parent: PlaylistAutoDJDialog(parent, "Rock", AppSettings()),
         "PlaylistBrowserPanel": lambda parent: PlaylistBrowserPanel(parent, _noop, _noop),
         "PodcastsTabPanel": lambda parent: PodcastsTabPanel(
             parent,

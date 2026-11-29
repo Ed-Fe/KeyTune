@@ -77,6 +77,10 @@ SCREENS = [
             "&Salvar cópia...",
             "&Duplicar...",
             "E&xcluir",
+            "Efeito es&pecial",
+            "&Compressor",
+            "Nor&malizar volume",
+            "P&ular silêncio",
         ]
         + MENU_BAR
         + LYRICS_PANEL,

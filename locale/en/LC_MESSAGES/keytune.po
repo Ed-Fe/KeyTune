@@ -9365,6 +9365,176 @@ msgid_plural "cerca de {count} rádios"
 msgstr[0] "about {count} radio station"
 msgstr[1] "about {count} radio stations"
 
+#: src/player/equalizer/panel.py
+msgid "Nor&malizar volume"
+msgstr "Nor&malize volume"
+
+#: src/player/equalizer/panel.py
+msgid "Normalizar volume"
+msgstr "Normalize volume"
+
+#: src/player/equalizer/panel.py
+msgid "Mídias gravadas baixo e alto tocam com volume parecido, em todas as abas."
+msgstr "Media recorded quietly and loudly play at a similar volume, in every tab."
+
+#: src/player/equalizer/panel.py
+msgid "P&ular silêncio"
+msgstr "S&kip silence"
+
+#: src/player/equalizer/panel.py
+msgid "Pular silêncio"
+msgstr "Skip silence"
+
+#: src/player/equalizer/panel.py
+msgid "As pausas longas passam rápido, bom para podcasts e audiolivros. Rádios ao vivo tocam normal."
+msgstr "Long pauses go by quickly, good for podcasts and audiobooks. Live radio plays normally."
+
+#: src/player/equalizer/loudness.py
+msgid "Normalização de volume"
+msgstr "Volume normalization"
+
+#: src/player/equalizer/loudness.py
+msgid "Mídias gravadas baixo e alto tocam com volume parecido."
+msgstr "Media recorded quietly and loudly play at a similar volume."
+
+#: src/player/equalizer/loudness.py
+msgid "Cada mídia toca com o volume original."
+msgstr "Each media item plays at its original volume."
+
+#: src/player/frames/equalizer.py
+msgid "Normalização de volume ligada."
+msgstr "Volume normalization on."
+
+#: src/player/frames/equalizer.py
+msgid "Normalização de volume desligada."
+msgstr "Volume normalization off."
+
+#: src/player/frames/equalizer.py
+msgid "Pular silêncio ligado. As pausas longas passam rápido; rádios ao vivo tocam normal."
+msgstr "Skip silence on. Long pauses go by quickly; live radio plays normally."
+
+#: src/player/frames/equalizer.py
+msgid "Pular silêncio desligado."
+msgstr "Skip silence off."
+
+#: src/player/keyboard/shortcuts.py
+msgid "Ligar ou desligar a normalização de volume"
+msgstr "Turn volume normalization on or off"
+
+#: src/player/keyboard/shortcuts.py
+msgid "Ligar ou desligar pular silêncio"
+msgstr "Turn skip silence on or off"
+
+msgid "Estável"
+msgstr "Stable"
+
+msgid "Alfa (versões de teste)"
+msgstr "Alpha (test builds)"
+
+msgid "C&anal de atualização"
+msgstr "U&pdate channel"
+
+msgid "O alfa recebe versões de teste a cada mudança, que podem ter erros."
+msgstr "Alpha gets a test build with every change, and these may have bugs."
+
+msgid "Canal de atualização"
+msgstr "Update channel"
+
+msgid "No canal alfa, o KeyTune oferece versões de teste, geradas a cada mudança no código. Elas podem ter erros e funcionar pior que a versão estável. Para voltar ao estável, troque o canal; você fica na alfa instalada até sair uma versão estável mais nova. Deseja mudar para o canal alfa?"
+msgstr "On the alpha channel, KeyTune offers test builds, made with every change to the code. They may have bugs and work worse than the stable version. To go back to stable, change the channel; you keep the installed alpha until a newer stable version comes out. Do you want to switch to the alpha channel?"
+
+msgid "Esta é uma versão alfa, de testes, e pode ter erros."
+msgstr "This is an alpha test build, and it may have bugs."
+
+#: src/player/playlists/autodj_settings.py, autodj_dialog.py, frames/autodj_playlist.py
+msgid "&AutoDJ"
+msgstr "&AutoDJ"
+
+msgid "&Crossfade"
+msgstr "&Crossfade"
+
+msgid "&Efeitos de DJ"
+msgstr "DJ &effects"
+
+msgid "&Perfil"
+msgstr "&Profile"
+
+msgid "A playlist {title} continua com o AutoDJ {status}."
+msgstr "The playlist {title} keeps AutoDJ {status}."
+
+msgid "A playlist {title} segue o AutoDJ das preferências."
+msgstr "The playlist {title} follows the AutoDJ in Preferences."
+
+msgid "Abra uma playlist para configurar o AutoDJ dela."
+msgstr "Open a playlist to set up its AutoDJ."
+
+msgid "AutoDJ da playlist {title}"
+msgstr "AutoDJ for playlist {title}"
+
+msgid "AutoDJ desligado nesta playlist."
+msgstr "AutoDJ off in this playlist."
+
+msgid "AutoDJ desta playlist..."
+msgstr "AutoDJ for this playlist..."
+
+msgid "AutoDJ desta playlist: desligado."
+msgstr "AutoDJ for this playlist: off."
+
+msgid "AutoDJ desta playlist: ligado, perfil {profile}, {beats} batidas."
+msgstr "AutoDJ for this playlist: on, {profile} profile, {beats} beats."
+
+msgid "AutoDJ ligado nesta playlist. Perfil, transição e efeitos disponíveis."
+msgstr "AutoDJ on in this playlist. Profile, transition and effects available."
+
+msgid "Cancela&r"
+msgstr "&Cancel"
+
+msgid "Desligados"
+msgstr "Off"
+
+msgid "Duração da &transição"
+msgstr "&Transition length"
+
+msgid "Liga ou desliga o AutoDJ só nesta playlist."
+msgstr "Turns AutoDJ on or off in this playlist only."
+
+msgid "Ligado"
+msgstr "On"
+
+msgid "Ligados"
+msgstr "On"
+
+msgid "O AutoDJ está desligado nesta playlist. Mude em Reprodução, AutoDJ desta playlist."
+msgstr "AutoDJ is off in this playlist. Change it in Playback, AutoDJ for this playlist."
+
+msgid "Seguir as preferências: {value}"
+msgstr "Follow Preferences: {value}"
+
+msgid "Sobreposição entre duas faixas quando o AutoDJ não prepara a transição."
+msgstr "Overlap between two tracks when AutoDJ does not prepare the transition."
+
+msgid "desligado"
+msgstr "off"
+
+msgid "desligados"
+msgstr "off"
+
+msgid "ligado"
+msgstr "on"
+
+msgid "ligados"
+msgstr "on"
+
+msgid "Crossfade de {seconds} segundo."
+msgid_plural "Crossfade de {seconds} segundos."
+msgstr[0] "Crossfade of {seconds} second."
+msgstr[1] "Crossfade of {seconds} seconds."
+
+msgid "{seconds} segundo"
+msgid_plural "{seconds} segundos"
+msgstr[0] "{seconds} second"
+msgstr[1] "{seconds} seconds"
+
 msgid "&Apagar"
 msgstr "&Delete"
 

@@ -10,6 +10,7 @@ import wx
 from ...autodj.sound_effects import transition_sound_path
 from ...log import get_logger
 from ...mpv_backend import PlayerEventType, create_player_instance
+from ...silence_skip import build_silence_detect_filter
 from .helpers import is_youtube_music_media
 from .live import is_live_media
 from .announcer import cut_track_announcement
@@ -472,6 +473,13 @@ class PlayerBackendMixin:
         pitch_filter = self._pitch_shift_filter_segment()
         if pitch_filter:
             filter_parts.append(pitch_filter)
+        # Last, right before the speed change MPV adds on its own: the detector
+        # has to see what is about to be played, not audio seconds ahead of it.
+        silence_filter = build_silence_detect_filter(
+            getattr(getattr(self, "settings", None), "audio_skip_silence_enabled", False)
+        )
+        if silence_filter:
+            filter_parts.append(silence_filter)
 
         try:
             player.set_audio_filters(",".join(filter_parts))
@@ -602,6 +610,9 @@ class PlayerBackendMixin:
 
         self._players_generation += 1
         self._crossfade_state = None
+        resume_silence_skip = getattr(self, "_set_silence_skip_suspended", None)
+        if callable(resume_silence_skip):
+            resume_silence_skip(False)
         stop_crossfade_timer = getattr(self, "_stop_crossfade_timer", None)
         if callable(stop_crossfade_timer):
             stop_crossfade_timer()

@@ -14,6 +14,9 @@ applyTo:
   - "src/player/frames/update.py"
   - "src/player/update/dialog.py"
   - "src/player/update/service.py"
+  - "src/player/update/channels.py"
+  - "scripts/alpha_release.py"
+  - "docs/releases.md"
 ---
 # Update and Release Workflow Guidelines
 
@@ -23,6 +26,7 @@ applyTo:
 - **Ajuda > Histórico de mudanças** (`src/player/changelog/`) reads the files bundled into `docs/changelog` of the installation, in the active language, falling back to Portuguese. The build copies them without `unreleased*`.
 - Preserve the installer-driven update contract expected by `src/player/update/service.py`: publish `KeyTune-Setup.exe` and `KeyTune-Setup.exe.sha256`. The app downloads the setup and runs it silently (`/VERYSILENT`); the Inno `[Run]` section relaunches KeyTune. Per-machine installs are elevated via `runas` (scope read by `install_info.py`).
 - Also publish `KeyTune-Portable.zip` and `KeyTune-Portable.zip.sha256` (built by `scripts/package_portable_zip.ps1` from the app folder, an empty `portable.ini`, and `KeyTuneUpdater.exe`). Build that updater with PyInstaller from `src/updater_main.py` into a folder that Inno does not pack. When `portable.ini` sits next to the frozen executable, the app downloads that zip, checks the hash, copies `KeyTuneUpdater.exe` to a temp folder and lets it replace the program files after exit. The updater preserves `portable.ini` and the `data` folder, retries a locked file, and on failure restores the previous files and relaunches the old program. The log is `data/portable-update.log`. It must not run `KeyTune-Setup.exe` in that mode.
+- Update channels: stable reads `/releases/latest` (never a pre-release); alpha reads the release list and takes the newest version of all, stable or `-alpha`. The comparison is SemVer (`2.7.0-alpha.3` < `2.7.0`) in `src/player/update/channels.py`, a module with no wx or package imports, loaded by path from `scripts/alpha_release.py` and `tests/test_update_channels.py`. A push to the `alpha` branch makes `vX.Y.Z-alpha.<run_number>`: the script writes that version into `APP_VERSION` before the build, the installer gets `/DAppVersionInfo=X.Y.Z.N`, and the publish step creates the tag as a pre-release with notes from `unreleased*.md`. The maintainer procedure is `docs/releases.md`.
 - Keep checksum validation intact; automatic installation is only supported for the frozen Windows build (`can_self_update`).
 - The installer (`installer/keytune.iss`) owns file associations and default-app `Capabilities`/`RegisteredApplications` registration (HKA). Mirror the extension list with `SUPPORTED_MEDIA_EXTENSIONS` + `.m3u`/`.m3u8`.
 - Preserve the environment variable overrides `MEDIA_PLAYER_UPDATE_REPOSITORY_OWNER` and `MEDIA_PLAYER_UPDATE_REPOSITORY_NAME` so updater tests can target a separate repository.

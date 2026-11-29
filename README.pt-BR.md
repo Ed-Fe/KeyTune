@@ -49,7 +49,7 @@ uv run python scripts/download_mpv_runtime.py
 uv run keytune
 ```
 
-O script do MPV usa o 7-Zip para descompactar. Testes: `python -m unittest discover -s tests`. O build do Windows sai de `scripts/build_windows_release.ps1`.
+O script do MPV usa o 7-Zip para descompactar. Testes: `python -m unittest discover -s tests`. O build do Windows sai de `scripts/build_windows_release.ps1`. As versões estáveis saem de uma tag `vX.Y.Z` e as alfas, de teste, de cada push no branch `alpha`; veja [Publicar uma versão](docs/releases.md).
 
 ## Contribuir
 

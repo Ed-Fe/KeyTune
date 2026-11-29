@@ -196,6 +196,9 @@ class AppCommandsMixin:
         maybe_preload_next_track = getattr(self, "_maybe_preload_next_track", None)
         if callable(maybe_preload_next_track):
             maybe_preload_next_track()
+        update_silence_hold = getattr(self, "_update_silence_skip_transition_hold", None)
+        if callable(update_silence_hold):
+            update_silence_hold()
         maybe_start_crossfade = getattr(self, "_maybe_start_automatic_crossfade", None)
         if callable(maybe_start_crossfade) and getattr(self, "_crossfade_state", None) is None:
             maybe_start_crossfade()

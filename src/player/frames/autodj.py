@@ -19,6 +19,7 @@ from ..autodj.librosa_analyzer import AutoDJAnalysisCancelled
 from ..i18n import _
 from ..library import build_supported_media_wildcard, is_audio_playback_media
 from ..log import get_logger
+from ..playlists import PlaylistState, resolve_autodj_settings
 from ..session import get_app_storage_dir
 from ..announcements import (
     ANNOUNCE_CONFIRMATIONS,
@@ -42,6 +43,21 @@ def _reject_live_for_analysis(resolved_playback):
 
 
 class FrameAutoDJMixin:
+    def _effective_autodj_settings(self, state=None):
+        """AutoDJ values for *state* (default: the playlist that owns the player).
+
+        A playlist may keep its own AutoDJ and crossfade; whatever it left empty
+        comes from Preferences.
+        """
+        if state is None:
+            get_active = getattr(self, "_get_active_playlist_state", None)
+            state = get_active() if callable(get_active) else None
+        own = state.autodj_settings if isinstance(state, PlaylistState) else None
+        return resolve_autodj_settings(getattr(self, "settings", None), own)
+
+    def _autodj_enabled_for(self, state=None):
+        return self._effective_autodj_settings(state).enabled
+
     def _initialize_autodj_service(self):
         self.autodj_service = AutoDJService(
             Path(get_app_storage_dir()) / "autodj-analysis.db",
@@ -146,7 +162,9 @@ class FrameAutoDJMixin:
         return service.analyze(media_path, **kwargs)
 
     def _autodj_session_start_error(self, source):
-        if not bool(getattr(self.settings, "autodj_enabled", False)):
+        if not self._autodj_enabled_for(source):
+            if isinstance(source, PlaylistState) and source.autodj_settings.enabled is False:
+                return _("O AutoDJ está desligado nesta playlist. Mude em Reprodução, AutoDJ desta playlist.")
             return _("O AutoDJ está desativado. Ative em Preferências, Recursos adicionais.")
         if getattr(self, "_autodj_dependency_install_in_progress", False):
             return _("Os recursos adicionais do AutoDJ estão sendo instalados. Aguarde a instalação terminar.")
@@ -185,6 +203,8 @@ class FrameAutoDJMixin:
         state.title = session_title
         state.set_items_prepared([seed_path], {seed_path: 0}, [label_by_path.get(seed_path, seed_path)])
         state.autodj_session = True
+        # A sessão segue o AutoDJ da playlist de onde saiu.
+        state.autodj_settings = source.autodj_settings.copy()
         state.autodj_source_title = source.title
         state.autodj_source_items = source_items
         state.autodj_source_labels = source_labels
@@ -457,7 +477,8 @@ class FrameAutoDJMixin:
         needed = max(0, _AUTODJ_SESSION_QUEUE_SIZE - upcoming_count)
         if needed <= 0 or not state.autodj_remaining_items:
             return False
-        if not bool(getattr(self.settings, "autodj_enabled", False)):
+        effective = self._effective_autodj_settings(state)
+        if not effective.enabled:
             # Com o AutoDJ desligado a fila segue a ordem da origem, sem análise.
             if self._append_autodj_session_paths(state, count=needed):
                 if state is self._get_active_playlist_state():
@@ -475,8 +496,8 @@ class FrameAutoDJMixin:
         current_path = str(state.current_media_path or "")
         candidate_paths = state.autodj_remaining_items[:_AUTODJ_SESSION_MAX_CANDIDATE_ATTEMPTS]
         candidate_artists = {path: self._autodj_source_artist(state, path) for path in candidate_paths}
-        profile_name = str(getattr(self.settings, "autodj_profile", "smooth") or "smooth")
-        beat_count = int(getattr(self.settings, "autodj_beats", 16) or 16)
+        profile_name = effective.profile
+        beat_count = effective.beats
         recent_artists = self._autodj_recent_artists(state)
 
         def worker():
@@ -813,7 +834,16 @@ class FrameAutoDJMixin:
             apply_filters()
         self._save_settings()
         status = _("ativado") if self.settings.autodj_enabled else _("desativado")
-        self._announce(_("AutoDJ {status}.").format(status=status), ANNOUNCE_STATE)
+        message = _("AutoDJ {status}.").format(status=status)
+        state = self._get_playlist_state() if hasattr(self, "_get_playlist_state") else None
+        own_enabled = state.autodj_settings.enabled if isinstance(state, PlaylistState) else None
+        if own_enabled is not None and own_enabled != self.settings.autodj_enabled:
+            # O menu muda o padrão; a playlist à vista continua com o dela.
+            own_status = _("ligado") if own_enabled else _("desligado")
+            message += " " + _("A playlist {title} continua com o AutoDJ {status}.").format(
+                title=state.title, status=own_status
+            )
+        self._announce(message, ANNOUNCE_STATE)
         if hasattr(self, "_set_status_message"):
             self._set_status_message(_("AutoDJ: {status}.").format(status=status))
 
@@ -856,9 +886,9 @@ class FrameAutoDJMixin:
 
     def _autodj_transition_pair(self, state):
         # AutoDJ desligado não analisa nem mistura, nem numa sessão salva.
-        if not bool(getattr(self.settings, "autodj_enabled", False)):
-            return None
         if state is None or state.is_folder_tab or not state.current_media_path:
+            return None
+        if not self._autodj_enabled_for(state):
             return None
         if getattr(state, "repeat_mode", "off") == "one":
             return None
@@ -968,8 +998,9 @@ class FrameAutoDJMixin:
             "cancel_event": analysis_cancel_event,
         }
         self._autodj_transition_requests[pair] = request
-        profile_name = str(getattr(self.settings, "autodj_profile", "smooth") or "smooth")
-        beat_count = int(getattr(self.settings, "autodj_beats", 16) or 16)
+        effective = self._effective_autodj_settings(state)
+        profile_name = effective.profile
+        beat_count = effective.beats
         candidate_paths = self._autodj_candidate_paths(state)
         recent_artists = self._autodj_recent_artists(state)
         candidate_artists = {
@@ -1161,12 +1192,14 @@ class FrameAutoDJMixin:
         plan = request.get("plan")
         if plan is None:
             return None
+        effective = self._effective_autodj_settings(state)
         return {
             "pair": pair,
             "plan": plan,
             "outgoing": request.get("outgoing"),
             "incoming": request.get("incoming"),
-            "profile": str(getattr(self.settings, "autodj_profile", "smooth") or "smooth"),
+            "profile": effective.profile,
+            "transition_sounds": effective.transition_sounds,
         }
 
     @staticmethod

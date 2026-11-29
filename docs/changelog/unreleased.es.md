@@ -10,6 +10,9 @@
 
 - **Compresor**: la pestaña del ecualizador tiene el nuevo **Compresor**, con **Ligero**, **Fuerte** y **Modo nocturno**. Vale para todas las pestañas, incluido el reproductor rápido, y funciona con el ecualizador desactivado. El modo nocturno sube las partes suaves sin dejar que las fuertes revienten.
 
+- **Normalizar volumen**: en el grupo **Efectos** de la pestaña del ecualizador, hace que los medios grabados bajo y alto suenen con un volumen parecido. Vale para todas las pestañas, incluido el reproductor rápido, y funciona con el ecualizador desactivado. En radios y otros medios por internet, el sonido puede tardar hasta unos 2 segundos más en empezar.
+- **Saltar silencios**: en el mismo grupo, hace que las pausas largas de pódcasts y audiolibros suenen a 4 veces la velocidad, sin cortar nada, así que la posición y el punto de reanudación siguen siendo correctos. Las radios en vivo y los videos suenan normal, y el silencio no se salta durante un crossfade o una mezcla del AutoDJ, ni al final de la pista que va a tener uno. Ninguna de las dos opciones tiene atajo de fábrica; puedes asignar uno en **Configuración > Personalizar teclado**.
+
 - **Sorpresas escondidas**: KeyTune tiene algunos secretos nuevos. ¡Buena búsqueda!
 
 - **Ambientes en el ecualizador**: nuevos presets **Radio AM**, **Teléfono**, **Vinilo antiguo**, **Fiesta del vecino** y **Equipo de auto**.
@@ -19,6 +22,9 @@
 - **Retrospectiva del año**: **Biblioteca > Retrospectiva del año...** resume tu año de música a partir del historial: pistas y artistas más escuchados, tiempo de escucha, el mes y el día favoritos y la primera pista del año.
 
 - **Modo locutor**: en **Preferencias > Reproducción**, en el grupo **Locutor**, una voz anuncia cada canción sobre su comienzo, con la música bajando poco a poco. Puedes elegir el motor de voz, la voz, la velocidad y el volumen, y escuchar un ejemplo.
+- **AutoDJ por playlist**: **Reproducción > AutoDJ de esta playlist...** (también en `Shift+F10` sobre la lista) activa o desactiva el AutoDJ solo en esa playlist y elige su perfil, la duración de la transición, los efectos de DJ y el crossfade. Lo que no cambies sigue las preferencias. Al cambiar de pestaña, el lector de pantalla dice el AutoDJ de la playlist que tiene configuración propia. La elección vuelve con el reproductor y va incluida al guardar la playlist.
+
+- **Canal de actualización alfa**: en **Preferencias > General**, en el grupo **Actualizaciones**, **Canal de actualización** elige entre **Estable**, el predeterminado, y **Alfa (versiones de prueba)**. En alfa, KeyTune ofrece también las versiones de prueba, publicadas con cada cambio en el código, y siempre la más nueva entre la estable y la alfa. Pueden tener errores, y KeyTune lo avisa al cambiar de canal. En estable, nada cambia: las versiones de prueba nunca se ofrecen.
 
 - **Capítulos**: `Re Pág` y `Av Pág` van al capítulo anterior y al siguiente en audiolibros M4B, pódcasts en MP3 y vídeos, también de YouTube, y `Ctrl+Alt+P` abre la lista de capítulos para ir directo a uno. Mientras el medio suena, KeyTune dice el nombre de cada capítulo que empieza; el aviso tiene su propia categoría en **Avisos que hablan**.
 - **Marcadores**: `Ctrl+M` marca el punto actual de la pista, `Shift+Re Pág` y `Shift+Av Pág` se mueven entre los marcadores y `Ctrl+Alt+M` abre la lista, donde puedes ir, crear, renombrar y eliminar. Se guardan para cada archivo o enlace y sirven para el mismo vídeo de YouTube en cualquier enlace. Los elementos están en **Reproducción > Capítulos y marcadores**.

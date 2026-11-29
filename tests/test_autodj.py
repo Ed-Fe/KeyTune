@@ -1831,6 +1831,45 @@ class AutoDJTests(unittest.TestCase):
         self.assertEqual(frame._crossfade_state["scheduled_outgoing_end_ms"], 20000)
         self.assertEqual(frame._crossfade_state["autodj_profile"], "smooth")
 
+    def test_pending_crossfade_suspends_silence_skip_and_normalization_drops_autodj_gain(self):
+        plan = SimpleNamespace(
+            incoming_start_ms=0,
+            outgoing_start_ms=12000,
+            outgoing_end_ms=20000,
+            tempo_ratio=1.0,
+            incoming_gain_db=-3.0,
+        )
+
+        class Frame(CrossfadeMixin):
+            current_volume = 80
+            _active_player_key = "primary"
+            _crossfade_state = None
+            _current_track_gain_db = -2.0
+
+            def __init__(self, normalization):
+                self.settings = SimpleNamespace(audio_normalization_enabled=normalization)
+                self.suspended = []
+
+            def _autodj_transition_duration_ms(self, _transition): return 8000
+            def _inactive_player_key(self): return "secondary"
+            def _stop_player(self, *_args, **_kwargs): pass
+            def _apply_volume_to_player(self, *_args, **_kwargs): pass
+            def _queue_media_start(self, _media_path, **_kwargs): return {"serial": 1}
+            def _crossfade_pending_timeout_seconds(self, _media_path): return 15
+            def _ensure_crossfade_timer_running(self): pass
+            def _set_silence_skip_suspended(self, suspended): self.suspended.append(suspended)
+
+        normalized = Frame(True)
+        self.assertTrue(normalized._start_crossfade("incoming.mp3", tab_index=0, autodj_transition={"plan": plan}))
+        self.assertEqual(normalized.suspended, [True])
+        self.assertEqual(normalized._crossfade_state["incoming_gain_db"], 0.0)
+        self.assertEqual(normalized._crossfade_state["outgoing_gain_db"], 0.0)
+
+        raw = Frame(False)
+        self.assertTrue(raw._start_crossfade("incoming.mp3", tab_index=0, autodj_transition={"plan": plan}))
+        self.assertEqual(raw._crossfade_state["incoming_gain_db"], -3.0)
+        self.assertEqual(raw._crossfade_state["outgoing_gain_db"], -2.0)
+
     def test_autodj_progress_follows_outgoing_beat_grid(self):
         class Player:
             def __init__(self, current_time): self.current_time = current_time

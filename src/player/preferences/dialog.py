@@ -27,6 +27,9 @@ from ..constants import (
     MIN_YOUTUBE_MUSIC_LIBRARY_PAGE_SIZE,
     REPEAT_MODE_LABELS,
     REPEAT_MODES,
+    UPDATE_CHANNEL_ALPHA,
+    UPDATE_CHANNEL_STABLE,
+    UPDATE_CHANNELS,
     YOUTUBE_NOTIFICATION_CHECK_MINUTES,
 )
 from ..download.ffmpeg import ffmpeg_available
@@ -52,6 +55,11 @@ from ..widgets import (
     equalize_row_controls,
 )
 
+
+UPDATE_CHANNEL_LABELS = {
+    UPDATE_CHANNEL_STABLE: _("Estável"),
+    UPDATE_CHANNEL_ALPHA: _("Alfa (versões de teste)"),
+}
 
 AUTODJ_PROFILE_LABELS = {
     "smooth": _("Suave"),
@@ -194,6 +202,15 @@ class PreferencesDialog(wx.Dialog):
             sizer.Add(button_row, 0, wx.ALL, ROW_BORDER)
 
             self._build_youtube_links_group(page, page_sizer)
+
+        box, sizer = self._create_group(page, page_sizer, _("Atualizações"))
+        self.update_channel_choice = self._add_choice(
+            box,
+            sizer,
+            _("C&anal de atualização"),
+            _("O alfa recebe versões de teste a cada mudança, que podem ter erros."),
+            [UPDATE_CHANNEL_LABELS[channel] for channel in UPDATE_CHANNELS],
+        )
 
         box, sizer = self._create_group(page, page_sizer, _("Registro de logs"))
         self.logging_enabled_checkbox = self._add_checkbox(
@@ -1221,6 +1238,9 @@ class PreferencesDialog(wx.Dialog):
             logging_level_index = list(LOGGING_LEVELS).index("WARNING")
         self.logging_level_choice.SetSelection(logging_level_index)
         self._refresh_logging_controls()
+        self.update_channel_choice.SetSelection(
+            self._choice_index(list(UPDATE_CHANNELS), getattr(settings, "update_channel", UPDATE_CHANNEL_STABLE))
+        )
 
         repeat_mode_index = REPEAT_MODES.index(settings.repeat_mode_new_playlists)
         self.repeat_mode_choice.SetSelection(repeat_mode_index)
@@ -1399,6 +1419,9 @@ class PreferencesDialog(wx.Dialog):
         selected_level_index = self.logging_level_choice.GetSelection()
         if 0 <= selected_level_index < len(LOGGING_LEVELS):
             settings.logging_level = LOGGING_LEVELS[selected_level_index]
+        selected_channel_index = self.update_channel_choice.GetSelection()
+        if 0 <= selected_channel_index < len(UPDATE_CHANNELS):
+            settings.update_channel = UPDATE_CHANNELS[selected_channel_index]
 
         return settings
 
@@ -1418,6 +1441,8 @@ class PreferencesDialog(wx.Dialog):
                 self._announce_from_parent(error)
                 wx.MessageBox(error, _("Saída de monitoração"), wx.OK | wx.ICON_ERROR, self)
                 return
+        if not self._confirm_alpha_channel(proposed_settings):
+            return
         components = []
         youtube_newly_enabled = (
             proposed_settings.youtube_music_manage_dependencies
@@ -1460,6 +1485,25 @@ class PreferencesDialog(wx.Dialog):
             if autodj_needs_confirmation:
                 self._autodj_optional_resources_confirmed = True
         self.EndModal(wx.ID_OK)
+
+    def _confirm_alpha_channel(self, proposed_settings):
+        """Ao passar para o canal alfa, avisa que as versões de teste podem ter erros."""
+        if proposed_settings.update_channel != UPDATE_CHANNEL_ALPHA:
+            return True
+        if getattr(self._settings, "update_channel", UPDATE_CHANNEL_STABLE) == UPDATE_CHANNEL_ALPHA:
+            return True
+        response = wx.MessageBox(
+            _(
+                "No canal alfa, o KeyTune oferece versões de teste, geradas a cada mudança no código. "
+                "Elas podem ter erros e funcionar pior que a versão estável. "
+                "Para voltar ao estável, troque o canal; você fica na alfa instalada até sair uma "
+                "versão estável mais nova. Deseja mudar para o canal alfa?"
+            ),
+            _("Canal de atualização"),
+            wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,
+            self,
+        )
+        return response == wx.YES
 
     def _confirm_portable_registry_change(self):
         """No modo portátil, avisa que a associação grava no Windows deste computador."""

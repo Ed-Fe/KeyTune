@@ -46,9 +46,14 @@ class CrossfadeMixin:
         if timer is not None and timer.IsRunning():
             timer.Stop()
 
-    def _crossfade_duration_ms(self):
-        crossfade_seconds = int(getattr(self.settings, "crossfade_seconds", 0) or 0)
-        return max(0, crossfade_seconds * 1000)
+    def _crossfade_duration_ms(self, state=None):
+        # Uma playlist pode ter o crossfade dela; sem isso, vale o das preferências.
+        resolve = getattr(self, "_effective_autodj_settings", None)
+        if callable(resolve):
+            crossfade_seconds = resolve(state).crossfade_seconds
+        else:
+            crossfade_seconds = int(getattr(self.settings, "crossfade_seconds", 0) or 0)
+        return max(0, int(crossfade_seconds or 0) * 1000)
 
     def _crossfade_startup_headroom_ms(self):
         duration_ms = self._crossfade_duration_ms()
@@ -118,6 +123,11 @@ class CrossfadeMixin:
         if preloaded is None:
             self._stop_player(incoming_key, unload=True)
         outgoing_gain_db = float(getattr(self, "_current_track_gain_db", 0.0) or 0.0)
+        normalization_on = bool(getattr(getattr(self, "settings", None), "audio_normalization_enabled", False))
+        if normalization_on:
+            # A normalização já iguala o volume das duas faixas; o ajuste do
+            # AutoDJ, medido nos arquivos originais, corrigiria duas vezes.
+            outgoing_gain_db = 0.0
         self._apply_volume_to_player(
             outgoing_key,
             playback_output_volume(self) * math.pow(10.0, outgoing_gain_db / 20.0),
@@ -154,6 +164,11 @@ class CrossfadeMixin:
                 if autodj_transition is not None
                 else None
             ),
+            "autodj_transition_sounds": (
+                bool(autodj_transition.get("transition_sounds", False))
+                if autodj_transition is not None
+                else False
+            ),
             "autodj_filter_step": None,
             "tempo_ratio": float(getattr(autodj_plan, "tempo_ratio", 1.0) or 1.0),
             "incoming_beat_ms": float(getattr(autodj_plan, "incoming_beat_ms", 0.0) or 0.0),
@@ -167,7 +182,9 @@ class CrossfadeMixin:
             "next_phase_correction_at": 0.0,
             "phase_rate": None,
             "outgoing_gain_db": outgoing_gain_db,
-            "incoming_gain_db": float(getattr(autodj_plan, "incoming_gain_db", 0.0) or 0.0),
+            "incoming_gain_db": (
+                0.0 if normalization_on else float(getattr(autodj_plan, "incoming_gain_db", 0.0) or 0.0)
+            ),
         }
         self._ensure_crossfade_timer_running()
         try:
@@ -176,6 +193,9 @@ class CrossfadeMixin:
             )
         except Exception:
             _logger.debug("Crossfade start diagnostics failed.", exc_info=True)
+        # Da espera até o fim da transição, o crossfade manda na velocidade:
+        # a 4x a faixa que sai chegaria ao ponto da mistura antes da hora.
+        self._set_silence_skip_suspended(True)
         return True
 
     def _log_crossfade_start(self, outgoing_key, media_path, duration_ms, autodj, preloaded=False):
@@ -197,6 +217,80 @@ class CrossfadeMixin:
             ", ".join(f"{name}={value}" for name, value in self._player_diagnostics(outgoing_key).items()),
         )
 
+    # Folga além da janela da transição: a 4x, cada volta de 500 ms do timer de
+    # progresso anda 2 s da faixa.
+    _SILENCE_HOLD_MARGIN_MS = 4000
+
+    def _silence_skip_hold_window_ms(self, state):
+        """Quanto do fim da faixa fica sem pular silêncio, ou 0 se não há transição."""
+        prepared = getattr(self, "_prepared_autodj_transition", None)
+        prepared_autodj = prepared(state) if callable(prepared) else None
+        if prepared_autodj is not None:
+            return None
+        autodj_enabled_for = getattr(self, "_autodj_enabled_for", None)
+        if callable(autodj_enabled_for) and autodj_enabled_for(state):
+            # Plano ainda sem análise: a mistura do AutoDJ vai até 30 s.
+            return 30000 + self._SILENCE_HOLD_MARGIN_MS
+        duration_ms = self._crossfade_duration_ms(state)
+        if duration_ms <= 0:
+            return 0
+        return duration_ms + self._crossfade_startup_headroom_ms() + self._SILENCE_HOLD_MARGIN_MS
+
+    def _update_silence_skip_transition_hold(self):
+        """Segura o pular silêncio no fim de uma faixa que vai ter crossfade ou AutoDJ.
+
+        O momento de começar a transição é medido na posição da faixa e o timer
+        roda a cada 500 ms; a 4x a janela passaria entre duas voltas.
+        """
+        if getattr(self, "_crossfade_state", None) is not None:
+            return False
+        if not bool(getattr(getattr(self, "settings", None), "audio_skip_silence_enabled", False)):
+            return False
+        player = getattr(self, "player", None)
+        hold = getattr(player, "set_silence_skip_held", None)
+        if not callable(hold):
+            return False
+        state = self._get_active_playlist_state()
+        if not state or state.is_folder_tab or not state.current_media_path:
+            return False
+        try:
+            current_time = player.get_time()
+            total_time = player.get_length()
+        except Exception:
+            return False
+        if current_time is None or current_time < 0 or not total_time or total_time <= 0:
+            return False
+
+        window_ms = self._silence_skip_hold_window_ms(state)
+        if window_ms is None:
+            prepared_autodj = self._prepared_autodj_transition(state)
+            plan = prepared_autodj.get("plan")
+            start_ms = getattr(plan, "outgoing_start_ms", None)
+            if start_ms is None or bool(getattr(plan, "fallback_crossfade", False)):
+                start_ms = total_time - self._autodj_transition_duration_ms(prepared_autodj)
+            lead_ms = self._autodj_preload_lead_ms(prepared_autodj["pair"][1])
+            held = current_time >= start_ms - lead_ms - self._SILENCE_HOLD_MARGIN_MS
+        else:
+            held = window_ms > 0 and (total_time - current_time) <= window_ms
+        try:
+            hold(held)
+        except Exception:
+            return False
+        return held
+
+    def _set_silence_skip_suspended(self, suspended):
+        """Liga ou desliga, em todos os players, a pausa do pular silêncio."""
+        managed_player = getattr(self, "_managed_player", None)
+        if not callable(managed_player):
+            return
+        for player_key in getattr(self, "_player_keys", ()):
+            suspend = getattr(managed_player(player_key), "set_silence_skip_suspended", None)
+            if callable(suspend):
+                try:
+                    suspend(suspended)
+                except Exception:
+                    pass
+
     def _cancel_crossfade_transition(
         self,
         *,
@@ -217,6 +311,7 @@ class CrossfadeMixin:
         if not crossfade_state:
             return
 
+        self._set_silence_skip_suspended(False)
         incoming_key = crossfade_state.get("incoming_key")
         outgoing_key = crossfade_state.get("outgoing_key")
         phase = crossfade_state.get("phase")
@@ -324,17 +419,21 @@ class CrossfadeMixin:
             int((time.monotonic() - started_at) * 1000) if started_at is not None else None,
             crossfade_state.get("duration_ms"),
         )
-        if outgoing_key:
-            self._apply_volume_to_player(outgoing_key, 0)
-            self._stop_player(outgoing_key, unload=True)
+        try:
+            if outgoing_key:
+                self._apply_volume_to_player(outgoing_key, 0)
+                self._stop_player(outgoing_key, unload=True)
 
-        self._restore_autodj_mix_filters(crossfade_state)
-        self._current_track_gain_db = 0.0
-        state = self._get_active_playlist_state()
-        if state is not None:
-            state.playback_gain_db = self._current_track_gain_db
-        self._crossfade_state = None
-        self._stop_crossfade_timer()
+            self._restore_autodj_mix_filters(crossfade_state)
+            self._current_track_gain_db = 0.0
+            state = self._get_active_playlist_state()
+            if state is not None:
+                state.playback_gain_db = self._current_track_gain_db
+            self._crossfade_state = None
+            self._stop_crossfade_timer()
+        finally:
+            # Mesmo se algo acima falhar, o pular silêncio não fica preso suspenso.
+            self._set_silence_skip_suspended(False)
         self._apply_current_volume()
         self._apply_current_playback_rate()
 
@@ -530,6 +629,9 @@ class CrossfadeMixin:
 
         crossfade_state["phase"] = "running"
         crossfade_state["started_at"] = time.monotonic()
+        # The crossfade drives the speed of both players (beat matching); a
+        # silence skip would fight it.
+        self._set_silence_skip_suspended(True)
         waited_ms = int((crossfade_state["started_at"] - (crossfade_state.get("created_at") or crossfade_state["started_at"])) * 1000)
         play_requested_at = crossfade_state.get("play_requested_at")
         play_to_playing_ms = (
@@ -550,7 +652,10 @@ class CrossfadeMixin:
         )
         self._schedule_crossfade_samples(crossfade_state)
         if crossfade_state.get("autodj") and bool(
-            getattr(self.settings, "autodj_transition_sounds_enabled", False)
+            crossfade_state.get(
+                "autodj_transition_sounds",
+                getattr(self.settings, "autodj_transition_sounds_enabled", False),
+            )
         ):
             self._play_autodj_transition_sound(crossfade_state.get("autodj_profile"))
         self._apply_crossfade_volumes()

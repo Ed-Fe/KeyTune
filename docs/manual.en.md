@@ -937,6 +937,29 @@ For the *slowed + reverb* style, use **Concert hall** with lower speed and pitch
 
 The FM radio presets already carry their own compression. With the compressor on as well, the sound gets even more compressed.
 
+### Normalize volume
+
+**Normalize volume**, in the **Effects** group, makes media recorded quietly and loudly play at a similar volume, so you do not have to change the volume for every track or episode. It applies to every tab, including the quick player, and works with the equalizer off.
+
+The adjustment is made gradually, looking a few seconds ahead, so the music does not "breathe" with every beat. Because of that, with radio and other media played over the internet, the sound may take up to about 2 extra seconds to start while that stretch arrives, and the same happens after every jump. In recordings with a lot of background hiss, the hiss also comes up a little in the quiet parts.
+
+Normalization comes before the compressor: with both on, the compressor works on a volume that is already even.
+
+### Skip silence
+
+**Skip silence**, in the same group, makes long pauses go by quickly. It is good for podcasts, lectures and audiobooks. Pauses longer than half a second and quieter than faint hiss play at 4 times the speed, and when the sound comes back, the speed returns to the one you chose. The media position and the resume point stay correct, because nothing is cut.
+
+- Live radio and live streams, and other internet media with no duration, play normally: what has not been broadcast yet cannot be played ahead.
+- Videos also play normally, so the picture does not run at 4 times the speed. An album cover does not count as video.
+- During a crossfade or an AutoDJ mix, and at the end of a track that will have one, silence is not skipped, so the transition starts at the right time.
+- Right after you jump back, the pause at that point may play normally once.
+- At the start of speech after a pause, a very short piece may come out sped up.
+- A pause with loud background hiss, or with hiss brought up by normalization or the compressor, may not be skipped.
+
+Neither option has a default shortcut. To give them one, assign keys to the **Turn volume normalization on or off** and **Turn skip silence on or off** actions in **Settings > Customize keyboard**. When you switch either one, KeyTune speaks the new state.
+
+With normalization on, AutoDJ no longer adjusts the volume of the next track in the mix, because both already play at a similar volume.
+
 ### Tips
 
 - Lower the preamp if the sound starts to distort.
@@ -951,6 +974,12 @@ It analyzes the current track and the next options in the background and picks t
 **Play playlist with AutoDJ** creates a separate tab, without touching the original playlist. The current track starts right away, and KeyTune keeps up to five songs prepared ahead. The tab has a reading field with the source, how many tracks are prepared, the analysis activity and the next transition: BPM, tempo adjustment and, when a regular transition is needed, the reason. Each item appears as played, playing, next or prepared.
 
 The session controls swap the next track, recalculate the sequence, add files, pause or resume the preparation and end the session keeping the part already prepared. The same actions are in `Shift+F10`, on the list. The session is restored along with the player.
+
+### AutoDJ for one playlist
+
+Each playlist can have its own AutoDJ and its own crossfade. With the playlist open, use **Playback > AutoDJ for this playlist...** or the same item in `Shift+F10`, on the list. The dialog has five fields: **AutoDJ**, **Profile**, **Transition length**, **DJ effects** and **Crossfade**. Each one starts at **Follow Preferences**, which says the value in use now; only what you change is kept in the playlist. **Profile**, **Transition length** and **DJ effects** are unavailable when that playlist's AutoDJ is off. The crossfade applies even without AutoDJ.
+
+This way you can have, for example, a party playlist with AutoDJ on and an audiobook playlist with it off, without touching Preferences. When you switch to a tab that has its own settings, the screen reader says what it uses, such as "AutoDJ for this playlist: off". **Playback > Enable AutoDJ** still changes the default; if the open playlist has its own choice, KeyTune says it stays as it is. The settings are restored with the player and go along when you save the playlist with `Ctrl+Shift+S`. Other players ignore that line of the file.
 
 AutoDJ options are in **Preferences > Playback** and **Additional resources**; see [Settings](#settings).
 
@@ -1010,6 +1039,8 @@ The **System tray** section has **When minimizing, hide to the system tray** and
 The **File association** section (Windows) has the **Register as default player** button, which adds KeyTune to the File Explorer context menu for audio, video and playlist formats. **Open with KeyTune** replaces what is playing. **Add to KeyTune playlist** appends the selected audio and video files without interrupting the music, even when another player is the default. After registering, set the app as the default in the Windows settings if you want those files to open directly in it. **Unregister associations** undoes the registration, including both menu items.
 
 The **YouTube links** section (Windows) makes KeyTune open the YouTube links clicked in other programs. Since Windows does not allow taking only those links, KeyTune registers as a browser and passes every other link on. **Browser for other links** chooses where they go; **The previous default browser** is the one that was the default before KeyTune. **Make KeyTune the default browser...** opens Windows **Default apps**, and **Stop receiving links** takes KeyTune off the browser list. See [Open YouTube links clicked in other programs in KeyTune](#open-youtube-links-clicked-in-other-programs-in-keytune).
+
+The **Updates** section has **Update channel**. **Stable**, the default, gets only the regular versions. **Alpha (test builds)** also gets the test builds, which may have bugs; see [Get test builds (alpha channel)](#get-test-builds-alpha-channel).
 
 The **Log recording** section helps investigate problems. **Record diagnostic logs** writes a log file, in English, to the data folder, useful to attach to a bug report. **Detail level** goes from *Errors only*, the quietest, to *Debug*, which produces large files. **Open log folder** takes you to them.
 
@@ -1128,6 +1159,18 @@ When there is a new version, the app shows the release notes, the file name and 
 On the portable version, the downloaded file is `KeyTune-Portable.zip`. `KeyTuneUpdater.exe` replaces the files in the folder after the player closes and does not use the installer. If file replacement fails, the updater tries to restore and reopen the previous version. See [Portable version](#portable-version).
 
 To read what changed in each version, including earlier ones, use **Help > Change history**: choose the version in the list and read the text just below it.
+
+### Get test builds (alpha channel)
+
+KeyTune has two update channels. On **Stable**, the default, it offers only the regular versions. On **Alpha (test builds)**, it also offers the test builds, published with every change to the code, before they become a stable version. They bring new features first, but they may have bugs.
+
+1. Press `Ctrl+,` and stay on the **General** tab.
+2. In the **Updates** group, choose **Alpha (test builds)** in **Update channel**.
+3. Activate **Save**. KeyTune warns that test builds may have bugs and asks whether you want to switch. Answer **Yes**.
+
+From then on, the update check offers the newest version between the stable one and the alpha. An alpha version has a number like `2.7.0-alpha.12`, and the update window says it is a test build. If you install an alpha downloaded straight from GitHub, KeyTune already starts on the alpha channel.
+
+To go back, choose **Stable**. KeyTune does not install a version older than the one you have: you keep the installed alpha until a stable version newer than it comes out, and from then on you get only stable versions.
 
 ## Troubleshooting
 

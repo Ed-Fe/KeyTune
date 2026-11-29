@@ -6,12 +6,12 @@ import wx
 
 from ..library import (
     is_remote_media_path,
-    load_playlist_entries,
+    load_playlist_document,
     scan_folder_contents,
 )
 from ..i18n import _
 from ..log import get_logger
-from ..playlists import PlaylistState
+from ..playlists import PlaylistAutoDJSettings, PlaylistState
 
 
 _logger = get_logger(__name__)
@@ -122,8 +122,9 @@ class FrameLibraryLoaderMixin:
             return
 
         if kind == "playlist":
+            autodj_settings = PlaylistAutoDJSettings()
             try:
-                entries = load_playlist_entries(request["playlist_source"])
+                entries, autodj_settings = load_playlist_document(request["playlist_source"])
                 items = [path for path, _title in entries]
                 item_index_map = {path: index for index, path in enumerate(items)}
                 browser_item_labels = [title or os.path.basename(path) or path for path, title in entries]
@@ -142,6 +143,7 @@ class FrameLibraryLoaderMixin:
             if self._library_stop_event.is_set():
                 return
 
+            request["autodj_settings"] = autodj_settings
             wx.CallAfter(
                 self._finish_playlist_load_request,
                 request,
@@ -211,6 +213,11 @@ class FrameLibraryLoaderMixin:
 
         state.title = request["title"]
         state.source_path = request["playlist_source"]
+        # O AutoDJ salvo no arquivo; um M3U sem ele segue as preferências.
+        loaded_autodj = request.get("autodj_settings")
+        state.autodj_settings = (
+            loaded_autodj.copy() if isinstance(loaded_autodj, PlaylistAutoDJSettings) else PlaylistAutoDJSettings()
+        )
         state.set_items_prepared(items, item_index_map, browser_item_labels, start_index=0)
         self.notebook.SetPageText(tab_index, state.title)
         if not is_remote_media_path(request["playlist_source"]):

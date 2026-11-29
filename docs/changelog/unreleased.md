@@ -10,6 +10,9 @@
 
 - **Compressor**: a aba do equalizador ganhou o **Compressor**, com **Leve**, **Forte** e **Modo noturno**. Ele vale para todas as abas, inclusive o player rápido, e funciona com o equalizador desligado. O modo noturno sobe as partes quietas sem deixar as altas estourarem.
 
+- **Normalizar volume**: no grupo **Efeitos** da aba do equalizador, deixa mídias gravadas baixo e alto com volume parecido. Vale para todas as abas, inclusive o player rápido, e funciona com o equalizador desligado. Em rádios e outras mídias pela internet, o som pode demorar até cerca de 2 segundos a mais para começar.
+- **Pular silêncio**: no mesmo grupo, faz as pausas longas de podcasts e audiolivros passarem a 4 vezes a velocidade, sem cortar nada, então a posição e a retomada continuam certas. Rádios ao vivo e vídeos tocam normal, e o silêncio não é pulado durante um crossfade ou uma mistura do AutoDJ, nem no fim da faixa que vai ter um deles. As duas opções não têm atalho de fábrica; dá para atribuir um em **Configurações > Personalizar teclado**.
+
 - **Surpresas escondidas**: o KeyTune ganhou alguns segredos. Boa caça!
 
 - **Ambientes no equalizador**: novos presets **Rádio AM**, **Telefone**, **Vinil antigo**, **Festa no vizinho** e **Som automotivo**.
@@ -19,6 +22,9 @@
 - **Retrospectiva do ano**: **Biblioteca > Retrospectiva do ano...** resume o seu ano de música a partir do histórico: faixas e artistas mais ouvidos, tempo de escuta, o mês e o dia favoritos e a primeira faixa do ano.
 
 - **Modo locutor**: em **Preferências > Reprodução**, no grupo **Locutor**, uma voz anuncia cada música por cima do começo, com a música abaixando aos poucos. Dá para escolher o motor de fala, a voz, a velocidade e o volume, e ouvir um exemplo.
+- **AutoDJ por playlist**: **Reprodução > AutoDJ desta playlist...** (também em `Shift+F10` sobre a lista) liga ou desliga o AutoDJ só naquela playlist e escolhe o perfil, a duração da transição, os efeitos de DJ e o crossfade dela. O que não for mudado segue as preferências. Ao trocar de aba, o leitor de tela diz o AutoDJ da playlist que tem configuração própria. A escolha volta com o player e vai junto ao salvar a playlist.
+
+- **Canal de atualização alfa**: em **Preferências > Geral**, no grupo **Atualizações**, **Canal de atualização** escolhe entre **Estável**, o padrão, e **Alfa (versões de teste)**. No alfa, o KeyTune oferece também as versões de teste, publicadas a cada mudança no código, e sempre a mais nova entre a estável e a alfa. Elas podem ter erros, e o KeyTune avisa disso ao trocar de canal. No estável, nada muda: versões de teste nunca são oferecidas.
 
 - **Capítulos**: `Page Up` e `Page Down` vão ao capítulo anterior e ao próximo em audiolivros M4B, podcasts em MP3 e vídeos, inclusive do YouTube, e `Ctrl+Alt+P` abre a lista de capítulos para ir direto a um. Enquanto a mídia toca, o KeyTune fala o nome de cada capítulo que começa; o aviso tem a própria categoria em **Avisos que falam**.
 - **Marcadores**: `Ctrl+M` marca o ponto atual da faixa, `Shift+Page Up` e `Shift+Page Down` andam entre os marcadores e `Ctrl+Alt+M` abre a lista, onde dá para ir, criar, renomear e apagar. Eles ficam gravados para cada arquivo ou link e valem para o mesmo vídeo do YouTube em qualquer link. Os itens estão em **Reprodução > Capítulos e marcadores**.

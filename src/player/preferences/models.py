@@ -44,6 +44,7 @@ from ..constants import (
     DEFAULT_SPONSORBLOCK_CATEGORIES,
     DEFAULT_SPONSORBLOCK_CONTRIBUTE,
     DEFAULT_SPONSORBLOCK_ENABLED,
+    DEFAULT_UPDATE_CHANNEL,
     SPONSORBLOCK_CATEGORIES,
     SPONSORBLOCK_MODE_SKIP,
     SPONSORBLOCK_MODES,
@@ -67,6 +68,8 @@ from ..constants import (
     REPEAT_MODES,
     REPEAT_OFF,
     SEEK_STEP_MS,
+    UPDATE_CHANNEL_ALPHA,
+    UPDATE_CHANNELS,
     VOLUME_STEP,
     YOUTUBE_NOTIFICATION_CHECK_MINUTES,
 )
@@ -108,6 +111,7 @@ from ..keyboard.shortcuts import SCOPE_GLOBAL, SCOPE_LOCAL, normalize_overrides
 from ..announcer import voices as announcer_voices
 from ..equalizer.dynamics import DEFAULT_COMPRESSOR_MODE, normalize_compressor_mode
 from ..equalizer.effects import DEFAULT_EFFECT, normalize_effect
+from ..equalizer.loudness import DEFAULT_VOLUME_NORMALIZATION_ENABLED
 from ..equalizer.models import DEFAULT_EQUALIZER_PRESET_ID, EqualizerPreset
 
 
@@ -233,10 +237,16 @@ class AppSettings:
     audio_compressor_mode: str = DEFAULT_COMPRESSOR_MODE
     # Efeito especial (8D, salão de show), também para todas as abas.
     audio_effect: str = DEFAULT_EFFECT
+    # Normalização de volume (dynaudnorm), para todas as abas.
+    audio_normalization_enabled: bool = DEFAULT_VOLUME_NORMALIZATION_ENABLED
+    # Pular silêncio: o player acelera enquanto a mídia está em silêncio.
+    audio_skip_silence_enabled: bool = False
     # Presets escondidos já liberados pelo código Konami.
     secret_presets_unlocked: bool = False
     logging_enabled: bool = DEFAULT_LOGGING_ENABLED
     logging_level: str = DEFAULT_LOGGING_LEVEL
+    # Canal de atualização: "stable" (só versões normais) ou "alpha" (também as de teste).
+    update_channel: str = field(default_factory=lambda: default_update_channel())
     welcome_screen_completed: bool = False
     # Atalhos personalizados: {id da ação: atalho}, só o que difere do padrão;
     # "" deixa a ação sem atalho. Ver keyboard/shortcuts.py.
@@ -361,9 +371,12 @@ class AppSettings:
             "equalizer_preset_id": self.equalizer_preset_id,
             "audio_compressor_mode": self.audio_compressor_mode,
             "audio_effect": self.audio_effect,
+            "audio_normalization_enabled": self.audio_normalization_enabled,
+            "audio_skip_silence_enabled": self.audio_skip_silence_enabled,
             "secret_presets_unlocked": self.secret_presets_unlocked,
             "logging_enabled": self.logging_enabled,
             "logging_level": self.logging_level,
+            "update_channel": self.update_channel,
             "welcome_screen_completed": self.welcome_screen_completed,
             "custom_shortcuts": dict(self.custom_shortcuts),
             "global_hotkeys_enabled": self.global_hotkeys_enabled,
@@ -613,10 +626,15 @@ class AppSettings:
         settings.equalizer_preset_id = str(data.get("equalizer_preset_id") or DEFAULT_EQUALIZER_PRESET_ID)
         settings.audio_compressor_mode = normalize_compressor_mode(data.get("audio_compressor_mode"))
         settings.audio_effect = normalize_effect(data.get("audio_effect"))
+        settings.audio_normalization_enabled = bool(
+            data.get("audio_normalization_enabled", DEFAULT_VOLUME_NORMALIZATION_ENABLED)
+        )
+        settings.audio_skip_silence_enabled = bool(data.get("audio_skip_silence_enabled", False))
         settings.secret_presets_unlocked = bool(data.get("secret_presets_unlocked", False))
         settings.logging_enabled = bool(data.get("logging_enabled", settings.logging_enabled))
         raw_logging_level = str(data.get("logging_level") or "").upper()
         settings.logging_level = raw_logging_level if raw_logging_level in LOGGING_LEVELS else DEFAULT_LOGGING_LEVEL
+        settings.update_channel = _normalize_update_channel(data.get("update_channel"))
         settings.welcome_screen_completed = bool(data.get("welcome_screen_completed", settings.welcome_screen_completed))
         settings.custom_shortcuts = normalize_overrides(data.get("custom_shortcuts"), SCOPE_LOCAL)
         settings.global_hotkeys_enabled = bool(data.get("global_hotkeys_enabled", settings.global_hotkeys_enabled))
@@ -624,6 +642,25 @@ class AppSettings:
         settings.minimize_to_tray = bool(data.get("minimize_to_tray", settings.minimize_to_tray))
         settings.close_to_tray = bool(data.get("close_to_tray", settings.close_to_tray))
         return settings
+
+
+def default_update_channel():
+    """Sem um canal salvo, quem roda uma versão alfa continua recebendo alfas."""
+    from .. import constants
+
+    # "2.7.0-alpha.3": a parte depois do hífen marca uma versão de teste.
+    if "-" in str(constants.APP_VERSION or "").split("+", 1)[0]:
+        return UPDATE_CHANNEL_ALPHA
+    return DEFAULT_UPDATE_CHANNEL
+
+
+def _normalize_update_channel(value):
+    text = str(value or "").strip().casefold()
+    if text in UPDATE_CHANNELS:
+        return text
+    if value is None:
+        return default_update_channel()
+    return DEFAULT_UPDATE_CHANNEL
 
 
 def _normalize_language_preference(value):

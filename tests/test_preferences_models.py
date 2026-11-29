@@ -214,5 +214,40 @@ class AppSettingsTests(unittest.TestCase):
         self.assertTrue(AppSettings.from_dict(settings.to_dict()).lyrics_read_current_line)
 
 
+class UpdateChannelSettingsTests(unittest.TestCase):
+    def test_update_channel_round_trips(self):
+        settings = AppSettings(update_channel="alpha")
+
+        payload = settings.to_dict()
+        restored_settings = AppSettings.from_dict(payload)
+
+        self.assertEqual(payload["update_channel"], "alpha")
+        self.assertEqual(restored_settings.update_channel, "alpha")
+
+    def test_unknown_update_channel_falls_back_to_stable(self):
+        self.assertEqual(AppSettings.from_dict({"update_channel": "nightly"}).update_channel, "stable")
+        self.assertEqual(AppSettings.from_dict({"update_channel": " Alpha "}).update_channel, "alpha")
+
+    def test_stable_build_defaults_to_stable(self):
+        from unittest.mock import patch
+
+        from player import constants
+
+        with patch.object(constants, "APP_VERSION", "2.6.0"):
+            self.assertEqual(AppSettings().update_channel, "stable")
+            self.assertEqual(AppSettings.from_dict({}).update_channel, "stable")
+
+    def test_alpha_build_without_a_saved_channel_stays_on_alpha(self):
+        from unittest.mock import patch
+
+        from player import constants
+
+        with patch.object(constants, "APP_VERSION", "2.7.0-alpha.3"):
+            self.assertEqual(AppSettings().update_channel, "alpha")
+            self.assertEqual(AppSettings.from_dict({}).update_channel, "alpha")
+            # Quem escolheu o estável continua nele.
+            self.assertEqual(AppSettings.from_dict({"update_channel": "stable"}).update_channel, "stable")
+
+
 if __name__ == "__main__":
     unittest.main()
