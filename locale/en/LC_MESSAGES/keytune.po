@@ -171,8 +171,14 @@ msgstr "&New..."
 msgid "&Novo..."
 msgstr "&New..."
 
+msgid "&Onde buscar:"
+msgstr "&Where to search:"
+
 msgid "&Ordenar por"
 msgstr "S&ort by"
+
+msgid "&Ouvir o som"
+msgstr "&Listen to the sound"
 
 msgid "&Preferências\tCtrl+,"
 msgstr "&Preferences\tCtrl+,"
@@ -185,6 +191,9 @@ msgstr "&Search for"
 
 msgid "&Procurar..."
 msgstr "&Browse..."
+
+msgid "&Pré-amplificação:"
+msgstr "&Preamp:"
 
 msgid "&Recentes"
 msgstr "&Recent"
@@ -231,11 +240,17 @@ msgstr "Move &up"
 msgid "&Tempo restante"
 msgstr "&Time remaining"
 
+msgid "&Tipo:"
+msgstr "&Type:"
+
 msgid "&Ver"
 msgstr "&View"
 
 msgid "&Voltar"
 msgstr "&Back"
+
+msgid "&Voltar ao som original"
+msgstr "&Back to the original sound"
 
 msgid "1 estrela"
 msgstr "1 star"
@@ -251,6 +266,54 @@ msgstr "4 stars"
 
 msgid "5 estrelas"
 msgstr "5 stars"
+
+msgid "B&uscar ou colar link:"
+msgstr "S&earch or paste a link:"
+
+msgid "B&uscar rádio ou colar endereço:"
+msgstr "S&earch for a radio station or paste an address:"
+
+msgid "Com a letra sincronizada, o leitor de tela fala cada linha quando ela começa."
+msgstr "With synced lyrics, the screen reader speaks each line as it starts."
+
+msgid "Descr&ição do preset:"
+msgstr "Preset descr&iption:"
+
+msgid "Escolher um &arquivo para o som..."
+msgstr "Choose a &file for the sound..."
+
+msgid "LRCLIB, sincronizada"
+msgstr "LRCLIB, synced"
+
+msgid "Ler a &linha atual"
+msgstr "Read the c&urrent line aloud"
+
+msgid "Ler a linha atual"
+msgstr "Read the current line aloud"
+
+msgid "Linha atual da letra"
+msgstr "Current lyrics line"
+
+msgid "Linha atual: a letra ainda não começou."
+msgstr "Current line: the lyrics have not started yet."
+
+msgid "Linha atual: esta letra não acompanha a música."
+msgstr "Current line: these lyrics do not follow the song."
+
+msgid "Linha atual: trecho sem letra."
+msgstr "Current line: no lyrics in this part."
+
+msgid "Linha atual: {line}"
+msgstr "Current line: {line}"
+
+msgid "Prese&t:"
+msgstr "Prese&t:"
+
+msgid "Segundo o LRCLIB, esta faixa é instrumental: não tem letra."
+msgstr "According to LRCLIB, this track is instrumental: it has no lyrics."
+
+msgid "Sem conexão para buscar a letra de: {query}. O KeyTune tenta de novo quando você reabrir o painel de letras."
+msgstr "No connection to look up the lyrics for: {query}. KeyTune tries again when you reopen the lyrics panel."
 
 msgid "[{source}: {title} - {artist}]"
 msgstr "[{source}: {title} - {artist}]"
@@ -1158,9 +1221,6 @@ msgstr "Application description"
 
 msgid "Descrição do preset atual"
 msgstr "Current preset description"
-
-msgid "Descrição do preset:"
-msgstr "Preset description:"
 
 msgid "Deseja apagar todo o histórico de reprodução?"
 msgstr "Do you want to erase the whole playback history?"
@@ -2695,9 +2755,6 @@ msgstr "Custom preset with no additional description."
 
 msgid "Preset personalizado."
 msgstr "Custom preset."
-
-msgid "Preset:"
-msgstr "Preset:"
 
 msgid "Presets embutidos não podem ser excluídos."
 msgstr "Built-in presets cannot be deleted."
@@ -5014,12 +5071,6 @@ msgstr "Actions for the selected item"
 msgid "Abre o menu com as ações do item selecionado: tocar, adicionar, ver conteúdo, baixar, salvar e outras."
 msgstr "Opens the menu with the actions for the selected item: play, add, view contents, download, save and others."
 
-msgid "Buscar ou colar link:"
-msgstr "Search or paste a link:"
-
-msgid "Em:"
-msgstr "In:"
-
 msgid "&Ações..."
 msgstr "&Actions..."
 
@@ -5086,9 +5137,6 @@ msgstr "Searching for {query}."
 
 msgid "Busca por {query}"
 msgstr "Search for {query}"
-
-msgid "Tipo:"
-msgstr "Type:"
 
 msgid "O mesmo do KeyTune"
 msgstr "Same as KeyTune"
@@ -5459,9 +5507,6 @@ msgstr "Beats of overlap between two tracks."
 
 msgid "Busca global (Ctrl+G), favoritos, avaliações, histórico e retomada. Tudo fica no seu computador."
 msgstr "Global search (Ctrl+G), favorites, ratings, history and resume. Everything stays on your computer."
-
-msgid "Buscar rádio ou colar endereço:"
-msgstr "Search for a radio station or paste an address:"
 
 msgid "Buscar rádio pelo nome, ou colar o endereço de um stream"
 msgstr "Search for a radio station by name, or paste a stream address"
@@ -7554,15 +7599,6 @@ msgstr "Sleep timer warning"
 
 msgid "Pergunta de confirmação"
 msgstr "Confirmation question"
-
-msgid "Ouvir o som"
-msgstr "Listen to the sound"
-
-msgid "Escolher um arquivo para o som..."
-msgstr "Choose a file for the sound..."
-
-msgid "Voltar ao som original"
-msgstr "Back to the original sound"
 
 msgid "Um áudio do computador toca no lugar do som do item selecionado."
 msgstr "An audio file from the computer plays in place of the selected item's sound."

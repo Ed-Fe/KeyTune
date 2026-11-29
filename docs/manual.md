@@ -15,7 +15,7 @@ Aqui você encontra os recursos do aplicativo e o passo a passo das tarefas mais
 - Biblioteca inteligente: busca global, favoritos, avaliações, histórico e retomada por arquivo
 - Temporizador com durações prontas ou pausa ao fim da faixa
 - Equalizador para todas as abas ou só para uma, com predefinições e presets próprios
-- Painel de letras com busca automática
+- Painel de letras com busca automática e letra sincronizada, que acompanha a música
 - Aba KeyTube, com o YouTube Music e o YouTube (`Ctrl+Shift+Y`)
 - Transmissões ao vivo do YouTube, com áudio e vídeo opcional
 - Rádios online de todo o mundo (`Ctrl+Shift+N`)
@@ -155,7 +155,19 @@ O submenu também tem **Tempo restante** e **Cancelar temporizador**. O player a
 
 ### Letras
 
-`Ctrl+Alt+L`, ou a caixa **Letras** no painel de tempo, mostra ou oculta o painel de letras. Ao trocar de faixa, o KeyTune procura a letra sozinho, primeiro no LRCLIB e depois no YouTube Music. O botão **Copiar letra completa** leva o texto para a área de transferência.
+`Ctrl+Alt+L`, ou a caixa **Letras** no painel de tempo, mostra ou oculta o painel de letras. Ao trocar de faixa, o KeyTune procura a letra sozinho, primeiro no LRCLIB e depois no YouTube Music. No LRCLIB, a busca usa o artista, o título e a duração da faixa, o que ajuda a achar a versão certa da música; enfeites de título de vídeo, como *(Official Video)*, ficam de fora.
+
+Quando o LRCLIB tem a letra sincronizada, o cabeçalho do painel diz *LRCLIB, sincronizada* e a letra acompanha a música:
+
+- **Linha atual**, logo abaixo da letra, mostra o trecho que está tocando.
+- Com o foco fora do campo da letra, o cursor vai sozinho para a linha que está tocando, e ao abrir o painel você cai direto nela. Enquanto você lê com as setas, o cursor fica onde você deixou.
+- **Ler a linha atual** (`Alt+L`) faz o leitor de tela falar cada linha quando ela começa. A opção fica guardada e só fala com o painel aberto e os anúncios de acessibilidade ligados.
+
+Sem letra sincronizada, o painel mostra a letra simples, do LRCLIB ou do YouTube Music, e **Linha atual** avisa que a letra não acompanha a música.
+
+Sem internet, o painel avisa que não conseguiu buscar a letra. O KeyTune tenta de novo quando você reabre o painel com `Ctrl+Alt+L`.
+
+No campo da letra, `Seta para baixo` na última linha leva a **Ler a linha atual** e dali ao botão **Copiar letra completa** (`Alt+C`), que leva o texto para a área de transferência; `Seta para cima` volta. `Esc` fecha o painel a partir de qualquer um deles.
 
 ## Playlist, pastas e abas
 
@@ -420,9 +432,9 @@ Logo acima da lista, uma linha diz onde você está e quantos itens há (por exe
 
 ### Buscar e abrir links
 
-- **Buscar ou colar link**: digite o que procura e pressione `Enter`. Os resultados entram por cima do **Início**, e `Backspace` volta para ele.
+- **Buscar ou colar link** (`Alt+U`): digite o que procura e pressione `Enter`. Os resultados entram por cima do **Início**, e `Backspace` volta para ele.
 - **Colar um link**: um link de playlist, mix ou vídeo do YouTube Music ou do YouTube colado nesse campo é aberto com `Enter`, em vez de ser pesquisado.
-- **Em** e **Tipo**: duas caixas ao lado do campo. **Em** escolhe onde buscar (*YouTube Music* ou *YouTube*) e **Tipo**, o que buscar ali. Nas duas, a primeira letra pula para a opção.
+- **Onde buscar** (`Alt+O`) e **Tipo** (`Alt+T`): duas caixas ao lado do campo. **Onde buscar** escolhe onde buscar (*YouTube Music* ou *YouTube*) e **Tipo**, o que buscar ali. Nas duas, a primeira letra pula para a opção.
     - No *YouTube Music*: *Músicas* (faixas do catálogo), *Vídeos* (videoclipes e vídeos do YouTube Music), *Álbuns* (álbuns, singles e EPs), *Artistas* e *Playlists* (do catálogo do YouTube Music).
     - No *YouTube*: *Vídeos* (em geral, sem exigir conta), *Canais* e *Playlists*.
 - **Dentro de um canal ou artista**: ao entrar, a lista mostra primeiro o que há para ver. Num canal do YouTube: *Vídeos*, *Shorts*, *Ao vivo*, *Playlists* e *Posts*, seguidos de **Buscar neste canal...**, **Inscrição e notificações do canal...** e **Sobre o canal**. **Buscar neste canal...** pede um texto e lista os vídeos do canal que batem com ele. Num artista do YouTube Music: *Músicas*, *Álbuns*, *Singles e EPs*, *Vídeos* e *Artistas parecidos*. Entre no que quiser; `Backspace` volta para escolher outro.
@@ -671,7 +683,7 @@ Além das teclas de [Como as listas funcionam](#como-as-listas-funcionam):
 
 ### Buscar e colar endereços
 
-Digite o nome de uma rádio no campo de busca e pressione `Enter`. A caixa **Em** escolhe onde procurar: **Todo o mundo** ou só o seu país. Se você colar no campo o endereço de um stream, ele toca direto, sem busca, mas sem ir para as favoritas.
+Digite o nome de uma rádio no campo **Buscar rádio ou colar endereço** (`Alt+U`) e pressione `Enter`. A caixa **Onde buscar** (`Alt+O`) escolhe onde procurar: **Todo o mundo** ou só o seu país. Se você colar no campo o endereço de um stream, ele toca direto, sem busca, mas sem ir para as favoritas.
 
 ### Adicionar rádio manualmente
 
@@ -691,7 +703,7 @@ A música que a estação anuncia aparece na barra de status, no formato *Estaç
 
 A caixa **Ativar equalizador** liga ou desliga o efeito.
 
-O campo **Preset** lista todos os presets. Os embutidos levam o sufixo *(embutido)*. Ao escolher um, **Descrição** mostra uma nota sobre o perfil sonoro e **Resumo do preset** traz a pré-amplificação e o valor de cada banda, para você conferir antes de aplicar.
+O campo **Preset** (`Alt+T`) lista todos os presets. Os embutidos levam o sufixo *(embutido)*. Ao escolher um, **Descrição do preset** (`Alt+I`) mostra uma nota sobre o perfil sonoro e **Resumo do preset** traz a pré-amplificação e o valor de cada banda, para você conferir antes de aplicar.
 
 #### Botões de gerenciamento
 
@@ -710,7 +722,7 @@ Uma playlist pode soar diferente das outras: audiolivros com a voz realçada, po
 
 #### Editor de preset
 
-O editor tem o campo do nome, a pré-amplificação e um controle por banda de frequência. Cada banda vai de -12,0 dB a +12,0 dB: valores positivos reforçam a frequência e negativos atenuam. A pré-amplificação ajusta o ganho geral antes de todas as bandas.
+O editor tem o campo do nome, a **Pré-amplificação** (`Alt+P`) e um controle por banda de frequência. Cada banda vai de -12,0 dB a +12,0 dB: valores positivos reforçam a frequência e negativos atenuam. A pré-amplificação ajusta o ganho geral antes de todas as bandas.
 
 ### Presets embutidos
 
@@ -828,7 +840,7 @@ A primeira opção é **Ativar anúncios de acessibilidade**. Ligada, o player a
 
 **Interromper a fala do leitor de tela** vem desligada: o anúncio espera o leitor terminar o que está dizendo, em vez de cortá-lo. Ligada, o anúncio fala na hora, por cima. **Falar os avisos de eventos com o KeyTune ativo** decide se os avisos que chegam sozinhos falam enquanto você está na janela do KeyTune; desligada, eles só falam com o KeyTune em segundo plano (os sons continuam tocando). A lista **Avisos de eventos que falam** liga e desliga cada um: mensagens novas do chat ao vivo, mensagem enviada ou chat encerrado, notificações novas do YouTube, download concluído e avisos do temporizador.
 
-O grupo **Sons de aviso** tem **Tocar sons de aviso**, que liga ou desliga todos de uma vez, **Volume dos sons de aviso** e a lista **Sons que tocam**, com uma caixa por som: `Espaço` liga ou desliga o som do item e, ao ligar, ele toca para você saber qual é. Abaixo da lista, **Ouvir o som** toca o do item selecionado, **Escolher um arquivo para o som...** põe um áudio do seu computador no lugar dele e **Voltar ao som original** desfaz a troca. O arquivo escolhido é copiado para os dados do KeyTune e cortado em 5 segundos; com o FFmpeg instalado serve qualquer formato de áudio, sem ele só WAV de 16 bits. São sons curtos, cada um para um acontecimento:
+O grupo **Sons de aviso** tem **Tocar sons de aviso**, que liga ou desliga todos de uma vez, **Volume dos sons de aviso** e a lista **Sons que tocam**, com uma caixa por som: `Espaço` liga ou desliga o som do item e, ao ligar, ele toca para você saber qual é. Abaixo da lista, **Ouvir o som** (`Alt+O`) toca o do item selecionado, **Escolher um arquivo para o som...** (`Alt+A`) põe um áudio do seu computador no lugar dele e **Voltar ao som original** (`Alt+V`) desfaz a troca. O arquivo escolhido é copiado para os dados do KeyTune e cortado em 5 segundos; com o FFmpeg instalado serve qualquer formato de áudio, sem ele só WAV de 16 bits. São sons curtos, cada um para um acontecimento:
 
 - **Chat ao vivo**: mensagem nova, mensagem paga, mensagem de outra pessoa que cita o seu nome, mensagem enviada e chat encerrado. Quando chegam várias mensagens juntas, toca um som só, o da mais importante: a que cita o seu nome, depois a paga.
 - **Conta do YouTube**: notificação nova, curtir, remover a curtida ou marcar não gostei, e ação que deu certo ou falhou (comentar, inscrever-se, votar, marcar notificação como lida).
