@@ -110,8 +110,13 @@ jobs:
           log="$RUNNER_TEMP/emulator.log"
           yes | "$sdk/sdkmanager" --licenses > /dev/null || true
           echo "Installing $image"
-          "$sdk/sdkmanager" --install emulator platform-tools "$image" > /dev/null
-          echo no | "$sdk/avdmanager" create avd -n smoke -k "$image" -d pixel_6 --force
+          "$sdk/sdkmanager" --install emulator platform-tools "$image" | tail -n 3
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | "$sdk/avdmanager" create avd -n smoke -k "$image" -d pixel_6 --force -p "$ANDROID_AVD_HOME/smoke.avd"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$ANDROID_AVD_HOME/smoke.avd" > "$ANDROID_AVD_HOME/smoke.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
           echo "Starting the emulator"
           nohup "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim \
             -no-snapshot -no-metrics -accel on -gpu swiftshader_indirect < /dev/null > "$log" 2>&1 &
@@ -140,7 +145,8 @@ jobs:
 
       - name: Show crash log
         if: failure()
+        timeout-minutes: 2
         run: |
           adb="$ANDROID_HOME/platform-tools/adb"
-          "$adb" logcat -d -b crash || true
-          "$adb" logcat -d AndroidRuntime:E '*:S' || true
+          timeout 20 "$adb" logcat -d -b crash || true
+          timeout 20 "$adb" logcat -d AndroidRuntime:E '*:S' || true
