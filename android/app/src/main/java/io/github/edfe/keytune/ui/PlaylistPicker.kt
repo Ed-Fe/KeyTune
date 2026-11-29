@@ -6,7 +6,7 @@ import io.github.edfe.keytune.core.M3uEntry
 
 /** Pergunta em que playlist pôr os itens; a primeira opção cria uma playlist nova. */
 object PlaylistPicker {
-    fun add(screen: ListScreen, entries: List<M3uEntry>) {
+    fun add(screen: androidx.fragment.app.Fragment, entries: List<M3uEntry>) {
         if (entries.isEmpty()) return
         val context = screen.requireContext()
         val app = context.applicationContext as KeyTuneApp

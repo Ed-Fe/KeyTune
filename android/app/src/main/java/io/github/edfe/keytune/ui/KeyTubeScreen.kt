@@ -141,17 +141,9 @@ abstract class KeyTubeScreen : ListScreen() {
                 detail = detail,
                 clickLabel = getString(if (playsWholeList) R.string.play_from_here else R.string.play),
                 onClick = { playFrom(item) },
-                actions = listOf(
-                    RowAction(getString(R.string.play_next)) {
-                        MediaItems.keyTube(item)?.let { main.hub.playNext(listOf(it)) }
-                        announce(getString(R.string.added_next))
-                    },
-                    RowAction(getString(R.string.add_to_queue)) {
-                        MediaItems.keyTube(item)?.let { main.hub.enqueue(listOf(it)) }
-                        announce(getString(R.string.added_to_queue))
-                    },
-                    RowAction(getString(R.string.add_to_playlist)) { PlaylistPicker.add(this, entriesOf(listOf(item))) },
-                ),
+                actions = MediaItems.keyTube(item)?.let { media ->
+                    TrackActions.base(this, media, play = { playFrom(item) }, duration = item.durationSeconds * 1000L)
+                }.orEmpty(),
             )
         }
         val canPlayAll = canPlayContents(item)

@@ -178,17 +178,12 @@ class LibraryFragment : ListScreen() {
             detail = MediaTypes.extensionOf(entry.name).uppercase(),
             clickLabel = getString(R.string.play),
             onClick = { playFrom(entry) },
-            actions = listOf(
-                RowAction(getString(R.string.play_next)) { main.hub.playNext(listOf(item(entry))) ; announce(getString(R.string.added_next)) },
-                RowAction(getString(R.string.add_to_queue)) { main.hub.enqueue(listOf(item(entry))) ; announce(getString(R.string.added_to_queue)) },
-                RowAction(getString(R.string.add_to_playlist)) { PlaylistPicker.add(this, listOf(entryFor(entry))) },
-            ),
+            actions = TrackActions.base(this, item(entry), play = { playFrom(entry) }),
         )
     }
 
     private fun item(entry: LibraryEntry): MediaItem = MediaItems.local(entry.uri, entry.name)
 
-    private fun entryFor(entry: LibraryEntry) = M3uEntry(entry.uri.toString(), MediaTypes.baseName(entry.name))
 
     private fun enter(folder: LibraryEntry, rowIndex: Int) {
         focusStack += rowIndex

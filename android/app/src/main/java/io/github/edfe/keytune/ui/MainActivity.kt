@@ -32,7 +32,6 @@ class MainActivity : AppCompatActivity() {
         Tab(R.id.tab_playlists, "tab_playlists") { PlaylistsFragment() },
         Tab(R.id.tab_radios, "tab_radios") { RadiosFragment() },
         Tab(R.id.tab_podcasts, "tab_podcasts") { PodcastsFragment() },
-        Tab(R.id.tab_now_playing, "tab_now_playing") { NowPlayingFragment() },
     )
 
     private class Tab(val menuId: Int, val tag: String, val create: () -> Fragment)
@@ -86,13 +85,15 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNav.setOnItemReselectedListener { showTab(it.itemId) }
         supportFragmentManager.addOnBackStackChangedListener { refreshTitle() }
 
-        binding.miniTitle.setOnClickListener { showTab(R.id.tab_now_playing) }
+        // O mini player é o caminho para o player; na tela do player, ele some.
+        binding.miniTitle.setOnClickListener { openPlayer() }
         binding.miniPlayPause.setOnClickListener {
             hub.run { player -> if (player.mediaItemCount > 0) togglePlayPause(player) }
         }
 
         if (savedInstanceState == null) {
             showTab(R.id.tab_library)
+            if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
         } else {
             refreshTitle()
         }
@@ -108,6 +109,17 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         hub.release()
         super.onStop()
+    }
+
+    /** A notificação do player abre o app já no player. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
+    }
+
+    /** Abre o player por cima da tela atual, se ele ainda não está aberto. */
+    fun openPlayer() {
+        if (visibleFragment() !is NowPlayingFragment) push(NowPlayingFragment())
     }
 
     /** Mostra uma aba. Telas de detalhe abertas por cima de outra aba são fechadas. */
@@ -155,6 +167,7 @@ class MainActivity : AppCompatActivity() {
         val menu = binding.toolbar.menu
         menu.findItem(R.id.action_keytube)?.isVisible = visible !is KeyTubeFragment
         menu.findItem(R.id.action_settings)?.isVisible = visible !is SettingsFragment
+        hub.controller?.let(::updateMiniPlayer)
         menu.findItem(R.id.action_account)?.let { item ->
             val account = visible as? AccountScreen
             item.isVisible = account != null
@@ -176,13 +189,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateMiniPlayer(player: Player) {
         val hasMedia = player.mediaItemCount > 0
-        binding.miniPlayer.isVisible = hasMedia
+        binding.miniPlayer.isVisible = hasMedia && visibleFragment() !is NowPlayingFragment
         if (!hasMedia) return
         val title = MediaItems.label(player.mediaMetadata).ifEmpty { getString(R.string.untitled) }
         binding.miniTitle.text = title
         binding.miniTitle.contentDescription = getString(R.string.mini_player_title, title)
         val playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED
         binding.miniPlayPause.text = getString(if (playing) R.string.pause else R.string.play)
+    }
+
+    companion object {
+        const val EXTRA_OPEN_PLAYER = "io.github.edfe.keytune.OPEN_PLAYER"
     }
 
     override fun onDestroy() {

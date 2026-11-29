@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 
 /**
  * Abre cada aba como o usuário faz (tocando nela), volta a cada uma, abre os ajustes, o
- * equalizador, o KeyTube e o login dele, e recria a janela. Se alguma tela fechar o app, o teste falha.
+ * player (que não é mais uma aba), o equalizador, o KeyTube e o login dele, e recria a janela. Se alguma tela fechar o app, o teste falha.
  */
 @RunWith(AndroidJUnit4::class)
 class TabsSmokeTest {
@@ -23,7 +23,6 @@ class TabsSmokeTest {
         R.id.tab_playlists to PlaylistsFragment::class.java,
         R.id.tab_radios to RadiosFragment::class.java,
         R.id.tab_podcasts to PodcastsFragment::class.java,
-        R.id.tab_now_playing to NowPlayingFragment::class.java,
     )
 
     @Test
@@ -45,7 +44,7 @@ class TabsSmokeTest {
 
             // Tocar de novo na aba atual, abrir os ajustes e voltar para outra aba.
             scenario.onActivity { activity ->
-                activity.findViewById<View>(R.id.tab_now_playing).performClick()
+                activity.findViewById<View>(R.id.tab_podcasts).performClick()
                 activity.push(SettingsFragment())
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -65,9 +64,27 @@ class TabsSmokeTest {
                 assertEquals(PlaylistsFragment::class.java, activity.visibleFragment()?.javaClass)
             }
 
-            // A tela do equalizador abre por cima da tela Tocando e sai com o Voltar.
+            // O player abre por cima da aba (é o mini player que o abre), só com os controles,
+            // a fila e Mais opções; a barra de baixo tem só as quatro abas.
             scenario.onActivity { activity ->
-                activity.findViewById<View>(R.id.tab_now_playing).performClick()
+                val nav = activity.findViewById<BottomNavigationView>(R.id.bottomNav)
+                assertEquals(4, nav.menu.size())
+                activity.openPlayer()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is NowPlayingFragment)
+                val playerView = activity.visibleFragment()!!.requireView()
+                assertNotNull(playerView.findViewById<View>(R.id.moreOptions))
+                assertNotNull(playerView.findViewById<View>(R.id.queue))
+                assertEquals(View.GONE, activity.findViewById<View>(R.id.miniPlayer).visibility)
+                // Abrir de novo não empilha outro player.
+                activity.openPlayer()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            // A tela do equalizador abre por cima do player e sai com o Voltar.
+            scenario.onActivity { activity ->
                 activity.push(EqualizerFragment())
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()

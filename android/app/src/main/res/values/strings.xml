@@ -13,6 +13,8 @@
     <string name="settings_title">Ajustes</string>
     <string name="queue_title">Fila de reprodução</string>
     <string name="bookmarks_title">Marcadores</string>
+    <string name="bookmarks_option">Marcadores: %1$d</string>
+    <string name="ab_option">Repetição A-B. %1$s</string>
 
     <!-- Comum -->
     <string name="ok">OK</string>
@@ -25,8 +27,6 @@
     <string name="pause">Pausar</string>
     <string name="previous">Anterior</string>
     <string name="next">Próxima</string>
-    <string name="rewind">Voltar</string>
-    <string name="forward">Avançar</string>
     <string name="rename">Renomear</string>
     <string name="delete">Apagar</string>
     <string name="refresh">Atualizar</string>
@@ -35,6 +35,17 @@
     <string name="untitled">Sem título</string>
     <string name="live">Ao vivo</string>
     <string name="row_more_actions">Mais ações</string>
+    <string name="info_title">Título: %1$s</string>
+    <string name="info_artist">Artista: %1$s</string>
+    <string name="info_album">Álbum: %1$s</string>
+    <string name="info_station">Rádio: %1$s</string>
+    <string name="info_duration">Duração: %1$s</string>
+    <string name="info_kind">Tipo: %1$s</string>
+    <string name="info_kind_radio">Rádio ao vivo</string>
+    <string name="info_kind_episode">Episódio de podcast</string>
+    <string name="info_location">Endereço: %1$s</string>
+    <string name="track_info">Informações</string>
+    <string name="more_options">Mais opções</string>
     <string name="play_next">Tocar em seguida</string>
     <string name="add_to_queue">Adicionar à fila</string>
     <string name="add_to_playlist">Adicionar a uma playlist</string>
@@ -42,6 +53,9 @@
     <string name="play_from_here">Tocar a partir daqui</string>
     <string name="move_up">Mover para cima</string>
     <string name="move_down">Mover para baixo</string>
+    <string name="move_to_position">Mover para a posição</string>
+    <string name="move_to_position_label">Nova posição, de 1 a %1$d</string>
+    <string name="move_to_position_invalid">Digite um número de 1 a %1$d.</string>
     <string name="added_next">Vai tocar em seguida.</string>
     <string name="added_to_queue">Adicionado à fila.</string>
     <string name="added_count_next">Itens que vão tocar em seguida: %1$d.</string>
@@ -57,7 +71,7 @@
     <string name="search_count">Resultados: %1$d.</string>
     <string name="seconds">%1$d segundos</string>
     <string name="nothing_playing">Nada tocando.</string>
-    <string name="mini_player_title">Tocando agora: %1$s. Abre a tela Tocando.</string>
+    <string name="mini_player_title">Tocando agora: %1$s. Abre o player.</string>
 
     <!-- Biblioteca -->
     <string name="library_no_folder_heading">Nenhuma pasta escolhida</string>
@@ -154,11 +168,15 @@
     <string name="speed_title">Velocidade</string>
     <string name="speed_button">Velocidade: %1$s</string>
     <string name="repeat_button">Repetir: %1$s</string>
+    <string name="repeat_title">Repetir</string>
     <string name="repeat_off">desligado</string>
     <string name="repeat_one">só esta mídia</string>
     <string name="repeat_all">a fila toda</string>
-    <string name="shuffle">Aleatório</string>
+    <string name="shuffle_option_on">Aleatório: ligado</string>
+    <string name="shuffle_option_off">Aleatório: desligado</string>
     <string name="skip_silence">Pular silêncio</string>
+    <string name="skip_silence_option_on">Pular silêncio: ligado</string>
+    <string name="skip_silence_option_off">Pular silêncio: desligado</string>
     <string name="skip_silence_on">Pular silêncio ligado. As pausas longas passam rápido; rádios ao vivo tocam normal.</string>
     <string name="skip_silence_off">Pular silêncio desligado.</string>
     <string name="queue_button">Fila de reprodução: %1$d de %2$d</string>
@@ -175,7 +193,6 @@
     <string name="queue_cleared">Fila limpa.</string>
 
     <!-- Marcadores -->
-    <string name="bookmarks_heading">Marcadores e repetição A-B</string>
     <string name="bookmarks_button">Ver marcadores (%1$d)</string>
     <string name="bookmarks_none">Esta mídia não tem marcadores.</string>
     <string name="bookmark_new_here">Novo marcador aqui</string>
@@ -227,11 +244,8 @@
     <string name="settings_version">KeyTune para Android, versão %1$s</string>
 
     <!-- Temporizador e equalizador -->
-    <string name="now_playback_heading">Reprodução</string>
     <string name="now_in_queue">%1$d de %2$d na fila</string>
-    <string name="rewind_step">Voltar %1$d s</string>
     <string name="rewind_step_description">Voltar %1$d segundos</string>
-    <string name="forward_step">Avançar %1$d s</string>
     <string name="forward_step_description">Avançar %1$d segundos</string>
     <string name="sleep_title">Temporizador</string>
     <string name="sleep_button">Temporizador: %1$s</string>

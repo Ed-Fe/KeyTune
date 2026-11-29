@@ -100,15 +100,7 @@ class EpisodesFragment : ListScreen() {
                 detail = detail,
                 clickLabel = getString(R.string.play),
                 onClick = { play(index) },
-                actions = listOf(
-                    RowAction(getString(R.string.play_next)) {
-                        main.hub.playNext(listOf(MediaItems.episode(show, episode)))
-                        announce(getString(R.string.added_next))
-                    },
-                    RowAction(getString(R.string.add_to_queue)) {
-                        main.hub.enqueue(listOf(MediaItems.episode(show, episode)))
-                        announce(getString(R.string.added_to_queue))
-                    },
+                actions = TrackActions.base(this, MediaItems.episode(show, episode), play = { play(index) }, duration = episode.durationMs) + listOf(
                     RowAction(getString(R.string.episode_description)) {
                         Dialogs.showText(requireContext(), episode.title, episode.description.ifEmpty { getString(R.string.podcast_no_description) })
                     },

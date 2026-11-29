@@ -16,8 +16,4 @@
         android:id="@+id/tab_podcasts"
         android:icon="@drawable/ic_podcast"
         android:title="@string/tab_podcasts" />
-    <item
-        android:id="@+id/tab_now_playing"
-        android:icon="@drawable/ic_now_playing"
-        android:title="@string/tab_now_playing" />
 </menu>

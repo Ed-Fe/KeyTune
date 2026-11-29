@@ -47,10 +47,9 @@ class PlaylistDetailFragment : ListScreen() {
                 clickLabel = getString(R.string.play_from_here),
                 onClick = { playFrom(index, shuffled = false) },
                 actions = buildList {
+                    addAll(TrackActions.base(this@PlaylistDetailFragment, item(entry), play = { playFrom(index, shuffled = false) }))
                     if (index > 0) add(RowAction(getString(R.string.move_up)) { move(index, index - 1) })
                     if (index < count - 1) add(RowAction(getString(R.string.move_down)) { move(index, index + 1) })
-                    add(RowAction(getString(R.string.play_next)) { main.hub.playNext(listOf(item(entry))); announce(getString(R.string.added_next)) })
-                    add(RowAction(getString(R.string.add_to_queue)) { main.hub.enqueue(listOf(item(entry))); announce(getString(R.string.added_to_queue)) })
                     add(RowAction(getString(R.string.remove_from_playlist)) { removeEntry(index) })
                 },
             )

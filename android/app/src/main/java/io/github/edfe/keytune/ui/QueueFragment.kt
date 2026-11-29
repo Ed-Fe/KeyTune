@@ -59,16 +59,12 @@ class QueueFragment : ListScreen() {
                 title = title,
                 detail = detail,
                 clickLabel = getString(R.string.play),
-                onClick = {
-                    withPlayer {
-                        it.seekToDefaultPosition(index)
-                        if (it.playbackState == Player.STATE_IDLE) it.prepare()
-                        it.play()
-                    }
-                },
+                onClick = { playAt(index) },
                 actions = buildList {
+                    addAll(TrackActions.base(this@QueueFragment, item, play = { playAt(index) }, inQueue = true, duration = if (index == current) player.duration.takeIf { it > 0 } else null))
                     if (index > 0) add(RowAction(getString(R.string.move_up)) { move(index, index - 1) })
                     if (index < count - 1) add(RowAction(getString(R.string.move_down)) { move(index, index + 1) })
+                    if (count > 2) add(RowAction(getString(R.string.move_to_position)) { askPosition(index, count) })
                     add(RowAction(getString(R.string.queue_remove)) { removeItem(index, title) })
                 },
             )
@@ -76,6 +72,29 @@ class QueueFragment : ListScreen() {
         val focus = pendingFocus
         pendingFocus = null
         showRows(rows, getString(R.string.queue_empty), focus)
+    }
+
+    private fun playAt(index: Int) {
+        withPlayer {
+            if (index !in 0 until it.mediaItemCount) return@withPlayer
+            it.seekToDefaultPosition(index)
+            if (it.playbackState == Player.STATE_IDLE) it.prepare()
+            it.play()
+        }
+    }
+
+    /** Mover para uma posição escolhida pelo número, sem passar de uma em uma. */
+    private fun askPosition(index: Int, count: Int) {
+        Dialogs.askText(
+            requireContext(),
+            getString(R.string.move_to_position),
+            getString(R.string.move_to_position_label, count),
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER,
+        ) { text ->
+            val position = text.trim().toIntOrNull()
+            if (position == null || position !in 1..count) announce(getString(R.string.move_to_position_invalid, count))
+            else if (position - 1 != index) move(index, position - 1)
+        }
     }
 
     private fun move(from: Int, to: Int) {
@@ -106,13 +125,7 @@ class QueueFragment : ListScreen() {
 
     private fun saveAsPlaylist() {
         withPlayer { player ->
-            val entries = (0 until player.mediaItemCount).mapNotNull { index ->
-                val item = player.getMediaItemAt(index)
-                val location = item.requestMetadata.mediaUri?.toString() ?: item.mediaId
-                location.takeIf { it.isNotEmpty() }?.let {
-                    io.github.edfe.keytune.core.M3uEntry(it, MediaItems.label(item.mediaMetadata).ifEmpty { null })
-                }
-            }
+            val entries = (0 until player.mediaItemCount).mapNotNull { TrackActions.entryOf(player.getMediaItemAt(it)) }
             if (entries.isEmpty()) {
                 announce(getString(R.string.queue_empty))
                 return@withPlayer

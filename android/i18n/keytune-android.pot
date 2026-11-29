@@ -35,6 +35,14 @@ msgstr ""
 msgid "Marcadores"
 msgstr ""
 
+#. bookmarks_option
+msgid "Marcadores: %1$d"
+msgstr ""
+
+#. ab_option
+msgid "Repetição A-B. %1$s"
+msgstr ""
+
 #. ok
 msgid "OK"
 msgstr ""
@@ -75,14 +83,6 @@ msgstr ""
 msgid "Próxima"
 msgstr ""
 
-#. rewind
-msgid "Voltar"
-msgstr ""
-
-#. forward
-msgid "Avançar"
-msgstr ""
-
 #. rename
 msgid "Renomear"
 msgstr ""
@@ -115,6 +115,50 @@ msgstr ""
 msgid "Mais ações"
 msgstr ""
 
+#. info_title
+msgid "Título: %1$s"
+msgstr ""
+
+#. info_artist
+msgid "Artista: %1$s"
+msgstr ""
+
+#. info_album
+msgid "Álbum: %1$s"
+msgstr ""
+
+#. info_station
+msgid "Rádio: %1$s"
+msgstr ""
+
+#. info_duration
+msgid "Duração: %1$s"
+msgstr ""
+
+#. info_kind, keytube_search_kind_button
+msgid "Tipo: %1$s"
+msgstr ""
+
+#. info_kind_radio
+msgid "Rádio ao vivo"
+msgstr ""
+
+#. info_kind_episode
+msgid "Episódio de podcast"
+msgstr ""
+
+#. info_location
+msgid "Endereço: %1$s"
+msgstr ""
+
+#. track_info
+msgid "Informações"
+msgstr ""
+
+#. more_options
+msgid "Mais opções"
+msgstr ""
+
 #. play_next
 msgid "Tocar em seguida"
 msgstr ""
@@ -141,6 +185,18 @@ msgstr ""
 
 #. move_down
 msgid "Mover para baixo"
+msgstr ""
+
+#. move_to_position
+msgid "Mover para a posição"
+msgstr ""
+
+#. move_to_position_label
+msgid "Nova posição, de 1 a %1$d"
+msgstr ""
+
+#. move_to_position_invalid
+msgid "Digite um número de 1 a %1$d."
 msgstr ""
 
 #. added_next
@@ -204,7 +260,7 @@ msgid "Nada tocando."
 msgstr ""
 
 #. mini_player_title
-msgid "Tocando agora: %1$s. Abre a tela Tocando."
+msgid "Tocando agora: %1$s. Abre o player."
 msgstr ""
 
 #. library_no_folder_heading
@@ -551,6 +607,10 @@ msgstr ""
 msgid "Repetir: %1$s"
 msgstr ""
 
+#. repeat_title
+msgid "Repetir"
+msgstr ""
+
 #. repeat_off, sleep_button_off, equalizer_button_off
 msgid "desligado"
 msgstr ""
@@ -563,12 +623,24 @@ msgstr ""
 msgid "a fila toda"
 msgstr ""
 
-#. shuffle
-msgid "Aleatório"
+#. shuffle_option_on
+msgid "Aleatório: ligado"
+msgstr ""
+
+#. shuffle_option_off
+msgid "Aleatório: desligado"
 msgstr ""
 
 #. skip_silence
 msgid "Pular silêncio"
+msgstr ""
+
+#. skip_silence_option_on
+msgid "Pular silêncio: ligado"
+msgstr ""
+
+#. skip_silence_option_off
+msgid "Pular silêncio: desligado"
 msgstr ""
 
 #. skip_silence_on
@@ -617,10 +689,6 @@ msgstr ""
 
 #. queue_cleared
 msgid "Fila limpa."
-msgstr ""
-
-#. bookmarks_heading
-msgid "Marcadores e repetição A-B"
 msgstr ""
 
 #. bookmarks_button
@@ -727,7 +795,7 @@ msgstr ""
 msgid "Não há marcador depois deste ponto para fechar o trecho."
 msgstr ""
 
-#. settings_playback, now_playback_heading
+#. settings_playback
 msgid "Reprodução"
 msgstr ""
 
@@ -795,16 +863,8 @@ msgstr ""
 msgid "%1$d de %2$d na fila"
 msgstr ""
 
-#. rewind_step
-msgid "Voltar %1$d s"
-msgstr ""
-
 #. rewind_step_description
 msgid "Voltar %1$d segundos"
-msgstr ""
-
-#. forward_step
-msgid "Avançar %1$d s"
 msgstr ""
 
 #. forward_step_description
@@ -1137,10 +1197,6 @@ msgstr ""
 
 #. keytube_search_kind
 msgid "Tipo de busca"
-msgstr ""
-
-#. keytube_search_kind_button
-msgid "Tipo: %1$s"
 msgstr ""
 
 #. keytube_search_songs

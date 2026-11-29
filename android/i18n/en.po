@@ -68,14 +68,6 @@ msgstr "Previous"
 msgid "Próxima"
 msgstr "Next"
 
-#. rewind
-msgid "Voltar"
-msgstr "Rewind"
-
-#. forward
-msgid "Avançar"
-msgstr "Fast-forward"
-
 #. rename
 msgid "Renomear"
 msgstr "Rename"
@@ -197,8 +189,8 @@ msgid "Nada tocando."
 msgstr "Nothing playing."
 
 #. mini_player_title
-msgid "Tocando agora: %1$s. Abre a tela Tocando."
-msgstr "Now playing: %1$s. Opens the Now playing screen."
+msgid "Tocando agora: %1$s. Abre o player."
+msgstr "Now playing: %1$s. Opens the player."
 
 #. library_no_folder_heading
 msgid "Nenhuma pasta escolhida"
@@ -548,10 +540,6 @@ msgstr "this item only"
 msgid "a fila toda"
 msgstr "the whole queue"
 
-#. shuffle
-msgid "Aleatório"
-msgstr "Shuffle"
-
 #. skip_silence
 msgid "Pular silêncio"
 msgstr "Skip silence"
@@ -603,10 +591,6 @@ msgstr "Stop and remove all items from the queue?"
 #. queue_cleared
 msgid "Fila limpa."
 msgstr "Queue cleared."
-
-#. bookmarks_heading
-msgid "Marcadores e repetição A-B"
-msgstr "Bookmarks and A-B repeat"
 
 #. bookmarks_button
 msgid "Ver marcadores (%1$d)"
@@ -756,17 +740,9 @@ msgstr "KeyTune for Android, version %1$s"
 msgid "%1$d de %2$d na fila"
 msgstr "%1$d of %2$d in the queue"
 
-#. rewind_step
-msgid "Voltar %1$d s"
-msgstr "Back %1$d s"
-
 #. rewind_step_description
 msgid "Voltar %1$d segundos"
 msgstr "Back %1$d seconds"
-
-#. forward_step
-msgid "Avançar %1$d s"
-msgstr "Forward %1$d s"
 
 #. forward_step_description
 msgid "Avançar %1$d segundos"
@@ -1379,3 +1355,87 @@ msgstr "Apply crossfade when changing track manually"
 #. settings_crossfade_manual_help
 msgid "Usa o crossfade também ao avançar ou voltar pelos controles."
 msgstr "Also uses the crossfade when skipping forward or back with the controls."
+
+#. more_options
+msgid "Mais opções"
+msgstr "More options"
+
+#. track_info
+msgid "Informações"
+msgstr "Information"
+
+#. info_title
+msgid "Título: %1$s"
+msgstr "Title: %1$s"
+
+#. info_artist
+msgid "Artista: %1$s"
+msgstr "Artist: %1$s"
+
+#. info_album
+msgid "Álbum: %1$s"
+msgstr "Album: %1$s"
+
+#. info_station
+msgid "Rádio: %1$s"
+msgstr "Station: %1$s"
+
+#. info_duration
+msgid "Duração: %1$s"
+msgstr "Duration: %1$s"
+
+#. info_kind
+msgid "Tipo: %1$s"
+msgstr "Type: %1$s"
+
+#. info_kind_radio
+msgid "Rádio ao vivo"
+msgstr "Live radio"
+
+#. info_kind_episode
+msgid "Episódio de podcast"
+msgstr "Podcast episode"
+
+#. info_location
+msgid "Endereço: %1$s"
+msgstr "Location: %1$s"
+
+#. shuffle_option_on
+msgid "Aleatório: ligado"
+msgstr "Shuffle: on"
+
+#. shuffle_option_off
+msgid "Aleatório: desligado"
+msgstr "Shuffle: off"
+
+#. skip_silence_option_on
+msgid "Pular silêncio: ligado"
+msgstr "Skip silence: on"
+
+#. skip_silence_option_off
+msgid "Pular silêncio: desligado"
+msgstr "Skip silence: off"
+
+#. repeat_title
+msgid "Repetir"
+msgstr "Repeat"
+
+#. bookmarks_option
+msgid "Marcadores: %1$d"
+msgstr "Bookmarks: %1$d"
+
+#. ab_option
+msgid "Repetição A-B. %1$s"
+msgstr "A-B repeat. %1$s"
+
+#. move_to_position
+msgid "Mover para a posição"
+msgstr "Move to position"
+
+#. move_to_position_label
+msgid "Nova posição, de 1 a %1$d"
+msgstr "New position, from 1 to %1$d"
+
+#. move_to_position_invalid
+msgid "Digite um número de 1 a %1$d."
+msgstr "Type a number from 1 to %1$d."
