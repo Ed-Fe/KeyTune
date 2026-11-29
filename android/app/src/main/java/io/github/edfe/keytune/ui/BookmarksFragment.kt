@@ -72,7 +72,7 @@ class BookmarksFragment : ListScreen() {
             val key = player.currentMediaItem?.mediaId?.takeIf { it.isNotEmpty() }
             if (key == null || player.isCurrentMediaItemLive || MediaItems.isLiveRadio(player.mediaMetadata)) {
                 announce(getString(R.string.bookmark_live))
-                return@run
+                return@withPlayer
             }
             val (bookmark, created) = app.bookmarks.add(key, player.currentPosition, label = MediaItems.label(player.mediaMetadata))
             pendingFocus = Bookmarks.sorted(app.bookmarks.bookmarksFor(key)).indexOfFirst { it.id == bookmark.id }.takeIf { it >= 0 }

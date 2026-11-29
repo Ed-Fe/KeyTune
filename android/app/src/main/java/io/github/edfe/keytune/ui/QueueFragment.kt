@@ -80,7 +80,7 @@ class QueueFragment : ListScreen() {
 
     private fun move(from: Int, to: Int) {
         withPlayer { player ->
-            if (from !in 0 until player.mediaItemCount || to !in 0 until player.mediaItemCount) return@run
+            if (from !in 0 until player.mediaItemCount || to !in 0 until player.mediaItemCount) return@withPlayer
             pendingFocus = to
             player.moveMediaItem(from, to)
             announce(getString(R.string.moved_to, to + 1, player.mediaItemCount))
@@ -89,7 +89,7 @@ class QueueFragment : ListScreen() {
 
     private fun removeItem(index: Int, title: String) {
         withPlayer { player ->
-            if (index !in 0 until player.mediaItemCount) return@run
+            if (index !in 0 until player.mediaItemCount) return@withPlayer
             pendingFocus = index.coerceAtMost(player.mediaItemCount - 2).coerceAtLeast(0)
             player.removeMediaItem(index)
             announce(getString(R.string.removed_item, title))
@@ -98,7 +98,7 @@ class QueueFragment : ListScreen() {
 
     private fun focusCurrent() {
         withPlayer { player ->
-            if (player.mediaItemCount == 0) return@run
+            if (player.mediaItemCount == 0) return@withPlayer
             pendingFocus = player.currentMediaItemIndex
             refresh(player)
         }
@@ -115,7 +115,7 @@ class QueueFragment : ListScreen() {
             }
             if (entries.isEmpty()) {
                 announce(getString(R.string.queue_empty))
-                return@run
+                return@withPlayer
             }
             PlaylistPicker.add(this, entries)
         }
