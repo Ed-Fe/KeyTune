@@ -845,7 +845,7 @@ Los presets de radio FM ya traen su propia compresión. Con el compresor activad
 
 **Normalizar volumen**, en el grupo **Efectos**, hace que los medios grabados bajo y alto suenen con un volumen parecido, para que no tengas que tocar el volumen en cada pista o episodio. Vale para todas las pestañas, incluido el reproductor rápido, y funciona con el ecualizador desactivado.
 
-El ajuste se hace poco a poco, mirando unos segundos por delante, así que la música no "respira" con cada golpe. Por eso, en radios y otros medios reproducidos por internet, el sonido puede tardar hasta unos 2 segundos más en empezar, mientras llega ese tramo. En grabaciones con mucho ruido de fondo, el ruido también sube un poco en las partes suaves.
+El ajuste se hace poco a poco, mirando unos segundos por delante, así que la música no "respira" con cada golpe. Por eso, en radios y otros medios reproducidos por internet, el sonido puede tardar hasta unos 2 segundos más en empezar, mientras llega ese tramo, y lo mismo pasa después de cada salto. En grabaciones con mucho ruido de fondo, el ruido también sube un poco en las partes suaves.
 
 La normalización va antes del compresor: con los dos activados, el compresor trabaja sobre un volumen que ya es uniforme.
 
@@ -853,13 +853,16 @@ La normalización va antes del compresor: con los dos activados, el compresor tr
 
 **Saltar silencios**, en el mismo grupo, hace que las pausas largas pasen rápido. Es útil para pódcasts, clases y audiolibros. Las pausas de más de medio segundo, más bajas que un ruido de fondo débil, suenan a 4 veces la velocidad y, cuando vuelve el sonido, la velocidad vuelve a la que elegiste. La posición del medio y el punto de reanudación siguen siendo correctos, porque no se corta nada.
 
-- Las radios y transmisiones en vivo suenan normal: no se puede adelantar lo que todavía no se ha transmitido.
-- Durante un crossfade o una mezcla del AutoDJ, el silencio no se salta.
+- Las radios y transmisiones en vivo, y otros medios por internet sin duración, suenan normal: no se puede adelantar lo que todavía no se ha transmitido.
+- Los videos también suenan normal, para que la imagen no vaya a 4 veces la velocidad. La portada de un álbum no cuenta como video.
+- Durante un crossfade o una mezcla del AutoDJ, y al final de una pista que va a tener uno, el silencio no se salta, para que la transición empiece a tiempo.
 - Justo después de volver atrás, la pausa de ese punto puede sonar normal una vez.
 - Al empezar el habla después de una pausa, un trozo muy corto puede salir acelerado.
 - Una pausa con ruido de fondo alto, o con el ruido subido por la normalización o el compresor, puede no saltarse.
 
 Ninguna de las dos opciones tiene atajo de fábrica. Para darles uno, asigna teclas a las acciones **Activar o desactivar la normalización de volumen** y **Activar o desactivar saltar silencios** en **Configuración > Personalizar teclado**. Al activarlas o desactivarlas, KeyTune dice el nuevo estado.
+
+Con la normalización activada, el AutoDJ ya no ajusta el volumen de la siguiente pista en la mezcla, porque las dos ya suenan con un volumen parecido.
 
 ### Consejos
 

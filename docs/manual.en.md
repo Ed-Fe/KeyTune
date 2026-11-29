@@ -845,7 +845,7 @@ The FM radio presets already carry their own compression. With the compressor on
 
 **Normalize volume**, in the **Effects** group, makes media recorded quietly and loudly play at a similar volume, so you do not have to change the volume for every track or episode. It applies to every tab, including the quick player, and works with the equalizer off.
 
-The adjustment is made gradually, looking a few seconds ahead, so the music does not "breathe" with every beat. Because of that, with radio and other media played over the internet, the sound may take up to about 2 extra seconds to start while that stretch arrives. In recordings with a lot of background hiss, the hiss also comes up a little in the quiet parts.
+The adjustment is made gradually, looking a few seconds ahead, so the music does not "breathe" with every beat. Because of that, with radio and other media played over the internet, the sound may take up to about 2 extra seconds to start while that stretch arrives, and the same happens after every jump. In recordings with a lot of background hiss, the hiss also comes up a little in the quiet parts.
 
 Normalization comes before the compressor: with both on, the compressor works on a volume that is already even.
 
@@ -853,13 +853,16 @@ Normalization comes before the compressor: with both on, the compressor works on
 
 **Skip silence**, in the same group, makes long pauses go by quickly. It is good for podcasts, lectures and audiobooks. Pauses longer than half a second and quieter than faint hiss play at 4 times the speed, and when the sound comes back, the speed returns to the one you chose. The media position and the resume point stay correct, because nothing is cut.
 
-- Live radio and live streams play normally: what has not been broadcast yet cannot be played ahead.
-- During a crossfade or an AutoDJ mix, silence is not skipped.
+- Live radio and live streams, and other internet media with no duration, play normally: what has not been broadcast yet cannot be played ahead.
+- Videos also play normally, so the picture does not run at 4 times the speed. An album cover does not count as video.
+- During a crossfade or an AutoDJ mix, and at the end of a track that will have one, silence is not skipped, so the transition starts at the right time.
 - Right after you jump back, the pause at that point may play normally once.
 - At the start of speech after a pause, a very short piece may come out sped up.
 - A pause with loud background hiss, or with hiss brought up by normalization or the compressor, may not be skipped.
 
 Neither option has a default shortcut. To give them one, assign keys to the **Turn volume normalization on or off** and **Turn skip silence on or off** actions in **Settings > Customize keyboard**. When you switch either one, KeyTune speaks the new state.
+
+With normalization on, AutoDJ no longer adjusts the volume of the next track in the mix, because both already play at a similar volume.
 
 ### Tips
 

@@ -113,8 +113,16 @@ def _fetch_release_payload(channel: str) -> dict | None:
 
 
 def _release_has_archive(payload: dict) -> bool:
+    """A alfa só vale quando o arquivo e o ``.sha256`` dele já estão na release.
+
+    O GitHub mostra a release antes de terminar de enviar os arquivos; sem
+    esperar o checksum, uma alfa recém-publicada poderia ser instalada sem a
+    conferência do SHA-256.
+    """
     assets = payload.get("assets")
-    return isinstance(assets, list) and _select_archive_asset(assets) is not None
+    if not isinstance(assets, list):
+        return False
+    return _select_archive_asset(assets) is not None and _select_checksum_asset(assets) is not None
 
 
 def _update_info_from_payload(payload: dict) -> UpdateInfo:

@@ -24,6 +24,8 @@ As duas levam os mesmos arquivos (`KeyTune-Setup.exe`, `KeyTune-Portable.zip`, o
 
 Nenhum segredo novo é necessário: o workflow usa o token que o próprio Actions fornece.
 
+Recomendado: proteja o branch `alpha` em **Settings > Branches** (ou **Rules**), para que só quem você escolher possa enviar para ele. Cada push vira uma versão que quem está no canal alfa instala no computador.
+
 ## Publicar uma alfa
 
 1. Leve as mudanças para o branch `alpha` e envie. O mais comum é trazer o que já está em `main`:

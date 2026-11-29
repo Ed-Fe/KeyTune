@@ -218,6 +218,8 @@ class AlphaVersionTests(unittest.TestCase):
     def test_numeric_version(self):
         self.assertEqual(channels.numeric_version("2.7.0-alpha.12"), "2.7.0.12")
         self.assertEqual(channels.numeric_version("2.7"), "2.7.0.0")
+        # Cada campo do VersionInfo do Windows vai até 65535.
+        self.assertEqual(channels.numeric_version("2.7.0-alpha.70000"), "2.7.0.65535")
 
 
 class AlphaReleaseScriptTests(unittest.TestCase):
@@ -329,6 +331,14 @@ class CheckForUpdateChannelTests(unittest.TestCase):
 
     def test_alpha_without_the_installer_is_skipped(self):
         releases = [_release("v2.7.0-alpha.6", prerelease=True, assets=("release-notes.en.md",)), *self.release_list]
+        with patch.object(service, "APP_VERSION", "2.6.0"), patch.object(
+            service, "_fetch_json_list", return_value=releases
+        ):
+            self.assertEqual(service.check_for_update(service.CHANNEL_ALPHA).latest_version, "2.7.0-alpha.5")
+
+    def test_alpha_whose_checksum_is_not_uploaded_yet_is_skipped(self):
+        # O GitHub mostra a release antes de terminar de enviar os arquivos.
+        releases = [_release("v2.7.0-alpha.6", prerelease=True, assets=("KeyTune-Setup.exe",)), *self.release_list]
         with patch.object(service, "APP_VERSION", "2.6.0"), patch.object(
             service, "_fetch_json_list", return_value=releases
         ):

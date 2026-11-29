@@ -168,8 +168,16 @@ def alpha_version(app_version: str, published_versions: Iterable[str], build_num
     return f"{base_text}-{ALPHA_LABEL}.{int(build_number)}"
 
 
+_VERSION_FIELD_MAX = 65535
+
+
 def numeric_version(version_text: str) -> str:
-    """Quatro números para o Windows (``2.7.0-alpha.12`` -> ``2.7.0.12``)."""
+    """Quatro números para o Windows (``2.7.0-alpha.12`` -> ``2.7.0.12``).
+
+    Cada campo do VersionInfo do Windows vai até 65535; um número maior faria
+    o Inno Setup recusar o build, então ele fica no limite. Esses números só
+    aparecem nas propriedades do arquivo: o atualizador compara pela tag.
+    """
     version = parse_version(version_text)
     core = list(version.core[:3]) + [0] * max(0, 3 - len(version.core))
     build = 0
@@ -177,4 +185,4 @@ def numeric_version(version_text: str) -> str:
         if identifier.isdigit():
             build = int(identifier)
             break
-    return ".".join(str(part) for part in [*core[:3], build])
+    return ".".join(str(min(int(part), _VERSION_FIELD_MAX)) for part in [*core[:3], build])

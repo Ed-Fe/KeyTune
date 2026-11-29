@@ -131,6 +131,8 @@ class MPVPlayer:
         self._base_rate = 1.0
         self._silence_tracker = SilenceTracker()
         self._silence_lock = threading.Lock()
+        # "audio", "video" ou "stream"; None até ler as faixas da mídia atual.
+        self._silence_media_kind = None
         player_kwargs = {
             "input_default_bindings": False,
             "input_vo_keyboard": False,
@@ -307,9 +309,14 @@ class MPVPlayer:
         except Exception:
             _logger.warning("Could not observe the silence detector; skipping silence will not work.")
 
-        @self._player.event_callback("seek", "start-file")
+        @self._player.event_callback("seek")
         def _on_discontinuity(_event):
             self._update_silence_state(lambda tracker: tracker.mark_discontinuity())
+
+        @self._player.event_callback("start-file")
+        def _on_new_file(_event):
+            self._silence_media_kind = None
+            self._update_silence_state(lambda tracker: tracker.start_new_media())
 
     def _update_silence_state(self, change):
         with self._silence_lock:
@@ -322,7 +329,43 @@ class MPVPlayer:
         # Uma transmissão ao vivo não tem como andar mais rápido que o tempo real.
         if media is not None and media.is_live:
             return False
-        return self._silence_tracker.in_silence
+        if not self._silence_tracker.in_silence:
+            return False
+        return self._silence_skip_allowed_for_media()
+
+    def _silence_skip_allowed_for_media(self) -> bool:
+        """Só mídia de áudio com duração: nem vídeo (a imagem andaria a 4x) nem stream sem fim."""
+        kind = self._silence_media_kind
+        if kind is None:
+            kind = self._read_silence_media_kind()
+            if kind is None:
+                return False
+            self._silence_media_kind = kind
+        return kind == "audio"
+
+    def _read_silence_media_kind(self):
+        try:
+            duration = self._player.duration
+        except Exception:
+            duration = None
+        try:
+            tracks = self._player.track_list or []
+        except Exception:
+            tracks = None
+        if tracks is None:
+            return None
+        if not tracks:
+            # Ainda carregando: tenta de novo no próximo silêncio.
+            return None
+        if not duration or float(duration) <= 0:
+            # Rádio ou stream sem duração, mesmo sem a marca de ao vivo.
+            return "stream"
+        for track in tracks:
+            if not isinstance(track, dict):
+                continue
+            if track.get("type") == "video" and not track.get("albumart") and not track.get("image"):
+                return "video"
+        return "audio"
 
     def _apply_speed_locked(self):
         speed = playback_speed(self._base_rate, self._silence_skip_active())
@@ -330,6 +373,10 @@ class MPVPlayer:
             self._player.speed = max(0.25, min(4.0, speed))
         except Exception:
             pass
+
+    def set_silence_skip_held(self, held: bool):
+        """Segura o pular silêncio nesta mídia (fim de faixa com transição); a próxima solta."""
+        self._update_silence_state(lambda tracker: tracker.set_held(held))
 
     def set_silence_skip_suspended(self, suspended: bool):
         """Suspende o pular silêncio (durante um crossfade, que controla a velocidade)."""

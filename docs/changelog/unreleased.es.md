@@ -9,7 +9,7 @@
 - **Compresor**: la pestaña del ecualizador tiene el nuevo **Compresor**, con **Ligero**, **Fuerte** y **Modo nocturno**. Vale para todas las pestañas, incluido el reproductor rápido, y funciona con el ecualizador desactivado. El modo nocturno sube las partes suaves sin dejar que las fuertes revienten.
 
 - **Normalizar volumen**: en el grupo **Efectos** de la pestaña del ecualizador, hace que los medios grabados bajo y alto suenen con un volumen parecido. Vale para todas las pestañas, incluido el reproductor rápido, y funciona con el ecualizador desactivado. En radios y otros medios por internet, el sonido puede tardar hasta unos 2 segundos más en empezar.
-- **Saltar silencios**: en el mismo grupo, hace que las pausas largas de pódcasts y audiolibros suenen a 4 veces la velocidad, sin cortar nada, así que la posición y el punto de reanudación siguen siendo correctos. Las radios en vivo suenan normal, y el silencio no se salta durante un crossfade o una mezcla del AutoDJ. Ninguna de las dos opciones tiene atajo de fábrica; puedes asignar uno en **Configuración > Personalizar teclado**.
+- **Saltar silencios**: en el mismo grupo, hace que las pausas largas de pódcasts y audiolibros suenen a 4 veces la velocidad, sin cortar nada, así que la posición y el punto de reanudación siguen siendo correctos. Las radios en vivo y los videos suenan normal, y el silencio no se salta durante un crossfade o una mezcla del AutoDJ, ni al final de la pista que va a tener uno. Ninguna de las dos opciones tiene atajo de fábrica; puedes asignar uno en **Configuración > Personalizar teclado**.
 
 - **Sorpresas escondidas**: KeyTune tiene algunos secretos nuevos. ¡Buena búsqueda!
 

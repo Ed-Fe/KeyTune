@@ -11,8 +11,9 @@ on:
     branches:
       - alpha
 
+# Só o job que publica grava no repositório; o build roda com leitura.
 permissions:
-  contents: write
+  contents: read
 
 # Pushes seguidos no mesmo branch ou tag esperam a execução anterior terminar.
 concurrency:
@@ -52,18 +53,20 @@ jobs:
       - name: Determine release version
         id: release
         shell: powershell
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if ("${{ github.ref }}" -eq "refs/heads/alpha") {
+          if ($env:GITHUB_REF -eq "refs/heads/alpha") {
             # Lê as tags estáveis do GitHub (a alfa fica acima da última) e grava a
             # versão alfa em src/player/constants.py antes do build.
             python scripts/alpha_release.py version --build-number ${{ github.run_number }} --write --github-output $env:GITHUB_OUTPUT
             if ($LASTEXITCODE -ne 0) { throw "Falha ao calcular a versão alfa." }
           } else {
-            $version = "${{ github.ref_name }}" -replace '^v', ''
+            $version = $env:REF_NAME -replace '^v', ''
             if (-not ($version -match '^\d+(\.\d+)*$')) { $version = "0.0.0" }
             "channel=stable" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
             "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-            "tag=${{ github.ref_name }}" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            "tag=$env:REF_NAME" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
             "numeric=" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           }
 
@@ -290,6 +293,8 @@ jobs:
     needs: build-release
     runs-on: windows-latest
     if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/alpha'
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -303,8 +308,10 @@ jobs:
       - name: Prepare release body
         if: needs.build-release.outputs.channel == 'stable'
         shell: powershell
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          $version = "${{ github.ref_name }}".TrimStart("v")
+          $version = $env:REF_NAME.TrimStart("v")
           $utf8 = [System.Text.UTF8Encoding]::new($false)
           $artifacts = Resolve-Path "artifacts"
           $source = "docs/changelog/$version.md"

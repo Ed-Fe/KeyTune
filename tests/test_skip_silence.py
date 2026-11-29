@@ -135,6 +135,9 @@ class _FakeCore:
         self.callbacks = {}
         self.observers = {}
         self.option_sets = []
+        # Um podcast: só áudio, com duração.
+        self.duration = 1800.0
+        self.track_list = [{"type": "audio", "id": 1}]
 
     def event_callback(self, *event_names):
         def decorator(callback):
@@ -275,6 +278,56 @@ class MPVPlayerSkipSilenceTests(unittest.TestCase):
         self.assertEqual([value for key, value in self.core.option_sets if key == "af"], [chain, chain])
 
 
+    def test_a_video_is_not_sped_up(self):
+        self.core.track_list = [{"type": "video", "id": 1}, {"type": "audio", "id": 1}]
+        self._enable()
+
+        self.core.report_metadata(SILENCE_STARTED)
+
+        self.assertEqual(self.core.speed, 1.0)
+
+    def test_an_album_cover_does_not_count_as_video(self):
+        self.core.track_list = [{"type": "video", "id": 1, "albumart": True}, {"type": "audio", "id": 1}]
+        self._enable()
+
+        self.core.report_metadata(SILENCE_STARTED)
+
+        self.assertEqual(self.core.speed, SKIP_SPEED)
+
+    def test_a_stream_without_duration_is_not_sped_up_even_if_not_marked_live(self):
+        self.core.duration = None
+        self._enable()
+
+        self.core.report_metadata(SILENCE_STARTED)
+
+        self.assertEqual(self.core.speed, 1.0)
+
+    def test_the_kind_of_media_is_read_again_for_the_next_file(self):
+        self.core.track_list = [{"type": "video", "id": 1}, {"type": "audio", "id": 1}]
+        self._enable()
+        self.core.report_metadata(SILENCE_STARTED)
+        self.assertEqual(self.core.speed, 1.0)
+
+        self.core.callbacks["start-file"](None)
+        self.core.track_list = [{"type": "audio", "id": 1}]
+        self.core.report_metadata(NEXT_SILENCE)
+
+        self.assertEqual(self.core.speed, SKIP_SPEED)
+
+    def test_holding_near_the_end_ends_the_skip_and_the_next_file_releases_it(self):
+        self._enable()
+        self.core.report_metadata(SILENCE_STARTED)
+
+        self.player.set_silence_skip_held(True)
+        self.assertEqual(self.core.speed, 1.0)
+        self.core.report_metadata(NEXT_SILENCE)
+        self.assertEqual(self.core.speed, 1.0)
+
+        self.core.callbacks["start-file"](None)
+        self.core.report_metadata(dict(NEXT_SILENCE, **{"lavfi.silence_start": "20"}))
+        self.assertEqual(self.core.speed, SKIP_SPEED)
+
+
 class _RecordingPlayer:
     def __init__(self):
         self.filters = None
@@ -315,6 +368,89 @@ class FrameChainTests(unittest.TestCase):
         frame._apply_audio_filter_chain_to_player(player, "lavfi=[dynaudnorm]")
 
         self.assertEqual(player.filters, "lavfi=[dynaudnorm]")
+
+
+
+class _HoldPlayer:
+    def __init__(self, time_ms, length_ms):
+        self.time_ms = time_ms
+        self.length_ms = length_ms
+        self.held = []
+
+    def get_time(self):
+        return self.time_ms
+
+    def get_length(self):
+        return self.length_ms
+
+    def set_silence_skip_held(self, held):
+        self.held.append(held)
+
+
+class TransitionHoldTests(unittest.TestCase):
+    """Perto do fim de uma faixa com crossfade, o pular silêncio fica segurado."""
+
+    def _frame(self, *, crossfade_s=4, autodj=False, skip_silence=True, prepared=None):
+        from player.frames.playback.crossfade import CrossfadeMixin
+
+        class Frame(CrossfadeMixin):
+            pass
+
+        frame = Frame()
+        frame._crossfade_state = None
+        frame.settings = SimpleNamespace(audio_skip_silence_enabled=skip_silence, crossfade_seconds=crossfade_s)
+        state = SimpleNamespace(is_folder_tab=False, current_media_path="a.mp3")
+        frame._get_active_playlist_state = lambda: state
+        frame._effective_autodj_settings = lambda _state=None: SimpleNamespace(
+            crossfade_seconds=crossfade_s, enabled=autodj
+        )
+        frame._autodj_enabled_for = lambda _state=None: autodj
+        frame._prepared_autodj_transition = lambda _state: prepared
+        return frame
+
+    def test_far_from_the_end_nothing_is_held(self):
+        frame = self._frame()
+        frame.player = _HoldPlayer(10_000, 300_000)
+
+        self.assertFalse(frame._update_silence_skip_transition_hold())
+        self.assertEqual(frame.player.held, [False])
+
+    def test_inside_the_crossfade_window_and_margin_it_is_held(self):
+        frame = self._frame(crossfade_s=4)
+        window = 4000 + frame._crossfade_startup_headroom_ms() + frame._SILENCE_HOLD_MARGIN_MS
+        frame.player = _HoldPlayer(300_000 - window + 100, 300_000)
+
+        self.assertTrue(frame._update_silence_skip_transition_hold())
+
+    def test_without_crossfade_or_autodj_nothing_is_held(self):
+        frame = self._frame(crossfade_s=0)
+        frame.player = _HoldPlayer(299_000, 300_000)
+
+        self.assertFalse(frame._update_silence_skip_transition_hold())
+
+    def test_a_playlist_with_autodj_holds_before_its_plan_is_ready(self):
+        frame = self._frame(crossfade_s=0, autodj=True)
+        frame.player = _HoldPlayer(280_000, 300_000)
+
+        self.assertTrue(frame._update_silence_skip_transition_hold())
+
+    def test_a_ready_autodj_plan_holds_from_its_preload_point(self):
+        plan = SimpleNamespace(outgoing_start_ms=200_000, outgoing_end_ms=216_000, fallback_crossfade=False)
+        prepared = {"plan": plan, "pair": ("a.mp3", "b.mp3"), "outgoing": "a.mp3"}
+        frame = self._frame(crossfade_s=0, autodj=True, prepared=prepared)
+        lead = frame._autodj_preload_lead_ms("b.mp3")
+
+        frame.player = _HoldPlayer(200_000 - lead - frame._SILENCE_HOLD_MARGIN_MS - 500, 300_000)
+        self.assertFalse(frame._update_silence_skip_transition_hold())
+        frame.player = _HoldPlayer(200_000 - lead - frame._SILENCE_HOLD_MARGIN_MS + 500, 300_000)
+        self.assertTrue(frame._update_silence_skip_transition_hold())
+
+    def test_with_the_option_off_the_player_is_left_alone(self):
+        frame = self._frame(skip_silence=False)
+        frame.player = _HoldPlayer(299_000, 300_000)
+
+        self.assertFalse(frame._update_silence_skip_transition_hold())
+        self.assertEqual(frame.player.held, [])
 
 
 if __name__ == "__main__":

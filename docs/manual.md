@@ -853,7 +853,7 @@ Os presets de rádio FM já trazem a compressão deles. Com o compressor ligado 
 
 **Normalizar volume**, no grupo **Efeitos**, deixa mídias gravadas baixo e alto com volume parecido, para você não precisar mexer no volume a cada faixa ou episódio. Vale para todas as abas, inclusive o player rápido, e funciona com o equalizador desligado.
 
-O ajuste é feito aos poucos, olhando alguns segundos à frente, então a música não "respira" a cada batida. Por isso, em rádios e outras mídias tocadas pela internet, o som pode demorar até cerca de 2 segundos a mais para começar, enquanto esse trecho chega. Em gravações com muito chiado de fundo, o chiado também sobe um pouco nas partes quietas.
+O ajuste é feito aos poucos, olhando alguns segundos à frente, então a música não "respira" a cada batida. Por isso, em rádios e outras mídias tocadas pela internet, o som pode demorar até cerca de 2 segundos a mais para começar, enquanto esse trecho chega, e o mesmo acontece depois de cada salto. Em gravações com muito chiado de fundo, o chiado também sobe um pouco nas partes quietas.
 
 A normalização vem antes do compressor: se os dois estiverem ligados, o compressor trabalha sobre um volume que já está uniforme.
 
@@ -861,13 +861,16 @@ A normalização vem antes do compressor: se os dois estiverem ligados, o compre
 
 **Pular silêncio**, no mesmo grupo, faz as pausas longas passarem rápido. É bom para podcasts, aulas e audiolivros. Pausas de mais de meio segundo, mais baixas que um chiado fraco, tocam a 4 vezes a velocidade e, quando o som volta, a velocidade volta à que você escolheu. A posição da mídia e o ponto de retomada continuam certos, porque nenhum trecho é cortado.
 
-- Rádios e transmissões ao vivo tocam normal: não dá para adiantar o que ainda não foi transmitido.
-- Durante um crossfade ou uma mistura do AutoDJ, o silêncio não é pulado.
+- Rádios e transmissões ao vivo, e outras mídias pela internet sem duração, tocam normal: não dá para adiantar o que ainda não foi transmitido.
+- Vídeos também tocam normal, para a imagem não andar a 4 vezes a velocidade. A capa de um álbum não conta como vídeo.
+- Durante um crossfade ou uma mistura do AutoDJ, e no fim de uma faixa que vai ter um deles, o silêncio não é pulado, para a transição começar na hora certa.
 - Logo depois de voltar para trás, a pausa daquele ponto pode tocar normal uma vez.
 - No começo da fala depois de uma pausa, um pedaço muito curto pode sair acelerado.
 - Uma pausa com chiado de fundo alto, ou com o chiado levantado pela normalização ou pelo compressor, pode não ser pulada.
 
 As duas opções não têm atalho de fábrica. Para dar um a elas, atribua teclas às ações **Ligar ou desligar a normalização de volume** e **Ligar ou desligar pular silêncio** em **Configurações > Personalizar teclado**. Ao ligar ou desligar, o KeyTune fala o novo estado.
+
+Com a normalização ligada, o AutoDJ não ajusta mais o volume da próxima faixa na mistura, porque as duas já tocam com volume parecido.
 
 ### Dicas
 

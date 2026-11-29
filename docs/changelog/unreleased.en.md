@@ -9,7 +9,7 @@
 - **Compressor**: the equalizer tab has a new **Compressor**, with **Light**, **Strong** and **Night mode**. It applies to every tab, including the quick player, and works with the equalizer off. Night mode brings up the quiet parts without letting the loud ones blast.
 
 - **Normalize volume**: in the **Effects** group of the equalizer tab, makes media recorded quietly and loudly play at a similar volume. It applies to every tab, including the quick player, and works with the equalizer off. With radio and other media over the internet, the sound may take up to about 2 extra seconds to start.
-- **Skip silence**: in the same group, plays the long pauses in podcasts and audiobooks at 4 times the speed, without cutting anything, so the position and the resume point stay correct. Live radio plays normally, and silence is not skipped during a crossfade or an AutoDJ mix. Neither option has a default shortcut; you can assign one in **Settings > Customize keyboard**.
+- **Skip silence**: in the same group, plays the long pauses in podcasts and audiobooks at 4 times the speed, without cutting anything, so the position and the resume point stay correct. Live radio and videos play normally, and silence is not skipped during a crossfade or an AutoDJ mix, nor at the end of a track that will have one. Neither option has a default shortcut; you can assign one in **Settings > Customize keyboard**.
 
 - **Hidden surprises**: KeyTune now has a few secrets. Happy hunting!
 

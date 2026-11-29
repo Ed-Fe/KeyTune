@@ -101,12 +101,15 @@ class SilenceTracker:
     def __init__(self):
         self.enabled = False
         self.suspended = False
+        # Segurado perto do fim de uma faixa que vai ter crossfade ou mistura
+        # do AutoDJ: a 4x a transição começaria tarde ou nem começaria.
+        self.held = False
         self.in_silence = False
         self._last_metadata = None
         self._stale_metadata = None
 
     def _evaluate(self, metadata):
-        if not self.enabled or self.suspended:
+        if not self.enabled or self.suspended or self.held:
             return False
         if metadata is None or metadata == self._stale_metadata:
             return False
@@ -138,6 +141,23 @@ class SilenceTracker:
         if self.suspended:
             return self._set_in_silence(False)
         return False
+
+    def set_held(self, held):
+        """Segura o pular silêncio até a próxima mídia; devolve ``True`` se o estado mudou."""
+        held = bool(held)
+        if held == self.held:
+            return False
+        self.held = held
+        if held:
+            return self._set_in_silence(False)
+        # Ao soltar, o silêncio em curso só volta a contar no próximo relatório.
+        self._stale_metadata = self._last_metadata
+        return False
+
+    def start_new_media(self):
+        """Nova mídia: solta o que segurava a faixa anterior; devolve ``True`` se o estado mudou."""
+        self.held = False
+        return self.mark_discontinuity()
 
     def _set_in_silence(self, in_silence):
         in_silence = bool(in_silence)
