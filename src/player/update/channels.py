@@ -6,7 +6,7 @@ com versões como ``2.7.0-alpha.12``. A comparação segue o SemVer: uma alfa ve
 antes da estável de mesmo número (``2.7.0-alpha.12`` < ``2.7.0``), e alfas do
 mesmo número se ordenam pelo contador (``alpha.9`` < ``alpha.10``).
 
-Este módulo não importa nada do pacote: o script ``scripts/alpha_version.py`` e
+Este módulo não importa nada do pacote: o script ``scripts/alpha_release.py`` e
 os testes o carregam direto pelo caminho do arquivo.
 """
 
