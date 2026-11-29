@@ -102,6 +102,16 @@ class PodcastOpmlMixin:
 
         if not os.path.splitext(path)[1]:
             path = path + ".opml"
+            # A confirmação da caixa de salvar valeu para o nome sem extensão.
+            if os.path.exists(path):
+                answer = wx.MessageBox(
+                    _("{name} já existe. Substituir?").format(name=os.path.basename(path)),
+                    _("Podcasts"),
+                    wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,
+                    parent,
+                )
+                if answer != wx.YES:
+                    return False
         try:
             with open(path, "w", encoding="utf-8", newline="\n") as opml_file:
                 opml_file.write(service.export_opml())

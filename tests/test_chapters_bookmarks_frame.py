@@ -7,7 +7,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 
 PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -172,6 +172,35 @@ class ChapterCommandTests(unittest.TestCase):
         frame._maybe_announce_chapter_change()
         self.assertEqual(frame.player.seeks, [60_000])
 
+    def test_list_requested_before_the_file_opens_waits_for_the_event_loop(self):
+        frame = _Frame(_Player(MPV_CHAPTERS, length=0))
+        frame._open_chapter_list = Mock(return_value=True)
+        queued = []
+        with patch.object(chapters_module.wx, "CallAfter", lambda function, *args: queued.append((function, args))):
+            self.assertTrue(frame.show_chapter_list())
+            frame.player.length = 600_000
+            frame._maybe_announce_chapter_change()
+            frame._maybe_announce_chapter_change()
+        # Nada abre dentro do timer, e o pedido é entregue uma vez só.
+        frame._open_chapter_list.assert_not_called()
+        self.assertEqual(len(queued), 1)
+        function, args = queued[0]
+        function(*args)
+        frame._open_chapter_list.assert_called_once()
+
+    def test_list_that_arrives_too_late_does_not_open_by_itself(self):
+        frame = _Frame(_Player(MPV_CHAPTERS, length=0))
+        frame._open_chapter_list = Mock(return_value=True)
+        frame.show_chapter_list()
+        frame.player.length = 600_000
+        with (
+            patch.object(chapters_module.wx, "CallAfter", lambda function, *args: function(*args)),
+            patch.object(chapters_module.time, "monotonic", return_value=10**9),
+        ):
+            frame._maybe_announce_chapter_change()
+        frame._open_chapter_list.assert_not_called()
+        self.assertEqual(frame.announced[-1], ("Capítulos carregados. Ctrl+Alt+P abre a lista.", ANNOUNCE_PROGRESS))
+
     def test_youtube_chapters_are_fetched_on_request(self):
         url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
         frame = _Frame(_Player([]), media_path=url)
@@ -235,6 +264,19 @@ class BookmarkCommandTests(unittest.TestCase):
         self.assertEqual(self.frame.announced[-1], ("Não há marcador depois deste ponto.", ANNOUNCE_NAVIGATION))
         self.assertTrue(self.frame.go_to_previous_bookmark())
         self.assertEqual(self.frame.player.seeks[-1], 30_000)
+
+    def test_jumping_to_a_bookmark_does_not_announce_the_chapter_again(self):
+        frame = _Frame(_Player(MPV_CHAPTERS))
+        frame._bookmark_store = self.frame._bookmark_store
+        frame.player.time = 90_000
+        frame.add_bookmark_here()
+        frame.player.time = 0
+        frame._maybe_announce_chapter_change()  # primeira leitura, silenciosa
+        frame.go_to_next_bookmark()
+        frame.player.time = 90_000
+        announced = len(frame.announced)
+        self.assertFalse(frame._maybe_announce_chapter_change())
+        self.assertEqual(len(frame.announced), announced)
 
     def test_media_without_bookmarks_and_live_media(self):
         self.assertFalse(self.frame.go_to_next_bookmark())

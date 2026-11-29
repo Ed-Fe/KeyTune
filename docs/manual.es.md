@@ -212,7 +212,7 @@ En el campo de la letra, `Flecha abajo` en la última línea lleva a **Leer en v
 
 ### Capítulos
 
-Los audiolibros en M4B, los pódcasts en MP3 y muchos vídeos dividen el medio en capítulos. `Re Pág` y `Av Pág` (o **Reproducción > Capítulos y marcadores**) van al capítulo anterior o al siguiente, y KeyTune dice el nombre del capítulo y su posición, como "Entrevista, capítulo 3 de 8". Pasados 3 segundos dentro de un capítulo, `Re Pág` vuelve a su comienzo; pulsada justo al principio, va al de atrás.
+Los audiolibros en M4B, los pódcasts en MP3 y muchos vídeos dividen el medio en capítulos. `Re Pág` y `Av Pág` (o **Reproducción > Capítulos y marcadores**) van al capítulo anterior o al siguiente, y KeyTune dice el nombre del capítulo y su posición, como "Entrevista, capítulo 3 de 8". Pasados 3 segundos dentro de un capítulo, `Re Pág` vuelve a su comienzo; pulsada justo al principio, va al de atrás. Estas teclas valen con el foco en el reproductor; en una lista de elementos, `Re Pág` y `Av Pág` siguen desplazando la lista, y lo mismo vale para los marcadores con `Shift`.
 
 `Ctrl+Alt+P` (o **Ver capítulos del medio actual...**) abre la lista con el nombre y el comienzo de cada capítulo, ya en el capítulo que suena. `Enter` va directo al elegido.
 
@@ -828,7 +828,7 @@ Además de las teclas de [Cómo funcionan las listas](#como-funcionan-las-listas
 
 ### Buscar y pegar la dirección de un feed
 
-Escribe el nombre de un podcast en el campo de búsqueda y pulsa `Enter`. El cuadro **Buscar por** elige qué buscar: **Podcasts** o **Episodios**. La búsqueda usa el país de las radios en línea.
+Escribe el nombre de un podcast en el campo de búsqueda (`Alt+U`) y pulsa `Enter`. El cuadro **Buscar por** (`Alt+S`) elige qué buscar: **Podcasts** o **Episodios**. La búsqueda usa el país de las radios en línea.
 
 Un podcast que no está en el directorio de Apple también funciona: pega en el campo la dirección del feed (empieza con `http://` o `https://`) y pulsa `Enter`. La lista abre sus episodios, y puedes suscribirte con `Ctrl+D`.
 

@@ -8,6 +8,7 @@ só quando a pessoa pede (próximo, anterior ou a lista), porque cai no yt-dlp.
 """
 
 import threading
+import time
 
 import wx
 
@@ -32,6 +33,9 @@ _logger = get_logger(__name__)
 _ACTION_NEXT = "next"
 _ACTION_PREVIOUS = "previous"
 _ACTION_LIST = "list"
+# Uma lista pedida antes de os capítulos chegarem só abre se eles chegarem logo;
+# depois disso, abrir uma janela sozinha tiraria o foco de onde a pessoa está.
+_PENDING_LIST_MAX_SECONDS = 10.0
 
 
 def _youtube_chapters_url(media_path):
@@ -94,6 +98,7 @@ class ChaptersMixin:
                 "youtube_failed": False,
                 "announced_index": None,
                 "pending": None,
+                "pending_at": None,
             }
             self._chapter_state = state
         return state
@@ -166,7 +171,13 @@ class ChaptersMixin:
             ):
                 self._start_youtube_chapters_fetch(state)
         if state["pending"] and state["chapters"] is not None:
-            self._run_pending_chapter_action(state)
+            if state["pending"] == _ACTION_LIST:
+                # A lista é uma janela modal: abri-la dentro do timer de progresso
+                # pararia o resto do timer (AutoDJ, crossfade) enquanto ela estiver aberta.
+                pending, state["pending"] = state["pending"], None
+                wx.CallAfter(self._deliver_pending_chapter_action, state, pending, state.get("pending_at"))
+            else:
+                self._run_pending_chapter_action(state)
         chapters = state["chapters"]
         if not chapters:
             return False
@@ -216,6 +227,7 @@ class ChaptersMixin:
             return self._perform_chapter_action(state, action)
 
         state["pending"] = action
+        state["pending_at"] = time.monotonic()
         self._announce(_("Carregando os capítulos."), ANNOUNCE_PROGRESS)
         if state["mpv_read"] and state["youtube_url"] and not state["youtube_loading"]:
             self._start_youtube_chapters_fetch(state)
@@ -223,7 +235,18 @@ class ChaptersMixin:
 
     def _run_pending_chapter_action(self, state):
         pending, state["pending"] = state["pending"], None
+        return self._deliver_pending_chapter_action(state, pending, state.get("pending_at"))
+
+    def _deliver_pending_chapter_action(self, state, pending, pending_at):
         if not pending or state["chapters"] is None:
+            return False
+        if (
+            pending == _ACTION_LIST
+            and state["chapters"]
+            and pending_at is not None
+            and time.monotonic() - pending_at > _PENDING_LIST_MAX_SECONDS
+        ):
+            self._announce(_("Capítulos carregados. Ctrl+Alt+P abre a lista."), ANNOUNCE_PROGRESS)
             return False
         if getattr(self, "_chapter_state", None) is not state or self._player_loaded_media_path() != state["media_path"]:
             return False
@@ -287,6 +310,14 @@ class ChaptersMixin:
         self._update_time_bar()
         self._announce(chapter_announcement(chapters, index), ANNOUNCE_PLAYBACK)
         return True
+
+    def _mark_chapter_announced_at(self, position_ms):
+        """Depois de um salto que não é de capítulo (um marcador), o timer não
+        anuncia o capítulo de chegada por cima do que acabou de ser dito."""
+        state = getattr(self, "_chapter_state", None)
+        if not state or not state.get("chapters"):
+            return
+        state["announced_index"] = chapter_index_at(state["chapters"], position_ms)
 
     def _settle_crossfade_before_seek(self):
         crossfade_state = getattr(self, "_crossfade_state", None)

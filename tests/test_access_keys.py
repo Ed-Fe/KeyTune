@@ -49,12 +49,20 @@ SCREENS = [
     (
         "Rádios",
         ["B&uscar rádio ou colar endereço:", "&Onde buscar:"],
-        ["Adicionar rádio &manualmente...", "&Ações..."] + MENU_BAR + LYRICS_PANEL,
+        ["Adicionar rádio &manualmente...", "Adicionar rádio ao &diretório...", "&Ações..."] + MENU_BAR + LYRICS_PANEL,
     ),
     (
         "KeyTube",
         ["B&uscar ou colar link:", "&Onde buscar:", "&Tipo:"],
-        ["&Conectar conta...", "&Desconectar conta", "Atuali&zar biblioteca", "&Nova playlist...", "&Ações..."]
+        [
+            # The connect button reads one of the first two, depending on the account.
+            "&Conectar conta...",
+            "Atualizar ace&sso...",
+            "&Desconectar conta",
+            "Atuali&zar biblioteca",
+            "&Nova playlist...",
+            "&Ações...",
+        ]
         + MENU_BAR
         + LYRICS_PANEL,
     ),
@@ -73,15 +81,29 @@ SCREENS = [
         + MENU_BAR
         + LYRICS_PANEL,
     ),
+    (
+        "Podcasts",
+        ["B&uscar podcast ou colar endereço do feed:", "Buscar &por:"],
+        [
+            "&Importar assinaturas (OPML)...",
+            "E&xportar assinaturas (OPML)...",
+            "&Ações...",
+        ]
+        + MENU_BAR
+        + LYRICS_PANEL,
+    ),
     ("Editor de preset", ["&Pré-amplificação:"], ["&Salvar", "&Cancelar"]),
     (
         "Preferências > Acessibilidade",
-        ["&Ouvir o som", "Escolher um &arquivo para o som...", "&Voltar ao som original"],
+        ["O&uvir o som", "Escolher um a&rquivo para o som...", "&Voltar ao som original"],
         [
             "Ativar a&núncios de acessibilidade",
             "&Interromper a fala do leitor de tela",
             "Falar os avisos de &eventos com o KeyTune ativo",
-            "Tocar &sons de aviso",
+            "&Avisos que falam:",
+            "T&ocar sons de aviso",
+            "Vo&lume dos sons de aviso",
+            "Sons que &tocam:",
             "&Salvar",
             "&Cancelar",
         ],

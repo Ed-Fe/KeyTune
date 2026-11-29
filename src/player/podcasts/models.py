@@ -102,8 +102,13 @@ class PodcastShow:
             return self
         values = self.to_dict()
         for name, value in other.to_dict().items():
-            if value:
-                values[name] = value
+            if not value:
+                continue
+            # Um feed sem <title> usa o próprio endereço como nome; esse nome
+            # provisório não apaga um nome de verdade vindo do OPML ou do diretório.
+            if name == "title" and values.get("title") and value == other.feed_url:
+                continue
+            values[name] = value
         return PodcastShow.from_dict(values) or self
 
     @property

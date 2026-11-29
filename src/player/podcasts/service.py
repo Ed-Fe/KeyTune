@@ -24,6 +24,8 @@ from .opml import build_opml, parse_opml
 FEED_CACHE_SECONDS = 15 * 60
 NEW_EPISODES_LIMIT = 100
 _PARALLEL_FEEDS = 4
+# Feeds guardados na memória durante a sessão; os mais antigos saem primeiro.
+_MAX_CACHED_FEEDS = 300
 
 
 class PodcastService:
@@ -35,6 +37,7 @@ class PodcastService:
         self._known_shows = {}
         self._known_episodes = {}
         self._lock = threading.Lock()
+        self._new_episodes_lock = threading.Lock()
 
     # -- Diretório ---------------------------------------------------------------
 
@@ -116,7 +119,10 @@ class PodcastService:
             # O diretório sabe o gênero e o identificador; o feed sabe a descrição e o site.
             feed.show = known_show.merged_with(feed.show)
         with self._lock:
+            self._feeds.pop(key, None)
             self._feeds[key] = (time.monotonic(), feed)
+            while len(self._feeds) > _MAX_CACHED_FEEDS:
+                self._feeds.pop(next(iter(self._feeds)))
         self._remember_shows([feed.show])
         self._remember_episodes(feed.episodes)
         return feed
@@ -153,7 +159,9 @@ class PodcastService:
 
         episodes = []
         failed = []
-        with ThreadPoolExecutor(max_workers=_PARALLEL_FEEDS) as executor:
+        # Um pedido de cada vez: reabrir a pasta ou apertar F5 várias vezes não
+        # empilha leituras de todas as assinaturas ao mesmo tempo.
+        with self._new_episodes_lock, ThreadPoolExecutor(max_workers=_PARALLEL_FEEDS) as executor:
             for show, feed, error in executor.map(read, subscribed):
                 if error is not None or feed is None:
                     failed.append(show)

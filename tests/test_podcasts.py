@@ -153,6 +153,13 @@ class PodcastFeedTests(unittest.TestCase):
         self.assertEqual(requested, ["https://exemplo.com.br/feed.xml"])
         self.assertEqual(len(feed.episodes), 2)
 
+    def test_body_that_looks_like_a_path_is_not_opened(self):
+        # O conteúdo do feed nunca é tratado como caminho de arquivo.
+        fixture = str(FIXTURE_PATH).encode("utf-8")
+        reader = PodcastFeedReader(fetch_bytes=lambda _url: fixture)
+        with self.assertRaises(PodcastFeedError):
+            reader.read("https://exemplo.com.br/feed")
+
     def test_reader_wraps_network_errors(self):
         def fetch_bytes(_url):
             raise OSError("sem rede")
@@ -254,6 +261,9 @@ class PodcastOpmlTests(unittest.TestCase):
     def test_rejects_entities_and_other_documents(self):
         with self.assertRaises(OpmlError):
             parse_opml(b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "b">]><opml><body/></opml>')
+        utf16 = '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE x [<!ENTITY a "b">]><opml><body/></opml>'
+        with self.assertRaises(OpmlError):
+            parse_opml(utf16.encode("utf-16"))
         with self.assertRaises(OpmlError):
             parse_opml(b"<rss><channel/></rss>")
         with self.assertRaises(OpmlError):
@@ -477,6 +487,15 @@ class PodcastFolderTests(_LibraryTestCase):
         self.assertEqual([show.title for show in content.results], ["Podcast de Teste"])
 
 
+    def test_new_episodes_without_any_answer_is_an_error_not_an_empty_list(self):
+        from player.podcasts.folders import NewEpisodesUnavailable
+
+        service = PodcastService(self.store, client=_FakeDirectory(), feed_reader=_FakeFeedReader(fail_urls={FEED_URL}))
+        service.subscribe(PodcastShow(title="Podcast de Teste", feed_url=FEED_URL))
+        content = open_podcast_folder(home_folder_items(service, ("", ""))[1], service, ("", ""))
+        with self.assertRaises(NewEpisodesUnavailable):
+            content.fetch_page(0, 50)
+
 class PodcastModelTests(unittest.TestCase):
     def test_round_trip_and_labels(self):
         episode = PodcastEpisode(
@@ -505,6 +524,11 @@ class PodcastModelTests(unittest.TestCase):
         feed = PodcastShow(title="Nome do feed", feed_url=FEED_URL, website="https://site")
         merged = directory.merged_with(feed)
         self.assertEqual((merged.title, merged.genre, merged.website), ("Nome do feed", "Tecnologia", "https://site"))
+
+    def test_feed_without_title_does_not_replace_a_real_name(self):
+        known = PodcastShow(title="Nome de verdade", feed_url=FEED_URL)
+        untitled = PodcastShow(title=FEED_URL, feed_url=FEED_URL)
+        self.assertEqual(known.merged_with(untitled).title, "Nome de verdade")
 
 
 if __name__ == "__main__":

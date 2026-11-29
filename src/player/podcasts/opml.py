@@ -13,6 +13,19 @@ class OpmlError(Exception):
     """O arquivo não é um OPML que dê para ler."""
 
 
+def _declares_doctype(content):
+    """Procura ``<!DOCTYPE``/``<!ENTITY`` também em arquivos UTF-16 ou com BOM."""
+    for encoding in ("utf-8", "utf-16", "utf-32"):
+        try:
+            text = content.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+        upper = text.upper()
+        if "<!DOCTYPE" in upper or "<!ENTITY" in upper:
+            return True
+    return b"<!DOCTYPE" in content.upper() or b"<!ENTITY" in content.upper()
+
+
 def parse_opml(content):
     """Os podcasts de um OPML, na ordem do arquivo e sem repetir feed.
 
@@ -21,8 +34,8 @@ def parse_opml(content):
     """
     if isinstance(content, str):
         content = content.encode("utf-8")
-    if b"<!ENTITY" in content.upper():
-        # Um OPML não declara entidades; recusá-las evita a expansão sem fim.
+    if _declares_doctype(content):
+        # Um OPML não tem DOCTYPE nem entidades; recusá-los evita a expansão sem fim.
         raise OpmlError("entities are not allowed")
     try:
         root = ElementTree.fromstring(content)

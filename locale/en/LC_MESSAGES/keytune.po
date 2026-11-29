@@ -189,7 +189,7 @@ msgstr "&No"
 msgid "&Ordenar por"
 msgstr "S&ort by"
 
-msgid "&Ouvir o som"
+msgid "O&uvir o som"
 msgstr "&Listen to the sound"
 
 msgid "&Outra pasta"
@@ -300,7 +300,7 @@ msgstr "With synced lyrics, the screen reader speaks each line as it starts."
 msgid "Descr&ição do preset:"
 msgstr "Preset descr&iption:"
 
-msgid "Escolher um &arquivo para o som..."
+msgid "Escolher um a&rquivo para o som..."
 msgstr "Choose a &file for the sound..."
 
 msgid "LRCLIB, sincronizada"
@@ -893,8 +893,8 @@ msgstr "Associations registered successfully."
 msgid "Associações removidas."
 msgstr "Associations removed."
 
-msgid "At&ualizar acesso..."
-msgstr "&Refresh access..."
+msgid "Atualizar ace&sso..."
+msgstr "Refresh acce&ss..."
 
 msgid "Atalhos e ajuda"
 msgstr "Shortcuts and help"
@@ -9743,11 +9743,11 @@ msgstr "Current podcast list"
 msgid "Tocar, adicionar, assinar, baixar, ver detalhes e outras ações do item selecionado."
 msgstr "Play, add, subscribe, download, view details and other actions for the selected item."
 
-msgid "Bu&scar podcast ou colar endereço do feed:"
-msgstr "&Search for a podcast or paste a feed address:"
+msgid "B&uscar podcast ou colar endereço do feed:"
+msgstr "Search for a podcast or paste a feed a&ddress:"
 
 msgid "Buscar &por:"
-msgstr "Search &for:"
+msgstr "Search &by:"
 
 msgid "&Importar assinaturas (OPML)..."
 msgstr "&Import subscriptions (OPML)..."
@@ -9803,3 +9803,12 @@ msgid "{count} episódio"
 msgid_plural "{count} episódios"
 msgstr[0] "{count} episode"
 msgstr[1] "{count} episodes"
+
+msgid "Capítulos carregados. Ctrl+Alt+P abre a lista."
+msgstr "Chapters loaded. Ctrl+Alt+P opens the list."
+
+msgid "{name} já existe. Substituir?"
+msgstr "{name} already exists. Replace it?"
+
+msgid "Nenhuma das suas assinaturas respondeu. Confira a conexão com a internet."
+msgstr "None of your subscriptions answered. Check your internet connection."

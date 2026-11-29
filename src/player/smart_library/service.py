@@ -431,6 +431,10 @@ class SmartLibraryService:
     def forget_position(self, media_path):
         return self._submit(lambda: self._resume.forget(media_path))
 
+    def call_after_pending_writes(self, callback):
+        """Chama *callback* depois das gravações já pedidas (na thread da interface, com ``dispatch``)."""
+        return self._submit(lambda: self._notify(callback))
+
     def clear_resume_positions(self):
         if not self._available:
             return False

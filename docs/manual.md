@@ -212,7 +212,7 @@ No campo da letra, `Seta para baixo` na última linha leva a **Ler a linha atual
 
 ### Capítulos
 
-Audiolivros em M4B, podcasts em MP3 e vários vídeos dividem a mídia em capítulos. `Page Up` e `Page Down` (ou **Reprodução > Capítulos e marcadores**) vão ao capítulo anterior ou ao próximo, e o KeyTune fala o nome do capítulo e a posição dele, como "Entrevista, capítulo 3 de 8". Depois de 3 segundos dentro de um capítulo, `Page Up` volta ao começo dele; apertado logo no início, vai ao de trás.
+Audiolivros em M4B, podcasts em MP3 e vários vídeos dividem a mídia em capítulos. `Page Up` e `Page Down` (ou **Reprodução > Capítulos e marcadores**) vão ao capítulo anterior ou ao próximo, e o KeyTune fala o nome do capítulo e a posição dele, como "Entrevista, capítulo 3 de 8". Depois de 3 segundos dentro de um capítulo, `Page Up` volta ao começo dele; apertado logo no início, vai ao de trás. Essas teclas valem com o foco no player; numa lista de itens, `Page Up` e `Page Down` continuam rolando a lista, e o mesmo vale para os marcadores com `Shift`.
 
 `Ctrl+Alt+P` (ou **Ver capítulos da mídia atual...**) abre a lista com o nome e o início de cada capítulo, já no capítulo que está tocando. `Enter` vai direto ao escolhido.
 
@@ -836,7 +836,7 @@ Além das teclas de [Como as listas funcionam](#como-as-listas-funcionam):
 
 ### Buscar e colar o endereço de um feed
 
-Digite o nome de um podcast no campo de busca e pressione `Enter`. A caixa **Buscar por** escolhe o que procurar: **Podcasts** ou **Episódios**. A busca vale para o país das rádios online.
+Digite o nome de um podcast no campo de busca (`Alt+U`) e pressione `Enter`. A caixa **Buscar por** (`Alt+P`) escolhe o que procurar: **Podcasts** ou **Episódios**. A busca vale para o país das rádios online.
 
 Um podcast que não está no diretório da Apple também funciona: cole no campo o endereço do feed (começa com `http://` ou `https://`) e pressione `Enter`. A lista abre os episódios dele, e você pode assiná-lo com `Ctrl+D`.
 

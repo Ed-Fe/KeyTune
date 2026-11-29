@@ -7,6 +7,7 @@ interface sabe dizer por que um feed não abriu.
 
 import calendar
 import html
+import io
 import re
 import urllib.error
 import urllib.request
@@ -145,7 +146,12 @@ def parse_feed(content, feed_url):
         raise PodcastFeedError("feedparser") from exc
 
     normalized_feed_url = normalize_feed_url(feed_url)
-    parsed = feedparser.parse(content)
+    if isinstance(content, str):
+        content = content.encode("utf-8")
+    # Sempre um fluxo de bytes: com bytes soltos o feedparser tenta antes abrir
+    # o conteúdo como caminho de arquivo, e um servidor poderia responder com um
+    # caminho local ou de rede (\\servidor\pasta) para o KeyTune abrir.
+    parsed = feedparser.parse(io.BytesIO(content))
     feed = parsed.get("feed") or {}
     entries = parsed.get("entries") or []
     if not feed and not entries:

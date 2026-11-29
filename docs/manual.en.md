@@ -212,7 +212,7 @@ In the lyrics field, `Down Arrow` on the last line goes to **Read the current li
 
 ### Chapters
 
-M4B audiobooks, MP3 podcasts and many videos split the media into chapters. `Page Up` and `Page Down` (or **Playback > Chapters and bookmarks**) go to the previous or the next chapter, and KeyTune says the chapter's name and position, like "Interview, chapter 3 of 8". After 3 seconds into a chapter, `Page Up` goes back to its start; pressed right at the start, it goes to the one before.
+M4B audiobooks, MP3 podcasts and many videos split the media into chapters. `Page Up` and `Page Down` (or **Playback > Chapters and bookmarks**) go to the previous or the next chapter, and KeyTune says the chapter's name and position, like "Interview, chapter 3 of 8". After 3 seconds into a chapter, `Page Up` goes back to its start; pressed right at the start, it goes to the one before. These keys work with focus on the player; in a list of items, `Page Up` and `Page Down` still scroll the list, and the same goes for bookmarks with `Shift`.
 
 `Ctrl+Alt+P` (or **View chapters of the current media...**) opens the list with the name and start of each chapter, already on the chapter that is playing. `Enter` goes straight to the chosen one.
 
@@ -828,7 +828,7 @@ Besides the keys in [How lists work](#how-lists-work):
 
 ### Search and paste a feed address
 
-Type the name of a podcast in the search field and press `Enter`. The **Search for** box chooses what to look for: **Podcasts** or **Episodes**. The search uses the online radio country.
+Type the name of a podcast in the search field (`Alt+D`) and press `Enter`. The **Search by** box (`Alt+B`) chooses what to look for: **Podcasts** or **Episodes**. The search uses the online radio country.
 
 A podcast that is not in Apple's directory also works: paste its feed address (it starts with `http://` or `https://`) in the field and press `Enter`. The list opens its episodes, and you can subscribe with `Ctrl+D`.
 
@@ -836,7 +836,7 @@ A podcast that is not in Apple's directory also works: paste its feed address (i
 
 OPML is the format podcast apps use to carry subscriptions from one to another.
 
-- **Import subscriptions (OPML)...** (the button right after the **Search for** field, or the same item in the **Actions...** menu) reads an `.opml` or `.xml` file and subscribes to its podcasts. KeyTune says how many were subscribed and how many you already had.
+- **Import subscriptions (OPML)...** (the button right after the **Search by** field, or the same item in the **Actions...** menu) reads an `.opml` or `.xml` file and subscribes to its podcasts. KeyTune says how many were subscribed and how many you already had.
 - **Export subscriptions (OPML)...** saves all your subscriptions to a file, `keytune-podcasts.opml` by default.
 
 Subscriptions live in the KeyTune library, along with favorites and history. With the library turned off in **Preferences > Library**, you can't subscribe.

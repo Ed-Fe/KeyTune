@@ -107,6 +107,9 @@ class BookmarksMixin:
         if self._player_loaded_media_path() != media_path:
             return False
         self.player.set_time(bookmark.position_ms)
+        mark_chapter = getattr(self, "_mark_chapter_announced_at", None)
+        if callable(mark_chapter):
+            mark_chapter(bookmark.position_ms)
         self._update_time_bar()
         self._announce(bookmark_list_label(bookmarks, bookmark) + ".", ANNOUNCE_PLAYBACK)
         return True

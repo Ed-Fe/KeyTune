@@ -213,11 +213,19 @@ def select_download_items(entries) -> DownloadSelection:
     return DownloadSelection(items=tuple(items), skipped=skipped)
 
 
+_RESERVED_WINDOWS_NAMES = frozenset(
+    {"CON", "PRN", "AUX", "NUL"} | {f"COM{n}" for n in range(1, 10)} | {f"LPT{n}" for n in range(1, 10)}
+)
+
+
 def safe_folder_name(name, fallback="Playlist") -> str:
     """Nome de pasta válido no Windows a partir do título de uma playlist."""
     cleaned = "".join("_" if char in _INVALID_FOLDER_CHARACTERS or ord(char) < 32 else char for char in str(name or ""))
     # O Windows recusa nomes terminados em ponto ou espaço.
     cleaned = cleaned.strip().rstrip(". ")[:100].rstrip(". ")
+    # Nomes reservados do Windows (CON, NUL, COM1...) não viram pasta, nem com extensão.
+    if cleaned.split(".", 1)[0].strip().upper() in _RESERVED_WINDOWS_NAMES:
+        cleaned = "_" + cleaned
     return cleaned or fallback
 
 

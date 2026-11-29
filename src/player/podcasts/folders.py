@@ -23,6 +23,10 @@ FOLDER_SHOW = "show"
 LOCAL_FOLDERS = frozenset({FOLDER_SUBSCRIPTIONS, FOLDER_IN_PROGRESS, FOLDER_RECENTS})
 
 
+class NewEpisodesUnavailable(Exception):
+    """Nenhuma assinatura respondeu ao montar os episódios novos."""
+
+
 @dataclass
 class PodcastFolderContent:
     title: str
@@ -105,7 +109,13 @@ def open_podcast_folder(item, service, region):
 
     if kind == FOLDER_NEW_EPISODES:
         def build_new_episodes():
-            episodes, _failed = service.new_episodes()
+            episodes, failed = service.new_episodes()
+            if failed and not episodes and len(failed) == len(service.subscriptions()):
+                # Nenhum feed respondeu (sem internet, quase sempre): uma lista
+                # vazia daria a entender que não há episódios novos.
+                raise NewEpisodesUnavailable(
+                    _("Nenhuma das suas assinaturas respondeu. Confira a conexão com a internet.")
+                )
             return episodes
 
         return PodcastFolderContent(

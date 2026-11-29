@@ -247,8 +247,17 @@ class PodcastActionsMixin:
             return False
         for episode in episodes:
             self._forget_resume_position(episode.media_path)
-        self._sync_podcast_local_views()
-        self._refresh_podcasts_screen()
+
+        def refresh():
+            self._sync_podcast_local_views()
+            self._refresh_podcasts_screen()
+
+        # As posições são apagadas na fila da biblioteca: a lista só é relida
+        # depois disso, senão ainda mostraria "parou em" logo após a confirmação.
+        library = self._smart_library() if callable(getattr(self, "_smart_library", None)) else None
+        schedule = getattr(library, "call_after_pending_writes", None)
+        if not callable(schedule) or not schedule(refresh):
+            refresh()
         self._announce(
             ngettext(
                 "{count} episódio vai recomeçar do início.",

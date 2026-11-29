@@ -54,7 +54,7 @@ class PodcastsTabPanel(wx.Panel):
         root_sizer = wx.BoxSizer(wx.VERTICAL)
 
         search_row = wx.BoxSizer(wx.HORIZONTAL)
-        search_label = wx.StaticText(self, label=_("Bu&scar podcast ou colar endereço do feed:"))
+        search_label = wx.StaticText(self, label=_("B&uscar podcast ou colar endereço do feed:"))
         self.search_query_ctrl = wx.TextCtrl(self, style=wx.TE_PROCESS_ENTER)
         self.search_query_ctrl.SetName(_("Buscar podcast pelo nome, ou colar o endereço de um feed"))
         search_scope_label = wx.StaticText(self, label=_("Buscar &por:"))

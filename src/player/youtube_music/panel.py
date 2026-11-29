@@ -257,7 +257,7 @@ class YouTubeMusicTabPanel(wx.Panel):
 	def _update_action_state(self, *, connected, operation_in_progress):
 		self._connected = bool(connected)
 		self._operation_in_progress = bool(operation_in_progress)
-		self.connect_button.SetLabel(_("At&ualizar acesso...") if connected else _("&Conectar conta..."))
+		self.connect_button.SetLabel(_("Atualizar ace&sso...") if connected else _("&Conectar conta..."))
 		self.connect_button.Enable(not operation_in_progress)
 		self.disconnect_button.Enable(connected and not operation_in_progress)
 		self.refresh_button.Enable(connected and not operation_in_progress)

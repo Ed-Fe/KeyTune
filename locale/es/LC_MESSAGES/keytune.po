@@ -189,8 +189,8 @@ msgstr "&No"
 msgid "&Ordenar por"
 msgstr "&Ordenar por"
 
-msgid "&Ouvir o som"
-msgstr "Escuchar el s&onido"
+msgid "O&uvir o som"
+msgstr "Esc&uchar el sonido"
 
 msgid "&Outra pasta"
 msgstr "&Otra carpeta"
@@ -271,7 +271,7 @@ msgid "&Voltar"
 msgstr "&Atrás"
 
 msgid "&Voltar ao som original"
-msgstr "&Volver al sonido original"
+msgstr "Vo&lver al sonido original"
 
 msgid "1 estrela"
 msgstr "1 estrella"
@@ -300,8 +300,8 @@ msgstr "Con la letra sincronizada, el lector de pantalla dice cada línea cuando
 msgid "Descr&ição do preset:"
 msgstr "Descr&ipción del preset:"
 
-msgid "Escolher um &arquivo para o som..."
-msgstr "Elegir un &archivo para el sonido..."
+msgid "Escolher um a&rquivo para o som..."
+msgstr "Elegir un a&rchivo para el sonido..."
 
 msgid "LRCLIB, sincronizada"
 msgstr "LRCLIB, sincronizada"
@@ -893,8 +893,8 @@ msgstr "Asociaciones registradas correctamente."
 msgid "Associações removidas."
 msgstr "Asociaciones eliminadas."
 
-msgid "At&ualizar acesso..."
-msgstr "Act&ualizar acceso..."
+msgid "Atualizar ace&sso..."
+msgstr "Actualizar acce&so..."
 
 msgid "Atalhos e ajuda"
 msgstr "Atajos y ayuda"
@@ -9743,11 +9743,11 @@ msgstr "Lista actual de los podcasts"
 msgid "Tocar, adicionar, assinar, baixar, ver detalhes e outras ações do item selecionado."
 msgstr "Reproducir, añadir, suscribirse, descargar, ver detalles y otras acciones del elemento seleccionado."
 
-msgid "Bu&scar podcast ou colar endereço do feed:"
-msgstr "Bu&scar podcast o pegar la dirección del feed:"
+msgid "B&uscar podcast ou colar endereço do feed:"
+msgstr "B&uscar podcast o pegar la dirección del feed:"
 
 msgid "Buscar &por:"
-msgstr "Buscar &por:"
+msgstr "Bu&scar por:"
 
 msgid "&Importar assinaturas (OPML)..."
 msgstr "&Importar suscripciones (OPML)..."
@@ -9803,3 +9803,12 @@ msgid "{count} episódio"
 msgid_plural "{count} episódios"
 msgstr[0] "{count} episodio"
 msgstr[1] "{count} episodios"
+
+msgid "Capítulos carregados. Ctrl+Alt+P abre a lista."
+msgstr "Capítulos cargados. Ctrl+Alt+P abre la lista."
+
+msgid "{name} já existe. Substituir?"
+msgstr "{name} ya existe. ¿Reemplazarlo?"
+
+msgid "Nenhuma das suas assinaturas respondeu. Confira a conexão com a internet."
+msgstr "Ninguna de tus suscripciones respondió. Revisa la conexión a internet."

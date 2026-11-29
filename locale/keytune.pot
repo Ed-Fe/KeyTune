@@ -586,10 +586,6 @@ msgstr ""
 msgid "&Outra pasta"
 msgstr ""
 
-#: src/player/preferences/dialog.py
-msgid "&Ouvir o som"
-msgstr ""
-
 #: src/player/quick_player/panel.py
 msgid "&Pausar"
 msgstr ""
@@ -2196,10 +2192,6 @@ msgstr ""
 msgid "At&ualizar\tF5"
 msgstr ""
 
-#: src/player/youtube_music/panel.py
-msgid "At&ualizar acesso..."
-msgstr ""
-
 #: src/player/keyboard/dialog.py
 msgid "Atalho"
 msgstr ""
@@ -2345,6 +2337,10 @@ msgstr ""
 
 #: src/player/frames/podcasts/actions.py
 msgid "Atualizar a lista (F5)"
+msgstr ""
+
+#: src/player/youtube_music/panel.py
+msgid "Atualizar ace&sso..."
 msgstr ""
 
 #: src/player/frames/youtube_music/state.py
@@ -2638,6 +2634,10 @@ msgstr ""
 msgid "B&uscar ou colar link:"
 msgstr ""
 
+#: src/player/podcasts/panel.py
+msgid "B&uscar podcast ou colar endereço do feed:"
+msgstr ""
+
 #: src/player/radio/panel.py
 msgid "B&uscar rádio ou colar endereço:"
 msgstr ""
@@ -2858,10 +2858,6 @@ msgstr ""
 
 #: src/player/youtube_music/auth.py
 msgid "Brave (pode falhar no Windows)"
-msgstr ""
-
-#: src/player/podcasts/panel.py
-msgid "Bu&scar podcast ou colar endereço do feed:"
 msgstr ""
 
 #: src/player/frames/item_search.py
@@ -3096,6 +3092,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/chapters_transcript.py
 msgid "Capítulos"
+msgstr ""
+
+#: src/player/frames/playback/chapters.py
+msgid "Capítulos carregados. Ctrl+Alt+P abre a lista."
 msgstr ""
 
 #: src/player/chapters/dialog.py
@@ -4756,7 +4756,7 @@ msgid "Escolher pasta de download"
 msgstr ""
 
 #: src/player/preferences/dialog.py
-msgid "Escolher um &arquivo para o som..."
+msgid "Escolher um a&rquivo para o som..."
 msgstr ""
 
 #: src/player/frames/youtube_music/comment_actions.py
@@ -6970,6 +6970,10 @@ msgstr ""
 msgid "Nenhuma conta do YouTube está conectada."
 msgstr ""
 
+#: src/player/podcasts/folders.py
+msgid "Nenhuma das suas assinaturas respondeu. Confira a conexão com a internet."
+msgstr ""
+
 #: src/player/frames/library_tabs/playback_control.py
 msgid "Nenhuma faixa disponível: as músicas restantes estão marcadas como não gostei."
 msgstr ""
@@ -8808,6 +8812,10 @@ msgstr ""
 
 #: src/player/autodj/service.py
 msgid "O áudio baixado está incompleto. Não foi possível analisar a faixa."
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "O&uvir o som"
 msgstr ""
 
 #: src/player/convert/options.py
@@ -12988,6 +12996,10 @@ msgstr ""
 
 #: src/player/plugins/dialog.py
 msgid "{name} foi instalado e ativado."
+msgstr ""
+
+#: src/player/frames/podcasts/opml.py
+msgid "{name} já existe. Substituir?"
 msgstr ""
 
 #: src/player/diagnostics/mpv_library.py
