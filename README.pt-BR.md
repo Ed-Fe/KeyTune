@@ -11,7 +11,7 @@ Player de música e vídeo para Windows, pensado para quem usa teclado e leitor 
 ## O que ele faz
 
 - Toca áudio e vídeo com controle de velocidade, tom e saída de áudio. Playlists ficam em abas, com fila, explorador de pastas e suporte a `.m3u`.
-- Biblioteca com busca global (`Ctrl+G`), favoritos, notas, histórico e playlists inteligentes. Podcasts e audiolivros continuam de onde pararam.
+- Biblioteca com busca global (`Ctrl+G`), favoritos, notas, histórico e playlists inteligentes. Podcasts e audiolivros continuam de onde pararam, com navegação por capítulos (`Page Up`/`Page Down`) e marcadores dentro da faixa (`Ctrl+M`).
 - KeyTube (`Ctrl+Shift+Y`): YouTube e YouTube Music numa lista só, com busca, suas playlists, inscrições, comentários, chat ao vivo, notificações, capítulos e transcrição. Tem SponsorBlock, desligado por padrão.
 - Rádios online do [Radio Browser](https://www.radio-browser.info/), por país, gênero e idioma (`Ctrl+Shift+N`).
 - Download de músicas, vídeos e playlists com o [yt-dlp](https://github.com/yt-dlp/yt-dlp) (`Ctrl+Shift+B`) e conversão entre formatos com o FFmpeg (`Ctrl+Shift+K`).

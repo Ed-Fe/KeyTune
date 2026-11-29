@@ -7780,9 +7780,6 @@ msgstr "&Avisos que hablan:"
 msgid "A legenda deste vídeo veio vazia."
 msgstr "El subtítulo de este video llegó vacío."
 
-msgid "A mídia atual não é do YouTube: não há capítulos para mostrar."
-msgstr "El medio actual no es de YouTube: no hay capítulos que mostrar."
-
 msgid "A mídia atual não é do YouTube: não há transcrição para mostrar."
 msgstr "El medio actual no es de YouTube: no hay transcripción que mostrar."
 
@@ -7851,9 +7848,6 @@ msgstr "Transcripción de {title}"
 
 msgid "Ver &transcrição da mídia atual"
 msgstr "Ver &transcripción del medio actual"
-
-msgid "Ver ca&pítulos da mídia atual"
-msgstr "Ver ca&pítulos del medio actual"
 
 msgid "Ver capítulos"
 msgstr "Ver capítulos"
@@ -9334,3 +9328,153 @@ msgid "cerca de {count} rádio"
 msgid_plural "cerca de {count} rádios"
 msgstr[0] "unas {count} radio"
 msgstr[1] "unas {count} radios"
+
+msgid "&Apagar"
+msgstr "&Eliminar"
+
+msgid "&Capítulos:"
+msgstr "Ca&pítulos:"
+
+msgid "&Criar marcador na posição atual\tCtrl+M"
+msgstr "&Crear marcador en la posición actual\tCtrl+M"
+
+msgid "&Ir para o capítulo"
+msgstr "&Ir al capítulo"
+
+msgid "&Ir para o marcador"
+msgstr "&Ir al marcador"
+
+msgid "&Marcador anterior (Shift+Page Up)"
+msgstr "&Marcador anterior (Shift+Re Pág)"
+
+msgid "&Marcadores:"
+msgstr "&Marcadores:"
+
+msgid "&Novo marcador aqui"
+msgstr "&Nuevo marcador aquí"
+
+msgid "&Próximo capítulo (Page Down)"
+msgstr "Capítulo &siguiente (Av Pág)"
+
+msgid "&Renomear..."
+msgstr "&Renombrar..."
+
+msgid "&Ver capítulos da mídia atual...\tCtrl+Alt+P"
+msgstr "&Ver capítulos del medio actual...\tCtrl+Alt+P"
+
+msgid "A mídia mudou: feche a lista e abra de novo."
+msgstr "El medio cambió: cierra la lista y ábrela de nuevo."
+
+msgid "Ca&pítulos e marcadores"
+msgstr "Ca&pítulos y marcadores"
+
+msgid "Capítulo &anterior (Page Up)"
+msgstr "Capítulo &anterior (Re Pág)"
+
+msgid "Capítulo anterior"
+msgstr "Capítulo anterior"
+
+msgid "Capítulo que começou durante a reprodução"
+msgstr "Capítulo que empezó durante la reproducción"
+
+msgid "Capítulo {number}"
+msgstr "Capítulo {number}"
+
+msgid "Capítulos da mídia atual"
+msgstr "Capítulos del medio actual"
+
+msgid "Capítulos e marcadores\nPage Up / Page Down — Capítulo anterior ou próximo\nCtrl+Alt+P — Lista de capítulos da mídia atual\nCtrl+M — Criar um marcador na posição atual\nShift+Page Up / Shift+Page Down — Marcador anterior ou próximo\nCtrl+Alt+M — Lista de marcadores da mídia atual (ir, criar, renomear e apagar)"
+msgstr "Capítulos y marcadores\nRe Pág / Av Pág — Capítulo anterior o siguiente\nCtrl+Alt+P — Lista de capítulos del medio actual\nCtrl+M — Crear un marcador en la posición actual\nShift+Re Pág / Shift+Av Pág — Marcador anterior o siguiente\nCtrl+Alt+M — Lista de marcadores del medio actual (ir, crear, renombrar y eliminar)"
+
+msgid "Carregando os capítulos."
+msgstr "Cargando los capítulos."
+
+msgid "Criar marcador na posição atual"
+msgstr "Crear marcador en la posición actual"
+
+msgid "Esta mídia não tem capítulos."
+msgstr "Este medio no tiene capítulos."
+
+msgid "Esta mídia não tem marcadores."
+msgstr "Este medio no tiene marcadores."
+
+msgid "Este é o primeiro capítulo."
+msgstr "Este es el primer capítulo."
+
+msgid "Este é o último capítulo."
+msgstr "Este es el último capítulo."
+
+msgid "Já existe um marcador aqui: {label}."
+msgstr "Ya hay un marcador aquí: {label}."
+
+msgid "Marcador"
+msgstr "Marcador"
+
+msgid "Marcador anterior"
+msgstr "Marcador anterior"
+
+msgid "Marcador apagado: {label}."
+msgstr "Marcador eliminado: {label}."
+
+msgid "Marcador apagado: {label}. Não há mais marcadores nesta mídia."
+msgstr "Marcador eliminado: {label}. No quedan marcadores en este medio."
+
+msgid "Marcador criado em {position}, mas não foi possível gravá-lo. Ele some ao fechar o KeyTune."
+msgstr "Marcador creado en {position}, pero no se pudo guardar. Desaparecerá al cerrar KeyTune."
+
+msgid "Marcador criado em {position}."
+msgstr "Marcador creado en {position}."
+
+msgid "Marcador renomeado: {label}."
+msgstr "Marcador renombrado: {label}."
+
+msgid "Marcador {number}"
+msgstr "Marcador {number}"
+
+msgid "Marcadores da mídia atual"
+msgstr "Marcadores del medio actual"
+
+msgid "Marcadores de {title}"
+msgstr "Marcadores de {title}"
+
+msgid "Nome do marcador (deixe vazio para voltar ao nome automático):"
+msgstr "Nombre del marcador (déjalo vacío para volver al nombre automático):"
+
+msgid "Não há marcador antes deste ponto."
+msgstr "No hay ningún marcador antes de este punto."
+
+msgid "Não há marcador depois deste ponto."
+msgstr "No hay ningún marcador después de este punto."
+
+msgid "Pró&ximo marcador (Shift+Page Down)"
+msgstr "Marcador si&guiente (Shift+Av Pág)"
+
+msgid "Próximo capítulo"
+msgstr "Capítulo siguiente"
+
+msgid "Próximo marcador"
+msgstr "Marcador siguiente"
+
+msgid "Renomear marcador"
+msgstr "Renombrar marcador"
+
+msgid "Transmissões ao vivo não aceitam marcadores."
+msgstr "Las transmisiones en vivo no admiten marcadores."
+
+msgid "Transmissões ao vivo não têm capítulos."
+msgstr "Las transmisiones en vivo no tienen capítulos."
+
+msgid "Ver &todos os marcadores...\tCtrl+Alt+M"
+msgstr "Ver &todos los marcadores...\tCtrl+Alt+M"
+
+msgid "Ver marcadores da mídia atual"
+msgstr "Ver marcadores del medio actual"
+
+msgid "{name}, {position}"
+msgstr "{name}, {position}"
+
+msgid "{title}, capítulo {number} de {total}."
+msgstr "{title}, capítulo {number} de {total}."
+
+msgid "{title}, {position}"
+msgstr "{title}, {position}"

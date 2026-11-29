@@ -14,6 +14,7 @@ Aquí encontrarás las funciones de la aplicación y el paso a paso de las tarea
 - Búsqueda en la playlist o en la carpeta actual, con navegación entre los resultados
 - Biblioteca inteligente: búsqueda global, favoritos, valoraciones, historial y reanudación por archivo
 - Temporizador con duraciones predefinidas o pausa al final de la pista
+- Capítulos y marcadores dentro de la pista, para audiolibros, pódcasts y vídeos
 - Ecualizador para todas las pestañas o solo para una, con preajustes y presets propios
 - Panel de letras con búsqueda automática
 - Pestaña KeyTube, con YouTube Music y YouTube (`Ctrl+Shift+Y`)
@@ -127,6 +128,11 @@ Se abren directamente en la ventana principal, como antes: playlists `.m3u` y `.
 | `Flecha izquierda` / `Flecha derecha` | Retroceder o avanzar en el medio (el paso se configura en **Preferencias > Reproducción**) |
 | `Shift+Flecha izquierda` / `Shift+Flecha derecha` | Retroceder o avanzar 1 minuto |
 | `Inicio` / `Fin` | Ir al principio o al final del medio |
+| `Re Pág` / `Av Pág` | Capítulo anterior o siguiente, cuando el medio tiene capítulos |
+| `Ctrl+Alt+P` | Lista de capítulos del medio actual |
+| `Ctrl+M` | Crear un marcador en la posición actual |
+| `Shift+Re Pág` / `Shift+Av Pág` | Marcador anterior o siguiente |
+| `Ctrl+Alt+M` | Lista de marcadores del medio actual |
 | `Flecha arriba` / `Flecha abajo` | Subir o bajar el volumen del monitoreo, si está activo, o de la reproducción |
 | Sin atajo predeterminado | **Subir el volumen de la transmisión** / **Bajar el volumen de la transmisión**, con el monitoreo activo |
 | `Ctrl+.` | Detener |
@@ -190,6 +196,28 @@ El submenú también tiene **Tiempo restante** y **Cancelar temporizador**. El r
 ### Letras
 
 `Ctrl+Alt+L`, o la casilla **Letras** del panel de tiempo, muestra u oculta el panel de letras. Al cambiar de pista, KeyTune busca la letra por sí solo, primero en LRCLIB y después en YouTube Music. El botón **Copiar letra completa** lleva el texto al portapapeles.
+
+### Capítulos
+
+Los audiolibros en M4B, los pódcasts en MP3 y muchos vídeos dividen el medio en capítulos. `Re Pág` y `Av Pág` (o **Reproducción > Capítulos y marcadores**) van al capítulo anterior o al siguiente, y KeyTune dice el nombre del capítulo y su posición, como "Entrevista, capítulo 3 de 8". Pasados 3 segundos dentro de un capítulo, `Re Pág` vuelve a su comienzo; pulsada justo al principio, va al de atrás.
+
+`Ctrl+Alt+P` (o **Ver capítulos del medio actual...**) abre la lista con el nombre y el comienzo de cada capítulo, ya en el capítulo que suena. `Enter` va directo al elegido.
+
+Mientras el medio suena, KeyTune dice el nombre de cada capítulo que empieza. Este aviso tiene su propia categoría en **Avisos que hablan**, **Capítulo que empezó durante la reproducción**, para desactivar solo ese.
+
+Los capítulos vienen del propio archivo: M4B y M4A, MP3 con capítulos, MKV, OGG y lo demás que lee MPV. En los vídeos de YouTube sin capítulos en el archivo, KeyTune busca los de la página del vídeo. Con el resolvedor YouTube.js activado, esa búsqueda se hace sola cuando empieza el vídeo; sin él, solo cuando lo pides, porque es más lenta, y KeyTune dice "Cargando los capítulos" hasta que termina. Las transmisiones en vivo no tienen capítulos.
+
+### Marcadores
+
+Un marcador guarda un punto de la pista para que vuelvas a él después: la página del audiolibro donde te quedaste, la pregunta de la entrevista, el pasaje para estudiar.
+
+- `Ctrl+M` (o **Reproducción > Capítulos y marcadores > Crear marcador en la posición actual**) crea un marcador donde está el medio. A menos de 1 segundo de un marcador que ya existe, KeyTune avisa y no crea otro.
+- `Shift+Av Pág` y `Shift+Re Pág` van al marcador siguiente y al anterior, y KeyTune dice su nombre y su tiempo.
+- `Ctrl+Alt+M` (o **Ver todos los marcadores...**) abre la lista de marcadores del medio actual. En ella, `Enter` o **Ir al marcador** va al elegido, **Nuevo marcador aquí** crea uno en la posición actual, **Renombrar...** (o `F2`) le da un nombre y **Eliminar** (o `Supr`) lo quita.
+
+Sin nombre, el marcador se llama "Marcador 1", "Marcador 2" y así sucesivamente, por su orden en la pista. Para volver al nombre automático, renómbralo con el campo vacío.
+
+Los marcadores se guardan en el archivo `bookmarks.json`, en la carpeta de datos de KeyTune, para cada archivo o enlace. Los de un vídeo de YouTube sirven para cualquier enlace del mismo vídeo, también en YouTube Music. Un archivo que cambia de carpeta o de nombre pierde sus marcadores. Las transmisiones en vivo no admiten marcadores.
 
 ## Playlists, carpetas y pestañas
 
@@ -553,7 +581,7 @@ Con la cuenta conectada, una publicación con encuesta trae **Votar en la encues
 
 En el menú **Acciones...** de un vídeo de YouTube, **Ver capítulos** abre sus capítulos en la propia lista; `Enter` en un capítulo reproduce el vídeo desde ese punto. **Ver transcripción** abre los subtítulos del vídeo como texto, con el tiempo de cada frase, en un cuadro de lectura. KeyTune usa los subtítulos del autor en tu idioma y, sin ellos, los generados en el idioma original del vídeo.
 
-Para el vídeo que se está reproduciendo, usa **Reproducción > Ver capítulos del medio actual** y **Ver transcripción del medio actual**. No tienen atajo de fábrica; para darles uno, usa **Configuración > Personalizar teclado**.
+Para el vídeo que se está reproduciendo, `Ctrl+Alt+P` (o **Reproducción > Capítulos y marcadores > Ver capítulos del medio actual...**) abre la lista de capítulos sin salir del reproductor; consulta [Capítulos](#capitulos). **Reproducción > Ver transcripción del medio actual** no tiene atajo de fábrica; para darle uno, usa **Configuración > Personalizar teclado**.
 
 Los vídeos largos de YouTube también vuelven desde donde los dejaste, como los pódcast: la posición se guarda entre sesiones, y **Continuar escuchando** los lista. Un vídeo que la cuenta dejó a medias, en cualquier lista de YouTube, empieza donde la cuenta lo dejó y KeyTune anuncia la posición. Esto sigue las reglas de [Reanudar donde lo dejaste](#reanudar-donde-lo-dejaste): el vídeo tiene que superar la duración mínima y la posición tiene que quedar fuera del margen del principio y del final, así que una canción escuchada a medias en el navegador empieza desde el principio. Cuando el vídeo suena en KeyTune, vale la posición guardada aquí. Con la cuenta conectada, YouTube.js activado y **Guardar lo que escuché y vi en el historial de YouTube** activado, también informa a YouTube hasta dónde lo viste, cada medio minuto y cuando el vídeo sale. Un vídeo que llegó al margen del final cuenta como visto hasta el final. El teléfono, la tele y el sitio muestran el vídeo en el mismo punto.
 
@@ -933,7 +961,7 @@ Con AutoDJ instalado, hay dos opciones más: **Perfil de AutoDJ** (*Suave* hace 
 
 La primera opción es **Activar anuncios de accesibilidad**. Es el interruptor general: desactivada, el reproductor no dice nada por sí solo; activada, vale la elección de cada aviso de la lista **Avisos que hablan**. Consulta [Funciones de accesibilidad](#funciones-de-accesibilidad).
 
-**Interrumpir la voz del lector de pantalla** viene desactivada: el anuncio espera a que el lector termine lo que está diciendo, en lugar de cortarlo. Activada, el anuncio habla al instante, por encima. **Decir los avisos de eventos con KeyTune activo** decide si los avisos que llegan solos hablan mientras estás en la ventana de KeyTune; desactivada, solo hablan con KeyTune en segundo plano (los sonidos siguen sonando). La lista **Avisos que hablan** activa y desactiva cada tipo de aviso por separado: reproducción (pausa, reanudación, inicio y fin del archivo, dispositivo de audio); cambio de pista y SponsorBlock (la pista que empezó y los tramos saltados o silenciados); velocidad y tono al cambiar; modos activados o desactivados (aleatorio, repetición, ecualizador, AutoDJ); navegación (pestañas, inicio y fin de listas, apertura de elementos); progreso (cargando, buscando, iniciando); confirmaciones (copiado, guardado, añadido, quitado); errores y acciones no disponibles; mensajes nuevos del chat en vivo; mensaje enviado o chat terminado; notificaciones nuevas de YouTube; descarga terminada; y avisos del temporizador. Solo los cinco últimos, que llegan solos, obedecen a la opción de hablar con KeyTune activo. Todos vienen activados. Los anuncios que pides con `T` (tiempo), `V` (volumen) y `S` (estado) siguen solo el interruptor general. Con el monitoreo activo, los avisos al cambiar el volumen siguen la categoría **Reproducción**. Los avisos que dan los propios diálogos (por ejemplo, al activar una opción en Preferencias) siguen solo el interruptor general.
+**Interrumpir la voz del lector de pantalla** viene desactivada: el anuncio espera a que el lector termine lo que está diciendo, en lugar de cortarlo. Activada, el anuncio habla al instante, por encima. **Decir los avisos de eventos con KeyTune activo** decide si los avisos que llegan solos hablan mientras estás en la ventana de KeyTune; desactivada, solo hablan con KeyTune en segundo plano (los sonidos siguen sonando). La lista **Avisos que hablan** activa y desactiva cada tipo de aviso por separado: reproducción (pausa, reanudación, inicio y fin del archivo, dispositivo de audio); cambio de pista y SponsorBlock (la pista que empezó y los tramos saltados o silenciados); velocidad y tono al cambiar; modos activados o desactivados (aleatorio, repetición, ecualizador, AutoDJ); navegación (pestañas, inicio y fin de listas, apertura de elementos); progreso (cargando, buscando, iniciando); confirmaciones (copiado, guardado, añadido, quitado); errores y acciones no disponibles; capítulo que empezó durante la reproducción; mensajes nuevos del chat en vivo; mensaje enviado o chat terminado; notificaciones nuevas de YouTube; descarga terminada; y avisos del temporizador. Solo los seis últimos, que llegan solos, obedecen a la opción de hablar con KeyTune activo. Todos vienen activados. Los anuncios que pides con `T` (tiempo), `V` (volumen) y `S` (estado) siguen solo el interruptor general. Con el monitoreo activo, los avisos al cambiar el volumen siguen la categoría **Reproducción**. Los avisos que dan los propios diálogos (por ejemplo, al activar una opción en Preferencias) siguen solo el interruptor general.
 
 El grupo **Sonidos de aviso** tiene **Reproducir sonidos de aviso**, que los activa o desactiva todos a la vez, **Volumen de los sonidos de aviso** y la lista **Sonidos que suenan**, con una casilla por sonido: `Espacio` activa o desactiva el sonido del elemento y, al activarlo, suena para que sepas cuál es. Debajo de la lista, **Escuchar el sonido** reproduce el del elemento seleccionado, **Elegir un archivo para el sonido...** pone un audio de tu equipo en su lugar y **Volver al sonido original** deshace el cambio. El archivo elegido se copia a los datos de KeyTune y se corta a los 5 segundos; con FFmpeg instalado sirve cualquier formato de audio, sin él solo WAV de 16 bits. Son sonidos cortos, cada uno para un suceso:
 

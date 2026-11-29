@@ -11,7 +11,7 @@ A music and video player for Windows, made for people who use a keyboard and a s
 ## What it does
 
 - Plays audio and video with speed, pitch and output device control. Playlists live in tabs, with a queue, a folder browser and `.m3u` support.
-- Library with global search (`Ctrl+G`), favorites, ratings, history and smart playlists. Podcasts and audiobooks pick up where you left off.
+- Library with global search (`Ctrl+G`), favorites, ratings, history and smart playlists. Podcasts and audiobooks pick up where you left off, with chapter navigation (`Page Up`/`Page Down`) and bookmarks inside a track (`Ctrl+M`).
 - KeyTube (`Ctrl+Shift+Y`): YouTube and YouTube Music in one list, with search, your playlists, subscriptions, comments, live chat, notifications, chapters and transcripts. SponsorBlock is available, off by default.
 - Online radio from [Radio Browser](https://www.radio-browser.info/), by country, genre and language (`Ctrl+Shift+N`).
 - Downloads songs, videos and playlists with [yt-dlp](https://github.com/yt-dlp/yt-dlp) (`Ctrl+Shift+B`) and converts between formats with FFmpeg (`Ctrl+Shift+K`).

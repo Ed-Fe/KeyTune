@@ -14,6 +14,7 @@ Here you will find the app's features and step-by-step instructions for the most
 - Search in the current playlist or folder, with navigation between results
 - Smart library: global search, favorites, ratings, history and per-file resume
 - Sleep timer with preset durations or a pause at the end of the track
+- Chapters and bookmarks inside a track, for audiobooks, podcasts and videos
 - Equalizer for all tabs or just for one, with presets and your own presets
 - Lyrics panel with automatic search
 - KeyTube tab, with YouTube Music and YouTube (`Ctrl+Shift+Y`)
@@ -127,6 +128,11 @@ These open straight in the main window, as before: `.m3u` and `.m3u8` playlists,
 | `Left arrow` / `Right arrow` | Rewind or fast-forward the media (the step is in **Preferences > Playback**) |
 | `Shift+Left arrow` / `Shift+Right arrow` | Rewind or fast-forward 1 minute |
 | `Home` / `End` | Go to the start or the end of the media |
+| `Page Up` / `Page Down` | Previous or next chapter, when the media has chapters |
+| `Ctrl+Alt+P` | Chapter list of the current media |
+| `Ctrl+M` | Create a bookmark at the current position |
+| `Shift+Page Up` / `Shift+Page Down` | Previous or next bookmark |
+| `Ctrl+Alt+M` | Bookmark list of the current media |
 | `Up arrow` / `Down arrow` | Raise or lower the monitoring volume when enabled, or the playback volume |
 | Unassigned | **Raise broadcast volume** / **Lower broadcast volume**, while monitoring is enabled |
 | `Ctrl+.` | Stop |
@@ -190,6 +196,28 @@ The submenu also has **Time remaining** and **Cancel timer**. The player warns y
 ### Lyrics
 
 `Ctrl+Alt+L`, or the **Lyrics** box in the time panel, shows or hides the lyrics panel. When the track changes, KeyTune looks for the lyrics on its own, first on LRCLIB and then on YouTube Music. The **Copy full lyrics** button copies the text to the clipboard.
+
+### Chapters
+
+M4B audiobooks, MP3 podcasts and many videos split the media into chapters. `Page Up` and `Page Down` (or **Playback > Chapters and bookmarks**) go to the previous or the next chapter, and KeyTune says the chapter's name and position, like "Interview, chapter 3 of 8". After 3 seconds into a chapter, `Page Up` goes back to its start; pressed right at the start, it goes to the one before.
+
+`Ctrl+Alt+P` (or **View chapters of the current media...**) opens the list with the name and start of each chapter, already on the chapter that is playing. `Enter` goes straight to the chosen one.
+
+While the media plays, KeyTune says the name of each chapter that starts. This announcement has its own category in **Announcements that speak**, **Chapter that started during playback**, so you can turn off just that one.
+
+Chapters come from the file itself: M4B and M4A, MP3 with chapters, MKV, OGG and whatever else MPV reads. For YouTube videos with no chapters in the file, KeyTune gets the ones on the video page. With the YouTube.js resolver on, this happens on its own when the video starts; without it, only when you ask, because it is slower, and KeyTune says "Loading the chapters" until it finishes. Live broadcasts have no chapters.
+
+### Bookmarks
+
+A bookmark keeps a point in the track for you to come back to later: the audiobook page where you stopped, the interview question, the passage to study.
+
+- `Ctrl+M` (or **Playback > Chapters and bookmarks > Create bookmark at current position**) creates a bookmark where the media is. Within 1 second of an existing bookmark, KeyTune tells you and does not create another.
+- `Shift+Page Down` and `Shift+Page Up` go to the next and the previous bookmark, and KeyTune says its name and time.
+- `Ctrl+Alt+M` (or **View all bookmarks...**) opens the bookmark list of the current media. There, `Enter` or **Go to bookmark** goes to the chosen one, **New bookmark here** creates one at the current position, **Rename...** (or `F2`) gives it a name and **Delete** (or `Delete`) removes it.
+
+Without a name, a bookmark is called "Bookmark 1", "Bookmark 2" and so on, by its order in the track. To go back to the automatic name, rename it with the field empty.
+
+Bookmarks are saved in the `bookmarks.json` file, in KeyTune's data folder, for each file or link. The ones of a YouTube video work for any link to the same video, including on YouTube Music. A file that is moved or renamed loses its bookmarks. Live broadcasts don't take bookmarks.
 
 ## Playlists, folders and tabs
 
@@ -553,7 +581,7 @@ With the account connected, a post with a poll has **Vote in the poll...**, in t
 
 In the **Actions...** menu of a YouTube video, **View chapters** opens its chapters in the list itself; `Enter` on a chapter plays the video from that point. **View transcript** opens the video's subtitles as text, with the time of each line, in a reading box. KeyTune uses the author's subtitles in your language and, without them, the ones generated in the video's original language.
 
-For the video that is playing, use **Playback > View chapters of the current media** and **View transcript of the current media**. They have no default shortcut; to give them one, use **Settings > Customize keyboard**.
+For the video that is playing, `Ctrl+Alt+P` (or **Playback > Chapters and bookmarks > View chapters of the current media...**) opens the chapter list without leaving the player; see [Chapters](#chapters). **Playback > View transcript of the current media** has no default shortcut; to give it one, use **Settings > Customize keyboard**.
 
 Long YouTube videos also come back from where you stopped, like podcasts: the position is kept between sessions, and **Continue listening** lists them. A video the account left halfway, in any YouTube list, starts where the account stopped and KeyTune announces the position. This follows the rules of [Resume where you stopped](#resume-where-you-stopped): the video must be longer than the minimum duration and the position must be outside the margin at the start and the end, so a song you listened to halfway in the browser starts from the beginning. Once the video plays in KeyTune, the position kept here is the one that counts. With the account connected, YouTube.js turned on and **Save what I listened to and watched in the YouTube history** on, it also tells YouTube how far you watched, every half minute and when the video leaves. A video that reached the margin at the end counts as watched to the end. Your phone, TV and the site show the video at the same point.
 
@@ -933,7 +961,7 @@ With AutoDJ installed, there are two more options: **AutoDJ profile** (*Smooth* 
 
 The first option is **Enable accessibility announcements**. It is the master switch: when off, the player says nothing by itself; when on, your choice for each notice in the **Notices that speak** list applies. See [Accessibility features](#accessibility-features).
 
-**Interrupt the screen reader speech** comes off: the announcement waits for the reader to finish what it is saying instead of cutting it off. When on, the announcement speaks at once, over it. **Speak event notices while KeyTune is active** decides whether the notices that arrive by themselves speak while you are in the KeyTune window; when off, they only speak with KeyTune in the background (the sounds keep playing). The **Notices that speak** list turns each kind of notice on or off separately: playback (pause, resume, start and end of the file, audio device); track change and SponsorBlock (the track that started and the skipped or muted segments); speed and pitch when they change; modes turned on or off (shuffle, repeat, equalizer, AutoDJ); navigation (tabs, start and end of lists, opening items); progress (loading, searching, starting); confirmations (copied, saved, added, removed); errors and unavailable actions; new live chat messages; message sent or chat ended; new YouTube notifications; finished download; and sleep timer warnings. Only the last five, which arrive by themselves, follow the option to speak while KeyTune is active. All of them come on. Announcements requested with `T` (time), `V` (volume) and `S` (status) follow only the master switch. When monitoring is enabled, volume changes follow the **Playback** category. The notices that dialogs give about themselves (for example, when you turn on an option in Preferences) follow only the master switch.
+**Interrupt the screen reader speech** comes off: the announcement waits for the reader to finish what it is saying instead of cutting it off. When on, the announcement speaks at once, over it. **Speak event notices while KeyTune is active** decides whether the notices that arrive by themselves speak while you are in the KeyTune window; when off, they only speak with KeyTune in the background (the sounds keep playing). The **Notices that speak** list turns each kind of notice on or off separately: playback (pause, resume, start and end of the file, audio device); track change and SponsorBlock (the track that started and the skipped or muted segments); speed and pitch when they change; modes turned on or off (shuffle, repeat, equalizer, AutoDJ); navigation (tabs, start and end of lists, opening items); progress (loading, searching, starting); confirmations (copied, saved, added, removed); errors and unavailable actions; chapter that started during playback; new live chat messages; message sent or chat ended; new YouTube notifications; finished download; and sleep timer warnings. Only the last six, which arrive by themselves, follow the option to speak while KeyTune is active. All of them come on. Announcements requested with `T` (time), `V` (volume) and `S` (status) follow only the master switch. When monitoring is enabled, volume changes follow the **Playback** category. The notices that dialogs give about themselves (for example, when you turn on an option in Preferences) follow only the master switch.
 
 The **Alert sounds** group has **Play alert sounds**, which turns all of them on or off at once, **Alert sounds volume** and the **Sounds that play** list, with one box per sound: `Space` turns the item's sound on or off and, when turned on, it plays so you know which one it is. Below the list, **Listen to the sound** plays the selected item's, **Choose a file for the sound...** puts an audio file from your computer in its place and **Back to the original sound** undoes the change. The chosen file is copied into KeyTune's data and cut at 5 seconds; with FFmpeg installed any audio format works, without it only 16-bit WAV. They are short sounds, each for one event:
 
