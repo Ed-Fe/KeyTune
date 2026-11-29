@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib
 import re
 import sys
+import threading
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable
@@ -16,8 +17,19 @@ from .audio_output import (
 )
 from .log import get_logger
 from .mpv_runtime import ensure_c_numeric_locale
+from .silence_skip import (
+    SILENCE_DETECT_LABEL,
+    SilenceTracker,
+    chain_has_silence_detect,
+    playback_speed,
+)
 
 _logger = get_logger(__name__)
+
+
+def _has_commandable_label(filter_chain: str) -> bool:
+    """Whether the chain has a labelled filter other than the silence detector."""
+    return "@" in filter_chain.replace(f"@{SILENCE_DETECT_LABEL}:", "")
 
 _mpv_module = None
 
@@ -114,6 +126,11 @@ class MPVPlayer:
         # to the transition into the "reached end" state.
         self._eof_reached_state = False
         self._audio_filters_applied = False
+        # Pular silêncio: a velocidade do usuário fica em ``_base_rate`` e o
+        # player só a troca por ``SKIP_SPEED`` enquanto o detector vê silêncio.
+        self._base_rate = 1.0
+        self._silence_tracker = SilenceTracker()
+        self._silence_lock = threading.Lock()
         player_kwargs = {
             "input_default_bindings": False,
             "input_vo_keyboard": False,
@@ -279,6 +296,49 @@ class MPVPlayer:
         except Exception:
             _logger.warning("Could not observe 'eof-reached'; natural end of track may not be detected.")
 
+        # Pular silêncio. Os metadados chegam pela thread de eventos do MPV;
+        # trocar a velocidade ali mesmo evita a ida e volta à thread da
+        # interface, que deixaria passar o começo da fala ainda acelerado.
+        def _on_silence_metadata(_property_name, value):
+            self._update_silence_state(lambda tracker: tracker.feed(value))
+
+        try:
+            self._player.observe_property(f"af-metadata/{SILENCE_DETECT_LABEL}", _on_silence_metadata)
+        except Exception:
+            _logger.warning("Could not observe the silence detector; skipping silence will not work.")
+
+        @self._player.event_callback("seek", "start-file")
+        def _on_discontinuity(_event):
+            self._update_silence_state(lambda tracker: tracker.mark_discontinuity())
+
+    def _update_silence_state(self, change):
+        with self._silence_lock:
+            changed = change(self._silence_tracker)
+            if changed:
+                self._apply_speed_locked()
+
+    def _silence_skip_active(self) -> bool:
+        media = self._media
+        # Uma transmissão ao vivo não tem como andar mais rápido que o tempo real.
+        if media is not None and media.is_live:
+            return False
+        return self._silence_tracker.in_silence
+
+    def _apply_speed_locked(self):
+        speed = playback_speed(self._base_rate, self._silence_skip_active())
+        try:
+            self._player.speed = max(0.25, min(4.0, speed))
+        except Exception:
+            pass
+
+    def set_silence_skip_suspended(self, suspended: bool):
+        """Suspende o pular silêncio (durante um crossfade, que controla a velocidade)."""
+        self._update_silence_state(lambda tracker: tracker.set_suspended(suspended))
+
+    def is_skipping_silence(self) -> bool:
+        with self._silence_lock:
+            return self._silence_skip_active()
+
     def _emit_natural_end(self, event):
         media = self._media
         if media is not None and media.is_live:
@@ -404,6 +464,7 @@ class MPVPlayer:
 
     def stop(self):
         self._eof_reached_state = False
+        self._update_silence_state(lambda tracker: tracker.mark_discontinuity())
         try:
             self._player.stop()
         finally:
@@ -437,15 +498,16 @@ class MPVPlayer:
 
     def set_rate(self, rate):
         try:
-            self._player.speed = max(0.25, min(4.0, float(rate)))
-        except Exception:
-            pass
+            base_rate = max(0.25, min(4.0, float(rate)))
+        except (TypeError, ValueError):
+            return
+        with self._silence_lock:
+            self._base_rate = base_rate
+            self._apply_speed_locked()
 
     def get_rate(self):
-        try:
-            return float(self._player.speed)
-        except Exception:
-            return 1.0
+        """A velocidade escolhida, sem a aceleração passageira do pular silêncio."""
+        return self._base_rate
 
     def list_audio_output_devices(self) -> list[AudioOutputDevice]:
         raw_devices = self._get_runtime_property("audio-device-list", default=[])
@@ -699,14 +761,21 @@ class MPVPlayer:
         # The same goes for writing the chain that is already there. Labelled
         # filters are the exception: `af-command` changes them in place, so
         # writing the chain again is how they go back to their initial values.
-        if filter_chain == getattr(self, "_audio_filter_chain", None) and "@" not in filter_chain:
+        # The silence detector is labelled only so its metadata can be read;
+        # nothing changes it in place, and writing it again would restart it.
+        if filter_chain == getattr(self, "_audio_filter_chain", None) and not _has_commandable_label(filter_chain):
             return
         try:
             self._player["af"] = filter_chain
             self._audio_filters_applied = bool(filter_chain)
             self._audio_filter_chain = filter_chain
         except Exception:
-            pass
+            return
+        # A new chain restarts the detector, and the metadata MPV still holds
+        # belongs to the old one.
+        self._update_silence_state(
+            lambda tracker: tracker.set_enabled(chain_has_silence_detect(filter_chain)) | tracker.mark_discontinuity()
+        )
 
     def command_audio_filter(self, label, command, argument, target="all"):
         try:

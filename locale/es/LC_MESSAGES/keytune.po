@@ -9334,3 +9334,63 @@ msgid "cerca de {count} rádio"
 msgid_plural "cerca de {count} rádios"
 msgstr[0] "unas {count} radio"
 msgstr[1] "unas {count} radios"
+
+#: src/player/equalizer/panel.py
+msgid "Nor&malizar volume"
+msgstr "Nor&malizar volumen"
+
+#: src/player/equalizer/panel.py
+msgid "Normalizar volume"
+msgstr "Normalizar volumen"
+
+#: src/player/equalizer/panel.py
+msgid "Mídias gravadas baixo e alto tocam com volume parecido, em todas as abas."
+msgstr "Los medios grabados bajo y alto suenan con un volumen parecido, en todas las pestañas."
+
+#: src/player/equalizer/panel.py
+msgid "Pular s&ilêncio"
+msgstr "Saltar s&ilencios"
+
+#: src/player/equalizer/panel.py
+msgid "Pular silêncio"
+msgstr "Saltar silencios"
+
+#: src/player/equalizer/panel.py
+msgid "As pausas longas passam rápido, bom para podcasts e audiolivros. Rádios ao vivo tocam normal."
+msgstr "Las pausas largas pasan rápido, útil para pódcasts y audiolibros. Las radios en vivo suenan normal."
+
+#: src/player/equalizer/loudness.py
+msgid "Normalização de volume"
+msgstr "Normalización de volumen"
+
+#: src/player/equalizer/loudness.py
+msgid "Mídias gravadas baixo e alto tocam com volume parecido."
+msgstr "Los medios grabados bajo y alto suenan con un volumen parecido."
+
+#: src/player/equalizer/loudness.py
+msgid "Cada mídia toca com o volume original."
+msgstr "Cada medio suena con su volumen original."
+
+#: src/player/frames/equalizer.py
+msgid "Normalização de volume ligada."
+msgstr "Normalización de volumen activada."
+
+#: src/player/frames/equalizer.py
+msgid "Normalização de volume desligada."
+msgstr "Normalización de volumen desactivada."
+
+#: src/player/frames/equalizer.py
+msgid "Pular silêncio ligado. As pausas longas passam rápido; rádios ao vivo tocam normal."
+msgstr "Saltar silencios activado. Las pausas largas pasan rápido; las radios en vivo suenan normal."
+
+#: src/player/frames/equalizer.py
+msgid "Pular silêncio desligado."
+msgstr "Saltar silencios desactivado."
+
+#: src/player/keyboard/shortcuts.py
+msgid "Ligar ou desligar a normalização de volume"
+msgstr "Activar o desactivar la normalización de volumen"
+
+#: src/player/keyboard/shortcuts.py
+msgid "Ligar ou desligar pular silêncio"
+msgstr "Activar o desactivar saltar silencios"

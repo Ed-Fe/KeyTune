@@ -9334,3 +9334,63 @@ msgid "cerca de {count} rádio"
 msgid_plural "cerca de {count} rádios"
 msgstr[0] "about {count} radio station"
 msgstr[1] "about {count} radio stations"
+
+#: src/player/equalizer/panel.py
+msgid "Nor&malizar volume"
+msgstr "Nor&malize volume"
+
+#: src/player/equalizer/panel.py
+msgid "Normalizar volume"
+msgstr "Normalize volume"
+
+#: src/player/equalizer/panel.py
+msgid "Mídias gravadas baixo e alto tocam com volume parecido, em todas as abas."
+msgstr "Media recorded quietly and loudly play at a similar volume, in every tab."
+
+#: src/player/equalizer/panel.py
+msgid "Pular s&ilêncio"
+msgstr "Skip s&ilence"
+
+#: src/player/equalizer/panel.py
+msgid "Pular silêncio"
+msgstr "Skip silence"
+
+#: src/player/equalizer/panel.py
+msgid "As pausas longas passam rápido, bom para podcasts e audiolivros. Rádios ao vivo tocam normal."
+msgstr "Long pauses go by quickly, good for podcasts and audiobooks. Live radio plays normally."
+
+#: src/player/equalizer/loudness.py
+msgid "Normalização de volume"
+msgstr "Volume normalization"
+
+#: src/player/equalizer/loudness.py
+msgid "Mídias gravadas baixo e alto tocam com volume parecido."
+msgstr "Media recorded quietly and loudly play at a similar volume."
+
+#: src/player/equalizer/loudness.py
+msgid "Cada mídia toca com o volume original."
+msgstr "Each media item plays at its original volume."
+
+#: src/player/frames/equalizer.py
+msgid "Normalização de volume ligada."
+msgstr "Volume normalization on."
+
+#: src/player/frames/equalizer.py
+msgid "Normalização de volume desligada."
+msgstr "Volume normalization off."
+
+#: src/player/frames/equalizer.py
+msgid "Pular silêncio ligado. As pausas longas passam rápido; rádios ao vivo tocam normal."
+msgstr "Skip silence on. Long pauses go by quickly; live radio plays normally."
+
+#: src/player/frames/equalizer.py
+msgid "Pular silêncio desligado."
+msgstr "Skip silence off."
+
+#: src/player/keyboard/shortcuts.py
+msgid "Ligar ou desligar a normalização de volume"
+msgstr "Turn volume normalization on or off"
+
+#: src/player/keyboard/shortcuts.py
+msgid "Ligar ou desligar pular silêncio"
+msgstr "Turn skip silence on or off"

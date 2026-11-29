@@ -197,6 +197,19 @@ class CrossfadeMixin:
             ", ".join(f"{name}={value}" for name, value in self._player_diagnostics(outgoing_key).items()),
         )
 
+    def _set_silence_skip_suspended(self, suspended):
+        """Liga ou desliga, em todos os players, a pausa do pular silêncio."""
+        managed_player = getattr(self, "_managed_player", None)
+        if not callable(managed_player):
+            return
+        for player_key in getattr(self, "_player_keys", ()):
+            suspend = getattr(managed_player(player_key), "set_silence_skip_suspended", None)
+            if callable(suspend):
+                try:
+                    suspend(suspended)
+                except Exception:
+                    pass
+
     def _cancel_crossfade_transition(
         self,
         *,
@@ -217,6 +230,7 @@ class CrossfadeMixin:
         if not crossfade_state:
             return
 
+        self._set_silence_skip_suspended(False)
         incoming_key = crossfade_state.get("incoming_key")
         outgoing_key = crossfade_state.get("outgoing_key")
         phase = crossfade_state.get("phase")
@@ -335,6 +349,7 @@ class CrossfadeMixin:
             state.playback_gain_db = self._current_track_gain_db
         self._crossfade_state = None
         self._stop_crossfade_timer()
+        self._set_silence_skip_suspended(False)
         self._apply_current_volume()
         self._apply_current_playback_rate()
 
@@ -527,6 +542,9 @@ class CrossfadeMixin:
 
         crossfade_state["phase"] = "running"
         crossfade_state["started_at"] = time.monotonic()
+        # The crossfade drives the speed of both players (beat matching); a
+        # silence skip would fight it.
+        self._set_silence_skip_suspended(True)
         waited_ms = int((crossfade_state["started_at"] - (crossfade_state.get("created_at") or crossfade_state["started_at"])) * 1000)
         play_requested_at = crossfade_state.get("play_requested_at")
         play_to_playing_ms = (
