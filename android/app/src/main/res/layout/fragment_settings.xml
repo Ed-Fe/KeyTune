@@ -37,6 +37,22 @@
             android:textAppearance="?attr/textAppearanceBodyMedium" />
 
         <Button
+            android:id="@+id/clearResume"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/settings_clear_resume" />
+
+        <TextView
+            android:id="@+id/transitionHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="16dp"
+            android:text="@string/settings_transition"
+            android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+        <Button
             android:id="@+id/seekStep"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
@@ -44,11 +60,29 @@
             android:layout_marginTop="8dp" />
 
         <Button
-            android:id="@+id/clearResume"
+            android:id="@+id/crossfade"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/settings_clear_resume" />
+            android:text="@string/settings_crossfade_help"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/crossfadeManual"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/settings_crossfade_manual" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/settings_crossfade_manual_help"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
 
         <TextView
             android:id="@+id/aboutHeading"

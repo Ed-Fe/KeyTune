@@ -1077,8 +1077,8 @@ msgid "KeyTube"
 msgstr "KeyTube"
 
 #. keytube_search_hint
-msgid "Buscar no YouTube Music"
-msgstr "Buscar en YouTube Music"
+msgid "Buscar ou colar link"
+msgstr "Buscar o pegar un enlace"
 
 #. keytube_search_kind
 msgid "Tipo de busca"
@@ -1275,3 +1275,107 @@ msgstr "Radios favoritas"
 #. radio_top_world
 msgid "Mais ouvidas no mundo"
 msgstr "Más escuchadas del mundo"
+
+#. keytube_search_source
+msgid "Onde buscar"
+msgstr "Dónde buscar"
+
+#. keytube_search_source_button
+msgid "Onde buscar: %1$s"
+msgstr "Dónde buscar: %1$s"
+
+#. keytube_source_music
+msgid "YouTube Music"
+msgstr "YouTube Music"
+
+#. keytube_source_youtube
+msgid "YouTube"
+msgstr "YouTube"
+
+#. keytube_search_artists
+msgid "Artistas"
+msgstr "Artistas"
+
+#. keytube_search_channels
+msgid "Canais"
+msgstr "Canales"
+
+#. keytube_kind_channel
+msgid "Canal"
+msgstr "Canal"
+
+#. keytube_charts
+msgid "Em alta"
+msgstr "Tendencias"
+
+#. keytube_moods
+msgid "Moods e gêneros"
+msgstr "Estados de ánimo y géneros"
+
+#. keytube_charts_global
+msgid "Global"
+msgstr "Global"
+
+#. continent_south_america
+msgid "América do Sul"
+msgstr "América del Sur"
+
+#. continent_north_central_america
+msgid "América do Norte e Central"
+msgstr "América del Norte y Central"
+
+#. continent_europe
+msgid "Europa"
+msgstr "Europa"
+
+#. continent_asia
+msgid "Ásia"
+msgstr "Asia"
+
+#. continent_africa
+msgid "África"
+msgstr "África"
+
+#. continent_oceania
+msgid "Oceania"
+msgstr "Oceanía"
+
+#. keytube_link_playlist
+msgid "Playlist do link"
+msgstr "Playlist del enlace"
+
+#. keytube_link_channel
+msgid "Canal do link"
+msgstr "Canal del enlace"
+
+#. keytube_link_video
+msgid "Vídeo do YouTube (%1$s)"
+msgstr "Video de YouTube (%1$s)"
+
+#. keytube_link_invalid
+msgid "Informe um link válido de playlist, mix ou vídeo do YouTube Music/YouTube."
+msgstr "Indica un enlace válido de playlist, mix o video de YouTube Music/YouTube."
+
+#. settings_transition
+msgid "Avanço e transição entre faixas"
+msgstr "Avance y transición entre pistas"
+
+#. settings_crossfade_title
+msgid "Crossfade (segundos, 0 desativa)"
+msgstr "Crossfade (segundos, 0 desactiva)"
+
+#. settings_crossfade
+msgid "Crossfade (segundos, 0 desativa): %1$d"
+msgstr "Crossfade (segundos, 0 desactiva): %1$d"
+
+#. settings_crossfade_help
+msgid "Sobreposição entre duas faixas de áudio."
+msgstr "Solapamiento entre dos pistas de audio."
+
+#. settings_crossfade_manual
+msgid "Aplicar crossfade ao trocar de faixa manualmente"
+msgstr "Aplicar el crossfade al cambiar de pista manualmente"
+
+#. settings_crossfade_manual_help
+msgid "Usa o crossfade também ao avançar ou voltar pelos controles."
+msgstr "Usa el crossfade también al avanzar o retroceder con los controles."

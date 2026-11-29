@@ -51,6 +51,13 @@ class TabsSmokeTest {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 assertTrue(activity.visibleFragment() is SettingsFragment)
+                // O crossfade fica nos ajustes com o nome e o valor padrão do Windows (0 desativa).
+                val settingsView = activity.visibleFragment()!!.requireView()
+                assertEquals(
+                    activity.getString(R.string.settings_crossfade, 0),
+                    settingsView.findViewById<android.widget.Button>(R.id.crossfade).text.toString(),
+                )
+                assertTrue(!settingsView.findViewById<android.widget.CompoundButton>(R.id.crossfadeManual).isChecked)
                 activity.findViewById<View>(R.id.tab_playlists).performClick()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -88,6 +95,17 @@ class TabsSmokeTest {
                 assertTrue(account.isVisible)
                 assertEquals(activity.getString(R.string.keytube_connect), account.title.toString())
                 assertTrue(!toolbar.menu.findItem(R.id.action_keytube).isVisible)
+                // Sem conta, o início mostra Para você, Em alta e Moods e gêneros, e a busca
+                // tem Onde buscar ao lado do Tipo, como no Windows.
+                val keyTubeView = activity.visibleFragment()!!.requireView()
+                val list = keyTubeView.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
+                assertEquals(3, list.adapter?.itemCount)
+                val source = keyTubeView.findViewById<android.widget.Button>(R.id.searchSource)
+                assertEquals(View.VISIBLE, source.visibility)
+                assertEquals(
+                    activity.getString(R.string.keytube_search_source_button, activity.getString(R.string.keytube_source_music)),
+                    source.text.toString(),
+                )
                 activity.findViewById<View>(R.id.action_account).performClick()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()

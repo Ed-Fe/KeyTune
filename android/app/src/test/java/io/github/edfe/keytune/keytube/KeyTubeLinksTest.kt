@@ -131,4 +131,52 @@ class KeyTubeLinksTest {
             "https://youtube.com.example.org/",
         ).forEach { assertFalse(it.toString(), YouTubeMusicAccount.isYouTubePage(it)) }
     }
+
+    @Test
+    fun opensPastedLinksLikeWindows() {
+        val id = "dQw4w9WgXcQ"
+        assertTrue(YouTubeLinks.looksLikeLink("https://music.youtube.com/watch?v=$id"))
+        assertTrue(YouTubeLinks.looksLikeLink("youtu.be/$id"))
+        assertTrue(YouTubeLinks.looksLikeLink("www.youtube.com/@canal"))
+        assertFalse(YouTubeLinks.looksLikeLink("beethoven für elise"))
+        assertFalse(YouTubeLinks.looksLikeLink(null))
+
+        // A playlist vem antes do vídeo; um mix leva o vídeo junto.
+        assertEquals(
+            YouTubeLinks.Target.Playlist("https://www.youtube.com/watch?v=$id&list=RDAMVM$id"),
+            YouTubeLinks.target("https://music.youtube.com/watch?v=$id&list=RDAMVM$id"),
+        )
+        assertEquals(
+            YouTubeLinks.Target.Playlist("https://www.youtube.com/playlist?list=PLabc123"),
+            YouTubeLinks.target("music.youtube.com/playlist?list=PLabc123"),
+        )
+        assertEquals(YouTubeLinks.Target.Video(id), YouTubeLinks.target("https://youtu.be/$id?si=x"))
+        assertEquals(
+            YouTubeLinks.Target.Channel("https://www.youtube.com/@canal"),
+            YouTubeLinks.target("https://m.youtube.com/@canal/videos"),
+        )
+        assertEquals(
+            YouTubeLinks.Target.Channel("https://www.youtube.com/channel/UC123"),
+            YouTubeLinks.target("https://www.youtube.com/Channel/UC123"),
+        )
+        assertNull(YouTubeLinks.target("https://example.com/watch?v=$id"))
+        assertNull(YouTubeLinks.target("https://www.youtube.com/feed/trending"))
+        assertNull(YouTubeLinks.target("https://youtu.be/"))
+    }
+
+    @Test
+    fun asksForLiveVideosOnlyInTheFirstSearchRequest() {
+        val params = KeyTubeDownloader.LIVE_SEARCH_PARAMS
+        assertEquals(
+            "{\"query\":\"x\",\"params\":\"$params\"}",
+            KeyTubeDownloader.replaceSearchParams("{\"query\":\"x\",\"params\": \"EgIQAQ==\"}", params),
+        )
+        assertEquals(
+            "{\"query\":\"x\",\"params\":\"$params\"}",
+            KeyTubeDownloader.replaceSearchParams("{\"query\":\"x\"}", params),
+        )
+        // A continuação da busca já carrega o filtro: fica como veio.
+        val next = "{\"continuation\":\"abc\"}"
+        assertEquals(next, KeyTubeDownloader.replaceSearchParams(next, params))
+    }
 }

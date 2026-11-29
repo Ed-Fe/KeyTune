@@ -8,6 +8,7 @@ import androidx.fragment.app.Fragment
 import io.github.edfe.keytune.BuildConfig
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.databinding.FragmentSettingsBinding
 import io.github.edfe.keytune.playback.PlaybackCommands
 
@@ -23,6 +24,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings), Titled {
         val binding = FragmentSettingsBinding.bind(view)
         ViewCompat.setAccessibilityPaneTitle(view, screenTitle)
         ViewCompat.setAccessibilityHeading(binding.playbackHeading, true)
+        ViewCompat.setAccessibilityHeading(binding.transitionHeading, true)
         ViewCompat.setAccessibilityHeading(binding.aboutHeading, true)
         val settings = app.settings
 
@@ -46,6 +48,21 @@ class SettingsFragment : Fragment(R.layout.fragment_settings), Titled {
                 showStep()
             }
         }
+
+        fun showCrossfade() {
+            binding.crossfade.text = getString(R.string.settings_crossfade, settings.crossfadeSeconds)
+        }
+        showCrossfade()
+        binding.crossfade.setOnClickListener {
+            val seconds = (0..CrossfadeCurve.MAX_SECONDS).toList()
+            Dialogs.choose(requireContext(), getString(R.string.settings_crossfade_title), seconds.map { it.toString() }, settings.crossfadeSeconds) { which ->
+                settings.crossfadeSeconds = seconds[which]
+                showCrossfade()
+            }
+        }
+
+        binding.crossfadeManual.isChecked = settings.crossfadeOnManualChange
+        binding.crossfadeManual.setOnCheckedChangeListener { _, checked -> settings.crossfadeOnManualChange = checked }
 
         binding.clearResume.setOnClickListener {
             Dialogs.confirm(

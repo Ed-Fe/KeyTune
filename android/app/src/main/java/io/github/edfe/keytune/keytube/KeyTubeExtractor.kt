@@ -5,6 +5,10 @@ import org.schabi.newpipe.extractor.ListExtractor
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.channel.ChannelInfo
+import org.schabi.newpipe.extractor.channel.ChannelInfoItem
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
 import org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
@@ -26,12 +30,33 @@ import java.util.Locale
  * thread (é rede), então roda fora da thread principal.
  */
 object KeyTubeExtractor {
-    /** O tipo de busca: os mesmos filtros do YouTube Music. */
-    enum class SearchKind(val filter: String, val itemKind: KeyTubeItem.Kind) {
-        SONGS("music_songs", KeyTubeItem.Kind.SONG),
-        VIDEOS("music_videos", KeyTubeItem.Kind.VIDEO),
-        ALBUMS("music_albums", KeyTubeItem.Kind.ALBUM),
-        PLAYLISTS("music_playlists", KeyTubeItem.Kind.PLAYLIST),
+    /** Onde buscar, como no Windows: no YouTube Music ou no YouTube. */
+    enum class Source { MUSIC, YOUTUBE }
+
+    /**
+     * O tipo de busca de cada lugar, na ordem do Windows. [liveOnly] pede ao YouTube só as
+     * transmissões que estão no ar agora.
+     */
+    enum class SearchKind(
+        val source: Source,
+        val filter: String,
+        val itemKind: KeyTubeItem.Kind,
+        val liveOnly: Boolean = false,
+    ) {
+        SONGS(Source.MUSIC, "music_songs", KeyTubeItem.Kind.SONG),
+        VIDEOS(Source.MUSIC, "music_videos", KeyTubeItem.Kind.VIDEO),
+        ALBUMS(Source.MUSIC, "music_albums", KeyTubeItem.Kind.ALBUM),
+        ARTISTS(Source.MUSIC, "music_artists", KeyTubeItem.Kind.ARTIST),
+        PLAYLISTS(Source.MUSIC, "music_playlists", KeyTubeItem.Kind.PLAYLIST),
+        YOUTUBE_VIDEOS(Source.YOUTUBE, "videos", KeyTubeItem.Kind.VIDEO),
+        YOUTUBE_LIVE(Source.YOUTUBE, "videos", KeyTubeItem.Kind.VIDEO, liveOnly = true),
+        YOUTUBE_CHANNELS(Source.YOUTUBE, "channels", KeyTubeItem.Kind.CHANNEL),
+        YOUTUBE_PLAYLISTS(Source.YOUTUBE, "playlists", KeyTubeItem.Kind.PLAYLIST),
+        ;
+
+        companion object {
+            fun of(source: Source): List<SearchKind> = entries.filter { it.source == source }
+        }
     }
 
     /**
@@ -63,9 +88,20 @@ object KeyTubeExtractor {
         ensureReady()
         val service = ServiceList.YouTube
         val handler = service.searchQHFactory.fromQuery(query, listOf(kind.filter), "")
-        val info = SearchInfo.getInfo(service, handler)
+        val info = liveSearch(kind) { SearchInfo.getInfo(service, handler) }
         page(info.relatedItems, if (info.hasNextPage()) info.nextPage else null, kind.itemKind) { next ->
-            SearchInfo.getMoreItems(service, handler, next)
+            liveSearch(kind) { SearchInfo.getMoreItems(service, handler, next) }
+        }
+    }
+
+    /** Na busca só de lives, troca o filtro de vídeos pelo de vídeos ao vivo (veja [KeyTubeDownloader.searchParams]). */
+    private inline fun <T> liveSearch(kind: SearchKind, work: () -> T): T {
+        if (!kind.liveOnly) return work()
+        KeyTubeDownloader.searchParams.set(KeyTubeDownloader.LIVE_SEARCH_PARAMS)
+        return try {
+            work()
+        } finally {
+            KeyTubeDownloader.searchParams.remove()
         }
     }
 
@@ -76,6 +112,23 @@ object KeyTubeExtractor {
         val info = PlaylistInfo.getInfo(service, url)
         page(info.relatedItems, if (info.hasNextPage()) info.nextPage else null, KeyTubeItem.Kind.SONG) { next ->
             PlaylistInfo.getMoreItems(service, url, next)
+        }
+    }
+
+    /**
+     * Os vídeos de um canal ou de um artista achados na busca: a aba Vídeos, ou a primeira
+     * aba que o canal tiver (os canais de artista às vezes só têm álbuns).
+     */
+    fun channel(url: String): KeyTubePage = guarded {
+        ensureReady()
+        val service = ServiceList.YouTube
+        val info = ChannelInfo.getInfo(service, url)
+        val tab = info.tabs.firstOrNull { ChannelTabs.VIDEOS in it.contentFilters }
+            ?: info.tabs.firstOrNull()
+            ?: return@guarded KeyTubePage(emptyList())
+        val tabInfo = ChannelTabInfo.getInfo(service, tab)
+        page(tabInfo.relatedItems, if (tabInfo.hasNextPage()) tabInfo.nextPage else null, KeyTubeItem.Kind.VIDEO) { next ->
+            ChannelTabInfo.getMoreItems(service, tab, next)
         }
     }
 
@@ -149,6 +202,11 @@ object KeyTubeExtractor {
                 )
             }
         }
+        is ChannelInfoItem -> KeyTubeItem(
+            kind = if (kind == KeyTubeItem.Kind.ARTIST) KeyTubeItem.Kind.ARTIST else KeyTubeItem.Kind.CHANNEL,
+            title = item.name.orEmpty(),
+            openRef = item.url,
+        )
         is PlaylistInfoItem -> KeyTubeItem(
             kind = if (kind == KeyTubeItem.Kind.ALBUM) KeyTubeItem.Kind.ALBUM else KeyTubeItem.Kind.PLAYLIST,
             title = item.name.orEmpty(),

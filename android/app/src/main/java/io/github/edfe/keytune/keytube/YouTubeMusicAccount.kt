@@ -14,8 +14,8 @@ import java.util.Locale
  * usa pelo ytmusicapi). O KeyTune guarda só o cookie da sessão, nunca a senha: o usuário
  * entra na página do Google dentro do app, e o cookie fica cifrado em [CookieVault].
  *
- * Sem conta, o KeyTube busca e toca pela [KeyTubeExtractor]; a conta traz as playlists,
- * as curtidas, o histórico e as recomendações.
+ * Sem conta, o KeyTube busca e toca pela [KeyTubeExtractor], e esta mesma API traz o
+ * início, o Em alta e Moods e gêneros; a conta traz as playlists, as curtidas e o histórico.
  */
 class YouTubeMusicAccount(context: Context) {
     private val vault = CookieVault(context.noBackupFilesDir)
@@ -77,8 +77,11 @@ class YouTubeMusicAccount(context: Context) {
         return name
     }
 
-    /** A página inicial: as seções de recomendações ("Para você", "Ouvir de novo"...). */
-    fun home(): KeyTubePage = browse("FEmusic_home", shelves = true)
+    /**
+     * A página inicial: as seções de recomendações ("Para você", "Ouvir de novo"...). Sem
+     * conta, o YouTube Music manda as recomendações gerais, como no Windows.
+     */
+    fun home(): KeyTubePage = browse("FEmusic_home", shelves = true, needsAccount = false)
 
     fun libraryPlaylists(): KeyTubePage = browse("FEmusic_liked_playlists", shelves = false)
 
@@ -86,16 +89,36 @@ class YouTubeMusicAccount(context: Context) {
 
     fun history(): KeyTubePage = browse("FEmusic_history", shelves = false)
 
-    /** Abre um álbum, uma playlist ou um artista (este, em seções). */
-    fun open(browseId: String, kind: KeyTubeItem.Kind): KeyTubePage =
-        browse(browseId, shelves = kind == KeyTubeItem.Kind.ARTIST)
-
-    private fun browse(browseId: String, shelves: Boolean): KeyTubePage {
-        val body = JSONObject().put("context", context()).put("browseId", browseId)
-        return pageOf(post(BROWSE_URL, body), shelves)
+    /** As playlists do Em alta de um país ([country] com duas letras; `ZZ` é o Global). */
+    fun charts(country: String): KeyTubePage {
+        val body = JSONObject().put("context", context()).put("browseId", "FEmusic_charts")
+            .put("formData", JSONObject().put("selectedValues", org.json.JSONArray().put(country)))
+        return KeyTubePage(InnerTubeParser.items(post(BROWSE_URL, body, needsAccount = false)).filter { it.kind == KeyTubeItem.Kind.PLAYLIST })
     }
 
-    private fun continueWith(next: InnerTubeParser.Continuation, shelves: Boolean): KeyTubePage {
+    /** As seções de Moods e gêneros, cada uma com as suas categorias. */
+    fun moodCategories(): KeyTubePage {
+        val body = JSONObject().put("context", context()).put("browseId", "FEmusic_moods_and_genres")
+        return KeyTubePage(InnerTubeParser.moodSections(post(BROWSE_URL, body, needsAccount = false)))
+    }
+
+    /** As playlists de uma categoria de Moods e gêneros. */
+    fun moodPlaylists(params: String): KeyTubePage {
+        val body = JSONObject().put("context", context())
+            .put("browseId", "FEmusic_moods_and_genres_category").put("params", params)
+        return KeyTubePage(InnerTubeParser.items(post(BROWSE_URL, body, needsAccount = false)).filter { it.kind == KeyTubeItem.Kind.PLAYLIST })
+    }
+
+    /** Abre um álbum, uma playlist ou um artista (este, em seções); com a conta, se houver. */
+    fun open(browseId: String, kind: KeyTubeItem.Kind): KeyTubePage =
+        browse(browseId, shelves = kind == KeyTubeItem.Kind.ARTIST, needsAccount = false)
+
+    private fun browse(browseId: String, shelves: Boolean, needsAccount: Boolean = true): KeyTubePage {
+        val body = JSONObject().put("context", context()).put("browseId", browseId)
+        return pageOf(post(BROWSE_URL, body, needsAccount), shelves, needsAccount)
+    }
+
+    private fun continueWith(next: InnerTubeParser.Continuation, shelves: Boolean, needsAccount: Boolean): KeyTubePage {
         val body = JSONObject().put("context", context())
         val url = if (next.legacy) {
             val token = java.net.URLEncoder.encode(next.token, "UTF-8")
@@ -104,14 +127,14 @@ class YouTubeMusicAccount(context: Context) {
             body.put("continuation", next.token)
             BROWSE_URL
         }
-        return pageOf(post(url, body), shelves)
+        return pageOf(post(url, body, needsAccount), shelves, needsAccount)
     }
 
-    private fun pageOf(response: JSONObject, shelves: Boolean): KeyTubePage {
-        if (InnerTubeParser.isLoggedIn(response) == false) throw KeyTubeException(KeyTubeException.Reason.SIGNED_OUT)
+    private fun pageOf(response: JSONObject, shelves: Boolean, needsAccount: Boolean): KeyTubePage {
+        if (needsAccount && InnerTubeParser.isLoggedIn(response) == false) throw KeyTubeException(KeyTubeException.Reason.SIGNED_OUT)
         val items = if (shelves) InnerTubeParser.shelves(response) else InnerTubeParser.items(response)
         val next = InnerTubeParser.continuation(response)
-        return KeyTubePage(items, next?.let { token -> { continueWith(token, shelves) } })
+        return KeyTubePage(items, next?.let { token -> { continueWith(token, shelves, needsAccount) } })
     }
 
     private fun context(): JSONObject {
@@ -124,9 +147,15 @@ class YouTubeMusicAccount(context: Context) {
         return JSONObject().put("client", client).put("user", JSONObject())
     }
 
-    private fun post(url: String, body: JSONObject): JSONObject {
-        val session = currentCookie() ?: throw KeyTubeException(KeyTubeException.Reason.SIGNED_OUT)
-        val sapisid = sapisid(session) ?: throw KeyTubeException(KeyTubeException.Reason.SIGNED_OUT)
+    /**
+     * Um pedido à API interna. Com a conta, vai assinado com a sessão; sem ela, só o que não
+     * precisa de conta ([needsAccount] falso: início, Em alta, Moods e gêneros, álbuns e
+     * playlists públicos) vai sem cookie.
+     */
+    private fun post(url: String, body: JSONObject, needsAccount: Boolean = true): JSONObject {
+        val session = currentCookie()
+        val sapisid = session?.let(::sapisid)
+        if (needsAccount && (session == null || sapisid == null)) throw KeyTubeException(KeyTubeException.Reason.SIGNED_OUT)
         val data = body.toString().toByteArray(Charsets.UTF_8)
         val connection = try {
             URL(url).openConnection() as HttpURLConnection
@@ -140,18 +169,20 @@ class YouTubeMusicAccount(context: Context) {
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
             connection.setRequestProperty("User-Agent", StreamHeaders.BROWSER_USER_AGENT)
-            connection.setRequestProperty("Cookie", session)
-            connection.setRequestProperty("Authorization", authorization(sapisid, System.currentTimeMillis() / 1000))
+            if (session != null && sapisid != null) {
+                connection.setRequestProperty("Cookie", session)
+                connection.setRequestProperty("Authorization", authorization(sapisid, System.currentTimeMillis() / 1000))
+                connection.setRequestProperty("X-Goog-AuthUser", "0")
+            }
             connection.setRequestProperty("Origin", ORIGIN)
             connection.setRequestProperty("X-Origin", ORIGIN)
             connection.setRequestProperty("Referer", "$ORIGIN/")
-            connection.setRequestProperty("X-Goog-AuthUser", "0")
             connection.setRequestProperty("X-YouTube-Client-Name", CLIENT_ID)
             connection.setRequestProperty("X-YouTube-Client-Version", CLIENT_VERSION)
             connection.setFixedLengthStreamingMode(data.size)
             connection.outputStream.use { it.write(data) }
             val code = connection.responseCode
-            if (code == 401 || code == 403) throw KeyTubeException(KeyTubeException.Reason.SIGNED_OUT)
+            if ((code == 401 || code == 403) && session != null) throw KeyTubeException(KeyTubeException.Reason.SIGNED_OUT)
             if (code == 429) throw KeyTubeException(KeyTubeException.Reason.BOT_CHECK)
             if (code !in 200..299) throw KeyTubeException(KeyTubeException.Reason.FAILED, IOException("HTTP $code"))
             val text = connection.inputStream.use { String(it.readBytes(), Charsets.UTF_8) }

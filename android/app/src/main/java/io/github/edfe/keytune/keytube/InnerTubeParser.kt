@@ -62,6 +62,39 @@ object InnerTubeParser {
         return found
     }
 
+    /**
+     * As seções de Moods e gêneros ("Para você", "Moods e momentos", "Gêneros"), cada uma
+     * com as suas categorias (`musicNavigationButtonRenderer`), que abrem pelo `params`.
+     */
+    fun moodSections(root: JSONObject): List<KeyTubeItem> {
+        val found = mutableListOf<KeyTubeItem>()
+        walk(root) { key, value ->
+            if (key != "gridRenderer" && key != "musicCarouselShelfRenderer") return@walk false
+            val categories = mutableListOf<KeyTubeItem>()
+            walk(value) { childKey, child ->
+                if (childKey != "musicNavigationButtonRenderer") return@walk false
+                val title = text(child.optJSONObject("buttonText"))
+                val params = child.optJSONObject("clickCommand")?.optJSONObject("browseEndpoint")
+                    ?.optString("params").orEmpty()
+                if (title.isNotEmpty() && params.isNotEmpty()) {
+                    categories += KeyTubeItem(kind = KeyTubeItem.Kind.CATEGORY, title = title, openRef = KeyTubeItem.MOOD_PREFIX + params)
+                }
+                true
+            }
+            if (categories.isNotEmpty()) {
+                val title = shelfTitle(value)
+                found += KeyTubeItem(
+                    kind = KeyTubeItem.Kind.SHELF,
+                    title = title.ifEmpty { categories.first().title },
+                    subtitle = categories.take(3).joinToString(", ") { it.title },
+                    children = categories,
+                )
+            }
+            true
+        }
+        return found
+    }
+
     fun continuation(root: JSONObject): Continuation? {
         var result: Continuation? = null
         walk(root) { key, value ->

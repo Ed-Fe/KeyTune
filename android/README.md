@@ -36,6 +36,13 @@ repositório próprio depois, sem mudanças no código.
 - **Marcadores e repetição A-B:** criar, ir para o anterior e o próximo, renomear e apagar;
   repetição A-B marcando início e fim, ou entre os marcadores.
 - **Retomada:** mídias com mais de 10 minutos voltam de onde pararam.
+- **Crossfade e fade ao pausar:** como no Windows. Em **Ajustes**, no grupo **Avanço e
+  transição entre faixas**, ficam **Crossfade (segundos, 0 desativa)**, de 0 a 12 (padrão
+  0), e **Aplicar crossfade ao trocar de faixa manualmente** (padrão desligado). A curva é
+  a do Windows (uma faixa sobe enquanto a outra desce, sem buraco no volume), e não vale
+  para transmissões ao vivo, rádios, repetição de uma faixa, repetição A-B nem o
+  temporizador ao fim da faixa. Pausar e parar sempre baixam o volume em 180 ms antes;
+  retomar não tem fade, igual ao Windows.
 - **Telas de lista:** todas seguem a ordem do KeyTune para Windows: a busca no alto
   (quando a tela tem), o nome da lista atual como cabeçalho do TalkBack, com o botão de
   ações da tela ao lado (o nome da ação, quando é uma só, ou **Ações**, que abre um
@@ -47,9 +54,14 @@ repositório próprio depois, sem mudanças no código.
 - **Podcasts:** busca no diretório da Apple, assinatura pelo feed, episódios com data,
   duração, "ouvido" e "parou em".
 - **KeyTube (YouTube Music):** abre pelo botão KeyTube da barra do alto. A tela segue o
-  Windows: a busca, o botão **Tipo** (músicas, vídeos, álbuns ou playlists), o Buscar e a
-  lista. Com a conta, o início da lista mostra as pastas **Para você**, **Suas playlists
-  e mixes**, **Curtidas** e **Histórico**. A conta fica no botão do canto direito da barra
+  Windows: a busca (**Buscar ou colar link**), os botões **Onde buscar** (YouTube Music
+  ou YouTube) e **Tipo**, o Buscar e a lista. No YouTube Music, o Tipo é músicas, vídeos,
+  álbuns, artistas ou playlists; no YouTube, vídeos, **Ao vivo** (só transmissões ao
+  vivo), canais ou playlists. Um link colado na busca abre direto: playlist ou mix (a
+  playlist vem antes do vídeo, como no Windows), vídeo ou canal. Sem conta, o início
+  mostra **Para você**, **Em alta** (Global e os países, por continente) e **Moods e
+  gêneros**; com a conta aparecem também **Suas playlists e mixes**, **Curtidas** e
+  **Histórico**. A conta fica no botão do canto direito da barra
   do alto: **Conectar conta** sem conta, **Conta:** e o nome com ela, com **Desconectar
   conta** no menu. Busca músicas, vídeos, álbuns e playlists sem precisar de conta, e toca pelo player do app (fila,
   marcadores, retomada, temporizador e equalizador valem para ele). Álbuns e playlists
@@ -129,8 +141,13 @@ Textos sem marcadores que já existem no catálogo do Windows são aproveitados 
 9. Toque em **KeyTube** na barra do alto, busque uma música e toque nela. Troque o
    **Tipo** para álbuns, abra um álbum e use **Ações** e **Tocar**. O gesto de voltar sai
    dos resultados e volta ao início. Pelo menu de ações, mande uma música
-   para uma playlist do KeyTune e confira que ela toca pela aba Playlists.
-10. Toque no botão **Conectar conta**, no canto direito da barra do alto, e entre na
+   para uma playlist do KeyTune e confira que ela toca pela aba Playlists. Troque **Onde
+   buscar** para YouTube e o Tipo para **Ao vivo**; cole um link de vídeo, de playlist e
+   de canal na busca; abra **Em alta** e **Moods e gêneros**.
+10. Em **Ajustes**, ponha o crossfade em 6 segundos e toque uma playlist: perto do fim de
+    cada faixa a próxima entra subindo enquanto a atual desce. Ligue **Aplicar crossfade
+    ao trocar de faixa manualmente** e use **Próxima**. Pause e confira o fade curto.
+11. Toque no botão **Conectar conta**, no canto direito da barra do alto, e entre na
     conta do Google (de preferência uma conta de teste). A tela deve fechar sozinha e o
     TalkBack deve falar "Conta do YouTube Music conectada"; se não fechar, toque em
     **Concluir login**. O botão passa a dizer **Conta:** e o nome. Abra **Para você**,
@@ -146,9 +163,10 @@ adb shell cmd audio set-enable-hardening throw
 
 ## O que fica para depois
 
-- KeyTube: artistas na busca, letras, capítulos, comentários,
-  curtir e criar playlists na conta, e escolher entre várias contas do Google.
-- Crossfade e AutoDJ, e gravação de tags.
+- KeyTube: letras, capítulos, comentários, curtir e criar playlists na conta, as pastas
+  do YouTube com a conta (recomendados, inscrições, assistir mais tarde) e escolher entre
+  várias contas do Google.
+- AutoDJ, ReplayGain e gravação de tags.
 - Exportar playlists em M3U para a biblioteca.
 - Atalhos de teclado físico.
 - Retomar a reprodução depois de reiniciar o celular.

@@ -68,6 +68,9 @@ class PlaybackService : MediaSessionService() {
     private val durations = mutableMapOf<String, Long>()
     private lateinit var sleepTimer: SleepTimer
     private lateinit var equalizer: PlayerEqualizer
+    private lateinit var crossfader: Crossfader
+    private lateinit var shortFade: ShortFade
+    private lateinit var dataSources: ResolvingDataSource.Factory
     /** O vídeo do KeyTube que já ganhou um link novo depois de um erro, para não tentar sem parar. */
     private var retriedVideoId: String? = null
 
@@ -82,13 +85,10 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         val settings = app.settings
         // Os links do YouTube viram o endereço do áudio só na hora de tocar (KeyTubeStreams).
-        val dataSources = ResolvingDataSource.Factory(DefaultDataSource.Factory(this), KeyTubeStreams.resolver)
+        dataSources = ResolvingDataSource.Factory(DefaultDataSource.Factory(this), KeyTubeStreams.resolver)
         player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
-            .setAudioAttributes(
-                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
-                /* handleAudioFocus = */ true,
-            )
+            .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
@@ -103,6 +103,18 @@ class PlaybackService : MediaSessionService() {
         equalizer = PlayerEqualizer(settings)
         equalizer.attach(player.audioSessionId)
         player.addListener(playerListener)
+        crossfader = Crossfader(
+            player,
+            handler,
+            settings,
+            newPlayer = ::newCrossfadePlayer,
+            allowed = { !isLive() && !abLoop.isLooping && abLoop.pendingStartMs == null },
+            finished = { item ->
+                app.resume.remove(item.mediaId)
+                markEpisodeFinished(item)
+            },
+        )
+        shortFade = ShortFade(player, handler)
 
         val openApp = PendingIntent.getActivity(
             this,
@@ -134,6 +146,8 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         sleepTimer.release()
+        crossfader.release()
+        shortFade.release()
         equalizer.release()
         rememberCurrentPosition()
         session?.run {
@@ -291,6 +305,19 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    // --- Crossfade -------------------------------------------------------------
+
+    /**
+     * O segundo player do crossfade: o mesmo jeito de abrir as mídias, a mesma sessão de áudio
+     * (o equalizador vale para ele também) e sem foco de áudio próprio, para não pausar o principal.
+     */
+    private fun newCrossfadePlayer(): ExoPlayer = ExoPlayer.Builder(this)
+        .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
+        .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ false)
+        .setWakeMode(C.WAKE_MODE_NETWORK)
+        .build()
+        .also { it.audioSessionId = player.audioSessionId }
+
     // --- Retomada -------------------------------------------------------------
 
     private fun recordDuration() {
@@ -438,11 +465,69 @@ class PlaybackService : MediaSessionService() {
     }
 
     /**
-     * O player que a sessão mostra a fones, relógio, carro e tela de bloqueio: avançar e
-     * voltar usam o passo das configurações na hora, mesmo depois que ele muda.
+     * O player que a sessão mostra às telas, fones, relógio, carro e tela de bloqueio: avançar
+     * e voltar usam o passo das configurações na hora, mesmo depois que ele muda; pausar e
+     * parar passam pelo fade curto; e trocar de faixa pelos controles passa pelo crossfade,
+     * quando ele vale também para a troca manual.
      */
-    private inner class SeekStepPlayer(player: ExoPlayer) : ForwardingPlayer(player) {
+    private inner class SeekStepPlayer(private val exo: ExoPlayer) : ForwardingPlayer(exo) {
         private val stepMs: Long get() = app.settings.seekStepSeconds * 1000L
+
+        override fun play() {
+            shortFade.cancel()
+            super.play()
+        }
+
+        override fun pause() {
+            crossfader.settle()
+            shortFade.run { exo.pause() }
+        }
+
+        override fun setPlayWhenReady(playWhenReady: Boolean) {
+            if (playWhenReady) play() else pause()
+        }
+
+        override fun stop() {
+            crossfader.settle()
+            shortFade.run { exo.stop() }
+        }
+
+        override fun seekToNext() {
+            if (exo.hasNextMediaItem()) crossfader.change { exo.seekToNextMediaItem() } else super.seekToNext()
+        }
+
+        override fun seekToNextMediaItem() {
+            if (exo.hasNextMediaItem()) crossfader.change { exo.seekToNextMediaItem() } else super.seekToNextMediaItem()
+        }
+
+        override fun seekToPrevious() {
+            // Depois dos primeiros segundos, "anterior" volta ao começo da mesma faixa: não é troca.
+            if (exo.hasPreviousMediaItem() && exo.currentPosition <= exo.maxSeekToPreviousPosition) {
+                crossfader.change { exo.seekToPreviousMediaItem() }
+            } else {
+                super.seekToPrevious()
+            }
+        }
+
+        override fun seekToPreviousMediaItem() {
+            if (exo.hasPreviousMediaItem()) crossfader.change { exo.seekToPreviousMediaItem() } else super.seekToPreviousMediaItem()
+        }
+
+        override fun seekToDefaultPosition(mediaItemIndex: Int) {
+            if (mediaItemIndex != exo.currentMediaItemIndex) {
+                crossfader.change { exo.seekToDefaultPosition(mediaItemIndex) }
+            } else {
+                super.seekToDefaultPosition(mediaItemIndex)
+            }
+        }
+
+        override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
+            if (mediaItemIndex != exo.currentMediaItemIndex) {
+                crossfader.change { exo.seekTo(mediaItemIndex, positionMs) }
+            } else {
+                super.seekTo(mediaItemIndex, positionMs)
+            }
+        }
 
         override fun getSeekBackIncrement(): Long = stepMs
 
@@ -463,5 +548,7 @@ class PlaybackService : MediaSessionService() {
 
     private companion object {
         const val SAVE_INTERVAL_MS = 10_000L
+        val AUDIO_ATTRIBUTES: AudioAttributes =
+            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
     }
 }

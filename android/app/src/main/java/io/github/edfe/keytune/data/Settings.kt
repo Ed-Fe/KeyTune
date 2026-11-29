@@ -2,6 +2,7 @@ package io.github.edfe.keytune.data
 
 import android.content.Context
 import androidx.core.content.edit
+import io.github.edfe.keytune.core.CrossfadeCurve
 
 /** Os ajustes que duram entre uma vez e outra que o app é aberto. */
 class Settings(context: Context) {
@@ -30,6 +31,16 @@ class Settings(context: Context) {
     var seekStepSeconds: Int
         get() = prefs.getInt(KEY_SEEK_STEP, 10).coerceIn(1, 600)
         set(value) = prefs.edit { putInt(KEY_SEEK_STEP, value.coerceIn(1, 600)) }
+
+    /** O crossfade entre faixas, em segundos; 0 desliga, como no Windows. */
+    var crossfadeSeconds: Int
+        get() = prefs.getInt(KEY_CROSSFADE, 0).coerceIn(0, CrossfadeCurve.MAX_SECONDS)
+        set(value) = prefs.edit { putInt(KEY_CROSSFADE, value.coerceIn(0, CrossfadeCurve.MAX_SECONDS)) }
+
+    /** Se o crossfade vale também ao avançar ou voltar de faixa pelos controles. */
+    var crossfadeOnManualChange: Boolean
+        get() = prefs.getBoolean(KEY_CROSSFADE_MANUAL, false)
+        set(value) = prefs.edit { putBoolean(KEY_CROSSFADE_MANUAL, value) }
 
     var libraryRoot: String?
         get() = prefs.getString(KEY_LIBRARY_ROOT, null)
@@ -67,6 +78,8 @@ class Settings(context: Context) {
         private const val KEY_REPEAT = "repeat_mode"
         private const val KEY_SHUFFLE = "shuffle"
         private const val KEY_SEEK_STEP = "seek_step_seconds"
+        private const val KEY_CROSSFADE = "crossfade_seconds"
+        private const val KEY_CROSSFADE_MANUAL = "crossfade_on_manual_change"
         private const val KEY_LIBRARY_ROOT = "library_root"
         private const val KEY_RADIO_COUNTRY = "radio_country"
         private const val KEY_EQ_ENABLED = "equalizer_enabled"

@@ -28,6 +28,54 @@ object YouTubeLinks {
 
     fun isVideo(url: String?): Boolean = videoId(url) != null
 
+    /** O que um link colado na busca abre: uma playlist (ou mix), um vídeo ou um canal. */
+    sealed interface Target {
+        /** [url] é o endereço que a NewPipeExtractor abre; um mix leva junto o vídeo. */
+        data class Playlist(val url: String) : Target
+        data class Video(val videoId: String) : Target
+        data class Channel(val url: String) : Target
+    }
+
+    private val LINK = Regex("^(https?://|www\\.|(music\\.|m\\.)?youtube\\.com/|youtu\\.be/)\\S+$", RegexOption.IGNORE_CASE)
+    private val PLAYLIST_ID = Regex("^[A-Za-z0-9_-]{2,}$")
+    private val CHANNEL_PATHS = setOf("channel", "c", "user")
+
+    /** Se o texto da busca é um endereço para abrir, e não algo a pesquisar (como no Windows). */
+    fun looksLikeLink(text: String?): Boolean = LINK.matches(text?.trim().orEmpty())
+
+    /**
+     * O que o link abre. Como no Windows, a playlist vem antes do vídeo: um link de vídeo
+     * tocado dentro de uma playlist ou de um mix abre a playlist. `null` para links que
+     * não são do YouTube.
+     */
+    fun target(text: String?): Target? {
+        val trimmed = text?.trim().orEmpty()
+        val withScheme = if (trimmed.startsWith("http", ignoreCase = true)) trimmed else "https://$trimmed"
+        val match = URL.find(withScheme) ?: return null
+        val host = match.groupValues[1].lowercase().substringAfter('@').substringBefore(':')
+        if (host != "youtu.be" && host !in HOSTS) return null
+        val segments = match.groupValues[2].split('/').filter { it.isNotEmpty() }
+        val video = videoId(withScheme)
+        val list = queryValue(match.groupValues[3], "list")?.takeIf { PLAYLIST_ID.matches(it) }
+        if (list != null) {
+            val url = if (video != null) {
+                "https://www.youtube.com/watch?v=$video&list=$list"
+            } else {
+                "https://www.youtube.com/playlist?list=$list"
+            }
+            return Target.Playlist(url)
+        }
+        if (video != null) return Target.Video(video)
+        if (host == "youtu.be") return null
+        val first = segments.firstOrNull() ?: return null
+        return when {
+            first.startsWith("@") && first.length > 1 -> Target.Channel("https://www.youtube.com/$first")
+            first.lowercase() in CHANNEL_PATHS && segments.size >= 2 ->
+                Target.Channel("https://www.youtube.com/${first.lowercase()}/${segments[1]}")
+            else -> null
+        }
+    }
+
     /** O link guardado para um vídeo, o mesmo que o KeyTune para Windows usa. */
     fun watchUrl(videoId: String): String = "https://music.youtube.com/watch?v=$videoId"
 

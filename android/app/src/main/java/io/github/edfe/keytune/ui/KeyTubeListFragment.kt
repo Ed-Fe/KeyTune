@@ -7,8 +7,9 @@ import io.github.edfe.keytune.R
 import io.github.edfe.keytune.keytube.KeyTubeItem
 
 /**
- * Um álbum, uma playlist, um artista ou uma seção da página inicial do KeyTube, aberto
- * por cima da tela anterior. Tocar uma música toca a lista a partir dela.
+ * Um álbum, uma playlist, um artista, um canal, uma seção ou uma pasta (um país do Em
+ * alta, uma categoria de Moods e gêneros) do KeyTube, aberto por cima da tela anterior.
+ * Tocar uma música toca a lista a partir dela.
  */
 class KeyTubeListFragment : KeyTubeScreen() {
     private val args: Bundle get() = requireArguments()
@@ -21,7 +22,14 @@ class KeyTubeListFragment : KeyTubeScreen() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setHeading(screenTitle)
-        if (kind != KeyTubeItem.Kind.ARTIST) {
+        val shelfKey = args.getString(ARG_SHELF)
+        val shown = KeyTubeItem(
+            kind = kind,
+            title = screenTitle,
+            openRef = args.getString(ARG_REF),
+            children = shelfKey?.let(KeyTubeShelves::get).orEmpty(),
+        )
+        if (canPlayContents(shown)) {
             setActions(
                 listOf(
                     ScreenAction(getString(R.string.play)) { play(items, 0, shuffled = false) },
@@ -31,14 +39,12 @@ class KeyTubeListFragment : KeyTubeScreen() {
                 ),
             )
         }
-        val shelfKey = args.getString(ARG_SHELF)
         if (shelfKey != null) {
             val children = KeyTubeShelves.get(shelfKey)
             if (children == null) showMessage(getString(R.string.keytube_shelf_gone)) else showLoaded(children, getString(R.string.keytube_empty_list))
             return
         }
-        val item = KeyTubeItem(kind = kind, title = screenTitle, openRef = args.getString(ARG_REF))
-        val loader = contentsLoader(item)
+        val loader = contentsLoader(shown)
         if (loader == null) {
             showMessage(getString(R.string.keytube_empty_list))
             return

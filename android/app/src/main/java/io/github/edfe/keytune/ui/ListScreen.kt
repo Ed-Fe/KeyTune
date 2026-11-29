@@ -113,8 +113,12 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
      * Mostra a opção da busca (o Tipo do KeyTube, por exemplo) num botão entre a caixa e o
      * Buscar, como no Windows. Texto vazio esconde o botão.
      */
-    protected fun setSearchOption(label: String, onClick: () -> Unit) {
-        val button = binding.searchOption
+    protected fun setSearchOption(label: String, onClick: () -> Unit) = showOption(binding.searchOption, label, onClick)
+
+    /** A primeira opção da busca, antes do Tipo: o "Onde buscar" do KeyTube. */
+    protected fun setSearchSource(label: String, onClick: () -> Unit) = showOption(binding.searchSource, label, onClick)
+
+    private fun showOption(button: android.widget.Button, label: String, onClick: () -> Unit) {
         button.text = label
         button.isVisible = label.isNotEmpty()
         button.setOnClickListener { onClick() }

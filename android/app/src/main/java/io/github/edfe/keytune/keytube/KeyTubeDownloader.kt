@@ -29,7 +29,7 @@ class KeyTubeDownloader : Downloader() {
                 values.drop(1).forEach { connection.addRequestProperty(name, it) }
             }
             session.get()?.let { cookie -> signIn(connection, cookie, request) }
-            val data = request.dataToSend()
+            val data = withSearchParams(request)
             if (data != null) {
                 connection.doOutput = true
                 connection.setFixedLengthStreamingMode(data.size)
@@ -46,6 +46,18 @@ class KeyTubeDownloader : Downloader() {
         } finally {
             connection.disconnect()
         }
+    }
+
+    /**
+     * O corpo do pedido; na busca só de lives ([searchParams]), com o filtro de vídeos ao
+     * vivo no lugar do de vídeos, que é o único que a biblioteca sabe pedir.
+     */
+    private fun withSearchParams(request: Request): ByteArray? {
+        val data = request.dataToSend() ?: return null
+        val params = searchParams.get() ?: return data
+        if (!request.url().contains(SEARCH_PATH)) return data
+        val body = String(data, Charsets.UTF_8)
+        return replaceSearchParams(body, params).toByteArray(Charsets.UTF_8)
     }
 
     /** Assina o pedido com a sessão, só para o próprio YouTube, nunca para outro endereço. */
@@ -73,6 +85,28 @@ class KeyTubeDownloader : Downloader() {
          * pedido com a conta põe a sessão aqui e tira logo depois.
          */
         internal val session = ThreadLocal<String?>()
+
+        private const val SEARCH_PATH = "/youtubei/v1/search"
+
+        /** O filtro do YouTube para "vídeos, ao vivo" (o mesmo que o site usa no filtro Ao vivo). */
+        internal const val LIVE_SEARCH_PARAMS = "EgQQAUAB8AEB"
+
+        /**
+         * O filtro que troca o da busca desta thread, ou `null` (o normal). A busca só de
+         * lives põe o filtro aqui e tira logo depois.
+         */
+        internal val searchParams = ThreadLocal<String?>()
+
+        private val PARAMS = Regex("\"params\"\\s*:\\s*\"[^\"]*\"")
+
+        /** Troca o filtro (`params`) de um pedido de busca; sem filtro no pedido, acrescenta. */
+        internal fun replaceSearchParams(body: String, params: String): String {
+            val value = "\"params\":\"$params\""
+            if (PARAMS.containsMatchIn(body)) return PARAMS.replace(body, Regex.escapeReplacement(value))
+            val brace = body.lastIndexOf('}')
+            if (brace <= 0 || body.contains("\"continuation\"")) return body
+            return body.substring(0, brace) + "," + value + body.substring(brace)
+        }
 
         internal fun isYouTube(host: String?): Boolean =
             host != null && (host == "youtube.com" || host.endsWith(".youtube.com"))

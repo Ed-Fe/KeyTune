@@ -747,6 +747,30 @@ msgstr ""
 msgid "Passo de voltar e avançar"
 msgstr ""
 
+#. settings_transition
+msgid "Avanço e transição entre faixas"
+msgstr ""
+
+#. settings_crossfade_title
+msgid "Crossfade (segundos, 0 desativa)"
+msgstr ""
+
+#. settings_crossfade
+msgid "Crossfade (segundos, 0 desativa): %1$d"
+msgstr ""
+
+#. settings_crossfade_help
+msgid "Sobreposição entre duas faixas de áudio."
+msgstr ""
+
+#. settings_crossfade_manual
+msgid "Aplicar crossfade ao trocar de faixa manualmente"
+msgstr ""
+
+#. settings_crossfade_manual_help
+msgid "Usa o crossfade também ao avançar ou voltar pelos controles."
+msgstr ""
+
 #. settings_clear_resume
 msgid "Apagar as posições de retomada"
 msgstr ""
@@ -1092,7 +1116,23 @@ msgid "KeyTube"
 msgstr ""
 
 #. keytube_search_hint
-msgid "Buscar no YouTube Music"
+msgid "Buscar ou colar link"
+msgstr ""
+
+#. keytube_search_source
+msgid "Onde buscar"
+msgstr ""
+
+#. keytube_search_source_button
+msgid "Onde buscar: %1$s"
+msgstr ""
+
+#. keytube_source_music
+msgid "YouTube Music"
+msgstr ""
+
+#. keytube_source_youtube
+msgid "YouTube"
 msgstr ""
 
 #. keytube_search_kind
@@ -1113,6 +1153,14 @@ msgstr ""
 
 #. keytube_search_albums
 msgid "Álbuns"
+msgstr ""
+
+#. keytube_search_artists
+msgid "Artistas"
+msgstr ""
+
+#. keytube_search_channels
+msgid "Canais"
 msgstr ""
 
 #. keytube_results_for
@@ -1207,8 +1255,64 @@ msgstr ""
 msgid "Artista"
 msgstr ""
 
+#. keytube_kind_channel
+msgid "Canal"
+msgstr ""
+
 #. keytube_kind_shelf
 msgid "Seção"
+msgstr ""
+
+#. keytube_charts
+msgid "Em alta"
+msgstr ""
+
+#. keytube_moods
+msgid "Moods e gêneros"
+msgstr ""
+
+#. keytube_charts_global
+msgid "Global"
+msgstr ""
+
+#. continent_south_america
+msgid "América do Sul"
+msgstr ""
+
+#. continent_north_central_america
+msgid "América do Norte e Central"
+msgstr ""
+
+#. continent_europe
+msgid "Europa"
+msgstr ""
+
+#. continent_asia
+msgid "Ásia"
+msgstr ""
+
+#. continent_africa
+msgid "África"
+msgstr ""
+
+#. continent_oceania
+msgid "Oceania"
+msgstr ""
+
+#. keytube_link_playlist
+msgid "Playlist do link"
+msgstr ""
+
+#. keytube_link_channel
+msgid "Canal do link"
+msgstr ""
+
+#. keytube_link_video
+msgid "Vídeo do YouTube (%1$s)"
+msgstr ""
+
+#. keytube_link_invalid
+msgid "Informe um link válido de playlist, mix ou vídeo do YouTube Music/YouTube."
 msgstr ""
 
 #. keytube_shelf_count

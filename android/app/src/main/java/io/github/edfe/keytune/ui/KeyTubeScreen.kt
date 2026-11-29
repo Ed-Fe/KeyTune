@@ -154,7 +154,7 @@ abstract class KeyTubeScreen : ListScreen() {
                 ),
             )
         }
-        val canPlayAll = item.kind != KeyTubeItem.Kind.ARTIST
+        val canPlayAll = canPlayContents(item)
         return Row(
             id = "${item.openRef ?: item.title}-$index",
             title = item.title,
@@ -233,18 +233,36 @@ abstract class KeyTubeScreen : ListScreen() {
             KeyTubeItem.Kind.ALBUM -> R.string.keytube_kind_album
             KeyTubeItem.Kind.PLAYLIST -> R.string.keytube_kind_playlist
             KeyTubeItem.Kind.ARTIST -> R.string.keytube_kind_artist
+            KeyTubeItem.Kind.CHANNEL -> R.string.keytube_kind_channel
             KeyTubeItem.Kind.SHELF -> R.string.keytube_kind_shelf
+            KeyTubeItem.Kind.CATEGORY -> R.string.library_kind_folder
         },
     )
 
     /** O que carrega o conteúdo de um item que se abre: pela conta (browseId) ou sem ela (link). */
     protected fun contentsLoader(item: KeyTubeItem): (() -> KeyTubePage)? {
         val ref = item.openRef ?: return null
-        return if (ref.startsWith("http")) {
-            { KeyTubeExtractor.playlist(ref) }
-        } else {
-            { app.keyTubeAccount.open(ref, item.kind) }
+        val account = app.keyTubeAccount
+        return when {
+            ref.startsWith(KeyTubeItem.CHART_PREFIX) -> { { account.charts(ref.removePrefix(KeyTubeItem.CHART_PREFIX)) } }
+            ref.startsWith(KeyTubeItem.MOOD_PREFIX) -> { { account.moodPlaylists(ref.removePrefix(KeyTubeItem.MOOD_PREFIX)) } }
+            ref.startsWith("http") && (item.kind == KeyTubeItem.Kind.CHANNEL || item.kind == KeyTubeItem.Kind.ARTIST) ->
+                { { KeyTubeExtractor.channel(ref) } }
+            ref.startsWith("http") -> { { KeyTubeExtractor.playlist(ref) } }
+            else -> { { account.open(ref, item.kind) } }
         }
+    }
+
+    /**
+     * Se o que o item abre tem músicas para Tocar, Aleatório e Adicionar à fila: não vale
+     * para pastas (países, categorias) nem para os artistas do YouTube Music, que abrem em
+     * seções. Uma seção vale quando traz alguma música.
+     */
+    protected fun canPlayContents(item: KeyTubeItem): Boolean = when (item.kind) {
+        KeyTubeItem.Kind.CATEGORY -> false
+        KeyTubeItem.Kind.ARTIST -> item.openRef?.startsWith("http") == true
+        KeyTubeItem.Kind.SHELF -> item.children.any { it.isPlayable }
+        else -> true
     }
 }
 
