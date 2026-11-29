@@ -22,7 +22,7 @@
 
 - **Sons nas listas das rádios**: a aba **Rádios online** agora toca os mesmos sons de aviso do KeyTube ao abrir uma lista, ao voltar à anterior e ao carregar mais itens.
 - **Idiomas das rádios numa lista só**: em **Rádios online > Idiomas**, cada idioma aparece uma vez, com o nome no idioma da interface, e abre todas as rádios dele numa lista só. Antes, o mesmo idioma aparecia em vários itens, como "portuguese", "brazilian portuguese" e "português", espalhados por várias páginas. A caixa de detalhes da rádio também mostra o idioma com esses nomes.
-- **Esc na aba de rádios**: ao abrir a aba de novo depois de fechá-la com `Esc`, a lista volta no mesmo item e, se o foco estava nela, ele volta para a lista. Antes, a seleção voltava ao primeiro item e o foco caía no campo de busca.
+- **Esc nas abas de rádios e do KeyTube**: ao abrir a aba de novo depois de fechá-la com `Esc`, a lista volta no mesmo item e, se o foco estava nela, ele volta para a lista. Antes, a seleção voltava ao primeiro item e o foco caía no campo de busca.
 
 ### Corrigido
 

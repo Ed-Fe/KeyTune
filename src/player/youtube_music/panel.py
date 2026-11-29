@@ -354,6 +354,9 @@ class YouTubeMusicTabPanel(wx.Panel):
 			selection = self.search_results_list.GetNextSelected(selection)
 		return selections
 
+	def search_results_have_focus(self):
+		return wx.Window.FindFocus() is self.search_results_list
+
 	def focus_search_results(self):
 		"""Leva o foco à lista de resultados, se houver algo nela."""
 		if self.search_results_list.GetItemCount() > 0:
