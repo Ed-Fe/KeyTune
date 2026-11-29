@@ -20,11 +20,15 @@
 
 - **Modo locutor**: en **Preferencias > Reproducción**, en el grupo **Locutor**, una voz anuncia cada canción sobre su comienzo, con la música bajando poco a poco. Puedes elegir el motor de voz, la voz, la velocidad y el volumen, y escuchar un ejemplo.
 
+- **Capítulos**: `Re Pág` y `Av Pág` van al capítulo anterior y al siguiente en audiolibros M4B, pódcasts en MP3 y vídeos, también de YouTube, y `Ctrl+Alt+P` abre la lista de capítulos para ir directo a uno. Mientras el medio suena, KeyTune dice el nombre de cada capítulo que empieza; el aviso tiene su propia categoría en **Avisos que hablan**.
+- **Marcadores**: `Ctrl+M` marca el punto actual de la pista, `Shift+Re Pág` y `Shift+Av Pág` se mueven entre los marcadores y `Ctrl+Alt+M` abre la lista, donde puedes ir, crear, renombrar y eliminar. Se guardan para cada archivo o enlace y sirven para el mismo vídeo de YouTube en cualquier enlace. Los elementos están en **Reproducción > Capítulos y marcadores**.
+
 ### Cambiado
 
 - **Sonidos en las listas de radios**: la pestaña **Radios en línea** ahora reproduce los mismos sonidos de aviso que KeyTube al abrir una lista, al volver a la anterior y al cargar más elementos.
 - **Idiomas de las radios en una sola lista**: en **Radios en línea > Idiomas**, cada idioma aparece una vez, con el nombre en el idioma de la interfaz, y abre todas sus radios en una sola lista. Antes, el mismo idioma aparecía en varios elementos, como "portuguese", "brazilian portuguese" y "português", repartidos en varias páginas. El cuadro de detalles de la radio también muestra el idioma con estos nombres.
 - **Esc en las pestañas de radios y de KeyTube**: al abrir la pestaña de nuevo después de cerrarla con `Esc`, la lista vuelve en el mismo elemento y, si el foco estaba en ella, vuelve a la lista. Antes, la selección volvía al primer elemento y el foco caía en el campo de búsqueda.
+- **Ver capítulos del medio actual**: ahora sirve para cualquier medio con capítulos, tiene el atajo `Ctrl+Alt+P` y abre la lista en una ventana, sin salir del reproductor. Antes, solo funcionaba con vídeos de YouTube y abría la pestaña de KeyTube.
 
 ### Corregido
 

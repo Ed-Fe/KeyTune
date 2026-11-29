@@ -242,6 +242,14 @@ class FrameUIMixin:
             "F1 — Mostrar esta ajuda"
         )
         text += "\n\n" + _(
+            "Capítulos e marcadores\n"
+            "Page Up / Page Down — Capítulo anterior ou próximo\n"
+            "Ctrl+Alt+P — Lista de capítulos da mídia atual\n"
+            "Ctrl+M — Criar um marcador na posição atual\n"
+            "Shift+Page Up / Shift+Page Down — Marcador anterior ou próximo\n"
+            "Ctrl+Alt+M — Lista de marcadores da mídia atual (ir, criar, renomear e apagar)"
+        )
+        text += "\n\n" + _(
             "Personalização\n"
             "Configurações > Personalizar teclado — Trocar, remover ou restaurar atalhos e definir atalhos globais, "
             "que funcionam com o KeyTune minimizado ou na bandeja do sistema"
@@ -474,6 +482,12 @@ class FrameUIMixin:
         self.menu_show_media_details_id = wx.NewIdRef()
         self.menu_show_media_live_chat_id = wx.NewIdRef()
         self.menu_show_media_chapters_id = wx.NewIdRef()
+        self.menu_previous_chapter_id = wx.NewIdRef()
+        self.menu_next_chapter_id = wx.NewIdRef()
+        self.menu_add_bookmark_id = wx.NewIdRef()
+        self.menu_previous_bookmark_id = wx.NewIdRef()
+        self.menu_next_bookmark_id = wx.NewIdRef()
+        self.menu_show_bookmarks_id = wx.NewIdRef()
         self.menu_show_media_transcript_id = wx.NewIdRef()
         self.menu_choose_audio_track_id = wx.NewIdRef()
         self.menu_sponsorblock_skip_id = wx.NewIdRef()
@@ -519,7 +533,7 @@ class FrameUIMixin:
         playback_menu.Append(self.menu_show_media_comments_id, _("Ver &comentários da mídia atual\tCtrl+Shift+M"))
         playback_menu.Append(self.menu_show_media_details_id, _("Ver &detalhes da mídia atual\tCtrl+Shift+I"))
         playback_menu.Append(self.menu_show_media_live_chat_id, _("Ver c&hat ao vivo da mídia atual"))
-        playback_menu.Append(self.menu_show_media_chapters_id, _("Ver ca&pítulos da mídia atual"))
+        playback_menu.AppendSubMenu(self._build_chapters_bookmarks_menu(), _("Ca&pítulos e marcadores"))
         playback_menu.Append(self.menu_show_media_transcript_id, _("Ver &transcrição da mídia atual"))
         playback_menu.Append(self.menu_choose_audio_track_id, _("&Idioma do áudio da mídia atual..."))
         playback_menu.Append(self.menu_enqueue_item_id, _("Adicionar à &Fila de Reprodução\tCtrl+Shift+F"))
@@ -837,6 +851,12 @@ class FrameUIMixin:
         self.Bind(wx.EVT_MENU, self.on_show_media_details, id=self.menu_show_media_details_id)
         self.Bind(wx.EVT_MENU, self.on_show_media_live_chat, id=self.menu_show_media_live_chat_id)
         self.Bind(wx.EVT_MENU, self.on_show_media_chapters, id=self.menu_show_media_chapters_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.go_to_previous_chapter(), id=self.menu_previous_chapter_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.go_to_next_chapter(), id=self.menu_next_chapter_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.add_bookmark_here(), id=self.menu_add_bookmark_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.go_to_previous_bookmark(), id=self.menu_previous_bookmark_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.go_to_next_bookmark(), id=self.menu_next_bookmark_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.show_bookmark_list(), id=self.menu_show_bookmarks_id)
         self.Bind(wx.EVT_MENU, self.on_show_media_transcript, id=self.menu_show_media_transcript_id)
         self.Bind(wx.EVT_MENU, self.on_choose_audio_track, id=self.menu_choose_audio_track_id)
         self.Bind(wx.EVT_MENU, self.on_sponsorblock_skip_segment, id=self.menu_sponsorblock_skip_id)
@@ -1019,6 +1039,18 @@ class FrameUIMixin:
     def on_show_media_comments(self, _event):
         self.show_current_media_comments()
 
+    def _build_chapters_bookmarks_menu(self):
+        menu = wx.Menu()
+        menu.Append(self.menu_previous_chapter_id, _("Capítulo &anterior (Page Up)"))
+        menu.Append(self.menu_next_chapter_id, _("&Próximo capítulo (Page Down)"))
+        menu.Append(self.menu_show_media_chapters_id, _("&Ver capítulos da mídia atual...\tCtrl+Alt+P"))
+        menu.AppendSeparator()
+        menu.Append(self.menu_add_bookmark_id, _("&Criar marcador na posição atual\tCtrl+M"))
+        menu.Append(self.menu_previous_bookmark_id, _("&Marcador anterior (Shift+Page Up)"))
+        menu.Append(self.menu_next_bookmark_id, _("Pró&ximo marcador (Shift+Page Down)"))
+        menu.Append(self.menu_show_bookmarks_id, _("Ver &todos os marcadores...\tCtrl+Alt+M"))
+        return menu
+
     def _build_sponsorblock_menu(self):
         menu = wx.Menu()
         menu.Append(self.menu_sponsorblock_skip_id, _("&Pular o trecho avisado"))
@@ -1037,7 +1069,7 @@ class FrameUIMixin:
         self.show_current_media_live_chat()
 
     def on_show_media_chapters(self, _event):
-        self.show_current_media_chapters()
+        self.show_chapter_list()
 
     def on_show_media_transcript(self, _event):
         self.show_current_media_transcript()

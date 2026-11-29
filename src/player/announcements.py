@@ -30,6 +30,7 @@ ANNOUNCE_CONFIRMATIONS = "confirmations"
 ANNOUNCE_ERRORS = "errors"
 
 # Eventos que acontecem sem a pessoa pedir.
+ANNOUNCE_CHAPTERS = "chapters"
 ANNOUNCE_CHAT_MESSAGES = "chat_messages"
 ANNOUNCE_CHAT_STATUS = "chat_status"
 ANNOUNCE_NOTIFICATIONS = "notifications"
@@ -48,6 +49,7 @@ RESPONSE_CATEGORIES = (
 )
 
 EVENT_CATEGORIES = (
+    ANNOUNCE_CHAPTERS,
     ANNOUNCE_CHAT_MESSAGES,
     ANNOUNCE_CHAT_STATUS,
     ANNOUNCE_NOTIFICATIONS,
@@ -72,6 +74,7 @@ def announcement_labels():
         (ANNOUNCE_PROGRESS, _("Progresso: carregando, pesquisando, iniciando")),
         (ANNOUNCE_CONFIRMATIONS, _("Confirmações: copiado, salvo, adicionado, removido")),
         (ANNOUNCE_ERRORS, _("Erros e ações indisponíveis")),
+        (ANNOUNCE_CHAPTERS, _("Capítulo que começou durante a reprodução")),
         (ANNOUNCE_CHAT_MESSAGES, _("Chat ao vivo: mensagens novas")),
         (ANNOUNCE_CHAT_STATUS, _("Chat ao vivo: mensagem enviada ou chat encerrado")),
         (ANNOUNCE_NOTIFICATIONS, _("Notificações novas do YouTube")),

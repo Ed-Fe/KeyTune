@@ -7780,9 +7780,6 @@ msgstr "N&otices that speak:"
 msgid "A legenda deste vídeo veio vazia."
 msgstr "This video's subtitle came back empty."
 
-msgid "A mídia atual não é do YouTube: não há capítulos para mostrar."
-msgstr "The current media is not from YouTube: there are no chapters to show."
-
 msgid "A mídia atual não é do YouTube: não há transcrição para mostrar."
 msgstr "The current media is not from YouTube: there is no transcript to show."
 
@@ -7851,9 +7848,6 @@ msgstr "Transcript of {title}"
 
 msgid "Ver &transcrição da mídia atual"
 msgstr "View &transcript of the current media"
-
-msgid "Ver ca&pítulos da mídia atual"
-msgstr "View cha&pters of the current media"
 
 msgid "Ver capítulos"
 msgstr "View chapters"
@@ -9334,6 +9328,156 @@ msgid "cerca de {count} rádio"
 msgid_plural "cerca de {count} rádios"
 msgstr[0] "about {count} radio station"
 msgstr[1] "about {count} radio stations"
+
+msgid "&Apagar"
+msgstr "&Delete"
+
+msgid "&Capítulos:"
+msgstr "C&hapters:"
+
+msgid "&Criar marcador na posição atual\tCtrl+M"
+msgstr "&Create bookmark at current position\tCtrl+M"
+
+msgid "&Ir para o capítulo"
+msgstr "&Go to chapter"
+
+msgid "&Ir para o marcador"
+msgstr "&Go to bookmark"
+
+msgid "&Marcador anterior (Shift+Page Up)"
+msgstr "Previous &bookmark (Shift+Page Up)"
+
+msgid "&Marcadores:"
+msgstr "&Bookmarks:"
+
+msgid "&Novo marcador aqui"
+msgstr "&New bookmark here"
+
+msgid "&Próximo capítulo (Page Down)"
+msgstr "&Next chapter (Page Down)"
+
+msgid "&Renomear..."
+msgstr "&Rename..."
+
+msgid "&Ver capítulos da mídia atual...\tCtrl+Alt+P"
+msgstr "&View chapters of the current media...\tCtrl+Alt+P"
+
+msgid "A mídia mudou: feche a lista e abra de novo."
+msgstr "The media changed: close the list and open it again."
+
+msgid "Ca&pítulos e marcadores"
+msgstr "Cha&pters and bookmarks"
+
+msgid "Capítulo &anterior (Page Up)"
+msgstr "&Previous chapter (Page Up)"
+
+msgid "Capítulo anterior"
+msgstr "Previous chapter"
+
+msgid "Capítulo que começou durante a reprodução"
+msgstr "Chapter that started during playback"
+
+msgid "Capítulo {number}"
+msgstr "Chapter {number}"
+
+msgid "Capítulos da mídia atual"
+msgstr "Chapters of the current media"
+
+msgid "Capítulos e marcadores\nPage Up / Page Down — Capítulo anterior ou próximo\nCtrl+Alt+P — Lista de capítulos da mídia atual\nCtrl+M — Criar um marcador na posição atual\nShift+Page Up / Shift+Page Down — Marcador anterior ou próximo\nCtrl+Alt+M — Lista de marcadores da mídia atual (ir, criar, renomear e apagar)"
+msgstr "Chapters and bookmarks\nPage Up / Page Down — Previous or next chapter\nCtrl+Alt+P — Chapter list of the current media\nCtrl+M — Create a bookmark at the current position\nShift+Page Up / Shift+Page Down — Previous or next bookmark\nCtrl+Alt+M — Bookmark list of the current media (go, create, rename and delete)"
+
+msgid "Carregando os capítulos."
+msgstr "Loading the chapters."
+
+msgid "Criar marcador na posição atual"
+msgstr "Create bookmark at the current position"
+
+msgid "Esta mídia não tem capítulos."
+msgstr "This media has no chapters."
+
+msgid "Esta mídia não tem marcadores."
+msgstr "This media has no bookmarks."
+
+msgid "Este é o primeiro capítulo."
+msgstr "This is the first chapter."
+
+msgid "Este é o último capítulo."
+msgstr "This is the last chapter."
+
+msgid "Já existe um marcador aqui: {label}."
+msgstr "There is already a bookmark here: {label}."
+
+msgid "Marcador"
+msgstr "Bookmark"
+
+msgid "Marcador anterior"
+msgstr "Previous bookmark"
+
+msgid "Marcador apagado: {label}."
+msgstr "Bookmark deleted: {label}."
+
+msgid "Marcador apagado: {label}. Não há mais marcadores nesta mídia."
+msgstr "Bookmark deleted: {label}. There are no more bookmarks in this media."
+
+msgid "Marcador criado em {position}, mas não foi possível gravá-lo. Ele some ao fechar o KeyTune."
+msgstr "Bookmark created at {position}, but it could not be saved. It will be gone when KeyTune closes."
+
+msgid "Marcador criado em {position}."
+msgstr "Bookmark created at {position}."
+
+msgid "Marcador renomeado: {label}."
+msgstr "Bookmark renamed: {label}."
+
+msgid "Marcador {number}"
+msgstr "Bookmark {number}"
+
+msgid "Marcadores da mídia atual"
+msgstr "Bookmarks of the current media"
+
+msgid "Marcadores de {title}"
+msgstr "Bookmarks of {title}"
+
+msgid "Nome do marcador (deixe vazio para voltar ao nome automático):"
+msgstr "Bookmark name (leave empty to go back to the automatic name):"
+
+msgid "Não há marcador antes deste ponto."
+msgstr "There is no bookmark before this point."
+
+msgid "Não há marcador depois deste ponto."
+msgstr "There is no bookmark after this point."
+
+msgid "Pró&ximo marcador (Shift+Page Down)"
+msgstr "Ne&xt bookmark (Shift+Page Down)"
+
+msgid "Próximo capítulo"
+msgstr "Next chapter"
+
+msgid "Próximo marcador"
+msgstr "Next bookmark"
+
+msgid "Renomear marcador"
+msgstr "Rename bookmark"
+
+msgid "Transmissões ao vivo não aceitam marcadores."
+msgstr "Live broadcasts don't take bookmarks."
+
+msgid "Transmissões ao vivo não têm capítulos."
+msgstr "Live broadcasts have no chapters."
+
+msgid "Ver &todos os marcadores...\tCtrl+Alt+M"
+msgstr "View &all bookmarks...\tCtrl+Alt+M"
+
+msgid "Ver marcadores da mídia atual"
+msgstr "View bookmarks of the current media"
+
+msgid "{name}, {position}"
+msgstr "{name}, {position}"
+
+msgid "{title}, capítulo {number} de {total}."
+msgstr "{title}, chapter {number} of {total}."
+
+msgid "{title}, {position}"
+msgstr "{title}, {position}"
 
 msgid "{size} MB"
 msgstr "{size} MB"

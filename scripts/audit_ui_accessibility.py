@@ -266,7 +266,9 @@ def _build_screens():
     """Map each screen class name to a factory taking the parent window."""
     from updater_main import _ProgressDialog
     from player.about.dialog import AboutDialog
+    from player.bookmarks.dialog import BookmarkListDialog
     from player.changelog.dialog import ChangelogDialog
+    from player.chapters.dialog import ChapterListDialog
     from player.convert import dialog as convert_dialog
     from player.download.dialog import DownloadDialog
     from player.manual.dialog import ManualDialog
@@ -325,7 +327,16 @@ def _build_screens():
         "AutoDJSessionPanel": lambda parent: AutoDJSessionPanel(
             parent, on_replace_next=_noop, on_recalculate=_noop, on_toggle_preparation=_noop, on_stop=_noop
         ),
+        "BookmarkListDialog": lambda parent: BookmarkListDialog(
+            parent,
+            get_entries=lambda: [("a", "Marcador 1, 1:02")],
+            get_name=lambda _bookmark_id: "",
+            on_add=lambda: None,
+            on_rename=lambda _bookmark_id, _name: True,
+            on_remove=lambda _bookmark_id: True,
+        ),
         "ChangelogDialog": lambda parent: ChangelogDialog(parent, _changelog_entries()),
+        "ChapterListDialog": lambda parent: ChapterListDialog(parent, ["Introdução, 0:00", "Final, 12:30"]),
         "ManualDialog": lambda parent: ManualDialog(parent, _manual_sections()),
         "ConvertDialog": lambda parent: convert_dialog.ConvertDialog(
             parent, convert_dialog.MODE_VIDEO_TO_VIDEO, "video.mp4", settings=AppSettings()

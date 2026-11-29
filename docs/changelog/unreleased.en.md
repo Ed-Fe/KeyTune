@@ -20,11 +20,15 @@
 
 - **Announcer mode**: in **Preferences > Playback**, in the **Announcer** group, a voice announces each song over its start, with the music dropping gradually. You can choose the speech engine, the voice, the rate and the volume, and listen to a sample.
 
+- **Chapters**: `Page Up` and `Page Down` go to the previous and the next chapter in M4B audiobooks, MP3 podcasts and videos, YouTube included, and `Ctrl+Alt+P` opens the chapter list to go straight to one. While the media plays, KeyTune says the name of each chapter that starts; the announcement has its own category in **Announcements that speak**.
+- **Bookmarks**: `Ctrl+M` marks the current point of the track, `Shift+Page Up` and `Shift+Page Down` move between bookmarks and `Ctrl+Alt+M` opens the list, where you can go, create, rename and delete. They are saved for each file or link and work for the same YouTube video on any link. The items are in **Playback > Chapters and bookmarks**.
+
 ### Changed
 
 - **Sounds in the radio lists**: the **Online radio** tab now plays the same notification sounds as KeyTube when opening a list, going back to the previous one and loading more items.
 - **Radio languages in a single list**: in **Online radio > Languages**, each language appears once, named in the interface language, and opens all its stations in a single list. Before, the same language showed up in several items, such as "portuguese", "brazilian portuguese" and "português", spread over several pages. The station details box also shows the language with these names.
 - **Esc in the radio and KeyTube tabs**: when you open the tab again after closing it with `Esc`, the list comes back on the same item and, if the focus was on it, the focus goes back to the list. Before, the selection went back to the first item and the focus landed on the search field.
+- **View chapters of the current media**: it now works for any media with chapters, has the `Ctrl+Alt+P` shortcut and opens the list in a window, without leaving the player. Before, it only worked with YouTube videos and opened the KeyTube tab.
 
 ### Fixed
 

@@ -67,6 +67,10 @@ msgstr ""
 msgid "&Anunciar"
 msgstr ""
 
+#: src/player/bookmarks/dialog.py
+msgid "&Apagar"
+msgstr ""
+
 #: src/player/preferences/audio_output_dialog.py
 #: src/player/sleep_timer/dialog.py
 msgid "&Aplicar"
@@ -154,6 +158,10 @@ msgstr ""
 msgid "&Cancelar"
 msgstr ""
 
+#: src/player/chapters/dialog.py
+msgid "&Capítulos:"
+msgstr ""
+
 #: src/player/equalizer/panel.py
 msgid "&Compressor"
 msgstr ""
@@ -216,6 +224,10 @@ msgstr ""
 
 #: src/player/youtube_music/dialog.py
 msgid "&Criar"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "&Criar marcador na posição atual\tCtrl+M"
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
@@ -308,7 +320,9 @@ msgid "&Favoritar ou desfavoritar seleção\tCtrl+D"
 msgstr ""
 
 #: src/player/about/dialog.py
+#: src/player/bookmarks/dialog.py
 #: src/player/changelog/dialog.py
+#: src/player/chapters/dialog.py
 #: src/player/manual/dialog.py
 #: src/player/playlists/queue_dialog.py
 #: src/player/plugins/dialog.py
@@ -396,6 +410,14 @@ msgstr ""
 msgid "&Intervalo de atualização (horas)"
 msgstr ""
 
+#: src/player/chapters/dialog.py
+msgid "&Ir para o capítulo"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "&Ir para o marcador"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "&Itens carregados por vez"
 msgstr ""
@@ -435,6 +457,14 @@ msgstr ""
 
 #: src/player/frames/ui.py
 msgid "&Localizar item...\tCtrl+F"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "&Marcador anterior (Shift+Page Up)"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "&Marcadores:"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -503,6 +533,10 @@ msgstr ""
 
 #: src/player/smart_library/smart_playlist_dialog.py
 msgid "&Nova..."
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "&Novo marcador aqui"
 msgstr ""
 
 #: src/player/equalizer/panel.py
@@ -592,6 +626,10 @@ msgid "&Próxima faixa"
 msgstr ""
 
 #: src/player/frames/ui.py
+msgid "&Próximo capítulo (Page Down)"
+msgstr ""
+
+#: src/player/frames/ui.py
 msgid "&Pular o trecho avisado"
 msgstr ""
 
@@ -628,6 +666,10 @@ msgstr ""
 
 #: src/player/smart_library/history_dialog.py
 msgid "&Remover entrada"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "&Renomear..."
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -754,6 +796,10 @@ msgstr ""
 
 #: src/player/smart_library/history_dialog.py
 msgid "&Ver"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "&Ver capítulos da mídia atual...\tCtrl+Alt+P"
 msgstr ""
 
 #: src/player/changelog/dialog.py
@@ -1037,10 +1083,6 @@ msgstr ""
 msgid "A mídia atual não veio do YouTube Music ou do YouTube."
 msgstr ""
 
-#: src/player/frames/youtube_music/chapters_transcript.py
-msgid "A mídia atual não é do YouTube: não há capítulos para mostrar."
-msgstr ""
-
 #: src/player/frames/youtube_music/live_chat.py
 msgid "A mídia atual não é do YouTube: não há chat ao vivo."
 msgstr ""
@@ -1067,6 +1109,10 @@ msgstr ""
 
 #: src/player/frames/library_tabs/station_radio.py
 msgid "A mídia atual não é uma faixa compatível do YouTube Music."
+msgstr ""
+
+#: src/player/frames/playback/bookmarks.py
+msgid "A mídia mudou: feche a lista e abra de novo."
 msgstr ""
 
 #: src/player/autodj/librosa_analyzer.py
@@ -2912,6 +2958,10 @@ msgstr ""
 msgid "Ca&ncelar temporizador"
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "Ca&pítulos e marcadores"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Cache de metadados e análises"
 msgstr ""
@@ -3007,12 +3057,37 @@ msgstr ""
 msgid "Cantonês"
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "Capítulo &anterior (Page Up)"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Capítulo anterior"
+msgstr ""
+
+#: src/player/announcements.py
+msgid "Capítulo que começou durante a reprodução"
+msgstr ""
+
+#: src/player/chapters/models.py
+msgid "Capítulo {number}"
+msgstr ""
+
 #: src/player/frames/youtube_music/chapters_transcript.py
 msgid "Capítulos"
 msgstr ""
 
+#: src/player/chapters/dialog.py
+msgid "Capítulos da mídia atual"
+msgstr ""
+
+#: src/player/chapters/dialog.py
 #: src/player/frames/youtube_music/chapters_transcript.py
 msgid "Capítulos de {title}"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "Capítulos e marcadores\nPage Up / Page Down — Capítulo anterior ou próximo\nCtrl+Alt+P — Lista de capítulos da mídia atual\nCtrl+M — Criar um marcador na posição atual\nShift+Page Up / Shift+Page Down — Marcador anterior ou próximo\nCtrl+Alt+M — Lista de marcadores da mídia atual (ir, criar, renomear e apagar)"
 msgstr ""
 
 #: src/player/diagnostics/checks.py
@@ -3051,6 +3126,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/browse.py
 msgid "Carregando mais playlists do YouTube Music."
+msgstr ""
+
+#: src/player/frames/playback/chapters.py
+msgid "Carregando os capítulos."
 msgstr ""
 
 #: src/player/frames/youtube_music/channel_actions.py
@@ -3651,6 +3730,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/playlists.py
 msgid "Criando a playlist \"{name}\" no YouTube Music..."
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Criar marcador na posição atual"
 msgstr ""
 
 #: src/player/youtube_music/panel.py
@@ -4720,6 +4803,14 @@ msgstr ""
 msgid "Esta mídia já está no seu computador."
 msgstr ""
 
+#: src/player/frames/playback/chapters.py
+msgid "Esta mídia não tem capítulos."
+msgstr ""
+
+#: src/player/frames/playback/bookmarks.py
+msgid "Esta mídia não tem marcadores."
+msgstr ""
+
 #: src/player/frames/youtube_music/audio_tracks.py
 msgid "Esta mídia tem só uma faixa de áudio."
 msgstr ""
@@ -4843,6 +4934,14 @@ msgstr ""
 
 #: src/player/youtube_music/streams.py
 msgid "Este vídeo tem restrição de idade. Para tocá-lo, conecte a sua conta do YouTube na aba KeyTube (Ctrl+Shift+Y), em Conta e biblioteca > Conectar conta..., usando uma conta com a idade confirmada, e tente de novo."
+msgstr ""
+
+#: src/player/frames/playback/chapters.py
+msgid "Este é o primeiro capítulo."
+msgstr ""
+
+#: src/player/frames/playback/chapters.py
+msgid "Este é o último capítulo."
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
@@ -5895,6 +5994,10 @@ msgstr ""
 msgid "Junho"
 msgstr ""
 
+#: src/player/frames/playback/bookmarks.py
+msgid "Já existe um marcador aqui: {label}."
+msgstr ""
+
 #: src/player/frames/equalizer.py
 msgid "Já existe um preset com esse nome. Escolha outro nome."
 msgstr ""
@@ -6269,8 +6372,48 @@ msgstr ""
 msgid "Marcado, o vídeo mostra a capa embutida no áudio. Sem capa, ou desmarcado, o fundo é preto."
 msgstr ""
 
+#: src/player/bookmarks/store.py
+msgid "Marcador"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Marcador anterior"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "Marcador apagado: {label}."
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "Marcador apagado: {label}. Não há mais marcadores nesta mídia."
+msgstr ""
+
+#: src/player/frames/playback/bookmarks.py
+msgid "Marcador criado em {position}, mas não foi possível gravá-lo. Ele some ao fechar o KeyTune."
+msgstr ""
+
+#: src/player/frames/playback/bookmarks.py
+msgid "Marcador criado em {position}."
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "Marcador renomeado: {label}."
+msgstr ""
+
+#: src/player/bookmarks/store.py
+msgid "Marcador {number}"
+msgstr ""
+
 #: src/player/smart_library/history_dialog.py
 msgid "Marcadores"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "Marcadores da mídia atual"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "Marcadores de {title}"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -6784,6 +6927,8 @@ msgid "Nenhuma faixa válida do YouTube Music foi selecionada."
 msgstr ""
 
 #: src/player/frames/library_tabs/item_removal.py
+#: src/player/frames/playback/bookmarks.py
+#: src/player/frames/playback/chapters.py
 #: src/player/frames/playback/controls.py
 msgid "Nenhuma mídia carregada."
 msgstr ""
@@ -6941,6 +7086,10 @@ msgstr ""
 
 #: src/player/radio/manual_dialog.py
 msgid "Nome da rádio"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "Nome do marcador (deixe vazio para voltar ao nome automático):"
 msgstr ""
 
 #: src/player/radio/manual_dialog.py
@@ -7310,6 +7459,7 @@ msgstr ""
 msgid "Não foi possível carregar o marketplace: {error}"
 msgstr ""
 
+#: src/player/frames/playback/chapters.py
 #: src/player/frames/youtube_music/chapters_transcript.py
 msgid "Não foi possível carregar os capítulos agora."
 msgstr ""
@@ -7736,6 +7886,14 @@ msgstr ""
 
 #: src/player/frames/youtube_music/browse.py
 msgid "Não há mais playlists para carregar."
+msgstr ""
+
+#: src/player/frames/playback/bookmarks.py
+msgid "Não há marcador antes deste ponto."
+msgstr ""
+
+#: src/player/frames/playback/bookmarks.py
+msgid "Não há marcador depois deste ponto."
 msgstr ""
 
 #: src/player/frames/autodj.py
@@ -9562,6 +9720,10 @@ msgid "Prévia ou resumo"
 msgstr ""
 
 #: src/player/frames/ui.py
+msgid "Pró&ximo marcador (Shift+Page Down)"
+msgstr ""
+
+#: src/player/frames/ui.py
 msgid "Pró&ximo preset do equalizador\tCtrl+Alt+."
 msgstr ""
 
@@ -9615,6 +9777,14 @@ msgstr ""
 
 #: src/player/frames/ui.py
 msgid "Próximo &resultado\tF3"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Próximo capítulo"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Próximo marcador"
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py
@@ -9958,6 +10128,10 @@ msgstr ""
 
 #: src/player/keyboard/dialog.py
 msgid "Removido de: {others}"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "Renomear marcador"
 msgstr ""
 
 #: src/player/frames/library_tabs/playback_control.py
@@ -11141,8 +11315,16 @@ msgstr ""
 msgid "Transmissão ao vivo. Você está assistindo há {time}."
 msgstr ""
 
+#: src/player/frames/playback/bookmarks.py
+msgid "Transmissões ao vivo não aceitam marcadores."
+msgstr ""
+
 #: src/player/frames/autodj.py
 msgid "Transmissões ao vivo não podem ser analisadas pelo AutoDJ."
+msgstr ""
+
+#: src/player/frames/playback/chapters.py
+msgid "Transmissões ao vivo não têm capítulos."
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py
@@ -11404,6 +11586,10 @@ msgid "Ver &permissões"
 msgstr ""
 
 #: src/player/frames/ui.py
+msgid "Ver &todos os marcadores...\tCtrl+Alt+M"
+msgstr ""
+
+#: src/player/frames/ui.py
 msgid "Ver &transcrição da mídia atual"
 msgstr ""
 
@@ -11421,10 +11607,6 @@ msgstr ""
 
 #: src/player/frames/ui.py
 msgid "Ver c&hat ao vivo da mídia atual"
-msgstr ""
-
-#: src/player/frames/ui.py
-msgid "Ver ca&pítulos da mídia atual"
 msgstr ""
 
 #: src/player/frames/youtube_music/chapters_transcript.py
@@ -11482,6 +11664,10 @@ msgstr ""
 
 #: src/player/frames/radio/actions.py
 msgid "Ver detalhes da rádio"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Ver marcadores da mídia atual"
 msgstr ""
 
 #: src/player/frames/youtube_music/live_chat.py
@@ -12772,6 +12958,10 @@ msgstr ""
 msgid "{name}, de {author}, solicita:\n\n{permissions}\n\n{security_notice}"
 msgstr ""
 
+#: src/player/bookmarks/store.py
+msgid "{name}, {position}"
+msgstr ""
+
 #: src/player/frames/equalizer.py
 msgid "{name}, {position} de {total}."
 msgstr ""
@@ -12913,8 +13103,16 @@ msgstr[1] ""
 msgid "{title} — {path}"
 msgstr ""
 
+#: src/player/chapters/models.py
+msgid "{title}, capítulo {number} de {total}."
+msgstr ""
+
 #: src/player/youtube_music/comments.py
 msgid "{title}, mais recentes primeiro"
+msgstr ""
+
+#: src/player/chapters/models.py
+msgid "{title}, {position}"
 msgstr ""
 
 #: src/player/frames/library_tabs/tabs.py

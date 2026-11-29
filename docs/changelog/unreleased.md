@@ -20,11 +20,15 @@
 
 - **Modo locutor**: em **Preferências > Reprodução**, no grupo **Locutor**, uma voz anuncia cada música por cima do começo, com a música abaixando aos poucos. Dá para escolher o motor de fala, a voz, a velocidade e o volume, e ouvir um exemplo.
 
+- **Capítulos**: `Page Up` e `Page Down` vão ao capítulo anterior e ao próximo em audiolivros M4B, podcasts em MP3 e vídeos, inclusive do YouTube, e `Ctrl+Alt+P` abre a lista de capítulos para ir direto a um. Enquanto a mídia toca, o KeyTune fala o nome de cada capítulo que começa; o aviso tem a própria categoria em **Avisos que falam**.
+- **Marcadores**: `Ctrl+M` marca o ponto atual da faixa, `Shift+Page Up` e `Shift+Page Down` andam entre os marcadores e `Ctrl+Alt+M` abre a lista, onde dá para ir, criar, renomear e apagar. Eles ficam gravados para cada arquivo ou link e valem para o mesmo vídeo do YouTube em qualquer link. Os itens estão em **Reprodução > Capítulos e marcadores**.
+
 ### Alterado
 
 - **Sons nas listas das rádios**: a aba **Rádios online** agora toca os mesmos sons de aviso do KeyTube ao abrir uma lista, ao voltar à anterior e ao carregar mais itens.
 - **Idiomas das rádios numa lista só**: em **Rádios online > Idiomas**, cada idioma aparece uma vez, com o nome no idioma da interface, e abre todas as rádios dele numa lista só. Antes, o mesmo idioma aparecia em vários itens, como "portuguese", "brazilian portuguese" e "português", espalhados por várias páginas. A caixa de detalhes da rádio também mostra o idioma com esses nomes.
 - **Esc nas abas de rádios e do KeyTube**: ao abrir a aba de novo depois de fechá-la com `Esc`, a lista volta no mesmo item e, se o foco estava nela, ele volta para a lista. Antes, a seleção voltava ao primeiro item e o foco caía no campo de busca.
+- **Ver capítulos da mídia atual**: agora vale para qualquer mídia com capítulos, tem o atalho `Ctrl+Alt+P` e abre a lista numa janela, sem sair do player. Antes, só funcionava com vídeos do YouTube e abria a aba do KeyTube.
 
 ### Corrigido
 

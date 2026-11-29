@@ -176,6 +176,9 @@ class AppCommandsMixin:
         maybe_handle_sponsorblock = getattr(self, "_maybe_handle_sponsorblock_segment", None)
         if callable(maybe_handle_sponsorblock):
             maybe_handle_sponsorblock()
+        maybe_announce_chapter = getattr(self, "_maybe_announce_chapter_change", None)
+        if callable(maybe_announce_chapter):
+            maybe_announce_chapter()
         maybe_prefetch_related = getattr(self, "_maybe_prefetch_related_youtube_music", None)
         if callable(maybe_prefetch_related):
             maybe_prefetch_related()

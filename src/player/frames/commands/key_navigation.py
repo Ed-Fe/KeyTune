@@ -344,6 +344,16 @@ class KeyNavigationMixin:
             self._toggle_video_output()
             return
 
+        # Ctrl+Alt+P abre a lista de capítulos e Ctrl+Alt+M a de marcadores.
+        # Ctrl+M (criar marcador) vem do acelerador do menu.
+        if event.ControlDown() and event.AltDown() and not event.ShiftDown() and key_code in (ord("P"), ord("p")):
+            self.show_chapter_list()
+            return
+
+        if event.ControlDown() and event.AltDown() and not event.ShiftDown() and key_code in (ord("M"), ord("m")):
+            self.show_bookmark_list()
+            return
+
         # While the lyrics text is focused, Esc closes the panel. Caret keys are
         # handled natively — the player-surface guard above already lets the
         # text control own them instead of driving seek/volume.
@@ -477,6 +487,21 @@ class KeyNavigationMixin:
 
         if event.ControlDown() and key_code == wx.WXK_PAGEDOWN:
             self._play_adjacent_item(1)
+            return
+
+        # Page Up e Page Down andam entre os capítulos; com Shift, entre os marcadores.
+        if not event.ControlDown() and not event.AltDown() and key_code in (wx.WXK_PAGEUP, wx.WXK_NUMPAD_PAGEUP):
+            if event.ShiftDown():
+                self.go_to_previous_bookmark()
+            else:
+                self.go_to_previous_chapter()
+            return
+
+        if not event.ControlDown() and not event.AltDown() and key_code in (wx.WXK_PAGEDOWN, wx.WXK_NUMPAD_PAGEDOWN):
+            if event.ShiftDown():
+                self.go_to_next_bookmark()
+            else:
+                self.go_to_next_chapter()
             return
 
         if event.ControlDown() and key_code in (ord("T"), ord("t")):
