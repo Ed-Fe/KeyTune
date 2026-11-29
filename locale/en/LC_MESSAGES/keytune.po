@@ -9079,3 +9079,252 @@ msgstr "Ne&xt equalizer preset\tCtrl+Alt+."
 
 msgid "&Preset anterior do equalizador\tCtrl+Alt+,"
 msgstr "&Previous equalizer preset\tCtrl+Alt+,"
+
+msgid "Africâner"
+msgstr "Afrikaans"
+
+msgid "Amárico"
+msgstr "Amharic"
+
+msgid "Árabe"
+msgstr "Arabic"
+
+msgid "Azerbaijano"
+msgstr "Azerbaijani"
+
+msgid "Bielorrusso"
+msgstr "Belarusian"
+
+msgid "Búlgaro"
+msgstr "Bulgarian"
+
+msgid "Bengali"
+msgstr "Bengali"
+
+msgid "Bósnio"
+msgstr "Bosnian"
+
+msgid "Catalão"
+msgstr "Catalan"
+
+msgid "Tcheco"
+msgstr "Czech"
+
+msgid "Galês"
+msgstr "Welsh"
+
+msgid "Dinamarquês"
+msgstr "Danish"
+
+msgid "Alemão"
+msgstr "German"
+
+msgid "Grego"
+msgstr "Greek"
+
+msgid "Inglês"
+msgstr "English"
+
+msgid "Esperanto"
+msgstr "Esperanto"
+
+msgid "Espanhol"
+msgstr "Spanish"
+
+msgid "Estoniano"
+msgstr "Estonian"
+
+msgid "Basco"
+msgstr "Basque"
+
+msgid "Persa"
+msgstr "Persian"
+
+msgid "Finlandês"
+msgstr "Finnish"
+
+msgid "Filipino"
+msgstr "Filipino"
+
+msgid "Francês"
+msgstr "French"
+
+msgid "Frísio"
+msgstr "Frisian"
+
+msgid "Irlandês"
+msgstr "Irish"
+
+msgid "Galego"
+msgstr "Galician"
+
+msgid "Guarani"
+msgstr "Guarani"
+
+msgid "Alemão suíço"
+msgstr "Swiss German"
+
+msgid "Hebraico"
+msgstr "Hebrew"
+
+msgid "Hindi"
+msgstr "Hindi"
+
+msgid "Croata"
+msgstr "Croatian"
+
+msgid "Crioulo haitiano"
+msgstr "Haitian Creole"
+
+msgid "Húngaro"
+msgstr "Hungarian"
+
+msgid "Armênio"
+msgstr "Armenian"
+
+msgid "Indonésio"
+msgstr "Indonesian"
+
+msgid "Islandês"
+msgstr "Icelandic"
+
+msgid "Italiano"
+msgstr "Italian"
+
+msgid "Japonês"
+msgstr "Japanese"
+
+msgid "Georgiano"
+msgstr "Georgian"
+
+msgid "Cazaque"
+msgstr "Kazakh"
+
+msgid "Khmer"
+msgstr "Khmer"
+
+msgid "Coreano"
+msgstr "Korean"
+
+msgid "Curdo"
+msgstr "Kurdish"
+
+msgid "Latim"
+msgstr "Latin"
+
+msgid "Luxemburguês"
+msgstr "Luxembourgish"
+
+msgid "Lituano"
+msgstr "Lithuanian"
+
+msgid "Letão"
+msgstr "Latvian"
+
+msgid "Macedônio"
+msgstr "Macedonian"
+
+msgid "Malaiala"
+msgstr "Malayalam"
+
+msgid "Mongol"
+msgstr "Mongolian"
+
+msgid "Marati"
+msgstr "Marathi"
+
+msgid "Malaio"
+msgstr "Malay"
+
+msgid "Maltês"
+msgstr "Maltese"
+
+msgid "Baixo-alemão"
+msgstr "Low German"
+
+msgid "Nepalês"
+msgstr "Nepali"
+
+msgid "Holandês"
+msgstr "Dutch"
+
+msgid "Norueguês"
+msgstr "Norwegian"
+
+msgid "Occitano"
+msgstr "Occitan"
+
+msgid "Punjabi"
+msgstr "Punjabi"
+
+msgid "Polonês"
+msgstr "Polish"
+
+msgid "Pashto"
+msgstr "Pashto"
+
+msgid "Português"
+msgstr "Portuguese"
+
+msgid "Quíchua"
+msgstr "Quechua"
+
+msgid "Romeno"
+msgstr "Romanian"
+
+msgid "Russo"
+msgstr "Russian"
+
+msgid "Cingalês"
+msgstr "Sinhala"
+
+msgid "Eslovaco"
+msgstr "Slovak"
+
+msgid "Esloveno"
+msgstr "Slovenian"
+
+msgid "Somali"
+msgstr "Somali"
+
+msgid "Albanês"
+msgstr "Albanian"
+
+msgid "Sérvio"
+msgstr "Serbian"
+
+msgid "Sueco"
+msgstr "Swedish"
+
+msgid "Suaíli"
+msgstr "Swahili"
+
+msgid "Tâmil"
+msgstr "Tamil"
+
+msgid "Telugo"
+msgstr "Telugu"
+
+msgid "Tailandês"
+msgstr "Thai"
+
+msgid "Turco"
+msgstr "Turkish"
+
+msgid "Ucraniano"
+msgstr "Ukrainian"
+
+msgid "Urdu"
+msgstr "Urdu"
+
+msgid "Uzbeque"
+msgstr "Uzbek"
+
+msgid "Vietnamita"
+msgstr "Vietnamese"
+
+msgid "Cantonês"
+msgstr "Cantonese"
+
+msgid "Chinês"
+msgstr "Chinese"

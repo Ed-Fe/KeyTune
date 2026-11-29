@@ -711,7 +711,7 @@ La lista empieza en **Inicio**, con estos elementos:
 - **Más escuchadas en el mundo**.
 - **Países**: elige un país y mira las **Más escuchadas**, **Todas, en orden alfabético** o **Por estado o región**.
 - **Géneros**: elige un género para ver sus radios.
-- **Idiomas**: elige un idioma para ver sus radios.
+- **Idiomas**: elige un idioma para ver todas sus radios en una sola lista, de las más escuchadas a las menos. El directorio escribe el mismo idioma de varias formas ("portuguese", "brazilian portuguese", "português", "pt-br"); KeyTune las junta en un solo elemento, con el nombre en el idioma de la interfaz, así que **Portugués** reúne las radios de Brasil, Portugal y otros países. Un idioma que KeyTune no reconoce aparece tal como lo escribe el directorio.
 
 ### Teclas y acciones
 
@@ -719,6 +719,7 @@ Además de las teclas de [Cómo funcionan las listas](#como-funcionan-las-listas
 
 - `Ctrl+D`: añade la radio a favoritas o la quita. Es el mismo favorito de las playlists, y la lista marca la radio como «favorita».
 - `Ctrl+C`: copia la dirección del stream de la radio seleccionada.
+- `Esc`: cierra la pestaña. Al abrirla de nuevo, la lista vuelve donde estaba, en el mismo elemento. Si el foco estaba en la lista cuando la cerraste, vuelve a la lista y no al campo de búsqueda.
 - El botón **Acciones...** abre el menú con **Reproducir**, **Añadir sin reproducir**, **Ver contenido**, **Volver a la lista anterior**, **Añadir radio manualmente...**, **Añadir radio al directorio...**, **Añadir a favoritas** (o **Quitar de favoritas**), **Ver detalles de la radio**, **Abrir el sitio web de la radio en el navegador**, **Copiar la dirección del stream** y **Votar por esta radio en el directorio**. Con una radio sonando, el menú también permite marcarla como favorita aunque no esté seleccionada.
 
 **Ver detalles de la radio** abre un cuadro de lectura con nombre, país, estado o región, idioma, géneros, calidad (códec y tasa de bits), votos, oyentes en las últimas 24 horas, sitio web y dirección del stream, con un botón para abrir el sitio. **Votar por esta radio en el directorio** registra tu voto en Radio Browser.

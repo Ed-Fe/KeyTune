@@ -21,6 +21,8 @@
 ### Cambiado
 
 - **Sonidos en las listas de radios**: la pestaña **Radios en línea** ahora reproduce los mismos sonidos de aviso que KeyTube al abrir una lista, al volver a la anterior y al cargar más elementos.
+- **Idiomas de las radios en una sola lista**: en **Radios en línea > Idiomas**, cada idioma aparece una vez, con el nombre en el idioma de la interfaz, y abre todas sus radios en una sola lista. Antes, el mismo idioma aparecía en varios elementos, como "portuguese", "brazilian portuguese" y "português", repartidos en varias páginas. El cuadro de detalles de la radio también muestra el idioma con estos nombres.
+- **Esc en la pestaña de radios**: al abrir la pestaña de nuevo después de cerrarla con `Esc`, la lista vuelve en el mismo elemento y, si el foco estaba en ella, vuelve a la lista. Antes, la selección volvía al primer elemento y el foco caía en el campo de búsqueda.
 
 ### Corregido
 

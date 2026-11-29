@@ -711,7 +711,7 @@ The list starts at **Home**, with these items:
 - **Most listened worldwide**.
 - **Countries**: choose a country and see the **Most listened**, **All, in alphabetical order** or **By state or region**.
 - **Genres**: choose a genre to see its stations.
-- **Languages**: choose a language to see its stations.
+- **Languages**: choose a language to see all its stations in a single list, from the most listened to the least. The directory writes the same language in several ways ("portuguese", "brazilian portuguese", "português", "pt-br"); KeyTune joins them in a single item, named in the interface language, so **Portuguese** gathers the stations from Brazil, Portugal and other countries. A language KeyTune does not recognize appears as the directory writes it.
 
 ### Keys and actions
 
@@ -719,6 +719,7 @@ In addition to the keys in [How lists work](#how-lists-work):
 
 - `Ctrl+D`: adds the station to favorites or takes it out. It is the same favorite as the playlists', and the list marks the station as "favorite".
 - `Ctrl+C`: copies the stream address of the selected station.
+- `Esc`: closes the tab. When you open it again, the list comes back where it was, on the same item. If the focus was on the list when you closed it, it goes back to the list, not to the search field.
 - The **Actions...** button opens the menu with **Play**, **Add without playing**, **View contents**, **Back to the previous list**, **Add radio manually...**, **Add radio to the directory...**, **Add to favorites** (or **Remove from favorites**), **View radio station details**, **Open the radio station's website in the browser**, **Copy the stream address** and **Vote for this radio station in the directory**. With a station playing, the menu also lets you favorite it even if it isn't selected.
 
 **View radio station details** opens a reading box with name, country, state or region, language, genres, quality (codec and bitrate), votes, listeners in the last 24 hours, website and stream address, with a button to open the website. **Vote for this radio station in the directory** records your vote on Radio Browser.

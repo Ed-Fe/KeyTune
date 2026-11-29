@@ -719,7 +719,7 @@ A lista começa no **Início**, com estes itens:
 - **Mais ouvidas no mundo**.
 - **Países**: escolha um país e veja as **Mais ouvidas**, **Todas, em ordem alfabética** ou **Por estado ou região**.
 - **Gêneros**: escolha um gênero para ver as rádios dele.
-- **Idiomas**: escolha um idioma para ver as rádios dele.
+- **Idiomas**: escolha um idioma para ver todas as rádios dele numa lista só, das mais ouvidas para as menos. O diretório escreve o mesmo idioma de vários jeitos ("portuguese", "brazilian portuguese", "português", "pt-br"); o KeyTune junta todos num item só, com o nome no idioma da interface, então o **Português** reúne as rádios do Brasil, de Portugal e de outros países. Um idioma que o KeyTune não reconhece aparece como o diretório o escreveu.
 
 ### Teclas e ações
 
@@ -727,6 +727,7 @@ Além das teclas de [Como as listas funcionam](#como-as-listas-funcionam):
 
 - `Ctrl+D`: adiciona a rádio às favoritas ou a tira delas. É o mesmo favorito das playlists, e a lista marca a rádio como "favorita".
 - `Ctrl+C`: copia o endereço do stream da rádio selecionada.
+- `Esc`: fecha a aba. Ao abri-la de novo, a lista volta onde estava, no mesmo item. Se o foco estava na lista quando você fechou, ele volta para a lista, e não para o campo de busca.
 - O botão **Ações...** abre o menu com **Tocar**, **Adicionar sem tocar**, **Ver conteúdo**, **Voltar à lista anterior**, **Adicionar rádio manualmente...**, **Adicionar rádio ao diretório...**, **Adicionar às favoritas** (ou **Remover das favoritas**), **Ver detalhes da rádio**, **Abrir o site da rádio no navegador**, **Copiar o endereço do stream** e **Votar nesta rádio no diretório**. Com uma rádio tocando, o menu também deixa favoritá-la mesmo que ela não esteja selecionada.
 
 **Ver detalhes da rádio** abre uma caixa de leitura com nome, país, estado ou região, idioma, gêneros, qualidade (codec e taxa de bits), votos, ouvintes nas últimas 24 horas, site e endereço do stream, com um botão para abrir o site. **Votar nesta rádio no diretório** registra o seu voto no Radio Browser.

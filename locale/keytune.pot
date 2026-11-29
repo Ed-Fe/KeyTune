@@ -1627,6 +1627,10 @@ msgstr ""
 msgid "Adicionar às favoritas a rádio que está tocando"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Africâner"
+msgstr ""
+
 #: src/player/announcer/phrases.py
 msgid "Agora, {title}, na KeyTune FM."
 msgstr ""
@@ -1724,6 +1728,10 @@ msgstr ""
 msgid "Ajuste de tempo: {adjustment:+.1%}."
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Albanês"
+msgstr ""
+
 #: src/player/smart_library/smart_playlist_dialog.py
 msgid "Aleatória"
 msgstr ""
@@ -1738,6 +1746,14 @@ msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "Alemanha"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Alemão"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Alemão suíço"
 msgstr ""
 
 #: src/player/keyboard/dialog.py
@@ -1770,6 +1786,10 @@ msgstr ""
 
 #: src/player/welcome/dialog.py
 msgid "Além de tocar arquivos locais, o KeyTune tem alguns recursos que podem ser úteis:\n\nPlaylists: crie, salve e reabra playlists em abas separadas, com embaralhar e modos de repetição configuráveis.\n\nEqualizador: ajuste a resposta de frequência da reprodução e salve seus próprios presets pelo menu Reprodução.\n\nYouTube Music (opcional): conecte sua conta para abrir suas playlists, curtir faixas e tocar conteúdo relacionado automaticamente ao fim de uma playlist.\n\nPreferências: em Configurações > Preferências é possível ajustar volume padrão, crossfade, restauração de sessão, anúncios do leitor de tela e mais."
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Amárico"
 msgstr ""
 
 #: src/player/youtube_music/models.py
@@ -1927,6 +1947,10 @@ msgstr ""
 
 #: src/player/plugins/manifest.py
 msgid "Armazenar configurações próprias"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Armênio"
 msgstr ""
 
 #: src/player/file_associations.py
@@ -2453,6 +2477,10 @@ msgstr ""
 msgid "Avisos do temporizador"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Azerbaijano"
+msgstr ""
+
 #: src/player/keyboard/dialog.py
 msgid "Ação"
 msgstr ""
@@ -2568,6 +2596,10 @@ msgstr ""
 msgid "Baixar “{title}”"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Baixo-alemão"
+msgstr ""
+
 #: src/player/equalizer/dialog.py
 msgid "Banda {freq}"
 msgstr ""
@@ -2585,12 +2617,20 @@ msgstr ""
 msgid "Barra de tempo"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Basco"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Batidas de sobreposição entre duas faixas."
 msgstr ""
 
 #: src/player/welcome/dialog.py
 msgid "Bem-vindo ao KeyTune"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Bengali"
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py
@@ -2663,6 +2703,10 @@ msgid "Biblioteca: {count} playlist ou mix disponível."
 msgid_plural "Biblioteca: {count} playlists e mixes disponíveis."
 msgstr[0] ""
 msgstr[1] ""
+
+#: src/player/radio/languages.py
+msgid "Bielorrusso"
+msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "Bolívia"
@@ -2770,6 +2814,14 @@ msgstr ""
 msgid "Bélgica"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Bósnio"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Búlgaro"
+msgstr ""
+
 #: src/player/keyboard/dialog.py
 msgid "Ca&ncelar"
 msgstr ""
@@ -2865,6 +2917,10 @@ msgstr ""
 msgid "Cancelar seleção de dispositivo de áudio"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Cantonês"
+msgstr ""
+
 #: src/player/frames/youtube_music/chapters_transcript.py
 msgid "Capítulos"
 msgstr ""
@@ -2955,6 +3011,10 @@ msgstr ""
 msgid "Cat&egorias de trecho:"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Catalão"
+msgstr ""
+
 #: src/player/keyboard/dialog.py
 msgid "Categoria"
 msgstr ""
@@ -2965,6 +3025,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Categorias de preferências"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Cazaque"
 msgstr ""
 
 #: src/player/frames/youtube_music/lifecycle.py
@@ -3017,6 +3081,14 @@ msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "Chile"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Chinês"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Cingalês"
 msgstr ""
 
 #: src/player/frames/explorer.py
@@ -3452,6 +3524,10 @@ msgstr ""
 msgid "Copiar seleção\tCtrl+C"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Coreano"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "Coreia do Sul"
 msgstr ""
@@ -3504,12 +3580,24 @@ msgstr ""
 msgid "Crie uma cópia editável do preset selecionado."
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Crioulo haitiano"
+msgstr ""
+
 #: src/player/smart_library/smart_playlist_dialog.py
 msgid "Critérios"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Croata"
+msgstr ""
+
 #: src/player/frames/ui.py
 msgid "Créditos do KeyTune"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Curdo"
 msgstr ""
 
 #: src/player/youtube_music/library_manager.py
@@ -3903,6 +3991,10 @@ msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "Dinamarca"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Dinamarquês"
 msgstr ""
 
 #: src/player/keyboard/dialog.py
@@ -4434,8 +4526,20 @@ msgstr ""
 msgid "Escuta suave para reduzir agressividade em faixas brilhantes."
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Eslovaco"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Esloveno"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "Espanha"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Espanhol"
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py
@@ -4444,6 +4548,10 @@ msgstr ""
 
 #: src/player/quick_player/panel.py
 msgid "Espaço reproduzir/pausar · ←/→ buscar · ↑/↓ volume · Ctrl+Enter KeyTune completo · Esc fechar"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Esperanto"
 msgstr ""
 
 #: src/player/youtube_music/sponsorblock.py
@@ -4600,6 +4708,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Estilo da sequência e das transições."
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Estoniano"
 msgstr ""
 
 #: src/player/diagnostics/checks.py
@@ -4881,6 +4993,10 @@ msgstr ""
 msgid "Fila de reprodução esvaziada."
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Filipino"
+msgstr ""
+
 #: src/player/keyboard/dialog.py
 msgid "Filtrar ações glo&bais:"
 msgstr ""
@@ -4905,6 +5021,10 @@ msgstr ""
 
 #: src/player/interface_sounds/labels.py
 msgid "Fim ou começo da lista"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Finlandês"
 msgstr ""
 
 #: src/player/youtube_music/models.py
@@ -4939,6 +5059,10 @@ msgstr ""
 msgid "Forte"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Francês"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "França"
 msgstr ""
@@ -4947,12 +5071,28 @@ msgstr ""
 msgid "Frequência"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Frísio"
+msgstr ""
+
 #: src/player/keyboard/dialog.py
 msgid "Funcionam mesmo com o KeyTune minimizado, na bandeja ou com outro programa em foco."
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Galego"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Galês"
+msgstr ""
+
 #: src/player/youtube_music/sponsorblock.py
 msgid "Gancho ou saudação"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Georgiano"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -5000,6 +5140,14 @@ msgstr ""
 msgid "Graves profundos"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Grego"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Guarani"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Guardar um &histórico local de reprodução"
 msgstr ""
@@ -5019,6 +5167,14 @@ msgstr ""
 #: src/player/frames/radio/actions.py
 #: src/player/radio/submission.py
 msgid "Gêneros: {value}"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Hebraico"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Hindi"
 msgstr ""
 
 #: src/player/youtube_music/library_manager.py
@@ -5056,6 +5212,10 @@ msgstr ""
 msgid "Holanda"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Holandês"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "Honduras"
 msgstr ""
@@ -5078,6 +5238,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/browse.py
 msgid "Há mais para carregar."
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Húngaro"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -5171,6 +5335,10 @@ msgstr[1] ""
 msgid "Indonésia"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Indonésio"
+msgstr ""
+
 #: src/player/constants.py
 msgid "Informativo (INFO)"
 msgstr ""
@@ -5194,6 +5362,10 @@ msgstr ""
 #: src/player/youtube_music/dialog.py
 #: src/player/youtube_music/library_manager.py
 msgid "Informe um nome para a nova playlist."
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Inglês"
 msgstr ""
 
 #: src/player/plugins/dialog.py
@@ -5380,6 +5552,14 @@ msgstr ""
 msgid "Irlanda"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Irlandês"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Islandês"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "Islândia"
 msgstr ""
@@ -5414,6 +5594,10 @@ msgstr ""
 
 #: src/player/youtube_music/account_session.py
 msgid "Isto precisa do YouTube.js, ativado em Preferências > Recursos adicionais."
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Italiano"
 msgstr ""
 
 #: src/player/smart_library/history_dialog.py
@@ -5510,6 +5694,10 @@ msgstr ""
 msgid "Janela"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Japonês"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "Japão"
 msgstr ""
@@ -5558,8 +5746,16 @@ msgstr ""
 msgid "KeyTune {version}, {system} {release} ({build}), {bits}."
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Khmer"
+msgstr ""
+
 #: src/player/lyrics/service.py
 msgid "LRCLIB"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Latim"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -5629,6 +5825,10 @@ msgstr ""
 
 #: src/player/frames/ui.py
 msgid "Letras"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Letão"
 msgstr ""
 
 #: src/player/equalizer/dynamics.py
@@ -5728,6 +5928,10 @@ msgstr ""
 msgid "Lista de plugins instalados"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Lituano"
+msgstr ""
+
 #: src/player/frames/item_search.py
 #: src/player/library/search_dialog.py
 msgid "Localiza itens da lista ativa."
@@ -5754,6 +5958,10 @@ msgstr ""
 msgid "Luxemburgo"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Luxemburguês"
+msgstr ""
+
 #: src/player/convert/options.py
 #: src/player/download/options.py
 msgid "M4A (AAC)"
@@ -5777,6 +5985,10 @@ msgstr ""
 
 #: src/player/convert/options.py
 msgid "MP4"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Macedônio"
 msgstr ""
 
 #: src/player/smart_library/retrospective.py
@@ -5819,6 +6031,18 @@ msgid_plural "Mais {count} itens. Total: {total}."
 msgstr[0] ""
 msgstr[1] ""
 
+#: src/player/radio/languages.py
+msgid "Malaiala"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Malaio"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Maltês"
+msgstr ""
+
 #: src/player/portable_update.py
 msgid "Mantendo o portable.ini que já está na pasta."
 msgstr ""
@@ -5833,6 +6057,10 @@ msgstr ""
 
 #: src/player/manual/dialog.py
 msgid "Manual do usuário"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Marati"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -5982,6 +6210,10 @@ msgstr ""
 
 #: src/player/announcements.py
 msgid "Modos ligados ou desligados: aleatório, repetição, equalizador, AutoDJ"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Mongol"
 msgstr ""
 
 #: src/player/frames/playback/monitor.py
@@ -6460,6 +6692,10 @@ msgstr ""
 msgid "Nenhuma sessão AutoDJ está ativa nesta aba."
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Nepalês"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "Nicarágua"
 msgstr ""
@@ -6516,6 +6752,10 @@ msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "Noruega"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Norueguês"
 msgstr ""
 
 #: src/player/frames/youtube_music/notifications.py
@@ -8110,6 +8350,10 @@ msgstr ""
 msgid "OGG (Vorbis)"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Occitano"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "Oceania"
 msgstr ""
@@ -8437,6 +8681,10 @@ msgstr ""
 msgid "Parou em"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Pashto"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Passar &sozinho para a próxima faixa ou vídeo"
 msgstr ""
@@ -8567,6 +8815,10 @@ msgstr ""
 
 #: src/player/plugins/dialog.py
 msgid "Permissões do plugin"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Persa"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -8766,6 +9018,10 @@ msgstr ""
 msgid "Podcasts, audiolivros e vídeos longos voltam do ponto onde pararam."
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Polonês"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "Polônia"
 msgstr ""
@@ -8788,6 +9044,10 @@ msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "Portugal"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Português"
 msgstr ""
 
 #: src/player/frames/smart_library/resume.py
@@ -9110,6 +9370,10 @@ msgstr ""
 msgid "Pular tutorial"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Punjabi"
+msgstr ""
+
 #: src/player/radio/directory_dialog.py
 msgid "Página http ou https. Pode ficar em branco."
 msgstr ""
@@ -9168,6 +9432,10 @@ msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "Quênia"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Quíchua"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -9629,12 +9897,20 @@ msgstr ""
 msgid "Rock suave"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Romeno"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "Romênia"
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
 msgid "Runtime JavaScript do YouTube Music"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Russo"
 msgstr ""
 
 #: src/player/equalizer/models.py
@@ -10107,6 +10383,10 @@ msgstr ""
 msgid "Som quente de disco antigo, com graves cheios e sem o brilho do topo."
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Somali"
+msgstr ""
+
 #: src/player/smart_library/smart_playlist_dialog.py
 msgid "Somente &favoritos"
 msgstr ""
@@ -10194,6 +10474,14 @@ msgstr ""
 msgid "Suave"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Suaíli"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Sueco"
+msgstr ""
+
 #: src/player/frames/ui.py
 msgid "Superfície de vídeo"
 msgstr ""
@@ -10208,6 +10496,10 @@ msgstr ""
 
 #: src/player/smart_library/retrospective.py
 msgid "Sábado"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Sérvio"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -10230,6 +10522,10 @@ msgstr ""
 msgid "Tab sai do campo, Enter confirma e Esc cancela."
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Tailandês"
+msgstr ""
+
 #: src/player/frames/explorer.py
 msgid "Tamanho"
 msgstr ""
@@ -10245,6 +10541,10 @@ msgstr ""
 
 #: src/player/convert/dialog.py
 msgid "Taxa de bits dos formatos com perdas (MP3, M4A, OGG e Opus). FLAC e WAV não usam esta opção."
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Tcheco"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -10277,6 +10577,10 @@ msgstr ""
 
 #: src/player/equalizer/models.py
 msgid "Telefone"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Telugo"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -10563,8 +10867,16 @@ msgstr ""
 msgid "Tudo na biblioteca"
 msgstr ""
 
+#: src/player/radio/languages.py
+msgid "Turco"
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "Turquia"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Tâmil"
 msgstr ""
 
 #: src/player/library/browser.py
@@ -10573,6 +10885,10 @@ msgstr ""
 
 #: src/player/update/dialog.py
 msgid "Título das mudanças"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Ucraniano"
 msgstr ""
 
 #: src/player/youtube_music/models.py
@@ -10605,6 +10921,10 @@ msgstr ""
 
 #: src/player/frames/explorer.py
 msgid "Uma unidade inteira não pode ser adicionada de uma vez. Entre nela e escolha uma pasta."
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Urdu"
 msgstr ""
 
 #: src/player/youtube_music/models.py
@@ -10681,6 +11001,10 @@ msgstr ""
 
 #: src/player/youtube_music/dialog.py
 msgid "Use uma sessão que o navegador nunca mais vai abrir:\n1. Instale no navegador uma extensão que exporta o cookies.txt e permita que ela funcione em janelas anônimas.\n2. Abra uma janela anônima e entre na sua conta em music.youtube.com.\n3. Exporte os cookies com a extensão.\n4. Feche a janela anônima sem abrir mais nada nela.\n5. No KeyTune, escolha o arquivo exportado e ative Conectar."
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Uzbeque"
 msgstr ""
 
 #: src/player/smart_library/smart_playlist_dialog.py
@@ -10882,6 +11206,10 @@ msgstr ""
 
 #: src/player/changelog/dialog.py
 msgid "Versões"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Vietnamita"
 msgstr ""
 
 #: src/player/equalizer/models.py
@@ -12208,6 +12536,10 @@ msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "Álbuns"
+msgstr ""
+
+#: src/player/radio/languages.py
+msgid "Árabe"
 msgstr ""
 
 #: src/player/library/explorer.py
