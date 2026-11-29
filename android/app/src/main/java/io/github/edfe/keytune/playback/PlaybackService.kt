@@ -12,6 +12,7 @@ import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -221,6 +222,14 @@ class PlaybackService : MediaSessionService() {
         override fun onPlayerError(error: PlaybackException) {
             val item = player.currentMediaItem
             val videoId = item?.let { YouTubeLinks.videoId(it.mediaId) }
+            // Um link de playlist que se revelou ao vivo: toca de novo como lista HLS.
+            if (item != null && videoId != null && KeyTubeStreams.isLive(videoId) &&
+                item.localConfiguration?.mimeType != MimeTypes.APPLICATION_M3U8
+            ) {
+                player.replaceMediaItem(player.currentMediaItemIndex, MediaItems.asLive(item))
+                player.prepare()
+                return
+            }
             // O endereço do áudio do YouTube vence; um 403 pede um endereço novo, uma vez.
             if (videoId != null && videoId != retriedVideoId &&
                 error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
@@ -286,6 +295,8 @@ class PlaybackService : MediaSessionService() {
 
     private fun recordDuration() {
         val item = player.currentMediaItem ?: return
+        // Ao vivo, a "duração" é só a janela que dá para voltar: não há onde retomar.
+        if (player.isCurrentMediaItemLive) return
         val duration = player.duration
         if (item.mediaId.isNotEmpty() && duration != C.TIME_UNSET) durations[item.mediaId] = duration
     }

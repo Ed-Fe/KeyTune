@@ -7,6 +7,7 @@ import io.github.edfe.keytune.data.PodcastStore
 import io.github.edfe.keytune.data.RadioFavoritesStore
 import io.github.edfe.keytune.data.ResumeStore
 import io.github.edfe.keytune.data.Settings
+import io.github.edfe.keytune.keytube.KeyTubeStreams
 import io.github.edfe.keytune.keytube.YouTubeMusicAccount
 import io.github.edfe.keytune.library.LibraryRepository
 import io.github.edfe.keytune.podcasts.PodcastRepository
@@ -27,4 +28,10 @@ class KeyTuneApp : Application() {
     val radioBrowser by lazy { RadioBrowserClient() }
     val podcasts by lazy { PodcastRepository() }
     val keyTubeAccount by lazy { YouTubeMusicAccount(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // O áudio do KeyTube usa a conta só quando o YouTube pede para confirmar que não é robô.
+        KeyTubeStreams.session = { keyTubeAccount.sessionCookie() }
+    }
 }

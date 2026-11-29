@@ -1228,7 +1228,7 @@ msgid "Não deu para falar com o YouTube. Confira a internet e tente de novo."
 msgstr ""
 
 #. keytube_error_bot
-msgid "O YouTube pediu para confirmar que não é um robô. Tente de novo mais tarde."
+msgid "O YouTube pediu para confirmar que não é um robô. Entrar na conta no KeyTube pode resolver; se não, tente de novo mais tarde."
 msgstr ""
 
 #. keytube_error_unavailable
@@ -1236,7 +1236,7 @@ msgid "Este vídeo não está disponível: pode ser privado, ter restrição de 
 msgstr ""
 
 #. keytube_error_live
-msgid "Transmissões ao vivo do KeyTube ainda não tocam no Android."
+msgid "O YouTube não entregou o áudio desta transmissão ao vivo."
 msgstr ""
 
 #. keytube_error_no_audio

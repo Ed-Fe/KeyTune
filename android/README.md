@@ -45,12 +45,15 @@ repositório próprio depois, sem mudanças no código.
   abrem numa lista própria, com tocar, tocar em ordem aleatória e adicionar à fila ou a
   uma playlist do KeyTune. As músicas vão para as playlists M3U pelo link
   `music.youtube.com/watch?v=`, o mesmo do Windows, então as playlists servem nos dois.
+  Transmissões ao vivo aparecem na busca com "Ao vivo" e tocam pela lista HLS do YouTube.
 - **Conta do YouTube Music (opcional):** **Entrar na conta** abre a página de login do
   Google dentro do app. A senha fica na página do Google; o KeyTune guarda só o cookie da
   sessão, cifrado com uma chave do Android Keystore e fora do backup, e apaga o que
   ficou no navegador interno. Com a conta aparecem **Para você** (as recomendações, em
   seções), **Minhas playlists**, **Músicas curtidas** e **Histórico**. **Sair da conta**
-  apaga a sessão e a chave.
+  apaga a sessão e a chave. O áudio é pedido sem a conta; só quando o YouTube pede para
+  confirmar que não é um robô o pedido é refeito com a sessão, e ela vai só para o
+  youtube.com.
 - **Idiomas:** português (origem), inglês e espanhol.
 
 ## Como compilar
@@ -62,7 +65,10 @@ cd android
 ./gradlew assembleDebug
 ```
 
-O APK fica em `app/build/outputs/apk/debug/`. A cada push que muda a pasta `android/`,
+O APK fica em `app/build/outputs/apk/debug/`. Os APKs de teste são assinados com a chave
+de `signing/debug.keystore`, que fica no repositório para que cada APK do CI instale por
+cima do anterior (veja [signing/README.md](signing/README.md)). Quem tinha um APK de antes
+dessa chave precisa desinstalar o KeyTune uma vez. A cada push que muda a pasta `android/`,
 o GitHub Actions compila, roda os testes e o lint, e guarda o APK de teste como artefato
 da execução (workflow "Android").
 
@@ -123,7 +129,7 @@ adb shell cmd audio set-enable-hardening throw
 
 ## O que fica para depois
 
-- KeyTube: transmissões ao vivo, artistas na busca, letras, capítulos, comentários,
+- KeyTube: artistas na busca, letras, capítulos, comentários,
   curtir e criar playlists na conta, e escolher entre várias contas do Google.
 - Crossfade e AutoDJ, e gravação de tags.
 - Exportar playlists em M3U para a biblioteca.

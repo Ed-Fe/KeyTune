@@ -317,9 +317,9 @@
     <string name="keytube_empty_list">Nada por aquí.</string>
     <string name="keytube_shelf_gone">Esta sección ya no está en memoria. Vuelve y ábrela de nuevo.</string>
     <string name="keytube_error_network">No se pudo conectar con YouTube. Revisa la conexión a internet e inténtalo de nuevo.</string>
-    <string name="keytube_error_bot">YouTube pidió confirmar que no es un robot. Inténtalo de nuevo más tarde.</string>
+    <string name="keytube_error_bot">YouTube pidió confirmar que no es un robot. Iniciar sesión en KeyTube puede resolverlo; si no, inténtalo más tarde.</string>
     <string name="keytube_error_unavailable">Este video no está disponible: puede ser privado, tener restricción de edad o estar bloqueado en tu país.</string>
-    <string name="keytube_error_live">Las transmisiones en vivo de KeyTube todavía no se reproducen en Android.</string>
+    <string name="keytube_error_live">YouTube no entregó el audio de esta transmisión en vivo.</string>
     <string name="keytube_error_no_audio">YouTube no entregó el audio de este video.</string>
     <string name="keytube_error_signed_out">La sesión de YouTube Music terminó o ya no es válida. Cierra la sesión e iníciala de nuevo.</string>
     <string name="keytube_error_failed">No se pudo abrir esto en KeyTube.</string>

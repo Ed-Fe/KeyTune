@@ -114,6 +114,7 @@ abstract class KeyTubeScreen : ListScreen() {
                 add(getString(R.string.keytube_shelf_count, item.children.size))
             }
             if (item.subtitle.isNotEmpty()) add(item.subtitle)
+            if (item.isLive) add(getString(R.string.live))
             if (item.durationSeconds > 0) add(PositionText.format(item.durationSeconds * 1000))
         }.joinToString(". ")
         if (item.isPlayable) {

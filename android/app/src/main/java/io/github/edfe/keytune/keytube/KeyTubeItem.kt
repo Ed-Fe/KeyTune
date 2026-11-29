@@ -17,6 +17,8 @@ data class KeyTubeItem(
     val openRef: String? = null,
     /** Os itens de uma seção da página inicial, que já vêm junto com ela. */
     val children: List<KeyTubeItem> = emptyList(),
+    /** Uma transmissão ao vivo, que toca pela lista HLS. */
+    val isLive: Boolean = false,
 ) {
     enum class Kind { SONG, VIDEO, ALBUM, PLAYLIST, ARTIST, SHELF }
 

@@ -1229,16 +1229,16 @@ msgid "Não deu para falar com o YouTube. Confira a internet e tente de novo."
 msgstr "No se pudo conectar con YouTube. Revisa la conexión a internet e inténtalo de nuevo."
 
 #. keytube_error_bot
-msgid "O YouTube pediu para confirmar que não é um robô. Tente de novo mais tarde."
-msgstr "YouTube pidió confirmar que no es un robot. Inténtalo de nuevo más tarde."
+msgid "O YouTube pediu para confirmar que não é um robô. Entrar na conta no KeyTube pode resolver; se não, tente de novo mais tarde."
+msgstr "YouTube pidió confirmar que no es un robot. Iniciar sesión en KeyTube puede resolverlo; si no, inténtalo más tarde."
 
 #. keytube_error_unavailable
 msgid "Este vídeo não está disponível: pode ser privado, ter restrição de idade ou estar bloqueado no seu país."
 msgstr "Este video no está disponible: puede ser privado, tener restricción de edad o estar bloqueado en tu país."
 
 #. keytube_error_live
-msgid "Transmissões ao vivo do KeyTube ainda não tocam no Android."
-msgstr "Las transmisiones en vivo de KeyTube todavía no se reproducen en Android."
+msgid "O YouTube não entregou o áudio desta transmissão ao vivo."
+msgstr "YouTube no entregó el audio de esta transmisión en vivo."
 
 #. keytube_error_no_audio
 msgid "O YouTube não entregou o áudio deste vídeo."

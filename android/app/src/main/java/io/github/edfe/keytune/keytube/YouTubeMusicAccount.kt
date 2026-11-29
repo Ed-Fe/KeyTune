@@ -28,6 +28,9 @@ class YouTubeMusicAccount(context: Context) {
 
     val isSignedIn: Boolean get() = currentCookie() != null
 
+    /** A sessão guardada, para refazer o pedido do áudio quando o YouTube pede a conta. */
+    fun sessionCookie(): String? = currentCookie()
+
     private fun currentCookie(): String? {
         if (!loaded) {
             synchronized(this) {
@@ -172,8 +175,8 @@ class YouTubeMusicAccount(context: Context) {
         }
 
         /** O cabeçalho que o site manda: `SAPISIDHASH <hora>_<sha1 de "hora sapisid origem">`. */
-        fun authorization(sapisid: String, epochSeconds: Long): String {
-            val digest = MessageDigest.getInstance("SHA-1").digest("$epochSeconds $sapisid $ORIGIN".toByteArray(Charsets.UTF_8))
+        fun authorization(sapisid: String, epochSeconds: Long, origin: String = ORIGIN): String {
+            val digest = MessageDigest.getInstance("SHA-1").digest("$epochSeconds $sapisid $origin".toByteArray(Charsets.UTF_8))
             val hex = digest.joinToString("") { "%02x".format(it) }
             return "SAPISIDHASH ${epochSeconds}_$hex"
         }

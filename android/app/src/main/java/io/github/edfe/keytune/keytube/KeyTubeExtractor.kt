@@ -34,8 +34,16 @@ object KeyTubeExtractor {
         PLAYLISTS("music_playlists", KeyTubeItem.Kind.PLAYLIST),
     }
 
-    /** Um áudio pronto para tocar: o link, os cabeçalhos que ele pede e até quando vale. */
-    data class ResolvedAudio(val url: String, val headers: Map<String, String>, val expiresAtMs: Long)
+    /**
+     * Um áudio pronto para tocar: o link, os cabeçalhos que ele pede e até quando vale. Numa
+     * transmissão ao vivo ([isLive]) o link é a lista HLS, que o player lê aos pedaços.
+     */
+    data class ResolvedAudio(
+        val url: String,
+        val headers: Map<String, String>,
+        val expiresAtMs: Long,
+        val isLive: Boolean = false,
+    )
 
     @Volatile
     private var ready = false
@@ -71,12 +79,30 @@ object KeyTubeExtractor {
         }
     }
 
-    /** O melhor áudio de um vídeo: só o áudio, a faixa original, com a maior taxa. */
-    fun resolveAudio(videoId: String): ResolvedAudio = guarded {
+    /**
+     * O melhor áudio de um vídeo: só o áudio, a faixa original, com a maior taxa. Se o YouTube
+     * pedir para confirmar que não é um robô e houver conta ([session]), o pedido é refeito
+     * uma vez com ela; sem conta, nada leva cookie.
+     */
+    fun resolveAudio(videoId: String, session: String? = null): ResolvedAudio = try {
+        resolveWith(videoId, null)
+    } catch (exc: KeyTubeException) {
+        if (session == null || exc.reason != KeyTubeException.Reason.BOT_CHECK) throw exc
+        resolveWith(videoId, session)
+    }
+
+    private fun resolveWith(videoId: String, session: String?): ResolvedAudio = guarded {
         ensureReady()
-        val info = StreamInfo.getInfo(ServiceList.YouTube, YouTubeLinks.extractorUrl(videoId))
+        KeyTubeDownloader.session.set(session)
+        val info = try {
+            StreamInfo.getInfo(ServiceList.YouTube, YouTubeLinks.extractorUrl(videoId))
+        } finally {
+            KeyTubeDownloader.session.remove()
+        }
         if (info.streamType == StreamType.LIVE_STREAM || info.streamType == StreamType.AUDIO_LIVE_STREAM) {
-            throw KeyTubeException(KeyTubeException.Reason.LIVE)
+            // Ao vivo não há arquivo de áudio: o YouTube entrega uma lista HLS.
+            val hls = info.hlsUrl?.takeIf { it.isNotEmpty() } ?: throw KeyTubeException(KeyTubeException.Reason.LIVE)
+            return@guarded ResolvedAudio(hls, StreamHeaders.forUrl(hls), StreamHeaders.expiresAtMs(hls, System.currentTimeMillis()), isLive = true)
         }
         val direct = info.audioStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
         val original = direct.filter { it.audioTrackType == null || it.audioTrackType == AudioTrackType.ORIGINAL }
@@ -108,7 +134,7 @@ object KeyTubeExtractor {
         is StreamInfoItem -> {
             val live = item.streamType == StreamType.LIVE_STREAM || item.streamType == StreamType.AUDIO_LIVE_STREAM
             val id = YouTubeLinks.videoId(item.url)
-            if (live || id == null) {
+            if (id == null) {
                 null
             } else {
                 val artist = item.uploaderName.orEmpty()
@@ -118,7 +144,8 @@ object KeyTubeExtractor {
                     subtitle = artist,
                     artist = artist,
                     videoId = id,
-                    durationSeconds = item.duration,
+                    durationSeconds = if (live) -1 else item.duration,
+                    isLive = live,
                 )
             }
         }

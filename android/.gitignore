@@ -7,3 +7,5 @@ local.properties
 captures/
 *.keystore
 *.jks
+# A chave de testes fica no repositório para que cada APK do CI instale por cima do anterior.
+!signing/debug.keystore

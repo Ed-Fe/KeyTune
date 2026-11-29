@@ -1,6 +1,7 @@
 package io.github.edfe.keytune.keytube
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -77,5 +78,29 @@ class KeyTubeLinksTest {
         assertEquals(3723L, InnerTubeParser.parseDuration("1:02:03"))
         assertEquals(-1L, InnerTubeParser.parseDuration("Álbum"))
         assertEquals(-1L, InnerTubeParser.parseDuration("3:"))
+    }
+
+    @Test
+    fun readsLiveLinksFromThePath() {
+        val segment = "https://rr3.googlevideo.com/videoplayback/id/abc/itag/140/source/yt_live_broadcast/expire/1764500000/c/IOS/sq/12"
+        assertEquals("IOS", StreamHeaders.client(segment))
+        assertEquals(1_764_500_000_000L, StreamHeaders.expiresAtMs(segment, 0))
+        assertTrue(StreamHeaders.isVideoServer("rr3.googlevideo.com"))
+        assertTrue(StreamHeaders.isVideoServer("manifest.googlevideo.com"))
+        assertFalse(StreamHeaders.isVideoServer("googlevideo.com.example.org"))
+        assertFalse(StreamHeaders.isVideoServer(null))
+    }
+
+    @Test
+    fun sendsTheSessionOnlyToYouTube() {
+        assertTrue(KeyTubeDownloader.isYouTube("www.youtube.com"))
+        assertTrue(KeyTubeDownloader.isYouTube("youtube.com"))
+        assertFalse(KeyTubeDownloader.isYouTube("rr1.googlevideo.com"))
+        assertFalse(KeyTubeDownloader.isYouTube("youtube.com.example.org"))
+        assertFalse(KeyTubeDownloader.isYouTube("notyoutube.com"))
+        assertEquals(
+            "SAPISIDHASH 1700000000_f09245f47c3c8f151971b883e625628368e1e5f9",
+            YouTubeMusicAccount.authorization("abcDEF/ghi", 1_700_000_000L, "https://www.youtube.com"),
+        )
     }
 }

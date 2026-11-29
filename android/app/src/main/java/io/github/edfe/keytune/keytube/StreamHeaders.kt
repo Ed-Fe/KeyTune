@@ -15,7 +15,22 @@ object StreamHeaders {
     private const val FALLBACK_LIFETIME_MS = 5 * 60 * 60 * 1000L
 
     /** O app do YouTube que pediu o link, em maiúsculas (`ANDROID`, `IOS`, `WEB`...), ou `null`. */
-    fun client(url: String): String? = YouTubeLinks.queryValue(url.substringAfter('?', ""), "c")?.uppercase()
+    fun client(url: String): String? = param(url, "c")?.uppercase()
+
+    /** Um link do servidor de vídeo do YouTube (o áudio, a lista e os pedaços de uma live). */
+    fun isVideoServer(host: String?): Boolean =
+        host != null && (host == "googlevideo.com" || host.endsWith(".googlevideo.com"))
+
+    /**
+     * Um parâmetro do link: no `?nome=valor` ou, nos links das transmissões ao vivo, no
+     * caminho (`/nome/valor/`).
+     */
+    internal fun param(url: String, name: String): String? {
+        YouTubeLinks.queryValue(url.substringAfter('?', ""), name)?.let { return it }
+        val segments = url.substringBefore('?').substringAfter("://").split('/')
+        val index = segments.indexOf(name)
+        return if (index > 0 && index + 1 < segments.size) segments[index + 1].takeIf { it.isNotEmpty() } else null
+    }
 
     fun forUrl(url: String): Map<String, String> = when (client(url)) {
         "ANDROID", "ANDROID_MUSIC" -> mapOf("User-Agent" to ANDROID_USER_AGENT)
@@ -30,7 +45,7 @@ object StreamHeaders {
 
     /** Até quando o link vale, em milissegundos desde 1970; sem `expire=`, 5 horas a partir de [nowMs]. */
     fun expiresAtMs(url: String, nowMs: Long): Long {
-        val seconds = YouTubeLinks.queryValue(url.substringAfter('?', ""), "expire")?.toLongOrNull()
+        val seconds = param(url, "expire")?.toLongOrNull()
         return if (seconds != null && seconds > 0) seconds * 1000 else nowMs + FALLBACK_LIFETIME_MS
     }
 }

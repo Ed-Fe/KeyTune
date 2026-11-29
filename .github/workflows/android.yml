@@ -60,6 +60,13 @@ jobs:
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
 
+      # Todo APK de teste tem que sair com a chave do repositório, para instalar por cima.
+      - name: Check APK signature
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$apksigner" verify --print-certs app/build/outputs/apk/debug/*.apk | tee signature.txt
+          grep -qi "SHA-256 digest: 75d9f2eefba2f443c1ae0c104376b1410bb3cb7e49ceac00e1467f359fddb436" signature.txt
+
       - name: Upload lint report
         if: always()
         uses: actions/upload-artifact@v4

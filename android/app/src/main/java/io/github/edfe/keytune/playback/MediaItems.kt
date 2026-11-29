@@ -4,6 +4,7 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
 import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.core.PodcastEpisode
 import io.github.edfe.keytune.core.PodcastShow
@@ -29,7 +30,7 @@ object MediaItems {
         val videoId = item.videoId ?: return null
         return build(
             YouTubeLinks.watchUrl(videoId),
-            null,
+            if (item.isLive) MimeTypes.APPLICATION_M3U8 else null,
             metadata(
                 title = item.title,
                 displayTitle = item.title,
@@ -78,6 +79,18 @@ object MediaItems {
         val builder = item.buildUpon().setUri(uri)
         item.requestMetadata.extras?.getString(EXTRA_MIME)?.let { builder.setMimeType(it) }
         return builder.build()
+    }
+
+    /**
+     * O mesmo item, tocado como transmissão ao vivo (lista HLS). Serve para um link de
+     * playlist que só ao abrir se revela ao vivo.
+     */
+    fun asLive(item: MediaItem): MediaItem {
+        val extras = Bundle(item.requestMetadata.extras ?: Bundle()).apply { putString(EXTRA_MIME, MimeTypes.APPLICATION_M3U8) }
+        return item.buildUpon()
+            .setMimeType(MimeTypes.APPLICATION_M3U8)
+            .setRequestMetadata(item.requestMetadata.buildUpon().setExtras(extras).build())
+            .build()
     }
 
     fun isLiveRadio(metadata: MediaMetadata): Boolean = metadata.mediaType == MediaMetadata.MEDIA_TYPE_RADIO_STATION
