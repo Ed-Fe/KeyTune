@@ -377,28 +377,16 @@ msgid "Sintonizando %1$s."
 msgstr "Tuning in %1$s."
 
 #. podcast_subscriptions
-msgid "Assinaturas"
-msgstr "Subscriptions"
+msgid "Minhas assinaturas"
+msgstr "My subscriptions"
 
 #. podcast_subscriptions_empty
-msgid "Nenhum podcast assinado ainda. Busque um podcast pelo nome ou adicione pelo endereço do feed."
-msgstr "No podcast subscriptions yet. Search for a podcast by name or add one by its feed address."
+msgid "Nenhum podcast assinado ainda. Busque um podcast pelo nome ou cole o endereço do feed na busca."
+msgstr "No podcast subscribed yet. Search for a podcast by name or paste the feed address in the search."
 
 #. podcast_search_hint
-msgid "Buscar podcasts"
-msgstr "Search podcasts"
-
-#. podcast_add_feed
-msgid "Adicionar pelo feed"
-msgstr "Add by feed"
-
-#. podcast_feed_label
-msgid "Endereço do feed (RSS ou Atom)"
-msgstr "Feed address (RSS or Atom)"
-
-#. podcast_feed_invalid
-msgid "O endereço do feed precisa começar com http:// ou https://."
-msgstr "The feed address must start with http:// or https://."
+msgid "Buscar podcast ou colar endereço do feed"
+msgstr "Search for a podcast or paste a feed address"
 
 #. podcast_feed_error
 msgid "Não foi possível ler o feed deste podcast."
@@ -1735,3 +1723,143 @@ msgstr "There is no way to tell whether the entry for %1$s was saved. Search for
 #. radio_dir_check_failed
 msgid "Não foi possível verificar se este endereço já está no diretório. Nada foi enviado."
 msgstr "Could not check whether this address is already in the directory. Nothing was sent."
+
+#. podcast_new_episodes
+msgid "Episódios novos das assinaturas"
+msgstr "New episodes from subscriptions"
+
+#. podcast_in_progress
+msgid "Continuar ouvindo"
+msgstr "Continue listening"
+
+#. podcast_recents
+msgid "Ouvidos recentemente"
+msgstr "Recently heard"
+
+#. podcast_top_in
+msgid "Mais populares em %1$s"
+msgstr "Most popular in %1$s"
+
+#. podcast_top
+msgid "Mais populares"
+msgstr "Most popular"
+
+#. podcast_search_by
+msgid "Buscar por"
+msgstr "Search by"
+
+#. podcast_search_by_button
+msgid "Buscar por: %1$s"
+msgstr "Search by: %1$s"
+
+#. podcast_scope_episodes
+msgid "Episódios"
+msgstr "Episodes"
+
+#. podcast_episodes_with
+msgid "Episódios com %1$s"
+msgstr "Episodes with %1$s"
+
+#. podcast_new_episodes_failed
+msgid "Nenhuma das suas assinaturas respondeu. Confira a conexão com a internet."
+msgstr "None of your subscriptions answered. Check your internet connection."
+
+#. podcast_import_opml
+msgid "Importar assinaturas (OPML)"
+msgstr "Import subscriptions (OPML)"
+
+#. podcast_export_opml
+msgid "Exportar assinaturas (OPML)"
+msgstr "Export subscriptions (OPML)"
+
+#. podcast_export_empty
+msgid "Nenhuma assinatura para exportar."
+msgstr "No subscriptions to export."
+
+#. podcast_export_failed
+msgid "Não foi possível gravar o arquivo de assinaturas."
+msgstr "Could not save the subscriptions file."
+
+#. podcast_exported
+msgid "Assinaturas exportadas: %1$d."
+msgstr "Subscriptions exported: %1$d."
+
+#. podcast_import_empty
+msgid "O arquivo não tem nenhum podcast para assinar."
+msgstr "The file has no podcast to subscribe to."
+
+#. podcast_import_failed
+msgid "Não foi possível importar as assinaturas deste arquivo. Ele precisa ser um OPML de podcasts."
+msgstr "Could not import the subscriptions from this file. It must be a podcast OPML file."
+
+#. podcast_imported
+msgid "Podcasts assinados: %1$d."
+msgstr "Podcasts subscribed: %1$d."
+
+#. podcast_import_already
+msgid "Já eram assinados: %1$d."
+msgstr "Already subscribed: %1$d."
+
+#. podcast_feed_copied
+msgid "Endereço do feed copiado."
+msgstr "Feed address copied."
+
+#. podcast_copy_feed
+msgid "Copiar o endereço do feed"
+msgstr "Copy the feed address"
+
+#. podcast_details
+msgid "Ver detalhes"
+msgstr "View details"
+
+#. podcast_info_author
+msgid "Autor: %1$s"
+msgstr "Author: %1$s"
+
+#. podcast_info_feed
+msgid "Feed: %1$s"
+msgstr "Feed: %1$s"
+
+#. podcast_info_subscribed
+msgid "Você assina este podcast."
+msgstr "You are subscribed to this podcast."
+
+#. podcast_opening_feed
+msgid "Abrindo o feed."
+msgstr "Opening the feed."
+
+#. podcast_count_short
+msgid "Podcasts: %1$d"
+msgstr "Podcasts: %1$d"
+
+#. episode_count_short
+msgid "Episódios: %1$d"
+msgstr "Episodes: %1$d"
+
+#. podcast_in_progress_empty
+msgid "Nenhum episódio pela metade."
+msgstr "No episode halfway through."
+
+#. podcast_recents_empty
+msgid "Nenhum episódio ouvido ainda."
+msgstr "No episode played yet."
+
+#. episode_restart
+msgid "Recomeçar do início"
+msgstr "Start over from the beginning"
+
+#. episode_restarted
+msgid "O episódio vai recomeçar do início."
+msgstr "The episode will start over from the beginning."
+
+#. episode_open_podcast
+msgid "Abrir o podcast"
+msgstr "Open the podcast"
+
+#. info_podcast
+msgid "Podcast: %1$s"
+msgstr "Podcast: %1$s"
+
+#. info_published
+msgid "Publicado em: %1$s"
+msgstr "Published on: %1$s"

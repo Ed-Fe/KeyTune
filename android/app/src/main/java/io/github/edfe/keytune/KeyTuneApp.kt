@@ -25,6 +25,7 @@ class KeyTuneApp : Application() {
     val radioFavorites by lazy { RadioFavoritesStore(filesDir) }
     val radioRecents by lazy { io.github.edfe.keytune.data.RadioRecentsStore(filesDir) }
     val podcastStore by lazy { PodcastStore(filesDir) }
+    val podcastHistory by lazy { io.github.edfe.keytune.data.PodcastHistoryStore(filesDir) }
     val library by lazy { LibraryRepository(this, settings) }
     val radioBrowser by lazy { RadioBrowserClient() }
     val podcasts by lazy { PodcastRepository() }

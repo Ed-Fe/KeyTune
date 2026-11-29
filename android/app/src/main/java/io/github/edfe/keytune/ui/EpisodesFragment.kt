@@ -6,10 +6,6 @@ import androidx.core.os.bundleOf
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.PodcastEpisode
 import io.github.edfe.keytune.core.PodcastShow
-import io.github.edfe.keytune.core.PositionText
-import io.github.edfe.keytune.playback.MediaItems
-import java.text.DateFormat
-import java.util.Date
 
 /** Os episódios de um podcast, do mais novo para o mais antigo. */
 class EpisodesFragment : ListScreen() {
@@ -82,44 +78,10 @@ class EpisodesFragment : ListScreen() {
     }
 
     private fun showEpisodes(focusIndex: Int?) {
-        val dateFormat = DateFormat.getDateInstance(DateFormat.MEDIUM)
         val rows = episodes.mapIndexed { index, episode ->
-            val finished = app.podcastStore.isFinished(episode.mediaUrl)
-            val resumeAt = app.resume.get(episode.mediaUrl)
-            val detail = buildList {
-                if (episode.publishedEpochSeconds > 0) add(dateFormat.format(Date(episode.publishedEpochSeconds * 1000)))
-                if (episode.durationMs > 0) add(PositionText.format(episode.durationMs))
-                when {
-                    finished -> add(getString(R.string.episode_finished))
-                    resumeAt != null -> add(getString(R.string.episode_stopped_at, PositionText.format(resumeAt)))
-                }
-            }.joinToString(". ")
-            Row(
-                id = episode.key,
-                title = episode.title,
-                detail = detail,
-                clickLabel = getString(R.string.play),
-                onClick = { play(index) },
-                actions = TrackActions.base(this, MediaItems.episode(show, episode), play = { play(index) }, duration = episode.durationMs) + listOf(
-                    RowAction(getString(R.string.episode_description)) {
-                        Dialogs.showText(requireContext(), episode.title, episode.description.ifEmpty { getString(R.string.podcast_no_description) })
-                    },
-                    RowAction(getString(if (finished) R.string.episode_mark_unplayed else R.string.episode_mark_played)) {
-                        app.podcastStore.setFinished(episode.mediaUrl, !finished)
-                        if (!finished) app.resume.remove(episode.mediaUrl)
-                        announce(getString(if (finished) R.string.episode_marked_unplayed else R.string.episode_marked_played))
-                        showEpisodes(focusIndex = index)
-                    },
-                ),
-            )
+            PodcastRows.episodeRow(this, show, episode, withShow = false) { showEpisodes(focusIndex = index) }
         }
         showRows(rows, getString(R.string.episodes_empty), focusIndex)
-    }
-
-    /** Só o episódio escolhido vai para a fila: quem ouve podcast quase nunca quer o seguinte. */
-    private fun play(index: Int) {
-        val episode = episodes.getOrNull(index) ?: return
-        main.hub.play(listOf(MediaItems.episode(show, episode)))
     }
 
     private fun toggleSubscription() {

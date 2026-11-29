@@ -31,7 +31,7 @@ object PodcastFeedParser {
         }
     }
 
-    private fun newFactory(): DocumentBuilderFactory {
+    internal fun newFactory(): DocumentBuilderFactory {
         val factory = DocumentBuilderFactory.newInstance()
         factory.isNamespaceAware = true
         // Um feed não precisa de DTD; recusá-la fecha a porta para entidades externas.
