@@ -141,14 +141,20 @@ object KeyTubeExtractor {
         throw KeyTubeException(KeyTubeException.Reason.BOT_CHECK, exc)
     } catch (exc: AgeRestrictedContentException) {
         throw KeyTubeException(KeyTubeException.Reason.UNAVAILABLE, exc)
-    } catch (exc: ContentNotAvailableException) {
-        // A verificação "confirme que você não é um robô" chega como conteúdo indisponível.
-        val bot = exc.javaClass.simpleName.contains("Bot", ignoreCase = true) ||
-            exc.message.orEmpty().contains("not a bot", ignoreCase = true)
-        throw KeyTubeException(if (bot) KeyTubeException.Reason.BOT_CHECK else KeyTubeException.Reason.UNAVAILABLE, exc)
-    } catch (exc: IOException) {
-        throw KeyTubeException(KeyTubeException.Reason.NETWORK, exc)
     } catch (exc: Exception) {
-        throw KeyTubeException(KeyTubeException.Reason.FAILED, exc)
+        // A verificação "confirme que você não é um robô" chega com classes diferentes
+        // conforme a versão da biblioteca (SignInConfirmNotBotException, por exemplo),
+        // então é reconhecida pelo nome e pela mensagem antes do resto.
+        val reason = when {
+            isBotCheck(exc) -> KeyTubeException.Reason.BOT_CHECK
+            exc is ContentNotAvailableException -> KeyTubeException.Reason.UNAVAILABLE
+            exc is IOException -> KeyTubeException.Reason.NETWORK
+            else -> KeyTubeException.Reason.FAILED
+        }
+        throw KeyTubeException(reason, exc)
     }
+
+    private fun isBotCheck(exc: Throwable): Boolean =
+        exc.javaClass.simpleName.contains("Bot", ignoreCase = true) ||
+            exc.message.orEmpty().contains("not a bot", ignoreCase = true)
 }

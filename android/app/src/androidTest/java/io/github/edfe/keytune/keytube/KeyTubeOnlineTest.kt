@@ -62,6 +62,12 @@ class KeyTubeOnlineTest {
             block()
             Log.i(TAG, "$name: ok")
         } catch (error: Throwable) {
+            if (KeyTubeException.reasonOf(error) == KeyTubeException.Reason.BOT_CHECK) {
+                // Os servidores do GitHub costumam cair na verificação de robô do YouTube.
+                // Isso é do lugar onde o teste roda, não do app: fica anotado e o resto segue.
+                Log.w(TAG, "$name blocked: YouTube asked this IP to confirm it is not a bot")
+                return
+            }
             Log.e(TAG, "$name failed", error)
             var cause: Throwable? = error
             while (cause != null) {
