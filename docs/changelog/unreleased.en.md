@@ -18,6 +18,8 @@
 
 - **Announcer mode**: in **Preferences > Playback**, in the **Announcer** group, a voice announces each song over its start, with the music dropping gradually. You can choose the speech engine, the voice, the rate and the volume, and listen to a sample.
 
+- **Alpha update channel**: in **Preferences > General**, in the **Updates** group, **Update channel** chooses between **Stable**, the default, and **Alpha (test builds)**. On alpha, KeyTune also offers the test builds, published with every change to the code, and always the newest between the stable version and the alpha. They may have bugs, and KeyTune warns about that when you switch channels. On stable, nothing changes: test builds are never offered.
+
 ### Changed
 
 - **Sounds in the radio lists**: the **Online radio** tab now plays the same notification sounds as KeyTube when opening a list, going back to the previous one and loading more items.

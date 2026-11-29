@@ -18,6 +18,8 @@
 
 - **Modo locutor**: em **Preferências > Reprodução**, no grupo **Locutor**, uma voz anuncia cada música por cima do começo, com a música abaixando aos poucos. Dá para escolher o motor de fala, a voz, a velocidade e o volume, e ouvir um exemplo.
 
+- **Canal de atualização alfa**: em **Preferências > Geral**, no grupo **Atualizações**, **Canal de atualização** escolhe entre **Estável**, o padrão, e **Alfa (versões de teste)**. No alfa, o KeyTune oferece também as versões de teste, publicadas a cada mudança no código, e sempre a mais nova entre a estável e a alfa. Elas podem ter erros, e o KeyTune avisa disso ao trocar de canal. No estável, nada muda: versões de teste nunca são oferecidas.
+
 ### Alterado
 
 - **Sons nas listas das rádios**: a aba **Rádios online** agora toca os mesmos sons de aviso do KeyTube ao abrir uma lista, ao voltar à anterior e ao carregar mais itens.

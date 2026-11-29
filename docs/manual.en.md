@@ -915,6 +915,8 @@ The **File association** section (Windows) has the **Register as default player*
 
 The **YouTube links** section (Windows) makes KeyTune open the YouTube links clicked in other programs. Since Windows does not allow taking only those links, KeyTune registers as a browser and passes every other link on. **Browser for other links** chooses where they go; **The previous default browser** is the one that was the default before KeyTune. **Make KeyTune the default browser...** opens Windows **Default apps**, and **Stop receiving links** takes KeyTune off the browser list. See [Open YouTube links clicked in other programs in KeyTune](#open-youtube-links-clicked-in-other-programs-in-keytune).
 
+The **Updates** section has **Update channel**. **Stable**, the default, gets only the regular versions. **Alpha (test builds)** also gets the test builds, which may have bugs; see [Get test builds (alpha channel)](#get-test-builds-alpha-channel).
+
 The **Log recording** section helps investigate problems. **Record diagnostic logs** writes a log file, in English, to the data folder, useful to attach to a bug report. **Detail level** goes from *Errors only*, the quietest, to *Debug*, which produces large files. **Open log folder** takes you to them.
 
 ### Playback
@@ -1032,6 +1034,18 @@ When there is a new version, the app shows the release notes, the file name and 
 On the portable version, the downloaded file is `KeyTune-Portable.zip`. `KeyTuneUpdater.exe` replaces the files in the folder after the player closes and does not use the installer. If file replacement fails, the updater tries to restore and reopen the previous version. See [Portable version](#portable-version).
 
 To read what changed in each version, including earlier ones, use **Help > Change history**: choose the version in the list and read the text just below it.
+
+### Get test builds (alpha channel)
+
+KeyTune has two update channels. On **Stable**, the default, it offers only the regular versions. On **Alpha (test builds)**, it also offers the test builds, published with every change to the code, before they become a stable version. They bring new features first, but they may have bugs.
+
+1. Press `Ctrl+,` and stay on the **General** tab.
+2. In the **Updates** group, choose **Alpha (test builds)** in **Update channel**.
+3. Activate **Save**. KeyTune warns that test builds may have bugs and asks whether you want to switch. Answer **Yes**.
+
+From then on, the update check offers the newest version between the stable one and the alpha. An alpha version has a number like `2.7.0-alpha.12`, and the update window says it is a test build. If you install an alpha downloaded straight from GitHub, KeyTune already starts on the alpha channel.
+
+To go back, choose **Stable**. KeyTune does not install a version older than the one you have: you keep the installed alpha until a stable version newer than it comes out, and from then on you get only stable versions.
 
 ## Troubleshooting
 
