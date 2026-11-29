@@ -50,7 +50,12 @@ jobs:
         run: ./gradlew --no-daemon testDebugUnitTest
 
       - name: Lint
-        run: ./gradlew --no-daemon lintDebug
+        run: |
+          status=0
+          ./gradlew --no-daemon lintDebug || status=$?
+          # O relatório em texto vai para o log, para ler os avisos sem baixar o artefato.
+          cat app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt 2>/dev/null || true
+          exit $status
 
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug

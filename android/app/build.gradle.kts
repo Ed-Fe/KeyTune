@@ -44,9 +44,6 @@ android {
         checkDependencies = false
         // A pasta values/ é o português (a língua de origem do KeyTune); as outras vêm dos .po.
         disable += setOf("MissingTranslation")
-        // Imprime o relatório no log do CI, já que o artefato nem sempre dá para baixar.
-        textReport = true
-        textOutput = file("stdout")
     }
 
     testOptions {

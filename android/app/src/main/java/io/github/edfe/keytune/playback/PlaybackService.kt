@@ -124,9 +124,7 @@ class PlaybackService : MediaSessionService() {
             if (controller.packageName != packageName) return super.onConnect(session, controller)
             val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
             PlaybackCommands.ALL.forEach { commands.add(PlaybackCommands.command(it)) }
-            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-                .setAvailableSessionCommands(commands.build())
-                .build()
+            return MediaSession.ConnectionResult.accept(commands.build(), MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
         }
 
         override fun onAddMediaItems(
