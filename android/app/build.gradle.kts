@@ -1,0 +1,68 @@
+plugins {
+    alias(libs.plugins.android.application)
+}
+
+android {
+    namespace = "io.github.edfe.keytune"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "io.github.edfe.keytune"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        viewBinding = true
+        buildConfig = true
+    }
+
+    androidResources {
+        // Só os idiomas que o app traduz: português (padrão), inglês e espanhol.
+        localeFilters += listOf("pt", "en", "es")
+        // Deixa escolher o idioma do app nos ajustes do Android 13+ (a pasta values/ é pt-BR).
+        generateLocaleConfig = true
+    }
+
+    lint {
+        abortOnError = true
+        checkDependencies = false
+        // A pasta values/ é o português (a língua de origem do KeyTune); as outras vêm dos .po.
+        disable += setOf("MissingTranslation")
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+}
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.activity.ktx)
+    implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.material)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.exoplayer.hls)
+    implementation(libs.media3.session)
+    implementation(libs.kotlinx.coroutines.android)
+
+    testImplementation(libs.junit)
+}

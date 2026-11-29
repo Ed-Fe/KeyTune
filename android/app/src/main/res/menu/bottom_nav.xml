@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/tab_library"
+        android:icon="@drawable/ic_library"
+        android:title="@string/tab_library" />
+    <item
+        android:id="@+id/tab_playlists"
+        android:icon="@drawable/ic_playlist"
+        android:title="@string/tab_playlists" />
+    <item
+        android:id="@+id/tab_radios"
+        android:icon="@drawable/ic_radio"
+        android:title="@string/tab_radios" />
+    <item
+        android:id="@+id/tab_podcasts"
+        android:icon="@drawable/ic_podcast"
+        android:title="@string/tab_podcasts" />
+    <item
+        android:id="@+id/tab_now_playing"
+        android:icon="@drawable/ic_now_playing"
+        android:title="@string/tab_now_playing" />
+</menu>

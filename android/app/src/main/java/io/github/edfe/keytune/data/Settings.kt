@@ -1,0 +1,54 @@
+package io.github.edfe.keytune.data
+
+import android.content.Context
+import androidx.core.content.edit
+
+/** Os ajustes que duram entre uma vez e outra que o app é aberto. */
+class Settings(context: Context) {
+    private val prefs = context.getSharedPreferences("keytune", Context.MODE_PRIVATE)
+
+    var skipSilence: Boolean
+        get() = prefs.getBoolean(KEY_SKIP_SILENCE, false)
+        set(value) = prefs.edit { putBoolean(KEY_SKIP_SILENCE, value) }
+
+    var resumeLongMedia: Boolean
+        get() = prefs.getBoolean(KEY_RESUME, true)
+        set(value) = prefs.edit { putBoolean(KEY_RESUME, value) }
+
+    var speed: Float
+        get() = prefs.getFloat(KEY_SPEED, 1f).coerceIn(MIN_SPEED, MAX_SPEED)
+        set(value) = prefs.edit { putFloat(KEY_SPEED, value.coerceIn(MIN_SPEED, MAX_SPEED)) }
+
+    var repeatMode: Int
+        get() = prefs.getInt(KEY_REPEAT, 0)
+        set(value) = prefs.edit { putInt(KEY_REPEAT, value) }
+
+    var shuffle: Boolean
+        get() = prefs.getBoolean(KEY_SHUFFLE, false)
+        set(value) = prefs.edit { putBoolean(KEY_SHUFFLE, value) }
+
+    var seekStepSeconds: Int
+        get() = prefs.getInt(KEY_SEEK_STEP, 10).coerceIn(1, 600)
+        set(value) = prefs.edit { putInt(KEY_SEEK_STEP, value.coerceIn(1, 600)) }
+
+    var libraryRoot: String?
+        get() = prefs.getString(KEY_LIBRARY_ROOT, null)
+        set(value) = prefs.edit { putString(KEY_LIBRARY_ROOT, value) }
+
+    var radioCountry: String?
+        get() = prefs.getString(KEY_RADIO_COUNTRY, null)
+        set(value) = prefs.edit { putString(KEY_RADIO_COUNTRY, value) }
+
+    companion object {
+        const val MIN_SPEED = 0.25f
+        const val MAX_SPEED = 4f
+        private const val KEY_SKIP_SILENCE = "skip_silence"
+        private const val KEY_RESUME = "resume_long_media"
+        private const val KEY_SPEED = "speed"
+        private const val KEY_REPEAT = "repeat_mode"
+        private const val KEY_SHUFFLE = "shuffle"
+        private const val KEY_SEEK_STEP = "seek_step_seconds"
+        private const val KEY_LIBRARY_ROOT = "library_root"
+        private const val KEY_RADIO_COUNTRY = "radio_country"
+    }
+}

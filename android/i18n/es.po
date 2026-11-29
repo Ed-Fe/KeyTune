@@ -1,0 +1,761 @@
+# Spanish translation of KeyTune for Android.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+
+#. tab_library
+msgid "Biblioteca"
+msgstr "Biblioteca"
+
+#. tab_playlists
+msgid "Playlists"
+msgstr "Playlists"
+
+#. tab_radios
+msgid "Rádios"
+msgstr "Radios"
+
+#. tab_podcasts
+msgid "Podcasts"
+msgstr "Podcasts"
+
+#. tab_now_playing
+msgid "Tocando"
+msgstr "Reproduciendo"
+
+#. settings_title
+msgid "Ajustes"
+msgstr "Ajustes"
+
+#. queue_title
+msgid "Fila de reprodução"
+msgstr "Cola de reproducción"
+
+#. bookmarks_title
+msgid "Marcadores"
+msgstr "Marcadores"
+
+#. ok
+msgid "OK"
+msgstr "Aceptar"
+
+#. cancel
+msgid "Cancelar"
+msgstr "Cancelar"
+
+#. close
+msgid "Fechar"
+msgstr "Cerrar"
+
+#. open
+msgid "Abrir"
+msgstr "Abrir"
+
+#. play
+msgid "Tocar"
+msgstr "Reproducir"
+
+#. pause
+msgid "Pausar"
+msgstr "Pausar"
+
+#. previous
+msgid "Anterior"
+msgstr "Anterior"
+
+#. next
+msgid "Próxima"
+msgstr "Siguiente"
+
+#. rewind
+msgid "Voltar"
+msgstr "Retroceder"
+
+#. forward
+msgid "Avançar"
+msgstr "Avanzar"
+
+#. rename
+msgid "Renomear"
+msgstr "Renombrar"
+
+#. delete, settings_clear_resume_confirm
+msgid "Apagar"
+msgstr "Eliminar"
+
+#. refresh
+msgid "Atualizar"
+msgstr "Actualizar"
+
+#. search
+msgid "Buscar"
+msgstr "Buscar"
+
+#. loading
+msgid "Carregando…"
+msgstr "Cargando…"
+
+#. untitled
+msgid "Sem título"
+msgstr "Sin título"
+
+#. live
+msgid "Ao vivo"
+msgstr "En vivo"
+
+#. row_more_actions
+msgid "Mais ações"
+msgstr "Más acciones"
+
+#. play_next
+msgid "Tocar em seguida"
+msgstr "Reproducir a continuación"
+
+#. add_to_queue
+msgid "Adicionar à fila"
+msgstr "Añadir a la cola"
+
+#. add_to_playlist
+msgid "Adicionar a uma playlist"
+msgstr "Añadir a una playlist"
+
+#. play_shuffled
+msgid "Tocar em ordem aleatória"
+msgstr "Reproducir en orden aleatorio"
+
+#. play_from_here
+msgid "Tocar a partir daqui"
+msgstr "Reproducir desde aquí"
+
+#. move_up
+msgid "Mover para cima"
+msgstr "Mover arriba"
+
+#. move_down
+msgid "Mover para baixo"
+msgstr "Mover abajo"
+
+#. added_next
+msgid "Vai tocar em seguida."
+msgstr "Se reproducirá a continuación."
+
+#. added_to_queue
+msgid "Adicionado à fila."
+msgstr "Añadido a la cola."
+
+#. added_count_next
+msgid "Itens que vão tocar em seguida: %1$d."
+msgstr "Elementos que se reproducirán a continuación: %1$d."
+
+#. added_count_to_queue
+msgid "Itens adicionados à fila: %1$d."
+msgstr "Elementos añadidos a la cola: %1$d."
+
+#. playing_count
+msgid "Tocando. Itens na fila: %1$d."
+msgstr "Reproduciendo. Elementos en la cola: %1$d."
+
+#. items_count
+msgid "Itens: %1$d"
+msgstr "Elementos: %1$d"
+
+#. position_of
+msgid "%1$d de %2$d"
+msgstr "%1$d de %2$d"
+
+#. moved_to
+msgid "Movido para a posição %1$d de %2$d."
+msgstr "Movido a la posición %1$d de %2$d."
+
+#. removed_item
+msgid "Removido: %1$s."
+msgstr "Quitado: %1$s."
+
+#. clear_search
+msgid "Limpar a busca"
+msgstr "Borrar la búsqueda"
+
+#. search_results_for
+msgid "Resultados para %1$s"
+msgstr "Resultados para %1$s"
+
+#. search_nothing_found
+msgid "Nada encontrado."
+msgstr "No se encontró nada."
+
+#. search_count
+msgid "Resultados: %1$d."
+msgstr "Resultados: %1$d."
+
+#. seconds
+msgid "%1$d segundos"
+msgstr "%1$d segundos"
+
+#. nothing_playing
+msgid "Nada tocando."
+msgstr "No se está reproduciendo nada."
+
+#. mini_player_title
+msgid "Tocando agora: %1$s. Abre a tela Tocando."
+msgstr "Reproduciendo ahora: %1$s. Abre la pantalla Reproduciendo."
+
+#. library_no_folder_heading
+msgid "Nenhuma pasta escolhida"
+msgstr "Ninguna carpeta elegida"
+
+#. library_no_folder_text
+msgid "Escolha a pasta onde estão suas músicas, audiolivros ou vídeos. O KeyTune só lê essa pasta e as subpastas dela."
+msgstr "Elige la carpeta donde están tu música, audiolibros o vídeos. KeyTune solo lee esa carpeta y sus subcarpetas."
+
+#. library_choose_folder
+msgid "Escolher pasta"
+msgstr "Elegir carpeta"
+
+#. library_change_folder
+msgid "Trocar pasta"
+msgstr "Cambiar carpeta"
+
+#. library_folder_denied
+msgid "O Android não deu acesso a essa pasta. Escolha outra."
+msgstr "Android no dio acceso a esa carpeta. Elige otra."
+
+#. library_folder_error
+msgid "Não foi possível ler a pasta. Ela pode ter sido apagada ou o acesso foi retirado; escolha a pasta de novo."
+msgstr "No se pudo leer la carpeta. Puede que se haya eliminado o que se haya retirado el acceso; elige la carpeta de nuevo."
+
+#. library_folder_empty
+msgid "Esta pasta não tem mídias nem subpastas."
+msgstr "Esta carpeta no tiene medios ni subcarpetas."
+
+#. library_no_media
+msgid "Não há mídias nesta pasta."
+msgstr "No hay medios en esta carpeta."
+
+#. library_play_folder
+msgid "Tocar a pasta"
+msgstr "Reproducir la carpeta"
+
+#. library_play_with_subfolders
+msgid "Tocar com as subpastas"
+msgstr "Reproducir con las subcarpetas"
+
+#. library_up
+msgid "Pasta acima"
+msgstr "Carpeta superior"
+
+#. library_up_action
+msgid "Voltar para a pasta acima"
+msgstr "Volver a la carpeta superior"
+
+#. library_kind_folder
+msgid "Pasta"
+msgstr "Carpeta"
+
+#. library_kind_playlist
+msgid "Playlist M3U"
+msgstr "Playlist M3U"
+
+#. library_import_playlist
+msgid "Importar para minhas playlists"
+msgstr "Importar a mis playlists"
+
+#. library_search_hint
+msgid "Buscar na biblioteca pelo nome"
+msgstr "Buscar en la biblioteca por nombre"
+
+#. playlists_heading
+msgid "Minhas playlists"
+msgstr "Mis playlists"
+
+#. playlists_empty
+msgid "Nenhuma playlist ainda. Crie uma ou importe uma playlist M3U da biblioteca."
+msgstr "Todavía no hay playlists. Crea una o importa una playlist M3U de la biblioteca."
+
+#. playlist_new
+msgid "Nova playlist"
+msgstr "Nueva playlist"
+
+#. playlist_name
+msgid "Nome da playlist"
+msgstr "Nombre de la playlist"
+
+#. playlist_created
+msgid "Playlist criada: %1$s."
+msgstr "Playlist creada: %1$s."
+
+#. playlist_deleted
+msgid "Playlist apagada: %1$s."
+msgstr "Playlist eliminada: %1$s."
+
+#. playlist_delete_title
+msgid "Apagar playlist"
+msgstr "Eliminar playlist"
+
+#. playlist_delete_message
+msgid "Apagar a playlist %1$s? As mídias não são apagadas, só a lista."
+msgstr "¿Eliminar la playlist %1$s? Los medios no se eliminan, solo la playlist."
+
+#. playlist_heading
+msgid "%1$s. Itens: %2$d"
+msgstr "%1$s. Elementos: %2$d"
+
+#. playlist_empty
+msgid "Esta playlist está vazia. Adicione mídias pela biblioteca, pela fila ou pelos podcasts."
+msgstr "Esta playlist está vacía. Añade medios desde la biblioteca, la cola o los podcasts."
+
+#. playlist_missing_file
+msgid "Esta playlist não existe mais."
+msgstr "Esta playlist ya no existe."
+
+#. playlist_nothing_to_play
+msgid "Não há nada para tocar nesta playlist."
+msgstr "No hay nada que reproducir en esta playlist."
+
+#. playlist_save_error
+msgid "Não foi possível gravar a playlist."
+msgstr "No se pudo guardar la playlist."
+
+#. playlist_added_to
+msgid "Itens adicionados: %1$d, em %2$s."
+msgstr "Elementos añadidos: %1$d, en %2$s."
+
+#. playlist_imported
+msgid "Playlist importada: %1$s. Itens: %2$d."
+msgstr "Playlist importada: %1$s. Elementos: %2$d."
+
+#. playlist_missing
+msgid "Não encontrados na biblioteca: %1$d."
+msgstr "No encontrados en la biblioteca: %1$d."
+
+#. playlist_file_error
+msgid "Não foi possível ler a playlist."
+msgstr "No se pudo leer la playlist."
+
+#. remove_from_playlist
+msgid "Tirar da playlist"
+msgstr "Quitar de la playlist"
+
+#. radio_favorites
+msgid "Favoritas"
+msgstr "Favoritas"
+
+#. radio_favorites_empty
+msgid "Nenhuma rádio favorita ainda. Busque uma rádio ou abra as mais ouvidas e adicione às favoritas."
+msgstr "Todavía no hay radios favoritas. Busca una radio o abre las más escuchadas y añádelas a favoritas."
+
+#. radio_top
+msgid "Mais ouvidas"
+msgstr "Más escuchadas"
+
+#. radio_top_in
+msgid "Mais ouvidas: %1$s"
+msgstr "Más escuchadas: %1$s"
+
+#. radio_all_countries
+msgid "todos os países"
+msgstr "todos los países"
+
+#. radio_country
+msgid "País das rádios"
+msgstr "País de las radios"
+
+#. radio_country_label
+msgid "Código do país, como BR, PT ou US (vazio usa o do aparelho)"
+msgstr "Código del país, como ES, MX o US (vacío usa el del dispositivo)"
+
+#. radio_country_invalid
+msgid "Use as duas letras do país, como BR."
+msgstr "Usa las dos letras del país, como ES."
+
+#. radio_play_address
+msgid "Tocar endereço"
+msgstr "Reproducir dirección"
+
+#. radio_address_label
+msgid "Endereço do stream (http ou https)"
+msgstr "Dirección del stream (http o https)"
+
+#. radio_address_invalid
+msgid "O endereço precisa começar com http:// ou https://."
+msgstr "La dirección debe empezar por http:// o https://."
+
+#. radio_search_hint
+msgid "Buscar rádio pelo nome"
+msgstr "Buscar radio por nombre"
+
+#. radio_error
+msgid "Não foi possível falar com o diretório de rádios. Confira a internet e tente de novo."
+msgstr "No se pudo conectar con el directorio de radios. Comprueba la conexión a internet e inténtalo de nuevo."
+
+#. radio_count
+msgid "Rádios encontradas: %1$d."
+msgstr "Radios encontradas: %1$d."
+
+#. radio_is_favorite
+msgid "Favorita"
+msgstr "Favorita"
+
+#. radio_add_favorite
+msgid "Adicionar às favoritas"
+msgstr "Añadir a favoritas"
+
+#. radio_remove_favorite
+msgid "Tirar das favoritas"
+msgstr "Quitar de favoritas"
+
+#. radio_favorite_added
+msgid "%1$s está nas favoritas."
+msgstr "%1$s está en favoritas."
+
+#. radio_favorite_removed
+msgid "%1$s saiu das favoritas."
+msgstr "%1$s salió de favoritas."
+
+#. radio_tuning
+msgid "Sintonizando %1$s."
+msgstr "Sintonizando %1$s."
+
+#. podcast_subscriptions
+msgid "Assinaturas"
+msgstr "Suscripciones"
+
+#. podcast_subscriptions_empty
+msgid "Nenhum podcast assinado ainda. Busque um podcast pelo nome ou adicione pelo endereço do feed."
+msgstr "Todavía no hay suscripciones. Busca un podcast por nombre o añádelo por la dirección del feed."
+
+#. podcast_search_hint
+msgid "Buscar podcasts"
+msgstr "Buscar podcasts"
+
+#. podcast_add_feed
+msgid "Adicionar pelo feed"
+msgstr "Añadir por feed"
+
+#. podcast_feed_label
+msgid "Endereço do feed (RSS ou Atom)"
+msgstr "Dirección del feed (RSS o Atom)"
+
+#. podcast_feed_invalid
+msgid "O endereço do feed precisa começar com http:// ou https://."
+msgstr "La dirección del feed debe empezar por http:// o https://."
+
+#. podcast_feed_error
+msgid "Não foi possível ler o feed deste podcast."
+msgstr "No se pudo leer el feed de este podcast."
+
+#. podcast_error
+msgid "Não foi possível buscar podcasts. Confira a internet e tente de novo."
+msgstr "No se pudieron buscar podcasts. Comprueba la conexión a internet e inténtalo de nuevo."
+
+#. podcast_count
+msgid "Podcasts encontrados: %1$d."
+msgstr "Podcasts encontrados: %1$d."
+
+#. podcast_is_subscribed
+msgid "Assinado"
+msgstr "Suscrito"
+
+#. podcast_subscribe
+msgid "Assinar"
+msgstr "Suscribirse"
+
+#. podcast_unsubscribe
+msgid "Cancelar assinatura"
+msgstr "Cancelar la suscripción"
+
+#. podcast_subscribed
+msgid "Assinatura feita: %1$s."
+msgstr "Suscripción hecha: %1$s."
+
+#. podcast_unsubscribed
+msgid "Assinatura cancelada: %1$s."
+msgstr "Suscripción cancelada: %1$s."
+
+#. podcast_open_episodes
+msgid "Ver episódios"
+msgstr "Ver episodios"
+
+#. podcast_about
+msgid "Sobre o podcast"
+msgstr "Sobre el podcast"
+
+#. podcast_no_description
+msgid "Sem descrição."
+msgstr "Sin descripción."
+
+#. episodes_count
+msgid "Episódios: %1$d."
+msgstr "Episodios: %1$d."
+
+#. episodes_empty
+msgid "Este feed não tem episódios para tocar."
+msgstr "Este feed no tiene episodios para reproducir."
+
+#. episode_finished
+msgid "Ouvido"
+msgstr "Escuchado"
+
+#. episode_stopped_at
+msgid "Parou em %1$s"
+msgstr "Se detuvo en %1$s"
+
+#. episode_description
+msgid "Descrição"
+msgstr "Descripción"
+
+#. episode_mark_played
+msgid "Marcar como ouvido"
+msgstr "Marcar como escuchado"
+
+#. episode_mark_unplayed
+msgid "Marcar como não ouvido"
+msgstr "Marcar como no escuchado"
+
+#. episode_marked_played
+msgid "Marcado como ouvido."
+msgstr "Marcado como escuchado."
+
+#. episode_marked_unplayed
+msgid "Marcado como não ouvido."
+msgstr "Marcado como no escuchado."
+
+#. seek_bar
+msgid "Posição na mídia"
+msgstr "Posición en el medio"
+
+#. position_text
+msgid "%1$s de %2$s"
+msgstr "%1$s de %2$s"
+
+#. no_next_item
+msgid "Não há próxima mídia na fila."
+msgstr "No hay un medio siguiente en la cola."
+
+#. speed_title
+msgid "Velocidade"
+msgstr "Velocidad"
+
+#. speed_button
+msgid "Velocidade: %1$s"
+msgstr "Velocidad: %1$s"
+
+#. repeat_button
+msgid "Repetir: %1$s"
+msgstr "Repetir: %1$s"
+
+#. repeat_off
+msgid "desligado"
+msgstr "desactivado"
+
+#. repeat_one
+msgid "só esta mídia"
+msgstr "solo este medio"
+
+#. repeat_all
+msgid "a fila toda"
+msgstr "toda la cola"
+
+#. shuffle
+msgid "Aleatório"
+msgstr "Aleatorio"
+
+#. skip_silence
+msgid "Pular silêncio"
+msgstr "Saltar silencio"
+
+#. skip_silence_on
+msgid "Pular silêncio ligado. As pausas longas passam rápido; rádios ao vivo tocam normal."
+msgstr "Saltar silencio activado. Las pausas largas pasan rápido; las radios en vivo suenan normal."
+
+#. skip_silence_off
+msgid "Pular silêncio desligado."
+msgstr "Saltar silencio desactivado."
+
+#. queue_button
+msgid "Fila de reprodução: %1$d de %2$d"
+msgstr "Cola de reproducción: %1$d de %2$d"
+
+#. notice_resumed
+msgid "Retomando em %1$s."
+msgstr "Reanudando en %1$s."
+
+#. queue_empty
+msgid "A fila está vazia."
+msgstr "La cola está vacía."
+
+#. queue_current
+msgid "Tocando agora"
+msgstr "Reproduciendo ahora"
+
+#. queue_go_to_current
+msgid "Ir para a mídia atual"
+msgstr "Ir al medio actual"
+
+#. queue_save_as_playlist
+msgid "Salvar como playlist"
+msgstr "Guardar como playlist"
+
+#. queue_remove
+msgid "Tirar da fila"
+msgstr "Quitar de la cola"
+
+#. queue_clear
+msgid "Limpar a fila"
+msgstr "Vaciar la cola"
+
+#. queue_clear_message
+msgid "Parar e tirar todas as mídias da fila?"
+msgstr "¿Detener y quitar todos los medios de la cola?"
+
+#. queue_cleared
+msgid "Fila limpa."
+msgstr "Cola vaciada."
+
+#. bookmarks_heading
+msgid "Marcadores e repetição A-B"
+msgstr "Marcadores y repetición A-B"
+
+#. bookmarks_button
+msgid "Ver marcadores (%1$d)"
+msgstr "Ver marcadores (%1$d)"
+
+#. bookmarks_none
+msgid "Esta mídia não tem marcadores."
+msgstr "Este medio no tiene marcadores."
+
+#. bookmark_new_here
+msgid "Novo marcador aqui"
+msgstr "Nuevo marcador aquí"
+
+#. bookmark_previous
+msgid "Marcador anterior"
+msgstr "Marcador anterior"
+
+#. bookmark_next
+msgid "Próximo marcador"
+msgstr "Marcador siguiente"
+
+#. bookmark_go
+msgid "Ir para o marcador"
+msgstr "Ir al marcador"
+
+#. bookmark_name
+msgid "Nome do marcador (deixe vazio para voltar ao nome automático)"
+msgstr "Nombre del marcador (déjalo vacío para volver al nombre automático)"
+
+#. bookmark_label
+msgid "Marcador %1$d, %2$s"
+msgstr "Marcador %1$d, %2$s"
+
+#. bookmark_label_named
+msgid "Marcador %1$d, %2$s, %3$s"
+msgstr "Marcador %1$d, %2$s, %3$s"
+
+#. bookmark_created
+msgid "Marcador criado em %1$s."
+msgstr "Marcador creado en %1$s."
+
+#. bookmark_exists
+msgid "Já existe um marcador aqui: %1$s."
+msgstr "Ya hay un marcador aquí: %1$s."
+
+#. bookmark_deleted
+msgid "Marcador apagado."
+msgstr "Marcador eliminado."
+
+#. bookmark_live
+msgid "Transmissões ao vivo não aceitam marcadores."
+msgstr "Las transmisiones en vivo no admiten marcadores."
+
+#. bookmark_none_before
+msgid "Não há marcador antes deste ponto."
+msgstr "No hay marcador antes de este punto."
+
+#. bookmark_none_after
+msgid "Não há marcador depois deste ponto."
+msgstr "No hay marcador después de este punto."
+
+#. ab_button_start
+msgid "Repetição A-B: marcar o início"
+msgstr "Repetición A-B: marcar el inicio"
+
+#. ab_button_end
+msgid "Repetição A-B: marcar o fim"
+msgstr "Repetición A-B: marcar el final"
+
+#. ab_button_off
+msgid "Desligar a repetição A-B"
+msgstr "Desactivar la repetición A-B"
+
+#. ab_between_bookmarks
+msgid "Repetir o trecho entre os marcadores"
+msgstr "Repetir el tramo entre los marcadores"
+
+#. ab_state_off, ab_off
+msgid "Repetição A-B desligada."
+msgstr "Repetición A-B desactivada."
+
+#. ab_state_pending, ab_start_marked
+msgid "Início da repetição em %1$s. Marque o fim do trecho."
+msgstr "Inicio de la repetición en %1$s. Marca el final del tramo."
+
+#. ab_looping
+msgid "Repetindo de %1$s a %2$s."
+msgstr "Repitiendo de %1$s a %2$s."
+
+#. ab_too_short
+msgid "O trecho precisa ter pelo menos meio segundo."
+msgstr "El tramo debe durar al menos medio segundo."
+
+#. ab_none
+msgid "Nenhuma repetição A-B ligada."
+msgstr "No hay ninguna repetición A-B activada."
+
+#. ab_unavailable
+msgid "Transmissões ao vivo não aceitam repetição A-B."
+msgstr "Las transmisiones en vivo no admiten repetición A-B."
+
+#. ab_no_bookmark_after
+msgid "Não há marcador depois deste ponto para fechar o trecho."
+msgstr "No hay marcador después de este punto para cerrar el tramo."
+
+#. settings_playback
+msgid "Reprodução"
+msgstr "Reproducción"
+
+#. settings_resume
+msgid "Lembrar onde as mídias longas pararam"
+msgstr "Recordar dónde se detuvieron los medios largos"
+
+#. settings_resume_help
+msgid "Audiolivros, podcasts e outras mídias com mais de 10 minutos voltam de onde pararam."
+msgstr "Los audiolibros, podcasts y otros medios de más de 10 minutos continúan desde donde se detuvieron."
+
+#. settings_seek_step
+msgid "Passo de voltar e avançar: %1$d segundos"
+msgstr "Paso de retroceso y avance: %1$d segundos"
+
+#. settings_seek_step_title
+msgid "Passo de voltar e avançar"
+msgstr "Paso de retroceso y avance"
+
+#. settings_clear_resume
+msgid "Apagar as posições de retomada"
+msgstr "Eliminar las posiciones de reanudación"
+
+#. settings_clear_resume_message
+msgid "As mídias longas vão começar do início na próxima vez. Continuar?"
+msgstr "Los medios largos empezarán desde el principio la próxima vez. ¿Continuar?"
+
+#. settings_resume_cleared
+msgid "Posições de retomada apagadas."
+msgstr "Posiciones de reanudación eliminadas."
+
+#. settings_about
+msgid "Sobre"
+msgstr "Acerca de"
+
+#. settings_version
+msgid "KeyTune para Android, versão %1$s"
+msgstr "KeyTune para Android, versión %1$s"

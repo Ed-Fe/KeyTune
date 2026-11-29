@@ -1,0 +1,92 @@
+package io.github.edfe.keytune.playback
+
+import android.net.Uri
+import android.os.Bundle
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import io.github.edfe.keytune.core.MediaTypes
+import io.github.edfe.keytune.core.PodcastEpisode
+import io.github.edfe.keytune.core.PodcastShow
+import io.github.edfe.keytune.radio.RadioStation
+
+/**
+ * Como cada coisa vira um item do player. O endereço vai também em `requestMetadata`,
+ * porque é o que chega ao serviço quando a tela manda os itens pela sessão.
+ */
+object MediaItems {
+    private const val EXTRA_MIME = "keytune_mime"
+
+    fun local(uri: Uri, fileName: String): MediaItem =
+        build(uri.toString(), null, metadata(displayTitle = MediaTypes.baseName(fileName), type = MediaMetadata.MEDIA_TYPE_MUSIC))
+
+    /** Uma linha de playlist: um arquivo da biblioteca (`content://`) ou um link. */
+    fun fromLocation(location: String, title: String?): MediaItem {
+        val lastSegment = Uri.decode(location.substringBefore('?').trimEnd('/')).substringAfterLast('/').substringAfterLast(':')
+        val fallback = MediaTypes.baseName(lastSegment).ifEmpty { location }
+        return build(location, null, metadata(displayTitle = title ?: fallback, type = MediaMetadata.MEDIA_TYPE_MUSIC))
+    }
+
+    fun radio(station: RadioStation): MediaItem =
+        build(
+            station.streamUrl,
+            null,
+            metadata(title = station.name, displayTitle = station.name, station = station.name, type = MediaMetadata.MEDIA_TYPE_RADIO_STATION),
+        )
+
+    fun episode(show: PodcastShow, episode: PodcastEpisode): MediaItem =
+        build(
+            episode.mediaUrl,
+            episode.mimeType.ifEmpty { null },
+            metadata(
+                title = episode.title,
+                displayTitle = episode.title,
+                artist = show.title,
+                artwork = show.imageUrl,
+                type = MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE,
+            ),
+        )
+
+    /** Recupera o endereço de um item que chegou pela sessão sem a configuração local. */
+    fun resolve(item: MediaItem): MediaItem {
+        if (item.localConfiguration != null) return item
+        val uri = item.requestMetadata.mediaUri ?: return item
+        val builder = item.buildUpon().setUri(uri)
+        item.requestMetadata.extras?.getString(EXTRA_MIME)?.let { builder.setMimeType(it) }
+        return builder.build()
+    }
+
+    fun isLiveRadio(metadata: MediaMetadata): Boolean = metadata.mediaType == MediaMetadata.MEDIA_TYPE_RADIO_STATION
+
+    private fun build(location: String, mimeType: String?, metadata: MediaMetadata): MediaItem {
+        val uri = Uri.parse(location)
+        val extras = Bundle().apply { mimeType?.let { putString(EXTRA_MIME, it) } }
+        val builder = MediaItem.Builder()
+            .setMediaId(location)
+            .setUri(uri)
+            .setMediaMetadata(metadata)
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).setExtras(extras).build())
+        mimeType?.let { builder.setMimeType(it) }
+        return builder.build()
+    }
+
+    private fun metadata(
+        title: String? = null,
+        displayTitle: String? = null,
+        artist: String? = null,
+        station: String? = null,
+        artwork: String? = null,
+        type: Int,
+    ): MediaMetadata {
+        val builder = MediaMetadata.Builder().setMediaType(type)
+        title?.let { builder.setTitle(it) }
+        displayTitle?.let { builder.setDisplayTitle(it) }
+        artist?.let { builder.setArtist(it) }
+        station?.let { builder.setStation(it) }
+        artwork?.takeIf { MediaTypes.isWebUrl(it) }?.let { builder.setArtworkUri(Uri.parse(it)) }
+        return builder.build()
+    }
+
+    /** O nome que as telas mostram: o título das tags, ou o nome do arquivo quando não há tags. */
+    fun label(metadata: MediaMetadata): String =
+        (metadata.title ?: metadata.displayTitle ?: metadata.station)?.toString().orEmpty()
+}

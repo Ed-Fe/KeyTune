@@ -1,0 +1,95 @@
+# KeyTune para Android
+
+Primeira versão do KeyTune para celular, feita para quem usa o TalkBack. Ela segue as
+regras do KeyTune para Windows (marcadores, repetição A-B, pular silêncio, retomada de
+mídias longas, playlists M3U, rádios do Radio Browser e podcasts), com componentes
+nativos do Android.
+
+O app fica nesta pasta por enquanto e não mexe no app do Windows. Ele pode ir para um
+repositório próprio depois, sem mudanças no código.
+
+## O que tem nesta versão
+
+- **Biblioteca:** o usuário escolhe uma pasta (o Android pede a permissão só dela) e
+  navega por pastas e arquivos em ordem natural. Toca a pasta, com ou sem subpastas,
+  adiciona à fila e busca pelo nome em toda a biblioteca. Playlists M3U da pasta tocam
+  direto ou são importadas; caminhos do Windows (`D:\Música\faixa.mp3`) são procurados
+  entre os arquivos da pasta escolhida.
+- **Player:** serviço de mídia do Media3 com notificação, tela de bloqueio, fones,
+  relógio e carro. Continua tocando com a tela desligada e fora do app.
+- **Playlists:** criar, renomear, apagar, tocar, tocar em ordem aleatória, mudar itens de
+  lugar e tirar itens. São gravadas em M3U8, como no Windows.
+- **Tocando:** tocar/pausar, anterior, próxima, voltar e avançar (passo ajustável),
+  barra de posição, velocidade, repetição, aleatório e pular silêncio.
+- **Marcadores e repetição A-B:** criar, ir para o anterior e o próximo, renomear e apagar;
+  repetição A-B marcando início e fim, ou entre os marcadores.
+- **Retomada:** mídias com mais de 10 minutos voltam de onde pararam.
+- **Rádios:** favoritas, mais ouvidas no país, busca pelo nome e um endereço colado.
+- **Podcasts:** busca no diretório da Apple, assinatura pelo feed, episódios com data,
+  duração, "ouvido" e "parou em".
+- **Idiomas:** português (origem), inglês e espanhol.
+
+## Como compilar
+
+Precisa do JDK 17 e do Android SDK (o Android Studio já traz os dois).
+
+```
+cd android
+./gradlew assembleDebug
+```
+
+O APK fica em `app/build/outputs/apk/debug/`. A cada push que muda a pasta `android/`,
+o GitHub Actions compila, roda os testes e o lint, e guarda o APK de teste como artefato
+da execução (workflow "Android").
+
+Testes de unidade (regras de marcadores, A-B, M3U, caminhos, feeds e retomada):
+
+```
+./gradlew testDebugUnitTest
+```
+
+## Traduções
+
+Os textos em português ficam em `app/src/main/res/values/strings.xml`. As traduções
+ficam em `i18n/en.po` e `i18n/es.po`; depois de mudar um texto:
+
+```
+python3 scripts/po_to_strings.py pot     # atualiza o modelo i18n/keytune-android.pot
+python3 scripts/po_to_strings.py check   # mostra o que falta traduzir
+python3 scripts/po_to_strings.py build   # gera values-en e values-es
+```
+
+Textos sem marcadores que já existem no catálogo do Windows são aproveitados dele.
+
+## Como testar com o TalkBack
+
+1. Instale o APK de teste (`adb install app-debug.apk`, ou abra o arquivo no celular).
+2. Ligue o TalkBack e abra o KeyTune. Na aba Biblioteca, toque em **Escolher pasta** e
+   escolha a pasta das músicas.
+3. Passe pelas linhas com um dedo: cada linha lê o nome e o tipo juntos. O toque duplo
+   abre a pasta ou toca o arquivo. As outras ações (tocar em seguida, adicionar à fila,
+   adicionar a uma playlist) ficam no menu de ações do TalkBack e no toque longo.
+4. Ao entrar numa pasta, o foco vai para a primeira linha; ao voltar, para a pasta de onde
+   você saiu. O gesto de voltar sobe uma pasta.
+5. Na aba Tocando, confira os botões, a barra de posição (o TalkBack lê o tempo, não a
+   porcentagem; deslize para cima e para baixo para voltar e avançar) e as chaves.
+6. Crie um marcador, use a repetição A-B e o pular silêncio: as frases aparecem na linha
+   de avisos e o TalkBack as lê sem tirar o foco de onde está.
+7. Bloqueie a tela com a música tocando: ela tem que continuar, e os controles da
+   notificação e da tela de bloqueio têm que funcionar.
+
+Para conferir se o áudio em segundo plano segue as regras novas do Android 17 (que corta
+o áudio de apps sem serviço de mídia ativo), rode antes:
+
+```
+adb shell cmd audio set-enable-hardening throw
+```
+
+## O que fica para depois
+
+- KeyTube (YouTube): fora desta versão; a Play Store não aceita esse tipo de app. Pode
+  virar um build separado, fora da loja.
+- Crossfade e AutoDJ, equalizador e gravação de tags.
+- Exportar playlists em M3U para a biblioteca.
+- Atalhos de teclado físico.
+- Retomar a reprodução depois de reiniciar o celular.

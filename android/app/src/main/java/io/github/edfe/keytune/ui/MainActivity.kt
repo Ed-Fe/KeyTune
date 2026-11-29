@@ -1,0 +1,165 @@
+package io.github.edfe.keytune.ui
+
+import android.os.Bundle
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
+import androidx.media3.session.MediaController
+import androidx.media3.common.Player
+import io.github.edfe.keytune.R
+import io.github.edfe.keytune.databinding.ActivityMainBinding
+import io.github.edfe.keytune.playback.MediaItems
+
+/**
+ * A janela do app: a barra do alto, a linha de avisos, o conteúdo, o mini player e as
+ * abas de baixo. Cada aba é uma tela que fica guardada; as telas de detalhe (uma
+ * playlist, os episódios de um podcast) entram por cima e saem com o Voltar.
+ */
+class MainActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityMainBinding
+    lateinit var hub: PlayerHub
+        private set
+
+    private val tabs = listOf(
+        Tab(R.id.tab_library, "tab_library") { LibraryFragment() },
+        Tab(R.id.tab_playlists, "tab_playlists") { PlaylistsFragment() },
+        Tab(R.id.tab_radios, "tab_radios") { RadiosFragment() },
+        Tab(R.id.tab_podcasts, "tab_podcasts") { PodcastsFragment() },
+        Tab(R.id.tab_now_playing, "tab_now_playing") { NowPlayingFragment() },
+    )
+
+    private class Tab(val menuId: Int, val tag: String, val create: () -> Fragment)
+
+    private val connectionListener: (MediaController) -> Unit = { updateMiniPlayer(it) }
+
+    private val miniListener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            updateMiniPlayer(player)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        hub = PlayerHub(this)
+        hub.onNotice = ::announce
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.updatePadding(left = bars.left, top = bars.top, right = bars.right)
+            insets
+        }
+
+        binding.toolbar.inflateMenu(R.menu.main)
+        binding.toolbar.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_settings -> {
+                    push(SettingsFragment())
+                    true
+                }
+                else -> false
+            }
+        }
+
+        binding.bottomNav.setOnItemSelectedListener { item ->
+            showTab(item.itemId)
+            true
+        }
+        binding.bottomNav.setOnItemReselectedListener { showTab(it.itemId) }
+        supportFragmentManager.addOnBackStackChangedListener { refreshTitle() }
+
+        binding.miniTitle.setOnClickListener { binding.bottomNav.selectedItemId = R.id.tab_now_playing }
+        binding.miniPlayPause.setOnClickListener {
+            hub.run { player -> if (player.isPlaying) player.pause() else player.play() }
+        }
+
+        if (savedInstanceState == null) {
+            showTab(R.id.tab_library)
+        } else {
+            refreshTitle()
+        }
+        hub.addPlayerListener(miniListener)
+        hub.addConnectionListener(connectionListener)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        hub.connect()
+    }
+
+    override fun onStop() {
+        hub.release()
+        super.onStop()
+    }
+
+    /** Mostra uma aba. Telas de detalhe abertas por cima de outra aba são fechadas. */
+    fun showTab(menuId: Int) {
+        val manager = supportFragmentManager
+        if (manager.backStackEntryCount > 0) manager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        val transaction = manager.beginTransaction().setReorderingAllowed(true)
+        for (tab in tabs) {
+            val existing = manager.findFragmentByTag(tab.tag)
+            if (tab.menuId == menuId) {
+                if (existing == null) transaction.add(R.id.content, tab.create(), tab.tag) else transaction.show(existing)
+            } else if (existing != null) {
+                transaction.hide(existing)
+            }
+        }
+        transaction.commitNow()
+        if (binding.bottomNav.selectedItemId != menuId) binding.bottomNav.selectedItemId = menuId
+        refreshTitle()
+    }
+
+    /** Abre uma tela de detalhe por cima da atual; o Voltar a fecha. */
+    fun push(fragment: Fragment) {
+        val manager = supportFragmentManager
+        val current = visibleFragment()
+        val transaction = manager.beginTransaction().setReorderingAllowed(true)
+        current?.let(transaction::hide)
+        transaction.add(R.id.content, fragment).addToBackStack(null).commit()
+    }
+
+    fun visibleFragment(): Fragment? =
+        supportFragmentManager.fragments.lastOrNull { it.isAdded && !it.isHidden && it.id == R.id.content }
+
+    fun refreshTitleNow() = refreshTitle()
+
+    private fun refreshTitle() {
+        val title = (visibleFragment() as? Titled)?.screenTitle ?: getString(R.string.app_name)
+        binding.toolbar.title = title
+        setTitle(title)
+    }
+
+    /** Fala uma frase pelo TalkBack (e a mostra na linha de avisos) sem tirar o foco de onde está. */
+    fun announce(text: String) {
+        if (text.isEmpty()) return
+        val status = binding.status
+        if (status.text == text) status.text = ""
+        status.text = text
+        status.isVisible = true
+    }
+
+    private fun updateMiniPlayer(player: Player) {
+        val hasMedia = player.mediaItemCount > 0
+        binding.miniPlayer.isVisible = hasMedia
+        if (!hasMedia) return
+        val title = MediaItems.label(player.mediaMetadata).ifEmpty { getString(R.string.untitled) }
+        binding.miniTitle.text = title
+        binding.miniTitle.contentDescription = getString(R.string.mini_player_title, title)
+        val playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED
+        binding.miniPlayPause.text = getString(if (playing) R.string.pause else R.string.play)
+    }
+
+    override fun onDestroy() {
+        hub.removePlayerListener(miniListener)
+        hub.removeConnectionListener(connectionListener)
+        super.onDestroy()
+    }
+}

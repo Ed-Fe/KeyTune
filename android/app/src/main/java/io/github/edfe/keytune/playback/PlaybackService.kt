@@ -1,0 +1,354 @@
+package io.github.edfe.keytune.playback
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.PlayerMessage
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import io.github.edfe.keytune.KeyTuneApp
+import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AbLoopState
+import io.github.edfe.keytune.core.AbRange
+import io.github.edfe.keytune.core.AbRepeat
+import io.github.edfe.keytune.core.PositionText
+import io.github.edfe.keytune.core.ResumePolicy
+import io.github.edfe.keytune.ui.MainActivity
+
+/**
+ * O serviço de mídia: dono do player, da notificação e da sessão de mídia.
+ *
+ * O MediaSessionService do Media3 sobe o serviço em primeiro plano (tipo
+ * `mediaPlayback`) quando o usuário dá play, que é o que o Android 14+ exige e o
+ * que o Android 17 pede para o áudio não ser cortado com a tela desligada. Fones,
+ * relógio, carro e a tela de bloqueio controlam o player por aqui.
+ *
+ * Além do player comum, o serviço cuida da repetição A-B, do pular silêncio e de
+ * lembrar onde as mídias longas pararam.
+ */
+@OptIn(UnstableApi::class)
+class PlaybackService : MediaSessionService() {
+    private var session: MediaSession? = null
+    private lateinit var player: ExoPlayer
+    private val app: KeyTuneApp get() = application as KeyTuneApp
+    private val handler = Handler(Looper.getMainLooper())
+
+    private val abLoop = AbLoopState()
+    private var abMessage: PlayerMessage? = null
+    private var abIndex = C.INDEX_UNSET
+
+    private var noticeText = ""
+    private var noticeSequence = 0
+    private val durations = mutableMapOf<String, Long>()
+
+    private val saveRunnable = object : Runnable {
+        override fun run() {
+            rememberCurrentPosition()
+            if (player.isPlaying) handler.postDelayed(this, SAVE_INTERVAL_MS)
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        val settings = app.settings
+        player = ExoPlayer.Builder(this)
+            .setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
+                /* handleAudioFocus = */ true,
+            )
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .setSeekBackIncrementMs(settings.seekStepSeconds * 1000L)
+            .setSeekForwardIncrementMs(settings.seekStepSeconds * 1000L)
+            .build()
+        player.playbackParameters = PlaybackParameters(settings.speed)
+        player.repeatMode = settings.repeatMode
+        player.shuffleModeEnabled = settings.shuffle
+        player.addListener(playerListener)
+
+        val openApp = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        session = MediaSession.Builder(this, player)
+            .setCallback(sessionCallback)
+            .setSessionActivity(openApp)
+            .build()
+        setMediaNotificationProvider(TitleFallbackNotificationProvider(this))
+        applySkipSilence()
+        publishState()
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Fechar o app pela lista de recentes não para a música que está tocando.
+        val current = session?.player
+        if (current == null || !current.playWhenReady || current.mediaItemCount == 0 ||
+            current.playbackState == Player.STATE_ENDED
+        ) {
+            stopSelf()
+        }
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        rememberCurrentPosition()
+        session?.run {
+            player.release()
+            release()
+        }
+        session = null
+        super.onDestroy()
+    }
+
+    private val sessionCallback = object : MediaSession.Callback {
+        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+            if (controller.packageName != packageName) return super.onConnect(session, controller)
+            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+            PlaybackCommands.ALL.forEach { commands.add(PlaybackCommands.command(it)) }
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(commands.build())
+                .build()
+        }
+
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> =
+            Futures.immediateFuture(mediaItems.map(MediaItems::resolve).toMutableList())
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            if (controller.packageName != packageName) {
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_PERMISSION_DENIED))
+            }
+            val message = when (customCommand.customAction) {
+                PlaybackCommands.AB_PRESS -> pressAb()
+                PlaybackCommands.AB_BOOKMARKS -> loopBetweenBookmarks()
+                PlaybackCommands.AB_CLEAR -> clearAb(announce = true)
+                PlaybackCommands.SET_SKIP_SILENCE -> setSkipSilence(args.getBoolean(PlaybackCommands.ARG_ENABLED))
+                else -> return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
+            }
+            val extras = Bundle().apply { putString(PlaybackCommands.RESULT_MESSAGE, message) }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, extras))
+        }
+    }
+
+    private val playerListener = object : Player.Listener {
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            val oldItem = oldPosition.mediaItem ?: return
+            if (oldPosition.mediaItemIndex != newPosition.mediaItemIndex || oldItem != newPosition.mediaItem) {
+                val ended = reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION
+                remember(oldItem.mediaId, oldPosition.positionMs, ended)
+                if (ended) markEpisodeFinished(oldItem)
+            }
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            clearAb(announce = false)
+            applySkipSilence()
+            if (mediaItem == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
+            if (!app.settings.resumeLongMedia) return
+            val saved = app.resume.get(mediaItem.mediaId) ?: return
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && player.currentPosition > 1_000) return
+            val target = ResumePolicy.resumePosition(saved)
+            player.seekTo(target)
+            notice(getString(R.string.notice_resumed, PositionText.format(target)))
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            val item = player.currentMediaItem ?: return
+            when (playbackState) {
+                Player.STATE_READY -> {
+                    val duration = player.duration
+                    if (duration != C.TIME_UNSET) durations[item.mediaId] = duration
+                }
+                Player.STATE_ENDED -> {
+                    app.resume.remove(item.mediaId)
+                    markEpisodeFinished(item)
+                }
+            }
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            handler.removeCallbacks(saveRunnable)
+            if (isPlaying) handler.postDelayed(saveRunnable, SAVE_INTERVAL_MS) else rememberCurrentPosition()
+        }
+
+        override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+            applySkipSilence()
+        }
+
+        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+            app.settings.speed = playbackParameters.speed
+        }
+
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            app.settings.repeatMode = repeatMode
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            app.settings.shuffle = shuffleModeEnabled
+        }
+    }
+
+    // --- Retomada -------------------------------------------------------------
+
+    private fun rememberCurrentPosition() {
+        val item = player.currentMediaItem ?: return
+        remember(item.mediaId, player.currentPosition, ended = player.playbackState == Player.STATE_ENDED)
+    }
+
+    private fun remember(mediaId: String, positionMs: Long, ended: Boolean) {
+        if (mediaId.isEmpty()) return
+        val duration = durations[mediaId] ?: return
+        if (!ended && app.settings.resumeLongMedia && ResumePolicy.shouldRemember(positionMs, duration)) {
+            app.resume.put(mediaId, positionMs)
+        } else if (ended || duration - positionMs <= ResumePolicy.EDGE_MS) {
+            app.resume.remove(mediaId)
+        }
+    }
+
+    /** Um episódio que tocou até o fim fica marcado como ouvido na lista do podcast. */
+    private fun markEpisodeFinished(item: MediaItem) {
+        if (item.mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE) {
+            app.podcastStore.setFinished(item.mediaId, true)
+        }
+    }
+
+    // --- Pular silêncio -------------------------------------------------------
+
+    /** Rádio ao vivo toca normal: não há o que adiantar num stream que chega em tempo real. */
+    private fun applySkipSilence() {
+        val live = player.isCurrentMediaItemLive || MediaItems.isLiveRadio(player.mediaMetadata) ||
+            (player.currentMediaItem?.mediaMetadata?.let(MediaItems::isLiveRadio) ?: false)
+        val wanted = app.settings.skipSilence && !live
+        if (player.skipSilenceEnabled != wanted) player.skipSilenceEnabled = wanted
+    }
+
+    private fun setSkipSilence(enabled: Boolean): String {
+        app.settings.skipSilence = enabled
+        applySkipSilence()
+        publishState()
+        return getString(if (enabled) R.string.skip_silence_on else R.string.skip_silence_off)
+    }
+
+    // --- Repetição A-B --------------------------------------------------------
+
+    private fun pressAb(): String {
+        if (player.currentMediaItem == null || player.isCurrentMediaItemLive) return getString(R.string.ab_unavailable)
+        val message = when (val result = abLoop.press(player.currentPosition)) {
+            is AbLoopState.Result.StartMarked ->
+                getString(R.string.ab_start_marked, PositionText.format(result.positionMs))
+            is AbLoopState.Result.LoopOn -> {
+                armLoop(result.range)
+                getString(R.string.ab_looping, PositionText.format(result.range.startMs), PositionText.format(result.range.endMs))
+            }
+            AbLoopState.Result.TooShort -> getString(R.string.ab_too_short)
+            AbLoopState.Result.Off -> {
+                disarmLoop()
+                getString(R.string.ab_off)
+            }
+        }
+        publishState()
+        return message
+    }
+
+    private fun loopBetweenBookmarks(): String {
+        val item = player.currentMediaItem ?: return getString(R.string.ab_unavailable)
+        val range = AbRepeat.betweenBookmarks(app.bookmarks.bookmarksFor(item.mediaId), player.currentPosition)
+            ?: return getString(R.string.ab_no_bookmark_after)
+        abLoop.set(range)
+        armLoop(range)
+        publishState()
+        return getString(R.string.ab_looping, PositionText.format(range.startMs), PositionText.format(range.endMs))
+    }
+
+    private fun clearAb(announce: Boolean): String {
+        val wasActive = abLoop.isLooping || abLoop.pendingStartMs != null
+        abLoop.clear()
+        disarmLoop()
+        publishState()
+        return getString(if (wasActive || announce) R.string.ab_off else R.string.ab_none)
+    }
+
+    /** Uma mensagem do player no ponto B volta ao ponto A; ela fica valendo a cada passagem. */
+    private fun armLoop(range: AbRange) {
+        disarmLoop()
+        abIndex = player.currentMediaItemIndex
+        val index = abIndex
+        abMessage = player.createMessage { _, _ ->
+            if (abLoop.range == range && player.currentMediaItemIndex == index) player.seekTo(index, range.startMs)
+        }
+            .setLooper(Looper.getMainLooper())
+            .setPosition(index, range.endMs)
+            .setDeleteAfterDelivery(false)
+            .send()
+        if (player.currentPosition !in range.startMs until range.endMs) player.seekTo(index, range.startMs)
+    }
+
+    private fun disarmLoop() {
+        abMessage?.cancel()
+        abMessage = null
+        abIndex = C.INDEX_UNSET
+    }
+
+    // --- Estado para as telas ------------------------------------------------
+
+    private fun notice(text: String) {
+        noticeText = text
+        noticeSequence++
+        publishState()
+    }
+
+    private fun publishState() {
+        val extras = Bundle().apply {
+            abLoop.range?.let {
+                putLong(PlaybackCommands.EXTRA_AB_START, it.startMs)
+                putLong(PlaybackCommands.EXTRA_AB_END, it.endMs)
+            }
+            abLoop.pendingStartMs?.let { putLong(PlaybackCommands.EXTRA_AB_PENDING, it) }
+            putBoolean(PlaybackCommands.EXTRA_SKIP_SILENCE, app.settings.skipSilence)
+            putString(PlaybackCommands.EXTRA_NOTICE, noticeText)
+            putInt(PlaybackCommands.EXTRA_NOTICE_SEQUENCE, noticeSequence)
+        }
+        session?.setSessionExtras(extras)
+    }
+
+    /**
+     * Na notificação, o nome do arquivo entra quando a mídia não tem título nas tags;
+     * sem isso, uma faixa sem tags apareceria sem nome.
+     */
+    private class TitleFallbackNotificationProvider(service: MediaSessionService) : DefaultMediaNotificationProvider(service) {
+        override fun getNotificationContentTitle(metadata: MediaMetadata): CharSequence? =
+            metadata.title ?: metadata.displayTitle ?: metadata.station
+    }
+
+    private companion object {
+        const val SAVE_INTERVAL_MS = 10_000L
+    }
+}

@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O português é a língua de origem, como no KeyTune para Windows. As traduções são
+     geradas por android/scripts/po_to_strings.py a partir de android/i18n/*.po. -->
+<resources>
+    <string name="app_name" translatable="false">KeyTune</string>
+
+    <!-- Abas e telas -->
+    <string name="tab_library">Biblioteca</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="tab_radios">Rádios</string>
+    <string name="tab_podcasts">Podcasts</string>
+    <string name="tab_now_playing">Tocando</string>
+    <string name="settings_title">Ajustes</string>
+    <string name="queue_title">Fila de reprodução</string>
+    <string name="bookmarks_title">Marcadores</string>
+
+    <!-- Comum -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancelar</string>
+    <string name="close">Fechar</string>
+    <string name="open">Abrir</string>
+    <string name="play">Tocar</string>
+    <string name="pause">Pausar</string>
+    <string name="previous">Anterior</string>
+    <string name="next">Próxima</string>
+    <string name="rewind">Voltar</string>
+    <string name="forward">Avançar</string>
+    <string name="rename">Renomear</string>
+    <string name="delete">Apagar</string>
+    <string name="refresh">Atualizar</string>
+    <string name="search">Buscar</string>
+    <string name="loading">Carregando…</string>
+    <string name="untitled">Sem título</string>
+    <string name="live">Ao vivo</string>
+    <string name="row_more_actions">Mais ações</string>
+    <string name="play_next">Tocar em seguida</string>
+    <string name="add_to_queue">Adicionar à fila</string>
+    <string name="add_to_playlist">Adicionar a uma playlist</string>
+    <string name="play_shuffled">Tocar em ordem aleatória</string>
+    <string name="play_from_here">Tocar a partir daqui</string>
+    <string name="move_up">Mover para cima</string>
+    <string name="move_down">Mover para baixo</string>
+    <string name="added_next">Vai tocar em seguida.</string>
+    <string name="added_to_queue">Adicionado à fila.</string>
+    <string name="added_count_next">Itens que vão tocar em seguida: %1$d.</string>
+    <string name="added_count_to_queue">Itens adicionados à fila: %1$d.</string>
+    <string name="playing_count">Tocando. Itens na fila: %1$d.</string>
+    <string name="items_count">Itens: %1$d</string>
+    <string name="position_of">%1$d de %2$d</string>
+    <string name="moved_to">Movido para a posição %1$d de %2$d.</string>
+    <string name="removed_item">Removido: %1$s.</string>
+    <string name="clear_search">Limpar a busca</string>
+    <string name="search_results_for">Resultados para %1$s</string>
+    <string name="search_nothing_found">Nada encontrado.</string>
+    <string name="search_count">Resultados: %1$d.</string>
+    <string name="seconds">%1$d segundos</string>
+    <string name="nothing_playing">Nada tocando.</string>
+    <string name="mini_player_title">Tocando agora: %1$s. Abre a tela Tocando.</string>
+
+    <!-- Biblioteca -->
+    <string name="library_no_folder_heading">Nenhuma pasta escolhida</string>
+    <string name="library_no_folder_text">Escolha a pasta onde estão suas músicas, audiolivros ou vídeos. O KeyTune só lê essa pasta e as subpastas dela.</string>
+    <string name="library_choose_folder">Escolher pasta</string>
+    <string name="library_change_folder">Trocar pasta</string>
+    <string name="library_folder_denied">O Android não deu acesso a essa pasta. Escolha outra.</string>
+    <string name="library_folder_error">Não foi possível ler a pasta. Ela pode ter sido apagada ou o acesso foi retirado; escolha a pasta de novo.</string>
+    <string name="library_folder_empty">Esta pasta não tem mídias nem subpastas.</string>
+    <string name="library_no_media">Não há mídias nesta pasta.</string>
+    <string name="library_play_folder">Tocar a pasta</string>
+    <string name="library_play_with_subfolders">Tocar com as subpastas</string>
+    <string name="library_up">Pasta acima</string>
+    <string name="library_up_action">Voltar para a pasta acima</string>
+    <string name="library_kind_folder">Pasta</string>
+    <string name="library_kind_playlist">Playlist M3U</string>
+    <string name="library_import_playlist">Importar para minhas playlists</string>
+    <string name="library_search_hint">Buscar na biblioteca pelo nome</string>
+
+    <!-- Playlists -->
+    <string name="playlists_heading">Minhas playlists</string>
+    <string name="playlists_empty">Nenhuma playlist ainda. Crie uma ou importe uma playlist M3U da biblioteca.</string>
+    <string name="playlist_new">Nova playlist</string>
+    <string name="playlist_name">Nome da playlist</string>
+    <string name="playlist_created">Playlist criada: %1$s.</string>
+    <string name="playlist_deleted">Playlist apagada: %1$s.</string>
+    <string name="playlist_delete_title">Apagar playlist</string>
+    <string name="playlist_delete_message">Apagar a playlist %1$s? As mídias não são apagadas, só a lista.</string>
+    <string name="playlist_heading">%1$s. Itens: %2$d</string>
+    <string name="playlist_empty">Esta playlist está vazia. Adicione mídias pela biblioteca, pela fila ou pelos podcasts.</string>
+    <string name="playlist_missing_file">Esta playlist não existe mais.</string>
+    <string name="playlist_nothing_to_play">Não há nada para tocar nesta playlist.</string>
+    <string name="playlist_save_error">Não foi possível gravar a playlist.</string>
+    <string name="playlist_added_to">Itens adicionados: %1$d, em %2$s.</string>
+    <string name="playlist_imported">Playlist importada: %1$s. Itens: %2$d.</string>
+    <string name="playlist_missing">Não encontrados na biblioteca: %1$d.</string>
+    <string name="playlist_file_error">Não foi possível ler a playlist.</string>
+    <string name="remove_from_playlist">Tirar da playlist</string>
+
+    <!-- Rádios -->
+    <string name="radio_favorites">Favoritas</string>
+    <string name="radio_favorites_empty">Nenhuma rádio favorita ainda. Busque uma rádio ou abra as mais ouvidas e adicione às favoritas.</string>
+    <string name="radio_top">Mais ouvidas</string>
+    <string name="radio_top_in">Mais ouvidas: %1$s</string>
+    <string name="radio_all_countries">todos os países</string>
+    <string name="radio_country">País das rádios</string>
+    <string name="radio_country_label">Código do país, como BR, PT ou US (vazio usa o do aparelho)</string>
+    <string name="radio_country_invalid">Use as duas letras do país, como BR.</string>
+    <string name="radio_play_address">Tocar endereço</string>
+    <string name="radio_address_label">Endereço do stream (http ou https)</string>
+    <string name="radio_address_invalid">O endereço precisa começar com http:// ou https://.</string>
+    <string name="radio_search_hint">Buscar rádio pelo nome</string>
+    <string name="radio_error">Não foi possível falar com o diretório de rádios. Confira a internet e tente de novo.</string>
+    <string name="radio_count">Rádios encontradas: %1$d.</string>
+    <string name="radio_is_favorite">Favorita</string>
+    <string name="radio_add_favorite">Adicionar às favoritas</string>
+    <string name="radio_remove_favorite">Tirar das favoritas</string>
+    <string name="radio_favorite_added">%1$s está nas favoritas.</string>
+    <string name="radio_favorite_removed">%1$s saiu das favoritas.</string>
+    <string name="radio_tuning">Sintonizando %1$s.</string>
+
+    <!-- Podcasts -->
+    <string name="podcast_subscriptions">Assinaturas</string>
+    <string name="podcast_subscriptions_empty">Nenhum podcast assinado ainda. Busque um podcast pelo nome ou adicione pelo endereço do feed.</string>
+    <string name="podcast_search_hint">Buscar podcasts</string>
+    <string name="podcast_add_feed">Adicionar pelo feed</string>
+    <string name="podcast_feed_label">Endereço do feed (RSS ou Atom)</string>
+    <string name="podcast_feed_invalid">O endereço do feed precisa começar com http:// ou https://.</string>
+    <string name="podcast_feed_error">Não foi possível ler o feed deste podcast.</string>
+    <string name="podcast_error">Não foi possível buscar podcasts. Confira a internet e tente de novo.</string>
+    <string name="podcast_count">Podcasts encontrados: %1$d.</string>
+    <string name="podcast_is_subscribed">Assinado</string>
+    <string name="podcast_subscribe">Assinar</string>
+    <string name="podcast_unsubscribe">Cancelar assinatura</string>
+    <string name="podcast_subscribed">Assinatura feita: %1$s.</string>
+    <string name="podcast_unsubscribed">Assinatura cancelada: %1$s.</string>
+    <string name="podcast_open_episodes">Ver episódios</string>
+    <string name="podcast_about">Sobre o podcast</string>
+    <string name="podcast_no_description">Sem descrição.</string>
+    <string name="episodes_count">Episódios: %1$d.</string>
+    <string name="episodes_empty">Este feed não tem episódios para tocar.</string>
+    <string name="episode_finished">Ouvido</string>
+    <string name="episode_stopped_at">Parou em %1$s</string>
+    <string name="episode_description">Descrição</string>
+    <string name="episode_mark_played">Marcar como ouvido</string>
+    <string name="episode_mark_unplayed">Marcar como não ouvido</string>
+    <string name="episode_marked_played">Marcado como ouvido.</string>
+    <string name="episode_marked_unplayed">Marcado como não ouvido.</string>
+
+    <!-- Tocando -->
+    <string name="seek_bar">Posição na mídia</string>
+    <string name="position_text">%1$s de %2$s</string>
+    <string name="no_next_item">Não há próxima mídia na fila.</string>
+    <string name="speed_title">Velocidade</string>
+    <string name="speed_button">Velocidade: %1$s</string>
+    <string name="repeat_button">Repetir: %1$s</string>
+    <string name="repeat_off">desligado</string>
+    <string name="repeat_one">só esta mídia</string>
+    <string name="repeat_all">a fila toda</string>
+    <string name="shuffle">Aleatório</string>
+    <string name="skip_silence">Pular silêncio</string>
+    <string name="skip_silence_on">Pular silêncio ligado. As pausas longas passam rápido; rádios ao vivo tocam normal.</string>
+    <string name="skip_silence_off">Pular silêncio desligado.</string>
+    <string name="queue_button">Fila de reprodução: %1$d de %2$d</string>
+    <string name="notice_resumed">Retomando em %1$s.</string>
+
+    <!-- Fila -->
+    <string name="queue_empty">A fila está vazia.</string>
+    <string name="queue_current">Tocando agora</string>
+    <string name="queue_go_to_current">Ir para a mídia atual</string>
+    <string name="queue_save_as_playlist">Salvar como playlist</string>
+    <string name="queue_remove">Tirar da fila</string>
+    <string name="queue_clear">Limpar a fila</string>
+    <string name="queue_clear_message">Parar e tirar todas as mídias da fila?</string>
+    <string name="queue_cleared">Fila limpa.</string>
+
+    <!-- Marcadores -->
+    <string name="bookmarks_heading">Marcadores e repetição A-B</string>
+    <string name="bookmarks_button">Ver marcadores (%1$d)</string>
+    <string name="bookmarks_none">Esta mídia não tem marcadores.</string>
+    <string name="bookmark_new_here">Novo marcador aqui</string>
+    <string name="bookmark_previous">Marcador anterior</string>
+    <string name="bookmark_next">Próximo marcador</string>
+    <string name="bookmark_go">Ir para o marcador</string>
+    <string name="bookmark_name">Nome do marcador (deixe vazio para voltar ao nome automático)</string>
+    <string name="bookmark_label">Marcador %1$d, %2$s</string>
+    <string name="bookmark_label_named">Marcador %1$d, %2$s, %3$s</string>
+    <string name="bookmark_created">Marcador criado em %1$s.</string>
+    <string name="bookmark_exists">Já existe um marcador aqui: %1$s.</string>
+    <string name="bookmark_deleted">Marcador apagado.</string>
+    <string name="bookmark_live">Transmissões ao vivo não aceitam marcadores.</string>
+    <string name="bookmark_none_before">Não há marcador antes deste ponto.</string>
+    <string name="bookmark_none_after">Não há marcador depois deste ponto.</string>
+
+    <!-- Repetição A-B -->
+    <string name="ab_button_start">Repetição A-B: marcar o início</string>
+    <string name="ab_button_end">Repetição A-B: marcar o fim</string>
+    <string name="ab_button_off">Desligar a repetição A-B</string>
+    <string name="ab_between_bookmarks">Repetir o trecho entre os marcadores</string>
+    <string name="ab_state_off">Repetição A-B desligada.</string>
+    <string name="ab_state_pending">Início da repetição em %1$s. Marque o fim do trecho.</string>
+    <string name="ab_start_marked">Início da repetição em %1$s. Marque o fim do trecho.</string>
+    <string name="ab_looping">Repetindo de %1$s a %2$s.</string>
+    <string name="ab_too_short">O trecho precisa ter pelo menos meio segundo.</string>
+    <string name="ab_off">Repetição A-B desligada.</string>
+    <string name="ab_none">Nenhuma repetição A-B ligada.</string>
+    <string name="ab_unavailable">Transmissões ao vivo não aceitam repetição A-B.</string>
+    <string name="ab_no_bookmark_after">Não há marcador depois deste ponto para fechar o trecho.</string>
+
+    <!-- Ajustes -->
+    <string name="settings_playback">Reprodução</string>
+    <string name="settings_resume">Lembrar onde as mídias longas pararam</string>
+    <string name="settings_resume_help">Audiolivros, podcasts e outras mídias com mais de 10 minutos voltam de onde pararam.</string>
+    <string name="settings_seek_step">Passo de voltar e avançar: %1$d segundos</string>
+    <string name="settings_seek_step_title">Passo de voltar e avançar</string>
+    <string name="settings_clear_resume">Apagar as posições de retomada</string>
+    <string name="settings_clear_resume_message">As mídias longas vão começar do início na próxima vez. Continuar?</string>
+    <string name="settings_clear_resume_confirm">Apagar</string>
+    <string name="settings_resume_cleared">Posições de retomada apagadas.</string>
+    <string name="settings_about">Sobre</string>
+    <string name="settings_version">KeyTune para Android, versão %1$s</string>
+</resources>
