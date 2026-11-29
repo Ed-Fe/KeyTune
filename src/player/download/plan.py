@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlparse
 
 from ..i18n import _
 from ..library.playlist_io import is_playlist_source
+from ..podcasts.media import is_podcast_media, podcast_enclosure_url
 from ..radio.media import is_radio_media
 from .options import (
     AUDIO_QUALITY_SPECS,
@@ -62,6 +63,9 @@ def download_source_url(media_path) -> str:
     normalized = str(media_path or "").strip()
     if is_radio_media(normalized):
         return ""
+    if is_podcast_media(normalized):
+        # O arquivo do episódio, sem a marca de podcast que só o KeyTune entende.
+        normalized = podcast_enclosure_url(normalized)
     parsed = urlparse(normalized)
     if parsed.scheme.lower() not in {"http", "https"}:
         return ""
@@ -209,11 +213,19 @@ def select_download_items(entries) -> DownloadSelection:
     return DownloadSelection(items=tuple(items), skipped=skipped)
 
 
+_RESERVED_WINDOWS_NAMES = frozenset(
+    {"CON", "PRN", "AUX", "NUL"} | {f"COM{n}" for n in range(1, 10)} | {f"LPT{n}" for n in range(1, 10)}
+)
+
+
 def safe_folder_name(name, fallback="Playlist") -> str:
     """Nome de pasta válido no Windows a partir do título de uma playlist."""
     cleaned = "".join("_" if char in _INVALID_FOLDER_CHARACTERS or ord(char) < 32 else char for char in str(name or ""))
     # O Windows recusa nomes terminados em ponto ou espaço.
     cleaned = cleaned.strip().rstrip(". ")[:100].rstrip(". ")
+    # Nomes reservados do Windows (CON, NUL, COM1...) não viram pasta, nem com extensão.
+    if cleaned.split(".", 1)[0].strip().upper() in _RESERVED_WINDOWS_NAMES:
+        cleaned = "_" + cleaned
     return cleaned or fallback
 
 

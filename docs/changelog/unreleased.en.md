@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Podcasts**: `Ctrl+Shift+P` (or **View > Podcasts in a tab**) opens a tab to search for podcasts and episodes in Apple's free directory, or open a feed by pasting its address. The list follows the online radio model. The home has your subscriptions, their new episodes, what was left halfway, the recently heard and the most popular in your country. `Ctrl+D` subscribes or unsubscribes, `Ctrl+C` copies the address, `F5` reads the feed again and `Ctrl+Shift+B` downloads the selected episodes. An episode resumes where it stopped and shows in **Continue listening**. Subscriptions can be imported and exported as OPML.
+
 - **Publish a radio station to the directory**: in the **Online radio** tab, **Add radio to the directory...** (the button next to **Add radio manually...**, or the same item in the **Actions...** menu) registers the station on Radio Browser. The listing is public and KeyTune cannot undo or edit it. If the address already exists, KeyTune says the name of the station that is already there and does not send it. If the directory refuses, the check fails, or the answer does not arrive after sending, it shows what happened and asks whether you want to return to the form, with No selected. When the answer does not arrive, search for the station before trying again.
 
 - **FM radio presets in the equalizer**: **FM radio** imitates the sound of an FM station, with a limited frequency range and the music compressed to sound loud and steady. **Full-bodied FM radio** is the gentler version, with light compression that keeps the beat and more body in the bass.
@@ -18,12 +20,22 @@
 
 - **Announcer mode**: in **Preferences > Playback**, in the **Announcer** group, a voice announces each song over its start, with the music dropping gradually. You can choose the speech engine, the voice, the rate and the volume, and listen to a sample.
 
+- **Chapters**: `Page Up` and `Page Down` go to the previous and the next chapter in M4B audiobooks, MP3 podcasts and videos, YouTube included, and `Ctrl+Alt+P` opens the chapter list to go straight to one. While the media plays, KeyTune says the name of each chapter that starts; the announcement has its own category in **Announcements that speak**.
+- **Bookmarks**: `Ctrl+M` marks the current point of the track, `Shift+Page Up` and `Shift+Page Down` move between bookmarks and `Ctrl+Alt+M` opens the list, where you can go, create, rename and delete. They are saved for each file or link and work for the same YouTube video on any link. The items are in **Playback > Chapters and bookmarks**.
+- **Synced lyrics**: when LRCLIB has synced lyrics, the lyrics panel (`Ctrl+Alt+L`) follows the song. **Current line** shows the part that is playing, the cursor of the lyrics field moves to it while focus is outside the field, and **Read the current line aloud** (`Alt+U`) makes the screen reader speak each line as it starts. Without synced lyrics, the panel shows the plain lyrics, as before.
+- **Shortcuts on more fields**: in the **Online radio** tab, **Search for a radio station or paste an address** (`Alt+E`) and **Where to search** (`Alt+W`); in **KeyTube**, **Search or paste a link** (`Alt+E`), **Where to search** (`Alt+W`) and **Type** (`Alt+T`); in the **Equalizer**, **Preset** (`Alt+T`), **Preset description** (`Alt+I`) and, in the preset editor, **Preamp** (`Alt+P`); in **Preferences > Accessibility**, **Listen to the sound** (`Alt+L`), **Choose a file for the sound...** (`Alt+F`) and **Back to the original sound** (`Alt+B`). In KeyTube, the **Refresh access...** button moved to `Alt+S`, so it no longer shares a letter with **Refresh library**.
+
 ### Changed
 
 - **Sounds in the radio lists**: the **Online radio** tab now plays the same notification sounds as KeyTube when opening a list, going back to the previous one and loading more items.
 - **Radio languages in a single list**: in **Online radio > Languages**, each language appears once, named in the interface language, and opens all its stations in a single list. Before, the same language showed up in several items, such as "portuguese", "brazilian portuguese" and "português", spread over several pages. The station details box also shows the language with these names.
 - **Esc in the radio and KeyTube tabs**: when you open the tab again after closing it with `Esc`, the list comes back on the same item and, if the focus was on it, the focus goes back to the list. Before, the selection went back to the first item and the focus landed on the search field.
+- **View chapters of the current media**: it now works for any media with chapters, has the `Ctrl+Alt+P` shortcut and opens the list in a window, without leaving the player. Before, it only worked with YouTube videos and opened the KeyTube tab.
+- **Lyrics search**: LRCLIB is now queried by the artist, the title and the length of the track, and video title decorations such as *(Official Video)* are left out. This finds the right version of the song more often.
+- **Radios and KeyTube**: the **In** box next to the search field is now called **Where to search**.
 
 ### Fixed
 
 - **Equalizer preset editor description**: when it opens, the screen reader now reads only the introduction, without the help texts and band labels.
+- **Lyrics without internet**: the panel said the lyrics did not exist when the problem was the missing connection. It now says it could not look them up and tries again when you reopen the panel.
+- **Lyrics panel**: `Esc` closes the panel with focus on the **Copy full lyrics** button too, not only on the lyrics field.

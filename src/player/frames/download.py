@@ -49,7 +49,7 @@ from ..library.playlist_io import is_remote_media_path
 from ..log import get_logger
 from ..task_failures_dialog import offer_task_failures
 from .playback.live import is_live_media
-from .selection import SCOPE_EXPLORER, SCOPE_SEARCH, focused_list_scope, selected_list_entries
+from .selection import SCOPE_EXPLORER, SCOPE_PODCASTS, SCOPE_SEARCH, focused_list_scope, selected_list_entries
 from .task_progress import TaskProgressMixin
 
 
@@ -126,6 +126,8 @@ class FrameDownloadMixin(TaskProgressMixin):
             self._announce(_("Esta mídia já está no seu computador."), ANNOUNCE_ERRORS)
         elif scope == SCOPE_SEARCH:
             self.download_youtube_music_search_selection()
+        elif scope == SCOPE_PODCASTS:
+            self.download_selected_podcast_episodes()
         else:
             self.on_download_selection()
 

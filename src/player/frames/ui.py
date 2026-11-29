@@ -226,6 +226,7 @@ class FrameUIMixin:
             "Ctrl+B — Alternar foco entre a lista de itens e o player\n"
             "Ctrl+Shift+Y — Abrir a central do KeyTube em uma aba, quando a integração estiver ativada\n"
             "Ctrl+Shift+N — Abrir as rádios online em uma aba\n"
+            "Ctrl+Shift+P — Abrir os podcasts em uma aba\n"
             "Ctrl+F — Localizar item na playlist ou pasta atual\n"
             "F3 / Shift+F3 — Próximo ou anterior resultado da busca\n"
             "Ctrl+G — Buscar na biblioteca inteira (playlists, pastas e histórico)\n"
@@ -239,6 +240,14 @@ class FrameUIMixin:
             "Digite letras ou números — Ir rapidamente para itens com esse início\n"
             "Ctrl+Tab / Ctrl+Shift+Tab — Próxima ou aba anterior\n"
             "F1 — Mostrar esta ajuda"
+        )
+        text += "\n\n" + _(
+            "Capítulos e marcadores\n"
+            "Page Up / Page Down — Capítulo anterior ou próximo\n"
+            "Ctrl+Alt+P — Lista de capítulos da mídia atual\n"
+            "Ctrl+M — Criar um marcador na posição atual\n"
+            "Shift+Page Up / Shift+Page Down — Marcador anterior ou próximo\n"
+            "Ctrl+Alt+M — Lista de marcadores da mídia atual (ir, criar, renomear e apagar)"
         )
         text += "\n\n" + _(
             "Personalização\n"
@@ -409,6 +418,7 @@ class FrameUIMixin:
         self.menu_youtube_music_refresh_library_id = wx.NewIdRef()
         self.menu_open_youtube_music_id = wx.NewIdRef()
         self.menu_open_radio_id = wx.NewIdRef()
+        self.menu_open_podcasts_id = wx.NewIdRef()
         self.menu_open_youtube_notifications_id = wx.NewIdRef()
         self.menu_save_playlist_id = wx.NewIdRef()
         self.menu_close_media_id = wx.NewIdRef()
@@ -472,6 +482,12 @@ class FrameUIMixin:
         self.menu_show_media_details_id = wx.NewIdRef()
         self.menu_show_media_live_chat_id = wx.NewIdRef()
         self.menu_show_media_chapters_id = wx.NewIdRef()
+        self.menu_previous_chapter_id = wx.NewIdRef()
+        self.menu_next_chapter_id = wx.NewIdRef()
+        self.menu_add_bookmark_id = wx.NewIdRef()
+        self.menu_previous_bookmark_id = wx.NewIdRef()
+        self.menu_next_bookmark_id = wx.NewIdRef()
+        self.menu_show_bookmarks_id = wx.NewIdRef()
         self.menu_show_media_transcript_id = wx.NewIdRef()
         self.menu_choose_audio_track_id = wx.NewIdRef()
         self.menu_sponsorblock_skip_id = wx.NewIdRef()
@@ -517,7 +533,7 @@ class FrameUIMixin:
         playback_menu.Append(self.menu_show_media_comments_id, _("Ver &comentários da mídia atual\tCtrl+Shift+M"))
         playback_menu.Append(self.menu_show_media_details_id, _("Ver &detalhes da mídia atual\tCtrl+Shift+I"))
         playback_menu.Append(self.menu_show_media_live_chat_id, _("Ver c&hat ao vivo da mídia atual"))
-        playback_menu.Append(self.menu_show_media_chapters_id, _("Ver ca&pítulos da mídia atual"))
+        playback_menu.AppendSubMenu(self._build_chapters_bookmarks_menu(), _("Ca&pítulos e marcadores"))
         playback_menu.Append(self.menu_show_media_transcript_id, _("Ver &transcrição da mídia atual"))
         playback_menu.Append(self.menu_choose_audio_track_id, _("&Idioma do áudio da mídia atual..."))
         playback_menu.Append(self.menu_enqueue_item_id, _("Adicionar à &Fila de Reprodução\tCtrl+Shift+F"))
@@ -561,6 +577,7 @@ class FrameUIMixin:
         view_menu.Append(self.menu_open_youtube_music_id, _("&KeyTube por aba\tCtrl+Shift+Y"))
         view_menu.Append(self.menu_open_youtube_notifications_id, _("&Notificações do YouTube"))
         view_menu.Append(self.menu_open_radio_id, _("&Rádios online por aba\tCtrl+Shift+N"))
+        view_menu.Append(self.menu_open_podcasts_id, _("Po&dcasts por aba\tCtrl+Shift+P"))
         view_menu.AppendSeparator()
         self.menu_find_item_id = wx.NewIdRef()
         self.menu_find_next_item_id = wx.NewIdRef()
@@ -821,6 +838,7 @@ class FrameUIMixin:
         self.Bind(wx.EVT_MENU, self.on_refresh_youtube_music_library, id=self.menu_youtube_music_refresh_library_id)
         self.Bind(wx.EVT_MENU, self.on_open_youtube_music, id=self.menu_open_youtube_music_id)
         self.Bind(wx.EVT_MENU, self.on_open_radio, id=self.menu_open_radio_id)
+        self.Bind(wx.EVT_MENU, self.on_open_podcasts, id=self.menu_open_podcasts_id)
         self.Bind(wx.EVT_MENU, self.on_open_youtube_notifications, id=self.menu_open_youtube_notifications_id)
         self.Bind(wx.EVT_MENU, self.on_save_playlist, id=self.menu_save_playlist_id)
         self.Bind(wx.EVT_MENU, self.on_previous_track, id=self.menu_previous_track_id)
@@ -833,6 +851,12 @@ class FrameUIMixin:
         self.Bind(wx.EVT_MENU, self.on_show_media_details, id=self.menu_show_media_details_id)
         self.Bind(wx.EVT_MENU, self.on_show_media_live_chat, id=self.menu_show_media_live_chat_id)
         self.Bind(wx.EVT_MENU, self.on_show_media_chapters, id=self.menu_show_media_chapters_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.go_to_previous_chapter(), id=self.menu_previous_chapter_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.go_to_next_chapter(), id=self.menu_next_chapter_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.add_bookmark_here(), id=self.menu_add_bookmark_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.go_to_previous_bookmark(), id=self.menu_previous_bookmark_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.go_to_next_bookmark(), id=self.menu_next_bookmark_id)
+        self.Bind(wx.EVT_MENU, lambda _event: self.show_bookmark_list(), id=self.menu_show_bookmarks_id)
         self.Bind(wx.EVT_MENU, self.on_show_media_transcript, id=self.menu_show_media_transcript_id)
         self.Bind(wx.EVT_MENU, self.on_choose_audio_track, id=self.menu_choose_audio_track_id)
         self.Bind(wx.EVT_MENU, self.on_sponsorblock_skip_segment, id=self.menu_sponsorblock_skip_id)
@@ -1015,6 +1039,18 @@ class FrameUIMixin:
     def on_show_media_comments(self, _event):
         self.show_current_media_comments()
 
+    def _build_chapters_bookmarks_menu(self):
+        menu = wx.Menu()
+        menu.Append(self.menu_previous_chapter_id, _("Capítulo &anterior (Page Up)"))
+        menu.Append(self.menu_next_chapter_id, _("&Próximo capítulo (Page Down)"))
+        menu.Append(self.menu_show_media_chapters_id, _("&Ver capítulos da mídia atual...\tCtrl+Alt+P"))
+        menu.AppendSeparator()
+        menu.Append(self.menu_add_bookmark_id, _("&Criar marcador na posição atual\tCtrl+M"))
+        menu.Append(self.menu_previous_bookmark_id, _("&Marcador anterior (Shift+Page Up)"))
+        menu.Append(self.menu_next_bookmark_id, _("Pró&ximo marcador (Shift+Page Down)"))
+        menu.Append(self.menu_show_bookmarks_id, _("Ver &todos os marcadores...\tCtrl+Alt+M"))
+        return menu
+
     def _build_sponsorblock_menu(self):
         menu = wx.Menu()
         menu.Append(self.menu_sponsorblock_skip_id, _("&Pular o trecho avisado"))
@@ -1033,7 +1069,7 @@ class FrameUIMixin:
         self.show_current_media_live_chat()
 
     def on_show_media_chapters(self, _event):
-        self.show_current_media_chapters()
+        self.show_chapter_list()
 
     def on_show_media_transcript(self, _event):
         self.show_current_media_transcript()

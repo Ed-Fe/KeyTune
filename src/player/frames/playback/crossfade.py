@@ -470,6 +470,9 @@ class CrossfadeMixin:
         remember_radio_playback = getattr(self, "_remember_youtube_music_radio_playback", None)
         if callable(remember_radio_playback):
             remember_radio_playback(media_path)
+        remember_podcast_playback = getattr(self, "_remember_podcast_playback", None)
+        if callable(remember_podcast_playback):
+            remember_podcast_playback(media_path)
         stage_started_at = mark_stage("activate", begin_started_at)
         self._update_title()
         self._update_time_bar()

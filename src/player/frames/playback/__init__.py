@@ -11,6 +11,8 @@ from .adoption import AdoptedPlayback, PlaybackAdoptionMixin
 from .announcer import AnnouncerMixin
 from .audio_output import AudioOutputMixin
 from .backend import PlayerBackendMixin
+from .bookmarks import BookmarksMixin
+from .chapters import ChaptersMixin
 from .controls import PlaybackControlsMixin
 from .crossfade import CrossfadeMixin
 from .engine import PlaybackEngineMixin
@@ -42,6 +44,8 @@ class FramePlaybackMixin(
     LivePlaybackMixin,
     YouTubeHistoryMixin,
     SponsorBlockMixin,
+    ChaptersMixin,
+    BookmarksMixin,
     MediaMetadataMixin,
     MonitorPlaybackMixin,
     PlaybackControlsMixin,

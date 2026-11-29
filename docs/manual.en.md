@@ -14,11 +14,13 @@ Here you will find the app's features and step-by-step instructions for the most
 - Search in the current playlist or folder, with navigation between results
 - Smart library: global search, favorites, ratings, history and per-file resume
 - Sleep timer with preset durations or a pause at the end of the track
+- Chapters and bookmarks inside a track, for audiobooks, podcasts and videos
 - Equalizer for all tabs or just for one, with presets and your own presets
-- Lyrics panel with automatic search
+- Lyrics panel with automatic search and synced lyrics that follow the song
 - KeyTube tab, with YouTube Music and YouTube (`Ctrl+Shift+Y`)
 - YouTube live broadcasts, with audio and optional video
 - Online radio from all over the world (`Ctrl+Shift+N`)
+- Podcasts, with search in Apple's directory, subscriptions and resume (`Ctrl+Shift+P`)
 - Download of YouTube songs and videos (`Ctrl+Shift+B`)
 - Audio and video conversion between formats (`Ctrl+Shift+K`)
 - AutoDJ, which mixes the tracks of the playlist
@@ -127,6 +129,11 @@ These open straight in the main window, as before: `.m3u` and `.m3u8` playlists,
 | `Left arrow` / `Right arrow` | Rewind or fast-forward the media (the step is in **Preferences > Playback**) |
 | `Shift+Left arrow` / `Shift+Right arrow` | Rewind or fast-forward 1 minute |
 | `Home` / `End` | Go to the start or the end of the media |
+| `Page Up` / `Page Down` | Previous or next chapter, when the media has chapters |
+| `Ctrl+Alt+P` | Chapter list of the current media |
+| `Ctrl+M` | Create a bookmark at the current position |
+| `Shift+Page Up` / `Shift+Page Down` | Previous or next bookmark |
+| `Ctrl+Alt+M` | Bookmark list of the current media |
 | `Up arrow` / `Down arrow` | Raise or lower the monitoring volume when enabled, or the playback volume |
 | Unassigned | **Raise broadcast volume** / **Lower broadcast volume**, while monitoring is enabled |
 | `Ctrl+.` | Stop |
@@ -189,7 +196,41 @@ The submenu also has **Time remaining** and **Cancel timer**. The player warns y
 
 ### Lyrics
 
-`Ctrl+Alt+L`, or the **Lyrics** box in the time panel, shows or hides the lyrics panel. When the track changes, KeyTune looks for the lyrics on its own, first on LRCLIB and then on YouTube Music. The **Copy full lyrics** button copies the text to the clipboard.
+`Ctrl+Alt+L`, or the **Lyrics** box in the time panel, shows or hides the lyrics panel. When the track changes, KeyTune looks for the lyrics on its own, first on LRCLIB and then on YouTube Music. On LRCLIB, the search uses the artist, the title and the length of the track, which helps find the right version of the song; video title decorations such as *(Official Video)* are left out.
+
+When LRCLIB has synced lyrics, the panel header says *LRCLIB, synced* and the lyrics follow the song:
+
+- **Current line**, right below the lyrics, shows the part that is playing.
+- While focus is outside the lyrics field, the cursor moves on its own to the line that is playing, and when you open the panel you land right on it. While you read with the arrows, the cursor stays where you left it.
+- **Read the current line aloud** (`Alt+U`) makes the screen reader speak each line as it starts. The option is saved, and it only speaks while the panel is open and accessibility announcements are on.
+
+Without synced lyrics, the panel shows the plain lyrics, from LRCLIB or YouTube Music, and **Current line** says that the lyrics do not follow the song.
+
+Without internet, the panel says it could not look up the lyrics. KeyTune tries again when you reopen the panel with `Ctrl+Alt+L`.
+
+In the lyrics field, `Down Arrow` on the last line goes to **Read the current line aloud** and from there to the **Copy full lyrics** button (`Alt+C`), which copies the text to the clipboard; `Up Arrow` goes back. `Esc` closes the panel from any of them.
+
+### Chapters
+
+M4B audiobooks, MP3 podcasts and many videos split the media into chapters. `Page Up` and `Page Down` (or **Playback > Chapters and bookmarks**) go to the previous or the next chapter, and KeyTune says the chapter's name and position, like "Interview, chapter 3 of 8". After 3 seconds into a chapter, `Page Up` goes back to its start; pressed right at the start, it goes to the one before. These keys work with focus on the player; in a list of items, `Page Up` and `Page Down` still scroll the list, and the same goes for bookmarks with `Shift`.
+
+`Ctrl+Alt+P` (or **View chapters of the current media...**) opens the list with the name and start of each chapter, already on the chapter that is playing. `Enter` goes straight to the chosen one.
+
+While the media plays, KeyTune says the name of each chapter that starts. This announcement has its own category in **Announcements that speak**, **Chapter that started during playback**, so you can turn off just that one.
+
+Chapters come from the file itself: M4B and M4A, MP3 with chapters, MKV, OGG and whatever else MPV reads. For YouTube videos with no chapters in the file, KeyTune gets the ones on the video page. With the YouTube.js resolver on, this happens on its own when the video starts; without it, only when you ask, because it is slower, and KeyTune says "Loading the chapters" until it finishes. Live broadcasts have no chapters.
+
+### Bookmarks
+
+A bookmark keeps a point in the track for you to come back to later: the audiobook page where you stopped, the interview question, the passage to study.
+
+- `Ctrl+M` (or **Playback > Chapters and bookmarks > Create bookmark at current position**) creates a bookmark where the media is. Within 1 second of an existing bookmark, KeyTune tells you and does not create another.
+- `Shift+Page Down` and `Shift+Page Up` go to the next and the previous bookmark, and KeyTune says its name and time.
+- `Ctrl+Alt+M` (or **View all bookmarks...**) opens the bookmark list of the current media. There, `Enter` or **Go to bookmark** goes to the chosen one, **New bookmark here** creates one at the current position, **Rename...** (or `F2`) gives it a name and **Delete** (or `Delete`) removes it.
+
+Without a name, a bookmark is called "Bookmark 1", "Bookmark 2" and so on, by its order in the track. To go back to the automatic name, rename it with the field empty.
+
+Bookmarks are saved in the `bookmarks.json` file, in KeyTune's data folder, for each file or link. The ones of a YouTube video work for any link to the same video, including on YouTube Music. A file that is moved or renamed loses its bookmarks. Live broadcasts don't take bookmarks.
 
 ## Playlists, folders and tabs
 
@@ -234,13 +275,13 @@ The browser sits on the left of each tab and lists the playlist items. What is p
 
 ### How lists work
 
-The folder explorer, KeyTube and online radio navigate the same way: you go into items, see what is inside and go back. The keys are the same in all three.
+The folder explorer, KeyTube, online radio and podcasts navigate the same way: you go into items, see what is inside and go back. The keys are the same in all of them.
 
 - `Enter`: goes into the item when it holds other items (a folder, a channel, an artist, a country) and **plays** when it plays (a file, a track, a video, a radio station). Albums and playlists go whole into the current playlist.
 - `Shift+Enter`: adds to the current playlist **without playing**.
 - `Right arrow`: shows what is inside the item, in the same list, even when `Enter` would play.
-- `Backspace`: goes back to the previous list, with the selection on the item you had opened. In KeyTube and online radio, `Left arrow` and `Alt+Left arrow` also go back.
-- `Down arrow` or `Page Down` on the last item: loads more, in KeyTube and online radio.
+- `Backspace`: goes back to the previous list, with the selection on the item you had opened. In KeyTube, online radio and podcasts, `Left arrow` and `Alt+Left arrow` also go back.
+- `Down arrow` or `Page Down` on the last item: loads more, in KeyTube, online radio and podcasts.
 - Letters: jump to the item that starts with them.
 - `Shift+F10`, the Applications key or the right mouse button: open the item's actions menu.
 - Multiple selection: `Shift+arrows` select a range and `Ctrl+arrows` move focus without changing the selection. `Ctrl+Space` selects or deselects the item in focus (in the explorer, `Ctrl+Space` opens sorting).
@@ -386,7 +427,7 @@ This history is local and has no relation to **Save what I listened to and watch
 
 Podcasts, audiobooks and long videos pick up from the point where they stopped. The rule is deliberately conservative:
 
-- it only applies to local files, because streams don't have a stable timeline between sessions;
+- it only applies to local files and podcast episodes, because streams don't have a stable timeline between sessions;
 - it only applies to media longer than the configured **minimum duration** (5 minutes by default);
 - stopping within the configured **margin** (30 seconds by default) of the start or the end does not create a resume point;
 - reaching the end of the track erases the mark, and the next time it starts from the beginning.
@@ -461,9 +502,9 @@ Just above the list, a line tells you where you are and how many items there are
 
 ### Search and open links
 
-- **Search or paste a link**: type what you are looking for and press `Enter`. The results appear on top of **Home**, and `Backspace` goes back to it.
+- **Search or paste a link** (`Alt+E`): type what you are looking for and press `Enter`. The results appear on top of **Home**, and `Backspace` goes back to it.
 - **Paste a link**: a YouTube Music or YouTube playlist, mix or video link pasted into that field is opened with `Enter`, instead of being searched.
-- **In** and **Type**: two boxes next to the field. **In** chooses where to search (*YouTube Music* or *YouTube*) and **Type**, what to search for there. In both, the first letter jumps to the option.
+- **Where to search** (`Alt+W`) and **Type** (`Alt+T`): two boxes next to the field. **Where to search** chooses where to search (*YouTube Music* or *YouTube*) and **Type**, what to search for there. In both, the first letter jumps to the option.
     - In *YouTube Music*: *Songs* (tracks from the catalog), *Videos* (music videos and YouTube Music videos), *Albums* (albums, singles and EPs), *Artists* and *Playlists* (from the YouTube Music catalog).
     - In *YouTube*: *Videos* (in general, no account required), *Channels* and *Playlists*.
 - **Inside a channel or artist**: when you go in, the list shows what there is to see first. In a YouTube channel: *Videos*, *Shorts*, *Live*, *Playlists* and *Posts*, followed by **Search in this channel...**, **Channel subscription and notifications...** and **About the channel**. **Search in this channel...** asks for a text and lists the channel's videos that match it. In a YouTube Music artist: *Songs*, *Albums*, *Singles and EPs*, *Videos* and *Similar artists*. Go into whichever you like; `Backspace` goes back to choose another.
@@ -553,7 +594,7 @@ With the account connected, a post with a poll has **Vote in the poll...**, in t
 
 In the **Actions...** menu of a YouTube video, **View chapters** opens its chapters in the list itself; `Enter` on a chapter plays the video from that point. **View transcript** opens the video's subtitles as text, with the time of each line, in a reading box. KeyTune uses the author's subtitles in your language and, without them, the ones generated in the video's original language.
 
-For the video that is playing, use **Playback > View chapters of the current media** and **View transcript of the current media**. They have no default shortcut; to give them one, use **Settings > Customize keyboard**.
+For the video that is playing, `Ctrl+Alt+P` (or **Playback > Chapters and bookmarks > View chapters of the current media...**) opens the chapter list without leaving the player; see [Chapters](#chapters). **Playback > View transcript of the current media** has no default shortcut; to give it one, use **Settings > Customize keyboard**.
 
 Long YouTube videos also come back from where you stopped, like podcasts: the position is kept between sessions, and **Continue listening** lists them. A video the account left halfway, in any YouTube list, starts where the account stopped and KeyTune announces the position. This follows the rules of [Resume where you stopped](#resume-where-you-stopped): the video must be longer than the minimum duration and the position must be outside the margin at the start and the end, so a song you listened to halfway in the browser starts from the beginning. Once the video plays in KeyTune, the position kept here is the one that counts. With the account connected, YouTube.js turned on and **Save what I listened to and watched in the YouTube history** on, it also tells YouTube how far you watched, every half minute and when the video leaves. A video that reached the margin at the end counts as watched to the end. Your phone, TV and the site show the video at the same point.
 
@@ -727,7 +768,7 @@ In addition to the keys in [How lists work](#how-lists-work):
 
 ### Search and paste addresses
 
-Type the name of a radio station in the search field and press `Enter`. The **In** box chooses where to search: **Worldwide** or only your country. If you paste a stream address into the field, it plays right away, with no search.
+Type the name of a radio station in the **Search for a radio station or paste an address** field (`Alt+E`) and press `Enter`. The **Where to search** box (`Alt+W`) chooses where to search: **Worldwide** or only your country. If you paste a stream address into the field, it plays right away, with no search.
 
 ### Add a radio manually
 
@@ -753,6 +794,61 @@ The station goes into the current playlist under the station's name. It plays as
 
 The song the station announces appears in the status bar, in the format *Station: title*, and goes into the status announcement (`S`). Recent stations come from the playback history.
 
+## Podcasts
+
+`Ctrl+Shift+P` (or **View > Podcasts in a tab**) opens a tab to search for, subscribe to and listen to podcasts. The search uses Apple's free podcast directory, and the episodes come straight from each podcast's feed. You don't need an account or to turn anything on in **Additional resources**.
+
+The tab follows the online radio model: a search field and, below it, a single list where you go into items and come back.
+
+### The home
+
+The list starts at **Home**, with these items:
+
+- **My subscriptions**: the podcasts you subscribed to with `Ctrl+D`, with how many there are.
+- **New episodes from subscriptions**: the newest episodes from all subscriptions together, from the most recent to the oldest. If a feed doesn't respond, the others still show.
+- **Continue listening**: the episodes left halfway, with how many there are.
+- **Recently heard**: the last episodes you played.
+- **Most popular in** your country: the most listened podcasts in the online radio country (see **My country**, in **Preferences > Online radio**).
+
+When you go into a podcast, the list shows its episodes, from the newest to the oldest. Each episode gives the date and the length, and the list says when it stopped halfway ("stopped at 12:30") or was already heard. A podcast you subscribe to shows as "subscribed".
+
+### Keys and actions
+
+Besides the keys in [How lists work](#how-lists-work):
+
+- `Enter` on an episode: plays it. `Shift+Enter` adds it to the current playlist without playing. On a podcast, `Enter` shows the episodes.
+- `Ctrl+D`: subscribes to the selected podcast or unsubscribes. On an episode, it applies to its podcast.
+- `Ctrl+C`: copies the feed address, on a podcast, or the file address, on an episode.
+- `F5`: refreshes the list, reading the feed again. Without it, a feed read less than 15 minutes ago is not downloaded again.
+- `Ctrl+Shift+B`: downloads the selected episodes.
+- `Esc`: closes the tab. When you open it again, the list comes back where it was, on the same item, and focus goes back to the list if it was there when you closed it.
+- The **Actions...** button (or `Shift+F10` in the list) opens the menu with **Play**, **Add without playing**, **View contents**, **Back to the previous list**, **Refresh the list**, **Subscribe** (or **Unsubscribe**), **View details**, **Copy the address**, **Download the selected episodes**, **Start the selected episodes over from the beginning**, **Import subscriptions (OPML)...**, **Export subscriptions (OPML)...** and, with an episode playing, **Open the podcast of the episode that is playing**.
+
+**View details** opens a reading box. On a podcast, it shows the name, author, genre, number of episodes, website, feed address and the description, with a button to open the website. On an episode, it shows the podcast, the date, the length, whether it is audio or video, the size, the episode page, the file address and the description, with a button to open the page.
+
+### Search and paste a feed address
+
+Type the name of a podcast in the search field (`Alt+D`) and press `Enter`. The **Search by** box (`Alt+B`) chooses what to look for: **Podcasts** or **Episodes**. The search uses the online radio country.
+
+A podcast that is not in Apple's directory also works: paste its feed address (it starts with `http://` or `https://`) in the field and press `Enter`. The list opens its episodes, and you can subscribe with `Ctrl+D`.
+
+### Import and export subscriptions
+
+OPML is the format podcast apps use to carry subscriptions from one to another.
+
+- **Import subscriptions (OPML)...** (the button right after the **Search by** field, or the same item in the **Actions...** menu) reads an `.opml` or `.xml` file and subscribes to its podcasts. KeyTune says how many were subscribed and how many you already had.
+- **Export subscriptions (OPML)...** saves all your subscriptions to a file, `keytune-podcasts.opml` by default.
+
+Subscriptions live in the KeyTune library, along with favorites and history. With the library turned off in **Preferences > Library**, you can't subscribe.
+
+### How an episode plays
+
+The episode goes into the current playlist with its name and the podcast's. It plays straight from the address the feed gives, like a file: you can seek forward and back. A video episode shows the picture.
+
+The episode resumes from where it stopped, with the same rules as [Resume where you stopped](#resume-where-you-stopped), and also shows in **Library > Continue listening**. **Start the selected episodes over from the beginning** erases that point.
+
+Downloading saves the episode file in the downloads folder, inside a folder named after the podcast.
+
 ## Equalizer
 
 `Ctrl+Shift+E` (or **View > Equalizer**) opens the equalizer. The setting applies to everything KeyTune plays: all tabs, the ones you open later and the quick player.
@@ -761,7 +857,7 @@ The song the station announces appears in the status bar, in the format *Station
 
 The **Enable equalizer** box turns the effect on or off.
 
-The **Preset** field lists all the presets. The built-in ones carry the suffix *(built-in)*. When you choose one, **Description** shows a note about the sound profile and **Preset summary** brings the preamp and the value of each band, so you can check before applying.
+The **Preset** field (`Alt+T`) lists all the presets. The built-in ones carry the suffix *(built-in)*. When you choose one, **Preset description** (`Alt+I`) shows a note about the sound profile and **Preset summary** brings the preamp and the value of each band, so you can check before applying.
 
 #### Management buttons
 
@@ -780,7 +876,7 @@ A playlist can sound different from the others: audiobooks with the voice brough
 
 #### Preset editor
 
-The editor has the name field, the preamp and one control per frequency band. Each band goes from -12.0 dB to +12.0 dB: positive values boost the frequency and negative ones cut it. The preamp adjusts the overall gain before all the bands.
+The editor has the name field, the **Preamp** (`Alt+P`) and one control per frequency band. Each band goes from -12.0 dB to +12.0 dB: positive values boost the frequency and negative ones cut it. The preamp adjusts the overall gain before all the bands.
 
 ### Built-in presets
 
@@ -933,9 +1029,9 @@ With AutoDJ installed, there are two more options: **AutoDJ profile** (*Smooth* 
 
 The first option is **Enable accessibility announcements**. It is the master switch: when off, the player says nothing by itself; when on, your choice for each notice in the **Notices that speak** list applies. See [Accessibility features](#accessibility-features).
 
-**Interrupt the screen reader speech** comes off: the announcement waits for the reader to finish what it is saying instead of cutting it off. When on, the announcement speaks at once, over it. **Speak event notices while KeyTune is active** decides whether the notices that arrive by themselves speak while you are in the KeyTune window; when off, they only speak with KeyTune in the background (the sounds keep playing). The **Notices that speak** list turns each kind of notice on or off separately: playback (pause, resume, start and end of the file, audio device); track change and SponsorBlock (the track that started and the skipped or muted segments); speed and pitch when they change; modes turned on or off (shuffle, repeat, equalizer, AutoDJ); navigation (tabs, start and end of lists, opening items); progress (loading, searching, starting); confirmations (copied, saved, added, removed); errors and unavailable actions; new live chat messages; message sent or chat ended; new YouTube notifications; finished download; and sleep timer warnings. Only the last five, which arrive by themselves, follow the option to speak while KeyTune is active. All of them come on. Announcements requested with `T` (time), `V` (volume) and `S` (status) follow only the master switch. When monitoring is enabled, volume changes follow the **Playback** category. The notices that dialogs give about themselves (for example, when you turn on an option in Preferences) follow only the master switch.
+**Interrupt the screen reader speech** comes off: the announcement waits for the reader to finish what it is saying instead of cutting it off. When on, the announcement speaks at once, over it. **Speak event notices while KeyTune is active** decides whether the notices that arrive by themselves speak while you are in the KeyTune window; when off, they only speak with KeyTune in the background (the sounds keep playing). The **Notices that speak** list turns each kind of notice on or off separately: playback (pause, resume, start and end of the file, audio device); track change and SponsorBlock (the track that started and the skipped or muted segments); speed and pitch when they change; modes turned on or off (shuffle, repeat, equalizer, AutoDJ); navigation (tabs, start and end of lists, opening items); progress (loading, searching, starting); confirmations (copied, saved, added, removed); errors and unavailable actions; chapter that started during playback; new live chat messages; message sent or chat ended; new YouTube notifications; finished download; and sleep timer warnings. Only the last six, which arrive by themselves, follow the option to speak while KeyTune is active. All of them come on. Announcements requested with `T` (time), `V` (volume) and `S` (status) follow only the master switch. When monitoring is enabled, volume changes follow the **Playback** category. The notices that dialogs give about themselves (for example, when you turn on an option in Preferences) follow only the master switch.
 
-The **Alert sounds** group has **Play alert sounds**, which turns all of them on or off at once, **Alert sounds volume** and the **Sounds that play** list, with one box per sound: `Space` turns the item's sound on or off and, when turned on, it plays so you know which one it is. Below the list, **Listen to the sound** plays the selected item's, **Choose a file for the sound...** puts an audio file from your computer in its place and **Back to the original sound** undoes the change. The chosen file is copied into KeyTune's data and cut at 5 seconds; with FFmpeg installed any audio format works, without it only 16-bit WAV. They are short sounds, each for one event:
+The **Alert sounds** group has **Play alert sounds**, which turns all of them on or off at once, **Alert sounds volume** and the **Sounds that play** list, with one box per sound: `Space` turns the item's sound on or off and, when turned on, it plays so you know which one it is. Below the list, **Listen to the sound** (`Alt+L`) plays the selected item's, **Choose a file for the sound...** (`Alt+F`) puts an audio file from your computer in its place and **Back to the original sound** (`Alt+B`) undoes the change. The chosen file is copied into KeyTune's data and cut at 5 seconds; with FFmpeg installed any audio format works, without it only 16-bit WAV. They are short sounds, each for one event:
 
 - **Live chat**: a new message, a paid message, a message from someone else that mentions your name, a message sent and the chat ending. When several messages arrive together, only one sound plays, the one for the most important: the one that mentions your name, then the paid one.
 - **YouTube account**: a new notification, liking, removing the like or disliking, and an action that worked or failed (commenting, subscribing, voting, marking a notification as read).

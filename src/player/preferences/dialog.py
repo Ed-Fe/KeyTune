@@ -539,9 +539,9 @@ class PreferencesDialog(wx.Dialog):
         sizer.Add(sounds_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, ROW_BORDER)
         sizer.Add(self.interface_sounds_list, 0, wx.ALL | wx.EXPAND, ROW_BORDER)
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        self.interface_sound_play_button = wx.Button(box, label=_("Ouvir o som"))
-        self.interface_sound_choose_button = wx.Button(box, label=_("Escolher um arquivo para o som..."))
-        self.interface_sound_reset_button = wx.Button(box, label=_("Voltar ao som original"))
+        self.interface_sound_play_button = wx.Button(box, label=_("O&uvir o som"))
+        self.interface_sound_choose_button = wx.Button(box, label=_("Escolher um a&rquivo para o som..."))
+        self.interface_sound_reset_button = wx.Button(box, label=_("&Voltar ao som original"))
         describe_control(
             self.interface_sound_choose_button,
             self.interface_sound_choose_button.GetLabelText(),

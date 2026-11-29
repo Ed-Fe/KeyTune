@@ -7,6 +7,7 @@ uma música de três minutos seria irritante, não útil.
 
 from ...i18n import _, ngettext
 from ...library import is_remote_media_path
+from ...podcasts.media import is_podcast_media
 from ...youtube_music.playlists import (
     build_youtube_watch_url,
     extract_video_id_from_text,
@@ -37,6 +38,9 @@ class SmartLibraryResumeMixin:
         # Streams de rádio e transmissões não têm linha do tempo estável entre sessões;
         # um vídeo do YouTube tem, e a duração mínima já deixa as músicas de fora.
         if is_youtube_music_media(media_path) and extract_video_id_from_text(media_path):
+            return True
+        # Um episódio de podcast é um arquivo na internet, com a mesma linha do tempo sempre.
+        if is_podcast_media(media_path):
             return True
         return not is_remote_media_path(media_path)
 

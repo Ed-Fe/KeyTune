@@ -10,6 +10,7 @@
 - [winrt-Windows.Media.Playback](https://pypi.org/project/winrt-Windows.Media.Playback/)
 - [winrt-Windows.Foundation](https://pypi.org/project/winrt-Windows.Foundation/)
 - [pyaudiowpatch](https://pypi.org/project/pyaudiowpatch/) (>=0.2.12.9)
+- [feedparser](https://pypi.org/project/feedparser/) (>=6.0.14)
 - [pyinstaller](https://pypi.org/project/pyinstaller/)
 - [ytmusicapi](https://pypi.org/project/ytmusicapi/)
 - [librosa](https://pypi.org/project/librosa/)
