@@ -1,0 +1,67 @@
+package io.github.edfe.keytune.ui
+
+import android.view.View
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import io.github.edfe.keytune.R
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Abre cada aba como o usuário faz (tocando nela), volta a cada uma, abre os ajustes e
+ * recria a janela. Se alguma tela fechar o app, o teste falha.
+ */
+@RunWith(AndroidJUnit4::class)
+class TabsSmokeTest {
+    private val tabs = listOf(
+        R.id.tab_library to LibraryFragment::class.java,
+        R.id.tab_playlists to PlaylistsFragment::class.java,
+        R.id.tab_radios to RadiosFragment::class.java,
+        R.id.tab_podcasts to PodcastsFragment::class.java,
+        R.id.tab_now_playing to NowPlayingFragment::class.java,
+    )
+
+    @Test
+    fun everyTabOpensWithoutClosingTheApp() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            repeat(2) {
+                for ((menuId, screen) in tabs) {
+                    scenario.onActivity { activity ->
+                        activity.findViewById<View>(menuId).performClick()
+                    }
+                    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                    scenario.onActivity { activity ->
+                        assertEquals(screen, activity.visibleFragment()?.javaClass)
+                        val nav = activity.findViewById<BottomNavigationView>(R.id.bottomNav)
+                        assertEquals(menuId, nav.selectedItemId)
+                    }
+                }
+            }
+
+            // Tocar de novo na aba atual, abrir os ajustes e voltar para outra aba.
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.tab_now_playing).performClick()
+                activity.push(SettingsFragment())
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is SettingsFragment)
+                activity.findViewById<View>(R.id.tab_playlists).performClick()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertEquals(PlaylistsFragment::class.java, activity.visibleFragment()?.javaClass)
+            }
+
+            // Girar a tela ou trocar o tema recria a janela com as abas guardadas.
+            scenario.recreate()
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity -> assertNotNull(activity.visibleFragment()) }
+        }
+    }
+}

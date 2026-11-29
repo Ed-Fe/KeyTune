@@ -75,7 +75,7 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNav.setOnItemReselectedListener { showTab(it.itemId) }
         supportFragmentManager.addOnBackStackChangedListener { refreshTitle() }
 
-        binding.miniTitle.setOnClickListener { binding.bottomNav.selectedItemId = R.id.tab_now_playing }
+        binding.miniTitle.setOnClickListener { showTab(R.id.tab_now_playing) }
         binding.miniPlayPause.setOnClickListener {
             hub.run { player -> if (player.mediaItemCount > 0) togglePlayPause(player) }
         }
@@ -113,7 +113,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
         transaction.commitNow()
-        if (binding.bottomNav.selectedItemId != menuId) binding.bottomNav.selectedItemId = menuId
+        // Marca a aba sem passar por selectedItemId: ele chama o ouvinte das abas de novo,
+        // e quando showTab vem desse ouvinte a aba ainda não está marcada, o que fazia as
+        // duas chamarem uma à outra sem parar até o app fechar.
+        binding.bottomNav.menu.findItem(menuId)?.isChecked = true
         refreshTitle()
     }
 
