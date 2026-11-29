@@ -14,11 +14,13 @@ Aquí encontrarás las funciones de la aplicación y el paso a paso de las tarea
 - Búsqueda en la playlist o en la carpeta actual, con navegación entre los resultados
 - Biblioteca inteligente: búsqueda global, favoritos, valoraciones, historial y reanudación por archivo
 - Temporizador con duraciones predefinidas o pausa al final de la pista
+- Capítulos y marcadores dentro de la pista, para audiolibros, pódcasts y vídeos
 - Ecualizador para todas las pestañas o solo para una, con preajustes y presets propios
-- Panel de letras con búsqueda automática
+- Panel de letras con búsqueda automática y letra sincronizada, que sigue la canción
 - Pestaña KeyTube, con YouTube Music y YouTube (`Ctrl+Shift+Y`)
 - Transmisiones en vivo de YouTube, con audio y vídeo opcional
 - Radios en línea de todo el mundo (`Ctrl+Shift+N`)
+- Podcasts, con búsqueda en el directorio de Apple, suscripciones y reanudación (`Ctrl+Shift+P`)
 - Descarga de canciones y vídeos de YouTube (`Ctrl+Shift+B`)
 - Conversión de audio y vídeo entre formatos (`Ctrl+Shift+K`)
 - AutoDJ, que mezcla las pistas de la playlist
@@ -127,6 +129,11 @@ Se abren directamente en la ventana principal, como antes: playlists `.m3u` y `.
 | `Flecha izquierda` / `Flecha derecha` | Retroceder o avanzar en el medio (el paso se configura en **Preferencias > Reproducción**) |
 | `Shift+Flecha izquierda` / `Shift+Flecha derecha` | Retroceder o avanzar 1 minuto |
 | `Inicio` / `Fin` | Ir al principio o al final del medio |
+| `Re Pág` / `Av Pág` | Capítulo anterior o siguiente, cuando el medio tiene capítulos |
+| `Ctrl+Alt+P` | Lista de capítulos del medio actual |
+| `Ctrl+M` | Crear un marcador en la posición actual |
+| `Shift+Re Pág` / `Shift+Av Pág` | Marcador anterior o siguiente |
+| `Ctrl+Alt+M` | Lista de marcadores del medio actual |
 | `Flecha arriba` / `Flecha abajo` | Subir o bajar el volumen del monitoreo, si está activo, o de la reproducción |
 | Sin atajo predeterminado | **Subir el volumen de la transmisión** / **Bajar el volumen de la transmisión**, con el monitoreo activo |
 | `Ctrl+.` | Detener |
@@ -189,7 +196,41 @@ El submenú también tiene **Tiempo restante** y **Cancelar temporizador**. El r
 
 ### Letras
 
-`Ctrl+Alt+L`, o la casilla **Letras** del panel de tiempo, muestra u oculta el panel de letras. Al cambiar de pista, KeyTune busca la letra por sí solo, primero en LRCLIB y después en YouTube Music. El botón **Copiar letra completa** lleva el texto al portapapeles.
+`Ctrl+Alt+L`, o la casilla **Letras** del panel de tiempo, muestra u oculta el panel de letras. Al cambiar de pista, KeyTune busca la letra por sí solo, primero en LRCLIB y después en YouTube Music. En LRCLIB, la búsqueda usa el artista, el título y la duración de la pista, lo que ayuda a encontrar la versión correcta de la canción; los adornos de los títulos de video, como *(Official Video)*, quedan fuera.
+
+Cuando LRCLIB tiene la letra sincronizada, el encabezado del panel dice *LRCLIB, sincronizada* y la letra sigue la canción:
+
+- **Línea actual**, justo debajo de la letra, muestra la parte que está sonando.
+- Con el foco fuera del campo de la letra, el cursor va solo a la línea que está sonando, y al abrir el panel caes directamente en ella. Mientras lees con las flechas, el cursor se queda donde lo dejaste.
+- **Leer en voz la línea actual** (`Alt+O`) hace que el lector de pantalla diga cada línea cuando empieza. La opción se guarda y solo habla con el panel abierto y los anuncios de accesibilidad activados.
+
+Sin letra sincronizada, el panel muestra la letra simple, de LRCLIB o de YouTube Music, y **Línea actual** avisa que la letra no sigue la canción.
+
+Sin internet, el panel avisa que no pudo buscar la letra. KeyTune lo intenta de nuevo cuando vuelves a abrir el panel con `Ctrl+Alt+L`.
+
+En el campo de la letra, `Flecha abajo` en la última línea lleva a **Leer en voz la línea actual** y de ahí al botón **Copiar letra completa** (`Alt+C`), que lleva el texto al portapapeles; `Flecha arriba` vuelve. `Esc` cierra el panel desde cualquiera de ellos.
+
+### Capítulos
+
+Los audiolibros en M4B, los pódcasts en MP3 y muchos vídeos dividen el medio en capítulos. `Re Pág` y `Av Pág` (o **Reproducción > Capítulos y marcadores**) van al capítulo anterior o al siguiente, y KeyTune dice el nombre del capítulo y su posición, como "Entrevista, capítulo 3 de 8". Pasados 3 segundos dentro de un capítulo, `Re Pág` vuelve a su comienzo; pulsada justo al principio, va al de atrás. Estas teclas valen con el foco en el reproductor; en una lista de elementos, `Re Pág` y `Av Pág` siguen desplazando la lista, y lo mismo vale para los marcadores con `Shift`.
+
+`Ctrl+Alt+P` (o **Ver capítulos del medio actual...**) abre la lista con el nombre y el comienzo de cada capítulo, ya en el capítulo que suena. `Enter` va directo al elegido.
+
+Mientras el medio suena, KeyTune dice el nombre de cada capítulo que empieza. Este aviso tiene su propia categoría en **Avisos que hablan**, **Capítulo que empezó durante la reproducción**, para desactivar solo ese.
+
+Los capítulos vienen del propio archivo: M4B y M4A, MP3 con capítulos, MKV, OGG y lo demás que lee MPV. En los vídeos de YouTube sin capítulos en el archivo, KeyTune busca los de la página del vídeo. Con el resolvedor YouTube.js activado, esa búsqueda se hace sola cuando empieza el vídeo; sin él, solo cuando lo pides, porque es más lenta, y KeyTune dice "Cargando los capítulos" hasta que termina. Las transmisiones en vivo no tienen capítulos.
+
+### Marcadores
+
+Un marcador guarda un punto de la pista para que vuelvas a él después: la página del audiolibro donde te quedaste, la pregunta de la entrevista, el pasaje para estudiar.
+
+- `Ctrl+M` (o **Reproducción > Capítulos y marcadores > Crear marcador en la posición actual**) crea un marcador donde está el medio. A menos de 1 segundo de un marcador que ya existe, KeyTune avisa y no crea otro.
+- `Shift+Av Pág` y `Shift+Re Pág` van al marcador siguiente y al anterior, y KeyTune dice su nombre y su tiempo.
+- `Ctrl+Alt+M` (o **Ver todos los marcadores...**) abre la lista de marcadores del medio actual. En ella, `Enter` o **Ir al marcador** va al elegido, **Nuevo marcador aquí** crea uno en la posición actual, **Renombrar...** (o `F2`) le da un nombre y **Eliminar** (o `Supr`) lo quita.
+
+Sin nombre, el marcador se llama "Marcador 1", "Marcador 2" y así sucesivamente, por su orden en la pista. Para volver al nombre automático, renómbralo con el campo vacío.
+
+Los marcadores se guardan en el archivo `bookmarks.json`, en la carpeta de datos de KeyTune, para cada archivo o enlace. Los de un vídeo de YouTube sirven para cualquier enlace del mismo vídeo, también en YouTube Music. Un archivo que cambia de carpeta o de nombre pierde sus marcadores. Las transmisiones en vivo no admiten marcadores.
 
 ## Playlists, carpetas y pestañas
 
@@ -234,13 +275,13 @@ El navegador está a la izquierda de cada pestaña y lista los elementos de la p
 
 ### Cómo funcionan las listas
 
-El explorador de carpetas, KeyTube y las radios en línea se recorren del mismo modo: entras en los elementos, ves lo que hay dentro y vuelves. Las teclas son las mismas en los tres.
+El explorador de carpetas, KeyTube, las radios en línea y los podcasts se recorren del mismo modo: entras en los elementos, ves lo que hay dentro y vuelves. Las teclas son las mismas en todos.
 
 - `Enter`: entra en el elemento cuando contiene otros elementos (una carpeta, un canal, un artista, un país) y **reproduce** cuando es algo que suena (un archivo, una pista, un vídeo, una radio). Los álbumes y las playlists entran completos en la playlist actual.
 - `Shift+Enter`: añade a la playlist actual **sin reproducir**.
 - `Flecha derecha`: muestra lo que hay dentro del elemento, en la misma lista, incluso cuando `Enter` reproduciría.
-- `Retroceso`: vuelve a la lista anterior, con la selección en el elemento que habías abierto. En KeyTube y en las radios, `Flecha izquierda` y `Alt+Flecha izquierda` también vuelven.
-- `Flecha abajo` o `AvPág` en el último elemento: carga más, en KeyTube y en las radios.
+- `Retroceso`: vuelve a la lista anterior, con la selección en el elemento que habías abierto. En KeyTube, en las radios y en los podcasts, `Flecha izquierda` y `Alt+Flecha izquierda` también vuelven.
+- `Flecha abajo` o `AvPág` en el último elemento: carga más, en KeyTube, en las radios y en los podcasts.
 - Letras: saltan al elemento que empieza por ellas.
 - `Shift+F10`, la tecla Aplicaciones o el botón derecho del ratón: abren el menú de acciones del elemento.
 - Selección múltiple: `Shift+Flechas` seleccionan un intervalo y `Ctrl+Flechas` mueven el foco sin cambiar la selección. `Ctrl+Espacio` marca o desmarca el elemento con el foco (en el explorador, `Ctrl+Espacio` abre la ordenación).
@@ -386,7 +427,7 @@ Este historial es local y no tiene relación con **Guardar lo que escuché y vi 
 
 Los podcasts, audiolibros y vídeos largos vuelven a sonar desde el punto en el que se detuvieron. La regla es conservadora a propósito:
 
-- vale solo para archivos locales, porque los streams no tienen una línea de tiempo estable entre sesiones;
+- vale solo para archivos locales y episodios de podcast, porque los streams no tienen una línea de tiempo estable entre sesiones;
 - vale solo para medios que superan la **duración mínima** configurada (5 minutos, por defecto);
 - detenerse dentro del **margen** configurado (30 segundos, por defecto) del principio o del final no crea un punto de reanudación;
 - llegar al final de la pista borra la marca, y la próxima vez empieza desde el principio.
@@ -461,9 +502,9 @@ Justo encima de la lista, una línea indica dónde estás y cuántos elementos h
 
 ### Buscar y abrir enlaces
 
-- **Buscar o pegar un enlace**: escribe lo que buscas y pulsa `Enter`. Los resultados entran encima de **Inicio**, y `Retroceso` vuelve a él.
+- **Buscar o pegar un enlace** (`Alt+U`): escribe lo que buscas y pulsa `Enter`. Los resultados entran encima de **Inicio**, y `Retroceso` vuelve a él.
 - **Pegar un enlace**: un enlace de playlist, mix o vídeo de YouTube Music o de YouTube pegado en ese campo se abre con `Enter`, en lugar de buscarse.
-- **En** y **Tipo**: dos cuadros junto al campo. **En** elige dónde buscar (*YouTube Music* o *YouTube*) y **Tipo**, qué buscar allí. En ambos, la primera letra salta a la opción.
+- **Buscar en** (`Alt+E`) y **Tipo** (`Alt+T`): dos cuadros junto al campo. **Buscar en** elige dónde buscar (*YouTube Music* o *YouTube*) y **Tipo**, qué buscar allí. En ambos, la primera letra salta a la opción.
     - En *YouTube Music*: *Canciones* (pistas del catálogo), *Vídeos* (videoclips y vídeos de YouTube Music), *Álbumes* (álbumes, sencillos y EP), *Artistas* y *Playlists* (del catálogo de YouTube Music).
     - En *YouTube*: *Vídeos* (en general, sin exigir cuenta), *Canales* y *Playlists*.
 - **Dentro de un canal o artista**: al entrar, la lista muestra primero lo que hay para ver. En un canal de YouTube: *Vídeos*, *Shorts*, *En vivo*, *Playlists* y *Publicaciones*, seguidos de **Buscar en este canal...**, **Suscripción y notificaciones del canal...** y **Acerca del canal**. **Buscar en este canal...** pide un texto y muestra los vídeos del canal que coinciden con él. En un artista de YouTube Music: *Canciones*, *Álbumes*, *Sencillos y EP*, *Vídeos* y *Artistas similares*. Entra en lo que quieras; `Retroceso` vuelve para elegir otro.
@@ -553,7 +594,7 @@ Con la cuenta conectada, una publicación con encuesta trae **Votar en la encues
 
 En el menú **Acciones...** de un vídeo de YouTube, **Ver capítulos** abre sus capítulos en la propia lista; `Enter` en un capítulo reproduce el vídeo desde ese punto. **Ver transcripción** abre los subtítulos del vídeo como texto, con el tiempo de cada frase, en un cuadro de lectura. KeyTune usa los subtítulos del autor en tu idioma y, sin ellos, los generados en el idioma original del vídeo.
 
-Para el vídeo que se está reproduciendo, usa **Reproducción > Ver capítulos del medio actual** y **Ver transcripción del medio actual**. No tienen atajo de fábrica; para darles uno, usa **Configuración > Personalizar teclado**.
+Para el vídeo que se está reproduciendo, `Ctrl+Alt+P` (o **Reproducción > Capítulos y marcadores > Ver capítulos del medio actual...**) abre la lista de capítulos sin salir del reproductor; consulta [Capítulos](#capitulos). **Reproducción > Ver transcripción del medio actual** no tiene atajo de fábrica; para darle uno, usa **Configuración > Personalizar teclado**.
 
 Los vídeos largos de YouTube también vuelven desde donde los dejaste, como los pódcast: la posición se guarda entre sesiones, y **Continuar escuchando** los lista. Un vídeo que la cuenta dejó a medias, en cualquier lista de YouTube, empieza donde la cuenta lo dejó y KeyTune anuncia la posición. Esto sigue las reglas de [Reanudar donde lo dejaste](#reanudar-donde-lo-dejaste): el vídeo tiene que superar la duración mínima y la posición tiene que quedar fuera del margen del principio y del final, así que una canción escuchada a medias en el navegador empieza desde el principio. Cuando el vídeo suena en KeyTune, vale la posición guardada aquí. Con la cuenta conectada, YouTube.js activado y **Guardar lo que escuché y vi en el historial de YouTube** activado, también informa a YouTube hasta dónde lo viste, cada medio minuto y cuando el vídeo sale. Un vídeo que llegó al margen del final cuenta como visto hasta el final. El teléfono, la tele y el sitio muestran el vídeo en el mismo punto.
 
@@ -727,7 +768,7 @@ Además de las teclas de [Cómo funcionan las listas](#como-funcionan-las-listas
 
 ### Buscar y pegar direcciones
 
-Escribe el nombre de una radio en el campo de búsqueda y pulsa `Enter`. El cuadro **En** elige dónde buscar: **Todo el mundo** o solo tu país. Si pegas en el campo la dirección de un stream, suena directamente, sin búsqueda.
+Escribe el nombre de una radio en el campo **Buscar una radio o pegar una dirección** (`Alt+U`) y pulsa `Enter`. El cuadro **Buscar en** (`Alt+E`) elige dónde buscar: **Todo el mundo** o solo tu país. Si pegas en el campo la dirección de un stream, suena directamente, sin búsqueda.
 
 ### Añadir una radio manualmente
 
@@ -753,6 +794,61 @@ La radio entra en la playlist actual con el nombre de la emisora. Suena como una
 
 La canción que anuncia la emisora aparece en la barra de estado, con el formato *Emisora: título*, y entra en el anuncio de estado (`S`). Las recientes salen del historial de reproducción.
 
+## Podcasts
+
+`Ctrl+Shift+P` (o **Ver > Podcasts en una pestaña**) abre una pestaña para buscar, suscribirte y escuchar podcasts. La búsqueda usa el directorio gratuito de podcasts de Apple, y los episodios vienen directamente del feed de cada podcast. No hace falta cuenta ni activar nada en **Recursos adicionales**.
+
+La pestaña sigue el modelo de las radios en línea: un campo de búsqueda y, debajo, una sola lista en la que entras en los elementos y vuelves.
+
+### El inicio
+
+La lista empieza en **Inicio**, con estos elementos:
+
+- **Mis suscripciones**: los podcasts a los que te suscribiste con `Ctrl+D`, con cuántos son.
+- **Episodios nuevos de las suscripciones**: los episodios más nuevos de todas las suscripciones juntos, del más reciente al más antiguo. Si un feed no responde, los demás aparecen igual.
+- **Continuar escuchando**: los episodios que quedaron a medias, con cuántos son.
+- **Escuchados recientemente**: los últimos episodios que reprodujiste.
+- **Más populares en** tu país: los podcasts más escuchados en el país de las radios en línea (mira **Mi país**, en **Preferencias > Radios en línea**).
+
+Al entrar en un podcast, la lista muestra sus episodios, del más nuevo al más antiguo. Cada episodio dice la fecha y la duración, y la lista avisa cuando se detuvo a medias ("se detuvo en 12:30") o ya se escuchó. Un podcast al que estás suscrito aparece como "suscrito".
+
+### Teclas y acciones
+
+Además de las teclas de [Cómo funcionan las listas](#como-funcionan-las-listas):
+
+- `Enter` en un episodio: lo reproduce. `Shift+Enter` lo añade a la playlist actual sin reproducir. En un podcast, `Enter` muestra los episodios.
+- `Ctrl+D`: te suscribe al podcast seleccionado o cancela la suscripción. En un episodio, vale para su podcast.
+- `Ctrl+C`: copia la dirección del feed, en un podcast, o la del archivo, en un episodio.
+- `F5`: actualiza la lista, leyendo el feed de nuevo. Sin eso, un feed leído hace menos de 15 minutos no se descarga otra vez.
+- `Ctrl+Shift+B`: descarga los episodios seleccionados.
+- `Esc`: cierra la pestaña. Al abrirla de nuevo, la lista vuelve donde estaba, en el mismo elemento, y el foco vuelve a la lista si estaba en ella cuando la cerraste.
+- El botón **Acciones...** (o `Shift+F10` en la lista) abre el menú con **Reproducir**, **Añadir sin reproducir**, **Ver contenido**, **Volver a la lista anterior**, **Actualizar la lista**, **Suscribirse** (o **Cancelar la suscripción**), **Ver detalles**, **Copiar la dirección**, **Descargar los episodios seleccionados**, **Empezar desde el principio los episodios seleccionados**, **Importar suscripciones (OPML)...**, **Exportar suscripciones (OPML)...** y, con un episodio sonando, **Abrir el podcast del episodio que se está reproduciendo**.
+
+**Ver detalles** abre un cuadro de lectura. En un podcast, muestra el nombre, el autor, el género, el número de episodios, el sitio web, la dirección del feed y la descripción, con un botón para abrir el sitio. En un episodio, muestra el podcast, la fecha, la duración, si es audio o vídeo, el tamaño, la página del episodio, la dirección del archivo y la descripción, con un botón para abrir la página.
+
+### Buscar y pegar la dirección de un feed
+
+Escribe el nombre de un podcast en el campo de búsqueda (`Alt+U`) y pulsa `Enter`. El cuadro **Buscar por** (`Alt+S`) elige qué buscar: **Podcasts** o **Episodios**. La búsqueda usa el país de las radios en línea.
+
+Un podcast que no está en el directorio de Apple también funciona: pega en el campo la dirección del feed (empieza con `http://` o `https://`) y pulsa `Enter`. La lista abre sus episodios, y puedes suscribirte con `Ctrl+D`.
+
+### Importar y exportar suscripciones
+
+OPML es el formato que usan las aplicaciones de podcasts para llevar las suscripciones de una a otra.
+
+- **Importar suscripciones (OPML)...** (el botón justo después del campo **Buscar por**, o el mismo elemento del menú **Acciones...**) lee un archivo `.opml` o `.xml` y te suscribe a sus podcasts. KeyTune dice a cuántos te suscribió y a cuántos ya estabas suscrito.
+- **Exportar suscripciones (OPML)...** guarda todas tus suscripciones en un archivo, `keytune-podcasts.opml` por defecto.
+
+Las suscripciones quedan en la biblioteca de KeyTune, junto con los favoritos y el historial. Con la biblioteca desactivada en **Preferencias > Biblioteca**, no se puede suscribir.
+
+### Cómo suena el episodio
+
+El episodio entra en la playlist actual con su nombre y el del podcast. Suena directamente desde la dirección que da el feed, como un archivo: se puede avanzar y retroceder. Un episodio en vídeo muestra la imagen.
+
+El episodio vuelve desde el punto en que se detuvo, con las mismas reglas de [Reanudar donde lo dejaste](#reanudar-donde-lo-dejaste), y aparece también en **Biblioteca > Continuar escuchando**. **Empezar desde el principio los episodios seleccionados** borra ese punto.
+
+La descarga guarda el archivo del episodio en la carpeta de descargas, dentro de una carpeta con el nombre del podcast.
+
 ## Ecualizador
 
 `Ctrl+Shift+E` (o **Ver > Ecualizador**) abre el ecualizador. El ajuste vale para todo lo que KeyTune reproduce: todas las pestañas, las que abras después y el reproductor rápido.
@@ -761,7 +857,7 @@ La canción que anuncia la emisora aparece en la barra de estado, con el formato
 
 La casilla **Activar ecualizador** activa o desactiva el efecto.
 
-El campo **Preset** lista todos los presets. Los integrados llevan el sufijo *(integrado)*. Al elegir uno, **Descripción** muestra una nota sobre el perfil sonoro y **Resumen del preset** trae la preamplificación y el valor de cada banda, para que lo compruebes antes de aplicar.
+El campo **Preset** (`Alt+T`) lista todos los presets. Los integrados llevan el sufijo *(integrado)*. Al elegir uno, **Descripción del preset** (`Alt+I`) muestra una nota sobre el perfil sonoro y **Resumen del preset** trae la preamplificación y el valor de cada banda, para que lo compruebes antes de aplicar.
 
 #### Botones de gestión
 
@@ -780,7 +876,7 @@ Una playlist puede sonar distinta de las demás: audiolibros con la voz realzada
 
 #### Editor de presets
 
-El editor tiene el campo del nombre, la preamplificación y un control por banda de frecuencia. Cada banda va de -12,0 dB a +12,0 dB: los valores positivos refuerzan la frecuencia y los negativos la atenúan. La preamplificación ajusta la ganancia general antes de todas las bandas.
+El editor tiene el campo del nombre, la **Preamplificación** (`Alt+P`) y un control por banda de frecuencia. Cada banda va de -12,0 dB a +12,0 dB: los valores positivos refuerzan la frecuencia y los negativos la atenúan. La preamplificación ajusta la ganancia general antes de todas las bandas.
 
 ### Presets integrados
 
@@ -964,9 +1060,9 @@ Con AutoDJ instalado, hay dos opciones más: **Perfil de AutoDJ** (*Suave* hace 
 
 La primera opción es **Activar anuncios de accesibilidad**. Es el interruptor general: desactivada, el reproductor no dice nada por sí solo; activada, vale la elección de cada aviso de la lista **Avisos que hablan**. Consulta [Funciones de accesibilidad](#funciones-de-accesibilidad).
 
-**Interrumpir la voz del lector de pantalla** viene desactivada: el anuncio espera a que el lector termine lo que está diciendo, en lugar de cortarlo. Activada, el anuncio habla al instante, por encima. **Decir los avisos de eventos con KeyTune activo** decide si los avisos que llegan solos hablan mientras estás en la ventana de KeyTune; desactivada, solo hablan con KeyTune en segundo plano (los sonidos siguen sonando). La lista **Avisos que hablan** activa y desactiva cada tipo de aviso por separado: reproducción (pausa, reanudación, inicio y fin del archivo, dispositivo de audio); cambio de pista y SponsorBlock (la pista que empezó y los tramos saltados o silenciados); velocidad y tono al cambiar; modos activados o desactivados (aleatorio, repetición, ecualizador, AutoDJ); navegación (pestañas, inicio y fin de listas, apertura de elementos); progreso (cargando, buscando, iniciando); confirmaciones (copiado, guardado, añadido, quitado); errores y acciones no disponibles; mensajes nuevos del chat en vivo; mensaje enviado o chat terminado; notificaciones nuevas de YouTube; descarga terminada; y avisos del temporizador. Solo los cinco últimos, que llegan solos, obedecen a la opción de hablar con KeyTune activo. Todos vienen activados. Los anuncios que pides con `T` (tiempo), `V` (volumen) y `S` (estado) siguen solo el interruptor general. Con el monitoreo activo, los avisos al cambiar el volumen siguen la categoría **Reproducción**. Los avisos que dan los propios diálogos (por ejemplo, al activar una opción en Preferencias) siguen solo el interruptor general.
+**Interrumpir la voz del lector de pantalla** viene desactivada: el anuncio espera a que el lector termine lo que está diciendo, en lugar de cortarlo. Activada, el anuncio habla al instante, por encima. **Decir los avisos de eventos con KeyTune activo** decide si los avisos que llegan solos hablan mientras estás en la ventana de KeyTune; desactivada, solo hablan con KeyTune en segundo plano (los sonidos siguen sonando). La lista **Avisos que hablan** activa y desactiva cada tipo de aviso por separado: reproducción (pausa, reanudación, inicio y fin del archivo, dispositivo de audio); cambio de pista y SponsorBlock (la pista que empezó y los tramos saltados o silenciados); velocidad y tono al cambiar; modos activados o desactivados (aleatorio, repetición, ecualizador, AutoDJ); navegación (pestañas, inicio y fin de listas, apertura de elementos); progreso (cargando, buscando, iniciando); confirmaciones (copiado, guardado, añadido, quitado); errores y acciones no disponibles; capítulo que empezó durante la reproducción; mensajes nuevos del chat en vivo; mensaje enviado o chat terminado; notificaciones nuevas de YouTube; descarga terminada; y avisos del temporizador. Solo los seis últimos, que llegan solos, obedecen a la opción de hablar con KeyTune activo. Todos vienen activados. Los anuncios que pides con `T` (tiempo), `V` (volumen) y `S` (estado) siguen solo el interruptor general. Con el monitoreo activo, los avisos al cambiar el volumen siguen la categoría **Reproducción**. Los avisos que dan los propios diálogos (por ejemplo, al activar una opción en Preferencias) siguen solo el interruptor general.
 
-El grupo **Sonidos de aviso** tiene **Reproducir sonidos de aviso**, que los activa o desactiva todos a la vez, **Volumen de los sonidos de aviso** y la lista **Sonidos que suenan**, con una casilla por sonido: `Espacio` activa o desactiva el sonido del elemento y, al activarlo, suena para que sepas cuál es. Debajo de la lista, **Escuchar el sonido** reproduce el del elemento seleccionado, **Elegir un archivo para el sonido...** pone un audio de tu equipo en su lugar y **Volver al sonido original** deshace el cambio. El archivo elegido se copia a los datos de KeyTune y se corta a los 5 segundos; con FFmpeg instalado sirve cualquier formato de audio, sin él solo WAV de 16 bits. Son sonidos cortos, cada uno para un suceso:
+El grupo **Sonidos de aviso** tiene **Reproducir sonidos de aviso**, que los activa o desactiva todos a la vez, **Volumen de los sonidos de aviso** y la lista **Sonidos que suenan**, con una casilla por sonido: `Espacio` activa o desactiva el sonido del elemento y, al activarlo, suena para que sepas cuál es. Debajo de la lista, **Escuchar el sonido** (`Alt+O`) reproduce el del elemento seleccionado, **Elegir un archivo para el sonido...** (`Alt+A`) pone un audio de tu equipo en su lugar y **Volver al sonido original** (`Alt+V`) deshace el cambio. El archivo elegido se copia a los datos de KeyTune y se corta a los 5 segundos; con FFmpeg instalado sirve cualquier formato de audio, sin él solo WAV de 16 bits. Son sonidos cortos, cada uno para un suceso:
 
 - **Chat en vivo**: mensaje nuevo, mensaje pagado, mensaje de otra persona que cita tu nombre, mensaje enviado y fin del chat. Cuando llegan varios mensajes juntos, suena uno solo, el del más importante: el que cita tu nombre, después el pagado.
 - **Cuenta de YouTube**: notificación nueva, dar me gusta, quitar el me gusta o marcar no me gusta, y acción que salió bien o falló (comentar, suscribirse, votar, marcar una notificación como leída).

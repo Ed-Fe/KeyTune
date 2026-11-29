@@ -49,17 +49,6 @@ class ChaptersTranscriptMixin:
         )
         return self._open_youtube_music_chapters(media_url, title) if media_url else False
 
-    def show_current_media_chapters(self):
-        media_url, title = self._current_media_for_chapters_transcript(
-            _("A mídia atual não é do YouTube: não há capítulos para mostrar.")
-        )
-        if not media_url:
-            return False
-        self.on_open_youtube_music(None)
-        if self._get_youtube_music_panel() is None:
-            return False
-        return self._open_youtube_music_chapters(media_url, title)
-
     def _open_youtube_music_chapters(self, media_url, media_title):
         video_id = extract_video_id_from_text(media_url)
         view_title = _("Capítulos de {title}").format(title=media_title) if media_title else _("Capítulos")

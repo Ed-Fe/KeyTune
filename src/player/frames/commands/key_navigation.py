@@ -191,6 +191,14 @@ class KeyNavigationMixin:
         text_ctrl = getattr(lyrics_panel, "lyrics_text_ctrl", None)
         return text_ctrl is not None and wx.Window.FindFocus() == text_ctrl
 
+    def _lyrics_panel_has_focus(self):
+        """Focus anywhere in the open lyrics panel: text, checkbox or button."""
+        lyrics_panel = getattr(self, "lyrics_panel", None)
+        if lyrics_panel is None or not lyrics_panel.IsShown():
+            return False
+        focused = wx.Window.FindFocus()
+        return focused is not None and self._window_is_descendant_of(focused, lyrics_panel)
+
     def _close_lyrics_panel(self):
         lyrics_panel = getattr(self, "lyrics_panel", None)
         if lyrics_panel is None or not lyrics_panel.IsShown():
@@ -344,10 +352,21 @@ class KeyNavigationMixin:
             self._toggle_video_output()
             return
 
-        # While the lyrics text is focused, Esc closes the panel. Caret keys are
-        # handled natively — the player-surface guard above already lets the
-        # text control own them instead of driving seek/volume.
-        if self._lyrics_text_is_focused() and key_code == wx.WXK_ESCAPE:
+        # Ctrl+Alt+P abre a lista de capítulos e Ctrl+Alt+M a de marcadores.
+        # Ctrl+M (criar marcador) vem do acelerador do menu.
+        if event.ControlDown() and event.AltDown() and not event.ShiftDown() and key_code in (ord("P"), ord("p")):
+            self.show_chapter_list()
+            return
+
+        if event.ControlDown() and event.AltDown() and not event.ShiftDown() and key_code in (ord("M"), ord("m")):
+            self.show_bookmark_list()
+            return
+
+        # While the lyrics panel has focus (its text, checkbox or button), Esc
+        # closes it. Caret keys are handled natively — the player-surface guard
+        # above already lets the text control own them instead of driving
+        # seek/volume.
+        if key_code == wx.WXK_ESCAPE and (self._lyrics_text_is_focused() or self._lyrics_panel_has_focus()):
             self._close_lyrics_panel()
             return
 
@@ -357,6 +376,10 @@ class KeyNavigationMixin:
 
         if event.ControlDown() and event.ShiftDown() and not event.AltDown() and key_code in (ord("N"), ord("n")):
             self.on_open_radio(None)
+            return
+
+        if event.ControlDown() and event.ShiftDown() and not event.AltDown() and key_code in (ord("P"), ord("p")):
+            self.on_open_podcasts(None)
             return
 
         if event.ControlDown() and event.ShiftDown() and not event.AltDown() and key_code in (ord("M"), ord("m")):
@@ -473,6 +496,21 @@ class KeyNavigationMixin:
 
         if event.ControlDown() and key_code == wx.WXK_PAGEDOWN:
             self._play_adjacent_item(1)
+            return
+
+        # Page Up e Page Down andam entre os capítulos; com Shift, entre os marcadores.
+        if not event.ControlDown() and not event.AltDown() and key_code in (wx.WXK_PAGEUP, wx.WXK_NUMPAD_PAGEUP):
+            if event.ShiftDown():
+                self.go_to_previous_bookmark()
+            else:
+                self.go_to_previous_chapter()
+            return
+
+        if not event.ControlDown() and not event.AltDown() and key_code in (wx.WXK_PAGEDOWN, wx.WXK_NUMPAD_PAGEDOWN):
+            if event.ShiftDown():
+                self.go_to_next_bookmark()
+            else:
+                self.go_to_next_chapter()
             return
 
         if event.ControlDown() and key_code in (ord("T"), ord("t")):

@@ -180,11 +180,17 @@ msgstr "&New..."
 msgid "&Novo..."
 msgstr "&New..."
 
+msgid "&Onde buscar:"
+msgstr "&Where to search:"
+
 msgid "&Não"
 msgstr "&No"
 
 msgid "&Ordenar por"
 msgstr "S&ort by"
+
+msgid "O&uvir o som"
+msgstr "&Listen to the sound"
 
 msgid "&Outra pasta"
 msgstr "&Another folder"
@@ -200,6 +206,9 @@ msgstr "&Search for"
 
 msgid "&Procurar..."
 msgstr "&Browse..."
+
+msgid "&Pré-amplificação:"
+msgstr "&Preamp:"
 
 msgid "&Recentes"
 msgstr "&Recent"
@@ -252,11 +261,17 @@ msgstr "Move &up"
 msgid "&Tempo restante"
 msgstr "&Time remaining"
 
+msgid "&Tipo:"
+msgstr "&Type:"
+
 msgid "&Ver"
 msgstr "&View"
 
 msgid "&Voltar"
 msgstr "&Back"
+
+msgid "&Voltar ao som original"
+msgstr "&Back to the original sound"
 
 msgid "1 estrela"
 msgstr "1 star"
@@ -272,6 +287,54 @@ msgstr "4 stars"
 
 msgid "5 estrelas"
 msgstr "5 stars"
+
+msgid "B&uscar ou colar link:"
+msgstr "S&earch or paste a link:"
+
+msgid "B&uscar rádio ou colar endereço:"
+msgstr "S&earch for a radio station or paste an address:"
+
+msgid "Com a letra sincronizada, o leitor de tela fala cada linha quando ela começa."
+msgstr "With synced lyrics, the screen reader speaks each line as it starts."
+
+msgid "Descr&ição do preset:"
+msgstr "Preset descr&iption:"
+
+msgid "Escolher um a&rquivo para o som..."
+msgstr "Choose a &file for the sound..."
+
+msgid "LRCLIB, sincronizada"
+msgstr "LRCLIB, synced"
+
+msgid "Ler a &linha atual"
+msgstr "Read the c&urrent line aloud"
+
+msgid "Ler a linha atual"
+msgstr "Read the current line aloud"
+
+msgid "Linha atual da letra"
+msgstr "Current lyrics line"
+
+msgid "Linha atual: a letra ainda não começou."
+msgstr "Current line: the lyrics have not started yet."
+
+msgid "Linha atual: esta letra não acompanha a música."
+msgstr "Current line: these lyrics do not follow the song."
+
+msgid "Linha atual: trecho sem letra."
+msgstr "Current line: no lyrics in this part."
+
+msgid "Linha atual: {line}"
+msgstr "Current line: {line}"
+
+msgid "Prese&t:"
+msgstr "Prese&t:"
+
+msgid "Segundo o LRCLIB, esta faixa é instrumental: não tem letra."
+msgstr "According to LRCLIB, this track is instrumental: it has no lyrics."
+
+msgid "Sem conexão para buscar a letra de: {query}. O KeyTune tenta de novo quando você reabrir o painel de letras."
+msgstr "No connection to look up the lyrics for: {query}. KeyTune tries again when you reopen the lyrics panel."
 
 msgid "Abrindo no navegador: {text}."
 msgstr "Opening in the browser: {text}."
@@ -830,8 +893,8 @@ msgstr "Associations registered successfully."
 msgid "Associações removidas."
 msgstr "Associations removed."
 
-msgid "At&ualizar acesso..."
-msgstr "&Refresh access..."
+msgid "Atualizar ace&sso..."
+msgstr "Refresh acce&ss..."
 
 msgid "Atalhos e ajuda"
 msgstr "Shortcuts and help"
@@ -1320,9 +1383,6 @@ msgstr "Application description"
 
 msgid "Descrição do preset atual"
 msgstr "Current preset description"
-
-msgid "Descrição do preset:"
-msgstr "Preset description:"
 
 msgid "Deseja apagar todo o histórico de reprodução?"
 msgstr "Do you want to erase the whole playback history?"
@@ -2836,9 +2896,6 @@ msgstr "Custom preset with no additional description."
 
 msgid "Preset personalizado."
 msgstr "Custom preset."
-
-msgid "Preset:"
-msgstr "Preset:"
 
 msgid "Presets embutidos não podem ser excluídos."
 msgstr "Built-in presets cannot be deleted."
@@ -5154,12 +5211,6 @@ msgstr "Actions for the selected item"
 msgid "Abre o menu com as ações do item selecionado: tocar, adicionar, ver conteúdo, baixar, salvar e outras."
 msgstr "Opens the menu with the actions for the selected item: play, add, view contents, download, save and others."
 
-msgid "Buscar ou colar link:"
-msgstr "Search or paste a link:"
-
-msgid "Em:"
-msgstr "In:"
-
 msgid "&Ações..."
 msgstr "&Actions..."
 
@@ -5226,9 +5277,6 @@ msgstr "Searching for {query}."
 
 msgid "Busca por {query}"
 msgstr "Search for {query}"
-
-msgid "Tipo:"
-msgstr "Type:"
 
 msgid "O mesmo do KeyTune"
 msgstr "Same as KeyTune"
@@ -5525,8 +5573,8 @@ msgstr "Add the radio station that is playing to favorites"
 msgid "Ainda não revisado"
 msgstr "Not reviewed yet"
 
-msgid "Ajuda rápida de atalhos\n\nArquivos e playlists\nCtrl+O — Abrir arquivos na playlist atual e tocar (um arquivo de playlist abre como playlist)\nCtrl+Shift+O — Abrir arquivos sem tocar: vão para o fim da playlist atual\nCtrl+V — Colar links, arquivos ou pastas copiados (inclusive no Explorador do Windows) na playlist atual e tocar\nCtrl+Shift+V — Colar sem tocar\nCtrl+E — Abrir o explorador de pastas ao lado da playlist; de novo, com o foco nele, fecha\nCtrl+T — Nova playlist (abra ou cole nela para começar outra lista)\nCtrl+C — Copiar a seleção; arquivos copiados também podem ser colados no Explorador do Windows\nCtrl+Shift+C — Copiar o caminho da mídia atual (no explorador, o caminho da seleção)\nCtrl+Shift+S — Salvar playlist atual\nCtrl+Shift+K — Converter: com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+Shift+B — Baixar da internet: com o foco numa lista, a seleção; no player, a mídia atual (playlist inteira em Arquivo > Baixar da internet)\nCtrl+W — Fechar aba ou playlist atual\nCtrl+Shift+W — Fechar mídia atual\n\nReprodução\nEspaço — Play/Pause\nEnter — No player, tocar a playlist da aba à vista, de onde ela parou\nSeta esquerda / direita — Voltar ou avançar no arquivo\nShift+Seta esquerda / direita — Voltar ou avançar 1 minuto\nHome / End — Ir para o início ou para o fim\nSeta cima / baixo — Aumentar ou diminuir o volume\n] / [ — Aumentar ou diminuir a velocidade de reprodução\n\\ — Restaurar velocidade normal (1x)\nShift+] / Shift+[ — Aumentar ou diminuir o tom (pitch), em semitons, sem alterar a velocidade\nShift+\\ — Restaurar o tom original\nAlt+D — Selecionar dispositivo de áudio\nCtrl+PageUp / Ctrl+PageDown — Faixa anterior ou próxima\nAlt+Seta esquerda / direita — Faixa anterior ou próxima na playlist\nAlt+Seta cima / baixo — Mover o item atual na playlist\nAlt+Home / End — Ir para o primeiro ou último item da playlist\nCtrl+L — Curtir mídia atual no YouTube Music\nCtrl+Alt+L — Alternar painel de letras\nCtrl+Alt+V — Ativar ou desativar a saída de vídeo\nAlt+Enter — Tela cheia do vídeo (Esc também sai)\nCtrl+Shift+L — Marcar mídia atual como não gostei no YouTube Music\nCtrl+Shift+A — Adicionar a mídia atual a uma playlist do YouTube Music\nCtrl+Shift+M — Ver os comentários da mídia atual\nCtrl+Shift+I — Ver os detalhes da mídia atual (descrição, canal, visualizações)\nCtrl+Shift+F — Adicionar o item selecionado à fila de reprodução\nCtrl+Shift+Q — Gerenciar a fila de reprodução (ver, remover, reordenar)\nCtrl+Shift+D — Temporizador (durações prontas ou fim da faixa)\nE — Alternar modo aleatório\nR — Alternar modo de repetição\nA — Alternar conteúdo relacionado do YouTube Music (rádio automática ao fim da playlist)\nT — Anunciar tempo\nV — Anunciar volume\nS — Anunciar status\n\nExplorador de pastas\nEnter — Entrar na pasta ou tocar o arquivo, adicionando-o à playlist atual\nShift+Enter — Adicionar a seleção (arquivos ou pastas inteiras) à playlist sem tocar\nCtrl+Shift+F — Adicionar a seleção à fila de reprodução\nCtrl+Shift+K — Converter a seleção\nBackspace — Voltar para a pasta acima\nCtrl+Espaço — Classificar a pasta\nF5 — Atualizar a pasta\nShift+F10 — Todas as ações da seleção\nTab / Shift+Tab — Ir para a playlist ou para o player; Esc volta para onde o foco estava\n\nNavegação\nTab — Alternar entre a lista de itens e o player (e o explorador, quando aberto)\nCtrl+B — Alternar foco entre a lista de itens e o player\nCtrl+Shift+Y — Abrir a central do KeyTube em uma aba, quando a integração estiver ativada\nCtrl+Shift+N — Abrir as rádios online em uma aba\nCtrl+F — Localizar item na playlist ou pasta atual\nF3 / Shift+F3 — Próximo ou anterior resultado da busca\nCtrl+G — Buscar na biblioteca inteira (playlists, pastas e histórico)\nCtrl+D — Favoritar ou desfavoritar a seleção\nCtrl+0 a Ctrl+5 — Avaliar a seleção de zero a cinco estrelas\nCtrl+Shift+H — Histórico de reprodução\nCtrl+Shift+R — Continuar ouvindo o que ficou pela metade\nMenu Biblioteca > Playlists inteligentes — Abrir uma regra salva\nEnter — Tocar o item selecionado\nDelete — Remover item da playlist\nDigite letras ou números — Ir rapidamente para itens com esse início\nCtrl+Tab / Ctrl+Shift+Tab — Próxima ou aba anterior\nF1 — Mostrar esta ajuda"
-msgstr "Quick shortcut help\n\nFiles and playlists\nCtrl+O — Open files in the current playlist and play (a playlist file opens as a playlist)\nCtrl+Shift+O — Open files without playing: they go to the end of the current playlist\nCtrl+V — Paste copied links, files or folders (including from Windows Explorer) into the current playlist and play\nCtrl+Shift+V — Paste without playing\nCtrl+E — Open the folder explorer next to the playlist; press again while focused on it to close\nCtrl+T — New playlist (open or paste into it to start another list)\nCtrl+C — Copy the selection; copied files can also be pasted into Windows Explorer\nCtrl+Shift+C — Copy the path of the current media (in the explorer, the path of the selection)\nCtrl+Shift+S — Save current playlist\nCtrl+Shift+K — Convert: with focus on a list, the selection; on the player, the current media\nCtrl+Shift+B — Download from the internet: with focus on a list, the selection; on the player, the current media (whole playlist in File > Download from the internet)\nCtrl+W — Close current tab or playlist\nCtrl+Shift+W — Close current media\n\nPlayback\nSpace — Play/Pause\nEnter — On the player, play the playlist of the tab on screen, from where it stopped\nLeft / Right arrow — Rewind or fast-forward in the file\nShift+Left / Right arrow — Rewind or fast-forward 1 minute\nHome / End — Go to the start or the end\nUp / Down arrow — Raise or lower the volume\n] / [ — Raise or lower the playback speed\n\\ — Restore normal speed (1x)\nShift+] / Shift+[ — Raise or lower the pitch, in semitones, without changing the speed\nShift+\\ — Restore the original pitch\nAlt+D — Choose audio device\nCtrl+PageUp / Ctrl+PageDown — Previous or next track\nAlt+Left / Right arrow — Previous or next track in the playlist\nAlt+Up / Down arrow — Move the current item in the playlist\nAlt+Home / End — Go to the first or last item in the playlist\nCtrl+L — Like current media on YouTube Music\nCtrl+Alt+L — Toggle lyrics panel\nCtrl+Alt+V — Turn video output on or off\nAlt+Enter — Full-screen video (Esc also exits)\nCtrl+Shift+L — Mark current media as disliked on YouTube Music\nCtrl+Shift+A — Add current media to a YouTube Music playlist\nCtrl+Shift+M — View the comments of the current media\nCtrl+Shift+I — View the details of the current media (description, channel, views)\nCtrl+Shift+F — Add the selected item to the playback queue\nCtrl+Shift+Q — Manage the playback queue (view, remove, reorder)\nCtrl+Shift+D — Sleep timer (preset durations or end of track)\nE — Toggle shuffle\nR — Toggle repeat mode\nA — Toggle YouTube Music related content (automatic radio at the end of the playlist)\nT — Announce time\nV — Announce volume\nS — Announce status\n\nFolder explorer\nEnter — Enter the folder or play the file, adding it to the current playlist\nShift+Enter — Add the selection (files or whole folders) to the playlist without playing\nCtrl+Shift+F — Add the selection to the playback queue\nCtrl+Shift+K — Convert the selection\nBackspace — Go up to the parent folder\nCtrl+Space — Sort the folder\nF5 — Refresh the folder\nShift+F10 — All actions for the selection\nTab / Shift+Tab — Go to the playlist or to the player; Esc returns to where focus was\n\nNavigation\nTab — Switch between the item list and the player (and the explorer, when open)\nCtrl+B — Switch focus between the item list and the player\nCtrl+Shift+Y — Open the KeyTube hub in a tab, when the integration is enabled\nCtrl+Shift+N — Open online radio in a tab\nCtrl+F — Find an item in the current playlist or folder\nF3 / Shift+F3 — Next or previous search result\nCtrl+G — Search the whole library (playlists, folders and history)\nCtrl+D — Favorite or unfavorite the selection\nCtrl+0 to Ctrl+5 — Rate the selection from zero to five stars\nCtrl+Shift+H — Playback history\nCtrl+Shift+R — Continue listening to what was left halfway\nLibrary menu > Smart playlists — Open a saved rule\nEnter — Play the selected item\nDelete — Remove item from the playlist\nType letters or numbers — Jump quickly to items starting with them\nCtrl+Tab / Ctrl+Shift+Tab — Next or previous tab\nF1 — Show this help"
+msgid "Ajuda rápida de atalhos\n\nArquivos e playlists\nCtrl+O — Abrir arquivos na playlist atual e tocar (um arquivo de playlist abre como playlist)\nCtrl+Shift+O — Abrir arquivos sem tocar: vão para o fim da playlist atual\nCtrl+V — Colar links, arquivos ou pastas copiados (inclusive no Explorador do Windows) na playlist atual e tocar\nCtrl+Shift+V — Colar sem tocar\nCtrl+E — Abrir o explorador de pastas ao lado da playlist; de novo, com o foco nele, fecha\nCtrl+T — Nova playlist (abra ou cole nela para começar outra lista)\nCtrl+C — Copiar a seleção; arquivos copiados também podem ser colados no Explorador do Windows\nCtrl+Shift+C — Copiar o caminho da mídia atual (no explorador, o caminho da seleção)\nCtrl+Shift+S — Salvar playlist atual\nCtrl+Shift+K — Converter: com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+Shift+B — Baixar da internet: com o foco numa lista, a seleção; no player, a mídia atual (playlist inteira em Arquivo > Baixar da internet)\nCtrl+W — Fechar aba ou playlist atual\nCtrl+Shift+W — Fechar mídia atual\n\nReprodução\nEspaço — Play/Pause\nEnter — No player, tocar a playlist da aba à vista, de onde ela parou\nSeta esquerda / direita — Voltar ou avançar no arquivo\nShift+Seta esquerda / direita — Voltar ou avançar 1 minuto\nHome / End — Ir para o início ou para o fim\nSeta cima / baixo — Aumentar ou diminuir o volume\n] / [ — Aumentar ou diminuir a velocidade de reprodução\n\\ — Restaurar velocidade normal (1x)\nShift+] / Shift+[ — Aumentar ou diminuir o tom (pitch), em semitons, sem alterar a velocidade\nShift+\\ — Restaurar o tom original\nAlt+D — Selecionar dispositivo de áudio\nCtrl+PageUp / Ctrl+PageDown — Faixa anterior ou próxima\nAlt+Seta esquerda / direita — Faixa anterior ou próxima na playlist\nAlt+Seta cima / baixo — Mover o item atual na playlist\nAlt+Home / End — Ir para o primeiro ou último item da playlist\nCtrl+L — Curtir mídia atual no YouTube Music\nCtrl+Alt+L — Alternar painel de letras\nCtrl+Alt+V — Ativar ou desativar a saída de vídeo\nAlt+Enter — Tela cheia do vídeo (Esc também sai)\nCtrl+Shift+L — Marcar mídia atual como não gostei no YouTube Music\nCtrl+Shift+A — Adicionar a mídia atual a uma playlist do YouTube Music\nCtrl+Shift+M — Ver os comentários da mídia atual\nCtrl+Shift+I — Ver os detalhes da mídia atual (descrição, canal, visualizações)\nCtrl+Shift+F — Adicionar o item selecionado à fila de reprodução\nCtrl+Shift+Q — Gerenciar a fila de reprodução (ver, remover, reordenar)\nCtrl+Shift+D — Temporizador (durações prontas ou fim da faixa)\nE — Alternar modo aleatório\nR — Alternar modo de repetição\nA — Alternar conteúdo relacionado do YouTube Music (rádio automática ao fim da playlist)\nT — Anunciar tempo\nV — Anunciar volume\nS — Anunciar status\n\nExplorador de pastas\nEnter — Entrar na pasta ou tocar o arquivo, adicionando-o à playlist atual\nShift+Enter — Adicionar a seleção (arquivos ou pastas inteiras) à playlist sem tocar\nCtrl+Shift+F — Adicionar a seleção à fila de reprodução\nCtrl+Shift+K — Converter a seleção\nBackspace — Voltar para a pasta acima\nCtrl+Espaço — Classificar a pasta\nF5 — Atualizar a pasta\nShift+F10 — Todas as ações da seleção\nTab / Shift+Tab — Ir para a playlist ou para o player; Esc volta para onde o foco estava\n\nNavegação\nTab — Alternar entre a lista de itens e o player (e o explorador, quando aberto)\nCtrl+B — Alternar foco entre a lista de itens e o player\nCtrl+Shift+Y — Abrir a central do KeyTube em uma aba, quando a integração estiver ativada\nCtrl+Shift+N — Abrir as rádios online em uma aba\nCtrl+Shift+P — Abrir os podcasts em uma aba\nCtrl+F — Localizar item na playlist ou pasta atual\nF3 / Shift+F3 — Próximo ou anterior resultado da busca\nCtrl+G — Buscar na biblioteca inteira (playlists, pastas e histórico)\nCtrl+D — Favoritar ou desfavoritar a seleção\nCtrl+0 a Ctrl+5 — Avaliar a seleção de zero a cinco estrelas\nCtrl+Shift+H — Histórico de reprodução\nCtrl+Shift+R — Continuar ouvindo o que ficou pela metade\nMenu Biblioteca > Playlists inteligentes — Abrir uma regra salva\nEnter — Tocar o item selecionado\nDelete — Remover item da playlist\nDigite letras ou números — Ir rapidamente para itens com esse início\nCtrl+Tab / Ctrl+Shift+Tab — Próxima ou aba anterior\nF1 — Mostrar esta ajuda"
+msgstr "Quick shortcut help\n\nFiles and playlists\nCtrl+O — Open files in the current playlist and play (a playlist file opens as a playlist)\nCtrl+Shift+O — Open files without playing: they go to the end of the current playlist\nCtrl+V — Paste copied links, files or folders (including from Windows Explorer) into the current playlist and play\nCtrl+Shift+V — Paste without playing\nCtrl+E — Open the folder explorer next to the playlist; press again while focused on it to close\nCtrl+T — New playlist (open or paste into it to start another list)\nCtrl+C — Copy the selection; copied files can also be pasted into Windows Explorer\nCtrl+Shift+C — Copy the path of the current media (in the explorer, the path of the selection)\nCtrl+Shift+S — Save current playlist\nCtrl+Shift+K — Convert: with focus on a list, the selection; on the player, the current media\nCtrl+Shift+B — Download from the internet: with focus on a list, the selection; on the player, the current media (whole playlist in File > Download from the internet)\nCtrl+W — Close current tab or playlist\nCtrl+Shift+W — Close current media\n\nPlayback\nSpace — Play/Pause\nEnter — On the player, play the playlist of the tab on screen, from where it stopped\nLeft / Right arrow — Rewind or fast-forward in the file\nShift+Left / Right arrow — Rewind or fast-forward 1 minute\nHome / End — Go to the start or the end\nUp / Down arrow — Raise or lower the volume\n] / [ — Raise or lower the playback speed\n\\ — Restore normal speed (1x)\nShift+] / Shift+[ — Raise or lower the pitch, in semitones, without changing the speed\nShift+\\ — Restore the original pitch\nAlt+D — Choose audio device\nCtrl+PageUp / Ctrl+PageDown — Previous or next track\nAlt+Left / Right arrow — Previous or next track in the playlist\nAlt+Up / Down arrow — Move the current item in the playlist\nAlt+Home / End — Go to the first or last item in the playlist\nCtrl+L — Like current media on YouTube Music\nCtrl+Alt+L — Toggle lyrics panel\nCtrl+Alt+V — Turn video output on or off\nAlt+Enter — Full-screen video (Esc also exits)\nCtrl+Shift+L — Mark current media as disliked on YouTube Music\nCtrl+Shift+A — Add current media to a YouTube Music playlist\nCtrl+Shift+M — View the comments of the current media\nCtrl+Shift+I — View the details of the current media (description, channel, views)\nCtrl+Shift+F — Add the selected item to the playback queue\nCtrl+Shift+Q — Manage the playback queue (view, remove, reorder)\nCtrl+Shift+D — Sleep timer (preset durations or end of track)\nE — Toggle shuffle\nR — Toggle repeat mode\nA — Toggle YouTube Music related content (automatic radio at the end of the playlist)\nT — Announce time\nV — Announce volume\nS — Announce status\n\nFolder explorer\nEnter — Enter the folder or play the file, adding it to the current playlist\nShift+Enter — Add the selection (files or whole folders) to the playlist without playing\nCtrl+Shift+F — Add the selection to the playback queue\nCtrl+Shift+K — Convert the selection\nBackspace — Go up to the parent folder\nCtrl+Space — Sort the folder\nF5 — Refresh the folder\nShift+F10 — All actions for the selection\nTab / Shift+Tab — Go to the playlist or to the player; Esc returns to where focus was\n\nNavigation\nTab — Switch between the item list and the player (and the explorer, when open)\nCtrl+B — Switch focus between the item list and the player\nCtrl+Shift+Y — Open the KeyTube hub in a tab, when the integration is enabled\nCtrl+Shift+N — Open online radio in a tab\nCtrl+Shift+P — Open podcasts in a tab\nCtrl+F — Find an item in the current playlist or folder\nF3 / Shift+F3 — Next or previous search result\nCtrl+G — Search the whole library (playlists, folders and history)\nCtrl+D — Favorite or unfavorite the selection\nCtrl+0 to Ctrl+5 — Rate the selection from zero to five stars\nCtrl+Shift+H — Playback history\nCtrl+Shift+R — Continue listening to what was left halfway\nLibrary menu > Smart playlists — Open a saved rule\nEnter — Play the selected item\nDelete — Remove item from the playlist\nType letters or numbers — Jump quickly to items starting with them\nCtrl+Tab / Ctrl+Shift+Tab — Next or previous tab\nF1 — Show this help"
 
 msgid "Alterar biblioteca, playlists, favoritos e avaliações"
 msgstr "Change the library, playlists, favorites and ratings"
@@ -5599,9 +5647,6 @@ msgstr "Beats of overlap between two tracks."
 
 msgid "Busca global (Ctrl+G), favoritos, avaliações, histórico e retomada. Tudo fica no seu computador."
 msgstr "Global search (Ctrl+G), favorites, ratings, history and resume. Everything stays on your computer."
-
-msgid "Buscar rádio ou colar endereço:"
-msgstr "Search for a radio station or paste an address:"
 
 msgid "Buscar rádio pelo nome, ou colar o endereço de um stream"
 msgstr "Search for a radio station by name, or paste a stream address"
@@ -7677,15 +7722,6 @@ msgstr "Sleep timer warning"
 msgid "Pergunta de confirmação"
 msgstr "Confirmation question"
 
-msgid "Ouvir o som"
-msgstr "Listen to the sound"
-
-msgid "Escolher um arquivo para o som..."
-msgstr "Choose a file for the sound..."
-
-msgid "Voltar ao som original"
-msgstr "Back to the original sound"
-
 msgid "Um áudio do computador toca no lugar do som do item selecionado."
 msgstr "An audio file from the computer plays in place of the selected item's sound."
 
@@ -7780,9 +7816,6 @@ msgstr "N&otices that speak:"
 msgid "A legenda deste vídeo veio vazia."
 msgstr "This video's subtitle came back empty."
 
-msgid "A mídia atual não é do YouTube: não há capítulos para mostrar."
-msgstr "The current media is not from YouTube: there are no chapters to show."
-
 msgid "A mídia atual não é do YouTube: não há transcrição para mostrar."
 msgstr "The current media is not from YouTube: there is no transcript to show."
 
@@ -7851,9 +7884,6 @@ msgstr "Transcript of {title}"
 
 msgid "Ver &transcrição da mídia atual"
 msgstr "View &transcript of the current media"
-
-msgid "Ver ca&pítulos da mídia atual"
-msgstr "View cha&pters of the current media"
 
 msgid "Ver capítulos"
 msgstr "View chapters"
@@ -9348,8 +9378,8 @@ msgid "Mídias gravadas baixo e alto tocam com volume parecido, em todas as abas
 msgstr "Media recorded quietly and loudly play at a similar volume, in every tab."
 
 #: src/player/equalizer/panel.py
-msgid "Pular s&ilêncio"
-msgstr "Skip s&ilence"
+msgid "P&ular silêncio"
+msgstr "S&kip silence"
 
 #: src/player/equalizer/panel.py
 msgid "Pular silêncio"
@@ -9504,3 +9534,451 @@ msgid "{seconds} segundo"
 msgid_plural "{seconds} segundos"
 msgstr[0] "{seconds} second"
 msgstr[1] "{seconds} seconds"
+
+msgid "&Apagar"
+msgstr "&Delete"
+
+msgid "&Capítulos:"
+msgstr "C&hapters:"
+
+msgid "&Criar marcador na posição atual\tCtrl+M"
+msgstr "&Create bookmark at current position\tCtrl+M"
+
+msgid "&Ir para o capítulo"
+msgstr "&Go to chapter"
+
+msgid "&Ir para o marcador"
+msgstr "&Go to bookmark"
+
+msgid "&Marcador anterior (Shift+Page Up)"
+msgstr "Previous &bookmark (Shift+Page Up)"
+
+msgid "&Marcadores:"
+msgstr "&Bookmarks:"
+
+msgid "&Novo marcador aqui"
+msgstr "&New bookmark here"
+
+msgid "&Próximo capítulo (Page Down)"
+msgstr "&Next chapter (Page Down)"
+
+msgid "&Renomear..."
+msgstr "&Rename..."
+
+msgid "&Ver capítulos da mídia atual...\tCtrl+Alt+P"
+msgstr "&View chapters of the current media...\tCtrl+Alt+P"
+
+msgid "A mídia mudou: feche a lista e abra de novo."
+msgstr "The media changed: close the list and open it again."
+
+msgid "Ca&pítulos e marcadores"
+msgstr "Cha&pters and bookmarks"
+
+msgid "Capítulo &anterior (Page Up)"
+msgstr "&Previous chapter (Page Up)"
+
+msgid "Capítulo anterior"
+msgstr "Previous chapter"
+
+msgid "Capítulo que começou durante a reprodução"
+msgstr "Chapter that started during playback"
+
+msgid "Capítulo {number}"
+msgstr "Chapter {number}"
+
+msgid "Capítulos da mídia atual"
+msgstr "Chapters of the current media"
+
+msgid "Capítulos e marcadores\nPage Up / Page Down — Capítulo anterior ou próximo\nCtrl+Alt+P — Lista de capítulos da mídia atual\nCtrl+M — Criar um marcador na posição atual\nShift+Page Up / Shift+Page Down — Marcador anterior ou próximo\nCtrl+Alt+M — Lista de marcadores da mídia atual (ir, criar, renomear e apagar)"
+msgstr "Chapters and bookmarks\nPage Up / Page Down — Previous or next chapter\nCtrl+Alt+P — Chapter list of the current media\nCtrl+M — Create a bookmark at the current position\nShift+Page Up / Shift+Page Down — Previous or next bookmark\nCtrl+Alt+M — Bookmark list of the current media (go, create, rename and delete)"
+
+msgid "Carregando os capítulos."
+msgstr "Loading the chapters."
+
+msgid "Criar marcador na posição atual"
+msgstr "Create bookmark at the current position"
+
+msgid "Esta mídia não tem capítulos."
+msgstr "This media has no chapters."
+
+msgid "Esta mídia não tem marcadores."
+msgstr "This media has no bookmarks."
+
+msgid "Este é o primeiro capítulo."
+msgstr "This is the first chapter."
+
+msgid "Este é o último capítulo."
+msgstr "This is the last chapter."
+
+msgid "Já existe um marcador aqui: {label}."
+msgstr "There is already a bookmark here: {label}."
+
+msgid "Marcador"
+msgstr "Bookmark"
+
+msgid "Marcador anterior"
+msgstr "Previous bookmark"
+
+msgid "Marcador apagado: {label}."
+msgstr "Bookmark deleted: {label}."
+
+msgid "Marcador apagado: {label}. Não há mais marcadores nesta mídia."
+msgstr "Bookmark deleted: {label}. There are no more bookmarks in this media."
+
+msgid "Marcador criado em {position}, mas não foi possível gravá-lo. Ele some ao fechar o KeyTune."
+msgstr "Bookmark created at {position}, but it could not be saved. It will be gone when KeyTune closes."
+
+msgid "Marcador criado em {position}."
+msgstr "Bookmark created at {position}."
+
+msgid "Marcador renomeado: {label}."
+msgstr "Bookmark renamed: {label}."
+
+msgid "Marcador {number}"
+msgstr "Bookmark {number}"
+
+msgid "Marcadores da mídia atual"
+msgstr "Bookmarks of the current media"
+
+msgid "Marcadores de {title}"
+msgstr "Bookmarks of {title}"
+
+msgid "Nome do marcador (deixe vazio para voltar ao nome automático):"
+msgstr "Bookmark name (leave empty to go back to the automatic name):"
+
+msgid "Não há marcador antes deste ponto."
+msgstr "There is no bookmark before this point."
+
+msgid "Não há marcador depois deste ponto."
+msgstr "There is no bookmark after this point."
+
+msgid "Pró&ximo marcador (Shift+Page Down)"
+msgstr "Ne&xt bookmark (Shift+Page Down)"
+
+msgid "Próximo capítulo"
+msgstr "Next chapter"
+
+msgid "Próximo marcador"
+msgstr "Next bookmark"
+
+msgid "Renomear marcador"
+msgstr "Rename bookmark"
+
+msgid "Transmissões ao vivo não aceitam marcadores."
+msgstr "Live broadcasts don't take bookmarks."
+
+msgid "Transmissões ao vivo não têm capítulos."
+msgstr "Live broadcasts have no chapters."
+
+msgid "Ver &todos os marcadores...\tCtrl+Alt+M"
+msgstr "View &all bookmarks...\tCtrl+Alt+M"
+
+msgid "Ver marcadores da mídia atual"
+msgstr "View bookmarks of the current media"
+
+msgid "{name}, {position}"
+msgstr "{name}, {position}"
+
+msgid "{title}, capítulo {number} de {total}."
+msgstr "{title}, chapter {number} of {total}."
+
+msgid "{title}, {position}"
+msgstr "{title}, {position}"
+
+msgid "{size} MB"
+msgstr "{size} MB"
+
+msgid "Atualizar a lista (F5)"
+msgstr "Refresh the list (F5)"
+
+msgid "Cancelar a assinatura de {name} (Ctrl+D)"
+msgstr "Unsubscribe from {name} (Ctrl+D)"
+
+msgid "Assinar {name} (Ctrl+D)"
+msgstr "Subscribe to {name} (Ctrl+D)"
+
+msgid "Copiar o endereço (Ctrl+C)"
+msgstr "Copy the address (Ctrl+C)"
+
+msgid "Baixar os episódios selecionados (Ctrl+Shift+B)"
+msgstr "Download the selected episodes (Ctrl+Shift+B)"
+
+msgid "Recomeçar do início os episódios selecionados"
+msgstr "Start the selected episodes over from the beginning"
+
+msgid "Importar assinaturas (OPML)..."
+msgstr "Import subscriptions (OPML)..."
+
+msgid "Exportar assinaturas (OPML)..."
+msgstr "Export subscriptions (OPML)..."
+
+msgid "Abrir o podcast do episódio que está tocando"
+msgstr "Open the podcast of the episode that is playing"
+
+msgid "Selecione ao menos um episódio."
+msgstr "Select at least one episode."
+
+msgid "Selecione um podcast ou um episódio para assinar."
+msgstr "Select a podcast or an episode to subscribe."
+
+msgid "Endereço do feed copiado."
+msgstr "Feed address copied."
+
+msgid "Não foi possível abrir esta página."
+msgstr "Could not open this page."
+
+msgid "Autor: {value}"
+msgstr "Author: {value}"
+
+msgid "Gênero: {value}"
+msgstr "Genre: {value}"
+
+msgid "Episódios: {value}"
+msgstr "Episodes: {value}"
+
+msgid "Feed: {value}"
+msgstr "Feed: {value}"
+
+msgid "Você assina este podcast."
+msgstr "You are subscribed to this podcast."
+
+msgid "Podcast: {value}"
+msgstr "Podcast: {value}"
+
+msgid "Publicado em: {value}"
+msgstr "Published on: {value}"
+
+msgid "Duração: {value}"
+msgstr "Duration: {value}"
+
+msgid "Tipo: {value}"
+msgstr "Type: {value}"
+
+msgid "Tamanho: {value}"
+msgstr "Size: {value}"
+
+msgid "Página do episódio: {value}"
+msgstr "Episode page: {value}"
+
+msgid "Arquivo: {value}"
+msgstr "File: {value}"
+
+msgid "Selecione um podcast ou um episódio para ver os detalhes."
+msgstr "Select a podcast or an episode to see its details."
+
+msgid "Selecione ao menos um episódio para baixar."
+msgstr "Select at least one episode to download."
+
+msgid "Nenhum episódio de podcast tocando agora."
+msgstr "No podcast episode is playing right now."
+
+msgid "Endereço do episódio copiado."
+msgstr "Episode address copied."
+
+msgid "Selecione um podcast ou um episódio para copiar o endereço."
+msgstr "Select a podcast or an episode to copy its address."
+
+msgid "Abrindo a página de {name} no navegador."
+msgstr "Opening the page of {name} in the browser."
+
+msgid "Episódio: {value}"
+msgstr "Episode: {value}"
+
+msgid "áudio"
+msgstr "audio"
+
+msgid "Abrir a &página do episódio"
+msgstr "Open the episode &page"
+
+msgid "Assinatura de {name} feita."
+msgstr "Subscribed to {name}."
+
+msgid "Assinatura de {name} cancelada."
+msgstr "Unsubscribed from {name}."
+
+msgid "Podcasts"
+msgstr "Podcasts"
+
+msgid "Os episódios selecionados já estavam em {title}."
+msgstr "The selected episodes were already in {title}."
+
+msgid "podcast"
+msgstr "podcast"
+
+msgid "Episódios"
+msgstr "Episodes"
+
+msgid "Podcasts. Navegue pela lista, busque um podcast ou cole o endereço de um feed."
+msgstr "Podcasts. Browse the list, search for a podcast or paste a feed address."
+
+msgid "{item} — já ouvido"
+msgstr "{item} — already heard"
+
+msgid "{item} — assinado"
+msgstr "{item} — subscribed"
+
+msgid "Abrindo o feed."
+msgstr "Opening the feed."
+
+msgid "Início dos podcasts: escolha uma lista, busque um podcast ou cole o endereço de um feed."
+msgstr "Podcasts home: choose a list, search for a podcast or paste a feed address."
+
+msgid "O endereço não trouxe um feed de podcast que o KeyTune consiga ler."
+msgstr "The address did not return a podcast feed that KeyTune can read."
+
+msgid "Não foi possível abrir esta lista de podcasts agora."
+msgstr "Could not open this podcast list right now."
+
+msgid "Não foi possível atualizar esta lista agora."
+msgstr "Could not refresh this list right now."
+
+msgid "Não foi possível abrir este feed agora."
+msgstr "Could not open this feed right now."
+
+msgid "Digite o nome de um podcast para pesquisar."
+msgstr "Type the name of a podcast to search."
+
+msgid "Não foi possível concluir a busca de podcasts agora."
+msgstr "Could not complete the podcast search right now."
+
+msgid "Atualizando {title}."
+msgstr "Refreshing {title}."
+
+msgid "Não foi possível carregar mais itens agora."
+msgstr "Could not load more items right now."
+
+msgid "Episódios com {query}"
+msgstr "Episodes with {query}"
+
+msgid "Arquivos OPML (*.opml;*.xml)"
+msgstr "OPML files (*.opml;*.xml)"
+
+msgid "Importar assinaturas de podcasts"
+msgstr "Import podcast subscriptions"
+
+msgid "O arquivo não tem nenhum podcast para assinar."
+msgstr "The file has no podcast to subscribe to."
+
+msgid "Nenhuma assinatura para exportar."
+msgstr "No subscriptions to export."
+
+msgid "Exportar assinaturas de podcasts"
+msgstr "Export podcast subscriptions"
+
+msgid "Não foi possível importar as assinaturas deste arquivo. Ele precisa ser um OPML de podcasts."
+msgstr "Could not import the subscriptions from this file. It must be a podcast OPML file."
+
+msgid "Não foi possível gravar o arquivo de assinaturas."
+msgstr "Could not save the subscriptions file."
+
+msgid "Minhas assinaturas"
+msgstr "My subscriptions"
+
+msgid "Episódios novos das assinaturas"
+msgstr "New episodes from subscriptions"
+
+msgid "Ouvidos recentemente"
+msgstr "Recently heard"
+
+msgid "Mais populares"
+msgstr "Most popular"
+
+msgid "Mais populares em {country}"
+msgstr "Most popular in {country}"
+
+msgid "{episode} — {podcast}"
+msgstr "{episode} — {podcast}"
+
+msgid "Buscar podcast pelo nome, ou colar o endereço de um feed"
+msgstr "Search for a podcast by name, or paste a feed address"
+
+msgid "Buscar por"
+msgstr "Search for"
+
+msgid "Importar assinaturas de um arquivo OPML"
+msgstr "Import subscriptions from an OPML file"
+
+msgid "Assina os podcasts de um arquivo OPML exportado por outro aplicativo."
+msgstr "Subscribes to the podcasts in an OPML file exported by another app."
+
+msgid "Exportar assinaturas para um arquivo OPML"
+msgstr "Export subscriptions to an OPML file"
+
+msgid "Grava as suas assinaturas num arquivo OPML, que outros aplicativos de podcast importam."
+msgstr "Saves your subscriptions to an OPML file, which other podcast apps can import."
+
+msgid "Lista atual dos podcasts"
+msgstr "Current podcast list"
+
+msgid "Tocar, adicionar, assinar, baixar, ver detalhes e outras ações do item selecionado."
+msgstr "Play, add, subscribe, download, view details and other actions for the selected item."
+
+msgid "B&uscar podcast ou colar endereço do feed:"
+msgstr "Search for a podcast or paste a feed a&ddress:"
+
+msgid "Buscar &por:"
+msgstr "Search &by:"
+
+msgid "&Importar assinaturas (OPML)..."
+msgstr "&Import subscriptions (OPML)..."
+
+msgid "E&xportar assinaturas (OPML)..."
+msgstr "E&xport subscriptions (OPML)..."
+
+msgid "Enter abre o podcast ou toca o episódio; Shift+Enter adiciona sem tocar. Ctrl+D assina ou cancela a assinatura. Seta para a direita mostra os episódios e Backspace volta. F5 atualiza a lista e Ctrl+Shift+B baixa o episódio. Shift+F10 abre as ações."
+msgstr "Enter opens the podcast or plays the episode; Shift+Enter adds without playing. Ctrl+D subscribes or unsubscribes. Right arrow shows the episodes and Backspace goes back. F5 refreshes the list and Ctrl+Shift+B downloads the episode. Shift+F10 opens the actions."
+
+msgid "Po&dcasts por aba\tCtrl+Shift+P"
+msgstr "Po&dcasts in a tab\tCtrl+Shift+P"
+
+msgid "Podcasts por aba"
+msgstr "Podcasts in a tab"
+
+msgid "{count} episódio vai recomeçar do início."
+msgid_plural "{count} episódios vão recomeçar do início."
+msgstr[0] "{count} episode will start over from the beginning."
+msgstr[1] "{count} episodes will start over from the beginning."
+
+msgid "{count} episódio adicionado a {title}, sem tocar."
+msgid_plural "{count} episódios adicionados a {title}, sem tocar."
+msgstr[0] "{count} episode added to {title}, without playing."
+msgstr[1] "{count} episodes added to {title}, without playing."
+
+msgid "{count} podcast assinado."
+msgid_plural "{count} podcasts assinados."
+msgstr[0] "{count} podcast subscribed."
+msgstr[1] "{count} podcasts subscribed."
+
+msgid "{count} assinatura exportada para {name}."
+msgid_plural "{count} assinaturas exportadas para {name}."
+msgstr[0] "{count} subscription exported to {name}."
+msgstr[1] "{count} subscriptions exported to {name}."
+
+msgid "{count} já era assinado."
+msgid_plural "{count} já eram assinados."
+msgstr[0] "{count} was already subscribed."
+msgstr[1] "{count} were already subscribed."
+
+msgid "{count} não pôde ser gravado."
+msgid_plural "{count} não puderam ser gravados."
+msgstr[0] "{count} could not be saved."
+msgstr[1] "{count} could not be saved."
+
+msgid "{count} podcast"
+msgid_plural "{count} podcasts"
+msgstr[0] "{count} podcast"
+msgstr[1] "{count} podcasts"
+
+msgid "{count} episódio"
+msgid_plural "{count} episódios"
+msgstr[0] "{count} episode"
+msgstr[1] "{count} episodes"
+
+msgid "Capítulos carregados. Ctrl+Alt+P abre a lista."
+msgstr "Chapters loaded. Ctrl+Alt+P opens the list."
+
+msgid "{name} já existe. Substituir?"
+msgstr "{name} already exists. Replace it?"
+
+msgid "Nenhuma das suas assinaturas respondeu. Confira a conexão com a internet."
+msgstr "None of your subscriptions answered. Check your internet connection."

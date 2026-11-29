@@ -78,6 +78,11 @@ class SelectDownloadItemsTests(unittest.TestCase):
         self.assertEqual(safe_folder_name("  ...  "), "Playlist")
         self.assertEqual(safe_folder_name(None), "Playlist")
         self.assertEqual(safe_folder_name("Fim."), "Fim")
+
+    def test_safe_folder_name_avoids_reserved_windows_names(self):
+        self.assertEqual(safe_folder_name("CON"), "_CON")
+        self.assertEqual(safe_folder_name("nul.txt"), "_nul.txt")
+        self.assertEqual(safe_folder_name("Console"), "Console")
         self.assertLessEqual(len(safe_folder_name("x" * 300)), 100)
 
 

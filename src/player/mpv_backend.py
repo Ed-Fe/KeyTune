@@ -786,6 +786,19 @@ class MPVPlayer:
         except (TypeError, ValueError):
             return -1
 
+    def get_chapter_list(self):
+        """A propriedade ``chapter-list`` do MPV: ``[{"title": ..., "time": segundos}]``.
+
+        Vazia enquanto o arquivo carrega, para mídia sem capítulos e para transmissões
+        ao vivo, cujos "capítulos" são só os pedaços do HLS.
+        """
+        if self._media is not None and self._media.is_live:
+            return []
+        entries = self._get_runtime_property("chapter-list", default=None)
+        if not isinstance(entries, (list, tuple)):
+            return []
+        return [dict(entry) for entry in entries if isinstance(entry, dict)]
+
     def set_time(self, milliseconds):
         try:
             self._player.time_pos = max(0.0, float(milliseconds) / 1000.0)

@@ -31,6 +31,7 @@ from .models import (
     default_media_label,
     is_remote_media,
 )
+from .podcasts import DEFAULT_PODCAST_LIMIT, PodcastTable
 from .radio_stations import DEFAULT_RADIO_STATION_LIMIT, RadioStationTable
 from .ratings import RatingStore
 from .records import MediaRecordStore
@@ -59,6 +60,7 @@ class SmartLibraryService:
         self._metadata_cache = MetadataCache(self._database)
         self._smart_playlists = SmartPlaylistStore(self._database)
         self._radio_stations = RadioStationTable(self._database, self._records)
+        self._podcasts = PodcastTable(self._database, self._records)
         self._work_queue = queue.Queue()
         self._worker = None
         self._shutting_down = False
@@ -286,6 +288,60 @@ class SmartLibraryService:
         return self._radio_stations.recently_played(limit=limit)
 
     # ------------------------------------------------------------------
+    # Podcasts
+    # ------------------------------------------------------------------
+    def subscribe_podcast(self, feed_key, feed_url, title, details):
+        """Assina um feed de forma síncrona: é uma escrita só e curta."""
+        if not self._available:
+            return False
+        return self._podcasts.subscribe(feed_key, feed_url, title, details)
+
+    def update_podcast_subscription(self, feed_key, title, details):
+        if not self._available:
+            return False
+        return self._podcasts.update_subscription(feed_key, title, details)
+
+    def unsubscribe_podcast(self, feed_key):
+        if not self._available:
+            return False
+        return self._podcasts.unsubscribe(feed_key)
+
+    def is_podcast_subscribed(self, feed_key):
+        if not self._available:
+            return False
+        return self._podcasts.is_subscribed(feed_key)
+
+    def podcast_subscription_keys(self):
+        if not self._available:
+            return set()
+        return self._podcasts.subscription_keys()
+
+    def podcast_subscriptions(self, limit=DEFAULT_PODCAST_LIMIT):
+        if not self._available:
+            return []
+        return self._podcasts.subscriptions(limit=limit)
+
+    def save_podcast_episode(self, media_path, label, feed_key, details):
+        if not self._available:
+            return False
+        return self._podcasts.save_episode(media_path, label, feed_key, details)
+
+    def podcast_episode(self, media_path):
+        if not self._available:
+            return None
+        return self._podcasts.episode(media_path)
+
+    def podcast_episodes_in_progress(self, limit=DEFAULT_PODCAST_LIMIT):
+        if not self._available:
+            return []
+        return self._podcasts.in_progress(limit=limit)
+
+    def recent_podcast_episodes(self, limit=DEFAULT_PODCAST_LIMIT):
+        if not self._available:
+            return []
+        return self._podcasts.recently_played(limit=limit)
+
+    # ------------------------------------------------------------------
     # Histórico
     # ------------------------------------------------------------------
     def record_playback(
@@ -374,6 +430,10 @@ class SmartLibraryService:
 
     def forget_position(self, media_path):
         return self._submit(lambda: self._resume.forget(media_path))
+
+    def call_after_pending_writes(self, callback):
+        """Chama *callback* depois das gravações já pedidas (na thread da interface, com ``dispatch``)."""
+        return self._submit(lambda: self._notify(callback))
 
     def clear_resume_positions(self):
         if not self._available:

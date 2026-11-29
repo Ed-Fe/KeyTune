@@ -8,6 +8,7 @@ import wx
 SCOPE_PLAYLIST = "playlist"
 SCOPE_EXPLORER = "explorer"
 SCOPE_SEARCH = "search"
+SCOPE_PODCASTS = "podcasts"
 
 
 def _window_has_focus(window):
@@ -20,7 +21,7 @@ def _window_has_focus(window):
 
 
 def focused_list_scope(frame):
-    """Lista que está com o foco: explorador, busca do YouTube ou playlist; vazio fora de uma lista.
+    """Lista que está com o foco: explorador, busca do YouTube, podcasts ou playlist; vazio fora de uma lista.
 
     Converter (Ctrl+Shift+K) e baixar (Ctrl+Shift+B) seguem a mesma regra: com o
     foco numa lista agem na seleção dela; fora de uma lista, na mídia atual.
@@ -34,6 +35,12 @@ def focused_list_scope(frame):
     search_results_list = getattr(panel, "search_results_list", None)
     if search_results_list is not None and _window_has_focus(search_results_list):
         return SCOPE_SEARCH
+
+    get_podcasts_panel = getattr(frame, "_get_podcasts_panel", None)
+    podcasts_panel = get_podcasts_panel() if callable(get_podcasts_panel) else None
+    podcasts_list = getattr(podcasts_panel, "results_list", None)
+    if podcasts_list is not None and _window_has_focus(podcasts_list):
+        return SCOPE_PODCASTS
 
     browser = frame._get_browser_panel()
     if browser is not None and browser.is_item_navigation_active():

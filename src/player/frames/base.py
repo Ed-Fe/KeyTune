@@ -26,6 +26,7 @@ from .library import FrameLibraryMixin
 from .lyrics_panel import LyricsPanel
 from .playback import FramePlaybackMixin
 from .plugins import FramePluginMixin
+from .podcasts import FramePodcastsMixin
 from .radio import FrameRadioMixin
 from .recents import FrameRecentsMixin
 from .session import FrameSessionMixin
@@ -41,6 +42,7 @@ from .youtube_music import FrameYouTubeMusicMixin
 class MediaPlayerFrame(
     FrameYouTubeMusicMixin,
     FrameRadioMixin,
+    FramePodcastsMixin,
     FrameCommandMixin,
     FrameConvertMixin,
     FrameDiagnosticsMixin,
@@ -117,7 +119,13 @@ class MediaPlayerFrame(
         
         # Início da integração do painel de letras
         main_panel = self.notebook.GetParent()
-        self.lyrics_panel = LyricsPanel(main_panel)
+        self.lyrics_panel = LyricsPanel(
+            main_panel,
+            position_provider=self._lyrics_playback_position_ms,
+            length_provider=self._lyrics_media_length_ms,
+            settings_provider=lambda: self.settings,
+            on_settings_changed=self._save_settings,
+        )
         self.lyrics_panel.Hide()
         
         # Inserindo o painel de letras no sizer principal, entre o notebook e os controles
@@ -189,6 +197,26 @@ class MediaPlayerFrame(
             return bool(self.IsShown() and not self.IsIconized() and self.IsActive())
         except Exception:
             return False
+
+    def _lyrics_playback_position_ms(self):
+        """Position of the media playing now, for the synchronized lyrics."""
+        player = getattr(self, "player", None)
+        if player is None or player.get_media() is None:
+            return None
+        position_ms = player.get_time()
+        if position_ms is None or position_ms < 0:
+            return None
+        return position_ms
+
+    def _lyrics_media_length_ms(self):
+        """Length of the media playing now; LRCLIB matches lyrics by duration."""
+        player = getattr(self, "player", None)
+        if player is None or player.get_media() is None:
+            return None
+        length_ms = player.get_length()
+        if length_ms is None or length_ms <= 0:
+            return None
+        return length_ms
 
     def _save_settings(self):
         try:

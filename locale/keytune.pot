@@ -67,6 +67,10 @@ msgstr ""
 msgid "&Anunciar"
 msgstr ""
 
+#: src/player/bookmarks/dialog.py
+msgid "&Apagar"
+msgstr ""
+
 #: src/player/preferences/audio_output_dialog.py
 #: src/player/sleep_timer/dialog.py
 msgid "&Aplicar"
@@ -108,6 +112,7 @@ msgstr ""
 msgid "&Avisos que falam:"
 msgstr ""
 
+#: src/player/podcasts/panel.py
 #: src/player/radio/panel.py
 #: src/player/youtube_music/panel.py
 msgid "&Ações..."
@@ -155,6 +160,10 @@ msgstr ""
 #: src/player/smart_library/smart_playlist_dialog.py
 #: src/player/update/dialog.py
 msgid "&Cancelar"
+msgstr ""
+
+#: src/player/chapters/dialog.py
+msgid "&Capítulos:"
 msgstr ""
 
 #: src/player/equalizer/panel.py
@@ -219,6 +228,10 @@ msgstr ""
 
 #: src/player/youtube_music/dialog.py
 msgid "&Criar"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "&Criar marcador na posição atual\tCtrl+M"
 msgstr ""
 
 #: src/player/playlists/autodj_dialog.py
@@ -319,7 +332,9 @@ msgid "&Favoritar ou desfavoritar seleção\tCtrl+D"
 msgstr ""
 
 #: src/player/about/dialog.py
+#: src/player/bookmarks/dialog.py
 #: src/player/changelog/dialog.py
+#: src/player/chapters/dialog.py
 #: src/player/manual/dialog.py
 #: src/player/playlists/queue_dialog.py
 #: src/player/plugins/dialog.py
@@ -375,6 +390,10 @@ msgstr ""
 msgid "&Idioma do áudio da mídia atual..."
 msgstr ""
 
+#: src/player/podcasts/panel.py
+msgid "&Importar assinaturas (OPML)..."
+msgstr ""
+
 #: src/player/frames/explorer.py
 msgid "&Indexar pasta na biblioteca"
 msgstr ""
@@ -401,6 +420,14 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "&Intervalo de atualização (horas)"
+msgstr ""
+
+#: src/player/chapters/dialog.py
+msgid "&Ir para o capítulo"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "&Ir para o marcador"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -442,6 +469,14 @@ msgstr ""
 
 #: src/player/frames/ui.py
 msgid "&Localizar item...\tCtrl+F"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "&Marcador anterior (Shift+Page Up)"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "&Marcadores:"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -512,6 +547,10 @@ msgstr ""
 msgid "&Nova..."
 msgstr ""
 
+#: src/player/bookmarks/dialog.py
+msgid "&Novo marcador aqui"
+msgstr ""
+
 #: src/player/equalizer/panel.py
 msgid "&Novo..."
 msgstr ""
@@ -544,6 +583,11 @@ msgstr ""
 
 #: src/player/frames/ui.py
 msgid "&Ocultar na bandeja do sistema"
+msgstr ""
+
+#: src/player/radio/panel.py
+#: src/player/youtube_music/panel.py
+msgid "&Onde buscar:"
 msgstr ""
 
 #: src/player/smart_library/smart_playlist_dialog.py
@@ -598,8 +642,16 @@ msgstr ""
 msgid "&Procurar..."
 msgstr ""
 
+#: src/player/equalizer/dialog.py
+msgid "&Pré-amplificação:"
+msgstr ""
+
 #: src/player/frames/tray.py
 msgid "&Próxima faixa"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "&Próximo capítulo (Page Down)"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -639,6 +691,10 @@ msgstr ""
 
 #: src/player/smart_library/history_dialog.py
 msgid "&Remover entrada"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "&Renomear..."
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -748,6 +804,10 @@ msgstr ""
 msgid "&Tipo de download padrão"
 msgstr ""
 
+#: src/player/youtube_music/panel.py
+msgid "&Tipo:"
+msgstr ""
+
 #: src/player/frames/explorer.py
 msgid "&Tocar agora"
 msgstr ""
@@ -768,12 +828,20 @@ msgstr ""
 msgid "&Ver"
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "&Ver capítulos da mídia atual...\tCtrl+Alt+P"
+msgstr ""
+
 #: src/player/changelog/dialog.py
 msgid "&Versões:"
 msgstr ""
 
 #: src/player/welcome/dialog.py
 msgid "&Voltar"
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "&Voltar ao som original"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -1049,10 +1117,6 @@ msgstr ""
 msgid "A mídia atual não veio do YouTube Music ou do YouTube."
 msgstr ""
 
-#: src/player/frames/youtube_music/chapters_transcript.py
-msgid "A mídia atual não é do YouTube: não há capítulos para mostrar."
-msgstr ""
-
 #: src/player/frames/youtube_music/live_chat.py
 msgid "A mídia atual não é do YouTube: não há chat ao vivo."
 msgstr ""
@@ -1079,6 +1143,10 @@ msgstr ""
 
 #: src/player/frames/library_tabs/station_radio.py
 msgid "A mídia atual não é uma faixa compatível do YouTube Music."
+msgstr ""
+
+#: src/player/frames/playback/bookmarks.py
+msgid "A mídia mudou: feche a lista e abra de novo."
 msgstr ""
 
 #: src/player/autodj/librosa_analyzer.py
@@ -1417,12 +1485,20 @@ msgstr ""
 msgid "Abril"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "Abrindo a página de {name} no navegador."
+msgstr ""
+
 #: src/player/frames/ui.py
 msgid "Abrindo créditos: {name}"
 msgstr ""
 
 #: src/player/manual/dialog.py
 msgid "Abrindo no navegador: {text}."
+msgstr ""
+
+#: src/player/frames/podcasts/navigation.py
+msgid "Abrindo o feed."
 msgstr ""
 
 #: src/player/manual/dialog.py
@@ -1437,6 +1513,7 @@ msgstr ""
 msgid "Abrindo os Shorts."
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
 #: src/player/frames/radio/navigation.py
 #: src/player/frames/youtube_music/chapters_transcript.py
 #: src/player/frames/youtube_music/comments.py
@@ -1471,6 +1548,10 @@ msgstr ""
 msgid "Abrir (Enter)"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "Abrir a &página do episódio"
+msgstr ""
+
 #: src/player/frames/commands/open_commands.py
 msgid "Abrir arquivos"
 msgstr ""
@@ -1499,8 +1580,13 @@ msgstr ""
 msgid "Abrir o &KeyTube ao iniciar"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
 #: src/player/frames/radio/actions.py
 msgid "Abrir o &site"
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Abrir o podcast do episódio que está tocando"
 msgstr ""
 
 #: src/player/frames/radio/actions.py
@@ -1602,6 +1688,7 @@ msgstr ""
 msgid "Adicionar seleção..."
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
 #: src/player/frames/radio/actions.py
 #: src/player/frames/youtube_music/actions_menu.py
 msgid "Adicionar sem tocar (Shift+Enter)"
@@ -1738,7 +1825,7 @@ msgid "Ajuda rápida de atalhos"
 msgstr ""
 
 #: src/player/frames/ui.py
-msgid "Ajuda rápida de atalhos\n\nArquivos e playlists\nCtrl+O — Abrir arquivos na playlist atual e tocar (um arquivo de playlist abre como playlist)\nCtrl+Shift+O — Abrir arquivos sem tocar: vão para o fim da playlist atual\nCtrl+V — Colar links, arquivos ou pastas copiados (inclusive no Explorador do Windows) na playlist atual e tocar\nCtrl+Shift+V — Colar sem tocar\nCtrl+E — Abrir o explorador de pastas ao lado da playlist; de novo, com o foco nele, fecha\nCtrl+T — Nova playlist (abra ou cole nela para começar outra lista)\nCtrl+C — Copiar a seleção; arquivos copiados também podem ser colados no Explorador do Windows\nCtrl+Shift+C — Copiar o caminho da mídia atual (no explorador, o caminho da seleção)\nCtrl+Shift+S — Salvar playlist atual\nCtrl+Shift+K — Converter: com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+Shift+B — Baixar da internet: com o foco numa lista, a seleção; no player, a mídia atual (playlist inteira em Arquivo > Baixar da internet)\nCtrl+W — Fechar aba ou playlist atual\nCtrl+Shift+W — Fechar mídia atual\n\nReprodução\nEspaço — Play/Pause\nEnter — No player, tocar a playlist da aba à vista, de onde ela parou\nSeta esquerda / direita — Voltar ou avançar no arquivo\nShift+Seta esquerda / direita — Voltar ou avançar 1 minuto\nHome / End — Ir para o início ou para o fim\nSeta cima / baixo — Aumentar ou diminuir o volume\n] / [ — Aumentar ou diminuir a velocidade de reprodução\n\\ — Restaurar velocidade normal (1x)\nShift+] / Shift+[ — Aumentar ou diminuir o tom (pitch), em semitons, sem alterar a velocidade\nShift+\\ — Restaurar o tom original\nAlt+D — Selecionar dispositivo de áudio\nCtrl+PageUp / Ctrl+PageDown — Faixa anterior ou próxima\nAlt+Seta esquerda / direita — Faixa anterior ou próxima na playlist\nAlt+Seta cima / baixo — Mover o item atual na playlist\nAlt+Home / End — Ir para o primeiro ou último item da playlist\nCtrl+L — Curtir mídia atual no YouTube Music\nCtrl+Alt+L — Alternar painel de letras\nCtrl+Alt+V — Ativar ou desativar a saída de vídeo\nAlt+Enter — Tela cheia do vídeo (Esc também sai)\nCtrl+Shift+L — Marcar mídia atual como não gostei no YouTube Music\nCtrl+Shift+A — Adicionar a mídia atual a uma playlist do YouTube Music\nCtrl+Shift+M — Ver os comentários da mídia atual\nCtrl+Shift+I — Ver os detalhes da mídia atual (descrição, canal, visualizações)\nCtrl+Shift+F — Adicionar o item selecionado à fila de reprodução\nCtrl+Shift+Q — Gerenciar a fila de reprodução (ver, remover, reordenar)\nCtrl+Shift+D — Temporizador (durações prontas ou fim da faixa)\nE — Alternar modo aleatório\nR — Alternar modo de repetição\nA — Alternar conteúdo relacionado do YouTube Music (rádio automática ao fim da playlist)\nT — Anunciar tempo\nV — Anunciar volume\nS — Anunciar status\n\nExplorador de pastas\nEnter — Entrar na pasta ou tocar o arquivo, adicionando-o à playlist atual\nShift+Enter — Adicionar a seleção (arquivos ou pastas inteiras) à playlist sem tocar\nCtrl+Shift+F — Adicionar a seleção à fila de reprodução\nCtrl+Shift+K — Converter a seleção\nBackspace — Voltar para a pasta acima\nCtrl+Espaço — Classificar a pasta\nF5 — Atualizar a pasta\nShift+F10 — Todas as ações da seleção\nTab / Shift+Tab — Ir para a playlist ou para o player; Esc volta para onde o foco estava\n\nNavegação\nTab — Alternar entre a lista de itens e o player (e o explorador, quando aberto)\nCtrl+B — Alternar foco entre a lista de itens e o player\nCtrl+Shift+Y — Abrir a central do KeyTube em uma aba, quando a integração estiver ativada\nCtrl+Shift+N — Abrir as rádios online em uma aba\nCtrl+F — Localizar item na playlist ou pasta atual\nF3 / Shift+F3 — Próximo ou anterior resultado da busca\nCtrl+G — Buscar na biblioteca inteira (playlists, pastas e histórico)\nCtrl+D — Favoritar ou desfavoritar a seleção\nCtrl+0 a Ctrl+5 — Avaliar a seleção de zero a cinco estrelas\nCtrl+Shift+H — Histórico de reprodução\nCtrl+Shift+R — Continuar ouvindo o que ficou pela metade\nMenu Biblioteca > Playlists inteligentes — Abrir uma regra salva\nEnter — Tocar o item selecionado\nDelete — Remover item da playlist\nDigite letras ou números — Ir rapidamente para itens com esse início\nCtrl+Tab / Ctrl+Shift+Tab — Próxima ou aba anterior\nF1 — Mostrar esta ajuda"
+msgid "Ajuda rápida de atalhos\n\nArquivos e playlists\nCtrl+O — Abrir arquivos na playlist atual e tocar (um arquivo de playlist abre como playlist)\nCtrl+Shift+O — Abrir arquivos sem tocar: vão para o fim da playlist atual\nCtrl+V — Colar links, arquivos ou pastas copiados (inclusive no Explorador do Windows) na playlist atual e tocar\nCtrl+Shift+V — Colar sem tocar\nCtrl+E — Abrir o explorador de pastas ao lado da playlist; de novo, com o foco nele, fecha\nCtrl+T — Nova playlist (abra ou cole nela para começar outra lista)\nCtrl+C — Copiar a seleção; arquivos copiados também podem ser colados no Explorador do Windows\nCtrl+Shift+C — Copiar o caminho da mídia atual (no explorador, o caminho da seleção)\nCtrl+Shift+S — Salvar playlist atual\nCtrl+Shift+K — Converter: com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+Shift+B — Baixar da internet: com o foco numa lista, a seleção; no player, a mídia atual (playlist inteira em Arquivo > Baixar da internet)\nCtrl+W — Fechar aba ou playlist atual\nCtrl+Shift+W — Fechar mídia atual\n\nReprodução\nEspaço — Play/Pause\nEnter — No player, tocar a playlist da aba à vista, de onde ela parou\nSeta esquerda / direita — Voltar ou avançar no arquivo\nShift+Seta esquerda / direita — Voltar ou avançar 1 minuto\nHome / End — Ir para o início ou para o fim\nSeta cima / baixo — Aumentar ou diminuir o volume\n] / [ — Aumentar ou diminuir a velocidade de reprodução\n\\ — Restaurar velocidade normal (1x)\nShift+] / Shift+[ — Aumentar ou diminuir o tom (pitch), em semitons, sem alterar a velocidade\nShift+\\ — Restaurar o tom original\nAlt+D — Selecionar dispositivo de áudio\nCtrl+PageUp / Ctrl+PageDown — Faixa anterior ou próxima\nAlt+Seta esquerda / direita — Faixa anterior ou próxima na playlist\nAlt+Seta cima / baixo — Mover o item atual na playlist\nAlt+Home / End — Ir para o primeiro ou último item da playlist\nCtrl+L — Curtir mídia atual no YouTube Music\nCtrl+Alt+L — Alternar painel de letras\nCtrl+Alt+V — Ativar ou desativar a saída de vídeo\nAlt+Enter — Tela cheia do vídeo (Esc também sai)\nCtrl+Shift+L — Marcar mídia atual como não gostei no YouTube Music\nCtrl+Shift+A — Adicionar a mídia atual a uma playlist do YouTube Music\nCtrl+Shift+M — Ver os comentários da mídia atual\nCtrl+Shift+I — Ver os detalhes da mídia atual (descrição, canal, visualizações)\nCtrl+Shift+F — Adicionar o item selecionado à fila de reprodução\nCtrl+Shift+Q — Gerenciar a fila de reprodução (ver, remover, reordenar)\nCtrl+Shift+D — Temporizador (durações prontas ou fim da faixa)\nE — Alternar modo aleatório\nR — Alternar modo de repetição\nA — Alternar conteúdo relacionado do YouTube Music (rádio automática ao fim da playlist)\nT — Anunciar tempo\nV — Anunciar volume\nS — Anunciar status\n\nExplorador de pastas\nEnter — Entrar na pasta ou tocar o arquivo, adicionando-o à playlist atual\nShift+Enter — Adicionar a seleção (arquivos ou pastas inteiras) à playlist sem tocar\nCtrl+Shift+F — Adicionar a seleção à fila de reprodução\nCtrl+Shift+K — Converter a seleção\nBackspace — Voltar para a pasta acima\nCtrl+Espaço — Classificar a pasta\nF5 — Atualizar a pasta\nShift+F10 — Todas as ações da seleção\nTab / Shift+Tab — Ir para a playlist ou para o player; Esc volta para onde o foco estava\n\nNavegação\nTab — Alternar entre a lista de itens e o player (e o explorador, quando aberto)\nCtrl+B — Alternar foco entre a lista de itens e o player\nCtrl+Shift+Y — Abrir a central do KeyTube em uma aba, quando a integração estiver ativada\nCtrl+Shift+N — Abrir as rádios online em uma aba\nCtrl+Shift+P — Abrir os podcasts em uma aba\nCtrl+F — Localizar item na playlist ou pasta atual\nF3 / Shift+F3 — Próximo ou anterior resultado da busca\nCtrl+G — Buscar na biblioteca inteira (playlists, pastas e histórico)\nCtrl+D — Favoritar ou desfavoritar a seleção\nCtrl+0 a Ctrl+5 — Avaliar a seleção de zero a cinco estrelas\nCtrl+Shift+H — Histórico de reprodução\nCtrl+Shift+R — Continuar ouvindo o que ficou pela metade\nMenu Biblioteca > Playlists inteligentes — Abrir uma regra salva\nEnter — Tocar o item selecionado\nDelete — Remover item da playlist\nDigite letras ou números — Ir rapidamente para itens com esse início\nCtrl+Tab / Ctrl+Shift+Tab — Próxima ou aba anterior\nF1 — Mostrar esta ajuda"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -1994,8 +2081,16 @@ msgstr ""
 msgid "Arquivo escolhido para o som."
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "Arquivo: {value}"
+msgstr ""
+
 #: src/player/youtube_music/dialog.py
 msgid "Arquivos JSON (*.json)"
+msgstr ""
+
+#: src/player/frames/podcasts/opml.py
+msgid "Arquivos OPML (*.opml;*.xml)"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -2098,6 +2193,22 @@ msgstr ""
 msgid "As rádios selecionadas já estavam em {title}."
 msgstr ""
 
+#: src/player/podcasts/panel.py
+msgid "Assina os podcasts de um arquivo OPML exportado por outro aplicativo."
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Assinar {name} (Ctrl+D)"
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Assinatura de {name} cancelada."
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Assinatura de {name} feita."
+msgstr ""
+
 #: src/player/youtube_music/folders.py
 msgid "Assistir mais tarde"
 msgstr ""
@@ -2116,10 +2227,6 @@ msgstr ""
 
 #: src/player/frames/explorer.py
 msgid "At&ualizar\tF5"
-msgstr ""
-
-#: src/player/youtube_music/panel.py
-msgid "At&ualizar acesso..."
 msgstr ""
 
 #: src/player/keyboard/dialog.py
@@ -2260,6 +2367,18 @@ msgid "Atualizando {count} pasta indexada em segundo plano."
 msgid_plural "Atualizando {count} pastas indexadas em segundo plano."
 msgstr[0] ""
 msgstr[1] ""
+
+#: src/player/frames/podcasts/navigation.py
+msgid "Atualizando {title}."
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Atualizar a lista (F5)"
+msgstr ""
+
+#: src/player/youtube_music/panel.py
+msgid "Atualizar ace&sso..."
+msgstr ""
 
 #: src/player/frames/youtube_music/state.py
 msgid "Atualizar autenticação..."
@@ -2470,6 +2589,10 @@ msgstr ""
 msgid "Autor: {author}"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "Autor: {value}"
+msgstr ""
+
 #: src/player/keyboard/shortcuts.py
 msgid "Avaliar com {stars} estrela(s)"
 msgstr ""
@@ -2564,9 +2687,22 @@ msgstr ""
 msgid "Ações do AutoDJ"
 msgstr ""
 
+#: src/player/podcasts/panel.py
 #: src/player/radio/panel.py
 #: src/player/youtube_music/panel.py
 msgid "Ações do item selecionado"
+msgstr ""
+
+#: src/player/youtube_music/panel.py
+msgid "B&uscar ou colar link:"
+msgstr ""
+
+#: src/player/podcasts/panel.py
+msgid "B&uscar podcast ou colar endereço do feed:"
+msgstr ""
+
+#: src/player/radio/panel.py
+msgid "B&uscar rádio ou colar endereço:"
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py
@@ -2628,6 +2764,10 @@ msgstr ""
 #: src/player/download/dialog.py
 #: src/player/frames/download.py
 msgid "Baixar mídia"
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Baixar os episódios selecionados (Ctrl+Shift+B)"
 msgstr ""
 
 #: src/player/frames/commands/browser_commands.py
@@ -2808,6 +2948,7 @@ msgstr ""
 msgid "Busca novamente as playlists e mixes disponíveis na conta conectada."
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
 #: src/player/frames/radio/navigation.py
 #: src/player/frames/youtube_music/search.py
 msgid "Busca por {query}"
@@ -2837,6 +2978,10 @@ msgstr ""
 msgid "Buscando músicas inéditas para a nova rádio."
 msgstr ""
 
+#: src/player/podcasts/panel.py
+msgid "Buscar &por:"
+msgstr ""
+
 #: src/player/keyboard/shortcuts.py
 #: src/player/smart_library/search_dialog.py
 msgid "Buscar na biblioteca"
@@ -2862,12 +3007,12 @@ msgstr ""
 msgid "Buscar nos vídeos de {channel}:"
 msgstr ""
 
-#: src/player/youtube_music/panel.py
-msgid "Buscar ou colar link:"
+#: src/player/podcasts/panel.py
+msgid "Buscar podcast pelo nome, ou colar o endereço de um feed"
 msgstr ""
 
-#: src/player/radio/panel.py
-msgid "Buscar rádio ou colar endereço:"
+#: src/player/podcasts/panel.py
+msgid "Buscar por"
 msgstr ""
 
 #: src/player/radio/panel.py
@@ -2896,6 +3041,10 @@ msgstr ""
 
 #: src/player/frames/ui.py
 msgid "Ca&ncelar temporizador"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "Ca&pítulos e marcadores"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -2985,6 +3134,10 @@ msgstr ""
 msgid "Cancelar"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "Cancelar a assinatura de {name} (Ctrl+D)"
+msgstr ""
+
 #: src/player/frames/youtube_music/channel_actions.py
 msgid "Cancelar a inscrição"
 msgstr ""
@@ -3001,12 +3154,41 @@ msgstr ""
 msgid "Cantonês"
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "Capítulo &anterior (Page Up)"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Capítulo anterior"
+msgstr ""
+
+#: src/player/announcements.py
+msgid "Capítulo que começou durante a reprodução"
+msgstr ""
+
+#: src/player/chapters/models.py
+msgid "Capítulo {number}"
+msgstr ""
+
 #: src/player/frames/youtube_music/chapters_transcript.py
 msgid "Capítulos"
 msgstr ""
 
+#: src/player/frames/playback/chapters.py
+msgid "Capítulos carregados. Ctrl+Alt+P abre a lista."
+msgstr ""
+
+#: src/player/chapters/dialog.py
+msgid "Capítulos da mídia atual"
+msgstr ""
+
+#: src/player/chapters/dialog.py
 #: src/player/frames/youtube_music/chapters_transcript.py
 msgid "Capítulos de {title}"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "Capítulos e marcadores\nPage Up / Page Down — Capítulo anterior ou próximo\nCtrl+Alt+P — Lista de capítulos da mídia atual\nCtrl+M — Criar um marcador na posição atual\nShift+Page Up / Shift+Page Down — Marcador anterior ou próximo\nCtrl+Alt+M — Lista de marcadores da mídia atual (ir, criar, renomear e apagar)"
 msgstr ""
 
 #: src/player/diagnostics/checks.py
@@ -3037,6 +3219,7 @@ msgstr ""
 msgid "Carregando itens da pasta..."
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
 #: src/player/frames/radio/navigation.py
 #: src/player/frames/youtube_music/navigation.py
 msgid "Carregando mais itens."
@@ -3044,6 +3227,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/browse.py
 msgid "Carregando mais playlists do YouTube Music."
+msgstr ""
+
+#: src/player/frames/playback/chapters.py
+msgid "Carregando os capítulos."
 msgstr ""
 
 #: src/player/frames/youtube_music/channel_actions.py
@@ -3079,6 +3266,7 @@ msgstr ""
 msgid "Carregando {title}."
 msgstr ""
 
+#: src/player/frames/podcasts/lifecycle.py
 #: src/player/frames/radio/lifecycle.py
 msgid "Carregando…"
 msgstr ""
@@ -3214,6 +3402,10 @@ msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "Colômbia"
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Com a letra sincronizada, o leitor de tela fala cada linha quando ela começa."
 msgstr ""
 
 #: src/player/frames/youtube_music/comments.py
@@ -3471,6 +3663,7 @@ msgstr ""
 
 #: src/player/frames/smart_library/resume.py
 #: src/player/keyboard/shortcuts.py
+#: src/player/podcasts/folders.py
 msgid "Continuar ouvindo"
 msgstr ""
 
@@ -3596,6 +3789,10 @@ msgstr ""
 msgid "Copiar o caminho da mídia em execução"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "Copiar o endereço (Ctrl+C)"
+msgstr ""
+
 #: src/player/frames/radio/actions.py
 msgid "Copiar o endereço do stream (Ctrl+C)"
 msgstr ""
@@ -3638,6 +3835,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/playlists.py
 msgid "Criando a playlist \"{name}\" no YouTube Music..."
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Criar marcador na posição atual"
 msgstr ""
 
 #: src/player/youtube_music/panel.py
@@ -3827,6 +4028,10 @@ msgstr ""
 msgid "Desconhecido"
 msgstr ""
 
+#: src/player/equalizer/panel.py
+msgid "Descr&ição do preset:"
+msgstr ""
+
 #: src/player/welcome/dialog.py
 msgid "Descreve as áreas principais da janela do player: abas, lista de itens, player e barras inferiores."
 msgstr ""
@@ -3837,10 +4042,6 @@ msgstr ""
 
 #: src/player/equalizer/panel.py
 msgid "Descrição do preset atual"
-msgstr ""
-
-#: src/player/equalizer/panel.py
-msgid "Descrição do preset:"
 msgstr ""
 
 #: src/player/youtube_music/details.py
@@ -3917,12 +4118,14 @@ msgstr ""
 msgid "Destaca detalhes, pratos, vozes e brilho geral."
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
 #: src/player/frames/radio/navigation.py
 #: src/player/frames/youtube_music/browse.py
 #: src/player/frames/youtube_music/navigation.py
 msgid "Desça até o fim da lista para carregar mais."
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
 #: src/player/frames/radio/actions.py
 #: src/player/frames/youtube_music/details.py
 msgid "Detalhes"
@@ -3932,6 +4135,7 @@ msgstr ""
 msgid "Detalhes da atualização"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
 #: src/player/frames/radio/actions.py
 #: src/player/frames/youtube_music/details.py
 msgid "Detalhes de {title}"
@@ -3950,6 +4154,8 @@ msgid "Detalhes técnicos: {detail}."
 msgstr ""
 
 #: src/player/autodj/librosa_analyzer.py
+#: src/player/frames/podcasts/navigation.py
+#: src/player/frames/podcasts/opml.py
 #: src/player/frames/radio/navigation.py
 #: src/player/frames/youtube_music/audio_tracks.py
 #: src/player/frames/youtube_music/auth.py
@@ -4022,6 +4228,10 @@ msgstr ""
 
 #: src/player/radio/submission.py
 msgid "Digite o nome da rádio."
+msgstr ""
+
+#: src/player/frames/podcasts/navigation.py
+msgid "Digite o nome de um podcast para pesquisar."
 msgstr ""
 
 #: src/player/frames/radio/navigation.py
@@ -4218,6 +4428,10 @@ msgstr ""
 msgid "Duração: {duration}"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "Duração: {value}"
+msgstr ""
+
 #: src/player/equalizer/models.py
 msgid "Dá mais corpo aos graves com médios mais relaxados."
 msgstr ""
@@ -4232,6 +4446,10 @@ msgstr ""
 
 #: src/player/equalizer/panel.py
 msgid "E&xcluir"
+msgstr ""
+
+#: src/player/podcasts/panel.py
+msgid "E&xportar assinaturas (OPML)..."
 msgstr ""
 
 #: src/player/equalizer/effects.py
@@ -4321,11 +4539,6 @@ msgstr[1] ""
 msgid "Em&baralhar (E)"
 msgstr ""
 
-#: src/player/radio/panel.py
-#: src/player/youtube_music/panel.py
-msgid "Em:"
-msgstr ""
-
 #: src/player/keyboard/shortcuts.py
 msgid "Embaralhar"
 msgstr ""
@@ -4367,6 +4580,14 @@ msgstr ""
 msgid "Encontrado em {path}."
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "Endereço do episódio copiado."
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Endereço do feed copiado."
+msgstr ""
+
 #: src/player/frames/radio/actions.py
 msgid "Endereço do stream copiado."
 msgstr ""
@@ -4401,6 +4622,10 @@ msgstr ""
 
 #: src/player/youtube_music/sponsorblock.py
 msgid "Enrolação fora do assunto"
+msgstr ""
+
+#: src/player/podcasts/panel.py
+msgid "Enter abre o podcast ou toca o episódio; Shift+Enter adiciona sem tocar. Ctrl+D assina ou cancela a assinatura. Seta para a direita mostra os episódios e Backspace volta. F5 atualiza a lista e Ctrl+Shift+B baixa o episódio. Shift+F10 abre as ações."
 msgstr ""
 
 #: src/player/frames/explorer.py
@@ -4457,6 +4682,26 @@ msgstr ""
 
 #: src/player/youtube_music/folders.py
 msgid "Enviar uma mensagem..."
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Episódio: {value}"
+msgstr ""
+
+#: src/player/frames/podcasts/lifecycle.py
+msgid "Episódios"
+msgstr ""
+
+#: src/player/frames/podcasts/navigation.py
+msgid "Episódios com {query}"
+msgstr ""
+
+#: src/player/podcasts/folders.py
+msgid "Episódios novos das assinaturas"
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Episódios: {value}"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -4607,7 +4852,7 @@ msgid "Escolher pasta de download"
 msgstr ""
 
 #: src/player/preferences/dialog.py
-msgid "Escolher um arquivo para o som..."
+msgid "Escolher um a&rquivo para o som..."
 msgstr ""
 
 #: src/player/frames/youtube_music/comment_actions.py
@@ -4672,6 +4917,14 @@ msgstr ""
 
 #: src/player/frames/download.py
 msgid "Esta mídia já está no seu computador."
+msgstr ""
+
+#: src/player/frames/playback/chapters.py
+msgid "Esta mídia não tem capítulos."
+msgstr ""
+
+#: src/player/frames/playback/bookmarks.py
+msgid "Esta mídia não tem marcadores."
 msgstr ""
 
 #: src/player/frames/youtube_music/audio_tracks.py
@@ -4766,6 +5019,7 @@ msgstr ""
 msgid "Este item não tem comentários para mostrar."
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
 #: src/player/frames/radio/navigation.py
 msgid "Este item não tem conteúdo para abrir."
 msgstr ""
@@ -4800,6 +5054,14 @@ msgstr ""
 
 #: src/player/youtube_music/streams.py
 msgid "Este vídeo tem restrição de idade. Para tocá-lo, conecte a sua conta do YouTube na aba KeyTube (Ctrl+Shift+Y), em Conta e biblioteca > Conectar conta..., usando uma conta com a idade confirmada, e tente de novo."
+msgstr ""
+
+#: src/player/frames/playback/chapters.py
+msgid "Este é o primeiro capítulo."
+msgstr ""
+
+#: src/player/frames/playback/chapters.py
+msgid "Este é o último capítulo."
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
@@ -4887,6 +5149,18 @@ msgstr ""
 
 #: src/player/youtube_music/dialog.py
 msgid "Exporta os cookies do navegador selecionado ou valida o arquivo/texto informado e conecta sua conta do YouTube."
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Exportar assinaturas (OPML)..."
+msgstr ""
+
+#: src/player/frames/podcasts/opml.py
+msgid "Exportar assinaturas de podcasts"
+msgstr ""
+
+#: src/player/podcasts/panel.py
+msgid "Exportar assinaturas para um arquivo OPML"
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
@@ -5069,6 +5343,10 @@ msgstr ""
 msgid "Fechou {title}. Nova playlist vazia."
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "Feed: {value}"
+msgstr ""
+
 #: src/player/easter_eggs.py
 msgid "Feliz Natal! O KeyTune deseja boas festas."
 msgstr ""
@@ -5115,6 +5393,7 @@ msgstr ""
 msgid "Filtro do histórico"
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
 #: src/player/frames/radio/navigation.py
 #: src/player/frames/youtube_music/navigation.py
 msgid "Fim da lista: não há mais itens."
@@ -5230,6 +5509,10 @@ msgstr ""
 msgid "Gostei da mídia atual (YouTube)"
 msgstr ""
 
+#: src/player/podcasts/panel.py
+msgid "Grava as suas assinaturas num arquivo OPML, que outros aplicativos de podcast importam."
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Grava um arquivo de log, útil para relatar problemas."
 msgstr ""
@@ -5264,6 +5547,10 @@ msgstr ""
 
 #: src/player/radio/folders.py
 msgid "Gênero {name}"
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Gênero: {value}"
 msgstr ""
 
 #: src/player/radio/folders.py
@@ -5405,6 +5692,18 @@ msgstr ""
 
 #: src/player/equalizer/models.py
 msgid "Imita o som de uma rádio FM: corta o extremo dos graves e dos agudos, realça grave e presença e comprime a música para soar alta e constante."
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Importar assinaturas (OPML)..."
+msgstr ""
+
+#: src/player/frames/podcasts/opml.py
+msgid "Importar assinaturas de podcasts"
+msgstr ""
+
+#: src/player/podcasts/panel.py
+msgid "Importar assinaturas de um arquivo OPML"
 msgstr ""
 
 #: src/player/smart_library/smart_playlist_dialog.py
@@ -5596,6 +5895,7 @@ msgstr ""
 msgid "Interrompe temporariamente a análise e preparação de novas faixas."
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
 #: src/player/frames/radio/navigation.py
 #: src/player/frames/youtube_music/navigation.py
 msgid "Início"
@@ -5616,6 +5916,10 @@ msgstr ""
 
 #: src/player/frames/playback/sponsorblock.py
 msgid "Início do trecho marcado em {time}."
+msgstr ""
+
+#: src/player/frames/podcasts/navigation.py
+msgid "Início dos podcasts: escolha uma lista, busque um podcast ou cole o endereço de um feed."
 msgstr ""
 
 #: src/player/frames/youtube_music/navigation.py
@@ -5816,6 +6120,10 @@ msgstr ""
 msgid "Junho"
 msgstr ""
 
+#: src/player/frames/playback/bookmarks.py
+msgid "Já existe um marcador aqui: {label}."
+msgstr ""
+
 #: src/player/frames/equalizer.py
 msgid "Já existe um preset com esse nome. Escolha outro nome."
 msgstr ""
@@ -5860,6 +6168,10 @@ msgstr ""
 msgid "LRCLIB"
 msgstr ""
 
+#: src/player/lyrics/service.py
+msgid "LRCLIB, sincronizada"
+msgstr ""
+
 #: src/player/radio/languages.py
 msgid "Latim"
 msgstr ""
@@ -5884,8 +6196,16 @@ msgstr ""
 msgid "Lendo as pastas selecionadas..."
 msgstr ""
 
+#: src/player/frames/lyrics_panel.py
+msgid "Ler a &linha atual"
+msgstr ""
+
 #: src/player/plugins/manifest.py
 msgid "Ler a faixa, a posição e o estado de reprodução"
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Ler a linha atual"
 msgstr ""
 
 #: src/player/frames/youtube_music/actions_menu.py
@@ -6014,6 +6334,26 @@ msgstr ""
 msgid "Limpar playlists recentes"
 msgstr ""
 
+#: src/player/frames/lyrics_panel.py
+msgid "Linha atual da letra"
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Linha atual: a letra ainda não começou."
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Linha atual: esta letra não acompanha a música."
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Linha atual: trecho sem letra."
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Linha atual: {line}"
+msgstr ""
+
 #: src/player/frames/commands/open_commands.py
 msgid "Link copiado."
 msgstr ""
@@ -6040,6 +6380,10 @@ msgstr ""
 
 #: src/player/youtube_music/panel.py
 msgid "Lista atual do YouTube Music"
+msgstr ""
+
+#: src/player/podcasts/panel.py
+msgid "Lista atual dos podcasts"
 msgstr ""
 
 #: src/player/library/browser.py
@@ -6145,11 +6489,20 @@ msgstr ""
 msgid "Mais ouvidas no mundo"
 msgstr ""
 
+#: src/player/podcasts/folders.py
+msgid "Mais populares"
+msgstr ""
+
+#: src/player/podcasts/folders.py
+msgid "Mais populares em {country}"
+msgstr ""
+
 #: src/player/smart_library/history_dialog.py
 #: src/player/smart_library/smart_playlist_dialog.py
 msgid "Mais tocadas"
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
 #: src/player/frames/radio/navigation.py
 #: src/player/frames/youtube_music/navigation.py
 msgid "Mais {count} item. Total: {total}."
@@ -6197,8 +6550,48 @@ msgstr ""
 msgid "Marcado, o vídeo mostra a capa embutida no áudio. Sem capa, ou desmarcado, o fundo é preto."
 msgstr ""
 
+#: src/player/bookmarks/store.py
+msgid "Marcador"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Marcador anterior"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "Marcador apagado: {label}."
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "Marcador apagado: {label}. Não há mais marcadores nesta mídia."
+msgstr ""
+
+#: src/player/frames/playback/bookmarks.py
+msgid "Marcador criado em {position}, mas não foi possível gravá-lo. Ele some ao fechar o KeyTune."
+msgstr ""
+
+#: src/player/frames/playback/bookmarks.py
+msgid "Marcador criado em {position}."
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "Marcador renomeado: {label}."
+msgstr ""
+
+#: src/player/bookmarks/store.py
+msgid "Marcador {number}"
+msgstr ""
+
 #: src/player/smart_library/history_dialog.py
 msgid "Marcadores"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "Marcadores da mídia atual"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "Marcadores de {title}"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -6271,6 +6664,10 @@ msgstr ""
 
 #: src/player/youtube_music/auth.py
 msgid "Microsoft Edge (pode falhar no Windows)"
+msgstr ""
+
+#: src/player/podcasts/folders.py
+msgid "Minhas assinaturas"
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py
@@ -6578,6 +6975,10 @@ msgstr ""
 msgid "Nenhum dos arquivos selecionados precisa desta conversão."
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "Nenhum episódio de podcast tocando agora."
+msgstr ""
+
 #: src/player/frames/smart_library/search.py
 msgid "Nenhum favorito ainda. Use Ctrl+D para marcar o item atual."
 msgstr ""
@@ -6687,6 +7088,10 @@ msgstr ""
 msgid "Nenhuma aba de mídia ativa para configurar o equalizador."
 msgstr ""
 
+#: src/player/frames/podcasts/opml.py
+msgid "Nenhuma assinatura para exportar."
+msgstr ""
+
 #: src/player/keyboard/dialog.py
 msgid "Nenhuma ação selecionada."
 msgstr ""
@@ -6699,6 +7104,10 @@ msgstr ""
 msgid "Nenhuma conta do YouTube está conectada."
 msgstr ""
 
+#: src/player/podcasts/folders.py
+msgid "Nenhuma das suas assinaturas respondeu. Confira a conexão com a internet."
+msgstr ""
+
 #: src/player/frames/library_tabs/playback_control.py
 msgid "Nenhuma faixa disponível: as músicas restantes estão marcadas como não gostei."
 msgstr ""
@@ -6708,6 +7117,8 @@ msgid "Nenhuma faixa válida do YouTube Music foi selecionada."
 msgstr ""
 
 #: src/player/frames/library_tabs/item_removal.py
+#: src/player/frames/playback/bookmarks.py
+#: src/player/frames/playback/chapters.py
 #: src/player/frames/playback/controls.py
 msgid "Nenhuma mídia carregada."
 msgstr ""
@@ -6871,6 +7282,10 @@ msgstr ""
 msgid "Nome da rádio"
 msgstr ""
 
+#: src/player/bookmarks/dialog.py
+msgid "Nome do marcador (deixe vazio para voltar ao nome automático):"
+msgstr ""
+
 #: src/player/radio/manual_dialog.py
 msgid "Nome em branco"
 msgstr ""
@@ -6883,6 +7298,7 @@ msgstr ""
 msgid "Nome: {name}"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
 #: src/player/frames/radio/actions.py
 #: src/player/radio/submission.py
 msgid "Nome: {value}"
@@ -7027,8 +7443,20 @@ msgstr ""
 msgid "Não foi possível abrir as configurações do Windows."
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
+msgid "Não foi possível abrir esta lista de podcasts agora."
+msgstr ""
+
 #: src/player/frames/radio/navigation.py
 msgid "Não foi possível abrir esta lista de rádios agora."
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Não foi possível abrir esta página."
+msgstr ""
+
+#: src/player/frames/podcasts/navigation.py
+msgid "Não foi possível abrir este feed agora."
 msgstr ""
 
 #: src/player/frames/youtube_music/navigation.py
@@ -7140,6 +7568,10 @@ msgstr ""
 msgid "Não foi possível atualizar automaticamente os recursos adicionais do YouTube Music."
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
+msgid "Não foi possível atualizar esta lista agora."
+msgstr ""
+
 #: src/player/frames/youtube_music/playlists.py
 msgid "Não foi possível avaliar a mídia atual no YouTube."
 msgstr ""
@@ -7217,6 +7649,10 @@ msgstr ""
 msgid "Não foi possível carregar esta lista agora."
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
+msgid "Não foi possível carregar mais itens agora."
+msgstr ""
+
 #: src/player/frames/youtube_music/browse.py
 msgid "Não foi possível carregar mais playlists do YouTube Music."
 msgstr ""
@@ -7237,6 +7673,7 @@ msgstr ""
 msgid "Não foi possível carregar o marketplace: {error}"
 msgstr ""
 
+#: src/player/frames/playback/chapters.py
 #: src/player/frames/youtube_music/chapters_transcript.py
 msgid "Não foi possível carregar os capítulos agora."
 msgstr ""
@@ -7260,6 +7697,10 @@ msgstr ""
 #: src/player/frames/youtube_music/channel_actions.py
 #: src/player/frames/youtube_music/search.py
 msgid "Não foi possível concluir a busca agora."
+msgstr ""
+
+#: src/player/frames/podcasts/navigation.py
+msgid "Não foi possível concluir a busca de podcasts agora."
 msgstr ""
 
 #: src/player/frames/radio/navigation.py
@@ -7294,6 +7735,7 @@ msgstr ""
 msgid "Não foi possível converter o arquivo escolhido."
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
 #: src/player/frames/radio/actions.py
 msgid "Não foi possível copiar para a área de transferência."
 msgstr ""
@@ -7349,6 +7791,14 @@ msgstr ""
 
 #: src/player/update/portable_apply.py
 msgid "Não foi possível gravar na pasta do KeyTune. A atualização portátil precisa de permissão de escrita nessa pasta."
+msgstr ""
+
+#: src/player/frames/podcasts/opml.py
+msgid "Não foi possível gravar o arquivo de assinaturas."
+msgstr ""
+
+#: src/player/frames/podcasts/opml.py
+msgid "Não foi possível importar as assinaturas deste arquivo. Ele precisa ser um OPML de podcasts."
 msgstr ""
 
 #: src/player/plugins/service.py
@@ -7453,6 +7903,7 @@ msgstr ""
 msgid "Não foi possível localizar os créditos do KeyTune. Gere a versão HTML da release ou verifique a pasta docs do projeto."
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
 #: src/player/frames/radio/actions.py
 #: src/player/frames/youtube_music/search.py
 msgid "Não foi possível localizar uma playlist de destino no player."
@@ -7641,6 +8092,7 @@ msgstr ""
 msgid "Não há link nesta linha."
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
 #: src/player/frames/radio/navigation.py
 #: src/player/frames/youtube_music/navigation.py
 msgid "Não há lista anterior para voltar."
@@ -7648,6 +8100,14 @@ msgstr ""
 
 #: src/player/frames/youtube_music/browse.py
 msgid "Não há mais playlists para carregar."
+msgstr ""
+
+#: src/player/frames/playback/bookmarks.py
+msgid "Não há marcador antes deste ponto."
+msgstr ""
+
+#: src/player/frames/playback/bookmarks.py
+msgid "Não há marcador depois deste ponto."
 msgstr ""
 
 #: src/player/frames/autodj.py
@@ -7981,6 +8441,10 @@ msgstr ""
 msgid "O arquivo não pôde ser lido. Ele pode estar corrompido ou em um formato sem suporte."
 msgstr ""
 
+#: src/player/frames/podcasts/opml.py
+msgid "O arquivo não tem nenhum podcast para assinar."
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "O aviso fica na central de notificações em vez de ser falado pelo KeyTune."
 msgstr ""
@@ -8076,6 +8540,10 @@ msgstr ""
 
 #: src/player/radio/submission.py
 msgid "O endereço do ícone precisa começar com http:// ou https://."
+msgstr ""
+
+#: src/player/frames/podcasts/navigation.py
+msgid "O endereço não trouxe um feed de podcast que o KeyTune consiga ler."
 msgstr ""
 
 #: src/player/plugins/installer.py
@@ -8513,6 +8981,10 @@ msgstr ""
 msgid "O áudio baixado está incompleto. Não foi possível analisar a faixa."
 msgstr ""
 
+#: src/player/preferences/dialog.py
+msgid "O&uvir o som"
+msgstr ""
+
 #: src/player/convert/options.py
 msgid "OGG (Vorbis)"
 msgstr ""
@@ -8642,6 +9114,10 @@ msgstr ""
 msgid "Os dados do canal precisam do YouTube.js, ativado em Preferências > Recursos adicionais."
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "Os episódios selecionados já estavam em {title}."
+msgstr ""
+
 #: src/player/frames/library_navigation.py
 msgid "Os itens já estavam em {title}."
 msgstr ""
@@ -8714,12 +9190,12 @@ msgstr ""
 msgid "Ouvidas recentemente"
 msgstr ""
 
-#: src/player/frames/radio/actions.py
-msgid "Ouvintes nas últimas 24 horas: {value}"
+#: src/player/podcasts/folders.py
+msgid "Ouvidos recentemente"
 msgstr ""
 
-#: src/player/preferences/dialog.py
-msgid "Ouvir o som"
+#: src/player/frames/radio/actions.py
+msgid "Ouvintes nas últimas 24 horas: {value}"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -8736,6 +9212,10 @@ msgstr ""
 
 #: src/player/plugins/dialog.py
 msgid "P&lugins instalados:"
+msgstr ""
+
+#: src/player/equalizer/panel.py
+msgid "P&ular silêncio"
 msgstr ""
 
 #: src/player/youtube_music/streams.py
@@ -9005,6 +9485,7 @@ msgstr ""
 msgid "Peru"
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
 #: src/player/frames/radio/navigation.py
 #: src/player/frames/youtube_music/channel_actions.py
 #: src/player/frames/youtube_music/search.py
@@ -9181,8 +9662,32 @@ msgstr ""
 msgid "Plugins disponíveis no marketplace"
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "Po&dcasts por aba\tCtrl+Shift+P"
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Podcast: {value}"
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+#: src/player/frames/podcasts/lifecycle.py
+#: src/player/frames/podcasts/navigation.py
+#: src/player/frames/podcasts/opml.py
+#: src/player/podcasts/panel.py
+msgid "Podcasts"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Podcasts por aba"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Podcasts, audiolivros e vídeos longos voltam do ponto onde pararam."
+msgstr ""
+
+#: src/player/frames/podcasts/lifecycle.py
+msgid "Podcasts. Navegue pela lista, busque um podcast ou cole o endereço de um feed."
 msgstr ""
 
 #: src/player/radio/languages.py
@@ -9288,6 +9793,10 @@ msgid "Preparação pausada."
 msgstr ""
 
 #: src/player/equalizer/panel.py
+msgid "Prese&t:"
+msgstr ""
+
+#: src/player/equalizer/panel.py
 msgid "Preset ativo"
 msgstr ""
 
@@ -9327,10 +9836,6 @@ msgstr ""
 
 #: src/player/frames/equalizer.py
 msgid "Preset personalizado."
-msgstr ""
-
-#: src/player/equalizer/panel.py
-msgid "Preset:"
 msgstr ""
 
 #: src/player/frames/equalizer.py
@@ -9442,6 +9947,10 @@ msgid "Prévia ou resumo"
 msgstr ""
 
 #: src/player/frames/ui.py
+msgid "Pró&ximo marcador (Shift+Page Down)"
+msgstr ""
+
+#: src/player/frames/ui.py
 msgid "Pró&ximo preset do equalizador\tCtrl+Alt+."
 msgstr ""
 
@@ -9498,6 +10007,14 @@ msgid "Próximo &resultado\tF3"
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py
+msgid "Próximo capítulo"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Próximo marcador"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
 msgid "Próximo resultado"
 msgstr ""
 
@@ -9511,6 +10028,10 @@ msgstr ""
 
 #: src/player/radio/panel.py
 msgid "Publica a rádio no diretório do Radio Browser."
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Publicado em: {value}"
 msgstr ""
 
 #: src/player/youtube_music/details.py
@@ -9527,10 +10048,6 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Pular e avisar"
-msgstr ""
-
-#: src/player/equalizer/panel.py
-msgid "Pular s&ilêncio"
 msgstr ""
 
 #: src/player/equalizer/panel.py
@@ -9555,6 +10072,10 @@ msgstr ""
 
 #: src/player/radio/languages.py
 msgid "Punjabi"
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Página do episódio: {value}"
 msgstr ""
 
 #: src/player/radio/directory_dialog.py
@@ -9675,6 +10196,10 @@ msgstr ""
 
 #: src/player/youtube_music/folders.py
 msgid "Recomendados do YouTube"
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Recomeçar do início os episódios selecionados"
 msgstr ""
 
 #: src/player/frames/playback/live.py
@@ -9842,6 +10367,10 @@ msgstr ""
 
 #: src/player/keyboard/dialog.py
 msgid "Removido de: {others}"
+msgstr ""
+
+#: src/player/bookmarks/dialog.py
+msgid "Renomear marcador"
 msgstr ""
 
 #: src/player/frames/library_tabs/playback_control.py
@@ -10276,6 +10805,10 @@ msgstr ""
 msgid "Segunda-feira"
 msgstr ""
 
+#: src/player/frames/lyrics_panel.py
+msgid "Segundo o LRCLIB, esta faixa é instrumental: não tem letra."
+msgstr ""
+
 #: src/player/equalizer/dynamics.py
 msgid "Segura os picos e deixa o volume mais uniforme, sem achatar a música."
 msgstr ""
@@ -10291,6 +10824,14 @@ msgstr ""
 
 #: src/player/frames/youtube_music/playlists.py
 msgid "Selecione a playlist para adicionar {count} {label}:"
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Selecione ao menos um episódio para baixar."
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Selecione ao menos um episódio."
 msgstr ""
 
 #: src/player/frames/youtube_music/search.py
@@ -10333,6 +10874,18 @@ msgstr ""
 msgid "Selecione um navegador na lista antes de conectar."
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "Selecione um podcast ou um episódio para assinar."
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Selecione um podcast ou um episódio para copiar o endereço."
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "Selecione um podcast ou um episódio para ver os detalhes."
+msgstr ""
+
 #: src/player/frames/youtube_music/playlists.py
 msgid "Selecione uma playlist do YouTube Music para excluir."
 msgstr ""
@@ -10367,6 +10920,10 @@ msgstr ""
 #: src/player/frames/commands/browser_commands.py
 #: src/player/keyboard/shortcuts.py
 msgid "Sem avaliação"
+msgstr ""
+
+#: src/player/frames/lyrics_panel.py
+msgid "Sem conexão para buscar a letra de: {query}. O KeyTune tenta de novo quando você reabrir o painel de letras."
 msgstr ""
 
 #: src/player/youtube_music/details.py
@@ -10516,6 +11073,7 @@ msgstr ""
 msgid "Site e ícone"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
 #: src/player/frames/radio/actions.py
 #: src/player/radio/submission.py
 msgid "Site: {value}"
@@ -10726,6 +11284,10 @@ msgstr ""
 msgid "Tamanho do quadro do vídeo gerado. Resoluções maiores geram arquivos maiores."
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "Tamanho: {value}"
+msgstr ""
+
 #: src/player/convert/dialog.py
 #: src/player/download/panel.py
 msgid "Taxa de &amostragem do áudio"
@@ -10873,8 +11435,8 @@ msgstr ""
 msgid "Tipo"
 msgstr ""
 
-#: src/player/youtube_music/panel.py
-msgid "Tipo:"
+#: src/player/frames/podcasts/actions.py
+msgid "Tipo: {value}"
 msgstr ""
 
 #: src/player/keyboard/dialog.py
@@ -10913,6 +11475,7 @@ msgstr ""
 msgid "Tocando na rádio: {title}."
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
 #: src/player/frames/radio/actions.py
 msgid "Tocando {name}."
 msgstr ""
@@ -10926,6 +11489,7 @@ msgstr ""
 msgid "Tocando: {name}"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
 #: src/player/frames/radio/actions.py
 #: src/player/frames/youtube_music/actions_menu.py
 msgid "Tocar (Enter)"
@@ -10941,6 +11505,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Tocar faixas relacionadas ao fim da &playlist"
+msgstr ""
+
+#: src/player/podcasts/panel.py
+msgid "Tocar, adicionar, assinar, baixar, ver detalhes e outras ações do item selecionado."
 msgstr ""
 
 #: src/player/smart_library/history_dialog.py
@@ -10999,8 +11567,16 @@ msgstr ""
 msgid "Transmissão ao vivo. Você está assistindo há {time}."
 msgstr ""
 
+#: src/player/frames/playback/bookmarks.py
+msgid "Transmissões ao vivo não aceitam marcadores."
+msgstr ""
+
 #: src/player/frames/autodj.py
 msgid "Transmissões ao vivo não podem ser analisadas pelo AutoDJ."
+msgstr ""
+
+#: src/player/frames/playback/chapters.py
+msgid "Transmissões ao vivo não têm capítulos."
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py
@@ -11263,6 +11839,10 @@ msgid "Ver &permissões"
 msgstr ""
 
 #: src/player/frames/ui.py
+msgid "Ver &todos os marcadores...\tCtrl+Alt+M"
+msgstr ""
+
+#: src/player/frames/ui.py
 msgid "Ver &transcrição da mídia atual"
 msgstr ""
 
@@ -11280,10 +11860,6 @@ msgstr ""
 
 #: src/player/frames/ui.py
 msgid "Ver c&hat ao vivo da mídia atual"
-msgstr ""
-
-#: src/player/frames/ui.py
-msgid "Ver ca&pítulos da mídia atual"
 msgstr ""
 
 #: src/player/frames/youtube_music/chapters_transcript.py
@@ -11311,6 +11887,7 @@ msgstr ""
 msgid "Ver comentários da mídia atual"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
 #: src/player/frames/radio/actions.py
 #: src/player/frames/youtube_music/actions_menu.py
 msgid "Ver conteúdo (Seta para a direita)"
@@ -11329,6 +11906,7 @@ msgid "Ver código-fonte no GitHub"
 msgstr ""
 
 #: src/player/frames/commands/browser_commands.py
+#: src/player/frames/podcasts/actions.py
 #: src/player/frames/youtube_music/actions_menu.py
 msgid "Ver detalhes"
 msgstr ""
@@ -11339,6 +11917,10 @@ msgstr ""
 
 #: src/player/frames/radio/actions.py
 msgid "Ver detalhes da rádio"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Ver marcadores da mídia atual"
 msgstr ""
 
 #: src/player/frames/youtube_music/live_chat.py
@@ -11429,6 +12011,10 @@ msgstr ""
 msgid "Você achou um segredo! Bem-vindo à KeyTune FM 87.9. O preset 8 bits foi liberado no equalizador e já está tocando."
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "Você assina este podcast."
+msgstr ""
+
 #: src/player/frames/youtube_music/channel_actions.py
 msgid "Você está inscrito em {channel}. O que este canal avisa:"
 msgstr ""
@@ -11499,10 +12085,6 @@ msgstr ""
 msgid "Voltar"
 msgstr ""
 
-#: src/player/preferences/dialog.py
-msgid "Voltar ao som original"
-msgstr ""
-
 #: src/player/keyboard/shortcuts.py
 msgid "Voltar mais"
 msgstr ""
@@ -11511,6 +12093,7 @@ msgstr ""
 msgid "Voltar todos os atalhos desta aba ao padrão?"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
 #: src/player/frames/radio/actions.py
 #: src/player/frames/youtube_music/actions_menu.py
 msgid "Voltar à lista anterior (Backspace)"
@@ -11971,6 +12554,10 @@ msgstr ""
 msgid "playlist original"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "podcast"
+msgstr ""
+
 #: src/player/youtube_music/posts.py
 msgid "post sem texto"
 msgstr ""
@@ -12086,6 +12673,8 @@ msgstr ""
 msgid "você não gostou"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+#: src/player/podcasts/models.py
 #: src/player/youtube_music/models.py
 msgid "vídeo"
 msgstr ""
@@ -12162,6 +12751,12 @@ msgstr[1] ""
 msgid "{count} arquivos foram ignorados."
 msgstr ""
 
+#: src/player/frames/podcasts/opml.py
+msgid "{count} assinatura exportada para {name}."
+msgid_plural "{count} assinaturas exportadas para {name}."
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/player/playlists/autodj_settings.py
 #: src/player/preferences/dialog.py
 msgid "{count} batidas"
@@ -12176,6 +12771,25 @@ msgstr ""
 #: src/player/youtube_music/posts.py
 msgid "{count} curtidas"
 msgstr ""
+
+#: src/player/podcasts/folders.py
+#: src/player/podcasts/models.py
+msgid "{count} episódio"
+msgid_plural "{count} episódios"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "{count} episódio adicionado a {title}, sem tocar."
+msgid_plural "{count} episódios adicionados a {title}, sem tocar."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "{count} episódio vai recomeçar do início."
+msgid_plural "{count} episódios vão recomeçar do início."
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/player/frames/smart_library/marks.py
 #: src/player/smart_library/history_dialog.py
@@ -12285,6 +12899,12 @@ msgstr ""
 msgid "{count} itens removidos da fila de reprodução."
 msgstr ""
 
+#: src/player/frames/podcasts/opml.py
+msgid "{count} já era assinado."
+msgid_plural "{count} já eram assinados."
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/player/smart_library/retrospective.py
 msgid "{count} minuto"
 msgid_plural "{count} minutos"
@@ -12335,6 +12955,12 @@ msgstr ""
 msgid "{count} novas notificações do YouTube. A mais recente: {title}"
 msgstr ""
 
+#: src/player/frames/podcasts/opml.py
+msgid "{count} não pôde ser gravado."
+msgid_plural "{count} não puderam ser gravados."
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/player/frames/youtube_music/search.py
 msgid "{count} playlist da busca foi expandida."
 msgid_plural "{count} playlists da busca foram expandidas."
@@ -12350,6 +12976,18 @@ msgstr[1] ""
 #: src/player/frames/youtube_music/browse.py
 msgid "{count} playlist na biblioteca agora."
 msgid_plural "{count} playlists na biblioteca agora."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/player/podcasts/folders.py
+msgid "{count} podcast"
+msgid_plural "{count} podcasts"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/player/frames/podcasts/opml.py
+msgid "{count} podcast assinado."
+msgid_plural "{count} podcasts assinados."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -12436,6 +13074,10 @@ msgstr ""
 msgid "{downloaded} de {total} baixados ({percent}%)."
 msgstr ""
 
+#: src/player/podcasts/models.py
+msgid "{episode} — {podcast}"
+msgstr ""
+
 #: src/player/convert/options.py
 #: src/player/download/options.py
 msgid "{height}p"
@@ -12478,6 +13120,15 @@ msgstr ""
 msgid "{item} removido. A fila está vazia."
 msgstr ""
 
+#: src/player/frames/podcasts/lifecycle.py
+msgid "{item} — assinado"
+msgstr ""
+
+#: src/player/frames/podcasts/lifecycle.py
+msgid "{item} — já ouvido"
+msgstr ""
+
+#: src/player/frames/podcasts/lifecycle.py
 #: src/player/frames/smart_library/resume.py
 msgid "{item} — parou em {position}"
 msgstr ""
@@ -12559,6 +13210,10 @@ msgstr ""
 msgid "{name} foi instalado e ativado."
 msgstr ""
 
+#: src/player/frames/podcasts/opml.py
+msgid "{name} já existe. Substituir?"
+msgstr ""
+
 #: src/player/diagnostics/mpv_library.py
 msgid "{name} não é compatível com esta versão do aplicativo. Reinstale o KeyTune."
 msgstr ""
@@ -12573,6 +13228,10 @@ msgstr ""
 
 #: src/player/plugins/dialog.py
 msgid "{name}, de {author}, solicita:\n\n{permissions}\n\n{security_notice}"
+msgstr ""
+
+#: src/player/bookmarks/store.py
+msgid "{name}, {position}"
 msgstr ""
 
 #: src/player/frames/equalizer.py
@@ -12688,6 +13347,10 @@ msgstr ""
 msgid "{shortcut}: {action}"
 msgstr ""
 
+#: src/player/frames/podcasts/actions.py
+msgid "{size} MB"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "{sound} (arquivo escolhido)"
 msgstr ""
@@ -12718,19 +13381,29 @@ msgstr[1] ""
 msgid "{title} — {path}"
 msgstr ""
 
+#: src/player/chapters/models.py
+msgid "{title}, capítulo {number} de {total}."
+msgstr ""
+
 #: src/player/youtube_music/comments.py
 msgid "{title}, mais recentes primeiro"
+msgstr ""
+
+#: src/player/chapters/models.py
+msgid "{title}, {position}"
 msgstr ""
 
 #: src/player/frames/library_tabs/tabs.py
 msgid "{title}. Nenhuma mídia tocando agora."
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
 #: src/player/frames/radio/navigation.py
 #: src/player/frames/youtube_music/navigation.py
 msgid "{title}: nenhum item."
 msgstr ""
 
+#: src/player/frames/podcasts/navigation.py
 #: src/player/frames/radio/navigation.py
 #: src/player/frames/youtube_music/navigation.py
 msgid "{title}: {count} item."
@@ -12832,4 +13505,8 @@ msgstr ""
 
 #: src/player/youtube_music/models.py
 msgid "álbum"
+msgstr ""
+
+#: src/player/frames/podcasts/actions.py
+msgid "áudio"
 msgstr ""

@@ -457,6 +457,9 @@ class PlaybackEngineMixin:
         remember_radio_playback = getattr(self, "_remember_youtube_music_radio_playback", None)
         if callable(remember_radio_playback):
             remember_radio_playback(media_path)
+        remember_podcast_playback = getattr(self, "_remember_podcast_playback", None)
+        if callable(remember_podcast_playback):
+            remember_podcast_playback(media_path)
         remember_online_radio_playback = getattr(self, "_remember_online_radio_playback", None)
         if callable(remember_online_radio_playback):
             remember_online_radio_playback(media_path)

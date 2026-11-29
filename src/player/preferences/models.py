@@ -137,6 +137,8 @@ class AppSettings:
     announcements_in_window: bool = DEFAULT_ANNOUNCEMENTS_IN_WINDOW
     # As categorias de aviso desligadas uma a uma (ver ``announcements.py``).
     announcements_disabled: list = field(default_factory=list)
+    # Painel de letras: falar cada linha da letra sincronizada quando ela começa.
+    lyrics_read_current_line: bool = False
     interface_sounds_enabled: bool = DEFAULT_INTERFACE_SOUNDS_ENABLED
     interface_sounds_volume: int = DEFAULT_INTERFACE_SOUNDS_VOLUME
     # Os sons desligados um a um; os demais tocam enquanto a opção geral está ligada.
@@ -281,6 +283,7 @@ class AppSettings:
             "announcements_interrupt": self.announcements_interrupt,
             "announcements_in_window": self.announcements_in_window,
             "announcements_disabled": list(self.announcements_disabled),
+            "lyrics_read_current_line": self.lyrics_read_current_line,
             "interface_sounds_enabled": self.interface_sounds_enabled,
             "interface_sounds_volume": self.interface_sounds_volume,
             "interface_sounds_disabled": list(self.interface_sounds_disabled),
@@ -398,6 +401,9 @@ class AppSettings:
         settings.announcements_enabled = bool(data.get("announcements_enabled", settings.announcements_enabled))
         settings.announcements_interrupt = bool(
             data.get("announcements_interrupt", settings.announcements_interrupt)
+        )
+        settings.lyrics_read_current_line = bool(
+            data.get("lyrics_read_current_line", settings.lyrics_read_current_line)
         )
         settings.announcements_in_window = bool(
             data.get("announcements_in_window", settings.announcements_in_window)

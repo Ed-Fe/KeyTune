@@ -176,6 +176,9 @@ class AppCommandsMixin:
         maybe_handle_sponsorblock = getattr(self, "_maybe_handle_sponsorblock_segment", None)
         if callable(maybe_handle_sponsorblock):
             maybe_handle_sponsorblock()
+        maybe_announce_chapter = getattr(self, "_maybe_announce_chapter_change", None)
+        if callable(maybe_announce_chapter):
+            maybe_announce_chapter()
         maybe_prefetch_related = getattr(self, "_maybe_prefetch_related_youtube_music", None)
         if callable(maybe_prefetch_related):
             maybe_prefetch_related()
@@ -472,6 +475,10 @@ class AppCommandsMixin:
             focused = wx.Window.FindFocus()
             self._focus_before_lyrics = focused if isinstance(focused, wx.Window) else None
 
+        if not is_shown:
+            prepare = getattr(lyrics_panel, "prepare_for_focus", None)
+            if callable(prepare):
+                prepare()
         lyrics_panel.Show(not is_shown)
 
         lyrics_checkbox = getattr(self, "lyrics_checkbox", None)

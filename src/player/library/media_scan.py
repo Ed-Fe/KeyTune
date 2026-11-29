@@ -30,6 +30,12 @@ def is_radio_media(filename):
     return classifier(filename)
 
 
+def is_podcast_audio_media(filename):
+    from ..podcasts.media import is_podcast_audio, is_podcast_media
+
+    return is_podcast_media(filename) and is_podcast_audio(filename)
+
+
 def is_supported_media(filename):
     return os.path.splitext(filename)[1].lower() in SUPPORTED_MEDIA_EXTENSIONS
 
@@ -39,7 +45,12 @@ def is_audio_only_media(filename):
 
 
 def is_audio_playback_media(filename):
-    return is_audio_only_media(filename) or is_youtube_music_media(filename) or is_radio_media(filename)
+    return (
+        is_audio_only_media(filename)
+        or is_youtube_music_media(filename)
+        or is_radio_media(filename)
+        or is_podcast_audio_media(filename)
+    )
 
 
 def folder_display_name(folder_path):

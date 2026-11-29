@@ -2,6 +2,8 @@
 
 ### Adicionado
 
+- **Podcasts**: `Ctrl+Shift+P` (ou **Exibir > Podcasts por aba**) abre uma aba para buscar podcasts e episódios no diretório gratuito da Apple, ou abrir um feed colando o endereço dele. A lista segue o modelo das rádios online. O início tem as suas assinaturas, os episódios novos delas, o que ficou pela metade, os ouvidos recentemente e os mais populares do seu país. `Ctrl+D` assina ou cancela, `Ctrl+C` copia o endereço, `F5` lê o feed de novo e `Ctrl+Shift+B` baixa os episódios selecionados. O episódio volta de onde parou e aparece em **Continuar ouvindo**. As assinaturas podem ser importadas e exportadas em OPML.
+
 - **Publicar rádio no diretório**: na aba **Rádios online**, **Adicionar rádio ao diretório...** (o botão ao lado de **Adicionar rádio manualmente...**, ou o mesmo item no menu **Ações...**) cadastra a rádio no Radio Browser. O cadastro é público e o KeyTune não consegue desfazê-lo nem editá-lo. Se o endereço já existir, o KeyTune avisa o nome da rádio que já está lá e não envia. Se o diretório recusar, a verificação falhar ou a resposta não chegar depois do envio, ele mostra o que aconteceu e pergunta se você quer voltar ao formulário, com Não marcado. Quando a resposta não chega, procure a rádio antes de tentar de novo.
 
 - **Presets de rádio FM no equalizador**: **Rádio FM** imita o som de uma emissora FM, com a faixa de frequências limitada e a música comprimida para soar alta e constante. **Rádio FM encorpado** é a versão mais suave, com compressão leve que preserva a batida e mais corpo nos graves.
@@ -24,12 +26,22 @@
 
 - **Canal de atualização alfa**: em **Preferências > Geral**, no grupo **Atualizações**, **Canal de atualização** escolhe entre **Estável**, o padrão, e **Alfa (versões de teste)**. No alfa, o KeyTune oferece também as versões de teste, publicadas a cada mudança no código, e sempre a mais nova entre a estável e a alfa. Elas podem ter erros, e o KeyTune avisa disso ao trocar de canal. No estável, nada muda: versões de teste nunca são oferecidas.
 
+- **Capítulos**: `Page Up` e `Page Down` vão ao capítulo anterior e ao próximo em audiolivros M4B, podcasts em MP3 e vídeos, inclusive do YouTube, e `Ctrl+Alt+P` abre a lista de capítulos para ir direto a um. Enquanto a mídia toca, o KeyTune fala o nome de cada capítulo que começa; o aviso tem a própria categoria em **Avisos que falam**.
+- **Marcadores**: `Ctrl+M` marca o ponto atual da faixa, `Shift+Page Up` e `Shift+Page Down` andam entre os marcadores e `Ctrl+Alt+M` abre a lista, onde dá para ir, criar, renomear e apagar. Eles ficam gravados para cada arquivo ou link e valem para o mesmo vídeo do YouTube em qualquer link. Os itens estão em **Reprodução > Capítulos e marcadores**.
+- **Letra sincronizada**: quando o LRCLIB tem a letra sincronizada, o painel de letras (`Ctrl+Alt+L`) acompanha a música. **Linha atual** mostra o trecho que está tocando, o cursor do campo da letra vai para ele enquanto o foco está fora do campo, e **Ler a linha atual** (`Alt+L`) faz o leitor de tela falar cada linha quando ela começa. Sem letra sincronizada, o painel mostra a letra simples, como antes.
+- **Atalhos em mais campos**: na aba **Rádios online**, **Buscar rádio ou colar endereço** (`Alt+U`) e **Onde buscar** (`Alt+O`); no **KeyTube**, **Buscar ou colar link** (`Alt+U`), **Onde buscar** (`Alt+O`) e **Tipo** (`Alt+T`); no **Equalizador**, **Preset** (`Alt+T`), **Descrição do preset** (`Alt+I`) e, no editor de preset, **Pré-amplificação** (`Alt+P`); em **Preferências > Acessibilidade**, **Ouvir o som** (`Alt+U`), **Escolher um arquivo para o som...** (`Alt+R`) e **Voltar ao som original** (`Alt+V`). No KeyTube, o botão **Atualizar acesso...** passou para `Alt+S`, para não repetir a letra do campo de busca.
+
 ### Alterado
 
 - **Sons nas listas das rádios**: a aba **Rádios online** agora toca os mesmos sons de aviso do KeyTube ao abrir uma lista, ao voltar à anterior e ao carregar mais itens.
 - **Idiomas das rádios numa lista só**: em **Rádios online > Idiomas**, cada idioma aparece uma vez, com o nome no idioma da interface, e abre todas as rádios dele numa lista só. Antes, o mesmo idioma aparecia em vários itens, como "portuguese", "brazilian portuguese" e "português", espalhados por várias páginas. A caixa de detalhes da rádio também mostra o idioma com esses nomes.
 - **Esc nas abas de rádios e do KeyTube**: ao abrir a aba de novo depois de fechá-la com `Esc`, a lista volta no mesmo item e, se o foco estava nela, ele volta para a lista. Antes, a seleção voltava ao primeiro item e o foco caía no campo de busca.
+- **Ver capítulos da mídia atual**: agora vale para qualquer mídia com capítulos, tem o atalho `Ctrl+Alt+P` e abre a lista numa janela, sem sair do player. Antes, só funcionava com vídeos do YouTube e abria a aba do KeyTube.
+- **Busca de letras**: o LRCLIB agora é consultado pelo artista, pelo título e pela duração da faixa, e enfeites de título de vídeo, como *(Official Video)*, ficam de fora. Isso acha a versão certa da música com mais frequência.
+- **Rádios e KeyTube**: a caixa **Em**, ao lado do campo de busca, passou a se chamar **Onde buscar**.
 
 ### Corrigido
 
 - **Descrição do editor de presets do equalizador**: ao abrir, o leitor de tela agora lê só a frase de introdução, sem as ajudas e os rótulos das bandas.
+- **Letras sem internet**: o painel dizia que a letra não existia quando o problema era a falta de conexão. Agora ele avisa que não conseguiu buscar e tenta de novo quando você reabre o painel.
+- **Painel de letras**: `Esc` fecha o painel também com o foco no botão **Copiar letra completa**, e não só no campo da letra.

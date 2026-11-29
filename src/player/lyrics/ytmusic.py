@@ -10,10 +10,6 @@ authentication, so the shared public client is enough.
 import threading
 
 from ..log import get_logger
-from ..youtube_music.dependencies import (
-    import_ytmusicapi_module,
-    youtube_dependencies_available,
-)
 
 _logger = get_logger(__name__)
 
@@ -23,6 +19,8 @@ _public_client_lock = threading.Lock()
 
 def _get_public_client():
     global _public_client
+    from ..youtube_music.dependencies import import_ytmusicapi_module
+
     with _public_client_lock:
         if _public_client is None:
             module = import_ytmusicapi_module()
@@ -37,6 +35,14 @@ def fetch_ytmusic_lyrics(query):
     installed, so a lyrics search never triggers a heavy managed install on its
     own. Never raises: failures are logged and reported as a miss.
     """
+    # Imported here, not at module level: the ``youtube_music`` package pulls in
+    # wx, and the rest of ``player.lyrics`` stays importable without it.
+    try:
+        from ..youtube_music.dependencies import youtube_dependencies_available
+    except ImportError as exc:  # pragma: no cover - defensive: wx-less environments
+        _logger.debug("YouTube Music lyrics unavailable: %s", exc)
+        return None
+
     if not youtube_dependencies_available():
         return None
 
