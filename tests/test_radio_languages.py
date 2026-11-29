@@ -54,6 +54,7 @@ class LanguageNormalizationTests(unittest.TestCase):
             "PT_BR",
             "por",
             "brasil",
+            "portugese",
         ):
             with self.subTest(name=name):
                 self.assertEqual(language_codes_for(name), ("pt",))
@@ -63,6 +64,17 @@ class LanguageNormalizationTests(unittest.TestCase):
 
     def test_a_phrase_is_not_read_word_by_word(self):
         self.assertEqual(language_codes_for("swiss german"), ("gsw",))
+
+    def test_latin_american_spanish_is_spanish_not_latin(self):
+        self.assertEqual(language_codes_for("latin american spanish"), ("es",))
+        # "latin" sozinho é mais gênero musical que idioma; o latim vem escrito por extenso.
+        self.assertEqual(language_codes_for("latin"), ())
+        self.assertEqual(language_codes_for("latin language"), ("la",))
+        self.assertEqual(language_codes_for("latim"), ("la",))
+
+    def test_a_spelling_keeps_its_own_spaces_for_the_search(self):
+        groups = group_radio_languages([{"name": " brazilian  portuguese ", "stationcount": 4}])
+        self.assertEqual(groups[0].variant_names, ("brazilian  portuguese",))
 
     def test_short_words_inside_a_name_are_not_taken_as_codes(self):
         self.assertEqual(language_codes_for("musica de radio"), ())
@@ -125,13 +137,54 @@ class MergedStationPagerTests(unittest.TestCase):
         self.assertEqual([station.name for station in rest.results], ["b", "d"])
         self.assertFalse(rest.has_more)
 
-    def test_a_failing_source_is_dropped_while_others_answer(self):
-        def broken(_start, _count):
-            raise RadioBrowserError("fora do ar")
+    def test_a_failure_reaches_the_caller_and_the_next_request_retries(self):
+        attempts = []
+        healthy = _source([_station("b", 3)])
 
-        pager = MergedStationPager([broken, _source([_station("a", 3)])])
+        def flaky(start, count):
+            attempts.append(start)
+            if len(attempts) == 1:
+                raise RadioBrowserError("fora do ar")
+            return _source([_station("a", 5)])(start, count)
 
-        self.assertEqual([station.name for station in pager.page(0, 50).results], ["a"])
+        pager = MergedStationPager([flaky, healthy])
+
+        with self.assertRaises(RadioBrowserError):
+            pager.page(0, 50)
+        page = pager.page(0, 50)
+
+        self.assertEqual([station.name for station in page.results], ["a", "b"])
+        self.assertEqual(attempts, [0, 0])
+        self.assertEqual(healthy.calls, [(0, 50)])
+
+    def test_a_failed_load_more_keeps_the_first_page_and_does_not_end_the_list(self):
+        stations = [_station(str(index), 100 - index) for index in range(4)]
+        fail = {"now": False}
+
+        def source(start, count):
+            if fail["now"]:
+                raise RadioBrowserError("fora do ar")
+            return _source(stations)(start, count)
+
+        pager = MergedStationPager([source], chunk_size=2)
+        first = pager.page(0, 2)
+        fail["now"] = True
+        with self.assertRaises(RadioBrowserError):
+            pager.page(2, 2)
+        fail["now"] = False
+
+        self.assertTrue(first.has_more)
+        self.assertEqual([station.name for station in pager.page(2, 2).results], ["2", "3"])
+
+    def test_each_source_asks_only_for_its_own_chunk(self):
+        big = _source([_station(f"big{index}", 100 - index) for index in range(10)])
+        small = _source([_station("small", 1)])
+        pager = MergedStationPager([big, small], chunk_size=5, chunk_sizes=[40, 1])
+
+        pager.page(0, 3)
+
+        self.assertEqual(big.calls, [(0, 5)])
+        self.assertEqual(small.calls, [(0, 1)])
 
     def test_error_reaches_the_caller_when_nothing_answers(self):
         def broken(_start, _count):
@@ -139,6 +192,15 @@ class MergedStationPagerTests(unittest.TestCase):
 
         with self.assertRaises(RadioBrowserError):
             MergedStationPager([broken, broken]).page(0, 50)
+
+    def test_a_source_that_repeats_itself_ends_instead_of_looping(self):
+        def stuck(_start, count):
+            return RadioResultPage(results=[_station("a", 5)], has_more=True)
+
+        page = MergedStationPager([stuck], chunk_size=1).page(0, 50)
+
+        self.assertEqual([station.name for station in page.results], ["a"])
+        self.assertFalse(page.has_more)
 
     def test_a_page_already_built_is_not_fetched_again(self):
         source = _source([_station(str(index), 100 - index) for index in range(5)])
@@ -157,6 +219,7 @@ class LanguageFolderTests(unittest.TestCase):
             {"name": "portuguese", "stationcount": 2},
             {"name": "brazilian portuguese", "stationcount": 1},
         ]
+        # Como o diretório, a busca respeita offset e limit.
         client.search_stations.side_effect = lambda **search: {
             "portuguese": [
                 {"name": "Lisboa FM", "url": "https://example.com/lisboa", "stationuuid": "1", "clickcount": 9},
@@ -164,7 +227,7 @@ class LanguageFolderTests(unittest.TestCase):
             "brazilian portuguese": [
                 {"name": "Rio FM", "url": "https://example.com/rio", "stationuuid": "2", "clickcount": 20},
             ],
-        }[search["language"]]
+        }[search["language"]][search.get("offset", 0):search.get("offset", 0) + search.get("limit", 50)]
         service = RadioService(Mock(), client=client)
 
         languages = open_radio_folder(RadioFolderItem(FOLDER_LANGUAGES, "Idiomas"), service)
@@ -172,7 +235,7 @@ class LanguageFolderTests(unittest.TestCase):
 
         self.assertFalse(page.has_more)
         self.assertEqual([(item.kind, item.title, item.detail_text) for item in page.results],
-                         [(FOLDER_LANGUAGE, "Português", "3 rádios")])
+                         [(FOLDER_LANGUAGE, "Português", "cerca de 3 rádios")])
         self.assertEqual(languages.fetch_page(50, 50).results, [])
         self.assertEqual(client.languages.call_args.kwargs["limit"], 5000)
 
@@ -180,7 +243,7 @@ class LanguageFolderTests(unittest.TestCase):
         self.assertEqual(stations.title, "Idioma Português")
         self.assertEqual([station.name for station in stations.fetch_page(0, 50).results], ["Rio FM", "Lisboa FM"])
         self.assertEqual(
-            sorted(call.kwargs["language"] for call in client.search_stations.call_args_list),
+            sorted({call.kwargs["language"] for call in client.search_stations.call_args_list}),
             ["brazilian portuguese", "portuguese"],
         )
 

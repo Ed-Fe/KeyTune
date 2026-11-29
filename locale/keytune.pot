@@ -11567,6 +11567,12 @@ msgstr ""
 msgid "canal"
 msgstr ""
 
+#: src/player/radio/folders.py
+msgid "cerca de {count} rádio"
+msgid_plural "cerca de {count} rádios"
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/player/youtube_music/posts.py
 msgid "com imagem"
 msgstr ""

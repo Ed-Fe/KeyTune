@@ -36,6 +36,10 @@ class RadioLanguageGroup:
         return sum(variant.station_count for variant in self.variants)
 
     @property
+    def station_count_is_estimate(self):
+        return len(self.variants) > 1
+
+    @property
     def variant_names(self):
         return tuple(variant.name for variant in self.variants)
 
@@ -166,16 +170,16 @@ _LANGUAGE_WORDS = {
     "ht": ("haitian", "kreyol"),
     "hu": ("hungarian", "magyar", "hungaro"),
     "hy": ("armenian", "armenio", "hayeren"),
-    "id": ("indonesian", "indonesia", "indonesio"),
+    "id": ("indonesian", "indonesio"),
     "is": ("icelandic", "islenska", "islandes"),
     "it": ("italian", "italiano", "italiana"),
     "ja": ("japanese", "nihongo", "japones"),
     "ka": ("georgian", "georgiano", "kartuli"),
-    "kk": ("kazakh", "cazaque", "kazakhstan"),
+    "kk": ("kazakh", "cazaque"),
     "km": ("khmer", "cambodian"),
     "ko": ("korean", "coreano", "hangul"),
     "ku": ("kurdish", "kurdi", "curdo", "kurmanji", "sorani"),
-    "la": ("latin", "latim"),
+    "la": ("latim",),
     "lb": ("luxembourgish", "letzebuergesch", "luxemburgues"),
     "lt": ("lithuanian", "lietuviu", "lituano"),
     "lv": ("latvian", "latviesu", "letao"),
@@ -193,7 +197,7 @@ _LANGUAGE_WORDS = {
     "pa": ("punjabi", "panjabi"),
     "pl": ("polish", "polski", "polones", "polaco"),
     "ps": ("pashto", "pushto"),
-    "pt": ("portuguese", "portugues", "portugese", "portuguesa", "brazilian", "brasileiro", "portugal", "brasil", "brazil"),
+    "pt": ("portuguese", "portugues", "portugese", "portuguesa"),
     "qu": ("quechua", "quichua"),
     "ro": ("romanian", "romana", "romeno", "rumano", "moldovan"),
     "ru": ("russian", "russkiy", "russo", "ruso", "russkij"),
@@ -222,6 +226,22 @@ _LANGUAGE_PHRASES = {
     "swiss german": "gsw",
     "low german": "nds",
     "schweizer deutsch": "gsw",
+    "latin language": "la",
+    "classical latin": "la",
+}
+
+# Países e gentílicos que o diretório às vezes põe no lugar do idioma. Só valem
+# quando nenhuma outra palavra da grafia nomeia um idioma: "brazilian portuguese"
+# é português pela palavra "portuguese", e "spanish brasil" continua só espanhol.
+_PLACE_WORDS = {
+    "brazilian": "pt",
+    "brasileiro": "pt",
+    "brasileira": "pt",
+    "brasil": "pt",
+    "brazil": "pt",
+    "portugal": "pt",
+    "indonesia": "id",
+    "kazakhstan": "kk",
 }
 
 # Códigos que o diretório usa sozinhos ("pt", "pt-br", "por") e que não são o de dois letras.
@@ -292,10 +312,16 @@ def language_codes_for(name, iso_639=""):
             plain_name = plain_name.replace(phrase, " ")
             if code not in codes:
                 codes.append(code)
-    for word in re.split(r"[^a-z]+", plain_name):
+    words = re.split(r"[^a-z]+", plain_name)
+    for word in words:
         code = _WORD_TO_CODE.get(word)
         if code and code not in codes:
             codes.append(code)
+    if not codes:
+        for word in words:
+            code = _PLACE_WORDS.get(word)
+            if code and code not in codes:
+                codes.append(code)
     if codes:
         return tuple(codes)
 
@@ -303,8 +329,9 @@ def language_codes_for(name, iso_639=""):
     return (fallback,) if fallback else ()
 
 
-def language_title(code):
-    return _language_titles().get(code, "")
+def language_title(code, titles=None):
+    """*titles* é o dicionário já montado, para quem pede muitos nomes de uma vez."""
+    return (titles if titles is not None else _language_titles()).get(code, "")
 
 
 def _unknown_title(name):
@@ -319,6 +346,7 @@ def group_radio_languages(entries):
     A grafia que nomeia dois idiomas entra nos dois. Os grupos saem do que tem
     mais rádios para o que tem menos; no empate, em ordem alfabética.
     """
+    titles = _language_titles()
     groups = {}
     order = []
 
@@ -334,7 +362,9 @@ def group_radio_languages(entries):
     for entry in entries or ():
         if not isinstance(entry, dict):
             continue
-        name = " ".join(str(entry.get("name") or "").split())
+        # O nome vai como veio (sem as pontas) para a busca exata do diretório;
+        # espaços repetidos no meio fariam a busca não achar nada.
+        name = str(entry.get("name") or "").strip()
         if not name:
             continue
         try:
@@ -345,7 +375,7 @@ def group_radio_languages(entries):
         codes = language_codes_for(name, str(entry.get("iso_639") or ""))
         if codes:
             for code in codes:
-                add(f"code:{code}", language_title(code), variant)
+                add(f"code:{code}", language_title(code, titles), variant)
         else:
             add(f"name:{_plain(name)}", _unknown_title(name), variant)
 
@@ -360,13 +390,14 @@ def group_radio_languages(entries):
 
 def describe_station_languages(language_text):
     """O campo de idioma de uma rádio ("brazilian portuguese,english") com nomes legíveis."""
+    known_titles = _language_titles()
     titles = []
     for part in str(language_text or "").split(","):
         part = " ".join(part.split())
         if not part:
             continue
         codes = language_codes_for(part)
-        part_titles = [language_title(code) for code in codes] if codes else [_unknown_title(part)]
+        part_titles = [language_title(code, known_titles) for code in codes] if codes else [_unknown_title(part)]
         for title in part_titles:
             if title and title not in titles:
                 titles.append(title)

@@ -128,7 +128,13 @@ class RadioService:
         def source(name):
             return lambda start, count: self.fetch_language_page(name, start=start, count=count)
 
-        return MergedStationPager([source(name) for name in group.variant_names], chunk_size=chunk_size)
+        # Uma grafia com 3 rádios pede 3, e não um pedaço inteiro; a contagem do
+        # diretório pode estar velha, então o pedido seguinte confere se há mais.
+        return MergedStationPager(
+            [source(variant.name) for variant in group.variants],
+            chunk_size=chunk_size,
+            chunk_sizes=[variant.station_count or chunk_size for variant in group.variants],
+        )
 
     def favorites(self):
         return self._store.favorites()

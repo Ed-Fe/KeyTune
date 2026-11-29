@@ -9328,3 +9328,9 @@ msgstr "Cantonese"
 
 msgid "Chinês"
 msgstr "Chinese"
+
+#: src/player/radio/folders.py
+msgid "cerca de {count} rádio"
+msgid_plural "cerca de {count} rádios"
+msgstr[0] "about {count} radio station"
+msgstr[1] "about {count} radio stations"

@@ -37,13 +37,18 @@ class RadioFolderContent:
     kind: str = ""
 
 
-def _station_count_text(count):
+def _station_count_text(count, *, estimate=False):
     try:
         normalized_count = int(count or 0)
     except (TypeError, ValueError):
         normalized_count = 0
     if normalized_count <= 0:
         return ""
+    if estimate:
+        # Grafias somadas contam duas vezes a rádio que aparece em mais de uma.
+        return ngettext("cerca de {count} rádio", "cerca de {count} rádios", normalized_count).format(
+            count=normalized_count
+        )
     return ngettext("{count} rádio", "{count} rádios", normalized_count).format(count=normalized_count)
 
 
@@ -203,7 +208,7 @@ def open_radio_folder(item, service):
                 RadioFolderItem(
                     FOLDER_LANGUAGE,
                     group.title,
-                    _station_count_text(group.station_count),
+                    _station_count_text(group.station_count, estimate=group.station_count_is_estimate),
                     payload=group,
                 )
                 for group in service.list_language_groups()
