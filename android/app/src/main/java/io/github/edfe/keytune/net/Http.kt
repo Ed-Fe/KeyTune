@@ -91,6 +91,8 @@ object Http {
         timeoutMs: Int = 20_000,
         onProgress: (Long, Long) -> Unit = { _, _ -> },
         isCancelled: () -> Boolean = { false },
+        /** O tamanho máximo aceito; um arquivo maior é recusado no meio do download. */
+        maxBytes: Long = Long.MAX_VALUE,
     ) {
         var current = URL(url)
         repeat(MAX_REDIRECTS + 1) {
@@ -110,6 +112,7 @@ object Http {
                 }
                 if (code !in 200..299) throw IOException("HTTP $code")
                 val total = connection.contentLengthLong.coerceAtLeast(0)
+                if (total > maxBytes) throw IOException("too large")
                 connection.inputStream.use { input ->
                     target.outputStream().use { output ->
                         val buffer = ByteArray(64 * 1024)
@@ -120,6 +123,7 @@ object Http {
                             if (read < 0) break
                             output.write(buffer, 0, read)
                             downloaded += read
+                            if (downloaded > maxBytes) throw IOException("too large")
                             onProgress(downloaded, total)
                         }
                     }

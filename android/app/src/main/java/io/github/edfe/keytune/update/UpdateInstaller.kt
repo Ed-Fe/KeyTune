@@ -19,9 +19,30 @@ import java.io.File
  * sistema mostra a confirmação de instalar, que é da pessoa.
  */
 object UpdateInstaller {
-    /** A ação da intenção que o instalador manda de volta para a [statusTarget]. */
+    /** A ação da resposta que o instalador manda para o [UpdateInstallReceiver]. */
     const val ACTION_STATUS = "io.github.edfe.keytune.UPDATE_INSTALL_STATUS"
     private const val TAG = "KeyTuneUpdates"
+    /** As permissões de arquivo que uma intenção pode repassar; a confirmação nunca as leva. */
+    private const val GRANT_FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+
+    /** A sessão de instalação que o app abriu por último; respostas de outras são ignoradas. */
+    @Volatile
+    private var activeSession = -1
+
+    /** Uma resposta que chegou com a janela fechada, entregue quando ela volta. */
+    private var pending: Status? = null
+
+    /** Quem mostra as respostas (a janela aberta); chamado na thread principal. */
+    var listener: ((Status) -> Unit)? = null
+        set(value) {
+            field = value
+            val waiting = pending
+            if (value != null && waiting != null) {
+                pending = null
+                value(waiting)
+            }
+        }
 
     sealed interface Status {
         /** O sistema quer a confirmação da pessoa: abrir [intent]. */
@@ -58,8 +79,8 @@ object UpdateInstaller {
         }
     }
 
-    /** Entrega [apk] ao instalador; a resposta chega como [ACTION_STATUS] em [statusTarget]. */
-    fun install(context: Context, apk: File, statusTarget: Class<*>) {
+    /** Entrega [apk] ao instalador; a resposta chega ao [UpdateInstallReceiver] e dele ao [listener]. */
+    fun install(context: Context, apk: File) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setSize(apk.length())
@@ -69,6 +90,7 @@ object UpdateInstaller {
             params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
         val sessionId = installer.createSession(params)
+        activeSession = sessionId
         installer.openSession(sessionId).use { session ->
             try {
                 apk.inputStream().use { input ->
@@ -77,14 +99,38 @@ object UpdateInstaller {
                         session.fsync(output)
                     }
                 }
-                val intent = Intent(context, statusTarget).setAction(ACTION_STATUS).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                // Um receptor fechado para outros apps: ninguém além do sistema entrega uma resposta.
+                val intent = Intent(context, UpdateInstallReceiver::class.java).setAction(ACTION_STATUS)
+                // MUTABLE: o instalador precisa pôr a resposta na intenção.
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-                session.commit(PendingIntent.getActivity(context, sessionId, intent, flags).intentSender)
+                session.commit(PendingIntent.getBroadcast(context, sessionId, intent, flags).intentSender)
             } catch (exc: Exception) {
                 session.abandon()
                 throw exc
             }
+        }
+    }
+
+    /** Uma resposta do instalador, vinda do [UpdateInstallReceiver]. */
+    fun deliver(context: Context, intent: Intent) {
+        val session = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        if (session == -1 || session != activeSession) {
+            Log.w(TAG, "Ignoring the status of another install session")
+            return
+        }
+        val status = status(intent)
+        val target = listener
+        when {
+            target != null -> target(status)
+            // Sem a janela aberta, a confirmação do sistema abre sozinha; o resto espera a janela.
+            status is Status.NeedsConfirmation -> try {
+                context.startActivity(status.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (exc: Exception) {
+                Log.w(TAG, "Could not open the install confirmation", exc)
+                pending = Status.Failed
+            }
+            else -> pending = status
         }
     }
 
@@ -93,6 +139,8 @@ object UpdateInstaller {
         return when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val confirm = androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
+                // A tela de confirmação abre sem nenhuma permissão de arquivo do KeyTune.
+                confirm?.removeFlags(GRANT_FLAGS)
                 if (confirm != null) Status.NeedsConfirmation(confirm) else Status.Failed
             }
             PackageInstaller.STATUS_SUCCESS -> Status.Success

@@ -20,10 +20,11 @@ class JsonFile(directory: File, name: String) {
     fun read(): JSONObject {
         if (!file.exists()) return JSONObject()
         return try {
-            JSONObject(String(atomic.readFully(), Charsets.UTF_8))
+            JSONObject(String(atomic.readFully(), Charsets.UTF_8)).also { readFailed = false }
         } catch (exc: JSONException) {
             Log.e(TAG, "Damaged file $file", exc)
             file.renameTo(File(file.parentFile, "${file.nameWithoutExtension}.damaged.json"))
+            readFailed = false
             JSONObject()
         } catch (exc: IOException) {
             Log.e(TAG, "Could not read $file", exc)
@@ -32,7 +33,10 @@ class JsonFile(directory: File, name: String) {
         }
     }
 
-    /** Grava; `false` quando não deu, ou quando a leitura falhou e gravar apagaria o que existe. */
+    /**
+     * Grava; `false` quando não deu, ou quando a última leitura falhou e gravar apagaria o que
+     * existe. Uma leitura que dá certo depois libera a gravação de novo.
+     */
     fun write(payload: JSONObject): Boolean {
         if (readFailed) return false
         var stream: java.io.FileOutputStream? = null

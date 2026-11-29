@@ -102,13 +102,18 @@ class MainActivity : AppCompatActivity() {
         }
         hub.addPlayerListener(miniListener)
         hub.addConnectionListener(connectionListener)
-        if (savedInstanceState == null && intent.action == UpdateInstaller.ACTION_STATUS) updates.onInstallStatus(intent)
         updates.scheduleStartupCheck()
     }
 
     override fun onResume() {
         super.onResume()
         updates.onResume()
+        UpdateInstaller.listener = updates::onInstallStatus
+    }
+
+    override fun onPause() {
+        UpdateInstaller.listener = null
+        super.onPause()
     }
 
     override fun onStart() {
@@ -124,10 +129,6 @@ class MainActivity : AppCompatActivity() {
     /** A notificação do player abre o app já no player. */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        if (intent.action == UpdateInstaller.ACTION_STATUS) {
-            updates.onInstallStatus(intent)
-            return
-        }
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
     }
 

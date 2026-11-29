@@ -85,9 +85,9 @@ class UpdateFlow(private val activity: MainActivity) {
         }
     }
 
-    /** A resposta do instalador do Android, que chega à janela como uma intenção. */
-    fun onInstallStatus(intent: Intent) {
-        when (val status = UpdateInstaller.status(intent)) {
+    /** A resposta do instalador do Android, entregue pelo [UpdateInstaller]. */
+    fun onInstallStatus(status: UpdateInstaller.Status) {
+        when (status) {
             is UpdateInstaller.Status.NeedsConfirmation -> try {
                 activity.startActivity(status.intent)
             } catch (exc: ActivityNotFoundException) {
@@ -226,7 +226,7 @@ class UpdateFlow(private val activity: MainActivity) {
         activity.announce(activity.getString(R.string.update_installing))
         activity.lifecycleScope.launch {
             try {
-                withContext(Dispatchers.IO) { UpdateInstaller.install(activity, apk, MainActivity::class.java) }
+                withContext(Dispatchers.IO) { UpdateInstaller.install(activity, apk) }
             } catch (exc: CancellationException) {
                 throw exc
             } catch (exc: Exception) {

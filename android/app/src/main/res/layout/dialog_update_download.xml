@@ -27,6 +27,7 @@
     <TextView
         android:id="@+id/detail"
         android:layout_width="match_parent"
+        android:accessibilityLiveRegion="polite"
         android:layout_height="wrap_content"
         android:paddingTop="8dp"
         android:textAppearance="?attr/textAppearanceBodyMedium" />

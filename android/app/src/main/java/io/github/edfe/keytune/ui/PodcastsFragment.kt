@@ -159,6 +159,8 @@ class PodcastsFragment : ListScreen() {
         loading = true
         render(null)
         val code = country()
+        // As inscrições são lidas aqui, na thread principal, como no resto do app.
+        val shows = if (folder.kind == Kind.NEW_EPISODES) app.podcastStore.subscriptions() else emptyList()
         background(
             work = {
                 when (folder.kind) {
@@ -166,7 +168,6 @@ class PodcastsFragment : ListScreen() {
                     Kind.SEARCH_SHOWS -> app.podcasts.search(folder.query, code).map(::ShowEntry)
                     Kind.SEARCH_EPISODES -> app.podcasts.searchEpisodes(folder.query, code).map { (show, episode) -> EpisodeEntry(show, episode) }
                     else -> {
-                        val shows = app.podcastStore.subscriptions()
                         val (found, failed) = app.podcasts.newEpisodes(shows)
                         // Nenhum feed respondeu (sem internet, quase sempre): uma lista vazia
                         // daria a entender que não há episódios novos.

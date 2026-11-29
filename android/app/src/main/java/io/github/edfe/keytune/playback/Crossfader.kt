@@ -66,9 +66,20 @@ internal class Crossfader(
             if (isPlaying) schedule()
         }
 
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // Uma pausa por qualquer caminho (foco de áudio, fone desligado, temporizador):
+            // o segundo player não pode seguir tocando sozinho.
+            if (!playWhenReady) settle()
+        }
+
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // A faixa mudou por outro caminho enquanto o fim dela carregava: fica a troca comum.
-            if (state == State.PREPARING && deferred == null && mediaItem !== outgoing) cancel()
+            if (state != State.PREPARING) return
+            when {
+                // A fila foi trocada: a troca pedida valia para a fila antiga e é deixada.
+                reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED -> cancel()
+                // A faixa mudou por outro caminho enquanto o fim dela carregava: fica a troca comum.
+                deferred == null && mediaItem !== outgoing -> cancel()
+            }
         }
     }
 
@@ -176,6 +187,7 @@ internal class Crossfader(
     private fun waitForHelper() {
         val second = helper ?: return giveUp()
         val manual = deferred != null
+        if (manual && !main.playWhenReady) return giveUp()
         if (!manual && (main.currentMediaItem !== outgoing || !main.playWhenReady || !allowed())) return cancel()
         val ready = second.playbackState == Player.STATE_READY
         if (ready && (manual || main.currentPosition >= startAtMs)) return begin(second)

@@ -117,6 +117,8 @@ class KeyTubeLoginFragment : Fragment(R.layout.fragment_keytube_login), Titled {
             web.stopLoading()
             web.destroy()
         }
+        // Saiu sem terminar (Cancelar ou voltar): o que o navegador interno guardou não fica.
+        if (!finished) clearBrowserSession()
         binding = null
         super.onDestroyView()
     }
@@ -127,10 +129,13 @@ class KeyTubeLoginFragment : Fragment(R.layout.fragment_keytube_login), Titled {
 
         private val ALLOWED_SUFFIXES = listOf("google.com", "youtube.com", "gstatic.com", "googleusercontent.com", "google.com.br")
 
+        /** Os domínios do Google de cada país: google.de, google.com.br, google.co.uk. */
+        private val GOOGLE_COUNTRY_HOST = Regex("""([a-z0-9-]+\.)*google\.(com\.|co\.)?[a-z]{2}""")
+
         fun isAllowedHost(uri: Uri): Boolean {
             if (uri.scheme != "https") return false
             val host = uri.host?.lowercase() ?: return false
-            return ALLOWED_SUFFIXES.any { host == it || host.endsWith(".$it") } || host.matches(Regex("(.+\\.)?google\\.[a-z.]+"))
+            return ALLOWED_SUFFIXES.any { host == it || host.endsWith(".$it") } || GOOGLE_COUNTRY_HOST.matches(host)
         }
 
         /** Apaga os cookies e os dados do navegador interno: a sessão fica só no cofre do app. */

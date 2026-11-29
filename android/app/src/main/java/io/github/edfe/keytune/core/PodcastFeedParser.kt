@@ -17,6 +17,10 @@ object PodcastFeedParser {
     private const val ITUNES_NS = "http://www.itunes.com/dtds/podcast-1.0.dtd"
 
     fun parse(content: ByteArray, feedUrl: String): PodcastFeed {
+        // O parser do Android expande entidades declaradas no próprio arquivo; um feed não
+        // precisa delas, e recusá-las evita a expansão sem fim. O DOCTYPE sozinho ainda passa,
+        // porque feeds antigos (RSS 0.91) o trazem.
+        if (declaresEntity(content)) throw PodcastFeedException("entities are not allowed")
         val document = try {
             newFactory().newDocumentBuilder().parse(ByteArrayInputStream(content))
         } catch (exc: Exception) {
@@ -30,6 +34,12 @@ object PodcastFeedParser {
             else -> throw PodcastFeedException("not a feed")
         }
     }
+
+    /** Procura `<!ENTITY` também em arquivos UTF-16 ou com BOM. */
+    internal fun declaresEntity(content: ByteArray): Boolean =
+        listOf(Charsets.UTF_8, Charsets.UTF_16LE, Charsets.UTF_16BE).any { charset ->
+            String(content, charset).contains("<!ENTITY", ignoreCase = true)
+        }
 
     internal fun newFactory(): DocumentBuilderFactory {
         val factory = DocumentBuilderFactory.newInstance()

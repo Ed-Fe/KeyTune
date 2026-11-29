@@ -74,6 +74,14 @@ class PodcastFeedParserTest {
         val evil = "<?xml version=\"1.0\"?><!DOCTYPE rss [<!ENTITY x SYSTEM \"file:///etc/passwd\">]><rss><channel><title>&x;</title></channel></rss>"
         assertThrows(PodcastFeedException::class.java) { PodcastFeedParser.parse(evil.toByteArray(), "u") }
         assertThrows(PodcastFeedException::class.java) { PodcastFeedParser.parse("<html/>".toByteArray(), "u") }
+        // A expansão de entidades internas (o parser do Android aceita DOCTYPE) também é recusada.
+        val bomb = "<?xml version=\"1.0\"?><!DOCTYPE rss [<!ENTITY a \"aaaa\"><!ENTITY b \"&a;&a;&a;\">]><rss><channel><title>&b;</title></channel></rss>"
+        assertThrows(PodcastFeedException::class.java) { PodcastFeedParser.parse(bomb.toByteArray(), "u") }
+        assertThrows(PodcastFeedException::class.java) { PodcastFeedParser.parse(bomb.toByteArray(Charsets.UTF_16LE), "u") }
+        // O DOCTYPE sozinho, dos feeds RSS 0.91 antigos, não é motivo para recusar o feed.
+        val old = "<?xml version=\"1.0\"?><!DOCTYPE rss PUBLIC \"-//Netscape Communications//DTD RSS 0.91//EN\" \"\"><rss version=\"0.91\"><channel><title>Velho</title></channel></rss>"
+        assertEquals(true, PodcastFeedParser.declaresEntity(bomb.toByteArray()))
+        assertEquals(false, PodcastFeedParser.declaresEntity(old.toByteArray()))
     }
 
     @Test

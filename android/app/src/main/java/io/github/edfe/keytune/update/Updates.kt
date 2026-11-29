@@ -24,6 +24,8 @@ object Updates {
     private const val TIMEOUT_MS = 20_000
     private const val ALPHA_RELEASES_PAGE_SIZE = 30
     private const val TAG = "KeyTuneUpdates"
+    private const val SIZE_MARGIN_BYTES = 1024L * 1024
+    private const val MAX_APK_BYTES = 200L * 1024 * 1024
 
     /** Um problema que a tela explica; [reason] diz qual. */
     class UpdateException(val reason: Reason, cause: Throwable? = null, val version: String = "") : IOException(reason.name, cause)
@@ -103,7 +105,9 @@ object Updates {
         }
         if (expected == null) throw UpdateException(Reason.CHECKSUM_FAILED)
         try {
-            Http.download(info.apkUrl, target, TIMEOUT_MS, onProgress, isCancelled)
+            // O tamanho que a release informa, com folga; sem ele, um teto que nenhum APK do KeyTune passa.
+            val limit = if (info.apkSizeBytes > 0) info.apkSizeBytes + SIZE_MARGIN_BYTES else MAX_APK_BYTES
+            Http.download(info.apkUrl, target, TIMEOUT_MS, onProgress, isCancelled, limit)
         } catch (exc: IOException) {
             target.delete()
             throw UpdateException(if (isCancelled()) Reason.CANCELLED else Reason.DOWNLOAD_FAILED, exc)

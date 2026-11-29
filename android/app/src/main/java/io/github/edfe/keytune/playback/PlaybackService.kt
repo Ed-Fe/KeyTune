@@ -176,8 +176,16 @@ class PlaybackService : MediaSessionService() {
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
             mediaItems: MutableList<MediaItem>,
-        ): ListenableFuture<MutableList<MediaItem>> =
-            Futures.immediateFuture(mediaItems.map(MediaItems::resolve).toMutableList())
+        ): ListenableFuture<MutableList<MediaItem>> {
+            val resolved = mediaItems.map(MediaItems::resolve)
+            // Outro app só põe na fila endereços da internet; arquivos e conteúdos do aparelho
+            // vêm só das telas do próprio KeyTune.
+            val allowed = if (controller.packageName == packageName) resolved else resolved.filter(::isWebItem)
+            return Futures.immediateFuture(allowed.toMutableList())
+        }
+
+        private fun isWebItem(item: MediaItem): Boolean =
+            item.localConfiguration?.uri?.scheme?.lowercase() in setOf("http", "https")
 
         override fun onCustomCommand(
             session: MediaSession,

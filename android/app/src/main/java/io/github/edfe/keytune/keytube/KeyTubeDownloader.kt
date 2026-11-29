@@ -15,12 +15,27 @@ import java.net.URL
  */
 class KeyTubeDownloader : Downloader() {
     override fun execute(request: Request): Response {
-        val connection = URL(request.url()).openConnection() as HttpURLConnection
+        val cookie = session.get()
+        var url = URL(request.url())
+        // Com a sessão, cada redirecionamento é seguido aqui, para o cookie só ir ao YouTube
+        // ([signIn] confere o endereço a cada passo); sem ela, o Android segue sozinho.
+        repeat(MAX_REDIRECTS + 1) {
+            val response = open(url, request, cookie)
+            val location = response.second
+            if (location == null) return response.first
+            url = URL(url, location)
+        }
+        throw java.io.IOException("too many redirects")
+    }
+
+    /** Um pedido; com a sessão, um redirecionamento volta como o novo endereço. */
+    private fun open(url: URL, request: Request, cookie: String?): Pair<Response, String?> {
+        val connection = url.openConnection() as HttpURLConnection
         try {
             connection.requestMethod = request.httpMethod()
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
-            connection.instanceFollowRedirects = true
+            connection.instanceFollowRedirects = cookie == null
             connection.setRequestProperty("User-Agent", StreamHeaders.BROWSER_USER_AGENT)
             for ((name, values) in request.headers()) {
                 // O Android descompacta o gzip sozinho só quando o pedido não diz o Accept-Encoding.
@@ -28,7 +43,7 @@ class KeyTubeDownloader : Downloader() {
                 connection.setRequestProperty(name, values.first())
                 values.drop(1).forEach { connection.addRequestProperty(name, it) }
             }
-            session.get()?.let { cookie -> signIn(connection, cookie, request) }
+            if (cookie != null) signIn(connection, cookie, request)
             val data = withSearchParams(request)
             if (data != null) {
                 connection.doOutput = true
@@ -36,13 +51,16 @@ class KeyTubeDownloader : Downloader() {
                 connection.outputStream.use { it.write(data) }
             }
             val code = connection.responseCode
+            if (cookie != null && code in 300..399) {
+                connection.getHeaderField("Location")?.let { return EMPTY_RESPONSE to it }
+            }
             if (code == 429) throw ReCaptchaException("reCaptcha challenge requested", request.url())
             val stream = if (code >= 400) connection.errorStream else connection.inputStream
             val body = stream?.use { String(it.readBytes(), Charsets.UTF_8) }
             val headers = connection.headerFields.entries
                 .filter { it.key != null }
                 .associate { it.key!! to it.value }
-            return Response(code, connection.responseMessage, headers, body, connection.url.toString())
+            return Response(code, connection.responseMessage, headers, body, connection.url.toString()) to null
         } finally {
             connection.disconnect()
         }
@@ -78,6 +96,8 @@ class KeyTubeDownloader : Downloader() {
 
     companion object {
         private const val TIMEOUT_MS = 20_000
+        private const val MAX_REDIRECTS = 5
+        private val EMPTY_RESPONSE = Response(0, "", emptyMap(), "", "")
         private const val WEB_ORIGIN = "https://www.youtube.com"
 
         /**
