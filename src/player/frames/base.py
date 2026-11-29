@@ -15,6 +15,7 @@ from .convert import FrameConvertMixin
 from .diagnostics import FrameDiagnosticsMixin
 from .download import FrameDownloadMixin
 from .autodj import FrameAutoDJMixin
+from .autodj_playlist import FramePlaylistAutoDJMixin
 from .equalizer import FrameEqualizerMixin
 from .explorer import FrameExplorerMixin
 from .fullscreen import FrameFullscreenMixin
@@ -55,6 +56,7 @@ class MediaPlayerFrame(
     FrameLibraryMixin,
     FramePlaybackMixin,
     FrameAutoDJMixin,
+    FramePlaylistAutoDJMixin,
     FramePluginMixin,
     FrameSmtcMixin,
     FrameKeyboardMixin,

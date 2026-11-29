@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from ..constants import REPEAT_MODES, REPEAT_OFF
 from ..equalizer.models import DEFAULT_EQUALIZER_PRESET_ID
 from ..folder_sort import FOLDER_SORT_NAME, FOLDER_SORT_OPTIONS
+from .autodj_settings import PlaylistAutoDJSettings
 from .titles import build_playlist_title
 
 
@@ -93,6 +94,8 @@ class PlaylistState:
     equalizer_enabled: bool = False
     equalizer_preset_id: str = DEFAULT_EQUALIZER_PRESET_ID
     playback_gain_db: float = 0.0
+    # AutoDJ e crossfade desta playlist; o que ficar vazio segue as preferências.
+    autodj_settings: PlaylistAutoDJSettings = field(default_factory=PlaylistAutoDJSettings)
 
     @property
     def is_empty(self):
@@ -687,6 +690,7 @@ class PlaylistState:
             "autodj_remaining_items": list(self.autodj_remaining_items),
             "autodj_history": list(self.autodj_history),
             "autodj_preparation_paused": self.autodj_preparation_paused,
+            "autodj_settings": self.autodj_settings.to_dict(),
             "standalone_tab": self.standalone_tab,
         }
 
@@ -735,6 +739,7 @@ class PlaylistState:
         ]
         state.autodj_history = [str(item) for item in data.get("autodj_history", []) if item]
         state.autodj_preparation_paused = bool(data.get("autodj_preparation_paused", False))
+        state.autodj_settings = PlaylistAutoDJSettings.from_dict(data.get("autodj_settings"))
 
         repeat_mode = data.get("repeat_mode", REPEAT_OFF)
         state.repeat_mode = repeat_mode if repeat_mode in REPEAT_MODES else REPEAT_OFF

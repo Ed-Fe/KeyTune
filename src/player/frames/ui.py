@@ -490,6 +490,7 @@ class FrameUIMixin:
         self.menu_toggle_autodj_id = wx.NewIdRef()
         self.menu_start_autodj_session_id = wx.NewIdRef()
         self.menu_stop_autodj_session_id = wx.NewIdRef()
+        self.menu_playlist_autodj_settings_id = wx.NewIdRef()
         self.menu_toggle_related_autoplay_id = wx.NewIdRef()
         self.menu_autoplay_next_id = wx.NewIdRef()
         self.menu_increase_playback_rate_id = wx.NewIdRef()
@@ -530,6 +531,7 @@ class FrameUIMixin:
         # Keep the command reachable so its handler can announce any blocker.
         playback_menu.Append(self.menu_start_autodj_session_id, _("Reproduzir playlist com AutoDJ"))
         playback_menu.Append(self.menu_stop_autodj_session_id, _("Encerrar sessão AutoDJ"))
+        playback_menu.Append(self.menu_playlist_autodj_settings_id, _("AutoDJ desta playlist..."))
         self.menu_autoplay_next_item = playback_menu.AppendCheckItem(
             self.menu_autoplay_next_id, _("R&eprodução automática")
         )
@@ -858,6 +860,7 @@ class FrameUIMixin:
         self.Bind(wx.EVT_MENU, self.on_toggle_autodj, id=self.menu_toggle_autodj_id)
         self.Bind(wx.EVT_MENU, self.on_start_autodj_session, id=self.menu_start_autodj_session_id)
         self.Bind(wx.EVT_MENU, self.on_stop_autodj_session, id=self.menu_stop_autodj_session_id)
+        self.Bind(wx.EVT_MENU, self.on_open_playlist_autodj_settings, id=self.menu_playlist_autodj_settings_id)
         self.Bind(wx.EVT_MENU, self.on_toggle_related_autoplay, id=self.menu_toggle_related_autoplay_id)
         self.Bind(wx.EVT_MENU, self._toggle_autoplay_next, id=self.menu_autoplay_next_id)
         self.Bind(wx.EVT_MENU, self.on_increase_playback_rate, id=self.menu_increase_playback_rate_id)

@@ -62,6 +62,7 @@ class BrowserCommandsMixin:
         download_playlist_item = menu.Append(wx.ID_ANY, _("Baixar playlist inteira..."))
         convert_selection_item = menu.Append(wx.ID_ANY, _("Converter seleção...\tCtrl+Shift+K"))
         start_autodj_item = menu.Append(wx.ID_ANY, _("Reproduzir playlist com AutoDJ"))
+        playlist_autodj_item = menu.Append(wx.ID_ANY, _("AutoDJ desta playlist..."))
         menu.AppendSeparator()
         remove_item = menu.Append(wx.ID_ANY, _("Remover seleção"))
         menu.AppendSeparator()
@@ -110,9 +111,10 @@ class BrowserCommandsMixin:
         convert_selection_item.Enable(
             any(media_kind(path) for path in selected_paths if not is_remote_media_path(path))
         )
+        playlist_autodj_item.Enable(bool(current_state and not current_state.is_folder_tab))
         start_autodj_item.Enable(bool(
-            getattr(self.settings, "autodj_enabled", False)
-            and current_state
+            current_state
+            and self._autodj_enabled_for(current_state)
             and len(current_state.items) > 1
             and not current_state.autodj_session
         ))
@@ -177,6 +179,7 @@ class BrowserCommandsMixin:
         menu.Bind(wx.EVT_MENU, self.on_download_playlist, id=download_playlist_item.GetId())
         menu.Bind(wx.EVT_MENU, self.on_convert_selection, id=convert_selection_item.GetId())
         menu.Bind(wx.EVT_MENU, self.on_start_autodj_session, id=start_autodj_item.GetId())
+        menu.Bind(wx.EVT_MENU, self.on_open_playlist_autodj_settings, id=playlist_autodj_item.GetId())
         menu.Bind(
             wx.EVT_MENU,
             lambda _event: self._remove_items_from_current_playlist(browser_panel.get_selected_indexes()),
