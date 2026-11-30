@@ -13,6 +13,7 @@ import io.github.edfe.keytune.core.M3uEntry
 import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.library.LibraryEntry
 import io.github.edfe.keytune.playback.MediaItems
+import io.github.edfe.keytune.tags.TagEditing
 
 /**
  * A biblioteca: as pastas que o usuário escolheu, navegadas como no explorador do
@@ -125,6 +126,7 @@ class LibraryFragment : ListScreen() {
     private fun folderActions(): List<ScreenAction> = listOf(
         ScreenAction(getString(R.string.library_play_folder)) { playFolder(recursive = false) },
         ScreenAction(getString(R.string.library_play_with_subfolders)) { playFolder(recursive = true) },
+        ScreenAction(getString(R.string.tags_edit_folder)) { editFolderTags() },
         ScreenAction(getString(R.string.library_change_folder)) { pickFolder.launch(app.library.rootUri) },
         ScreenAction(getString(R.string.refresh)) {
             app.library.invalidate()
@@ -183,6 +185,12 @@ class LibraryFragment : ListScreen() {
     }
 
     private fun item(entry: LibraryEntry): MediaItem = MediaItems.local(entry.uri, entry.name)
+
+    /** O editor de tags com as faixas desta pasta (sem as subpastas), na ordem da lista. */
+    private fun editFolderTags() {
+        val targets = children.filter { it.isPlayable }.map { TagEditing.Target(it.uri, it.name) }
+        TagEditorFragment.open(main, targets)
+    }
 
 
     private fun enter(folder: LibraryEntry, rowIndex: Int) {

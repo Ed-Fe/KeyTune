@@ -94,6 +94,8 @@ dependencies {
     implementation(libs.media3.session)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.newpipe.extractor)
+    // As tags dos arquivos (o Ctrl+I do Windows, que lá usa a mutagen).
+    implementation(libs.jaudiotagger)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs.nio)
 

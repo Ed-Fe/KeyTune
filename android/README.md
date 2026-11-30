@@ -20,16 +20,37 @@ repositório próprio depois, sem mudanças no código.
 - **Segundo plano:** serviço de mídia do Media3 com notificação, tela de bloqueio, fones,
   relógio e carro. Continua tocando com a tela desligada e fora do app.
 - **Playlists:** criar, renomear, apagar, tocar, tocar em ordem aleatória, mudar itens de
-  lugar e tirar itens. São gravadas em M3U8, como no Windows.
+  lugar e tirar itens. São gravadas em M3U8, como no Windows. **Exportar em M3U8** salva
+  uma playlist numa pasta do aparelho (o seletor do Android pede o nome), e **Exportar
+  todas em M3U8**, nas ações da tela Playlists, salva todas numa pasta escolhida; um nome
+  que já existe na pasta ganha um número em vez de apagar o arquivo antigo. Os arquivos
+  vão com o caminho relativo à pasta da playlist (`../Rock/faixa.mp3`), como o **Salvar
+  playlist** do Windows, então a playlist abre no Windows copiada junto com as músicas.
 - **Player:** abre pelo mini player (e pela notificação). Tem só o que está tocando, num
   bloco que é o título da tela e tem tocar, pausar, trocar de faixa, voltar, avançar e
   novo marcador no menu de ações do TalkBack; a barra de posição; anterior, tocar/pausar
   e próxima; a fila; e **Mais opções**, com velocidade, repetição, aleatório, pular
   silêncio, temporizador, equalizador, marcadores, repetição A-B, adicionar a uma
-  playlist e informações.
+  playlist, letra, editar tags e informações.
 - **Ações da faixa:** a fila, as playlists, a biblioteca, o KeyTube e os episódios
-  oferecem as mesmas: tocar, tocar em seguida, adicionar à fila, adicionar a uma playlist
-  e informações.
+  oferecem as mesmas: tocar, tocar em seguida, adicionar à fila, adicionar a uma playlist,
+  editar tags (nos arquivos da biblioteca) e informações.
+- **Letras:** como no Windows. **Letra** abre a letra da faixa que está tocando, buscada no
+  LRCLIB (primeiro a sincronizada) e, se não achar, no YouTube Music. A letra
+  sincronizada acompanha a música: a linha atual fica marcada, tocar numa linha vai para
+  aquele ponto e **Ler a linha atual** faz o TalkBack falar cada linha quando ela começa.
+  As ações têm **Copiar letra completa** e **Buscar a letra de novo**; a letra muda
+  sozinha quando a faixa muda.
+- **Editar tags:** como o Ctrl+I do Windows, para MP3, FLAC, Ogg e M4A da biblioteca:
+  título, artista, álbum, número da faixa (3 ou 3/12) e capa (manter, remover ou escolher
+  uma imagem JPEG ou PNG de até 10 MB). Abre pelas ações de uma faixa, por **Mais
+  opções** no player, por **Editar tags desta pasta** na biblioteca e por **Editar tags
+  da playlist**. Com vários arquivos, um campo com valores diferentes fica vazio e
+  mantém o de cada um, e **Numerar as faixas na ordem da lista** numera pela ordem. O
+  arquivo é copiado para o app, editado, conferido e devolvido por cima do original; se a
+  volta falhar, o original é gravado de novo. Se a pasta da biblioteca foi escolhida
+  antes desta versão (só leitura), o app pede para escolher a mesma pasta de novo uma
+  vez, para liberar a gravação. A faixa que está tocando é reaberta no mesmo ponto.
 - **Temporizador:** pausa depois de 5, 10, 15, 30, 45, 60, 90 ou 120 minutos, de um
   tempo digitado (1 a 720) ou ao fim da faixa atual, e avisa quando faltam 5 minutos e
   quando falta 1. Pausa em vez de parar, como no Windows.
@@ -209,11 +230,11 @@ batem. Ainda não há APK nas releases: falta o job de Android no workflow de re
 
 ## O que fica para depois
 
-- KeyTube: letras, capítulos, comentários, curtir e criar playlists na conta, as pastas
+- KeyTube: capítulos, comentários, curtir e criar playlists na conta, as pastas
   do YouTube com a conta (recomendados, inscrições, assistir mais tarde) e escolher entre
   várias contas do Google.
-- AutoDJ e gravação de tags.
-- Exportar playlists em M3U para a biblioteca.
+- AutoDJ.
+- Editar as tags de arquivos Opus (a biblioteca de tags do Android não lê Opus).
 - Atalhos de teclado físico.
 - Retomar a reprodução depois de reiniciar o celular.
 

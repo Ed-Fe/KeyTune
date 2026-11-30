@@ -316,6 +316,11 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         player.currentMediaItem?.let(TrackActions::entryOf)?.let { entry ->
             options += getString(R.string.add_to_playlist) to { PlaylistPicker.add(this, listOf(entry)) }
         }
+        // A letra (sincronizada, quando há) e as tags do arquivo, como no Windows.
+        options += getString(R.string.lyrics_title) to { if (main.visibleFragment() !is LyricsFragment) main.push(LyricsFragment()) }
+        player.currentMediaItem?.let(TagEditorFragment::targetOf)?.let { target ->
+            options += getString(R.string.tags_edit) to { TagEditorFragment.open(main, listOf(target)) }
+        }
         player.currentMediaItem?.let { item ->
             options += getString(R.string.track_info) to { TrackActions.showInfo(this, item, player.duration.takeIf { it != C.TIME_UNSET }) }
         }

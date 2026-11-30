@@ -2233,8 +2233,8 @@ msgid "Abrir ajustes"
 msgstr "Abrir ajustes"
 
 #. update_permission_denied
-msgid "Sem essa liberação, o KeyTune não consegue instalar a atualização. Tente de novo em Ajustes, Verificar atualizações."
-msgstr "Sin ese permiso, KeyTune no puede instalar la actualización. Vuelve a intentarlo en Ajustes, Comprobar actualizaciones."
+msgid "Sem essa liberação, o KeyTune não consegue instalar a atualização. Tente de novo em Preferências, Geral, Verificar atualizações."
+msgstr "Sin ese permiso, KeyTune no puede instalar la actualización. Vuelve a intentarlo en Preferencias, General, Comprobar actualizaciones."
 
 #. update_installing
 msgid "Atualização baixada. Confirme a instalação; o KeyTune fecha para trocar de versão, e depois é só abrir de novo."
@@ -2263,3 +2263,375 @@ msgstr "No hay espacio libre para instalar la actualización."
 #. update_install_failed
 msgid "O Android não conseguiu instalar a atualização."
 msgstr "Android no pudo instalar la actualización."
+
+#. lyrics_title
+msgid "Letra da música"
+msgstr "Letra de la canción"
+
+#. lyrics_heading
+msgid "Letra da música %1$s"
+msgstr "Letra de la canción %1$s"
+
+#. lyrics_unknown
+msgid "Desconhecido"
+msgstr "Desconocido"
+
+#. lyrics_copy_all
+msgid "Copiar letra completa"
+msgstr "Copiar letra completa"
+
+#. lyrics_search_again
+msgid "Buscar a letra de novo"
+msgstr "Buscar la letra de nuevo"
+
+#. lyrics_copied
+msgid "Letra completa copiada."
+msgstr "Letra completa copiada."
+
+#. lyrics_nothing_to_copy
+msgid "Não há letra para copiar."
+msgstr "No hay letra para copiar."
+
+#. lyrics_incomplete_info
+msgid "Informações da faixa incompletas para buscar a letra."
+msgstr "Información de la pista incompleta para buscar la letra."
+
+#. lyrics_searching
+msgid "Buscando letra..."
+msgstr "Buscando letra..."
+
+#. lyrics_searching_youtube
+msgid "Buscando letra no YouTube Music..."
+msgstr "Buscando letra en YouTube Music..."
+
+#. lyrics_instrumental
+msgid "Segundo o LRCLIB, esta faixa é instrumental: não tem letra."
+msgstr "Según LRCLIB, esta pista es instrumental: no tiene letra."
+
+#. lyrics_network_error
+msgid "Sem conexão para buscar a letra de: %1$s. A busca é feita de novo quando você abrir a letra outra vez."
+msgstr "Sin conexión para buscar la letra de: %1$s. La búsqueda se repite cuando vuelvas a abrir la letra."
+
+#. lyrics_not_found
+msgid "Letra não encontrada em nenhum banco de dados para: %1$s"
+msgstr "Letra no encontrada en ninguna base de datos para: %1$s"
+
+#. lyrics_not_found_short
+msgid "Letra não encontrada para esta mídia."
+msgstr "Letra no encontrada para este medio."
+
+#. lyrics_source_line
+msgid "[%1$s: %2$s - %3$s]"
+msgstr "[%1$s: %2$s - %3$s]"
+
+#. lyrics_source_lrclib
+msgid "LRCLIB"
+msgstr "LRCLIB"
+
+#. lyrics_source_lrclib_synced
+msgid "LRCLIB, sincronizada"
+msgstr "LRCLIB, sincronizada"
+
+#. lyrics_source_youtube
+msgid "YT Music"
+msgstr "YT Music"
+
+#. lyrics_found
+msgid "Letra com %1$d linhas."
+msgstr "Letra con %1$d líneas."
+
+#. lyrics_found_synced
+msgid "Letra sincronizada com %1$d linhas."
+msgstr "Letra sincronizada con %1$d líneas."
+
+#. lyrics_read_line
+msgid "Ler a linha atual"
+msgstr "Leer en voz la línea actual"
+
+#. lyrics_read_line_help
+msgid "Com a letra sincronizada, o leitor de tela fala cada linha quando ela começa."
+msgstr "Con la letra sincronizada, el lector de pantalla lee cada línea cuando empieza."
+
+#. lyrics_no_words
+msgid "Trecho sem letra"
+msgstr "Parte sin letra"
+
+#. lyrics_now
+msgid "Tocando agora"
+msgstr "Sonando ahora"
+
+#. lyrics_go_to_line
+msgid "Ir para esta linha"
+msgstr "Ir a esta línea"
+
+#. playlist_export
+msgid "Exportar em M3U8"
+msgstr "Exportar en M3U8"
+
+#. playlists_export_all
+msgid "Exportar todas em M3U8"
+msgstr "Exportar todas en M3U8"
+
+#. playlist_exported
+msgid "Playlist salva: %1$s."
+msgstr "Playlist guardada: %1$s."
+
+#. playlists_exported
+msgid "Playlists salvas: %1$d."
+msgstr "Playlists guardadas: %1$d."
+
+#. playlists_exported_partly
+msgid "Playlists salvas: %1$d de %2$d."
+msgstr "Playlists guardadas: %1$d de %2$d."
+
+#. playlist_export_error
+msgid "Não foi possível salvar a playlist nessa pasta."
+msgstr "No se pudo guardar la playlist en esa carpeta."
+
+#. playlists_export_pick_folder
+msgid "Escolha a pasta onde as playlists vão ser salvas."
+msgstr "Elige la carpeta donde se guardarán las playlists."
+
+#. tags_title
+msgid "Editar tags"
+msgstr "Editar etiquetas"
+
+#. tags_edit
+msgid "Editar tags"
+msgstr "Editar etiquetas"
+
+#. tags_edit_folder
+msgid "Editar tags desta pasta"
+msgstr "Editar etiquetas de esta carpeta"
+
+#. tags_edit_playlist
+msgid "Editar tags da playlist"
+msgstr "Editar etiquetas de la playlist"
+
+#. tags_heading_one
+msgid "Editar tags de %1$s"
+msgstr "Editar etiquetas de %1$s"
+
+#. tags_heading_many
+msgid "Editar tags de %1$d arquivos"
+msgstr "Editar etiquetas de %1$d archivos"
+
+#. tags_field_title
+msgid "Título"
+msgstr "Título"
+
+#. tags_field_artist
+msgid "Artista"
+msgstr "Artista"
+
+#. tags_field_album
+msgid "Álbum"
+msgstr "Álbum"
+
+#. tags_field_track
+msgid "Número da faixa"
+msgstr "Número de pista"
+
+#. tags_track_help
+msgid "Um número, como 3, ou o número e o total, como 3/12."
+msgstr "Un número, como 3, o el número y el total, como 3/12."
+
+#. tags_empty
+msgid "Vazio"
+msgstr "Vacío"
+
+#. tags_differs
+msgid "Os arquivos têm valores diferentes; vazio mantém o de cada um."
+msgstr "Los archivos tienen valores distintos; vacío mantiene el de cada uno."
+
+#. tags_number_in_order
+msgid "Numerar as faixas na ordem da lista"
+msgstr "Numerar las pistas en el orden de la lista"
+
+#. tags_number_in_order_help
+msgid "Cada arquivo recebe o número da sua posição na lista."
+msgstr "Cada archivo recibe el número de su posición en la lista."
+
+#. tags_numbering_detail
+msgid "Pela ordem da lista"
+msgstr "Según el orden de la lista"
+
+#. tags_cover
+msgid "Capa"
+msgstr "Portada"
+
+#. tags_cover_keep
+msgid "Manter como está"
+msgstr "Dejar como está"
+
+#. tags_cover_remove
+msgid "Remover a capa"
+msgstr "Quitar la portada"
+
+#. tags_cover_use
+msgid "Usar a imagem %1$s"
+msgstr "Usar la imagen %1$s"
+
+#. tags_cover_pick
+msgid "Escolher imagem"
+msgstr "Elegir imagen"
+
+#. tags_cover_image
+msgid "imagem"
+msgstr "imagen"
+
+#. tags_cover_none
+msgid "Sem capa."
+msgstr "Sin portada."
+
+#. tags_cover_none_all
+msgid "Nenhum dos arquivos tem capa."
+msgstr "Ninguno de los archivos tiene portada."
+
+#. tags_cover_all
+msgid "Todos os arquivos têm capa."
+msgstr "Todos los archivos tienen portada."
+
+#. tags_cover_some
+msgid "%1$d de %2$d arquivos têm capa."
+msgstr "%1$d de %2$d archivos tienen portada."
+
+#. tags_cover_has
+msgid "Tem capa %1$s de %2$s."
+msgstr "Tiene portada %1$s de %2$s."
+
+#. tags_cover_chosen
+msgid "Capa escolhida: %1$s, %2$s de %3$s. Ela é gravada ao salvar."
+msgstr "Portada elegida: %1$s, %2$s de %3$s. Se escribe al guardar."
+
+#. tags_error_cover_size
+msgid "A imagem é grande demais para ser capa (o limite é 10 MB)."
+msgstr "La imagen es demasiado grande para ser portada (el límite es 10 MB)."
+
+#. tags_error_cover_type
+msgid "A capa precisa ser uma imagem JPEG ou PNG."
+msgstr "La portada debe ser una imagen JPEG o PNG."
+
+#. tags_error_track
+msgid "O número da faixa precisa ser um número, como 3 ou 3/12."
+msgstr "El número de pista debe ser un número, como 3 o 3/12."
+
+#. tags_error_unsupported
+msgid "Este tipo de arquivo não aceita tags."
+msgstr "Este tipo de archivo no acepta etiquetas."
+
+#. tags_error_read_only
+msgid "O Android não deixou gravar neste arquivo."
+msgstr "Android no permitió escribir en este archivo."
+
+#. tags_error_damaged
+msgid "Não foi possível ler as tags deste arquivo."
+msgstr "No se pudieron leer las etiquetas de este archivo."
+
+#. tags_files_heading
+msgid "Arquivos: %1$d"
+msgstr "Archivos: %1$d"
+
+#. tags_file_line
+msgid "%1$d. %2$s"
+msgstr "%1$d. %2$s"
+
+#. tags_none_taggable
+msgid "Nenhum arquivo aqui aceita tags. O editor aceita MP3, FLAC, Ogg e M4A da biblioteca."
+msgstr "Ningún archivo de aquí acepta etiquetas. El editor acepta MP3, FLAC, Ogg y M4A de la biblioteca."
+
+#. tags_some_skipped
+msgid "%1$d arquivos ficaram de fora porque não deu para ler as tags."
+msgstr "%1$d archivos quedaron fuera porque no se pudieron leer sus etiquetas."
+
+#. tags_reading
+msgid "Lendo as tags..."
+msgstr "Leyendo las etiquetas..."
+
+#. tags_save
+msgid "Salvar"
+msgstr "Guardar"
+
+#. tags_saving
+msgid "Gravando as tags..."
+msgstr "Guardando las etiquetas..."
+
+#. tags_wait
+msgid "Aguarde: as tags ainda estão sendo gravadas."
+msgstr "Espera: las etiquetas todavía se están guardando."
+
+#. tags_nothing_changed
+msgid "Nada mudou nas tags."
+msgstr "No cambió nada en las etiquetas."
+
+#. tags_saved_one
+msgid "Tags salvas."
+msgstr "Etiquetas guardadas."
+
+#. tags_saved_many
+msgid "Tags salvas em %1$d arquivos."
+msgstr "Etiquetas guardadas en %1$d archivos."
+
+#. tags_saved_with_failures
+msgid "Tags salvas em %1$d arquivos; %2$d não foram gravados."
+msgstr "Etiquetas guardadas en %1$d archivos; %2$d no se guardaron."
+
+#. tags_not_saved
+msgid "As tags não foram gravadas."
+msgstr "Las etiquetas no se guardaron."
+
+#. tags_allow_write_title
+msgid "Permitir gravar na pasta"
+msgstr "Permitir escribir en la carpeta"
+
+#. tags_allow_write_message
+msgid "A pasta %1$s foi escolhida só para leitura. Para gravar as tags, escolha a mesma pasta de novo no seletor do Android e toque em Usar esta pasta."
+msgstr "La carpeta %1$s se eligió solo para lectura. Para guardar las etiquetas, elige la misma carpeta otra vez en el selector de Android y toca Usar esta carpeta."
+
+#. tags_allow_write_continue
+msgid "Escolher a pasta"
+msgstr "Elegir la carpeta"
+
+#. tags_wrong_folder
+msgid "Essa não é a pasta da biblioteca. As tags não foram gravadas."
+msgstr "Esa no es la carpeta de la biblioteca. Las etiquetas no se guardaron."
+
+#. tags_still_read_only
+msgid "O Android ainda não deixou gravar nessa pasta. As tags não foram gravadas."
+msgstr "Android todavía no permitió escribir en esa carpeta. Las etiquetas no se guardaron."
+
+#. prefs_general_detail
+msgid "Atualizações e versão do app"
+msgstr "Actualizaciones y versión de la app"
+
+#. prefs_playback_detail
+msgid "Pular silêncio, retomada, passo de busca e crossfade"
+msgstr "Saltar silencio, reanudación, paso de búsqueda y crossfade"
+
+#. prefs_audio
+msgid "Equalizador e efeitos"
+msgstr "Ecualizador y efectos"
+
+#. prefs_audio_detail
+msgid "Presets, bandas, compressor e ReplayGain"
+msgstr "Presets, bandas, compresor y ReplayGain"
+
+#. prefs_change
+msgid "Alterar"
+msgstr "Cambiar"
+
+#. prefs_switch
+msgid "Ligar ou desligar"
+msgstr "Activar o desactivar"
+
+#. prefs_crossfade_off
+msgid "Desativado. %1$s"
+msgstr "Desactivado. %1$s"
+
+#. prefs_seconds_help
+msgid "%1$d segundos. %2$s"
+msgstr "%1$d segundos. %2$s"
+
+#. prefs_playback_open
+msgid "Preferências de reprodução"
+msgstr "Preferencias de reproducción"
