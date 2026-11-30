@@ -18,6 +18,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
@@ -97,6 +98,9 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+        // A próxima faixa da fila já começa a carregar antes da hora, como o preload do Windows:
+        // a troca (com ou sem crossfade) não espera o link do KeyTube nem o começo do arquivo.
+        player.preloadConfiguration = ExoPlayer.PreloadConfiguration(NEXT_ITEM_PRELOAD_US)
         player.playbackParameters = PlaybackParameters(settings.speed)
         player.repeatMode = settings.repeatMode
         player.shuffleModeEnabled = settings.shuffle
@@ -355,6 +359,17 @@ class PlaybackService : MediaSessionService() {
         .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
         .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ false)
         .setWakeMode(C.WAKE_MODE_NETWORK)
+        // Ele só toca o fim da faixa por alguns segundos: fica pronto com pouco buffer.
+        .setLoadControl(
+            DefaultLoadControl.Builder()
+                .setBufferDurationsMs(
+                    CROSSFADE_MIN_BUFFER_MS,
+                    CROSSFADE_MAX_BUFFER_MS,
+                    CROSSFADE_START_BUFFER_MS,
+                    CROSSFADE_START_BUFFER_MS,
+                )
+                .build(),
+        )
         .build()
         .also { it.audioSessionId = player.audioSessionId }
 
@@ -588,6 +603,12 @@ class PlaybackService : MediaSessionService() {
 
     private companion object {
         const val SAVE_INTERVAL_MS = 10_000L
+        /** Quanto da próxima faixa fica carregado antes de ela começar (em microssegundos). */
+        const val NEXT_ITEM_PRELOAD_US = 5_000_000L
+        /** O buffer do segundo player do crossfade: pronto com meio segundo, no máximo 15. */
+        const val CROSSFADE_MIN_BUFFER_MS = 2_000
+        const val CROSSFADE_MAX_BUFFER_MS = 15_000
+        const val CROSSFADE_START_BUFFER_MS = 500
         val AUDIO_ATTRIBUTES: AudioAttributes =
             AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
     }
