@@ -15,6 +15,21 @@ val appVersionCode: Int = providers.gradleProperty("keytune.versionCode").orNull
 val updateOwner: String = providers.environmentVariable("MEDIA_PLAYER_UPDATE_REPOSITORY_OWNER").orNull?.trim()?.ifEmpty { null } ?: "ed-fe"
 val updateName: String = providers.environmentVariable("MEDIA_PLAYER_UPDATE_REPOSITORY_NAME").orNull?.trim()?.ifEmpty { null } ?: "KeyTune"
 
+// A chave das versões publicadas nunca fica no repositório. O workflow de release decodifica
+// o secret KEYTUNE_ANDROID_KEYSTORE_BASE64 num arquivo temporário e passa o caminho e as
+// senhas nestas variáveis. Sem elas, a compilação de release para (ver o fim do arquivo).
+fun releaseSigning(name: String): String? = providers.environmentVariable(name).orNull?.ifEmpty { null }
+val releaseKeystore: String? = releaseSigning("KEYTUNE_ANDROID_KEYSTORE_FILE")
+val releaseKeystorePassword: String? = releaseSigning("KEYTUNE_ANDROID_KEYSTORE_PASSWORD")
+val releaseKeyAlias: String? = releaseSigning("KEYTUNE_ANDROID_KEY_ALIAS")
+val releaseKeyPassword: String? = releaseSigning("KEYTUNE_ANDROID_KEY_PASSWORD")
+val missingReleaseSigning: List<String> = listOf(
+    "KEYTUNE_ANDROID_KEYSTORE_FILE" to releaseKeystore,
+    "KEYTUNE_ANDROID_KEYSTORE_PASSWORD" to releaseKeystorePassword,
+    "KEYTUNE_ANDROID_KEY_ALIAS" to releaseKeyAlias,
+    "KEYTUNE_ANDROID_KEY_PASSWORD" to releaseKeyPassword,
+).filter { it.second == null }.map { it.first }
+
 android {
     namespace = "io.github.edfe.keytune"
     compileSdk = 36
@@ -39,10 +54,20 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        if (missingReleaseSigning.isEmpty()) {
+            create("release") {
+                storeFile = file(releaseKeystore!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
+            // Nunca a chave de testes: sem a de release, o APK não é gerado.
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -102,4 +127,22 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
+}
+
+// Um APK de release sem a chave de release sairia sem assinatura (ou, por engano, com a de
+// testes). A tarefa que monta o APK falha antes, dizendo o que falta.
+tasks.configureEach {
+    if (name == "packageRelease" || name == "packageReleaseBundle" || name == "signReleaseBundle") {
+        // Uma cópia local, para a ação não guardar o script inteiro.
+        val releaseSigningGaps = missingReleaseSigning.toList()
+        doFirst {
+            if (releaseSigningGaps.isNotEmpty()) {
+                throw GradleException(
+                    "A compilação de release precisa da chave de release do KeyTune. Faltam: " +
+                        releaseSigningGaps.joinToString(", ") +
+                        ". No GitHub, elas vêm dos secrets KEYTUNE_ANDROID_* (ver docs/releases.md).",
+                )
+            }
+        }
+    }
 }

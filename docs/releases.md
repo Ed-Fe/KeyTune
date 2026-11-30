@@ -7,7 +7,7 @@ O workflow [`release-windows.yml`](../.github/workflows/release-windows.yml) ger
 | Estável | push de uma tag `vX.Y.Z` | release normal, que vira a "Latest" do GitHub | todo mundo |
 | Alfa | cada push no branch `alpha` | pré-release `vX.Y.Z-alpha.N` | só quem escolheu **Alfa (versões de teste)** em **Preferências > Geral > Atualizações** |
 
-As duas levam os mesmos arquivos (`KeyTune-Setup.exe`, `KeyTune-Portable.zip`, os `.sha256` e os recursos adicionais), então o atualizador do app trata as duas do mesmo jeito. Para testar o atualizador de ponta a ponta, veja [Testando o sistema de atualização](update-testing.md).
+As duas levam os mesmos arquivos (`KeyTune-Setup.exe`, `KeyTune-Portable.zip`, o `KeyTune-Android.apk`, os `.sha256` e os recursos adicionais), então o atualizador do app trata as duas do mesmo jeito, no Windows e no Android. Para testar o atualizador de ponta a ponta, veja [Testando o sistema de atualização](update-testing.md).
 
 ## Antes da primeira alfa
 
@@ -22,7 +22,7 @@ As duas levam os mesmos arquivos (`KeyTune-Setup.exe`, `KeyTune-Portable.zip`, o
    Esse primeiro push já gera a primeira alfa.
 3. No GitHub, em **Settings > Actions > General**, as releases estáveis já saem pelo Actions, então o que elas usam vale para a alfa. Se algo falhar por permissão, confira duas coisas: em **Actions permissions**, as actions usadas pelo workflow precisam estar liberadas (`actions/checkout`, `astral-sh/setup-uv`, `actions/setup-node`, `actions/upload-artifact`, `actions/download-artifact` e `softprops/action-gh-release`); em **Workflow permissions**, o token precisa poder gravar (**Read and write permissions**), porque o workflow cria a tag e a release.
 
-Nenhum segredo novo é necessário: o workflow usa o token que o próprio Actions fornece.
+Para o Windows, nenhum segredo é necessário: o workflow usa o token que o próprio Actions fornece. O APK do Android precisa da chave de release em quatro secrets, e sem eles nenhuma versão é publicada; veja [App Android](#app-android).
 
 Recomendado: proteja o branch `alpha` em **Settings > Branches** (ou **Rules**), para que só quem você escolher possa enviar para ele. Cada push vira uma versão que quem está no canal alfa instala no computador.
 
@@ -63,3 +63,43 @@ O caminho é o mesmo de antes:
 
 4. O workflow publica a release normal. Quem está no canal alfa com uma `2.7.0-alpha.N` também recebe a `2.7.0`, que é mais nova.
 5. Traga `main` para o `alpha` (`git switch alpha`, `git merge origin/main`, `git push`), para que as próximas alfas partam da estável nova. Elas passam a sair `2.7.1-alpha.N`, ou com o número que você puser em `APP_VERSION`.
+
+## App Android
+
+O job `build-android` do mesmo workflow compila o app da pasta `android/` e põe o `KeyTune-Android.apk` e o `KeyTune-Android.apk.sha256` na release estável e na alfa. O APK leva a mesma versão do Windows (a da tag, ou a da alfa) e, como `versionCode`, o número da execução do workflow, que só cresce. O Android só instala uma versão por cima de outra com `versionCode` maior e assinada com a mesma chave.
+
+### A chave de release
+
+O APK publicado é assinado com uma chave que é sua e não fica no repositório. Ela precisa existir antes da primeira versão com APK. **Sem os quatro secrets, o job para e a publicação inteira não sai, a do Windows inclusive.** O job nunca assina com a chave de testes de `android/signing/`.
+
+Guarde a chave com cuidado. Uma versão assinada com outra chave não instala por cima: se a chave se perder, cada pessoa vai ter que desinstalar o KeyTune do celular, perdendo os ajustes e as listas, para instalar a próxima. Quem já usa o APK de teste do GitHub passa por isso uma vez, na primeira versão publicada; o app avisa na caixa de versão nova.
+
+1. Crie a chave no seu computador. O `keytool` vem com o JDK; no Windows, se ele não estiver no caminho, use o do Android Studio, em `C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe`. Fora do repositório, por exemplo na pasta Documentos:
+
+   ```
+   keytool -genkeypair -v -storetype PKCS12 -keystore keytune-release.jks -alias keytune -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=KeyTune"
+   ```
+
+   Ele pede uma senha duas vezes. Nesse formato (PKCS12), a senha da chave é a mesma do arquivo.
+2. Faça a cópia de segurança agora: o arquivo `keytune-release.jks` e a senha em dois lugares fora do computador, como um gerenciador de senhas e um pen drive. Nunca envie o arquivo para o repositório.
+3. Gere o texto em base64 do arquivo. No PowerShell, este comando já põe o texto na área de transferência:
+
+   ```
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("keytune-release.jks")) | Set-Clipboard
+   ```
+
+   No Linux, `base64 -w0 keytune-release.jks`; no macOS, `base64 -i keytune-release.jks`.
+4. No GitHub, em **Settings > Secrets and variables > Actions**, use **New repository secret** para criar os quatro, com estes nomes:
+
+   | Secret | Valor |
+   | --- | --- |
+   | `KEYTUNE_ANDROID_KEYSTORE_BASE64` | o texto em base64 do passo 3 |
+   | `KEYTUNE_ANDROID_KEYSTORE_PASSWORD` | a senha do passo 1 |
+   | `KEYTUNE_ANDROID_KEY_ALIAS` | `keytune` (o `-alias` do passo 1) |
+   | `KEYTUNE_ANDROID_KEY_PASSWORD` | a mesma senha do passo 1 |
+
+5. Limpe a área de transferência depois de colar o base64 (copie qualquer outro texto).
+
+Para conferir sem publicar, rode o workflow à mão em **Actions > Build Windows Release > Run workflow**: sem tag nem branch `alpha`, ele só compila, e o artefato `KeyTune-android` traz o APK assinado.
+
+O workflow "Android", que roda em todo push na pasta `android/`, também compila o APK de release, mas com uma chave descartável criada na própria execução, só para testar a compilação com o R8. Esse APK não é guardado.

@@ -10,6 +10,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.view.ViewCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.github.edfe.keytune.BuildConfig
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.databinding.DialogUpdateAvailableBinding
@@ -115,15 +116,23 @@ class UpdateFlow(private val activity: MainActivity) {
             activity.getString(R.string.update_size, size),
         )
         if (info.prerelease) lines += activity.getString(R.string.update_alpha_warning)
+        // O APK de testes do GitHub tem outra chave que o das versões publicadas, e o Android
+        // não instala um por cima do outro: avisa antes de baixar, e não depois.
+        val testBuild = BuildConfig.DEBUG && info.pageUrl.startsWith("https://")
+        if (testBuild) lines += activity.getString(R.string.update_test_build_warning)
         binding.details.text = lines.joinToString("\n")
         ViewCompat.setAccessibilityHeading(binding.notesHeading, true)
         binding.notes.text = info.notes.ifBlank { activity.getString(R.string.update_notes_missing) }
-        MaterialAlertDialogBuilder(activity)
+        val builder = MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.update_available)
             .setView(binding.root)
-            .setPositiveButton(R.string.update_download_install) { _, _ -> download(info) }
             .setNegativeButton(R.string.update_not_now, null)
-            .show()
+        if (testBuild) {
+            builder.setPositiveButton(R.string.update_open_page) { _, _ -> openPage(info.pageUrl) }
+        } else {
+            builder.setPositiveButton(R.string.update_download_install) { _, _ -> download(info) }
+        }
+        builder.show()
     }
 
     private fun download(info: UpdateInfo) {

@@ -204,8 +204,24 @@ ainda pede a confirmação de instalar.
 O Android só instala um APK por cima de outro assinado com a mesma chave. Os APKs de
 teste usam a chave de testes do repositório; os das releases precisam de uma chave
 própria, guardada nos secrets do GitHub, e quem estiver com um APK de teste desinstala o
-KeyTune uma vez para passar para eles. O app avisa antes de tentar quando as chaves não
-batem. Ainda não há APK nas releases: falta o job de Android no workflow de release.
+KeyTune uma vez para passar para eles. No APK de teste, a caixa de versão nova já diz isso
+e troca **Baixar e instalar** por **Abrir a página da versão**; em qualquer outro caso de
+chaves diferentes, o app avisa depois de baixar, antes de tentar instalar.
+
+O job `build-android` do workflow de release (`.github/workflows/release-windows.yml`)
+compila o APK de release com a versão que o job do Windows calculou e o número da
+execução como `versionCode`, assina com a chave dos secrets `KEYTUNE_ANDROID_*` e publica
+o `KeyTune-Android.apk` e o `.sha256` na release estável e na alfa. Sem os secrets, ele
+para com uma mensagem e nada é publicado. Como criar a chave e os secrets está em
+[docs/releases.md](../docs/releases.md#app-android).
+
+A compilação de release passa pelo R8 (`isMinifyEnabled`), que tira e renomeia código. Para
+não quebrar só no celular, o workflow "Android" também compila o APK de release em todo
+push, assinado com uma chave descartável criada na própria execução e nunca guardada, e o
+abre no emulador passando por cada tela (`scripts/release_smoke.py`). Para compilar um APK
+de release na sua máquina, defina `KEYTUNE_ANDROID_KEYSTORE_FILE`,
+`KEYTUNE_ANDROID_KEYSTORE_PASSWORD`, `KEYTUNE_ANDROID_KEY_ALIAS` e
+`KEYTUNE_ANDROID_KEY_PASSWORD`; sem elas, `assembleRelease` para.
 
 ## O que fica para depois
 

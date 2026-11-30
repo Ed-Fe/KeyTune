@@ -362,6 +362,7 @@
     <string name="update_size">Tamanho do download: %1$s.</string>
     <string name="update_size_unknown">tamanho não informado</string>
     <string name="update_alpha_warning">Esta é uma versão alfa, de testes, e pode ter erros.</string>
+    <string name="update_test_build_warning">Este KeyTune é o APK de testes do GitHub, com outra assinatura que a das versões publicadas. Para passar a esta versão, desinstale este KeyTune uma vez e instale o arquivo KeyTune-Android.apk da página da versão. Os ajustes e as listas deste aparelho são apagados. Depois disso, as próximas versões se instalam por cima.</string>
     <string name="update_notes_heading">O que mudou nesta versão</string>
     <string name="update_notes_missing">As notas desta versão ainda não foram publicadas na release do GitHub.</string>
     <string name="update_download_install">Baixar e instalar</string>

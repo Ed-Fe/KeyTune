@@ -2168,6 +2168,10 @@ msgstr "size not reported"
 msgid "Esta é uma versão alfa, de testes, e pode ter erros."
 msgstr "This is an alpha test build, and it may have bugs."
 
+#. update_test_build_warning
+msgid "Este KeyTune é o APK de testes do GitHub, com outra assinatura que a das versões publicadas. Para passar a esta versão, desinstale este KeyTune uma vez e instale o arquivo KeyTune-Android.apk da página da versão. Os ajustes e as listas deste aparelho são apagados. Depois disso, as próximas versões se instalam por cima."
+msgstr "This KeyTune is the GitHub test APK, which has a different signature from the published versions. To move to this version, uninstall this KeyTune once and install the KeyTune-Android.apk file from the version page. The settings and lists on this device are erased. After that, the next versions install over it."
+
 #. update_notes_heading
 msgid "O que mudou nesta versão"
 msgstr "What changed in this version"
