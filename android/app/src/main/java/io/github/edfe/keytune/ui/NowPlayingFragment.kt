@@ -312,6 +312,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
             val count = app.bookmarks.bookmarksFor(mediaKey(player)).size
             options += getString(R.string.bookmarks_option, count) to { withMedia(::bookmarkOptions) }
             options += getString(R.string.ab_option, abStateText(state)) to { abOptions(state) }
+            options += getString(R.string.chapters_title) to { main.push(ChaptersFragment()) }
         }
         player.currentMediaItem?.let(TrackActions::entryOf)?.let { entry ->
             options += getString(R.string.add_to_playlist) to { PlaylistPicker.add(this, listOf(entry)) }

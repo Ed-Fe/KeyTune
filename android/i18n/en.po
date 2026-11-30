@@ -2296,3 +2296,351 @@ msgstr "KeyTune will disconnect the account %1$s from this device. The other acc
 #. keytube_signed_out_switched
 msgid "Conta desconectada. Agora usando %1$s."
 msgstr "Account disconnected. Now using %1$s."
+
+#. chapters_title
+msgid "Capítulos"
+msgstr "Chapters"
+
+#. chapters_load_failed
+msgid "Não foi possível carregar os capítulos agora."
+msgstr "Couldn't load the chapters right now."
+
+#. chapters_none
+msgid "Esta mídia não tem capítulos."
+msgstr "This media has no chapters."
+
+#. chapters_loaded
+msgid "%1$d capítulos carregados."
+msgstr "%1$d chapters loaded."
+
+#. chapters_live
+msgid "Transmissões ao vivo não têm capítulos."
+msgstr "Live streams have no chapters."
+
+#. chapters_loading
+msgid "Carregando os capítulos."
+msgstr "Loading the chapters."
+
+#. chapters_last
+msgid "Este é o último capítulo."
+msgstr "This is the last chapter."
+
+#. chapters_first
+msgid "Este é o primeiro capítulo."
+msgstr "This is the first chapter."
+
+#. chapter_announcement
+msgid "%1$s, capítulo %2$d de %3$d."
+msgstr "%1$s, chapter %2$d of %3$d."
+
+#. chapter_number
+msgid "Capítulo %1$d"
+msgstr "Chapter %1$d"
+
+#. chapter_previous
+msgid "Capítulo anterior"
+msgstr "Previous chapter"
+
+#. chapter_next
+msgid "Próximo capítulo"
+msgstr "Next chapter"
+
+#. chapters_count
+msgid "%1$d capítulos"
+msgstr "%1$d chapters"
+
+#. chapter_current
+msgid "tocando agora"
+msgstr "playing now"
+
+#. chapter_go
+msgid "Ir para o capítulo"
+msgstr "Go to chapter"
+
+#. shortcuts_title
+msgid "Atalhos de teclado"
+msgstr "Keyboard shortcuts"
+
+#. shortcuts_heading
+msgid "Teclado físico, com as teclas do KeyTune para Windows"
+msgstr "Physical keyboard, with the keys of KeyTune for Windows"
+
+#. shortcuts_on_player
+msgid "No player"
+msgstr "On the player"
+
+#. shortcuts_anywhere
+msgid "Em qualquer tela"
+msgstr "On any screen"
+
+#. shortcuts_try
+msgid "Experimentar"
+msgstr "Try it"
+
+#. prefs_shortcuts_detail
+msgid "As teclas do teclado físico e o que cada uma faz"
+msgstr "The physical keyboard keys and what each one does"
+
+#. key_space
+msgid "Espaço"
+msgstr "Space"
+
+#. key_left
+msgid "Seta para a esquerda"
+msgstr "Left arrow"
+
+#. key_right
+msgid "Seta para a direita"
+msgstr "Right arrow"
+
+#. key_up
+msgid "Seta para cima"
+msgstr "Up arrow"
+
+#. key_down
+msgid "Seta para baixo"
+msgstr "Down arrow"
+
+#. shortcut_paused
+msgid "Pausado."
+msgstr "Paused."
+
+#. shortcut_resumed
+msgid "Reprodução retomada."
+msgstr "Playback resumed."
+
+#. shortcut_start
+msgid "Início do arquivo."
+msgstr "Start of the file."
+
+#. shortcut_end
+msgid "Fim do arquivo."
+msgstr "End of the file."
+
+#. shortcut_stopped
+msgid "Parado."
+msgstr "Stopped."
+
+#. shortcut_no_previous_item
+msgid "Este é o primeiro item da fila."
+msgstr "This is the first item in the queue."
+
+#. shortcut_no_media
+msgid "Nenhuma mídia carregada."
+msgstr "No media loaded."
+
+#. shortcut_seek_live
+msgid "Não é possível avançar ou voltar numa transmissão ao vivo."
+msgstr "You can't move forward or back in a live stream."
+
+#. shortcut_volume
+msgid "Volume %1$d%%."
+msgstr "Volume %1$d%%."
+
+#. pitch_original
+msgid "tom original"
+msgstr "original pitch"
+
+#. pitch_semitones
+msgid "%1$s semitons"
+msgstr "%1$s semitones"
+
+#. pitch_announcement
+msgid "Tom: %1$s."
+msgstr "Pitch: %1$s."
+
+#. shortcut_time
+msgid "%1$s de %2$s. %3$d%%."
+msgstr "%1$s of %2$s. %3$d%%."
+
+#. shortcut_status_nothing
+msgid "Nenhuma mídia tocando agora."
+msgstr "Nothing is playing right now."
+
+#. shortcut_status_playing
+msgid "%1$s, tocando."
+msgstr "%1$s, playing."
+
+#. shortcut_status_paused
+msgid "%1$s, pausado."
+msgstr "%1$s, paused."
+
+#. shortcut_status_item
+msgid "Item %1$d de %2$d."
+msgstr "Item %1$d of %2$d."
+
+#. shortcut_play_pause
+msgid "Reproduzir ou pausar"
+msgstr "Play or pause"
+
+#. shortcut_seek_back
+msgid "Voltar na mídia"
+msgstr "Move back in the media"
+
+#. shortcut_seek_forward
+msgid "Avançar na mídia"
+msgstr "Move forward in the media"
+
+#. shortcut_seek_back_minute
+msgid "Voltar 1 minuto"
+msgstr "Back 1 minute"
+
+#. shortcut_seek_forward_minute
+msgid "Avançar 1 minuto"
+msgstr "Forward 1 minute"
+
+#. shortcut_volume_up
+msgid "Aumentar o volume"
+msgstr "Volume up"
+
+#. shortcut_volume_down
+msgid "Diminuir o volume"
+msgstr "Volume down"
+
+#. shortcut_go_start
+msgid "Ir ao início da mídia"
+msgstr "Go to the start of the media"
+
+#. shortcut_go_end
+msgid "Ir ao fim da mídia"
+msgstr "Go to the end of the media"
+
+#. shortcut_chapter_list
+msgid "Lista de capítulos da mídia atual"
+msgstr "Chapter list of the current media"
+
+#. shortcut_bookmark_list
+msgid "Lista de marcadores da mídia atual"
+msgstr "Bookmark list of the current media"
+
+#. shortcut_ab_press
+msgid "Repetição A-B: marcar o início, depois o fim, depois desligar"
+msgstr "A-B repeat: mark the start, then the end, then turn it off"
+
+#. shortcut_stop
+msgid "Parar"
+msgstr "Stop"
+
+#. shortcut_track_previous
+msgid "Faixa anterior"
+msgstr "Previous track"
+
+#. shortcut_track_next
+msgid "Próxima faixa"
+msgstr "Next track"
+
+#. shortcut_shuffle
+msgid "Ligar ou desligar o aleatório"
+msgstr "Turn shuffle on or off"
+
+#. shortcut_repeat
+msgid "Trocar o modo de repetição"
+msgstr "Change the repeat mode"
+
+#. shortcut_speed_up
+msgid "Aumentar a velocidade"
+msgstr "Increase the speed"
+
+#. shortcut_speed_down
+msgid "Diminuir a velocidade"
+msgstr "Decrease the speed"
+
+#. shortcut_speed_reset
+msgid "Voltar à velocidade normal"
+msgstr "Back to normal speed"
+
+#. shortcut_pitch_up
+msgid "Subir o tom um semitom"
+msgstr "Raise the pitch one semitone"
+
+#. shortcut_pitch_down
+msgid "Baixar o tom um semitom"
+msgstr "Lower the pitch one semitone"
+
+#. shortcut_pitch_reset
+msgid "Voltar ao tom original"
+msgstr "Back to the original pitch"
+
+#. shortcut_announce_time
+msgid "Ouvir o tempo"
+msgstr "Hear the time"
+
+#. shortcut_announce_volume
+msgid "Ouvir o volume"
+msgstr "Hear the volume"
+
+#. shortcut_announce_status
+msgid "Ouvir o status"
+msgstr "Hear the status"
+
+#. shortcut_queue
+msgid "Abrir a fila"
+msgstr "Open the queue"
+
+#. shortcut_sleep_timer
+msgid "Configurar o temporizador"
+msgstr "Set the sleep timer"
+
+#. shortcut_equalizer
+msgid "Abrir o equalizador"
+msgstr "Open the equalizer"
+
+#. shortcut_keytube
+msgid "Abrir o KeyTube"
+msgstr "Open KeyTube"
+
+#. shortcut_radios
+msgid "Abrir as rádios"
+msgstr "Open radios"
+
+#. shortcut_podcasts
+msgid "Abrir os podcasts"
+msgstr "Open podcasts"
+
+#. shortcut_preferences
+msgid "Abrir as preferências"
+msgstr "Open preferences"
+
+#. shortcut_help
+msgid "Esta lista de atalhos"
+msgstr "This shortcut list"
+
+#. update_permission_denied
+msgid "Sem essa liberação, o KeyTune não consegue instalar a atualização. Tente de novo em Preferências, Geral, Verificar atualizações."
+msgstr "Without this permission, KeyTune can't install the update. Try again in Preferences, General, Check for updates."
+
+#. prefs_general_detail
+msgid "Atualizações e versão do app"
+msgstr "Updates and app version"
+
+#. prefs_playback_detail
+msgid "Pular silêncio, retomada, passo de busca e crossfade"
+msgstr "Skip silence, resume, seek step and crossfade"
+
+#. prefs_audio
+msgid "Equalizador e efeitos"
+msgstr "Equalizer and effects"
+
+#. prefs_audio_detail
+msgid "Presets, bandas, compressor e ReplayGain"
+msgstr "Presets, bands, compressor and ReplayGain"
+
+#. prefs_change
+msgid "Alterar"
+msgstr "Change"
+
+#. prefs_switch
+msgid "Ligar ou desligar"
+msgstr "Turn on or off"
+
+#. prefs_crossfade_off
+msgid "Desativado. %1$s"
+msgstr "Off. %1$s"
+
+#. prefs_seconds_help
+msgid "%1$d segundos. %2$s"
+msgstr "%1$d seconds. %2$s"
+
+#. prefs_playback_open
+msgid "Preferências de reprodução"
+msgstr "Playback preferences"

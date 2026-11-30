@@ -30,6 +30,8 @@ class MainActivity : AppCompatActivity() {
         private set
     /** As atualizações: a verificação de quando o app abre e a das Preferências. */
     val updates = UpdateFlow(this)
+    /** O teclado físico, com as teclas do Windows ([KeyboardShortcuts]). */
+    val shortcuts = KeyboardShortcuts(this)
 
     private val tabs = listOf(
         Tab(R.id.tab_library, "tab_library") { LibraryFragment() },
@@ -127,6 +129,9 @@ class MainActivity : AppCompatActivity() {
         hub.release()
         super.onStop()
     }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
+        shortcuts.dispatch(event) || super.dispatchKeyEvent(event)
 
     /** A notificação do player abre o app já no player. */
     override fun onNewIntent(intent: android.content.Intent) {

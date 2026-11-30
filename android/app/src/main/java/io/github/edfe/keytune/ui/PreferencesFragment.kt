@@ -50,6 +50,13 @@ class PreferencesFragment : ListScreen() {
             clickLabel = getString(R.string.open),
             onClick = { main.openEqualizer() },
         ),
+        Row(
+            id = "shortcuts",
+            title = getString(R.string.shortcuts_title),
+            detail = getString(R.string.prefs_shortcuts_detail),
+            clickLabel = getString(R.string.open),
+            onClick = { main.push(ShortcutsFragment()) },
+        ),
     )
 
     private fun categoryRow(id: String, title: String, detail: String) = Row(
