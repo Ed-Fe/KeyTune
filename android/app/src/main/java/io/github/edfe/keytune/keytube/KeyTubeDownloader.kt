@@ -91,7 +91,7 @@ class KeyTubeDownloader : Downloader() {
             YouTubeMusicAccount.authorization(sapisid, System.currentTimeMillis() / 1000, origin),
         )
         connection.setRequestProperty("X-Origin", origin)
-        connection.setRequestProperty("X-Goog-AuthUser", "0")
+        connection.setRequestProperty("X-Goog-AuthUser", authUser().toString())
     }
 
     companion object {
@@ -105,6 +105,10 @@ class KeyTubeDownloader : Downloader() {
          * pedido com a conta põe a sessão aqui e tira logo depois.
          */
         internal val session = ThreadLocal<String?>()
+
+        /** Qual das contas Google da sessão assina os pedidos (o app põe a da conta em uso). */
+        @Volatile
+        var authUser: () -> Int = { 0 }
 
         private const val SEARCH_PATH = "/youtubei/v1/search"
 

@@ -615,4 +615,12 @@
     <string name="prefs_value_help">%1$s. %2$s</string>
     <string name="prefs_seconds_help">%1$d segundos. %2$s</string>
     <string name="prefs_playback_open">Preferências de reprodução</string>
+    <string name="keytube_account_number">Conta %1$d</string>
+    <string name="keytube_choose_account_message">Esta sessão tem mais de uma conta Google. Qual delas o KeyTune deve usar?</string>
+    <string name="keytube_account_switched">Usando a conta %1$s.</string>
+    <string name="keytube_switch_account">Trocar de conta</string>
+    <string name="keytube_add_account">Adicionar outra conta</string>
+    <string name="keytube_only_one_account">Só há uma conta conectada. Use Adicionar outra conta para entrar com mais uma.</string>
+    <string name="keytube_sign_out_one_message">O KeyTune vai desconectar a conta %1$s deste aparelho. As outras contas continuam conectadas.</string>
+    <string name="keytube_signed_out_switched">Conta desconectada. Agora usando %1$s.</string>
 </resources>

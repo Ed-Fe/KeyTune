@@ -38,5 +38,6 @@ class KeyTuneApp : Application() {
         com.google.android.material.color.DynamicColors.applyToActivitiesIfAvailable(this)
         // O áudio do KeyTube usa a conta só quando o YouTube pede para confirmar que não é robô.
         KeyTubeStreams.session = { keyTubeAccount.sessionCookie() }
+        io.github.edfe.keytune.keytube.KeyTubeDownloader.authUser = { keyTubeAccount.authUser }
     }
 }

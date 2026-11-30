@@ -2263,3 +2263,36 @@ msgstr "There is no free space to install the update."
 #. update_install_failed
 msgid "O Android não conseguiu instalar a atualização."
 msgstr "Android couldn't install the update."
+
+#. keytube_account_number
+msgid "Conta %1$d"
+msgstr "Account %1$d"
+
+
+#. keytube_choose_account_message
+msgid "Esta sessão tem mais de uma conta Google. Qual delas o KeyTune deve usar?"
+msgstr "This session has more than one Google account. Which one should KeyTune use?"
+
+#. keytube_account_switched
+msgid "Usando a conta %1$s."
+msgstr "Using the account %1$s."
+
+#. keytube_switch_account
+msgid "Trocar de conta"
+msgstr "Switch account"
+
+#. keytube_add_account
+msgid "Adicionar outra conta"
+msgstr "Add another account"
+
+#. keytube_only_one_account
+msgid "Só há uma conta conectada. Use Adicionar outra conta para entrar com mais uma."
+msgstr "Only one account is connected. Use Add another account to sign in with one more."
+
+#. keytube_sign_out_one_message
+msgid "O KeyTune vai desconectar a conta %1$s deste aparelho. As outras contas continuam conectadas."
+msgstr "KeyTune will disconnect the account %1$s from this device. The other accounts stay connected."
+
+#. keytube_signed_out_switched
+msgid "Conta desconectada. Agora usando %1$s."
+msgstr "Account disconnected. Now using %1$s."
