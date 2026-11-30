@@ -13,7 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Abre cada aba como o usuário faz (tocando nela), volta a cada uma, abre os ajustes, o
+ * Abre cada aba como o usuário faz (tocando nela), volta a cada uma, abre as Preferências, o
  * player (que não é mais uma aba), o equalizador, o KeyTube e o login dele, e recria a janela. Se alguma tela fechar o app, o teste falha.
  */
 @RunWith(AndroidJUnit4::class)
@@ -42,21 +42,32 @@ class TabsSmokeTest {
                 }
             }
 
-            // Tocar de novo na aba atual, abrir os ajustes e voltar para outra aba.
+            // Tocar de novo na aba atual, abrir as Preferências pela barra do alto e voltar
+            // para outra aba. O equalizador fica fixo no canto esquerdo da barra.
             scenario.onActivity { activity ->
                 activity.findViewById<View>(R.id.tab_podcasts).performClick()
-                activity.push(SettingsFragment())
+                val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+                assertEquals(activity.getString(R.string.equalizer_title), toolbar.navigationContentDescription?.toString())
+                activity.findViewById<View>(R.id.action_settings).performClick()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
-                assertTrue(activity.visibleFragment() is SettingsFragment)
-                // O crossfade fica nos ajustes com o nome e o valor padrão do Windows (0 desativa).
-                val settingsView = activity.visibleFragment()!!.requireView()
+                assertTrue(activity.visibleFragment() is PreferencesFragment)
+                // As categorias: Geral, Reprodução e Equalizador e efeitos.
+                val list = activity.visibleFragment()!!.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
+                assertEquals(listOf("general", "playback", "audio"), (list.adapter as RowAdapter).rows.map { it.id })
+                activity.push(PreferencesFragment.newInstance(PreferencesFragment.PLAYBACK))
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                // O crossfade fica na Reprodução com o nome e o valor padrão do Windows (0 desativa).
+                val list = activity.visibleFragment()!!.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
+                val rows = (list.adapter as RowAdapter).rows
                 assertEquals(
-                    activity.getString(R.string.settings_crossfade, 0),
-                    settingsView.findViewById<android.widget.Button>(R.id.crossfade).text.toString(),
+                    activity.getString(R.string.prefs_crossfade_off, activity.getString(R.string.settings_crossfade_help)),
+                    rows.first { it.id == "crossfade" }.detail,
                 )
-                assertTrue(!settingsView.findViewById<android.widget.CompoundButton>(R.id.crossfadeManual).isChecked)
+                assertEquals(false, rows.first { it.id == "crossfade_manual" }.checked)
                 activity.findViewById<View>(R.id.tab_playlists).performClick()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
