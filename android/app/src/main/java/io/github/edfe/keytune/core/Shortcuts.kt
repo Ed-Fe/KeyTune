@@ -13,7 +13,8 @@ object Shortcuts {
     enum class Key {
         SPACE, LEFT, RIGHT, UP, DOWN, HOME, END, PAGE_UP, PAGE_DOWN,
         PERIOD, COMMA, LEFT_BRACKET, RIGHT_BRACKET, BACKSLASH, F1,
-        D, E, I, L, M, N, P, Q, R, S, T, V, Y,
+        D, E, H, I, L, M, N, P, Q, R, S, T, V, Y,
+        DIGIT_0, DIGIT_1, DIGIT_2, DIGIT_3, DIGIT_4, DIGIT_5,
     }
 
     enum class Action {
@@ -26,6 +27,7 @@ object Shortcuts {
         SPEED_UP, SPEED_DOWN, SPEED_RESET, PITCH_UP, PITCH_DOWN, PITCH_RESET,
         ANNOUNCE_TIME, ANNOUNCE_VOLUME, ANNOUNCE_STATUS,
         QUEUE, SLEEP_TIMER, EQUALIZER, KEYTUBE, RADIOS, PODCASTS, PREFERENCES, TRACK_INFO, HELP,
+        FAVORITE, RATE_0, RATE_1, RATE_2, RATE_3, RATE_4, RATE_5, HISTORY, CONTINUE_LISTENING,
     }
 
     data class Chord(
@@ -89,6 +91,15 @@ object Shortcuts {
         ctrlShift(Key.N, Action.RADIOS),
         ctrlShift(Key.P, Action.PODCASTS),
         ctrlShift(Key.I, Action.TRACK_INFO),
+        ctrl(Key.D, Action.FAVORITE),
+        ctrl(Key.DIGIT_0, Action.RATE_0),
+        ctrl(Key.DIGIT_1, Action.RATE_1),
+        ctrl(Key.DIGIT_2, Action.RATE_2),
+        ctrl(Key.DIGIT_3, Action.RATE_3),
+        ctrl(Key.DIGIT_4, Action.RATE_4),
+        ctrl(Key.DIGIT_5, Action.RATE_5),
+        ctrlShift(Key.H, Action.HISTORY),
+        ctrlShift(Key.R, Action.CONTINUE_LISTENING),
         ctrl(Key.COMMA, Action.PREFERENCES),
         plain(Key.F1, Action.HELP),
     )
@@ -114,6 +125,17 @@ object Shortcuts {
         val steps = Math.round(current / SPEED_STEP)
         val next = (if (up) steps + 1 else steps - 1) * SPEED_STEP
         return next.coerceIn(SPEED_MIN, SPEED_MAX)
+    }
+
+    /** As estrelas de uma ação de avaliar (`Ctrl+0` a `Ctrl+5`), ou null. */
+    fun ratingOf(action: Action): Int? = when (action) {
+        Action.RATE_0 -> 0
+        Action.RATE_1 -> 1
+        Action.RATE_2 -> 2
+        Action.RATE_3 -> 3
+        Action.RATE_4 -> 4
+        Action.RATE_5 -> 5
+        else -> null
     }
 
     fun stepPitch(current: Int, up: Boolean): Int = (if (up) current + 1 else current - 1).coerceIn(PITCH_MIN, PITCH_MAX)

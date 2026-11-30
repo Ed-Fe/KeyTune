@@ -53,9 +53,9 @@ class TabsSmokeTest {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 assertTrue(activity.visibleFragment() is PreferencesFragment)
-                // As categorias: Geral, Reprodução e Equalizador e efeitos.
+                // As categorias: Geral, Reprodução, Biblioteca, Equalizador e efeitos e Atalhos de teclado.
                 val list = activity.visibleFragment()!!.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
-                assertEquals(listOf("general", "playback", "audio"), (list.adapter as RowAdapter).rows.map { it.id })
+                assertEquals(listOf("general", "playback", "library", "audio", "shortcuts"), (list.adapter as RowAdapter).rows.map { it.id })
                 activity.push(PreferencesFragment.newInstance(PreferencesFragment.PLAYBACK))
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()

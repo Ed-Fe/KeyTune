@@ -51,6 +51,7 @@ object TrackActions {
         entryOf(item)?.let { entry ->
             add(RowAction(context.getString(R.string.add_to_playlist)) { PlaylistPicker.add(screen, listOf(entry)) })
         }
+        main?.let { window -> addAll(LibraryMarkActions.rowActions(context, item, window::announce)) }
         add(RowAction(context.getString(R.string.track_info)) { showInfo(screen, item, duration, extraInfo) })
     }
 
@@ -67,6 +68,7 @@ object TrackActions {
             duration?.takeIf { it > 0 }?.let { add(context.getString(R.string.info_duration, PositionText.format(it))) }
             add(context.getString(R.string.info_kind, kindText(screen, metadata)))
             addAll(extraInfo)
+            addAll(LibraryMarkActions.infoLines(context, item))
             val location = item.requestMetadata.mediaUri?.toString() ?: item.mediaId
             if (location.isNotEmpty()) add(context.getString(R.string.info_location, readableLocation(location)))
         }

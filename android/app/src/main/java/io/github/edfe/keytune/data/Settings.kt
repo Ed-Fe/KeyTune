@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import io.github.edfe.keytune.core.AudioDynamics
 import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.core.EqualizerCurves
+import io.github.edfe.keytune.core.LibraryMarks
 import io.github.edfe.keytune.core.UpdateChannels
 
 /** Os ajustes que duram entre uma vez e outra que o app é aberto. */
@@ -18,6 +19,19 @@ class Settings(context: Context) {
     var resumeLongMedia: Boolean
         get() = prefs.getBoolean(KEY_RESUME, true)
         set(value) = prefs.edit { putBoolean(KEY_RESUME, value) }
+
+    /** O histórico local de reprodução, como `smart_library_history_enabled` no Windows. */
+    var historyEnabled: Boolean
+        get() = prefs.getBoolean(KEY_HISTORY_ENABLED, true)
+        set(value) = prefs.edit { putBoolean(KEY_HISTORY_ENABLED, value) }
+
+    /** Quantas reproduções o histórico guarda, como `smart_library_history_limit` no Windows. */
+    var historyLimit: Int
+        get() = prefs.getInt(KEY_HISTORY_LIMIT, LibraryMarks.DEFAULT_HISTORY_LIMIT)
+            .coerceIn(LibraryMarks.MIN_HISTORY_LIMIT, LibraryMarks.MAX_HISTORY_LIMIT)
+        set(value) = prefs.edit {
+            putInt(KEY_HISTORY_LIMIT, value.coerceIn(LibraryMarks.MIN_HISTORY_LIMIT, LibraryMarks.MAX_HISTORY_LIMIT))
+        }
 
     var speed: Float
         get() = prefs.getFloat(KEY_SPEED, 1f).coerceIn(MIN_SPEED, MAX_SPEED)
@@ -87,6 +101,8 @@ class Settings(context: Context) {
         const val MAX_SPEED = 4f
         private const val KEY_SKIP_SILENCE = "skip_silence"
         private const val KEY_RESUME = "resume_long_media"
+        private const val KEY_HISTORY_ENABLED = "history_enabled"
+        private const val KEY_HISTORY_LIMIT = "history_limit"
         private const val KEY_SPEED = "speed"
         private const val KEY_REPEAT = "repeat_mode"
         private const val KEY_SHUFFLE = "shuffle"

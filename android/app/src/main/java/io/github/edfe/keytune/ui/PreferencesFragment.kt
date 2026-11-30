@@ -44,6 +44,13 @@ class PreferencesFragment : ListScreen() {
         categoryRow(GENERAL, getString(R.string.prefs_general), getString(R.string.prefs_general_detail)),
         categoryRow(PLAYBACK, getString(R.string.settings_playback), getString(R.string.prefs_playback_detail)),
         Row(
+            id = "library",
+            title = getString(R.string.prefs_library),
+            detail = getString(R.string.prefs_library_detail),
+            clickLabel = getString(R.string.open),
+            onClick = { main.push(LibraryPreferencesFragment()) },
+        ),
+        Row(
             id = "audio",
             title = getString(R.string.prefs_audio),
             detail = getString(R.string.prefs_audio_detail),

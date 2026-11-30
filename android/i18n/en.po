@@ -2644,3 +2644,303 @@ msgstr "%1$d seconds. %2$s"
 #. prefs_playback_open
 msgid "Preferências de reprodução"
 msgstr "Playback preferences"
+
+#. marks_favorite
+msgid "Favoritar"
+msgstr "Add to favorites"
+
+#. marks_unfavorite
+msgid "Remover dos favoritos"
+msgstr "Remove from favorites"
+
+#. marks_favorited
+msgid "%1$s marcado como favorito."
+msgstr "%1$s marked as favorite."
+
+#. marks_unfavorited
+msgid "%1$s não é mais favorito."
+msgstr "%1$s is no longer a favorite."
+
+#. marks_not_available
+msgid "Este item não pode ser favoritado nem avaliado."
+msgstr "This item can't be favorited or rated."
+
+#. marks_rate
+msgid "Avaliar"
+msgstr "Rate"
+
+#. marks_rated
+msgid "%1$s: %2$s."
+msgstr "%1$s: %2$s."
+
+#. marks_rating_none
+msgid "Sem avaliação"
+msgstr "No rating"
+
+#. marks_rating_one
+msgid "1 estrela"
+msgstr "1 star"
+
+#. marks_rating_many
+msgid "%1$d estrelas"
+msgstr "%1$d stars"
+
+#. info_favorite
+msgid "Favorito"
+msgstr "Favorite"
+
+#. info_rating
+msgid "Avaliação: %1$s"
+msgstr "Rating: %1$s"
+
+#. info_play_count
+msgid "Reproduções: %1$d"
+msgstr "Plays: %1$d"
+
+#. smart_heading
+msgid "Biblioteca inteligente"
+msgstr "Smart library"
+
+#. smart_continue
+msgid "Continuar ouvindo"
+msgstr "Continue listening"
+
+#. smart_favorites
+msgid "Favoritas"
+msgstr "Favorites"
+
+#. smart_rated
+msgid "Mais bem avaliadas"
+msgstr "Top rated"
+
+#. smart_most_played
+msgid "Mais tocadas"
+msgstr "Most played"
+
+#. smart_history
+msgid "Histórico de reprodução"
+msgstr "Playback history"
+
+#. smart_continue_empty
+msgid "Nada para continuar ouvindo. Nenhuma mídia longa está pela metade."
+msgstr "Nothing to continue listening to. No long media is halfway through."
+
+#. smart_favorites_empty
+msgid "Nenhuma favorita ainda. No menu de uma faixa, escolha Favoritar."
+msgstr "No favorites yet. In a track's menu, choose Add to favorites."
+
+#. smart_rated_empty
+msgid "Nenhuma faixa avaliada ainda. No menu de uma faixa, escolha Avaliar."
+msgstr "No rated tracks yet. In a track's menu, choose Rate."
+
+#. smart_stopped_at
+msgid "Parou em %1$s"
+msgstr "Stopped at %1$s"
+
+#. smart_stopped_at_of
+msgid "Parou em %1$s de %2$s"
+msgstr "Stopped at %1$s of %2$s"
+
+#. smart_forget_position
+msgid "Esquecer a posição"
+msgstr "Forget the position"
+
+#. smart_position_forgotten
+msgid "Posição esquecida."
+msgstr "Position forgotten."
+
+#. history_filter_hint
+msgid "Filtrar o histórico"
+msgstr "Filter the history"
+
+#. history_empty
+msgid "O histórico está vazio. Uma faixa entra aqui depois de tocar 20 segundos ou um quarto dela."
+msgstr "The history is empty. A track appears here after playing for 20 seconds or a quarter of it."
+
+#. history_disabled
+msgid "O histórico está desligado em Preferências, Biblioteca."
+msgstr "The history is turned off in Preferences, Library."
+
+#. history_view_heading
+msgid "%1$s: %2$d"
+msgstr "%1$s: %2$d"
+
+#. history_view_all
+msgid "Todas as reproduções"
+msgstr "All plays"
+
+#. history_view_grouped
+msgid "Agrupado por mídia"
+msgstr "Grouped by media"
+
+#. history_view_most_played
+msgid "Mais tocadas"
+msgstr "Most played"
+
+#. history_change_view
+msgid "Ver"
+msgstr "View"
+
+#. history_plays_last
+msgid "%1$d vezes, a última em %2$s"
+msgstr "%1$d times, last on %2$s"
+
+#. history_remove
+msgid "Remover do histórico"
+msgstr "Remove from history"
+
+#. history_remove_all
+msgid "Remover todas as reproduções desta mídia"
+msgstr "Remove all plays of this media"
+
+#. history_removed
+msgid "Removido do histórico."
+msgstr "Removed from history."
+
+#. history_clear
+msgid "Limpar histórico"
+msgstr "Clear history"
+
+#. history_clear_message
+msgid "Deseja apagar todo o histórico de reprodução?"
+msgstr "Delete the whole playback history?"
+
+#. history_cleared
+msgid "Histórico de reprodução apagado."
+msgstr "Playback history deleted."
+
+#. retrospective_title
+msgid "Retrospectiva do ano"
+msgstr "Year in review"
+
+#. retrospective_of
+msgid "Retrospectiva de %1$d"
+msgstr "%1$d in review"
+
+#. retrospective_choose_year
+msgid "Ano da retrospectiva"
+msgstr "Year to review"
+
+#. retro_empty
+msgid "Seu histórico de %1$d ainda está em silêncio. Quando houver reproduções registradas, elas aparecem aqui."
+msgstr "Your %1$d history is still silent. When plays are recorded, they show up here."
+
+#. retro_heading
+msgid "Sua trilha sonora de %1$d"
+msgstr "Your %1$d soundtrack"
+
+#. retro_plays
+msgid "O histórico local registrou %1$s."
+msgstr "The local history recorded %1$s."
+
+#. retro_play_one
+msgid "1 reprodução"
+msgstr "1 play"
+
+#. retro_play_many
+msgid "%1$d reproduções"
+msgstr "%1$d plays"
+
+#. retro_time
+msgid "Tempo estimado pelas durações conhecidas: %1$s."
+msgstr "Time estimated from known durations: %1$s."
+
+#. retro_one_hour
+msgid "1 hora"
+msgstr "1 hour"
+
+#. retro_hours
+msgid "%1$d horas"
+msgstr "%1$d hours"
+
+#. retro_one_minute
+msgid "1 minuto"
+msgstr "1 minute"
+
+#. retro_minutes
+msgid "%1$d minutos"
+msgstr "%1$d minutes"
+
+#. retro_and
+msgid "%1$s e %2$s"
+msgstr "%1$s and %2$s"
+
+#. retro_tracks
+msgid "Faixas no replay"
+msgstr "Tracks on repeat"
+
+#. retro_artists
+msgid "Artistas mais ouvidos"
+msgstr "Most played artists"
+
+#. retro_rank
+msgid "%1$d. %2$s, %3$s"
+msgstr "%1$d. %2$s, %3$s"
+
+#. retro_when
+msgid "Quando o som rolou"
+msgstr "When the music played"
+
+#. retro_month
+msgid "Mês com mais reproduções: %1$s."
+msgstr "Month with the most plays: %1$s."
+
+#. retro_weekday
+msgid "Dia da semana favorito: %1$s."
+msgstr "Favorite day of the week: %1$s."
+
+#. retro_first
+msgid "A faixa de abertura"
+msgstr "The opening track"
+
+#. prefs_library
+msgid "Biblioteca"
+msgstr "Library"
+
+#. prefs_library_detail
+msgid "Histórico, favoritos e avaliações"
+msgstr "History, favorites and ratings"
+
+#. prefs_history_enabled
+msgid "Guardar o histórico de reprodução"
+msgstr "Keep the playback history"
+
+#. prefs_history_enabled_help
+msgid "Uma faixa entra no histórico depois de tocar 20 segundos ou um quarto dela."
+msgstr "A track enters the history after playing for 20 seconds or a quarter of it."
+
+#. prefs_history_limit
+msgid "Tamanho do histórico"
+msgstr "History size"
+
+#. prefs_history_limit_value
+msgid "%1$d reproduções"
+msgstr "%1$d plays"
+
+#. prefs_marks_heading
+msgid "Favoritos e avaliações"
+msgstr "Favorites and ratings"
+
+#. prefs_marks_clear
+msgid "Apagar favoritos e avaliações"
+msgstr "Delete favorites and ratings"
+
+#. prefs_marks_clear_message
+msgid "Deseja apagar todos os favoritos e avaliações? O histórico fica."
+msgstr "Delete all favorites and ratings? The history stays."
+
+#. prefs_marks_clear_confirm
+msgid "Apagar"
+msgstr "Delete"
+
+#. prefs_marks_cleared
+msgid "Favoritos e avaliações apagados."
+msgstr "Favorites and ratings deleted."
+
+#. shortcut_favorite
+msgid "Favoritar ou desfavoritar o que está tocando"
+msgstr "Favorite or unfavorite what is playing"
+
+#. shortcut_rate
+msgid "Avaliar o que está tocando: %1$s"
+msgstr "Rate what is playing: %1$s"

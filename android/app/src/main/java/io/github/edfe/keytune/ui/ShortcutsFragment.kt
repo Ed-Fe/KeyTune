@@ -62,10 +62,23 @@ class ShortcutsFragment : ListScreen() {
             Key.RIGHT_BRACKET -> "]"
             Key.BACKSLASH -> "\\"
             Key.F1 -> "F1"
+            Key.DIGIT_0 -> "0"
+            Key.DIGIT_1 -> "1"
+            Key.DIGIT_2 -> "2"
+            Key.DIGIT_3 -> "3"
+            Key.DIGIT_4 -> "4"
+            Key.DIGIT_5 -> "5"
             else -> key.name
         }
 
-        fun actionName(context: Context, action: Action): String = context.getString(
+        fun actionName(context: Context, action: Action): String {
+            Shortcuts.ratingOf(action)?.let { stars ->
+                return context.getString(R.string.shortcut_rate, LibraryMarkActions.ratingText(context, stars))
+            }
+            return actionText(context, action)
+        }
+
+        private fun actionText(context: Context, action: Action): String = context.getString(
             when (action) {
                 Action.PLAY_PAUSE -> R.string.shortcut_play_pause
                 Action.SEEK_BACK -> R.string.shortcut_seek_back
@@ -108,6 +121,10 @@ class ShortcutsFragment : ListScreen() {
                 Action.PREFERENCES -> R.string.shortcut_preferences
                 Action.TRACK_INFO -> R.string.track_info
                 Action.HELP -> R.string.shortcut_help
+                Action.FAVORITE -> R.string.shortcut_favorite
+                Action.HISTORY -> R.string.smart_history
+                Action.CONTINUE_LISTENING -> R.string.smart_continue
+                Action.RATE_0, Action.RATE_1, Action.RATE_2, Action.RATE_3, Action.RATE_4, Action.RATE_5 -> R.string.marks_rate
             },
         )
     }

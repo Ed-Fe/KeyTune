@@ -63,6 +63,13 @@ class KeyboardShortcuts(private val window: MainActivity) {
         KeyEvent.KEYCODE_F1 -> Key.F1
         KeyEvent.KEYCODE_D -> Key.D
         KeyEvent.KEYCODE_E -> Key.E
+        KeyEvent.KEYCODE_H -> Key.H
+        KeyEvent.KEYCODE_0, KeyEvent.KEYCODE_NUMPAD_0 -> Key.DIGIT_0
+        KeyEvent.KEYCODE_1, KeyEvent.KEYCODE_NUMPAD_1 -> Key.DIGIT_1
+        KeyEvent.KEYCODE_2, KeyEvent.KEYCODE_NUMPAD_2 -> Key.DIGIT_2
+        KeyEvent.KEYCODE_3, KeyEvent.KEYCODE_NUMPAD_3 -> Key.DIGIT_3
+        KeyEvent.KEYCODE_4, KeyEvent.KEYCODE_NUMPAD_4 -> Key.DIGIT_4
+        KeyEvent.KEYCODE_5, KeyEvent.KEYCODE_NUMPAD_5 -> Key.DIGIT_5
         KeyEvent.KEYCODE_I -> Key.I
         KeyEvent.KEYCODE_L -> Key.L
         KeyEvent.KEYCODE_M -> Key.M
@@ -159,6 +166,15 @@ class KeyboardShortcuts(private val window: MainActivity) {
                 TrackActions.showInfo(screen, item, player.duration.takeIf { it != C.TIME_UNSET })
             }
             Action.HELP -> open<ShortcutsFragment> { ShortcutsFragment() }
+            Action.FAVORITE -> withMedia { player ->
+                player.currentMediaItem?.let { announce(LibraryMarkActions.toggleFavorite(window, it)) }
+            }
+            Action.RATE_0, Action.RATE_1, Action.RATE_2, Action.RATE_3, Action.RATE_4, Action.RATE_5 -> withMedia { player ->
+                val stars = Shortcuts.ratingOf(action) ?: 0
+                player.currentMediaItem?.let { announce(LibraryMarkActions.rate(window, it, stars)) }
+            }
+            Action.HISTORY -> window.push(SmartListFragment.create(SmartListFragment.HISTORY))
+            Action.CONTINUE_LISTENING -> window.push(SmartListFragment.create(SmartListFragment.CONTINUE))
         }
     }
 
