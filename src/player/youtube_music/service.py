@@ -6,7 +6,9 @@ from .auth import (
     YTMUSIC_BROWSER_AUTH_FILE_NAME,
     account_index_from_headers,
     auth_headers_have_login_info,
+    KEYTUNE_BROWSER_LOGIN,
     export_cookies_from_browser,
+    export_cookies_via_browser_login,
     get_browser_auth_file_path,
     get_browser_auth_cookie_file_path,
     harden_sensitive_file_permissions,
@@ -587,7 +589,10 @@ class YouTubeMusicService:
         with tempfile.TemporaryDirectory(prefix="keytune_browser_auth_") as temp_dir:
             exported_cookie_path = os.path.join(temp_dir, "cookies.txt")
             try:
-                export_cookies_from_browser(browser_name, exported_cookie_path)
+                if browser_name == KEYTUNE_BROWSER_LOGIN:
+                    export_cookies_via_browser_login(exported_cookie_path)
+                else:
+                    export_cookies_from_browser(browser_name, exported_cookie_path)
             except Exception as error:
                 _logger.warning(
                     "YouTube Music cookie export failed (browser=%s): %s",

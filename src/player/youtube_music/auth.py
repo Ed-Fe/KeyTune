@@ -36,7 +36,13 @@ _DIAGNOSTIC_COOKIE_NAMES = (
 
 # Pares (nome_yt_dlp, rótulo exibido) para navegadores suportados nativamente
 # pelo yt-dlp via --cookies-from-browser. A ordem determina a sequência na ListBox.
+# Sentinela: em vez de ler um navegador instalado, o KeyTune abre o próprio
+# navegador (Playwright) para a pessoa logar uma vez. Resolve Chrome/Brave/Edge
+# no Windows, onde o --cookies-from-browser falha pela criptografia app-bound.
+KEYTUNE_BROWSER_LOGIN = "__keytune_browser_login__"
+
 SUPPORTED_BROWSERS: tuple[tuple[str, str], ...] = (
+    (KEYTUNE_BROWSER_LOGIN, _("Entrar pelo navegador do KeyTune (resolve Chrome/Brave no Windows)")),
     ("firefox", _("Firefox (recomendado)")),
     ("edge", _("Microsoft Edge (pode falhar no Windows)")),
     ("chrome", _("Google Chrome (pode falhar no Windows)")),
@@ -168,7 +174,7 @@ def export_cookies_from_browser(browser_name: str, output_path: str) -> str:
     """
     from .yt_dlp_runtime import find_yt_dlp_executable_path  # importação local para evitar ciclo
 
-    _supported_names = {name for name, _label in SUPPORTED_BROWSERS}
+    _supported_names = {name for name, _label in SUPPORTED_BROWSERS if name != KEYTUNE_BROWSER_LOGIN}
     normalized_browser = str(browser_name or "").strip().lower()
     if normalized_browser not in _supported_names:
         raise RuntimeError(
@@ -283,6 +289,136 @@ def export_cookies_from_browser(browser_name: str, output_path: str) -> str:
                     browser=browser_name, detail=str(exc)
                 )
             ) from exc
+
+
+def _cookies_to_netscape_text(cookies) -> str:
+    """Converte a lista de cookies do Playwright em texto Netscape bruto.
+
+    O resultado passa depois por ``_normalize_netscape_cookie_text``, então o
+    arquivo final fica idêntico ao do caminho ``--cookies-from-browser``.
+    """
+    lines = ["# Netscape HTTP Cookie File"]
+    for cookie in cookies or ():
+        domain = str((cookie.get("domain") if isinstance(cookie, dict) else "") or "")
+        name = str(cookie.get("name", "") or "")
+        if not domain or not name:
+            continue
+        include_subdomains = "TRUE" if domain.startswith(".") else "FALSE"
+        secure = "TRUE" if cookie.get("secure") else "FALSE"
+        expiry = cookie.get("expires", 0)
+        try:
+            expiry = 0 if (expiry is None or float(expiry) < 0) else int(float(expiry))
+        except (TypeError, ValueError):
+            expiry = 0
+        prefix = _NETSCAPE_HTTP_ONLY_PREFIX if cookie.get("httpOnly") else ""
+        lines.append(
+            prefix
+            + "\t".join(
+                [
+                    domain,
+                    include_subdomains,
+                    str(cookie.get("path", "/") or "/"),
+                    secure,
+                    str(expiry),
+                    name,
+                    str(cookie.get("value", "") or ""),
+                ]
+            )
+        )
+    return "\n".join(lines) + "\n"
+
+
+def export_cookies_via_browser_login(output_path: str, *, timeout_seconds: int = 300) -> str:
+    """Captura os cookies do YouTube Music abrindo o próprio navegador do KeyTune.
+
+    Diferente de ``export_cookies_from_browser`` (que lê o perfil de um navegador
+    instalado via ``yt-dlp --cookies-from-browser``), aqui o KeyTune abre o seu
+    próprio navegador com o Playwright. A pessoa faz login no YouTube Music uma
+    vez nessa janela e o KeyTune lê os cookies direto dela — o navegador
+    descriptografa os próprios cookies, então isso funciona no Chrome/Brave/Edge
+    do Windows, onde o ``--cookies-from-browser`` falha pela criptografia
+    app-bound. O login fica salvo num perfil próprio, então as próximas capturas
+    são imediatas, sem pedir login de novo.
+
+    Requer o pacote opcional ``playwright`` (e ``python -m playwright install
+    chromium``). Se não estiver instalado, levanta ``RuntimeError`` explicando.
+    """
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as exc:
+        raise RuntimeError(
+            _(
+                "Para entrar pelo navegador do KeyTune, instale o Playwright: "
+                "pip install playwright e depois python -m playwright install chromium."
+            )
+        ) from exc
+
+    normalized_output_path = os.path.abspath(os.path.normpath(str(output_path or "").strip()))
+    if not normalized_output_path:
+        raise RuntimeError(_("Caminho de saída inválido para o arquivo de cookies."))
+    os.makedirs(os.path.dirname(normalized_output_path), exist_ok=True)
+
+    profile_dir = os.path.join(_get_storage_dir(), "ytmusic_browser_profile")
+    os.makedirs(profile_dir, exist_ok=True)
+    harden_sensitive_file_permissions(profile_dir)
+
+    deadline = time.monotonic() + max(30, int(timeout_seconds))
+    session_cookie_names = {_LOGIN_INFO_COOKIE_NAME, "__Secure-3PSID", "SID"}
+
+    with sync_playwright() as playwright:
+        context = playwright.chromium.launch_persistent_context(
+            profile_dir,
+            headless=False,
+            viewport={"width": 1000, "height": 800},
+        )
+        try:
+            page = context.pages[0] if context.pages else context.new_page()
+            try:
+                page.goto("https://music.youtube.com/", wait_until="domcontentloaded", timeout=60000)
+            except Exception:
+                pass  # mesmo sem carregar na hora, a pessoa pode logar e a gente relê os cookies
+
+            logged_in = False
+            while time.monotonic() < deadline:
+                try:
+                    current_cookies = context.cookies()
+                except Exception as exc:
+                    raise RuntimeError(
+                        _("A janela do navegador foi fechada antes do login terminar.")
+                    ) from exc
+                names = {str(cookie.get("name", "")) for cookie in current_cookies}
+                if names & session_cookie_names:
+                    logged_in = True
+                    break
+                time.sleep(1.5)
+
+            if not logged_in:
+                raise RuntimeError(
+                    _("Tempo esgotado esperando o login no YouTube Music. Tente de novo.")
+                )
+
+            raw_cookie_content = _cookies_to_netscape_text(context.cookies())
+        finally:
+            try:
+                context.close()
+            except Exception:
+                pass
+
+    filtered_cookie_content = _normalize_netscape_cookie_text(raw_cookie_content)
+    if not filtered_cookie_content:
+        raise RuntimeError(
+            _(
+                "Nenhum cookie válido do YouTube foi encontrado. "
+                "Confirme que você entrou na conta em music.youtube.com."
+            )
+        )
+
+    newline = "\r\n" if os.name == "nt" else "\n"
+    filtered_cookie_content = filtered_cookie_content.replace("\r\n", "\n").replace("\r", "\n")
+    with open(normalized_output_path, "w", encoding="utf-8", newline="") as cookie_file:
+        cookie_file.write(filtered_cookie_content.replace("\n", newline))
+    harden_sensitive_file_permissions(normalized_output_path)
+    return normalized_output_path
 
 
 def read_auth_file_text(file_path):
