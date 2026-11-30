@@ -4,6 +4,9 @@
 -keep class org.mozilla.javascript.** { *; }
 -keep class org.mozilla.classfile.ClassFileWriter
 -dontwarn org.mozilla.javascript.tools.**
+# O otimizador do Rhino gera bytecode da JVM e liga chamadas pelo jdk.dynalink, que não existe
+# no Android. No Android o Rhino só interpreta, então esse caminho nunca roda.
+-dontwarn jdk.dynalink.**
 
 # A NewPipeExtractor monta os serviços e os extratores pelo nome e lê respostas do YouTube
 # que mudam sem aviso; um erro de R8 ali só apareceria no celular, então ela fica inteira.
