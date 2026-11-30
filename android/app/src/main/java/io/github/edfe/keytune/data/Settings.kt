@@ -82,6 +82,11 @@ class Settings(context: Context) {
         get() = UpdateChannels.normalizeChannel(prefs.getString(KEY_UPDATE_CHANNEL, null))
         set(value) = prefs.edit { putString(KEY_UPDATE_CHANNEL, UpdateChannels.normalizeChannel(value)) }
 
+    /** Na tela de letras, se o TalkBack fala cada linha da letra sincronizada quando ela começa. */
+    var lyricsReadCurrentLine: Boolean
+        get() = prefs.getBoolean(KEY_LYRICS_READ_LINE, false)
+        set(value) = prefs.edit { putBoolean(KEY_LYRICS_READ_LINE, value) }
+
     companion object {
         const val MIN_SPEED = 0.25f
         const val MAX_SPEED = 4f
@@ -101,5 +106,6 @@ class Settings(context: Context) {
         private const val KEY_REPLAYGAIN = "audio_replaygain_mode"
         private const val KEY_KEYTUBE_KIND = "keytube_search_kind"
         private const val KEY_UPDATE_CHANNEL = "update_channel"
+        private const val KEY_LYRICS_READ_LINE = "lyrics_read_current_line"
     }
 }

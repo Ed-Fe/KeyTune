@@ -51,6 +51,11 @@ object TrackActions {
         entryOf(item)?.let { entry ->
             add(RowAction(context.getString(R.string.add_to_playlist)) { PlaylistPicker.add(screen, listOf(entry)) })
         }
+        if (main != null) {
+            TagEditorFragment.targetOf(item)?.let { target ->
+                add(RowAction(context.getString(R.string.tags_edit)) { TagEditorFragment.open(main, listOf(target)) })
+            }
+        }
         add(RowAction(context.getString(R.string.track_info)) { showInfo(screen, item, duration, extraInfo) })
     }
 

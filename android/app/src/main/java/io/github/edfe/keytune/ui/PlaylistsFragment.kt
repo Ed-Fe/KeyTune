@@ -8,12 +8,19 @@ import io.github.edfe.keytune.playback.MediaItems
 
 /** As playlists do usuário, guardadas em M3U8 como no KeyTune para Windows. */
 class PlaylistsFragment : ListScreen() {
+    private val export = PlaylistExportFlow(this)
+
     override val screenTitle: String get() = getString(R.string.tab_playlists)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setHeading(getString(R.string.playlists_heading))
-        setActions(listOf(ScreenAction(getString(R.string.playlist_new)) { createPlaylist() }))
+        setActions(
+            listOf(
+                ScreenAction(getString(R.string.playlist_new)) { createPlaylist() },
+                ScreenAction(getString(R.string.playlists_export_all)) { export.exportAll() },
+            ),
+        )
         refresh()
     }
 
@@ -34,6 +41,7 @@ class PlaylistsFragment : ListScreen() {
                     RowAction(getString(R.string.play)) { play(playlist, shuffled = false) },
                     RowAction(getString(R.string.play_shuffled)) { play(playlist, shuffled = true) },
                     RowAction(getString(R.string.rename)) { rename(playlist) },
+                    RowAction(getString(R.string.playlist_export)) { export.exportOne(playlist) },
                     RowAction(getString(R.string.delete)) { delete(playlist) },
                 ),
             )

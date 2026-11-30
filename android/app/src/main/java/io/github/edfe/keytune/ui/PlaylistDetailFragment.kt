@@ -12,6 +12,7 @@ import io.github.edfe.keytune.playback.MediaItems
 class PlaylistDetailFragment : ListScreen() {
     private val playlistId: String get() = requireArguments().getString(ARG_ID).orEmpty()
     private var playlist: Playlist? = null
+    private val export = PlaylistExportFlow(this)
 
     override val screenTitle: String
         get() = playlist?.name ?: app.playlists.get(playlistId)?.name ?: getString(R.string.tab_playlists)
@@ -24,6 +25,8 @@ class PlaylistDetailFragment : ListScreen() {
                 ScreenAction(getString(R.string.play_shuffled)) { playFrom(0, shuffled = true) },
                 ScreenAction(getString(R.string.add_to_queue)) { enqueueAll() },
                 ScreenAction(getString(R.string.rename)) { rename() },
+                ScreenAction(getString(R.string.playlist_export)) { playlist?.let(export::exportOne) },
+                ScreenAction(getString(R.string.tags_edit_playlist)) { editTags() },
             ),
         )
         refresh()
@@ -69,6 +72,12 @@ class PlaylistDetailFragment : ListScreen() {
         }
         val items = entries.map(::item)
         if (shuffled) main.hub.play(items.shuffled()) else main.hub.play(items, index)
+    }
+
+    /** O editor de tags com os arquivos da playlist, na ordem dela (os links ficam de fora). */
+    private fun editTags() {
+        val targets = playlist?.entries.orEmpty().mapNotNull { TagEditorFragment.targetOf(item(it)) }.distinctBy { it.uri }
+        TagEditorFragment.open(main, targets)
     }
 
     private fun enqueueAll() {
