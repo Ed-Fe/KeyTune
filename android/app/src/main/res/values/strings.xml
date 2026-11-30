@@ -429,7 +429,6 @@
     <string name="equalizer_builtin_suffix">%1$s (embutido)</string>
     <string name="equalizer_bands_builtin_hint">Os presets embutidos não mudam. Para ajustar a pré-amplificação e as bandas, use Duplicar.</string>
     <string name="equalizer_bands_custom_hint">O que você muda nas barras fica salvo neste preset na hora.</string>
-    <string name="equalizer_android_lacks">No Android, o som mono e o eco deste preset ficam de fora.</string>
     <string name="equalizer_compressor">Compressor</string>
     <string name="equalizer_compressor_button">Compressor: %1$s</string>
     <string name="equalizer_compressor_changed">Compressor: %1$s. %2$s</string>
@@ -530,6 +529,19 @@
     <string name="eq_desc_carsound">Grave exagerado de carro de som, com a música comprimida.</string>
     <string name="equalizer_active_group">Preset ativo</string>
     <string name="equalizer_effects_group">Efeitos</string>
+    <string name="effect_title">Efeito especial</string>
+    <string name="effect_changed">Efeito especial: %1$s. %2$s</string>
+    <string name="effect_none">Nenhum</string>
+    <string name="effect_8d">Áudio 8D</string>
+    <string name="effect_hall">Salão de show</string>
+    <string name="effect_cinema">Cinema imersivo</string>
+    <string name="effect_none_desc">Sem efeito especial.</string>
+    <string name="effect_8d_desc">O som dá a volta na cabeça: frente, direita, trás e esquerda. Use fone de ouvido.</string>
+    <string name="effect_hall_desc">Eco de salão grande, como num show ao vivo.</string>
+    <string name="effect_cinema_desc">Simula uma sala de cinema nos fones, com diálogo à frente e som ao redor.</string>
+    <string name="normalization_title">Normalizar volume</string>
+    <string name="normalization_on_desc">Mídias gravadas baixo e alto tocam com volume parecido.</string>
+    <string name="normalization_off_desc">Cada mídia toca com o volume original.</string>
 
     <!-- KeyTube -->
     <string name="playback_error">Não deu para tocar %1$s.</string>

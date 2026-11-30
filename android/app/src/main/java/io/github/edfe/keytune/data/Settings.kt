@@ -3,6 +3,7 @@ package io.github.edfe.keytune.data
 import android.content.Context
 import androidx.core.content.edit
 import io.github.edfe.keytune.core.AudioDynamics
+import io.github.edfe.keytune.core.AudioEffects
 import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.UpdateChannels
@@ -72,6 +73,16 @@ class Settings(context: Context) {
         get() = AudioDynamics.normalizeReplayGainMode(prefs.getString(KEY_REPLAYGAIN, null))
         set(value) = prefs.edit { putString(KEY_REPLAYGAIN, AudioDynamics.normalizeReplayGainMode(value)) }
 
+    /** O efeito especial: "none", "8d", "hall" ou "cinema", como `audio_effect` no Windows. */
+    var audioEffect: String
+        get() = AudioEffects.normalize(prefs.getString(KEY_EFFECT, null))
+        set(value) = prefs.edit { putString(KEY_EFFECT, AudioEffects.normalize(value)) }
+
+    /** A normalização de volume, como `audio_normalization_enabled` no Windows. */
+    var audioNormalization: Boolean
+        get() = prefs.getBoolean(KEY_NORMALIZATION, false)
+        set(value) = prefs.edit { putBoolean(KEY_NORMALIZATION, value) }
+
     /** O tipo da busca do KeyTube: um nome de [io.github.edfe.keytune.keytube.KeyTubeExtractor.SearchKind]. */
     var keyTubeSearchKind: String
         get() = prefs.getString(KEY_KEYTUBE_KIND, null) ?: "SONGS"
@@ -99,6 +110,8 @@ class Settings(context: Context) {
         private const val KEY_EQ_PRESET = "equalizer_preset"
         private const val KEY_COMPRESSOR = "audio_compressor_mode"
         private const val KEY_REPLAYGAIN = "audio_replaygain_mode"
+        private const val KEY_EFFECT = "audio_effect"
+        private const val KEY_NORMALIZATION = "audio_normalization_enabled"
         private const val KEY_KEYTUBE_KIND = "keytube_search_kind"
         private const val KEY_UPDATE_CHANNEL = "update_channel"
     }

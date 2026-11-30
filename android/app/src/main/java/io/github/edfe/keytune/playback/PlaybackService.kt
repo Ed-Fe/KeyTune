@@ -92,7 +92,7 @@ class PlaybackService : MediaSessionService() {
         val settings = app.settings
         // Os links do YouTube viram o endereço do áudio só na hora de tocar (KeyTubeStreams).
         dataSources = ResolvingDataSource.Factory(DefaultDataSource.Factory(this), KeyTubeStreams.resolver)
-        player = ExoPlayer.Builder(this)
+        player = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
             .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true)
@@ -355,7 +355,7 @@ class PlaybackService : MediaSessionService() {
      * O segundo player do crossfade: o mesmo jeito de abrir as mídias, a mesma sessão de áudio
      * (o equalizador vale para ele também) e sem foco de áudio próprio, para não pausar o principal.
      */
-    private fun newCrossfadePlayer(): ExoPlayer = ExoPlayer.Builder(this)
+    private fun newCrossfadePlayer(): ExoPlayer = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
         .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
         .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ false)
         .setWakeMode(C.WAKE_MODE_NETWORK)

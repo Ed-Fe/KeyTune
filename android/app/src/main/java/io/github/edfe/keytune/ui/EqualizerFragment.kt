@@ -6,6 +6,7 @@ import android.view.View
 import androidx.core.os.bundleOf
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AudioDynamics
+import io.github.edfe.keytune.core.AudioEffects
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.EqualizerCurves.Preset
 import io.github.edfe.keytune.playback.PlaybackCommands
@@ -120,7 +121,16 @@ class EqualizerFragment : ListScreen() {
     /** Os efeitos, como o grupo Efeitos do Windows. */
     private fun effectRows(state: Bundle): List<Row> {
         val settings = app.settings
-        val rows = mutableListOf(Row(id = "effects_heading", title = getString(R.string.equalizer_effects_group), heading = true))
+        val rows = mutableListOf(
+            Row(id = "effects_heading", title = getString(R.string.equalizer_effects_group), heading = true),
+            Row(
+                id = "effect",
+                title = getString(R.string.effect_title),
+                detail = getString(R.string.equalizer_option_with_description, effectLabel(settings.audioEffect), effectDescription(settings.audioEffect)),
+                clickLabel = getString(R.string.prefs_change),
+                onClick = ::chooseEffect,
+            ),
+        )
         if (dynamics) {
             rows += Row(
                 id = "compressor",
@@ -129,6 +139,9 @@ class EqualizerFragment : ListScreen() {
                 clickLabel = getString(R.string.prefs_change),
                 onClick = ::chooseCompressor,
             )
+        }
+        rows += normalizationRow(settings.audioNormalization)
+        if (dynamics) {
             rows += Row(
                 id = "replaygain",
                 title = getString(R.string.equalizer_replaygain),
@@ -142,6 +155,20 @@ class EqualizerFragment : ListScreen() {
         rows += skipSilenceRow(skipSilence(state))
         return rows
     }
+
+    private fun normalizationRow(enabled: Boolean): Row = Row(
+        id = "normalization",
+        title = getString(R.string.normalization_title),
+        detail = getString(if (enabled) R.string.normalization_on_desc else R.string.normalization_off_desc),
+        clickLabel = getString(R.string.prefs_switch),
+        checked = enabled,
+        onClick = {
+            val now = !enabled
+            app.settings.audioNormalization = now
+            sendCommand(PlaybackCommands.EQ_APPLY)
+            replaceRow(normalizationRow(now))
+        },
+    )
 
     private fun skipSilenceRow(enabled: Boolean): Row = Row(
         id = "skip_silence",
@@ -293,6 +320,35 @@ class EqualizerFragment : ListScreen() {
         return (2..999).map { "$base $it" }.firstOrNull { it.lowercase() !in names } ?: base
     }
 
+    private fun chooseEffect() {
+        val effects = AudioEffects.EFFECTS
+        val labels = effects.map { getString(R.string.equalizer_option_with_description, effectLabel(it), effectDescription(it)) }
+        Dialogs.choose(requireContext(), getString(R.string.effect_title), labels, effects.indexOf(app.settings.audioEffect)) { which ->
+            val effect = effects[which]
+            app.settings.audioEffect = effect
+            apply()
+            announce(getString(R.string.effect_changed, effectLabel(effect), effectDescription(effect)))
+        }
+    }
+
+    private fun effectLabel(effect: String) = getString(
+        when (effect) {
+            AudioEffects.EIGHT_D -> R.string.effect_8d
+            AudioEffects.CONCERT_HALL -> R.string.effect_hall
+            AudioEffects.CINEMA -> R.string.effect_cinema
+            else -> R.string.effect_none
+        },
+    )
+
+    private fun effectDescription(effect: String) = getString(
+        when (effect) {
+            AudioEffects.EIGHT_D -> R.string.effect_8d_desc
+            AudioEffects.CONCERT_HALL -> R.string.effect_hall_desc
+            AudioEffects.CINEMA -> R.string.effect_cinema_desc
+            else -> R.string.effect_none_desc
+        },
+    )
+
     private fun chooseCompressor() {
         val modes = AudioDynamics.COMPRESSOR_MODES
         val labels = modes.map { getString(R.string.equalizer_option_with_description, compressorLabel(it), compressorDescription(it)) }
@@ -414,7 +470,7 @@ class EqualizerFragment : ListScreen() {
 
         fun presetDescription(context: Context, preset: Preset): String {
             val key = preset.key ?: return context.getString(R.string.equalizer_custom_description)
-            val description = context.getString(
+            return context.getString(
                 when (key) {
                     "classical" -> R.string.eq_desc_classical
                     "club" -> R.string.eq_desc_club
@@ -443,7 +499,6 @@ class EqualizerFragment : ListScreen() {
                     else -> R.string.eq_desc_flat
                 },
             )
-            return if (preset.androidLacks) "$description ${context.getString(R.string.equalizer_android_lacks)}" else description
         }
     }
 }

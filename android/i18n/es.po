@@ -2000,10 +2000,6 @@ msgstr "Los presets integrados no cambian. Para ajustar el preamplificador y las
 msgid "O que você muda nas barras fica salvo neste preset na hora."
 msgstr "Lo que cambias en las barras se guarda en este preset al momento."
 
-#. equalizer_android_lacks
-msgid "No Android, o som mono e o eco deste preset ficam de fora."
-msgstr "En Android, el sonido mono y el eco de este preset quedan fuera."
-
 #. equalizer_compressor
 msgid "Compressor"
 msgstr "Compresor"
@@ -2263,3 +2259,11 @@ msgstr "No hay espacio libre para instalar la actualización."
 #. update_install_failed
 msgid "O Android não conseguiu instalar a atualização."
 msgstr "Android no pudo instalar la actualización."
+
+#. effect_title
+msgid "Efeito especial"
+msgstr "Efecto especial"
+
+#. effect_changed
+msgid "Efeito especial: %1$s. %2$s"
+msgstr "Efecto especial: %1$s. %2$s"
