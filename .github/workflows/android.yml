@@ -11,6 +11,7 @@ on:
       # A versão do app Android vem do APP_VERSION do Windows.
       - "src/player/constants.py"
       - ".github/workflows/android.yml"
+      - ".github/workflows/release-windows.yml"
   pull_request:
     paths:
       - "android/**"
@@ -18,6 +19,7 @@ on:
       # A versão do app Android vem do APP_VERSION do Windows.
       - "src/player/constants.py"
       - ".github/workflows/android.yml"
+      - ".github/workflows/release-windows.yml"
 
 permissions:
   contents: read
@@ -71,6 +73,38 @@ jobs:
           "$apksigner" verify --print-certs app/build/outputs/apk/debug/*.apk | tee signature.txt
           grep -qi "SHA-256 digest: 75d9f2eefba2f443c1ae0c104376b1410bb3cb7e49ceac00e1467f359fddb436" signature.txt
 
+      # A compilação de release (com R8) roda em todo push, assinada com uma chave
+      # descartável criada aqui mesmo; o APK de release não vira artefato.
+      - name: Create a throwaway release key
+        run: scripts/ci_throwaway_release_key.sh
+
+      - name: Build release APK (R8)
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Check release APK signature
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | tee release-signature.txt
+          grep -q "CN=KeyTune CI throwaway" release-signature.txt
+          if grep -qi "75d9f2eefba2f443c1ae0c104376b1410bb3cb7e49ceac00e1467f359fddb436" release-signature.txt; then
+            echo "::error::O APK de release saiu com a chave de testes."
+            exit 1
+          fi
+
+      # Sem a chave de release, a compilação de release tem que parar, e não assinar com a de testes.
+      - name: Release build refuses to run without the release key
+        run: |
+          status=0
+          env -u KEYTUNE_ANDROID_KEYSTORE_FILE -u KEYTUNE_ANDROID_KEYSTORE_PASSWORD \
+            -u KEYTUNE_ANDROID_KEY_ALIAS -u KEYTUNE_ANDROID_KEY_PASSWORD \
+            ./gradlew --no-daemon assembleRelease > no-key.log 2>&1 || status=$?
+          tail -n 30 no-key.log
+          if [ "$status" = "0" ]; then
+            echo "::error::A compilação de release passou sem a chave de release."
+            exit 1
+          fi
+          grep -q "precisa da chave de release do KeyTune" no-key.log
+
       - name: Upload lint report
         if: always()
         uses: actions/upload-artifact@v4
@@ -109,8 +143,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Create a throwaway release key
+        run: scripts/ci_throwaway_release_key.sh
+
       - name: Build app and tests
-        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest assembleRelease
 
       - name: Start emulator
         timeout-minutes: 15
@@ -170,6 +207,13 @@ jobs:
             -Pandroid.testInstrumentationRunnerArguments.class=io.github.edfe.keytune.keytube.KeyTubeOnlineTest || status=$?
           timeout 20 "$adb" logcat -d -s KeyTubeOnline:V || true
           exit $status
+
+      # O APK de release passa pelo R8, que pode tirar algo que o app usa; abre cada tela nele.
+      # Fica por último porque troca o app instalado por um de outra assinatura.
+      - name: Open every screen in the release APK
+        if: success()
+        timeout-minutes: 10
+        run: python3 scripts/release_smoke.py app/build/outputs/apk/release/app-release.apk
 
       - name: Show crash log
         if: failure()
