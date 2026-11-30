@@ -1,9 +1,11 @@
 package io.github.edfe.keytune.ui
 
+import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.PopupMenu
+import android.widget.SeekBar
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
@@ -11,14 +13,31 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.databinding.ItemRowBinding
+import kotlin.math.roundToInt
 
 /** Uma ação secundária de uma linha: aparece nas ações do TalkBack e no menu do toque longo. */
 data class RowAction(val label: String, val run: () -> Unit)
 
 /**
- * Uma linha de lista. O TalkBack lê o título e o detalhe juntos, como um item só; o
- * toque duplo faz [clickLabel], e as outras ações ficam nas ações do TalkBack (e no
- * toque longo, para quem não usa leitor de tela).
+ * Uma linha de ajuste: uma barra de 0 a [steps], que anda um passo por gesto do TalkBack
+ * (deslizar para cima ou para baixo) e diz [state] (por exemplo, "+2 dB").
+ */
+data class RowSlider(
+    val steps: Int,
+    val value: Int,
+    val state: String,
+    val enabled: Boolean = true,
+    val onChange: (Int) -> Unit,
+)
+
+/**
+ * Uma linha de lista, a mesma em todas as telas. O TalkBack lê o título e o detalhe juntos,
+ * como um item só; o toque duplo faz [clickLabel], e as outras ações ficam nas ações do
+ * TalkBack (e no toque longo, para quem não usa leitor de tela).
+ *
+ * Com [checked], a linha é uma chave (Ligado ou Desligado) e o toque a alterna. Com
+ * [slider], é uma barra de ajuste. Com [heading], é o título de um grupo de linhas, que o
+ * TalkBack anuncia como cabeçalho e que não faz nada ao tocar.
  */
 data class Row(
     val id: String,
@@ -27,6 +46,9 @@ data class Row(
     val clickLabel: String? = null,
     val onClick: (() -> Unit)? = null,
     val actions: List<RowAction> = emptyList(),
+    val checked: Boolean? = null,
+    val slider: RowSlider? = null,
+    val heading: Boolean = false,
 )
 
 class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
@@ -43,17 +65,54 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
         notifyDataSetChanged()
     }
 
+    /**
+     * Troca uma linha só, na mesma vista: o foco do TalkBack fica nela e ele lê o valor novo
+     * (é o que uma barra de ajuste precisa), e um arrasto em andamento não é interrompido.
+     */
+    fun replace(row: Row) {
+        val index = rows.indexOfFirst { it.id == row.id }
+        if (index < 0) return
+        rows = rows.toMutableList().also { it[index] = row }
+        notifyItemChanged(index, SAME_VIEW)
+    }
+
     override fun getItemCount(): Int = rows.size
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder =
-        Holder(ItemRowBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+    override fun getItemViewType(position: Int): Int = if (rows[position].heading) TYPE_HEADING else TYPE_ROW
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+        val binding = ItemRowBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        if (viewType == TYPE_HEADING) {
+            // O título de um grupo: menor, na cor de destaque, sem fundo de toque.
+            binding.root.background = null
+            binding.root.isFocusable = false
+            binding.root.minimumHeight = 0
+            binding.root.setPaddingRelative(binding.root.paddingStart, dp(parent, 20), binding.root.paddingEnd, dp(parent, 4))
+            binding.title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
+            binding.title.setTextColor(
+                com.google.android.material.color.MaterialColors.getColor(binding.title, androidx.appcompat.R.attr.colorPrimary),
+            )
+            ViewCompat.setAccessibilityHeading(binding.root, true)
+        }
+        return Holder(binding)
+    }
+
+    override fun onBindViewHolder(holder: Holder, position: Int, payloads: MutableList<Any>) =
+        onBindViewHolder(holder, position)
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val row = rows[position]
-        val view = holder.binding.root
-        holder.binding.title.text = row.title
-        holder.binding.detail.text = row.detail
-        holder.binding.detail.isVisible = row.detail.isNotEmpty()
+        val binding = holder.binding
+        val view = binding.root
+        binding.title.text = row.title
+        binding.detail.text = row.detail
+        binding.detail.isVisible = row.detail.isNotEmpty()
+        if (row.heading) return
+
+        binding.toggle.isVisible = row.checked != null
+        binding.toggle.isChecked = row.checked == true
+        bindSlider(binding.slider, row.slider)
+        ViewCompat.setStateDescription(view, row.slider?.state)
 
         view.setOnClickListener(row.onClick?.let { action -> View.OnClickListener { action() } })
         view.isClickable = row.onClick != null
@@ -81,31 +140,88 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
             }
         }
 
-        val clickLabel = row.clickLabel
-        ViewCompat.setAccessibilityDelegate(
-            view,
-            object : AccessibilityDelegateCompat() {
-                override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
-                    super.onInitializeAccessibilityNodeInfo(host, info)
-                    if (clickLabel != null && row.onClick != null) {
-                        info.addAction(
-                            AccessibilityNodeInfoCompat.AccessibilityActionCompat(
-                                AccessibilityNodeInfoCompat.ACTION_CLICK,
-                                clickLabel,
-                            ),
-                        )
-                    }
-                    if (row.actions.isNotEmpty()) {
-                        // O toque longo abre o mesmo menu das ações; para o TalkBack, ele é "Mais ações".
-                        info.addAction(
-                            AccessibilityNodeInfoCompat.AccessibilityActionCompat(
-                                AccessibilityNodeInfoCompat.ACTION_LONG_CLICK,
-                                host.context.getString(R.string.row_more_actions),
-                            ),
-                        )
-                    }
+        ViewCompat.setAccessibilityDelegate(view, RowDelegate(row))
+    }
+
+    private fun bindSlider(bar: SeekBar, slider: RowSlider?) {
+        bar.setOnSeekBarChangeListener(null)
+        bar.isVisible = slider != null
+        if (slider == null) return
+        bar.max = slider.steps
+        bar.keyProgressIncrement = 1
+        if (bar.progress != slider.value) bar.progress = slider.value
+        bar.isEnabled = slider.enabled
+        bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                if (fromUser) slider.onChange(progress)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+
+            override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
+        })
+    }
+
+    /** O que o TalkBack ouve de cada linha: o toque, "Mais ações", a chave ou a barra. */
+    private class RowDelegate(private val row: Row) : AccessibilityDelegateCompat() {
+        override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+            super.onInitializeAccessibilityNodeInfo(host, info)
+            val clickLabel = row.clickLabel
+            if (clickLabel != null && row.onClick != null) {
+                info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_CLICK, clickLabel))
+            }
+            if (row.actions.isNotEmpty()) {
+                // O toque longo abre o mesmo menu das ações; para o TalkBack, ele é "Mais ações".
+                info.addAction(
+                    AccessibilityNodeInfoCompat.AccessibilityActionCompat(
+                        AccessibilityNodeInfoCompat.ACTION_LONG_CLICK,
+                        host.context.getString(R.string.row_more_actions),
+                    ),
+                )
+            }
+            row.checked?.let { checked ->
+                // Uma chave: o TalkBack diz "Ligado" ou "Desligado" e "chave".
+                info.className = android.widget.Switch::class.java.name
+                info.isCheckable = true
+                info.isChecked = checked
+            }
+            row.slider?.let { slider ->
+                info.className = SeekBar::class.java.name
+                info.rangeInfo = AccessibilityNodeInfoCompat.RangeInfoCompat.obtain(
+                    AccessibilityNodeInfoCompat.RangeInfoCompat.RANGE_TYPE_INT,
+                    0f,
+                    slider.steps.toFloat(),
+                    slider.value.toFloat(),
+                )
+                if (slider.enabled) {
+                    if (slider.value < slider.steps) info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_FORWARD)
+                    if (slider.value > 0) info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_BACKWARD)
+                    info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SET_PROGRESS)
                 }
-            },
-        )
+            }
+        }
+
+        override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
+            val slider = row.slider
+            if (slider == null || !slider.enabled) return super.performAccessibilityAction(host, action, args)
+            // Um passo por gesto: sem isso o TalkBack andaria um vigésimo da barra.
+            val target = when (action) {
+                AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD -> slider.value + 1
+                AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD -> slider.value - 1
+                android.R.id.accessibilityActionSetProgress ->
+                    args?.getFloat(AccessibilityNodeInfoCompat.ACTION_ARGUMENT_PROGRESS_VALUE)?.roundToInt() ?: return false
+                else -> return super.performAccessibilityAction(host, action, args)
+            }.coerceIn(0, slider.steps)
+            if (target != slider.value) slider.onChange(target)
+            return true
+        }
+    }
+
+    private companion object {
+        const val TYPE_ROW = 0
+        const val TYPE_HEADING = 1
+        val SAME_VIEW = Any()
+
+        fun dp(parent: View, value: Int): Int = (value * parent.resources.displayMetrics.density).roundToInt()
     }
 }

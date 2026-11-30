@@ -6,7 +6,7 @@
     <string name="tab_radios">Radios</string>
     <string name="tab_podcasts">Podcasts</string>
     <string name="tab_now_playing">Reproduciendo</string>
-    <string name="settings_title">Ajustes</string>
+    <string name="settings_title">Preferencias</string>
     <string name="queue_title">Cola de reproducción</string>
     <string name="bookmarks_title">Marcadores</string>
     <string name="bookmarks_option">Marcadores: %1$d</string>
@@ -354,7 +354,7 @@
     <string name="update_permission_title">Permitir instalar la actualización</string>
     <string name="update_permission_message">Para instalar la versión nueva, Android pide que permitas KeyTune en Instalar apps desconocidas. Toca Abrir ajustes, activa Permitir desde esta fuente y vuelve a KeyTune; la instalación sigue sola.</string>
     <string name="update_open_settings">Abrir ajustes</string>
-    <string name="update_permission_denied">Sin ese permiso, KeyTune no puede instalar la actualización. Vuelve a intentarlo en Ajustes, Comprobar actualizaciones.</string>
+    <string name="update_permission_denied">Sin ese permiso, KeyTune no puede instalar la actualización. Vuelve a intentarlo en Preferencias, General, Comprobar actualizaciones.</string>
     <string name="update_installing">Actualización descargada. Confirma la instalación; KeyTune se cierra para cambiar de versión, y luego solo tienes que abrirlo de nuevo.</string>
     <string name="update_install_cancelled">Instalación de la actualización cancelada.</string>
     <string name="update_other_key_title">Actualización con otra firma</string>
@@ -574,4 +574,17 @@
     <string name="keytube_error_no_audio">YouTube no entregó el audio de este video.</string>
     <string name="keytube_error_signed_out">La sesión de YouTube Music terminó o ya no es válida. Cierra la sesión e iníciala de nuevo.</string>
     <string name="keytube_error_failed">No se pudo abrir esto en KeyTube.</string>
+
+    <!-- Preferências por categorias -->
+    <string name="prefs_general">General</string>
+    <string name="prefs_general_detail">Actualizaciones y versión de la app</string>
+    <string name="prefs_playback_detail">Omitir silencio, reanudar, paso de búsqueda y crossfade</string>
+    <string name="prefs_audio">Ecualizador y efectos</string>
+    <string name="prefs_audio_detail">Presets, bandas, compresor y ReplayGain</string>
+    <string name="prefs_change">Cambiar</string>
+    <string name="prefs_switch">Activar o desactivar</string>
+    <string name="prefs_crossfade_off">Desactivado. %1$s</string>
+    <string name="prefs_value_help">%1$s. %2$s</string>
+    <string name="prefs_seconds_help">%1$d segundos. %2$s</string>
+    <string name="prefs_playback_open">Preferencias de reproducción</string>
 </resources>

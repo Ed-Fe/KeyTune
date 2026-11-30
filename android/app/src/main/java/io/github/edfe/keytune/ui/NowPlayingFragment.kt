@@ -307,7 +307,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
             sendCommand(PlaybackCommands.SET_SKIP_SILENCE, bundleOf(PlaybackCommands.ARG_ENABLED to !skip), onMessage = ::announce)
         }
         options += getString(R.string.sleep_button, sleepText(state)) to { chooseSleepTimer() }
-        options += getString(R.string.equalizer_button, equalizerText()) to { main.push(EqualizerFragment()) }
+        options += getString(R.string.equalizer_button, equalizerText()) to { main.openEqualizer() }
         if (!live) {
             val count = app.bookmarks.bookmarksFor(mediaKey(player)).size
             options += getString(R.string.bookmarks_option, count) to { withMedia(::bookmarkOptions) }
@@ -319,6 +319,8 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         player.currentMediaItem?.let { item ->
             options += getString(R.string.track_info) to { TrackActions.showInfo(this, item, player.duration.takeIf { it != C.TIME_UNSET }) }
         }
+        // As preferências de reprodução (crossfade, passo de busca, retomada) a partir do player.
+        options += getString(R.string.prefs_playback_open) to { main.push(PreferencesFragment.newInstance(PreferencesFragment.PLAYBACK)) }
         Dialogs.choose(requireContext(), getString(R.string.more_options), options.map { it.first }) { which ->
             options.getOrNull(which)?.second?.invoke()
         }

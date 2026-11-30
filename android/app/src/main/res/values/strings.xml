@@ -10,7 +10,7 @@
     <string name="tab_radios">Rádios</string>
     <string name="tab_podcasts">Podcasts</string>
     <string name="tab_now_playing">Tocando</string>
-    <string name="settings_title">Ajustes</string>
+    <string name="settings_title">Preferências</string>
     <string name="queue_title">Fila de reprodução</string>
     <string name="bookmarks_title">Marcadores</string>
     <string name="bookmarks_option">Marcadores: %1$d</string>
@@ -378,7 +378,7 @@
     <string name="update_permission_title">Permitir instalar a atualização</string>
     <string name="update_permission_message">Para instalar a versão nova, o Android pede que você libere o KeyTune em Instalar apps desconhecidos. Toque em Abrir ajustes, ative Permitir desta fonte e volte ao KeyTune; a instalação continua sozinha.</string>
     <string name="update_open_settings">Abrir ajustes</string>
-    <string name="update_permission_denied">Sem essa liberação, o KeyTune não consegue instalar a atualização. Tente de novo em Ajustes, Verificar atualizações.</string>
+    <string name="update_permission_denied">Sem essa liberação, o KeyTune não consegue instalar a atualização. Tente de novo em Preferências, Geral, Verificar atualizações.</string>
     <string name="update_installing">Atualização baixada. Confirme a instalação; o KeyTune fecha para trocar de versão, e depois é só abrir de novo.</string>
     <string name="update_install_cancelled">Instalação da atualização cancelada.</string>
     <string name="update_other_key_title">Atualização com outra assinatura</string>
@@ -602,4 +602,17 @@
     <string name="keytube_error_no_audio">O YouTube não entregou o áudio deste vídeo.</string>
     <string name="keytube_error_signed_out">A sessão do YouTube Music acabou ou não vale mais. Saia da conta e entre de novo.</string>
     <string name="keytube_error_failed">Não deu para abrir isto no KeyTube.</string>
+
+    <!-- Preferências por categorias -->
+    <string name="prefs_general">Geral</string>
+    <string name="prefs_general_detail">Atualizações e versão do app</string>
+    <string name="prefs_playback_detail">Pular silêncio, retomada, passo de busca e crossfade</string>
+    <string name="prefs_audio">Equalizador e efeitos</string>
+    <string name="prefs_audio_detail">Presets, bandas, compressor e ReplayGain</string>
+    <string name="prefs_change">Alterar</string>
+    <string name="prefs_switch">Ligar ou desligar</string>
+    <string name="prefs_crossfade_off">Desativado. %1$s</string>
+    <string name="prefs_value_help">%1$s. %2$s</string>
+    <string name="prefs_seconds_help">%1$d segundos. %2$s</string>
+    <string name="prefs_playback_open">Preferências de reprodução</string>
 </resources>

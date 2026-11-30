@@ -11,7 +11,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingStart="24dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="16dp">
 
         <!-- Título, artista e álbum, e o lugar na fila: um bloco só para o TalkBack. -->
         <LinearLayout
@@ -32,7 +35,9 @@
                 android:id="@+id/nowDetail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:paddingTop="4dp"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textColor="?android:attr/textColorSecondary"
                 android:visibility="gone" />
 
             <TextView
@@ -67,7 +72,7 @@
 
             <Button
                 android:id="@+id/previous"
-                style="?attr/materialButtonOutlinedStyle"
+                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
@@ -87,7 +92,7 @@
 
             <Button
                 android:id="@+id/next"
-                style="?attr/materialButtonOutlinedStyle"
+                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -97,7 +102,7 @@
 
         <Button
             android:id="@+id/queue"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -105,7 +110,7 @@
 
         <Button
             android:id="@+id/moreOptions"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/more_options" />

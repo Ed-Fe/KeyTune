@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A barra do alto: KeyTube, Ajustes e, no KeyTube, a conta no canto direito. -->
+<!-- A barra do alto: KeyTube, Preferências e, no KeyTube, a conta no canto direito.
+     O equalizador fica no canto esquerdo, como botão de navegação da barra. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item

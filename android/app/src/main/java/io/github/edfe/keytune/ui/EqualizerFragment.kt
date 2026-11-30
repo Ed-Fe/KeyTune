@@ -3,44 +3,31 @@ package io.github.edfe.keytune.ui
 import android.content.Context
 import android.os.Bundle
 import android.view.View
-import android.widget.LinearLayout
-import android.widget.SeekBar
-import android.widget.TextView
 import androidx.core.os.bundleOf
-import androidx.core.view.AccessibilityDelegateCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import androidx.core.view.isVisible
-import androidx.fragment.app.Fragment
-import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AudioDynamics
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.EqualizerCurves.Preset
-import io.github.edfe.keytune.databinding.FragmentEqualizerBinding
 import io.github.edfe.keytune.playback.PlaybackCommands
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 /**
- * O equalizador, com os grupos e os nomes do Windows: o preset ativo (ligar, escolher,
- * criar, duplicar, renomear e excluir), os efeitos (compressor, ReplayGain e pular
- * silêncio) e as bandas, com a pré-amplificação e as 10 bandas do Windows.
+ * O equalizador, com os grupos e os nomes do Windows, na mesma lista das outras telas: o
+ * preset ativo (ligar e escolher; criar, duplicar, renomear e excluir ficam no botão Ações
+ * ao lado do nome da tela), os efeitos (compressor, ReplayGain e pular silêncio) e as
+ * bandas, com a pré-amplificação e as 10 bandas do Windows.
  *
  * Os presets embutidos não mudam; as barras só mexem num preset personalizado, e o que
- * muda fica salvo nele na hora. Cada barra anda meio decibel por vez, também pelos
- * gestos do TalkBack, e diz o nome e o ganho.
+ * muda fica salvo nele na hora. Cada barra anda meio decibel por gesto do TalkBack
+ * (deslizar para cima ou para baixo) e diz o nome e o ganho.
  */
-class EqualizerFragment : Fragment(R.layout.fragment_equalizer), Titled {
-    private var _binding: FragmentEqualizerBinding? = null
-    private val binding get() = _binding!!
-    private val main: MainActivity get() = requireActivity() as MainActivity
-    private val app: KeyTuneApp get() = requireContext().applicationContext as KeyTuneApp
-    private var syncing = false
+class EqualizerFragment : ListScreen() {
     private var available = false
     private var dynamics = false
-    /** A barra da pré-amplificação primeiro, depois uma por banda. */
-    private val bars = mutableListOf<SeekBar>()
+    private var connected = false
+    /** O que a lista mostrou da última vez que o serviço publicou o estado. */
+    private var shownState: List<Any?> = emptyList()
 
     override val screenTitle: String get() = getString(R.string.equalizer_title)
 
@@ -48,142 +35,158 @@ class EqualizerFragment : Fragment(R.layout.fragment_equalizer), Titled {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentEqualizerBinding.bind(view)
-        ViewCompat.setAccessibilityPaneTitle(view, screenTitle)
-        listOf(binding.presetHeading, binding.effectsHeading, binding.bandsHeading).forEach { ViewCompat.setAccessibilityHeading(it, true) }
-
-        binding.enable.setOnCheckedChangeListener { _, checked ->
-            if (syncing) return@setOnCheckedChangeListener
-            app.settings.equalizerEnabled = checked
-            apply()
-            announce(if (checked) getString(R.string.equalizer_on, presetName(requireContext(), current())) else getString(R.string.equalizer_disabled))
-        }
-        binding.preset.setOnClickListener { choosePreset() }
-        binding.newPreset.setOnClickListener { newPreset() }
-        binding.duplicatePreset.setOnClickListener { duplicatePreset() }
-        binding.renamePreset.setOnClickListener { renamePreset() }
-        binding.deletePreset.setOnClickListener { deletePreset() }
-        binding.compressor.setOnClickListener { chooseCompressor() }
-        binding.replayGain.setOnClickListener { chooseReplayGain() }
-        binding.skipSilence.setOnCheckedChangeListener { _, checked ->
-            if (syncing) return@setOnCheckedChangeListener
-            sendCommand(PlaybackCommands.SET_SKIP_SILENCE, bundleOf(PlaybackCommands.ARG_ENABLED to checked), onMessage = ::announce)
-        }
-
-        buildBars()
-        binding.message.text = getString(R.string.equalizer_waiting)
-        binding.message.isVisible = true
+        setHeading(getString(R.string.equalizer_active_group))
         showState(main.hub.state)
         main.hub.addStateListener(stateListener)
     }
 
     override fun onDestroyView() {
         main.hub.removeStateListener(stateListener)
-        bars.clear()
-        _binding = null
         super.onDestroyView()
     }
 
     private fun showState(state: Bundle) {
-        if (_binding == null) return
+        if (!isViewReady) return
         if (state.containsKey(PlaybackCommands.EXTRA_EQ_AVAILABLE)) {
+            connected = true
             available = state.getBoolean(PlaybackCommands.EXTRA_EQ_AVAILABLE)
             dynamics = state.getBoolean(PlaybackCommands.EXTRA_EQ_DYNAMICS)
-            binding.message.text = getString(R.string.equalizer_unavailable)
-            binding.message.isVisible = !available
         }
+        // A lista só se refaz quando algo dela mudou: o serviço publica o estado várias
+        // vezes, e refazer a lista no meio de um arrasto da barra a atrapalharia.
+        val signature = listOf(connected, available, dynamics, skipSilence(state))
+        if (signature == shownState) return
+        shownState = signature
         showSettings(state)
     }
 
+    private fun skipSilence(state: Bundle = main.hub.state): Boolean =
+        state.getBoolean(PlaybackCommands.EXTRA_SKIP_SILENCE, app.settings.skipSilence)
+
     private fun current(): Preset = app.equalizerPresets.resolve(app.settings.equalizerPresetId)
 
-    /** O que está guardado nos ajustes, nas chaves, nos botões e nas barras. */
+    /** Refaz a lista e o botão Ações com o que está guardado. */
     private fun showSettings(state: Bundle = main.hub.state) {
-        val settings = app.settings
+        if (!isViewReady) return
         val preset = current()
-        syncing = true
-        binding.enable.isChecked = settings.equalizerEnabled
-        binding.skipSilence.isChecked = state.getBoolean(PlaybackCommands.EXTRA_SKIP_SILENCE, settings.skipSilence)
-        syncing = false
-        binding.preset.text = getString(R.string.equalizer_preset_button, presetName(requireContext(), preset))
-        binding.presetDescription.text = presetDescription(requireContext(), preset)
-        binding.renamePreset.isVisible = !preset.isBuiltin
-        binding.deletePreset.isVisible = !preset.isBuiltin
-        binding.compressor.text = getString(R.string.equalizer_compressor_button, compressorLabel(settings.audioCompressorMode))
-        binding.replayGain.text = getString(R.string.equalizer_replaygain_button, replayGainLabel(settings.audioReplayGainMode))
-        binding.compressor.isVisible = dynamics
-        binding.replayGain.isVisible = dynamics
-        binding.effectsNote.isVisible = available && !dynamics
-        binding.bandsHint.text = getString(if (preset.isBuiltin) R.string.equalizer_bands_builtin_hint else R.string.equalizer_bands_custom_hint)
-        val values = listOf(preset.preampDb) + EqualizerCurves.normalizeGains(preset.bandGainsDb)
-        values.forEachIndexed { index, db ->
-            val bar = bars.getOrNull(index) ?: return@forEachIndexed
-            bar.isEnabled = !preset.isBuiltin
-            setBar(bar, db)
+        val actions = mutableListOf(
+            ScreenAction(getString(R.string.equalizer_new)) { newPreset() },
+            ScreenAction(getString(R.string.equalizer_duplicate)) { duplicatePreset() },
+        )
+        if (!preset.isBuiltin) {
+            actions += ScreenAction(getString(R.string.equalizer_rename)) { renamePreset() }
+            actions += ScreenAction(getString(R.string.equalizer_delete)) { deletePreset() }
         }
+        setActions(actions)
+        showRows(presetRows(preset) + effectRows(state) + bandRows(preset), "")
     }
 
-    private fun buildBars() {
-        binding.bands.removeAllViews()
-        bars.clear()
-        val names = listOf(getString(R.string.equalizer_preamp)) + EqualizerCurves.BANDS_HZ.map(::frequencyText)
-        names.forEachIndexed { index, name ->
-            val label = TextView(requireContext()).apply {
-                text = name
-                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
-                // A barra já diz o nome; o texto fica só para quem enxerga.
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }
-            val bar = SeekBar(requireContext()).apply {
-                max = STEPS
-                keyProgressIncrement = 1
-                contentDescription = name
-                minimumHeight = (48 * resources.displayMetrics.density).roundToInt()
-            }
-            bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                    if (fromUser) changeValue(index, progressToDb(progress))
-                }
+    private fun presetRows(preset: Preset): List<Row> {
+        val rows = mutableListOf<Row>()
+        val message = when {
+            !connected -> getString(R.string.equalizer_waiting)
+            !available -> getString(R.string.equalizer_unavailable)
+            else -> null
+        }
+        if (message != null) rows += Row(id = "message", title = message)
+        rows += enableRow()
+        rows += Row(
+            id = "preset",
+            title = getString(R.string.equalizer_preset_title),
+            detail = getString(R.string.equalizer_option_with_description, presetName(requireContext(), preset), presetDescription(requireContext(), preset)),
+            clickLabel = getString(R.string.prefs_change),
+            onClick = ::choosePreset,
+        )
+        return rows
+    }
 
-                override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+    private fun enableRow(): Row {
+        val enabled = app.settings.equalizerEnabled
+        return Row(
+            id = "enable",
+            title = getString(R.string.equalizer_enable),
+            clickLabel = getString(R.string.prefs_switch),
+            checked = enabled,
+            onClick = {
+                val now = !app.settings.equalizerEnabled
+                app.settings.equalizerEnabled = now
+                sendCommand(PlaybackCommands.EQ_APPLY)
+                replaceRow(enableRow())
+                announce(if (now) getString(R.string.equalizer_on, presetName(requireContext(), current())) else getString(R.string.equalizer_disabled))
+            },
+        )
+    }
 
-                override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
-            })
-            ViewCompat.setAccessibilityDelegate(
-                bar,
-                object : AccessibilityDelegateCompat() {
-                    // Sem isso o TalkBack andaria um vigésimo da barra por gesto (1,2 dB).
-                    override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
-                        if (!host.isEnabled) return super.performAccessibilityAction(host, action, args)
-                        val target = when (action) {
-                            AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD -> bar.progress + 1
-                            AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD -> bar.progress - 1
-                            android.R.id.accessibilityActionSetProgress ->
-                                args?.getFloat(AccessibilityNodeInfoCompat.ACTION_ARGUMENT_PROGRESS_VALUE)?.roundToInt() ?: return false
-                            else -> return super.performAccessibilityAction(host, action, args)
-                        }.coerceIn(0, bar.max)
-                        if (target != bar.progress) {
-                            bar.progress = target
-                            changeValue(index, progressToDb(target))
-                        }
-                        return true
-                    }
-                },
+    /** Os efeitos, como o grupo Efeitos do Windows. */
+    private fun effectRows(state: Bundle): List<Row> {
+        val settings = app.settings
+        val rows = mutableListOf(Row(id = "effects_heading", title = getString(R.string.equalizer_effects_group), heading = true))
+        if (dynamics) {
+            rows += Row(
+                id = "compressor",
+                title = getString(R.string.equalizer_compressor),
+                detail = getString(R.string.equalizer_option_with_description, compressorLabel(settings.audioCompressorMode), compressorDescription(settings.audioCompressorMode)),
+                clickLabel = getString(R.string.prefs_change),
+                onClick = ::chooseCompressor,
             )
-            val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            binding.bands.addView(label, params)
-            binding.bands.addView(bar, LinearLayout.LayoutParams(params))
-            bars += bar
+            rows += Row(
+                id = "replaygain",
+                title = getString(R.string.equalizer_replaygain),
+                detail = getString(R.string.equalizer_option_with_description, replayGainLabel(settings.audioReplayGainMode), replayGainDescription(settings.audioReplayGainMode)),
+                clickLabel = getString(R.string.prefs_change),
+                onClick = ::chooseReplayGain,
+            )
+        } else if (available) {
+            rows += Row(id = "effects_note", title = getString(R.string.equalizer_needs_android9))
         }
+        rows += skipSilenceRow(skipSilence(state))
+        return rows
     }
+
+    private fun skipSilenceRow(enabled: Boolean): Row = Row(
+        id = "skip_silence",
+        title = getString(R.string.skip_silence),
+        clickLabel = getString(R.string.prefs_switch),
+        checked = enabled,
+        onClick = {
+            val now = !enabled
+            app.settings.skipSilence = now
+            sendCommand(PlaybackCommands.SET_SKIP_SILENCE, bundleOf(PlaybackCommands.ARG_ENABLED to now), onMessage = ::announce)
+            replaceRow(skipSilenceRow(now))
+        },
+    )
+
+    /** A pré-amplificação e as bandas, cada uma uma barra, como no Windows. */
+    private fun bandRows(preset: Preset): List<Row> {
+        val rows = mutableListOf(
+            Row(
+                id = "bands_heading",
+                title = getString(R.string.equalizer_bands_heading),
+                detail = getString(if (preset.isBuiltin) R.string.equalizer_bands_builtin_hint else R.string.equalizer_bands_custom_hint),
+                heading = true,
+            ),
+        )
+        val values = listOf(preset.preampDb) + EqualizerCurves.normalizeGains(preset.bandGainsDb)
+        values.forEachIndexed { index, db -> rows += bandRow(index, db, !preset.isBuiltin) }
+        rows += Row(id = "help", title = getString(R.string.equalizer_help))
+        return rows
+    }
+
+    private fun bandName(index: Int): String =
+        if (index == 0) getString(R.string.equalizer_preamp) else frequencyText(EqualizerCurves.BANDS_HZ[index - 1])
+
+    private fun bandRow(index: Int, db: Double, editable: Boolean): Row = Row(
+        id = "band_$index",
+        title = bandName(index),
+        slider = RowSlider(
+            steps = STEPS,
+            value = ((db - EqualizerCurves.GAIN_MIN_DB) / STEP_DB).roundToInt().coerceIn(0, STEPS),
+            state = gainText(db),
+            enabled = editable,
+        ) { progress -> changeValue(index, progressToDb(progress)) },
+    )
 
     private fun progressToDb(progress: Int): Double = EqualizerCurves.GAIN_MIN_DB + progress * STEP_DB
-
-    private fun setBar(bar: SeekBar, db: Double) {
-        val progress = ((db - EqualizerCurves.GAIN_MIN_DB) / STEP_DB).roundToInt().coerceIn(0, STEPS)
-        if (bar.progress != progress) bar.progress = progress
-        ViewCompat.setStateDescription(bar, gainText(db))
-    }
 
     /** [index] 0 é a pré-amplificação; os outros, as bandas. Fica salvo no preset personalizado. */
     private fun changeValue(index: Int, db: Double) {
@@ -197,8 +200,8 @@ class EqualizerFragment : Fragment(R.layout.fragment_equalizer), Titled {
             preset.copy(bandGainsDb = gains)
         }
         app.equalizerPresets.update(changed)
-        bars.getOrNull(index)?.let { ViewCompat.setStateDescription(it, gainText(db)) }
-        apply()
+        sendCommand(PlaybackCommands.EQ_APPLY)
+        replaceRow(bandRow(index, db, editable = true))
     }
 
     private fun allPresets(): List<Preset> = EqualizerCurves.BUILTIN + app.equalizerPresets.all()
@@ -369,8 +372,6 @@ class EqualizerFragment : Fragment(R.layout.fragment_equalizer), Titled {
         val number = format.format(db)
         return getString(R.string.equalizer_db, if (db > 0) "+$number" else number)
     }
-
-    private fun announce(text: String) = main.announce(text)
 
     companion object {
         /** Meio decibel por passo da barra, de −12 a +12 dB. */

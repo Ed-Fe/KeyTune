@@ -6,7 +6,7 @@
     <string name="tab_radios">Radio</string>
     <string name="tab_podcasts">Podcasts</string>
     <string name="tab_now_playing">Now playing</string>
-    <string name="settings_title">Settings</string>
+    <string name="settings_title">Preferences</string>
     <string name="queue_title">Playback queue</string>
     <string name="bookmarks_title">Bookmarks</string>
     <string name="bookmarks_option">Bookmarks: %1$d</string>
@@ -354,7 +354,7 @@
     <string name="update_permission_title">Allow installing the update</string>
     <string name="update_permission_message">To install the new version, Android asks you to allow KeyTune under Install unknown apps. Tap Open settings, turn on Allow from this source and come back to KeyTune; the installation goes on by itself.</string>
     <string name="update_open_settings">Open settings</string>
-    <string name="update_permission_denied">Without that permission, KeyTune can\'t install the update. Try again from Settings, Check for updates.</string>
+    <string name="update_permission_denied">Without that permission, KeyTune can\'t install the update. Try again from Preferences, General, Check for updates.</string>
     <string name="update_installing">Update downloaded. Confirm the installation; KeyTune closes to switch versions, and then you just open it again.</string>
     <string name="update_install_cancelled">Update installation cancelled.</string>
     <string name="update_other_key_title">Update with another signature</string>
@@ -574,4 +574,17 @@
     <string name="keytube_error_no_audio">YouTube did not provide the audio for this video.</string>
     <string name="keytube_error_signed_out">The YouTube Music session ended or is no longer valid. Sign out and sign in again.</string>
     <string name="keytube_error_failed">Could not open this in KeyTube.</string>
+
+    <!-- Preferências por categorias -->
+    <string name="prefs_general">General</string>
+    <string name="prefs_general_detail">Updates and app version</string>
+    <string name="prefs_playback_detail">Skip silence, resume, seek step and crossfade</string>
+    <string name="prefs_audio">Equalizer and effects</string>
+    <string name="prefs_audio_detail">Presets, bands, compressor and ReplayGain</string>
+    <string name="prefs_change">Change</string>
+    <string name="prefs_switch">Turn on or off</string>
+    <string name="prefs_crossfade_off">Off. %1$s</string>
+    <string name="prefs_value_help">%1$s. %2$s</string>
+    <string name="prefs_seconds_help">%1$d seconds. %2$s</string>
+    <string name="prefs_playback_open">Playback preferences</string>
 </resources>

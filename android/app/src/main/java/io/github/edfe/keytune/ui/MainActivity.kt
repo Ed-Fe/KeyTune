@@ -20,14 +20,15 @@ import io.github.edfe.keytune.update.UpdateInstaller
  * A janela do app: a barra do alto, a linha de avisos, o conteúdo, o mini player e as
  * abas de baixo. Cada aba é uma tela que fica guardada; as telas de detalhe (uma
  * playlist, os episódios de um podcast) entram por cima e saem com o Voltar. O KeyTube
- * (YouTube Music) e os ajustes abrem pela barra do alto, porque as abas de baixo vão
- * até cinco.
+ * (YouTube Music) e as Preferências abrem pela barra do alto, porque as abas de baixo vão
+ * até cinco; o equalizador fica fixo no canto esquerdo dela, o primeiro item que o TalkBack
+ * encontra na tela.
  */
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     lateinit var hub: PlayerHub
         private set
-    /** As atualizações: a verificação de quando o app abre e a dos ajustes. */
+    /** As atualizações: a verificação de quando o app abre e a das Preferências. */
     val updates = UpdateFlow(this)
 
     private val tabs = listOf(
@@ -62,6 +63,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.toolbar.inflateMenu(R.menu.main)
+        binding.toolbar.setNavigationOnClickListener { openEqualizer() }
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_keytube -> {
@@ -69,7 +71,7 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
                 R.id.action_settings -> {
-                    if (visibleFragment() !is SettingsFragment) push(SettingsFragment())
+                    if (!isPreferencesRoot(visibleFragment())) push(PreferencesFragment.newInstance())
                     true
                 }
                 R.id.action_account -> {
@@ -132,6 +134,14 @@ class MainActivity : AppCompatActivity() {
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
     }
 
+    /** Abre o equalizador por cima da tela atual, se ele ainda não está aberto. */
+    fun openEqualizer() {
+        if (visibleFragment() !is EqualizerFragment) push(EqualizerFragment())
+    }
+
+    private fun isPreferencesRoot(fragment: Fragment?): Boolean =
+        fragment is PreferencesFragment && fragment.arguments == null
+
     /** Abre o player por cima da tela atual, se ele ainda não está aberto. */
     fun openPlayer() {
         if (visibleFragment() !is NowPlayingFragment) push(NowPlayingFragment())
@@ -181,7 +191,14 @@ class MainActivity : AppCompatActivity() {
         // KeyTube, no canto direito, com o nome dela no rótulo que o TalkBack lê.
         val menu = binding.toolbar.menu
         menu.findItem(R.id.action_keytube)?.isVisible = visible !is KeyTubeFragment
-        menu.findItem(R.id.action_settings)?.isVisible = visible !is SettingsFragment
+        menu.findItem(R.id.action_settings)?.isVisible = !isPreferencesRoot(visible)
+        // O equalizador, no canto esquerdo: some só na própria tela dele.
+        if (visible is EqualizerFragment) {
+            binding.toolbar.navigationIcon = null
+        } else if (binding.toolbar.navigationIcon == null) {
+            binding.toolbar.setNavigationIcon(R.drawable.ic_equalizer)
+            binding.toolbar.setNavigationContentDescription(R.string.equalizer_title)
+        }
         hub.controller?.let(::updateMiniPlayer)
         menu.findItem(R.id.action_account)?.let { item ->
             val account = visible as? AccountScreen

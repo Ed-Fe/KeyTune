@@ -34,6 +34,8 @@ class KeyTuneApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // As cores do papel de parede (Material You) no Android 12 ou mais novo; antes, as do tema.
+        com.google.android.material.color.DynamicColors.applyToActivitiesIfAvailable(this)
         // O áudio do KeyTube usa a conta só quando o YouTube pede para confirmar que não é robô.
         KeyTubeStreams.session = { keyTubeAccount.sessionCookie() }
     }

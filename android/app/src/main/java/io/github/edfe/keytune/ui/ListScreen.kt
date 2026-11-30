@@ -12,6 +12,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.SimpleItemAnimator
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.databinding.FragmentListBinding
@@ -45,6 +46,8 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
         _binding = FragmentListBinding.bind(view)
         binding.list.layoutManager = LinearLayoutManager(requireContext())
         binding.list.adapter = adapter
+        // Uma linha trocada fica na mesma vista, sem piscar: o foco do TalkBack não sai dela.
+        (binding.list.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
         ViewCompat.setAccessibilityHeading(binding.heading, true)
         ViewCompat.setAccessibilityPaneTitle(view, screenTitle)
         binding.actionsButton.setOnClickListener { button -> runActions(button) }
@@ -155,6 +158,9 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
         binding.list.isVisible = rows.isNotEmpty()
         if (focusIndex != null && rows.isNotEmpty()) focusRow(focusIndex.coerceIn(0, rows.lastIndex))
     }
+
+    /** Troca uma linha (pelo id) sem refazer a lista: é o que as chaves e as barras usam. */
+    protected fun replaceRow(row: Row) = adapter.replace(row)
 
     private fun focusRow(index: Int) {
         val manager = requireContext().getSystemService<AccessibilityManager>()
