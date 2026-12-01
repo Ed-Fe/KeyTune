@@ -1,3 +1,5 @@
+import java.io.File
+
 plugins {
     alias(libs.plugins.android.application)
 }
@@ -114,8 +116,8 @@ abstract class CopyKeyTuneDocs : DefaultTask() {
         val out = outputDir.get().asFile
         out.deleteRecursively()
         for ((folder, files) in listOf("changelog" to changelog, "credits" to credits, "manual" to manual)) {
-            val dir = java.io.File(out, folder).apply { mkdirs() }
-            for (file in files.files) file.copyTo(java.io.File(dir, file.name), overwrite = true)
+            val dir = File(out, folder).apply { mkdirs() }
+            for (file in files.files) file.copyTo(File(dir, file.name), overwrite = true)
         }
     }
 }
