@@ -125,6 +125,26 @@ class Settings(context: Context) {
         get() = prefs.getString(KEY_KEYTUBE_KIND, null) ?: "SONGS"
         set(value) = prefs.edit { putString(KEY_KEYTUBE_KIND, value) }
 
+    /** O idioma do conteúdo do YouTube; vazio segue o aparelho, como `youtube_content_language` no Windows. */
+    var keyTubeContentLanguage: String
+        get() = prefs.getString(KEY_KEYTUBE_LANGUAGE, null).orEmpty()
+        set(value) = prefs.edit { putString(KEY_KEYTUBE_LANGUAGE, value) }
+
+    /** O país do conteúdo do YouTube; vazio é automático, como `youtube_content_region` no Windows. */
+    var keyTubeContentRegion: String
+        get() = prefs.getString(KEY_KEYTUBE_REGION, null).orEmpty()
+        set(value) = prefs.edit { putString(KEY_KEYTUBE_REGION, value) }
+
+    /** A rádio do YouTube Music quando a fila acaba numa faixa do KeyTube, como no Windows. */
+    var keyTubeAutoplayRelated: Boolean
+        get() = prefs.getBoolean(KEY_KEYTUBE_AUTOPLAY, false)
+        set(value) = prefs.edit { putBoolean(KEY_KEYTUBE_AUTOPLAY, value) }
+
+    /** De quantos em quantos minutos olhar as notificações da conta; 0 nunca. Padrão 15, como no Windows. */
+    var keyTubeNotificationMinutes: Int
+        get() = prefs.getInt(KEY_KEYTUBE_NOTIFY, DEFAULT_KEYTUBE_NOTIFY).takeIf { it in KEYTUBE_NOTIFY_CHOICES } ?: DEFAULT_KEYTUBE_NOTIFY
+        set(value) = prefs.edit { putInt(KEY_KEYTUBE_NOTIFY, value.takeIf { it in KEYTUBE_NOTIFY_CHOICES } ?: DEFAULT_KEYTUBE_NOTIFY) }
+
     /** O canal das atualizações: "stable" ou "alpha", como `update_channel` no Windows. */
     var updateChannel: String
         get() = UpdateChannels.normalizeChannel(prefs.getString(KEY_UPDATE_CHANNEL, null))
@@ -163,5 +183,11 @@ class Settings(context: Context) {
         private const val KEY_KEYTUBE_KIND = "keytube_search_kind"
         private const val KEY_UPDATE_CHANNEL = "update_channel"
         private const val KEY_LYRICS_READ_LINE = "lyrics_read_current_line"
+        private const val KEY_KEYTUBE_LANGUAGE = "youtube_content_language"
+        private const val KEY_KEYTUBE_REGION = "youtube_content_region"
+        private const val KEY_KEYTUBE_AUTOPLAY = "youtube_music_autoplay_related"
+        private const val KEY_KEYTUBE_NOTIFY = "youtube_notification_check_minutes"
+        const val DEFAULT_KEYTUBE_NOTIFY = 15
+        val KEYTUBE_NOTIFY_CHOICES = listOf(0, 5, 15, 30, 60)
     }
 }

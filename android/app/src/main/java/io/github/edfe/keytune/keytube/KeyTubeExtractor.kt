@@ -23,7 +23,6 @@ import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 import java.io.IOException
-import java.util.Locale
 
 /**
  * A busca e o áudio do KeyTube, pela NewPipeExtractor, sem conta. Tudo aqui bloqueia a
@@ -72,17 +71,18 @@ object KeyTubeExtractor {
         val isLive: Boolean = false,
     )
 
+    /** A versão do [ContentLocale] com que o NewPipe foi iniciado; -1 antes da primeira vez. */
     @Volatile
-    private var ready = false
+    private var readyVersion = -1
 
     private fun ensureReady() {
-        if (ready) return
+        if (readyVersion == ContentLocale.version) return
         synchronized(this) {
-            if (ready) return
-            val locale = Locale.getDefault()
-            val country = locale.country.takeIf { it.length == 2 }
-            NewPipe.init(KeyTubeDownloader(), Localization(locale.language, country), ContentCountry(country ?: "US"))
-            ready = true
+            val version = ContentLocale.version
+            if (readyVersion == version) return
+            val (language, country) = ContentLocale.languageAndCountry()
+            NewPipe.init(KeyTubeDownloader(), Localization(language, country), ContentCountry(country ?: "US"))
+            readyVersion = version
         }
     }
 

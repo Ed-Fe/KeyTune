@@ -302,12 +302,11 @@ class YouTubeWeb(private val account: YouTubeMusicAccount) {
     }
 
     private fun context(): JSONObject {
-        val locale = Locale.getDefault()
         val client = JSONObject()
             .put("clientName", CLIENT_NAME)
             .put("clientVersion", CLIENT_VERSION)
-            .put("hl", locale.language.ifEmpty { "en" })
-        locale.country.takeIf { it.length == 2 }?.let { client.put("gl", it) }
+            .put("hl", ContentLocale.hl())
+        ContentLocale.gl()?.let { client.put("gl", it) }
         return JSONObject().put("client", client).put("user", JSONObject())
     }
 
