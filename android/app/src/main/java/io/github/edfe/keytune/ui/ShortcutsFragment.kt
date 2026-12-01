@@ -126,6 +126,8 @@ class ShortcutsFragment : ListScreen() {
                 Action.CONTINUE_LISTENING -> R.string.smart_continue
                 Action.KEYTUBE_RADIO -> R.string.yt_radio_start
                 Action.DOWNLOAD -> R.string.shortcut_download
+                Action.RELATED_AUTOPLAY -> R.string.shortcut_related_autoplay
+                Action.READ_SUBTITLES -> R.string.prefs_read_subtitles
                 Action.SPONSORBLOCK_SKIP -> R.string.shortcut_sb_skip
                 Action.SPONSORBLOCK_UNDO -> R.string.shortcut_sb_undo
                 Action.SPONSORBLOCK_MARK_START -> R.string.shortcut_sb_mark_start

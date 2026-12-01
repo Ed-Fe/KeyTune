@@ -158,6 +158,11 @@ class MainActivity : AppCompatActivity() {
     private fun openLinkFrom(intent: android.content.Intent?) {
         intent ?: return
         if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        // Um arquivo do aparelho aberto por outro app toca aqui; o resto pode ser link do YouTube.
+        if (ExternalFiles.handles(intent)) {
+            ExternalFiles.open(this, intent)
+            return
+        }
         val link = KeyTubeLinks.linkOf(intent) ?: return
         KeyTubeLinks.open(this, link, fromOtherApp = true)
     }

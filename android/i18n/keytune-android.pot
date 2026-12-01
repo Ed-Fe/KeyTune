@@ -5110,3 +5110,31 @@ msgstr ""
 #. announcer_title_only_4
 msgid "Agora, %1$s, na KeyTune FM."
 msgstr ""
+
+#. prefs_read_subtitles
+msgid "Ler legendas"
+msgstr ""
+
+#. prefs_read_subtitles_help
+msgid "Fala cada fala da legenda de um arquivo local: a que vem no vídeo ou um .srt, .vtt ou .ass com o mesmo nome ao lado dele. Ctrl+Alt+G alterna."
+msgstr ""
+
+#. subtitles_reading_on
+msgid "Leitura de legendas ligada."
+msgstr ""
+
+#. subtitles_reading_off
+msgid "Leitura de legendas desligada."
+msgstr ""
+
+#. yt_autoplay_on
+msgid "Faixas relacionadas ao fim da playlist ativadas."
+msgstr ""
+
+#. yt_autoplay_off
+msgid "Faixas relacionadas ao fim da playlist desativadas."
+msgstr ""
+
+#. shortcut_related_autoplay
+msgid "Ligar ou desligar as faixas relacionadas ao fim da playlist"
+msgstr ""

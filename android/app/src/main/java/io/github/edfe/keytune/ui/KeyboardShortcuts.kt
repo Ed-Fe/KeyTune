@@ -62,8 +62,10 @@ class KeyboardShortcuts(private val window: MainActivity) {
         KeyEvent.KEYCODE_RIGHT_BRACKET -> Key.RIGHT_BRACKET
         KeyEvent.KEYCODE_BACKSLASH -> Key.BACKSLASH
         KeyEvent.KEYCODE_F1 -> Key.F1
+        KeyEvent.KEYCODE_A -> Key.A
         KeyEvent.KEYCODE_D -> Key.D
         KeyEvent.KEYCODE_E -> Key.E
+        KeyEvent.KEYCODE_G -> Key.G
         KeyEvent.KEYCODE_H -> Key.H
         KeyEvent.KEYCODE_0, KeyEvent.KEYCODE_NUMPAD_0 -> Key.DIGIT_0
         KeyEvent.KEYCODE_1, KeyEvent.KEYCODE_NUMPAD_1 -> Key.DIGIT_1
@@ -181,6 +183,16 @@ class KeyboardShortcuts(private val window: MainActivity) {
             Action.CONTINUE_LISTENING -> window.push(SmartListFragment.create(SmartListFragment.CONTINUE))
             Action.KEYTUBE_RADIO -> withMedia { player ->
                 player.currentMediaItem?.let { KeyTubeAccountActions.startRadio(window, it) }
+            }
+            Action.RELATED_AUTOPLAY -> {
+                val settings = app.settings
+                settings.keyTubeAutoplayRelated = !settings.keyTubeAutoplayRelated
+                announce(window.getString(if (settings.keyTubeAutoplayRelated) R.string.yt_autoplay_on else R.string.yt_autoplay_off), AnnounceKind.MODES)
+            }
+            Action.READ_SUBTITLES -> {
+                val settings = app.settings
+                settings.readSubtitles = !settings.readSubtitles
+                announce(window.getString(if (settings.readSubtitles) R.string.subtitles_reading_on else R.string.subtitles_reading_off), AnnounceKind.MODES)
             }
             Action.SPONSORBLOCK_SKIP -> withMedia { SponsorBlockActions.skipPending(window) }
             Action.SPONSORBLOCK_UNDO -> withMedia { SponsorBlockActions.undo(window) }

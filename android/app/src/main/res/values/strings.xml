@@ -1376,4 +1376,13 @@
     <string name="announcer_title_only_2">Na KeyTune FM: %1$s.</string>
     <string name="announcer_title_only_3">É %1$s, aqui na KeyTune FM.</string>
     <string name="announcer_title_only_4">Agora, %1$s, na KeyTune FM.</string>
+
+    <!-- Ler legendas e o atalho da rádio ao fim da fila -->
+    <string name="prefs_read_subtitles">Ler legendas</string>
+    <string name="prefs_read_subtitles_help">Fala cada fala da legenda de um arquivo local: a que vem no vídeo ou um .srt, .vtt ou .ass com o mesmo nome ao lado dele. Ctrl+Alt+G alterna.</string>
+    <string name="subtitles_reading_on">Leitura de legendas ligada.</string>
+    <string name="subtitles_reading_off">Leitura de legendas desligada.</string>
+    <string name="yt_autoplay_on">Faixas relacionadas ao fim da playlist ativadas.</string>
+    <string name="yt_autoplay_off">Faixas relacionadas ao fim da playlist desativadas.</string>
+    <string name="shortcut_related_autoplay">Ligar ou desligar as faixas relacionadas ao fim da playlist</string>
 </resources>

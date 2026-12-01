@@ -61,6 +61,17 @@
                 <data android:scheme="http" />
                 <data android:host="youtu.be" />
             </intent-filter>
+            <!-- Áudio, vídeo e playlists M3U abertos por outro app ("Abrir com" > KeyTune). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="application/ogg" />
+                <data android:mimeType="application/x-mpegurl" />
+                <data android:mimeType="application/vnd.apple.mpegurl" />
+            </intent-filter>
             <!-- Um link do YouTube compartilhado por outro app ("Compartilhar" > KeyTune). -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

@@ -4698,3 +4698,31 @@ msgstr "Es %1$s, aquí en KeyTune FM."
 #. announcer_title_only_4
 msgid "Agora, %1$s, na KeyTune FM."
 msgstr "Ahora, %1$s, en KeyTune FM."
+
+#. prefs_read_subtitles
+msgid "Ler legendas"
+msgstr "Leer subtítulos"
+
+#. prefs_read_subtitles_help
+msgid "Fala cada fala da legenda de um arquivo local: a que vem no vídeo ou um .srt, .vtt ou .ass com o mesmo nome ao lado dele. Ctrl+Alt+G alterna."
+msgstr "Dice cada línea de los subtítulos de un archivo local: los que trae el video o un .srt, .vtt o .ass con el mismo nombre junto a él. Ctrl+Alt+G lo alterna."
+
+#. subtitles_reading_on
+msgid "Leitura de legendas ligada."
+msgstr "Lectura de subtítulos activada."
+
+#. subtitles_reading_off
+msgid "Leitura de legendas desligada."
+msgstr "Lectura de subtítulos desactivada."
+
+#. yt_autoplay_on
+msgid "Faixas relacionadas ao fim da playlist ativadas."
+msgstr "Pistas relacionadas al final de la lista activadas."
+
+#. yt_autoplay_off
+msgid "Faixas relacionadas ao fim da playlist desativadas."
+msgstr "Pistas relacionadas al final de la lista desactivadas."
+
+#. shortcut_related_autoplay
+msgid "Ligar ou desligar as faixas relacionadas ao fim da playlist"
+msgstr "Activar o desactivar las pistas relacionadas al final de la lista"

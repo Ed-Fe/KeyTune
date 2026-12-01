@@ -221,6 +221,11 @@ class Settings(context: Context) {
             AudioLanguage.preference = clean
         }
 
+    /** "Ler legendas", como `read_subtitles` no Windows: ligado de início. */
+    var readSubtitles: Boolean
+        get() = prefs.getBoolean(KEY_READ_SUBTITLES, true)
+        set(value) = prefs.edit { putBoolean(KEY_READ_SUBTITLES, value) }
+
     /** Ao abrir, a última fila volta pausada, como "Restaurar sessão ao iniciar" no Windows. */
     var restoreQueue: Boolean
         get() = prefs.getBoolean(KEY_RESTORE_QUEUE, true)
@@ -317,6 +322,7 @@ class Settings(context: Context) {
         private const val KEY_SPONSORBLOCK_CONTRIBUTE = "sponsorblock_contribute"
         private const val KEY_SPONSORBLOCK_USER = "sponsorblock_user_id"
         private const val KEY_RESTORE_QUEUE = "restore_queue_on_startup"
+        private const val KEY_READ_SUBTITLES = "read_subtitles"
         private const val KEY_ANNOUNCEMENTS = "announcements_enabled"
         private const val KEY_ANNOUNCEMENTS_DISABLED = "announcements_disabled"
         private const val KEY_SOUNDS = "interface_sounds_enabled"

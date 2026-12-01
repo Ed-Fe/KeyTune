@@ -130,6 +130,9 @@ class PreferencesFragment : ListScreen() {
             switchRow("restore_queue", getString(R.string.settings_restore_queue), getString(R.string.settings_restore_queue_help), settings.restoreQueue) { checked ->
                 settings.restoreQueue = checked
             },
+            switchRow("read_subtitles", getString(R.string.prefs_read_subtitles), getString(R.string.prefs_read_subtitles_help), settings.readSubtitles) { checked ->
+                settings.readSubtitles = checked
+            },
             heading("transition_heading", getString(R.string.settings_transition)),
             Row(
                 id = "seek_step",

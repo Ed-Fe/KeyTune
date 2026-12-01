@@ -18,6 +18,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
+import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
@@ -36,6 +37,7 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.MoreExecutors
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AbLoopState
@@ -50,6 +52,8 @@ import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.KeyTubeStreams
 import io.github.edfe.keytune.keytube.YouTubeLinks
 import io.github.edfe.keytune.ui.MainActivity
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 
 /**
  * O serviço de mídia: dono do player, da notificação e da sessão de mídia.
@@ -89,6 +93,9 @@ class PlaybackService : MediaSessionService() {
     private lateinit var autoDjSession: AutoDjSessionController
     private lateinit var queueRestorer: QueueRestorer
     private lateinit var shortFade: ShortFade
+    private lateinit var subtitleReader: SubtitleReader
+    /** Procura as legendas ao lado dos vídeos fora da linha principal. */
+    private val subtitleSearch = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
     private lateinit var announcer: TrackAnnouncer
     private var announcedMediaId: String? = null
     private lateinit var dataSources: ResolvingDataSource.Factory
@@ -132,6 +139,8 @@ class PlaybackService : MediaSessionService() {
         equalizer = PlayerEqualizer(settings, app.equalizerPresets)
         equalizer.attach(player.audioSessionId)
         player.addListener(playerListener)
+        subtitleReader = SubtitleReader(player, settings, notice = { notice(it) })
+        subtitleReader.applyTrackPreference()
         autoDj = AutoDjEngine(this, player, handler, settings, app.playlists)
         crossfader = Crossfader(
             player,
@@ -206,6 +215,7 @@ class PlaybackService : MediaSessionService() {
         autoDj.release()
         queueRestorer.release()
         shortFade.release()
+        subtitleSearch.shutdownNow()
         announcer.release()
         equalizer.release()
         rememberCurrentPosition()
@@ -233,8 +243,16 @@ class PlaybackService : MediaSessionService() {
             val resolved = mediaItems.map(MediaItems::resolve)
             // Outro app só põe na fila endereços da internet; arquivos e conteúdos do aparelho
             // vêm só das telas do próprio KeyTune.
-            val allowed = if (controller.packageName == packageName) resolved else resolved.filter(::isWebItem)
-            return Futures.immediateFuture(allowed.toMutableList())
+            if (controller.packageName != packageName) return Futures.immediateFuture(resolved.filter(::isWebItem).toMutableList())
+            if (!app.settings.readSubtitles) return Futures.immediateFuture(resolved.toMutableList())
+            // Os vídeos de uma pasta ganham a legenda que estiver ao lado, para "Ler legendas".
+            return subtitleSearch.submit(
+                Callable<MutableList<MediaItem>> {
+                    resolved.mapIndexed { index, item ->
+                        if (index < SidecarSubtitles.MAX_ITEMS) SidecarSubtitles.attach(this@PlaybackService, item) else item
+                    }.toMutableList()
+                },
+            )
         }
 
         private fun isWebItem(item: MediaItem): Boolean =
@@ -314,7 +332,12 @@ class PlaybackService : MediaSessionService() {
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) relatedAutoplay.onQueueChanged()
         }
 
+        override fun onCues(cueGroup: CueGroup) {
+            subtitleReader.onCues(cueGroup)
+        }
+
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) subtitleReader.onSeek()
             val oldItem = oldPosition.mediaItem ?: return
             if (oldPosition.mediaItemIndex != newPosition.mediaItemIndex || oldItem != newPosition.mediaItem) {
                 val ended = reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION
@@ -330,6 +353,7 @@ class PlaybackService : MediaSessionService() {
             youTubeHistory.onItemChanged(mediaItem)
             sponsorBlock.onItemChanged(mediaItem)
             relatedAutoplay.onItemChanged()
+            subtitleReader.onItemChanged()
             clearAb(announce = false)
             applySkipSilence()
             announceTrack(mediaItem, reason)

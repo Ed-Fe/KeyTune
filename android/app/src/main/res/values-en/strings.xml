@@ -1326,4 +1326,11 @@
     <string name="announcer_title_only_2">On KeyTune FM: %1$s.</string>
     <string name="announcer_title_only_3">This is %1$s, here on KeyTune FM.</string>
     <string name="announcer_title_only_4">Now, %1$s, on KeyTune FM.</string>
+    <string name="prefs_read_subtitles">Speak subtitles</string>
+    <string name="prefs_read_subtitles_help">Speaks each subtitle line of a local file: the one inside the video, or a .srt, .vtt or .ass with the same name next to it. Ctrl+Alt+G toggles it.</string>
+    <string name="subtitles_reading_on">Subtitle reading on.</string>
+    <string name="subtitles_reading_off">Subtitle reading off.</string>
+    <string name="yt_autoplay_on">Related tracks at the end of the playlist on.</string>
+    <string name="yt_autoplay_off">Related tracks at the end of the playlist off.</string>
+    <string name="shortcut_related_autoplay">Turn related tracks at the end of the playlist on or off</string>
 </resources>

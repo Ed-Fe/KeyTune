@@ -13,7 +13,7 @@ object Shortcuts {
     enum class Key {
         SPACE, LEFT, RIGHT, UP, DOWN, HOME, END, PAGE_UP, PAGE_DOWN,
         PERIOD, COMMA, LEFT_BRACKET, RIGHT_BRACKET, BACKSLASH, F1,
-        B, D, E, H, I, J, L, M, N, P, Q, R, S, T, U, V, Y,
+        A, B, D, E, G, H, I, J, L, M, N, P, Q, R, S, T, U, V, Y,
         DIGIT_0, DIGIT_1, DIGIT_2, DIGIT_3, DIGIT_4, DIGIT_5,
     }
 
@@ -29,6 +29,7 @@ object Shortcuts {
         QUEUE, SLEEP_TIMER, EQUALIZER, KEYTUBE, RADIOS, PODCASTS, PREFERENCES, TRACK_INFO, HELP,
         SPONSORBLOCK_SKIP, SPONSORBLOCK_UNDO, SPONSORBLOCK_MARK_START, SPONSORBLOCK_SUBMIT, SPONSORBLOCK_VOTE_UP, SPONSORBLOCK_VOTE_DOWN,
         FAVORITE, RATE_0, RATE_1, RATE_2, RATE_3, RATE_4, RATE_5, HISTORY, CONTINUE_LISTENING, KEYTUBE_RADIO, DOWNLOAD,
+        RELATED_AUTOPLAY, READ_SUBTITLES,
     }
 
     data class Chord(
@@ -69,6 +70,7 @@ object Shortcuts {
         shift(Key.L, Action.AB_BOOKMARKS),
         plain(Key.E, Action.SHUFFLE),
         plain(Key.R, Action.REPEAT),
+        plain(Key.A, Action.RELATED_AUTOPLAY),
         plain(Key.RIGHT_BRACKET, Action.SPEED_UP),
         plain(Key.LEFT_BRACKET, Action.SPEED_DOWN),
         plain(Key.BACKSLASH, Action.SPEED_RESET),
@@ -103,6 +105,7 @@ object Shortcuts {
         ctrlShift(Key.R, Action.CONTINUE_LISTENING),
         ctrl(Key.R, Action.KEYTUBE_RADIO),
         ctrlShift(Key.B, Action.DOWNLOAD),
+        ctrlAlt(Key.G, Action.READ_SUBTITLES),
         // O SponsorBlock, com as teclas do Windows.
         ctrl(Key.J, Action.SPONSORBLOCK_SKIP),
         ctrlShift(Key.J, Action.SPONSORBLOCK_UNDO),
