@@ -21,6 +21,8 @@ class KeyTuneApp : Application() {
     val settings by lazy { Settings(this) }
     val bookmarks by lazy { BookmarkStore(filesDir) }
     val resume by lazy { ResumeStore(filesDir) }
+    /** Onde cada playlist parou (a faixa e a posição), para "Tocar" voltar dali. */
+    val playlistResume by lazy { io.github.edfe.keytune.data.PlaylistResumeStore(filesDir) }
     val libraryMarks by lazy { io.github.edfe.keytune.data.LibraryMarksStore(filesDir) }
     val smartPlaylists by lazy { io.github.edfe.keytune.data.SmartPlaylistStore(this) }
     val playlists by lazy { PlaylistStore(filesDir) }

@@ -34,14 +34,14 @@ data class EqualizerChoice(val enabled: Boolean, val presetId: String) {
 
 /**
  * A ordem aleatória e a repetição de uma playlist, como as de cada aba do Windows.
- * [repeatMode] usa os valores do player (0 desligado, 1 só esta mídia, 2 a fila toda).
+ * [repeatMode] é um dos [RepeatModes]: 0 desligado, 1 só esta mídia, 2 a fila toda e
+ * 3 "Tocar apenas esta faixa", que o Windows também guarda por aba (repeat_mode "stop").
  */
 data class PlaybackModes(val shuffle: Boolean, val repeatMode: Int) {
     fun encode(): String = (if (shuffle) "1" else "0") + SEPARATOR + repeatMode
 
     companion object {
         private const val SEPARATOR = ":"
-        private val REPEAT_MODES = setOf(0, 1, 2)
 
         fun decode(text: String?): PlaybackModes? {
             if (text.isNullOrBlank()) return null
@@ -50,7 +50,7 @@ data class PlaybackModes(val shuffle: Boolean, val repeatMode: Int) {
                 "0" -> false
                 else -> return null
             }
-            val repeat = text.substringAfter(SEPARATOR, "").toIntOrNull()?.takeIf { it in REPEAT_MODES } ?: return null
+            val repeat = text.substringAfter(SEPARATOR, "").toIntOrNull()?.takeIf { it in RepeatModes.ORDER } ?: return null
             return PlaybackModes(shuffle, repeat)
         }
 

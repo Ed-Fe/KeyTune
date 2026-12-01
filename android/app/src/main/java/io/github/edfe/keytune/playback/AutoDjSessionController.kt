@@ -57,6 +57,19 @@ internal class AutoDjSessionController(
     /** O aleatório e a repetição de antes da sessão, para voltarem ao fim dela. */
     private var savedModes: Pair<Boolean, Int>? = null
 
+    /** O aleatório e a repetição (do player) que voltam quando a sessão acabar; null sem sessão. */
+    val modesAfterSession: Pair<Boolean, Int>? get() = savedModes
+
+    /**
+     * A repetição escolhida durante a sessão: a sessão segue sem repetição, como no Windows,
+     * e [playerRepeatMode] passa a ser o que volta ao fim dela. `false` sem sessão.
+     */
+    fun setRepeatAfterSession(playerRepeatMode: Int): Boolean {
+        val saved = savedModes ?: return false
+        savedModes = saved.first to playerRepeatMode
+        return true
+    }
+
     /** Começa a sessão com a playlist [playlistId], a partir da faixa [startIndex]. */
     fun start(playlistId: String, startIndex: Int): String {
         val playlist = playlists.get(playlistId) ?: return context.getString(R.string.playlist_missing_file)

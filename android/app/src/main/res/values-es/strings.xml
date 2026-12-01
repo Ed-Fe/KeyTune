@@ -758,6 +758,14 @@
     <string name="shortcut_status_playing">%1$s, sonando.</string>
     <string name="shortcut_status_paused">%1$s, en pausa.</string>
     <string name="shortcut_status_item">Elemento %1$d de %2$d.</string>
+    <string name="shortcut_status_radio">Sonando en la radio: %1$s.</string>
+    <string name="shortcut_status_live">Transmisión en vivo.</string>
+    <string name="shortcut_status_ab_pending">Inicio de la repetición en %1$s.</string>
+    <string name="shortcut_status_sleep_end_of_item">Temporizador: al final de la pista actual.</string>
+    <string name="radio_now_playing">%1$s: %2$s</string>
+    <string name="live_reconnecting">Se perdió la conexión con la transmisión en vivo. Reconectando.</string>
+    <string name="session_restored">Sesión restaurada. %1$s.</string>
+    <string name="session_restored_at">Sesión restaurada. %1$s, en pausa en %2$s.</string>
     <string name="shortcut_play_pause">Reproducir o pausar</string>
     <string name="shortcut_seek_back">Retroceder en el medio</string>
     <string name="shortcut_seek_forward">Avanzar en el medio</string>

@@ -44,8 +44,17 @@ object KeyTubeStreams {
     /** As entradas com imagem ficam no mesmo [cache], com este começo na chave. */
     private const val VIDEO_KEY = "video:"
 
+    /** O do player principal: com "Mostrar o vídeo", os vídeos vêm com a imagem. Roda na thread de carregamento. */
+    val resolver: ResolvingDataSource.Resolver = resolverFor(allowVideo = true)
+
+    /**
+     * O do segundo player do crossfade, que só toca o som por alguns segundos: sempre o
+     * áudio, sem baixar o arquivo com imagem.
+     */
+    val audioResolver: ResolvingDataSource.Resolver = resolverFor(allowVideo = false)
+
     /** Roda na thread de carregamento do player, que pode esperar a rede. */
-    val resolver = ResolvingDataSource.Resolver { dataSpec: DataSpec ->
+    private fun resolverFor(allowVideo: Boolean) = ResolvingDataSource.Resolver { dataSpec: DataSpec ->
         val videoId = YouTubeLinks.videoId(dataSpec.uri.toString())
         if (videoId == null) {
             // Os pedaços e as listas de uma live vêm do servidor de vídeo, que confere o app
@@ -53,7 +62,7 @@ object KeyTubeStreams {
             if (!StreamHeaders.isVideoServer(dataSpec.uri.host)) return@Resolver dataSpec
             return@Resolver dataSpec.withAdditionalHeaders(StreamHeaders.forUrl(dataSpec.uri.toString()))
         }
-        val audio = if (wantsVideo(videoId)) resolveVideo(videoId) else resolve(videoId)
+        val audio = if (allowVideo && wantsVideo(videoId)) resolveVideo(videoId) else resolve(videoId)
         dataSpec.buildUpon()
             .setUri(Uri.parse(audio.url))
             .setHttpRequestHeaders(dataSpec.httpRequestHeaders + audio.headers)

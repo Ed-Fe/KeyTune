@@ -14,6 +14,8 @@ object PlaybackCommands {
     const val SET_SKIP_SILENCE = "io.github.edfe.keytune.SET_SKIP_SILENCE"
     /** O modo de repetição do Windows, em [ARG_MODE]: um dos [io.github.edfe.keytune.core.RepeatModes]. */
     const val SET_REPEAT = "io.github.edfe.keytune.SET_REPEAT"
+    /** Passa ao modo de repetição seguinte, na ordem da tecla R do Windows; o serviço sabe qual é o atual. */
+    const val CYCLE_REPEAT = "io.github.edfe.keytune.CYCLE_REPEAT"
     /** Liga ou desliga ([ARG_ENABLED]) a reprodução automática, como no Windows. */
     const val SET_AUTOPLAY_NEXT = "io.github.edfe.keytune.SET_AUTOPLAY_NEXT"
     /** Liga o temporizador: [ARG_MINUTES] minutos, ou 0 para pausar ao fim da faixa atual. */
@@ -66,6 +68,8 @@ object PlaybackCommands {
     const val EXTRA_SKIP_SILENCE = "skip_silence"
     /** "Tocar apenas esta faixa" está ligado (o player fica sem repetição). */
     const val EXTRA_REPEAT_STOP = "repeat_stop"
+    /** A música que a rádio atual diz que está tocando (o título ICY, já limpo); ausente fora de uma rádio ou sem título. */
+    const val EXTRA_RADIO_TITLE = "radio_title"
     const val EXTRA_AUTOPLAY_NEXT = "autoplay_next"
     const val EXTRA_NOTICE = "notice"
     const val EXTRA_NOTICE_SEQUENCE = "notice_sequence"
@@ -111,7 +115,7 @@ object PlaybackCommands {
     const val SESSION_IN_BPM = "incoming_bpm"
 
     val ALL = listOf(
-        AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SET_REPEAT, SET_AUTOPLAY_NEXT, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY,
+        AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SET_REPEAT, CYCLE_REPEAT, SET_AUTOPLAY_NEXT, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY,
         CHAPTER_NEXT, CHAPTER_PREVIOUS, CHAPTER_GO, CHAPTERS_REQUEST, AUTODJ_REFRESH,
         SB_SKIP, SB_UNDO, SB_MARK_START, SB_SUBMIT, SB_VOTE, SB_REFRESH, YT_NOTIFY_REFRESH,
         AUTODJ_SESSION_START, AUTODJ_SESSION_NEXT, AUTODJ_SESSION_RECALCULATE, AUTODJ_SESSION_PREPARATION, AUTODJ_SESSION_END,

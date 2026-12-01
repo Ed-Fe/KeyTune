@@ -20,6 +20,16 @@ class RepeatModesTest {
         assertEquals(RepeatModes.STOP, RepeatModes.of(RepeatModes.OFF, stop = true))
         assertEquals(RepeatModes.ALL, RepeatModes.of(RepeatModes.ALL, stop = false))
         assertEquals(RepeatModes.OFF, RepeatModes.of(7, stop = false))
+        assertEquals(RepeatModes.ONE, RepeatModes.of(RepeatModes.ONE, stop = false))
+        // O que vem guardado já como STOP continua STOP.
+        assertEquals(RepeatModes.STOP, RepeatModes.of(RepeatModes.STOP, stop = false))
+    }
+
+    @Test
+    fun theStopModeLeavesThePlayerWithoutRepeat() {
+        assertEquals(RepeatModes.OFF, RepeatModes.playerMode(RepeatModes.STOP))
+        assertEquals(RepeatModes.ALL, RepeatModes.playerMode(RepeatModes.ALL))
+        assertEquals(RepeatModes.OFF, RepeatModes.playerMode(9))
     }
 
     @Test

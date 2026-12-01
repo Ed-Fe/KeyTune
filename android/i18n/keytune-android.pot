@@ -2943,6 +2943,38 @@ msgstr ""
 msgid "Item %1$d de %2$d."
 msgstr ""
 
+#. shortcut_status_radio
+msgid "Tocando na rádio: %1$s."
+msgstr ""
+
+#. shortcut_status_live
+msgid "Transmissão ao vivo."
+msgstr ""
+
+#. shortcut_status_ab_pending
+msgid "Início da repetição em %1$s."
+msgstr ""
+
+#. shortcut_status_sleep_end_of_item
+msgid "Temporizador: ao fim da faixa atual."
+msgstr ""
+
+#. radio_now_playing, comments_row, live_chat_message
+msgid "%1$s: %2$s"
+msgstr ""
+
+#. live_reconnecting
+msgid "A conexão com a transmissão ao vivo foi perdida. Reconectando."
+msgstr ""
+
+#. session_restored
+msgid "Sessão restaurada. %1$s."
+msgstr ""
+
+#. session_restored_at
+msgid "Sessão restaurada. %1$s, pausado em %2$s."
+msgstr ""
+
 #. shortcut_play_pause
 msgid "Reproduzir ou pausar"
 msgstr ""
@@ -3801,10 +3833,6 @@ msgstr ""
 
 #. comments_sorted_top
 msgid "Os principais primeiro."
-msgstr ""
-
-#. comments_row, live_chat_message
-msgid "%1$s: %2$s"
 msgstr ""
 
 #. comments_pinned

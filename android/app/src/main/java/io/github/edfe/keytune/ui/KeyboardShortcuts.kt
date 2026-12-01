@@ -1,6 +1,8 @@
 package io.github.edfe.keytune.ui
 
 import android.media.AudioManager
+import android.os.Bundle
+import android.os.SystemClock
 import android.text.InputType
 import android.view.KeyEvent
 import android.widget.EditText
@@ -22,6 +24,7 @@ import io.github.edfe.keytune.core.Shortcuts.Key
 import io.github.edfe.keytune.playback.MediaItems
 import io.github.edfe.keytune.playback.PlaybackCommands
 import io.github.edfe.keytune.playback.SleepTimer
+import io.github.edfe.keytune.playback.repeatLabel
 import java.text.NumberFormat
 import kotlin.math.abs
 
@@ -158,10 +161,10 @@ class KeyboardShortcuts(private val window: MainActivity) {
                 player.shuffleModeEnabled = !player.shuffleModeEnabled
                 say(if (player.shuffleModeEnabled) R.string.shuffle_option_on else R.string.shuffle_option_off)
             }
-            // Os quatro modos do Windows, na mesma ordem; o serviço guarda e diz o nome do modo.
-            Action.REPEAT -> withPlayer { player ->
-                val current = RepeatModes.of(player.repeatMode, window.hub.state.getBoolean(PlaybackCommands.EXTRA_REPEAT_STOP))
-                window.hub.send(PlaybackCommands.SET_REPEAT, bundleOf(PlaybackCommands.ARG_MODE to RepeatModes.next(current))) { message ->
+            // Os quatro modos do Windows, na mesma ordem; o serviço sabe o atual (o da playlist, ou o
+            // que volta depois da sessão AutoDJ), passa ao seguinte, guarda e diz o nome do modo.
+            Action.REPEAT -> withPlayer {
+                window.hub.send(PlaybackCommands.CYCLE_REPEAT) { message ->
                     if (message.isNotEmpty()) announce(message, AnnounceKind.MODES)
                 }
             }
@@ -310,22 +313,66 @@ class KeyboardShortcuts(private val window: MainActivity) {
         return window.getString(R.string.shortcut_time, PositionText.format(position), PositionText.format(duration), percent)
     }
 
+    /**
+     * O anúncio de status (S), na ordem do Windows: o que toca, a música da rádio, onde está
+     * (ou que é ao vivo), o item na fila, a repetição A-B, o volume, o que não está no padrão
+     * (velocidade, tom, aleatório e repetição) e o temporizador.
+     */
     private fun statusText(player: Player): String {
         val item = player.currentMediaItem ?: return window.getString(R.string.shortcut_status_nothing)
+        val state = window.hub.state
         val name = MediaItems.label(player.mediaMetadata).ifEmpty { item.mediaId }
         val parts = mutableListOf(
             window.getString(if (player.wantsToPlay) R.string.shortcut_status_playing else R.string.shortcut_status_paused, name),
-            timeText(player) + ".",
         )
+        state.getString(PlaybackCommands.EXTRA_RADIO_TITLE)?.takeIf { it.isNotEmpty() }?.let {
+            parts += window.getString(R.string.shortcut_status_radio, it)
+        }
+        parts += if (isLive(player)) {
+            window.getString(R.string.shortcut_status_live)
+        } else {
+            timeText(player).let { if (it.endsWith(".")) it else "$it." }
+        }
+        if (player.mediaItemCount > 1) {
+            parts += window.getString(R.string.shortcut_status_item, player.currentMediaItemIndex + 1, player.mediaItemCount)
+        }
+        abStatusText(state)?.let { parts += it }
+        volumeText().takeIf { it.isNotEmpty() }?.let { parts += it }
         val speed = player.playbackParameters.speed
         if (abs(speed - 1f) > 0.01f) parts += window.getString(R.string.speed_button, speedText(speed)) + "."
         val pitch = semitones(player)
         if (pitch != 0) parts += window.getString(R.string.pitch_announcement, pitchText(pitch))
         if (player.shuffleModeEnabled) parts += window.getString(R.string.shuffle_option_on) + "."
-        if (player.mediaItemCount > 1) {
-            parts += window.getString(R.string.shortcut_status_item, player.currentMediaItemIndex + 1, player.mediaItemCount)
-        }
+        val repeat = RepeatModes.of(player.repeatMode, state.getBoolean(PlaybackCommands.EXTRA_REPEAT_STOP))
+        if (repeat != RepeatModes.OFF) parts += window.getString(repeatLabel(repeat)) + "."
+        sleepStatusText(state)?.let { parts += it }
         return parts.joinToString(" ")
+    }
+
+    /** A repetição A-B no status, como no Windows; null sem ela. */
+    private fun abStatusText(state: Bundle): String? {
+        val start = state.getLong(PlaybackCommands.EXTRA_AB_START, -1L)
+        val end = state.getLong(PlaybackCommands.EXTRA_AB_END, -1L)
+        if (start >= 0 && end > start) {
+            return window.getString(R.string.ab_looping, PositionText.format(start), PositionText.format(end))
+        }
+        if (state.containsKey(PlaybackCommands.EXTRA_AB_PENDING)) {
+            return window.getString(R.string.shortcut_status_ab_pending, PositionText.format(state.getLong(PlaybackCommands.EXTRA_AB_PENDING)))
+        }
+        return null
+    }
+
+    /** O temporizador no status; null desligado. */
+    private fun sleepStatusText(state: Bundle): String? {
+        if (state.getBoolean(PlaybackCommands.EXTRA_SLEEP_END_OF_ITEM, false)) {
+            return window.getString(R.string.shortcut_status_sleep_end_of_item)
+        }
+        val endAt = state.getLong(PlaybackCommands.EXTRA_SLEEP_AT, -1L)
+        if (endAt <= 0) return null
+        // Arredonda para cima, como a tela do player: com 4 minutos e meio, ainda "faltam 5 minutos".
+        val leftMs = (endAt - SystemClock.elapsedRealtime()).coerceAtLeast(0)
+        val minutes = ((leftMs + SleepTimer.ONE_MINUTE_MS - 1) / SleepTimer.ONE_MINUTE_MS).toInt().coerceAtLeast(1)
+        return if (minutes == 1) window.getString(R.string.sleep_left_one) else window.getString(R.string.sleep_left_many, minutes)
     }
 
     // --- Marcadores, como no player ---------------------------------------------
