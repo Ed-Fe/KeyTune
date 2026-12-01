@@ -111,10 +111,27 @@ repositório próprio depois, sem mudanças no código.
   ou YouTube) e **Tipo**, o Buscar e a lista. No YouTube Music, o Tipo é músicas, vídeos,
   álbuns, artistas ou playlists; no YouTube, vídeos, **Ao vivo** (só transmissões ao
   vivo), canais ou playlists. Um link colado na busca abre direto: playlist ou mix (a
-  playlist vem antes do vídeo, como no Windows), vídeo ou canal. Sem conta, o início
-  mostra **Para você**, **Em alta** (Global e os países, por continente) e **Moods e
-  gêneros**; com a conta aparecem também **Suas playlists e mixes**, **Curtidas** e
-  **Histórico**. A conta fica no botão do canto direito da barra
+  playlist vem antes do vídeo, como no Windows), vídeo ou canal. O início segue o
+  Windows: o grupo **YouTube** (com a conta: **Recomendados do YouTube**, **Assistir mais
+  tarde**, **Vídeos curtidos do YouTube**, **Histórico do YouTube**, **Vídeos das
+  inscrições**, **Canais inscritos**, **Shorts** e **Notificações**), o grupo **YouTube
+  Music** (**Para você no YouTube Music** e, com a conta, **Suas playlists e mixes**,
+  **Curtidas** e **Histórico do YouTube Music**), **Em alta** (Global e os países, por
+  continente) e **Moods e gêneros**. O Voltar sobe um nível, com o foco na pasta de onde
+  se saiu. As notificações dizem "não lida", tocam o vídeo e têm **Marcar como lida** e
+  **Ocultar esta notificação**.
+- **Canais, comentários e chat ao vivo:** um canal começa com **Buscar neste canal...**,
+  **Inscrição e notificações do canal...** (com a conta: inscrever-se, cancelar e o que o
+  sino avisa), **Sobre o canal** e a pasta **Posts**; depois vêm os vídeos. Um post abre
+  os comentários dele e tem **Ler o post inteiro** e **Tocar o vídeo do post**.
+  **Comentários**, nas ações de qualquer vídeo e em **Mais opções** do player, abre os
+  comentários com as respostas, a ordem pelos principais ou pelos mais recentes e, com a
+  conta, **Escrever um comentário...**, responder, curtir, editar e apagar os seus. Numa
+  transmissão, **Ver o chat ao vivo** acompanha o chat, fala as mensagens novas (dá para
+  parar) e, com a conta, tem **Enviar uma mensagem...** ou o motivo de não poder escrever.
+  Com a conta, os vídeos têm **Salvar em Assistir mais tarde**, o Assistir mais tarde tem
+  **Tirar de Assistir mais tarde**, e as suas playlists do YouTube Music têm **Remover da
+  playlist do YouTube Music**. A conta fica no botão do canto direito da barra
   do alto: **Conectar conta** sem conta, **Conta:** e o nome com ela, com **Desconectar
   conta** no menu. Busca músicas, vídeos, álbuns e playlists sem precisar de conta, e toca pelo player do app (fila,
   marcadores, retomada, temporizador e equalizador valem para ele). Álbuns e playlists
@@ -243,8 +260,6 @@ batem. Ainda não há APK nas releases: falta o job de Android no workflow de re
 
 ## O que fica para depois
 
-- KeyTube: comentários e as pastas do YouTube com a conta (recomendados, inscrições,
-  assistir mais tarde).
 - A sessão AutoDJ com painel próprio (encerrar, trocar a próxima, recalcular).
 - Editar as tags de arquivos Opus (a biblioteca de tags do Android não lê Opus).
 - Retomar a reprodução depois de reiniciar o celular.
