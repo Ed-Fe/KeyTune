@@ -61,12 +61,11 @@ class TabsSmokeTest {
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
-                // O AutoDJ começa desligado, no perfil Suave, com 16 batidas, como no Windows.
+                // O AutoDJ começa desligado, como no Windows, e as opções dele só aparecem com ele ligado.
                 val list = activity.visibleFragment()!!.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
                 val rows = (list.adapter as RowAdapter).rows
                 assertEquals(false, rows.first { it.id == "autodj_enabled" }.checked)
-                assertTrue(rows.first { it.id == "autodj_profile" }.detail.startsWith(activity.getString(R.string.autodj_profile_smooth)))
-                assertTrue(rows.first { it.id == "autodj_beats" }.detail.startsWith(activity.getString(R.string.autodj_beats_count, 16)))
+                assertTrue(rows.none { it.id == "autodj_profile" || it.id == "autodj_beats" })
                 activity.push(PreferencesFragment.newInstance(PreferencesFragment.PLAYBACK))
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
