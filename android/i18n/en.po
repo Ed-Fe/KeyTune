@@ -3048,3 +3048,39 @@ msgstr "Delete"
 #. yt_playlist_deleted
 msgid "Playlist %1$s excluída do YouTube Music."
 msgstr "Playlist %1$s deleted from YouTube Music."
+
+#. media_download
+msgid "Baixar"
+msgstr "Download"
+
+#. shortcut_download
+msgid "Baixar a mídia atual"
+msgstr "Download the current media"
+
+#. download_started
+msgid "Baixando %1$s."
+msgstr "Downloading %1$s."
+
+#. download_queued
+msgid "%1$s na fila de downloads, depois de %2$d."
+msgstr "%1$s queued for download, after %2$d."
+
+#. download_done
+msgid "%1$s baixada na pasta %2$s."
+msgstr "%1$s downloaded to the %2$s folder."
+
+#. download_failed
+msgid "Não foi possível baixar %1$s: %2$s"
+msgstr "Couldn't download %1$s: %2$s"
+
+#. download_error_network
+msgid "a conexão caiu ou o servidor recusou. Confira a internet e tente de novo."
+msgstr "the connection dropped or the server refused. Check the internet and try again."
+
+#. download_error_storage
+msgid "não deu para gravar o arquivo no aparelho."
+msgstr "the file couldn't be saved on the device."
+
+#. download_not_available
+msgid "Só dá para baixar músicas e vídeos do KeyTube e episódios de podcast."
+msgstr "Only KeyTube songs and videos and podcast episodes can be downloaded."

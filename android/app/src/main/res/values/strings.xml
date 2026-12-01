@@ -801,4 +801,13 @@
     <string name="yt_delete_playlist_message">Excluir %1$s? Isso remove a playlist inteira da sua conta e não pode ser desfeito pelo player.</string>
     <string name="yt_delete">Excluir</string>
     <string name="yt_playlist_deleted">Playlist %1$s excluída do YouTube Music.</string>
+    <string name="media_download">Baixar</string>
+    <string name="shortcut_download">Baixar a mídia atual</string>
+    <string name="download_started">Baixando %1$s.</string>
+    <string name="download_queued">%1$s na fila de downloads, depois de %2$d.</string>
+    <string name="download_done">%1$s baixada na pasta %2$s.</string>
+    <string name="download_failed">Não foi possível baixar %1$s: %2$s</string>
+    <string name="download_error_network">a conexão caiu ou o servidor recusou. Confira a internet e tente de novo.</string>
+    <string name="download_error_storage">não deu para gravar o arquivo no aparelho.</string>
+    <string name="download_not_available">Só dá para baixar músicas e vídeos do KeyTube e episódios de podcast.</string>
 </resources>

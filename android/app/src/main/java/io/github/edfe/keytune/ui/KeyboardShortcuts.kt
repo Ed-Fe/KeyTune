@@ -70,6 +70,7 @@ class KeyboardShortcuts(private val window: MainActivity) {
         KeyEvent.KEYCODE_3, KeyEvent.KEYCODE_NUMPAD_3 -> Key.DIGIT_3
         KeyEvent.KEYCODE_4, KeyEvent.KEYCODE_NUMPAD_4 -> Key.DIGIT_4
         KeyEvent.KEYCODE_5, KeyEvent.KEYCODE_NUMPAD_5 -> Key.DIGIT_5
+        KeyEvent.KEYCODE_B -> Key.B
         KeyEvent.KEYCODE_I -> Key.I
         KeyEvent.KEYCODE_L -> Key.L
         KeyEvent.KEYCODE_M -> Key.M
@@ -177,6 +178,10 @@ class KeyboardShortcuts(private val window: MainActivity) {
             Action.CONTINUE_LISTENING -> window.push(SmartListFragment.create(SmartListFragment.CONTINUE))
             Action.KEYTUBE_RADIO -> withMedia { player ->
                 player.currentMediaItem?.let { KeyTubeAccountActions.startRadio(window, it) }
+            }
+            Action.DOWNLOAD -> withMedia { player ->
+                val request = player.currentMediaItem?.let(io.github.edfe.keytune.download.MediaDownloads::requestOf)
+                if (request == null) say(R.string.download_not_available) else app.downloads.enqueue(request)
             }
         }
     }

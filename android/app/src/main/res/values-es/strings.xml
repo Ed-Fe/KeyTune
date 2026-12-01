@@ -771,4 +771,13 @@
     <string name="yt_delete_playlist_message">¿Eliminar %1$s? Esto quita la lista entera de tu cuenta y el reproductor no puede deshacerlo.</string>
     <string name="yt_delete">Eliminar</string>
     <string name="yt_playlist_deleted">Lista %1$s eliminada de YouTube Music.</string>
+    <string name="media_download">Descargar</string>
+    <string name="shortcut_download">Descargar el medio actual</string>
+    <string name="download_started">Descargando %1$s.</string>
+    <string name="download_queued">%1$s en la cola de descargas, después de %2$d.</string>
+    <string name="download_done">%1$s descargada en la carpeta %2$s.</string>
+    <string name="download_failed">No se pudo descargar %1$s: %2$s</string>
+    <string name="download_error_network">la conexión se cortó o el servidor se negó. Revisa internet e inténtalo de nuevo.</string>
+    <string name="download_error_storage">no se pudo guardar el archivo en el dispositivo.</string>
+    <string name="download_not_available">Solo se pueden descargar canciones y videos de KeyTube y episodios de pódcast.</string>
 </resources>

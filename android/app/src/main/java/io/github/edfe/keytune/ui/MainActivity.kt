@@ -123,9 +123,12 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         hub.connect()
+        (application as io.github.edfe.keytune.KeyTuneApp).downloads.announcer = ::announce
     }
 
     override fun onStop() {
+        val downloads = (application as io.github.edfe.keytune.KeyTuneApp).downloads
+        if (downloads.announcer != null) downloads.announcer = null
         hub.release()
         super.onStop()
     }

@@ -13,7 +13,7 @@ object Shortcuts {
     enum class Key {
         SPACE, LEFT, RIGHT, UP, DOWN, HOME, END, PAGE_UP, PAGE_DOWN,
         PERIOD, COMMA, LEFT_BRACKET, RIGHT_BRACKET, BACKSLASH, F1,
-        D, E, H, I, L, M, N, P, Q, R, S, T, V, Y,
+        B, D, E, H, I, L, M, N, P, Q, R, S, T, V, Y,
         DIGIT_0, DIGIT_1, DIGIT_2, DIGIT_3, DIGIT_4, DIGIT_5,
     }
 
@@ -27,7 +27,7 @@ object Shortcuts {
         SPEED_UP, SPEED_DOWN, SPEED_RESET, PITCH_UP, PITCH_DOWN, PITCH_RESET,
         ANNOUNCE_TIME, ANNOUNCE_VOLUME, ANNOUNCE_STATUS,
         QUEUE, SLEEP_TIMER, EQUALIZER, KEYTUBE, RADIOS, PODCASTS, PREFERENCES, TRACK_INFO, HELP,
-        FAVORITE, RATE_0, RATE_1, RATE_2, RATE_3, RATE_4, RATE_5, HISTORY, CONTINUE_LISTENING, KEYTUBE_RADIO,
+        FAVORITE, RATE_0, RATE_1, RATE_2, RATE_3, RATE_4, RATE_5, HISTORY, CONTINUE_LISTENING, KEYTUBE_RADIO, DOWNLOAD,
     }
 
     data class Chord(
@@ -101,6 +101,7 @@ object Shortcuts {
         ctrlShift(Key.H, Action.HISTORY),
         ctrlShift(Key.R, Action.CONTINUE_LISTENING),
         ctrl(Key.R, Action.KEYTUBE_RADIO),
+        ctrlShift(Key.B, Action.DOWNLOAD),
         ctrl(Key.COMMA, Action.PREFERENCES),
         plain(Key.F1, Action.HELP),
     )
