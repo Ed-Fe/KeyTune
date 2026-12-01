@@ -135,6 +135,17 @@ class ShortcutsFragment : ListScreen() {
                 Action.SPONSORBLOCK_VOTE_UP -> R.string.shortcut_sb_vote_up
                 Action.SPONSORBLOCK_VOTE_DOWN -> R.string.shortcut_sb_vote_down
                 Action.RATE_0, Action.RATE_1, Action.RATE_2, Action.RATE_3, Action.RATE_4, Action.RATE_5 -> R.string.marks_rate
+                Action.YT_LIKE -> R.string.shortcut_yt_like
+                Action.YT_DISLIKE -> R.string.shortcut_yt_dislike
+                Action.YT_ADD_TO_PLAYLIST -> R.string.yt_add_to_playlist
+                Action.COMMENTS -> R.string.shortcut_comments
+                Action.LYRICS -> R.string.shortcut_lyrics
+                Action.EDIT_TAGS -> R.string.shortcut_edit_tags
+                Action.COPY_LINK -> R.string.shortcut_copy_link
+                Action.EQ_PRESET_NEXT -> R.string.shortcut_eq_next
+                Action.EQ_PRESET_PREVIOUS -> R.string.shortcut_eq_previous
+                Action.LIBRARY_SEARCH -> R.string.shortcut_library_search
+                Action.TOGGLE_VIDEO -> R.string.shortcut_toggle_video
             },
         )
     }

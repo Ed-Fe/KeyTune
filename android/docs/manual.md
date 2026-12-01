@@ -30,11 +30,16 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **Player:** abre pelo mini player (e pela notificação). Tem só o que está tocando, num
   bloco que é o título da tela e tem tocar, pausar, trocar de faixa, voltar, avançar e
   novo marcador no menu de ações do TalkBack; a barra de posição; anterior, tocar/pausar
-  e próxima; a fila; e **Mais opções**, em duas partes. **Reprodução** tem velocidade,
-  tom (de -12 a +12 semitons, com voltar ao tom original), modo de repetição, aleatório,
-  reprodução automática, pular silêncio, temporizador, equalizador e AutoDJ. **Mídia
-  atual** tem marcadores, repetição A-B, capítulos (quando a mídia tem), adicionar a uma
-  playlist, comentários, letra (menos nas rádios e transmissões ao vivo), editar tags e
+  e próxima; a fila; e **Mais opções**, em duas partes. **Reprodução** tem velocidade
+  (de 0,25x a 3x, de 0,25 em 0,25, como no Windows), tom (de -12 a +12 semitons, com
+  voltar ao tom original), modo de repetição, aleatório, reprodução automática, pular
+  silêncio, temporizador, equalizador e AutoDJ. **Mídia atual** tem marcadores,
+  repetição A-B, capítulos (quando a mídia tem), adicionar a uma playlist, **Favorito**,
+  **Avaliação**, nas mídias do YouTube **Iniciar rádio desta faixa** e, com a conta,
+  **Curtir ou não gostei no YouTube Music** (o não gostei passa para a próxima faixa,
+  como no Windows) e **Adicionar à playlist do YouTube Music**, **Baixar** (KeyTube e
+  episódios), **Copiar link** e **Compartilhar** (o que tem endereço na internet),
+  comentários, letra (menos nas rádios e transmissões ao vivo), editar tags e
   informações. Cada linha tem o nome e, abaixo, o valor de agora (por exemplo,
   **Temporizador**, "Faltam 5 minutos", que se atualiza a cada minuto).
 - **Modo de repetição:** os quatro do Windows, na mesma ordem da tecla R: **Repetição
@@ -44,7 +49,11 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   também toca até o fim e para, menos quando a faixa atual repete.
 - **Ações da faixa:** a fila, as playlists, a biblioteca, o KeyTube e os episódios
   oferecem as mesmas: tocar, tocar em seguida, adicionar à fila, adicionar a uma playlist,
-  editar tags (nos arquivos da biblioteca) e informações.
+  editar tags (nos arquivos da biblioteca), **Copiar link** e **Compartilhar** e
+  informações. O link é o `music.youtube.com/watch?v=` dos vídeos do YouTube (o mesmo das
+  playlists M3U), o endereço do episódio ou o do stream da rádio; **Compartilhar** abre a
+  janela de compartilhar do Android. Arquivos do aparelho não têm link. Nas rádios, o
+  copiar continua sendo **Copiar o endereço do stream**, como no Windows.
 - **Letras:** como no Windows. **Letra** abre a letra da faixa que está tocando, buscada no
   LRCLIB (primeiro a sincronizada) e, se não achar, no YouTube Music. A letra
   sincronizada acompanha a música: a linha atual fica marcada, tocar numa linha vai para
@@ -101,6 +110,15 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **Ler legendas:** como no Windows, fala cada fala da legenda de um vídeo da biblioteca,
   a que vem dentro do arquivo ou um `.srt`, `.vtt` ou `.ass` com o mesmo nome ao lado
   dele. Fica em **Preferências**, **Reprodução** (ligado), e Ctrl+Alt+G alterna.
+- **Teclado físico:** as teclas do Windows, listadas em **Preferências**, **Teclado
+  físico**. Para a mídia atual: Ctrl+L e Ctrl+Shift+L curtem e marcam não gostei no
+  YouTube (com a conta; senão a tecla diz por quê), Ctrl+Shift+A adiciona a uma playlist
+  do YouTube Music, Ctrl+Shift+M abre os comentários, Ctrl+Alt+L mostra ou esconde a
+  letra, Ctrl+I edita as tags (arquivos da biblioteca) e Ctrl+Shift+C copia o link
+  ("Link da mídia atual copiado."). Ctrl+Alt+ponto e Ctrl+Alt+vírgula passam ao próximo
+  preset do equalizador e ao anterior, dizendo o nome e a posição, Ctrl+G abre a busca da
+  biblioteca e Ctrl+Alt+V liga ou desliga **Mostrar o vídeo**. Como no Windows, as setas
+  andam na mídia e mudam o volume sem falar nada; T fala o tempo e V, o volume.
 - **Abrir com o KeyTune:** áudio, vídeo e playlists M3U abertos pelo gerenciador de
   arquivos ou por outro app tocam direto; da playlist toca o que estiver na biblioteca
   ou na internet. Uma lista `.m3u8` de HLS (de uma transmissão, por exemplo) toca
@@ -246,6 +264,9 @@ O que o KeyTune para Windows tem e o Android não, quase tudo por limite do sist
   enquanto transmite: o Android já tem a notificação, a tela de bloqueio e os botões
   dos fones para isso.
 - Personalizar as teclas do teclado físico (as do Windows já valem como estão).
+- Alt+Seta para a esquerda e Alt+Seta para a direita para trocar de faixa: no Android
+  essas teclas são do TalkBack (item anterior e próximo). Use Ctrl+Page Up e Ctrl+Page
+  Down.
 - Escolher a faixa de áudio do vídeo que está tocando (vale a preferência geral de
   áudio dos vídeos dublados).
 - A sessão AutoDJ não volta depois de fechar o app (a fila volta, sem a sessão).

@@ -367,8 +367,9 @@ class Settings(context: Context) {
     }
 
     companion object {
+        /** Os limites da velocidade do Windows (`PLAYBACK_RATE_MIN` e `PLAYBACK_RATE_MAX`). */
         const val MIN_SPEED = 0.25f
-        const val MAX_SPEED = 4f
+        const val MAX_SPEED = 3f
         private const val KEY_SKIP_SILENCE = "skip_silence"
         private const val KEY_RESUME = "resume_long_media"
         private const val KEY_HISTORY_ENABLED = "history_enabled"

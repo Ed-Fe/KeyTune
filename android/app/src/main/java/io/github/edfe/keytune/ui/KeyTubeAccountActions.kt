@@ -78,28 +78,75 @@ object KeyTubeAccountActions {
         }
     }
 
-    private fun chooseRating(window: MainActivity, videoId: String, name: String) {
+    private fun chooseRating(window: MainActivity, videoId: String, name: String, current: Boolean = false) {
         val choices = listOf(
             YouTubeMusicAccount.Like.LIKE to R.string.yt_like,
             YouTubeMusicAccount.Like.DISLIKE to R.string.yt_dislike,
             YouTubeMusicAccount.Like.REMOVE to R.string.yt_remove_rating,
         )
         Dialogs.choose(window, window.getString(R.string.yt_rate), choices.map { window.getString(it.second) }) { index ->
-            val like = choices[index].first
-            run(window, work = { account(window).rate(videoId, like) }) {
-                Cues.play(if (like == YouTubeMusicAccount.Like.LIKE) Cue.LIKE else Cue.UNLIKE)
-                window.announce(
-                    window.getString(
-                        when (like) {
-                            YouTubeMusicAccount.Like.LIKE -> R.string.yt_liked
-                            YouTubeMusicAccount.Like.DISLIKE -> R.string.yt_disliked
-                            YouTubeMusicAccount.Like.REMOVE -> R.string.yt_rating_removed
-                        },
-                        name,
-                    ),
-                )
+            rate(window, videoId, name, choices[index].first, current)
+        }
+    }
+
+    /**
+     * Manda a avaliação e fala o resultado. Para o que está tocando ([current]), o Não gostei
+     * passa para a próxima faixa, como no Windows, se ela ainda é a mesma.
+     */
+    private fun rate(window: MainActivity, videoId: String, name: String, like: YouTubeMusicAccount.Like, current: Boolean) {
+        run(window, work = { account(window).rate(videoId, like) }) {
+            Cues.play(if (like == YouTubeMusicAccount.Like.LIKE) Cue.LIKE else Cue.UNLIKE)
+            window.announce(
+                window.getString(
+                    when (like) {
+                        YouTubeMusicAccount.Like.LIKE -> R.string.yt_liked
+                        YouTubeMusicAccount.Like.DISLIKE -> R.string.yt_disliked
+                        YouTubeMusicAccount.Like.REMOVE -> R.string.yt_rating_removed
+                    },
+                    name,
+                ),
+            )
+            if (current && like == YouTubeMusicAccount.Like.DISLIKE) {
+                window.hub.run { player ->
+                    val still = player.currentMediaItem?.let { videoIdOf(it) } == videoId
+                    if (still && player.hasNextMediaItem()) player.seekToNextMediaItem()
+                }
             }
         }
+    }
+
+    // --- O que está tocando (Mais opções do player e teclado) ------------------------
+
+    /**
+     * O id do vídeo de [item] quando dá para usar a conta nele; senão fala por que não (não é
+     * do YouTube, ou falta conectar a conta: [signInMessage]) e devolve null.
+     */
+    private fun accountVideoId(window: MainActivity, item: MediaItem, signInMessage: Int): String? {
+        val videoId = videoIdOf(item)
+        when {
+            videoId == null -> window.announce(window.getString(R.string.yt_current_not_youtube), AnnounceKind.ERRORS)
+            !account(window).isSignedIn -> window.announce(window.getString(signInMessage), AnnounceKind.ERRORS)
+            else -> return videoId
+        }
+        return null
+    }
+
+    /** Curtir ou Não gostei no que está tocando, como o `Ctrl+L` e o `Ctrl+Shift+L` do Windows. */
+    fun rateCurrent(window: MainActivity, item: MediaItem, like: YouTubeMusicAccount.Like) {
+        val videoId = accountVideoId(window, item, R.string.yt_sign_in_to_rate) ?: return
+        rate(window, videoId, nameOf(window, item), like, current = true)
+    }
+
+    /** A escolha Curtir, Não gostei ou Remover para o que está tocando (Mais opções do player). */
+    fun chooseRatingCurrent(window: MainActivity, item: MediaItem) {
+        val videoId = accountVideoId(window, item, R.string.yt_sign_in_to_rate) ?: return
+        chooseRating(window, videoId, nameOf(window, item), current = true)
+    }
+
+    /** Adicionar à playlist do YouTube Music o que está tocando, como o `Ctrl+Shift+A` do Windows. */
+    fun addCurrentToPlaylist(window: MainActivity, item: MediaItem) {
+        val videoId = accountVideoId(window, item, R.string.yt_sign_in_to_add) ?: return
+        addToPlaylist(window, listOf(videoId), nameOf(window, item))
     }
 
     /**

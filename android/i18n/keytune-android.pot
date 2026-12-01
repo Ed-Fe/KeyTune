@@ -3455,6 +3455,106 @@ msgstr ""
 msgid "Baixar a mídia atual"
 msgstr ""
 
+#. link_copy
+msgid "Copiar link"
+msgstr ""
+
+#. link_share
+msgid "Compartilhar"
+msgstr ""
+
+#. link_copied
+msgid "Link copiado."
+msgstr ""
+
+#. link_current_copied
+msgid "Link da mídia atual copiado."
+msgstr ""
+
+#. link_current_none
+msgid "A mídia atual é um arquivo do aparelho e não tem link."
+msgstr ""
+
+#. link_share_failed
+msgid "Não foi possível abrir o compartilhamento."
+msgstr ""
+
+#. marks_rating_title
+msgid "Avaliação"
+msgstr ""
+
+#. yt_current_not_youtube
+msgid "A mídia atual não veio do YouTube Music ou do YouTube."
+msgstr ""
+
+#. yt_sign_in_to_rate
+msgid "Conecte uma conta do YouTube no KeyTube para curtir ou marcar não gostei."
+msgstr ""
+
+#. yt_sign_in_to_add
+msgid "Conecte uma conta do YouTube no KeyTube para adicionar às playlists do YouTube Music."
+msgstr ""
+
+#. comments_not_youtube
+msgid "A mídia atual não é do YouTube: não há comentários para mostrar."
+msgstr ""
+
+#. tags_not_library
+msgid "O editor de tags funciona com os arquivos da biblioteca."
+msgstr ""
+
+#. video_output_on
+msgid "Saída de vídeo ativada."
+msgstr ""
+
+#. video_output_off
+msgid "Saída de vídeo desativada."
+msgstr ""
+
+#. equalizer_dial
+msgid "%1$s, %2$d de %3$d."
+msgstr ""
+
+#. shortcut_yt_like
+msgid "Gostei da mídia atual (YouTube)"
+msgstr ""
+
+#. shortcut_yt_dislike
+msgid "Não gostei da mídia atual (YouTube)"
+msgstr ""
+
+#. shortcut_comments
+msgid "Ver comentários da mídia atual"
+msgstr ""
+
+#. shortcut_lyrics
+msgid "Mostrar ou ocultar a letra"
+msgstr ""
+
+#. shortcut_edit_tags
+msgid "Editar tags da mídia atual"
+msgstr ""
+
+#. shortcut_copy_link
+msgid "Copiar o link da mídia atual"
+msgstr ""
+
+#. shortcut_eq_next
+msgid "Equalizador: próximo preset"
+msgstr ""
+
+#. shortcut_eq_previous
+msgid "Equalizador: preset anterior"
+msgstr ""
+
+#. shortcut_library_search
+msgid "Buscar na biblioteca"
+msgstr ""
+
+#. shortcut_toggle_video
+msgid "Ativar ou desativar a saída de vídeo"
+msgstr ""
+
 #. download_started
 msgid "Baixando %1$s."
 msgstr ""

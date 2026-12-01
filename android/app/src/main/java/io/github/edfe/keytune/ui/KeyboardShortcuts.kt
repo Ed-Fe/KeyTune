@@ -3,10 +3,12 @@ package io.github.edfe.keytune.ui
 import android.media.AudioManager
 import android.text.InputType
 import android.view.KeyEvent
+import android.view.View
 import android.widget.EditText
 import android.widget.SeekBar
 import androidx.core.os.bundleOf
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import io.github.edfe.keytune.KeyTuneApp
@@ -14,11 +16,14 @@ import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.core.Bookmarks
+import io.github.edfe.keytune.core.EqualizerChoice
+import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.core.RepeatModes
 import io.github.edfe.keytune.core.Shortcuts
 import io.github.edfe.keytune.core.Shortcuts.Action
 import io.github.edfe.keytune.core.Shortcuts.Key
+import io.github.edfe.keytune.keytube.YouTubeMusicAccount
 import io.github.edfe.keytune.playback.MediaItems
 import io.github.edfe.keytune.playback.PlaybackCommands
 import io.github.edfe.keytune.playback.SleepTimer
@@ -93,6 +98,7 @@ class KeyboardShortcuts(private val window: MainActivity) {
         KeyEvent.KEYCODE_4, KeyEvent.KEYCODE_NUMPAD_4 -> Key.DIGIT_4
         KeyEvent.KEYCODE_5, KeyEvent.KEYCODE_NUMPAD_5 -> Key.DIGIT_5
         KeyEvent.KEYCODE_B -> Key.B
+        KeyEvent.KEYCODE_C -> Key.C
         KeyEvent.KEYCODE_I -> Key.I
         KeyEvent.KEYCODE_J -> Key.J
         KeyEvent.KEYCODE_L -> Key.L
@@ -222,6 +228,22 @@ class KeyboardShortcuts(private val window: MainActivity) {
                 val request = player.currentMediaItem?.let(io.github.edfe.keytune.download.MediaDownloads::requestOf)
                 if (request == null) say(R.string.download_not_available) else app.downloads.enqueue(request)
             }
+            // A mídia atual, com as teclas do Windows.
+            Action.YT_LIKE -> withCurrent { KeyTubeAccountActions.rateCurrent(window, it, YouTubeMusicAccount.Like.LIKE) }
+            Action.YT_DISLIKE -> withCurrent { KeyTubeAccountActions.rateCurrent(window, it, YouTubeMusicAccount.Like.DISLIKE) }
+            Action.YT_ADD_TO_PLAYLIST -> withCurrent { KeyTubeAccountActions.addCurrentToPlaylist(window, it) }
+            Action.COMMENTS -> withCurrent(::openComments)
+            Action.LYRICS -> toggleLyrics()
+            Action.EDIT_TAGS -> withCurrent { item ->
+                val target = TagEditorFragment.targetOf(item)
+                if (target == null) announce(window.getString(R.string.tags_not_library), AnnounceKind.ERRORS)
+                else TagEditorFragment.open(window, listOf(target))
+            }
+            Action.COPY_LINK -> withCurrent { TrackActions.copyLink(window, it, current = true) }
+            Action.EQ_PRESET_NEXT -> turnEqualizerDial(1)
+            Action.EQ_PRESET_PREVIOUS -> turnEqualizerDial(-1)
+            Action.LIBRARY_SEARCH -> openLibrarySearch()
+            Action.TOGGLE_VIDEO -> toggleVideo()
         }
     }
 
@@ -260,16 +282,16 @@ class KeyboardShortcuts(private val window: MainActivity) {
         val duration = player.duration
         var target = (player.currentPosition + deltaMs).coerceAtLeast(0)
         if (duration != C.TIME_UNSET) target = target.coerceAtMost((duration - 1).coerceAtLeast(0))
+        // Calado, como no Windows: o T fala o tempo.
         player.seekTo(target)
-        announce(PositionText.format(target))
     }
 
     private fun audio(): AudioManager? = window.getSystemService(AudioManager::class.java)
 
+    /** Calado, como no Windows: o V fala o volume. */
     private fun changeVolume(direction: Int) {
         val audio = audio() ?: return
         audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0)
-        announce(volumeText())
     }
 
     private fun volumeText(): String {
@@ -356,6 +378,75 @@ class KeyboardShortcuts(private val window: MainActivity) {
         }
         player.seekTo(target.positionMs)
         announce(BookmarksFragment.describe(window, bookmarks, target))
+    }
+
+    // --- A mídia atual, com as teclas do Windows -----------------------------------
+
+    /** Com o item que está tocando; sem nada, diz isso. */
+    private fun withCurrent(block: (MediaItem) -> Unit) = withMedia { player -> player.currentMediaItem?.let(block) }
+
+    /** Os comentários do vídeo que está tocando (`Ctrl+Shift+M`). */
+    private fun openComments(item: MediaItem) {
+        val videoId = KeyTubeAccountActions.videoIdOf(item)
+        if (videoId == null) {
+            announce(window.getString(R.string.comments_not_youtube), AnnounceKind.ERRORS)
+            return
+        }
+        val name = MediaItems.label(item.mediaMetadata).ifEmpty { window.getString(R.string.untitled) }
+        CommentsFragment.openVideo(window, videoId, name)
+    }
+
+    /** Mostra ou esconde a letra (`Ctrl+Alt+L`): aberta, a tecla fecha como o Voltar. */
+    private fun toggleLyrics() {
+        if (window.visibleFragment() is LyricsFragment) {
+            window.onBackPressedDispatcher.onBackPressed()
+            return
+        }
+        withMedia { open<LyricsFragment> { LyricsFragment() } }
+    }
+
+    /**
+     * O preset vizinho do equalizador que vale agora (o da playlist que toca, se ela tem um,
+     * ou o geral), como girar o dial do Windows. Desligado, o primeiro giro só liga.
+     */
+    private fun turnEqualizerDial(step: Int) {
+        val state = window.hub.state
+        if (state.containsKey(PlaybackCommands.EXTRA_EQ_AVAILABLE) && !state.getBoolean(PlaybackCommands.EXTRA_EQ_AVAILABLE)) {
+            announce(window.getString(R.string.equalizer_unavailable), AnnounceKind.ERRORS)
+            return
+        }
+        val settings = app.settings
+        val playlistId = state.getString(PlaybackCommands.EXTRA_EQ_PLAYLIST)
+        val own = playlistId?.let(settings::playlistEqualizer)
+        val choice = own ?: settings.globalEqualizer
+        val presets = EqualizerCurves.BUILTIN + app.equalizerPresets.all()
+        val index = Shortcuts.dialIndex(presets.map { it.id }, EqualizerCurves.normalizeId(choice.presetId), choice.enabled, step)
+        if (index < 0) return
+        val preset = presets[index]
+        if (own != null && playlistId != null) {
+            settings.setPlaylistEqualizer(playlistId, EqualizerChoice(enabled = true, presetId = preset.id))
+        } else {
+            settings.equalizerEnabled = true
+            settings.equalizerPresetId = preset.id
+        }
+        window.hub.send(PlaybackCommands.EQ_APPLY) {}
+        val name = EqualizerFragment.presetName(window, preset)
+        announce(window.getString(R.string.equalizer_dial, name, index + 1, presets.size), AnnounceKind.MODES)
+    }
+
+    /** A aba Biblioteca com o foco na busca dela (`Ctrl+G`), como o Buscar na biblioteca do Windows. */
+    private fun openLibrarySearch() {
+        window.showTab(R.id.tab_library)
+        val search = window.visibleFragment()?.view?.findViewById<View>(R.id.searchInput) ?: return
+        if (search.isShown) search.requestFocus()
+    }
+
+    /** "Mostrar o vídeo" das Preferências, como o `Ctrl+Alt+V` do Windows. */
+    private fun toggleVideo() {
+        val settings = app.settings
+        settings.showVideo = !settings.showVideo
+        (window.visibleFragment() as? NowPlayingFragment)?.refreshVideo()
+        announce(window.getString(if (settings.showVideo) R.string.video_output_on else R.string.video_output_off), AnnounceKind.MODES)
     }
 
     // --- Temporizador, como no player ------------------------------------------

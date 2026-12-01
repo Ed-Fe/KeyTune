@@ -3373,6 +3373,106 @@ msgstr "Descargar"
 msgid "Baixar a mídia atual"
 msgstr "Descargar el medio actual"
 
+#. link_copy
+msgid "Copiar link"
+msgstr "Copiar enlace"
+
+#. link_share
+msgid "Compartilhar"
+msgstr "Compartir"
+
+#. link_copied
+msgid "Link copiado."
+msgstr "Enlace copiado."
+
+#. link_current_copied
+msgid "Link da mídia atual copiado."
+msgstr "Enlace del elemento actual copiado."
+
+#. link_current_none
+msgid "A mídia atual é um arquivo do aparelho e não tem link."
+msgstr "El medio actual es un archivo del dispositivo y no tiene enlace."
+
+#. link_share_failed
+msgid "Não foi possível abrir o compartilhamento."
+msgstr "No se pudo abrir el menú para compartir."
+
+#. marks_rating_title
+msgid "Avaliação"
+msgstr "Valoración"
+
+#. yt_current_not_youtube
+msgid "A mídia atual não veio do YouTube Music ou do YouTube."
+msgstr "El medio actual no proviene de YouTube Music ni de YouTube."
+
+#. yt_sign_in_to_rate
+msgid "Conecte uma conta do YouTube no KeyTube para curtir ou marcar não gostei."
+msgstr "Conecta una cuenta de YouTube en KeyTube para marcar me gusta o no me gusta."
+
+#. yt_sign_in_to_add
+msgid "Conecte uma conta do YouTube no KeyTube para adicionar às playlists do YouTube Music."
+msgstr "Conecta una cuenta de YouTube en KeyTube para añadir a las playlists de YouTube Music."
+
+#. comments_not_youtube
+msgid "A mídia atual não é do YouTube: não há comentários para mostrar."
+msgstr "El contenido actual no es de YouTube: no hay comentarios para mostrar."
+
+#. tags_not_library
+msgid "O editor de tags funciona com os arquivos da biblioteca."
+msgstr "El editor de etiquetas funciona con los archivos de la biblioteca."
+
+#. video_output_on
+msgid "Saída de vídeo ativada."
+msgstr "Salida de vídeo activada."
+
+#. video_output_off
+msgid "Saída de vídeo desativada."
+msgstr "Salida de vídeo desactivada."
+
+#. equalizer_dial
+msgid "%1$s, %2$d de %3$d."
+msgstr "%1$s, %2$d de %3$d."
+
+#. shortcut_yt_like
+msgid "Gostei da mídia atual (YouTube)"
+msgstr "Me gusta el contenido actual (YouTube)"
+
+#. shortcut_yt_dislike
+msgid "Não gostei da mídia atual (YouTube)"
+msgstr "No me gusta el contenido actual (YouTube)"
+
+#. shortcut_comments
+msgid "Ver comentários da mídia atual"
+msgstr "Ver comentarios del medio actual"
+
+#. shortcut_lyrics
+msgid "Mostrar ou ocultar a letra"
+msgstr "Mostrar u ocultar la letra"
+
+#. shortcut_edit_tags
+msgid "Editar tags da mídia atual"
+msgstr "Editar las etiquetas del medio actual"
+
+#. shortcut_copy_link
+msgid "Copiar o link da mídia atual"
+msgstr "Copiar el enlace del medio actual"
+
+#. shortcut_eq_next
+msgid "Equalizador: próximo preset"
+msgstr "Ecualizador: preset siguiente"
+
+#. shortcut_eq_previous
+msgid "Equalizador: preset anterior"
+msgstr "Ecualizador: preset anterior"
+
+#. shortcut_library_search
+msgid "Buscar na biblioteca"
+msgstr "Buscar en la biblioteca"
+
+#. shortcut_toggle_video
+msgid "Ativar ou desativar a saída de vídeo"
+msgstr "Activar o desactivar la salida de vídeo"
+
 #. download_started
 msgid "Baixando %1$s."
 msgstr "Descargando %1$s."
