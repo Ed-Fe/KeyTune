@@ -119,6 +119,7 @@ abstract class KeyTubeScreen : ListScreen() {
         val next = more ?: return
         val firstNew = items.size
         more = null
+        Cues.play(Cue.LOADING)
         render(focusIndex = null, loading = true)
         loadJob = background(
             work = next,

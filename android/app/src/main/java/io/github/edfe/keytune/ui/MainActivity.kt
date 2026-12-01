@@ -14,6 +14,7 @@ import androidx.media3.common.Player
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Announcements
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.databinding.ActivityMainBinding
 import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
@@ -103,6 +104,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (savedInstanceState == null) {
+            // O som de "KeyTune aberto", como no Windows: uma vez quando o app começa, e não
+            // quando a janela volta (a tela girou, o app voltou do segundo plano).
+            if (!openedCuePlayed) {
+                openedCuePlayed = true
+                Cues.play(Cue.APP_OPENED)
+            }
             showTab(R.id.tab_library)
             if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
             if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment())
@@ -286,6 +293,9 @@ class MainActivity : AppCompatActivity() {
 
         /** Quanto tempo a linha de avisos fica à vista depois do último aviso. */
         private const val STATUS_SECONDS = 8
+
+        /** Se o som de "KeyTune aberto" já tocou neste processo. */
+        private var openedCuePlayed = false
     }
 
     override fun onDestroy() {

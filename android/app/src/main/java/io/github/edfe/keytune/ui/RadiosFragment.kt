@@ -11,7 +11,9 @@ import android.view.View
 import androidx.core.content.getSystemService
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.MediaTypes
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
 import io.github.edfe.keytune.radio.RadioBrowserClient
 import io.github.edfe.keytune.radio.RadioGroup
@@ -255,6 +257,8 @@ class RadiosFragment : ListScreen() {
         val start = offset
         val firstNew = entries.size
         loading = true
+        // O som de mais itens só quando a lista cresce, não ao abrir a pasta.
+        if (start > 0) Cues.play(Cue.LOADING)
         render(focusId = null)
         background(
             work = { fetch(folder, start) },

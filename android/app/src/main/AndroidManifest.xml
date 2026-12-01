@@ -3,6 +3,9 @@
 
     <!-- Rádios, podcasts e streams. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Se a rede é Wi-Fi ou dados móveis (o AutoDJ e o Diagnóstico). A Media3 já pede esta
+         permissão; fica declarada aqui para não depender dela. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- O serviço de mídia fica em primeiro plano enquanto toca (exigido no Android 14+). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />

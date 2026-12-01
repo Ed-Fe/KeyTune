@@ -13,8 +13,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.databinding.DialogUpdateAvailableBinding
 import io.github.edfe.keytune.databinding.DialogUpdateDownloadBinding
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.update.UpdateInstaller
 import io.github.edfe.keytune.update.Updates
 import io.github.edfe.keytune.update.Updates.Reason
@@ -104,6 +106,8 @@ class UpdateFlow(private val activity: MainActivity) {
     }
 
     private fun showAvailable(info: UpdateInfo) {
+        // O som de atualização nova, como no Windows, junto com a caixa que a mostra.
+        Cues.play(activity, Cue.UPDATE_AVAILABLE)
         val binding = DialogUpdateAvailableBinding.inflate(LayoutInflater.from(activity))
         val size = if (info.apkSizeBytes > 0) {
             Formatter.formatShortFileSize(activity, info.apkSizeBytes)

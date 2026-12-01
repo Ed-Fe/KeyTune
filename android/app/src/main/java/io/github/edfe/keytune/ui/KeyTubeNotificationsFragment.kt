@@ -3,10 +3,12 @@ package io.github.edfe.keytune.ui
 import android.os.Bundle
 import android.view.View
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.KeyTubeItem
 import io.github.edfe.keytune.keytube.NotificationsPage
 import io.github.edfe.keytune.keytube.YouTubeNotification
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
 import kotlinx.coroutines.Job
 
@@ -53,6 +55,7 @@ class KeyTubeNotificationsFragment : ListScreen() {
         val token = nextToken ?: return
         val firstNew = notifications.size
         nextToken = null
+        Cues.play(Cue.LOADING)
         render(focusIndex = null, loading = true)
         job = background(
             work = { app.youTubeWeb.moreNotifications(token) },

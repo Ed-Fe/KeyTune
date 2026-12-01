@@ -5,6 +5,7 @@ package io.github.edfe.keytune.core
  * lista "Sons que tocam" das Preferências.
  */
 enum class Cue(val key: String) {
+    APP_OPENED("app_opened"),
     CHAT_MESSAGE("chat_message"),
     CHAT_MENTION("chat_mention"),
     CHAT_PAID("chat_paid"),
@@ -16,11 +17,14 @@ enum class Cue(val key: String) {
     SUCCESS("success"),
     FAILURE("failure"),
     LIST_EDGE("list_edge"),
+    LOADING("loading"),
     QUEUE_ADDED("queue_added"),
     QUEUE_REMOVED("queue_removed"),
     SEGMENT_SKIPPED("segment_skipped"),
     DOWNLOAD_DONE("download_done"),
     TIMER_WARNING("timer_warning"),
+    QUESTION("question"),
+    UPDATE_AVAILABLE("update_available"),
     ;
 
     companion object {

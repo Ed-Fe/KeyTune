@@ -134,8 +134,10 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **Acessibilidade:** como a guia do Windows, em três telas. **Avisos falados** tem
   **Falar os avisos** e, com ele ligado, cada categoria (reprodução, troca de faixa, velocidade, modos, progresso, confirmações,
   erros, capítulos, chat, notificações, downloads e temporizador). **Sons de aviso**
-  tocam os mesmos sons do Windows (mensagem e fim do chat, notificação, curtir, sucesso,
-  falha, fila, trecho pulado, download e temporizador), com volume e cada som à parte.
+  tocam os mesmos sons do Windows (KeyTune aberto, mensagem e fim do chat, notificação,
+  curtir, sucesso, falha, mais itens carregando numa lista, fila, trecho pulado, download,
+  temporizador, pergunta de confirmação e atualização nova), com volume e cada som à
+  parte.
   Nas ações de cada som, **Escolher um arquivo para o som…** põe um áudio do celular, de
   até 5 segundos, no lugar dele, e **Voltar ao som original** desfaz.
   O **Locutor** (**Anunciar cada música**) fala o nome da faixa no começo dela ("Você está ouvindo..., na
@@ -242,6 +244,15 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   pular ou só avisar os trechos marcados pela comunidade (patrocínio, autopromoção,
   interação, vinhetas e outros), desfazer o pulo, marcar e enviar um trecho e votar,
   com as teclas do Windows (Ctrl+J e as outras).
+- **Manual, histórico e diagnóstico:** como a Ajuda do Windows, em **Preferências**,
+  **Geral**, **Sobre**. O **Manual** é este texto, no idioma do app (o espanhol usa o
+  inglês enquanto não há tradução), com cada título como cabeçalho do TalkBack. O
+  **Histórico de mudanças** lista as versões do KeyTune para Android, com as notas da
+  próxima (**Não lançado**) primeiro. O **Diagnóstico** confere, uma linha por item, o
+  aplicativo e o canal, o aparelho, a internet, o áudio de um vídeo público do YouTube
+  pelos dois caminhos do app (o rápido e a NewPipe, sem a conta), as rádios, os podcasts e
+  as letras. Nas ações da tela, **Copiar relatório** e **Compartilhar relatório** levam o
+  resultado e as últimas 200 linhas do registro do app, sem conta, cookie nem token.
 - **Idiomas:** português (origem), inglês e espanhol. No Android 13 ou mais novo,
   **Preferências**, **Geral**, **Idioma do aplicativo** abre a tela do sistema que troca o
   idioma só do KeyTune.
@@ -251,7 +262,8 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 **Preferências**, no alto da tela, seguem as abas do Windows:
 
 - **Geral:** restaurar a sessão, idioma do aplicativo, atualizações e, em **Sobre**, a
-  versão, o **Histórico de mudanças** e os **Créditos**, como na Ajuda do Windows.
+  versão, o **Manual**, o **Histórico de mudanças**, o **Diagnóstico** e os **Créditos**,
+  como na Ajuda do Windows.
 - **Reprodução:** passo de busca, crossfade, **Mostrar o vídeo** (desligado de início, como
   no Windows: com ele ligado, o player mostra a imagem dos vídeos da biblioteca e do
   KeyTube) e ler legendas.
@@ -283,5 +295,5 @@ O que o KeyTune para Windows tem e o Android não, quase tudo por limite do sist
 - Escolher a faixa de áudio do vídeo que está tocando (vale a preferência geral de
   áudio dos vídeos dublados).
 - A sessão AutoDJ não volta depois de fechar o app (a fila volta, sem a sessão).
-- Os avisos de navegação, que o TalkBack já faz, e os sons de abrir, voltar e trocar
-  de guia, que não combinam com a navegação do Android.
+- Os avisos de navegação, que o TalkBack já faz, e os sons de abrir, voltar, trocar de
+  guia e fechar o app, que não combinam com a navegação do Android.

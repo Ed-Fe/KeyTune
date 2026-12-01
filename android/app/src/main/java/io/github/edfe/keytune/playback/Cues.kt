@@ -112,6 +112,7 @@ object Cues {
     }
 
     private fun resourceOf(cue: Cue): Int = when (cue) {
+        Cue.APP_OPENED -> R.raw.cue_app_opened
         Cue.CHAT_MESSAGE -> R.raw.cue_chat_message
         Cue.CHAT_MENTION -> R.raw.cue_chat_mention
         Cue.CHAT_PAID -> R.raw.cue_chat_paid
@@ -123,10 +124,13 @@ object Cues {
         Cue.SUCCESS -> R.raw.cue_success
         Cue.FAILURE -> R.raw.cue_failure
         Cue.LIST_EDGE -> R.raw.cue_list_edge
+        Cue.LOADING -> R.raw.cue_loading
         Cue.QUEUE_ADDED -> R.raw.cue_queue_added
         Cue.QUEUE_REMOVED -> R.raw.cue_queue_removed
         Cue.SEGMENT_SKIPPED -> R.raw.cue_segment_skipped
         Cue.DOWNLOAD_DONE -> R.raw.cue_download_done
         Cue.TIMER_WARNING -> R.raw.cue_timer_warning
+        Cue.QUESTION -> R.raw.cue_question
+        Cue.UPDATE_AVAILABLE -> R.raw.cue_update_available
     }
 }

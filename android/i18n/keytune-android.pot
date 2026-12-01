@@ -1607,7 +1607,7 @@ msgstr ""
 msgid "ReplayGain: %1$s. %2$s"
 msgstr ""
 
-#. equalizer_option_with_description, prefs_value_help
+#. equalizer_option_with_description, prefs_value_help, diag_row_detail
 msgid "%1$s. %2$s"
 msgstr ""
 
@@ -5107,6 +5107,22 @@ msgstr ""
 msgid "Aviso do temporizador"
 msgstr ""
 
+#. cue_app_opened
+msgid "KeyTune aberto"
+msgstr ""
+
+#. cue_loading
+msgid "Mais itens sendo carregados"
+msgstr ""
+
+#. cue_question
+msgid "Pergunta de confirmação"
+msgstr ""
+
+#. cue_update_available
+msgid "Atualização nova do KeyTune"
+msgstr ""
+
 #. announcer_group
 msgid "Locutor"
 msgstr ""
@@ -5383,7 +5399,7 @@ msgstr ""
 msgid "Não foi possível abrir este texto."
 msgstr ""
 
-#. about_app_heading
+#. about_app_heading, diag_app
 msgid "Aplicativo"
 msgstr ""
 
@@ -5445,6 +5461,178 @@ msgstr ""
 
 #. about_open_failed
 msgid "Não foi possível abrir o navegador."
+msgstr ""
+
+#. about_manual
+msgid "Manual"
+msgstr ""
+
+#. about_manual_help
+msgid "O que o KeyTune para Android faz e onde fica cada coisa."
+msgstr ""
+
+#. about_unreleased
+msgid "Não lançado"
+msgstr ""
+
+#. about_diagnostics
+msgid "Diagnóstico"
+msgstr ""
+
+#. about_diagnostics_help
+msgid "Confere a internet e os serviços que o KeyTune usa, e monta um relatório para enviar a quem ajuda."
+msgstr ""
+
+#. diag_title
+msgid "Diagnóstico do KeyTune"
+msgstr ""
+
+#. diag_checking
+msgid "Verificando…"
+msgstr ""
+
+#. diag_running
+msgid "O diagnóstico ainda está verificando. Espere ele terminar."
+msgstr ""
+
+#. diag_status_ok
+msgid "Em ordem"
+msgstr ""
+
+#. diag_status_warning
+msgid "Aviso"
+msgstr ""
+
+#. diag_status_problem
+msgid "Problema"
+msgstr ""
+
+#. diag_advice
+msgid "O que fazer: %1$s"
+msgstr ""
+
+#. diag_no_problems
+msgid "Nenhum problema encontrado."
+msgstr ""
+
+#. diag_counts
+msgid "Problemas: %1$d. Avisos: %2$d."
+msgstr ""
+
+#. diag_failed
+msgid "A verificação falhou: %1$s"
+msgstr ""
+
+#. diag_app_detail
+msgid "KeyTune %1$s, canal %2$s."
+msgstr ""
+
+#. diag_device
+msgid "Aparelho"
+msgstr ""
+
+#. diag_device_detail
+msgid "Android %1$s (API %2$d), %3$s."
+msgstr ""
+
+#. diag_network
+msgid "Internet"
+msgstr ""
+
+#. diag_network_ok
+msgid "Conectado por %1$s."
+msgstr ""
+
+#. diag_network_unconfirmed
+msgid "Conectado por %1$s, mas o Android não confirmou o acesso à internet."
+msgstr ""
+
+#. diag_network_unconfirmed_advice
+msgid "Se a rede pedir login, como o Wi-Fi de um hotel, entre nela pelo navegador."
+msgstr ""
+
+#. diag_network_none
+msgid "Sem conexão com a internet."
+msgstr ""
+
+#. diag_network_none_advice
+msgid "Ligue o Wi-Fi ou os dados móveis e abra o diagnóstico de novo."
+msgstr ""
+
+#. diag_transport_wifi
+msgid "Wi-Fi"
+msgstr ""
+
+#. diag_transport_cellular
+msgid "dados móveis"
+msgstr ""
+
+#. diag_transport_ethernet
+msgid "cabo de rede"
+msgstr ""
+
+#. diag_transport_other
+msgid "outra rede"
+msgstr ""
+
+#. diag_youtube_fast
+msgid "Vídeo do YouTube pelo caminho rápido"
+msgstr ""
+
+#. diag_youtube_newpipe
+msgid "Vídeo do YouTube pela NewPipe"
+msgstr ""
+
+#. diag_youtube_ok
+msgid "Resolveu um vídeo público em %1$s s."
+msgstr ""
+
+#. diag_youtube_no_audio
+msgid "O YouTube não entregou o áudio do vídeo."
+msgstr ""
+
+#. diag_youtube_other_works
+msgid "O outro caminho funcionou, então o YouTube toca. Atualize o KeyTune quando sair uma versão nova."
+msgstr ""
+
+#. diag_youtube_advice
+msgid "Verifique a conexão com a internet. Se ela estiver normal, o YouTube pode ter mudado: atualize o KeyTune quando sair uma versão nova."
+msgstr ""
+
+#. diag_service_ok
+msgid "Respondeu em %1$s s."
+msgstr ""
+
+#. diag_service_advice
+msgid "Verifique a conexão com a internet. Se ela estiver normal, o serviço pode estar fora do ar: tente mais tarde."
+msgstr ""
+
+#. diag_radio
+msgid "Rádios (Radio Browser)"
+msgstr ""
+
+#. diag_podcasts
+msgid "Podcasts (diretório da Apple)"
+msgstr ""
+
+#. diag_lyrics
+msgid "Letras (LRCLIB)"
+msgstr ""
+
+#. diag_copy
+msgid "Copiar relatório"
+msgstr ""
+
+#. diag_share
+msgid "Compartilhar relatório"
+msgstr ""
+
+#. diag_copied
+msgid "Relatório copiado."
+msgstr ""
+
+#. diag_log_heading
+msgid "Registro do app (últimas 200 linhas)"
 msgstr ""
 
 #. library_sort_title

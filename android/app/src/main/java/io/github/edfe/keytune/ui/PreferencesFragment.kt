@@ -461,7 +461,15 @@ class PreferencesFragment : ListScreen() {
                 ),
             )
             add(heading("about_heading", getString(R.string.settings_about)))
-            add(Row(id = "version", title = getString(R.string.settings_version, BuildConfig.VERSION_NAME)))
+            add(
+                Row(
+                    id = "manual",
+                    title = getString(R.string.about_manual),
+                    detail = getString(R.string.about_manual_help),
+                    clickLabel = getString(R.string.open),
+                    onClick = { main.push(AboutFragment.manual()) },
+                ),
+            )
             add(
                 Row(
                     id = "changelog",
@@ -473,6 +481,15 @@ class PreferencesFragment : ListScreen() {
             )
             add(
                 Row(
+                    id = "diagnostics",
+                    title = getString(R.string.about_diagnostics),
+                    detail = getString(R.string.about_diagnostics_help),
+                    clickLabel = getString(R.string.open),
+                    onClick = { main.push(DiagnosticsFragment()) },
+                ),
+            )
+            add(
+                Row(
                     id = "credits",
                     title = getString(R.string.about_credits),
                     detail = getString(R.string.about_credits_help),
@@ -480,6 +497,7 @@ class PreferencesFragment : ListScreen() {
                     onClick = { main.push(AboutFragment.credits()) },
                 ),
             )
+            add(Row(id = "version", title = getString(R.string.settings_version, BuildConfig.VERSION_NAME)))
         }
     }
 

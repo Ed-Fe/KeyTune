@@ -5294,3 +5294,151 @@ msgstr "Sesión restaurada. %1$s."
 #. session_restored_at
 msgid "Sessão restaurada. %1$s, pausado em %2$s."
 msgstr "Sesión restaurada. %1$s, en pausa en %2$s."
+
+#. about_manual
+msgid "Manual"
+msgstr "Manual"
+
+#. about_manual_help
+msgid "O que o KeyTune para Android faz e onde fica cada coisa."
+msgstr "Qué hace KeyTune para Android y dónde está cada cosa."
+
+#. about_diagnostics
+msgid "Diagnóstico"
+msgstr "Diagnóstico"
+
+#. about_diagnostics_help
+msgid "Confere a internet e os serviços que o KeyTune usa, e monta um relatório para enviar a quem ajuda."
+msgstr "Comprueba internet y los servicios que usa KeyTune, y arma un informe para enviar a quien te ayuda."
+
+#. diag_checking
+msgid "Verificando…"
+msgstr "Comprobando…"
+
+#. diag_running
+msgid "O diagnóstico ainda está verificando. Espere ele terminar."
+msgstr "El diagnóstico todavía está comprobando. Espera a que termine."
+
+#. diag_advice
+msgid "O que fazer: %1$s"
+msgstr "Qué hacer: %1$s"
+
+#. diag_counts
+msgid "Problemas: %1$d. Avisos: %2$d."
+msgstr "Problemas: %1$d. Avisos: %2$d."
+
+#. diag_failed
+msgid "A verificação falhou: %1$s"
+msgstr "La comprobación falló: %1$s"
+
+#. diag_app_detail
+msgid "KeyTune %1$s, canal %2$s."
+msgstr "KeyTune %1$s, canal %2$s."
+
+#. diag_device
+msgid "Aparelho"
+msgstr "Dispositivo"
+
+#. diag_device_detail
+msgid "Android %1$s (API %2$d), %3$s."
+msgstr "Android %1$s (API %2$d), %3$s."
+
+#. diag_network
+msgid "Internet"
+msgstr "Internet"
+
+#. diag_network_ok
+msgid "Conectado por %1$s."
+msgstr "Conectado por %1$s."
+
+#. diag_network_unconfirmed
+msgid "Conectado por %1$s, mas o Android não confirmou o acesso à internet."
+msgstr "Conectado por %1$s, pero Android no confirmó el acceso a internet."
+
+#. diag_network_unconfirmed_advice
+msgid "Se a rede pedir login, como o Wi-Fi de um hotel, entre nela pelo navegador."
+msgstr "Si la red pide iniciar sesión, como el Wi-Fi de un hotel, entra en ella desde el navegador."
+
+#. diag_network_none
+msgid "Sem conexão com a internet."
+msgstr "Sin conexión a internet."
+
+#. diag_network_none_advice
+msgid "Ligue o Wi-Fi ou os dados móveis e abra o diagnóstico de novo."
+msgstr "Activa el Wi-Fi o los datos móviles y abre el diagnóstico de nuevo."
+
+#. diag_transport_wifi
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#. diag_transport_cellular
+msgid "dados móveis"
+msgstr "datos móviles"
+
+#. diag_transport_ethernet
+msgid "cabo de rede"
+msgstr "cable de red"
+
+#. diag_transport_other
+msgid "outra rede"
+msgstr "otra red"
+
+#. diag_youtube_fast
+msgid "Vídeo do YouTube pelo caminho rápido"
+msgstr "Video de YouTube por el camino rápido"
+
+#. diag_youtube_newpipe
+msgid "Vídeo do YouTube pela NewPipe"
+msgstr "Video de YouTube por NewPipe"
+
+#. diag_youtube_ok
+msgid "Resolveu um vídeo público em %1$s s."
+msgstr "Resolvió un video público en %1$s s."
+
+#. diag_youtube_no_audio
+msgid "O YouTube não entregou o áudio do vídeo."
+msgstr "YouTube no entregó el audio del video."
+
+#. diag_youtube_other_works
+msgid "O outro caminho funcionou, então o YouTube toca. Atualize o KeyTune quando sair uma versão nova."
+msgstr "El otro camino funcionó, así que YouTube se reproduce. Actualiza KeyTune cuando salga una versión nueva."
+
+#. diag_youtube_advice
+msgid "Verifique a conexão com a internet. Se ela estiver normal, o YouTube pode ter mudado: atualize o KeyTune quando sair uma versão nova."
+msgstr "Comprueba la conexión a internet. Si funciona, puede que YouTube haya cambiado: actualiza KeyTune cuando salga una versión nueva."
+
+#. diag_service_ok
+msgid "Respondeu em %1$s s."
+msgstr "Respondió en %1$s s."
+
+#. diag_service_advice
+msgid "Verifique a conexão com a internet. Se ela estiver normal, o serviço pode estar fora do ar: tente mais tarde."
+msgstr "Comprueba la conexión a internet. Si funciona, puede que el servicio esté caído: inténtalo más tarde."
+
+#. diag_radio
+msgid "Rádios (Radio Browser)"
+msgstr "Radios (Radio Browser)"
+
+#. diag_podcasts
+msgid "Podcasts (diretório da Apple)"
+msgstr "Podcasts (directorio de Apple)"
+
+#. diag_lyrics
+msgid "Letras (LRCLIB)"
+msgstr "Letras (LRCLIB)"
+
+#. diag_copy
+msgid "Copiar relatório"
+msgstr "Copiar informe"
+
+#. diag_share
+msgid "Compartilhar relatório"
+msgstr "Compartir informe"
+
+#. diag_copied
+msgid "Relatório copiado."
+msgstr "Informe copiado."
+
+#. diag_log_heading
+msgid "Registro do app (últimas 200 linhas)"
+msgstr "Registro de la app (últimas 200 líneas)"

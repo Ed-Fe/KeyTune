@@ -1,0 +1,47 @@
+## [Sin publicar]
+
+La primera versión de KeyTune para Android. Lleva al teléfono el reproductor de Windows, con la biblioteca, las playlists, las radios, los podcasts y KeyTube, y fue hecha para TalkBack: cada pantalla sigue el orden de Windows, y el foco no salta cuando una lista cambia.
+
+Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando cambia, algo puede dejar de funcionar. Si pasa, abre el **Diagnóstico**, en **Preferencias > General > Acerca de**, y actualiza KeyTune cuando salga una versión nueva.
+
+### Agregado
+
+#### Biblioteca y playlists
+
+- **Biblioteca**: elige una carpeta del teléfono y recorre sus carpetas y archivos, con búsqueda por nombre en toda la biblioteca y **Clasificar por** nombre, fecha, tipo o tamaño. Una carpeta se reproduce con o sin sus subcarpetas, y sus playlists M3U se abren, incluso con rutas de Windows.
+- **Playlists**: crea, renombra, reordena y borra playlists, guardadas en M3U8 como en Windows. **Exportar en M3U8** guarda una o todas en una carpeta, con rutas relativas, así se abren en Windows copiadas junto con la música.
+- **Playlists inteligentes y biblioteca inteligente**: las reglas de Windows (favoritas, valoración, carpeta, reproducidas o no hace N días, límite y orden), más **Favoritas**, **Mejor valoradas**, **Continuar escuchando**, **Historial de reproducción** y el **Resumen del año**.
+- **Abrir con KeyTune**: el audio, el video, las playlists y los enlaces de YouTube abiertos o compartidos desde otra app se reproducen directamente.
+
+#### Reproductor
+
+- **Reproducción en segundo plano**: la música sigue con la pantalla apagada, con los controles en la notificación, en la pantalla de bloqueo, en los auriculares, en el reloj y en el coche.
+- **Reproductor y Más opciones**: el reproductor se abre desde el minirreproductor y reúne velocidad, tono, los cuatro modos de repetición de Windows, aleatorio, reproducción automática, temporizador, marcadores, repetición A-B, capítulos y letras sincronizadas.
+- **Ecualizador y efectos**: los presets y las 10 bandas de Windows, presets propios, un ecualizador para cada playlist, compresor, ReplayGain, normalizar volumen, saltar silencios y los efectos especiales (audio 8D, sala de conciertos y cine inmersivo).
+- **Crossfade y AutoDJ**: el crossfade de Windows, de 0 a 12 segundos, y el AutoDJ, que analiza la cola y hace la transición al ritmo con los perfiles **Suave**, **Fiesta** y **Electrónica**. **Reproducir con AutoDJ** abre una sesión a partir de una playlist.
+- **Etiquetas y subtítulos**: edita el título, el artista, el álbum, el número y la portada de archivos MP3, FLAC, Ogg y M4A. Los subtítulos de los videos de la biblioteca se leen en voz alta.
+- **Teclado físico**: las mismas teclas que en Windows, y `F1` muestra su lista.
+
+#### KeyTube
+
+- **Búsqueda y reproducción**: busca en YouTube Music y en YouTube sin cuenta y reproduce en el reproductor de la app, incluidas las transmisiones en vivo. Un enlace pegado en la búsqueda se abre directamente, y `Ctrl+R` inicia la radio de una pista.
+- **Cuenta de YouTube (opcional)**: con la cuenta aparecen las recomendaciones, tus playlists, los me gusta, el historial, las suscripciones, Ver más tarde y las notificaciones. Puedes guardar varias cuentas y cambiar entre ellas.
+- **Canales, comentarios y chat en vivo**: publicaciones, suscripción, comentarios con respuestas y el chat en vivo, que lee en voz alta los mensajes nuevos. Con la cuenta, puedes comentar, dar me gusta y escribir en el chat.
+- **SponsorBlock, detalles y transcripción**: salta o solo avisa los fragmentos marcados por la comunidad. Cada video tiene detalles, transcripción y capítulos.
+- **Descargas**: `Ctrl+Shift+B` (o **Descargar**, en las acciones de una pista) guarda el audio de KeyTube y episodios de podcast en Music/KeyTune. La descarga sigue con la app cerrada.
+
+#### Radios y podcasts
+
+- **Radios**: las carpetas de Windows (favoritas, recientes, más escuchadas, países, géneros e idiomas), búsqueda, una dirección de stream pegada, radios agregadas a mano y el envío de una radio a Radio Browser.
+- **Podcasts**: suscripciones, episodios nuevos, continuar escuchando y los más escuchados del país, con búsqueda en el directorio de Apple, una dirección de feed pegada y OPML para importar y exportar.
+
+#### Accesibilidad
+
+- **Avisos hablados**: lo que hace el reproductor se dice por TalkBack, y cada categoría se puede silenciar en **Preferencias > Accesibilidad**.
+- **Sonidos de aviso**: los sonidos de Windows para el chat, las notificaciones, los me gusta, la cola, las descargas, el temporizador, más elementos cargándose, las preguntas de confirmación, una actualización nueva y la apertura de la app. Cada uno tiene su interruptor y se puede cambiar por un audio tuyo.
+- **Locutor**: **Anunciar cada canción** dice el nombre de la pista al empezar, bajando la música mientras habla.
+
+#### Actualizaciones y ayuda
+
+- **Actualizaciones**: la app busca sola una versión nueva al abrirse, en el canal Estable o Alfa, descarga el APK de las releases de GitHub y comprueba su SHA-256 antes de instalarlo.
+- **Manual, Historial de cambios, Diagnóstico y Créditos**: están en **Preferencias > General > Acerca de**, como en la Ayuda de Windows. El **Diagnóstico** comprueba internet, YouTube, las radios, los podcasts y las letras, y **Copiar informe** o **Compartir informe** lleva el resultado a quien te está ayudando.

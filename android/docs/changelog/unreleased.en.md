@@ -1,0 +1,47 @@
+## [Unreleased]
+
+The first version of KeyTune for Android. It brings the Windows player to your phone, with the library, playlists, radio, podcasts and KeyTube, and it was built for TalkBack: every screen follows the Windows order, and focus doesn't jump when a list changes.
+
+The YouTube features depend on how YouTube works internally. When it changes, something may stop working. If that happens, open **Diagnostics**, in **Preferences > General > About**, and update KeyTune when a new version comes out.
+
+### Added
+
+#### Library and playlists
+
+- **Library**: choose a folder on your phone and browse its folders and files, with search by name across the whole library and **Sort by** name, date, type or size. A folder plays with or without its subfolders, and its M3U playlists open, even with Windows paths.
+- **Playlists**: create, rename, reorder and delete playlists, saved as M3U8 as on Windows. **Export as M3U8** saves one or all of them to a folder, with relative paths, so they open on Windows when copied together with the music.
+- **Smart playlists and smart library**: the Windows rules (favorites, rating, folder, played or not in N days, limit and order), plus **Favorites**, **Top rated**, **Continue listening**, **Playback history** and the **Year in review**.
+- **Open with KeyTune**: audio, video, playlists and YouTube links opened or shared from another app play right away.
+
+#### Player
+
+- **Background playback**: music goes on with the screen off, with controls in the notification, on the lock screen, on headphones, on the watch and in the car.
+- **Player and More options**: the player opens from the mini player and brings together speed, pitch, the four Windows repeat modes, shuffle, autoplay, the sleep timer, bookmarks, A-B repeat, chapters and synced lyrics.
+- **Equalizer and effects**: the Windows presets and 10 bands, your own presets, an equalizer for each playlist, compressor, ReplayGain, normalize volume, skip silence and the special effects (8D audio, concert hall and immersive cinema).
+- **Crossfade and AutoDJ**: the Windows crossfade, from 0 to 12 seconds, and the AutoDJ, which analyzes the queue and makes the transition on the beat with the **Smooth**, **Party** and **Electronic** profiles. **Play with AutoDJ** starts a session from a playlist.
+- **Tags and subtitles**: edit the title, artist, album, number and cover of MP3, FLAC, Ogg and M4A files. Subtitles of library videos are read aloud.
+- **Physical keyboard**: the same keys as on Windows, and `F1` shows their list.
+
+#### KeyTube
+
+- **Search and playback**: searches YouTube Music and YouTube without an account and plays in the app's player, live streams included. A link pasted in the search opens directly, and `Ctrl+R` starts a track's radio.
+- **YouTube account (optional)**: with an account you get recommendations, your playlists, likes, history, subscriptions, Watch later and notifications. You can keep several accounts and switch between them.
+- **Channels, comments and live chat**: posts, subscribing, comments with replies and the live chat, which reads new messages aloud. With an account you can comment, like and write in the chat.
+- **SponsorBlock, details and transcript**: skips or only announces the segments marked by the community. Each video has details, a transcript and chapters.
+- **Downloads**: `Ctrl+Shift+B` (or **Download**, in a track's actions) saves KeyTube audio and podcast episodes to Music/KeyTune. The download goes on with the app closed.
+
+#### Radio and podcasts
+
+- **Radio**: the Windows folders (favorites, recent, most listened, countries, genres and languages), search, a pasted stream address, stations you add by hand and sending a station to Radio Browser.
+- **Podcasts**: subscriptions, new episodes, continue listening and the most listened in your country, with search in Apple's directory, a pasted feed address and OPML import and export.
+
+#### Accessibility
+
+- **Spoken announcements**: what the player does is spoken through TalkBack, and each category can be muted in **Preferences > Accessibility**.
+- **Alert sounds**: the Windows sounds for the chat, notifications, likes, the queue, downloads, the sleep timer, more items loading, confirmation questions, a new update and the app opening. Each one has its own switch and can be replaced with an audio file of yours.
+- **Announcer**: **Announce each song** says the track name as it starts, lowering the music while it speaks.
+
+#### Updates and help
+
+- **Updates**: the app looks for a new version by itself when it opens, on the Stable or Alpha channel, downloads the APK from the GitHub releases and checks its SHA-256 before installing.
+- **Manual, Change history, Diagnostics and Credits**: they are in **Preferences > General > About**, as in the Windows Help menu. **Diagnostics** checks the internet, YouTube, radio, podcasts and lyrics, and **Copy report** or **Share report** takes the result to whoever is helping you.
