@@ -296,7 +296,7 @@ class SmartListFragment : ListScreen() {
                         title = title(context, kind),
                         clickLabel = context.getString(R.string.open),
                         onClick = { open(create(kind)) },
-                        actions = ListPlay.rowActions(screen) { deliver -> deliver(items(app, kind)) },
+                        actions = ListPlay.rowActions(screen, { deliver -> deliver(items(app, kind)) }),
                     )
                 }
         }

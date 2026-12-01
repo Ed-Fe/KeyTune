@@ -54,9 +54,9 @@ class TabsSmokeTest {
             scenario.onActivity { activity ->
                 assertTrue(activity.visibleFragment() is PreferencesFragment)
                 // As categorias na ordem das abas do Windows: Geral, Reprodução, Acessibilidade,
-                // Biblioteca, KeyTube, AutoDJ (Recursos adicionais), Equalizador e Teclado físico.
+                // Biblioteca, KeyTube, Rádios e podcasts, AutoDJ (Recursos adicionais), Equalizador e Teclado físico.
                 val list = activity.visibleFragment()!!.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
-                assertEquals(listOf("general", "playback", "accessibility", "library", "keytube", "autodj", "audio", "shortcuts"), (list.adapter as RowAdapter).rows.map { it.id })
+                assertEquals(listOf("general", "playback", "accessibility", "library", "keytube", "radio_podcasts", "autodj", "audio", "shortcuts"), (list.adapter as RowAdapter).rows.map { it.id })
                 activity.push(PreferencesFragment.newInstance(PreferencesFragment.AUTODJ))
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
