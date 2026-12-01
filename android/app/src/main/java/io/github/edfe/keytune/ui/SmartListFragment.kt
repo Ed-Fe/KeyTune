@@ -291,6 +291,16 @@ class SmartListFragment : ListScreen() {
                         ),
                     )
                 }
+                // As regras salvas, como Biblioteca > Playlists inteligentes no Windows.
+                add(
+                    Row(
+                        id = "smart_playlists",
+                        title = context.getString(R.string.smart_playlists_title),
+                        detail = context.getString(R.string.items_count, (screen.requireContext().applicationContext as KeyTuneApp).smartPlaylists.all().size),
+                        clickLabel = context.getString(R.string.open),
+                        onClick = { (screen.activity as? MainActivity)?.push(SmartPlaylistsFragment()) },
+                    ),
+                )
             }
         }
 

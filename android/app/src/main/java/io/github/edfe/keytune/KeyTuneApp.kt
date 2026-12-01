@@ -22,6 +22,7 @@ class KeyTuneApp : Application() {
     val bookmarks by lazy { BookmarkStore(filesDir) }
     val resume by lazy { ResumeStore(filesDir) }
     val libraryMarks by lazy { io.github.edfe.keytune.data.LibraryMarksStore(filesDir) }
+    val smartPlaylists by lazy { io.github.edfe.keytune.data.SmartPlaylistStore(this) }
     val playlists by lazy { PlaylistStore(filesDir) }
     val radioFavorites by lazy { RadioFavoritesStore(filesDir) }
     val radioRecents by lazy { io.github.edfe.keytune.data.RadioRecentsStore(filesDir) }

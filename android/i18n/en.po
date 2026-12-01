@@ -4266,3 +4266,203 @@ msgstr "YouTube notifications"
 #. yt_autoplay_added
 msgid "Faixas relacionadas no fim da fila."
 msgstr "Related tracks added to the end of the queue."
+
+#. smart_playlists_title
+msgid "Playlists inteligentes"
+msgstr "Smart playlists"
+
+#. smart_playlists_empty
+msgid "Nenhuma playlist inteligente. Use Nova playlist inteligente nas ações da tela."
+msgstr "No smart playlists. Use New smart playlist in the screen actions."
+
+#. smart_playlist_new
+msgid "Nova playlist inteligente..."
+msgstr "New smart playlist..."
+
+#. smart_playlist_new_title
+msgid "Nova playlist inteligente"
+msgstr "New smart playlist"
+
+#. smart_playlist_edit
+msgid "Editar regra"
+msgstr "Edit rule"
+
+#. smart_playlist_edit_title
+msgid "Regra da playlist inteligente"
+msgstr "Smart playlist rule"
+
+#. smart_playlist_delete
+msgid "Excluir playlist inteligente"
+msgstr "Delete smart playlist"
+
+#. smart_playlist_delete_message
+msgid "Excluir a playlist inteligente %1$s? As mídias não são apagadas."
+msgstr "Delete the smart playlist %1$s? The media is not deleted."
+
+#. smart_playlist_deleted
+msgid "Playlist inteligente %1$s excluída."
+msgstr "Smart playlist %1$s deleted."
+
+#. smart_playlist_saved
+msgid "Playlist inteligente %1$s salva."
+msgstr "Smart playlist %1$s saved."
+
+#. smart_playlist_missing
+msgid "Esta playlist inteligente não existe mais."
+msgstr "This smart playlist no longer exists."
+
+#. smart_playlist_failed
+msgid "Não foi possível ler a biblioteca."
+msgstr "Couldn't read the library."
+
+#. smart_playlist_no_match
+msgid "Nenhuma mídia atende a esta regra agora."
+msgstr "No media matches this rule right now."
+
+#. smart_criteria
+msgid "Critérios"
+msgstr "Criteria"
+
+#. smart_result
+msgid "Resultado"
+msgstr "Result"
+
+#. smart_field_name_empty
+msgid "Sem nome"
+msgstr "No name"
+
+#. smart_field_favorites
+msgid "Somente favoritos"
+msgstr "Favorites only"
+
+#. smart_field_rating
+msgid "Avaliação mínima"
+msgstr "Minimum rating"
+
+#. smart_field_folder
+msgid "Limitar à pasta"
+msgstr "Limit to folder"
+
+#. smart_field_days
+msgid "Sem tocar há pelo menos (dias)"
+msgstr "Not played for at least (days)"
+
+#. smart_field_never_played
+msgid "Incluir mídias nunca tocadas"
+msgstr "Include never played media"
+
+#. smart_field_plays
+msgid "Reproduções mínimas"
+msgstr "Minimum plays"
+
+#. smart_field_remote
+msgid "Incluir mídias remotas"
+msgstr "Include remote media"
+
+#. smart_field_sort
+msgid "Ordenar por"
+msgstr "Sort by"
+
+#. smart_field_limit
+msgid "Número máximo de itens"
+msgstr "Maximum number of items"
+
+#. smart_summary
+msgid "Resumo da regra"
+msgstr "Rule summary"
+
+#. smart_summary_value
+msgid "Vai reunir: %1$s"
+msgstr "Will gather: %1$s"
+
+#. smart_value_ignored
+msgid "Ignorado"
+msgstr "Ignored"
+
+#. smart_number_hint
+msgid "Um número de %1$d a %2$d (0 ignora)"
+msgstr "A number from %1$d to %2$d (0 ignores)"
+
+#. smart_number_invalid
+msgid "Digite só números."
+msgstr "Type numbers only."
+
+#. smart_folder_no_library
+msgid "Escolha a pasta da biblioteca primeiro, na aba Biblioteca."
+msgstr "Choose the library folder first, in the Library tab."
+
+#. smart_name_required
+msgid "Dê um nome à playlist inteligente antes de salvar."
+msgstr "Give the smart playlist a name before saving."
+
+#. smart_name_taken
+msgid "Já existe uma playlist inteligente chamada %1$s."
+msgstr "There is already a smart playlist called %1$s."
+
+#. smart_sort_recent
+msgid "Tocadas mais recentemente"
+msgstr "Most recently played"
+
+#. smart_sort_least_recent
+msgid "Sem tocar há mais tempo"
+msgstr "Longest since played"
+
+#. smart_sort_rated
+msgid "Melhor avaliadas"
+msgstr "Highest rated"
+
+#. smart_sort_title
+msgid "Ordem alfabética"
+msgstr "Alphabetical order"
+
+#. smart_sort_random
+msgid "Aleatória"
+msgstr "Random"
+
+#. smart_rule_favorites
+msgid "só favoritos"
+msgstr "favorites only"
+
+#. smart_rule_rating_one
+msgid "pelo menos %1$d estrela"
+msgstr "at least %1$d star"
+
+#. smart_rule_rating_many
+msgid "pelo menos %1$d estrelas"
+msgstr "at least %1$d stars"
+
+#. smart_rule_folder
+msgid "na pasta %1$s"
+msgstr "in the folder %1$s"
+
+#. smart_rule_days_one
+msgid "sem tocar há %1$d dia"
+msgstr "not played for %1$d day"
+
+#. smart_rule_days_many
+msgid "sem tocar há %1$d dias"
+msgstr "not played for %1$d days"
+
+#. smart_rule_plays_one
+msgid "tocadas ao menos %1$d vez"
+msgstr "played at least %1$d time"
+
+#. smart_rule_plays_many
+msgid "tocadas ao menos %1$d vezes"
+msgstr "played at least %1$d times"
+
+#. smart_rule_no_never_played
+msgid "sem as nunca tocadas"
+msgstr "without never played media"
+
+#. smart_rule_remote
+msgid "incluindo mídias remotas"
+msgstr "including remote media"
+
+#. smart_rule_whole_library
+msgid "toda a biblioteca"
+msgstr "the whole library"
+
+#. smart_rule_summary
+msgid "%1$s; %2$s; até %3$d itens"
+msgstr "%1$s; %2$s; up to %3$d items"
