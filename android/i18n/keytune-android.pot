@@ -4064,7 +4064,7 @@ msgid "As mensagens do chat não serão mais faladas."
 msgstr ""
 
 #. prefs_keytube_detail
-msgid "Histórico do YouTube e SponsorBlock"
+msgid "Rádio ao fim da fila, notificações, idioma, histórico e SponsorBlock"
 msgstr ""
 
 #. prefs_youtube_account
@@ -4297,4 +4297,72 @@ msgstr ""
 
 #. shortcut_sb_vote_down
 msgid "SponsorBlock: votar que o último trecho está errado"
+msgstr ""
+
+#. prefs_keytube_autoplay
+msgid "Tocar faixas relacionadas ao fim da playlist"
+msgstr ""
+
+#. prefs_keytube_autoplay_help
+msgid "Quando a fila acaba numa faixa do KeyTube, a rádio do YouTube Music dela entra no fim."
+msgstr ""
+
+#. prefs_keytube_notify
+msgid "Avisar das notificações novas"
+msgstr ""
+
+#. prefs_keytube_notify_help
+msgid "O KeyTune olha a caixa da conta enquanto o player está aberto e avisa as que chegaram."
+msgstr ""
+
+#. prefs_keytube_notify_never
+msgid "Nunca"
+msgstr ""
+
+#. prefs_keytube_notify_every
+msgid "A cada %1$d minutos"
+msgstr ""
+
+#. prefs_keytube_locale
+msgid "Idioma e região"
+msgstr ""
+
+#. prefs_keytube_language
+msgid "Idioma do conteúdo"
+msgstr ""
+
+#. prefs_keytube_language_help
+msgid "Usado nas buscas, nos comentários e nos nomes das faixas."
+msgstr ""
+
+#. prefs_keytube_language_app
+msgid "O mesmo do KeyTune"
+msgstr ""
+
+#. prefs_keytube_region
+msgid "Região do conteúdo"
+msgstr ""
+
+#. prefs_keytube_region_help
+msgid "País usado nas buscas do YouTube e do YouTube Music."
+msgstr ""
+
+#. prefs_keytube_region_auto
+msgid "Automática"
+msgstr ""
+
+#. yt_notify_new_one
+msgid "Nova notificação do YouTube: %1$s"
+msgstr ""
+
+#. yt_notify_new_many
+msgid "%1$d novas notificações do YouTube. A mais recente: %2$s"
+msgstr ""
+
+#. yt_notify_channel
+msgid "Notificações do YouTube"
+msgstr ""
+
+#. yt_autoplay_added
+msgid "Faixas relacionadas no fim da fila."
 msgstr ""

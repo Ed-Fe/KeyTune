@@ -42,5 +42,7 @@ class KeyTuneApp : Application() {
         // O áudio do KeyTube usa a conta só quando o YouTube pede para confirmar que não é robô.
         KeyTubeStreams.session = { keyTubeAccount.sessionCookie() }
         io.github.edfe.keytune.keytube.KeyTubeDownloader.authUser = { keyTubeAccount.authUser }
+        // O idioma e a região do conteúdo do YouTube, das Preferências.
+        io.github.edfe.keytune.keytube.ContentLocale.configure(settings.keyTubeContentLanguage, settings.keyTubeContentRegion)
     }
 }

@@ -496,10 +496,10 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
         }
     }
 
-    private companion object {
-        const val MENU_DISCONNECT = 1
-        const val MENU_SWITCH = 2
-        const val MENU_ADD = 3
+    companion object {
+        private const val MENU_DISCONNECT = 1
+        private const val MENU_SWITCH = 2
+        private const val MENU_ADD = 3
 
         /** Os continentes e os países do Em alta, os mesmos do KeyTune para Windows. */
         val CHART_CONTINENTS = listOf(

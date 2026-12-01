@@ -35,6 +35,9 @@ class YouTubeMusicAccount(context: Context) {
     /** Qual das contas Google da sessão em uso responde (`X-Goog-AuthUser`). */
     val authUser: Int get() = active()?.authUser ?: 0
 
+    /** A conta ativa, para guardar à parte o que é de cada uma; nulo sem conta. */
+    val activeAccountId: String? get() = active()?.id
+
     /** A sessão guardada, para refazer o pedido do áudio quando o YouTube pede a conta. */
     fun sessionCookie(): String? = active()?.cookie
 

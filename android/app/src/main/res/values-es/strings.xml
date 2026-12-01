@@ -1051,7 +1051,7 @@
     <string name="live_chat_speech_off">Dejar de leer en voz alta los mensajes del chat</string>
     <string name="live_chat_speech_enabled">Los mensajes del chat se leerán en voz alta.</string>
     <string name="live_chat_speech_disabled">Los mensajes del chat ya no se leerán en voz alta.</string>
-    <string name="prefs_keytube_detail">Historial de YouTube y SponsorBlock</string>
+    <string name="prefs_keytube_detail">Radio al final de la cola, notificaciones, idioma, historial y SponsorBlock</string>
     <string name="prefs_youtube_account">Cuenta de YouTube</string>
     <string name="prefs_youtube_history">Guardar lo que escucho y veo en el historial de YouTube</string>
     <string name="prefs_youtube_history_help">Con la cuenta conectada, añade las canciones y los vídeos al historial de tu cuenta.</string>
@@ -1110,4 +1110,21 @@
     <string name="shortcut_sb_submit">SponsorBlock: marcar el final y enviar el fragmento</string>
     <string name="shortcut_sb_vote_up">SponsorBlock: votar que el último fragmento es correcto</string>
     <string name="shortcut_sb_vote_down">SponsorBlock: votar que el último fragmento es incorrecto</string>
+    <string name="prefs_keytube_autoplay">Reproducir canciones relacionadas al final de la lista</string>
+    <string name="prefs_keytube_autoplay_help">Cuando la cola termina en una canción de KeyTube, su radio de YouTube Music se añade al final.</string>
+    <string name="prefs_keytube_notify">Avisar de las notificaciones nuevas</string>
+    <string name="prefs_keytube_notify_help">KeyTune revisa la bandeja de la cuenta mientras el reproductor está abierto y avisa de las que llegaron.</string>
+    <string name="prefs_keytube_notify_never">Nunca</string>
+    <string name="prefs_keytube_notify_every">Cada %1$d minutos</string>
+    <string name="prefs_keytube_locale">Idioma y región</string>
+    <string name="prefs_keytube_language">Idioma del contenido</string>
+    <string name="prefs_keytube_language_help">Se usa en las búsquedas, los comentarios y los nombres de las canciones.</string>
+    <string name="prefs_keytube_language_app">El mismo de KeyTune</string>
+    <string name="prefs_keytube_region">Región del contenido</string>
+    <string name="prefs_keytube_region_help">País usado en las búsquedas de YouTube y YouTube Music.</string>
+    <string name="prefs_keytube_region_auto">Automática</string>
+    <string name="yt_notify_new_one">Nueva notificación de YouTube: %1$s</string>
+    <string name="yt_notify_new_many">%1$d notificaciones nuevas de YouTube. La más reciente: %2$s</string>
+    <string name="yt_notify_channel">Notificaciones de YouTube</string>
+    <string name="yt_autoplay_added">Canciones relacionadas al final de la cola.</string>
 </resources>

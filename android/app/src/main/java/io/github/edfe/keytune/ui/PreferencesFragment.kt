@@ -8,7 +8,11 @@ import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AutoDj
 import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.core.UpdateChannels
+import io.github.edfe.keytune.data.Settings
+import io.github.edfe.keytune.keytube.ContentLocale
 import io.github.edfe.keytune.keytube.SponsorBlockSegments
+import java.text.Collator
+import java.util.Locale
 import io.github.edfe.keytune.playback.PlaybackCommands
 import io.github.edfe.keytune.playback.SponsorBlockLabels
 
@@ -239,11 +243,45 @@ class PreferencesFragment : ListScreen() {
         val enabled = settings.sponsorBlockEnabled
         val categories = settings.sponsorBlockCategories
         return buildList {
+            add(heading("keytube_playback_heading", getString(R.string.settings_playback)))
+            add(
+                switchRow("keytube_autoplay", getString(R.string.prefs_keytube_autoplay), getString(R.string.prefs_keytube_autoplay_help), settings.keyTubeAutoplayRelated) { checked ->
+                    settings.keyTubeAutoplayRelated = checked
+                },
+            )
             add(heading("youtube_heading", getString(R.string.prefs_youtube_account)))
             add(
                 switchRow("youtube_history", getString(R.string.prefs_youtube_history), getString(R.string.prefs_youtube_history_help), settings.youTubeSaveHistory) { checked ->
                     settings.youTubeSaveHistory = checked
                 },
+            )
+            add(
+                Row(
+                    id = "keytube_notify",
+                    title = getString(R.string.prefs_keytube_notify),
+                    detail = getString(R.string.prefs_value_help, notifyLabel(settings.keyTubeNotificationMinutes), getString(R.string.prefs_keytube_notify_help)),
+                    clickLabel = getString(R.string.prefs_change),
+                    onClick = ::chooseNotificationInterval,
+                ),
+            )
+            add(heading("keytube_locale_heading", getString(R.string.prefs_keytube_locale)))
+            add(
+                Row(
+                    id = "keytube_language",
+                    title = getString(R.string.prefs_keytube_language),
+                    detail = getString(R.string.prefs_value_help, languageLabel(settings.keyTubeContentLanguage), getString(R.string.prefs_keytube_language_help)),
+                    clickLabel = getString(R.string.prefs_change),
+                    onClick = ::chooseContentLanguage,
+                ),
+            )
+            add(
+                Row(
+                    id = "keytube_region",
+                    title = getString(R.string.prefs_keytube_region),
+                    detail = getString(R.string.prefs_value_help, regionLabel(settings.keyTubeContentRegion), getString(R.string.prefs_keytube_region_help)),
+                    clickLabel = getString(R.string.prefs_change),
+                    onClick = ::chooseContentRegion,
+                ),
             )
             add(heading("sb_heading", getString(R.string.sb_title)))
             add(
@@ -282,6 +320,55 @@ class PreferencesFragment : ListScreen() {
                 },
             )
             add(Row(id = "sb_credits", title = getString(R.string.prefs_sb_credits)))
+        }
+    }
+
+    private fun notifyLabel(minutes: Int): String =
+        if (minutes <= 0) getString(R.string.prefs_keytube_notify_never) else getString(R.string.prefs_keytube_notify_every, minutes)
+
+    private fun chooseNotificationInterval() {
+        val settings = app.settings
+        val choices = Settings.KEYTUBE_NOTIFY_CHOICES
+        Dialogs.choose(requireContext(), getString(R.string.prefs_keytube_notify), choices.map(::notifyLabel), choices.indexOf(settings.keyTubeNotificationMinutes)) { which ->
+            settings.keyTubeNotificationMinutes = choices[which]
+            sendCommand(PlaybackCommands.YT_NOTIFY_REFRESH)
+            // No Android 13 ou mais novo, a notificação do aviso pede permissão; sem ela, fica só o aviso falado.
+            if (choices[which] > 0 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                requireContext().checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                requireActivity().requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_PERMISSION_REQUEST)
+            }
+            refresh()
+        }
+    }
+
+    private fun languageLabel(code: String): String =
+        ContentLocale.LANGUAGES.firstOrNull { it.first == code }?.second ?: getString(R.string.prefs_keytube_language_app)
+
+    private fun chooseContentLanguage() {
+        val settings = app.settings
+        val codes = listOf("") + ContentLocale.LANGUAGES.map { it.first }
+        Dialogs.choose(requireContext(), getString(R.string.prefs_keytube_language), codes.map(::languageLabel), codes.indexOf(settings.keyTubeContentLanguage).coerceAtLeast(0)) { which ->
+            settings.keyTubeContentLanguage = codes[which]
+            ContentLocale.configure(settings.keyTubeContentLanguage, settings.keyTubeContentRegion)
+            refresh()
+        }
+    }
+
+    private fun regionLabel(code: String): String =
+        if (code.isEmpty()) getString(R.string.prefs_keytube_region_auto) else Locale("", code).displayCountry.ifEmpty { code }
+
+    /** Os países do Em alta, como no Windows, em ordem alfabética, com Automática primeiro. */
+    private fun chooseContentRegion() {
+        val settings = app.settings
+        val collator = Collator.getInstance()
+        val countries = KeyTubeFragment.CHART_CONTINENTS.flatMap { it.second }.distinct()
+            .sortedWith { a, b -> collator.compare(regionLabel(a), regionLabel(b)) }
+        val codes = listOf("") + countries
+        Dialogs.choose(requireContext(), getString(R.string.prefs_keytube_region), codes.map(::regionLabel), codes.indexOf(settings.keyTubeContentRegion).coerceAtLeast(0)) { which ->
+            settings.keyTubeContentRegion = codes[which]
+            ContentLocale.configure(settings.keyTubeContentLanguage, settings.keyTubeContentRegion)
+            refresh()
         }
     }
 
@@ -375,6 +462,7 @@ class PreferencesFragment : ListScreen() {
 
     companion object {
         private const val ARG_CATEGORY = "category"
+        private const val NOTIFICATION_PERMISSION_REQUEST = 4202
         const val GENERAL = "general"
         const val PLAYBACK = "playback"
         const val AUTODJ = "autodj"

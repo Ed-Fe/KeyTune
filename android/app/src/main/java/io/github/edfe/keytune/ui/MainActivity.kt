@@ -101,6 +101,7 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             showTab(R.id.tab_library)
             if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
+            if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment())
         } else {
             refreshTitle()
         }
@@ -140,6 +141,8 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
+        // O aviso de notificações novas do YouTube abre a tela delas.
+        if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment())
     }
 
     /** Abre o equalizador por cima da tela atual, se ele ainda não está aberto. */
@@ -240,6 +243,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_OPEN_PLAYER = "io.github.edfe.keytune.OPEN_PLAYER"
+        const val EXTRA_OPEN_YOUTUBE_NOTIFICATIONS = "io.github.edfe.keytune.OPEN_YOUTUBE_NOTIFICATIONS"
     }
 
     override fun onDestroy() {

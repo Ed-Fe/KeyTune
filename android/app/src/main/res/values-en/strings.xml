@@ -1051,7 +1051,7 @@
     <string name="live_chat_speech_off">Stop speaking the chat messages</string>
     <string name="live_chat_speech_enabled">Chat messages will be spoken.</string>
     <string name="live_chat_speech_disabled">Chat messages will no longer be spoken.</string>
-    <string name="prefs_keytube_detail">YouTube history and SponsorBlock</string>
+    <string name="prefs_keytube_detail">Radio at the end of the queue, notifications, language, history and SponsorBlock</string>
     <string name="prefs_youtube_account">YouTube account</string>
     <string name="prefs_youtube_history">Save what I listen to and watch in my YouTube history</string>
     <string name="prefs_youtube_history_help">With your account connected, adds songs and videos to your account history.</string>
@@ -1110,4 +1110,21 @@
     <string name="shortcut_sb_submit">SponsorBlock: mark the end and submit the segment</string>
     <string name="shortcut_sb_vote_up">SponsorBlock: vote that the last segment is right</string>
     <string name="shortcut_sb_vote_down">SponsorBlock: vote that the last segment is wrong</string>
+    <string name="prefs_keytube_autoplay">Play related tracks at the end of the playlist</string>
+    <string name="prefs_keytube_autoplay_help">When the queue ends on a KeyTube track, its YouTube Music radio is added at the end.</string>
+    <string name="prefs_keytube_notify">Announce new notifications</string>
+    <string name="prefs_keytube_notify_help">KeyTune checks the account inbox while the player is open and announces the ones that arrived.</string>
+    <string name="prefs_keytube_notify_never">Never</string>
+    <string name="prefs_keytube_notify_every">Every %1$d minutes</string>
+    <string name="prefs_keytube_locale">Language and region</string>
+    <string name="prefs_keytube_language">Content language</string>
+    <string name="prefs_keytube_language_help">Used in searches, comments and track names.</string>
+    <string name="prefs_keytube_language_app">Same as KeyTune</string>
+    <string name="prefs_keytube_region">Content region</string>
+    <string name="prefs_keytube_region_help">Country used in YouTube and YouTube Music searches.</string>
+    <string name="prefs_keytube_region_auto">Automatic</string>
+    <string name="yt_notify_new_one">New YouTube notification: %1$s</string>
+    <string name="yt_notify_new_many">%1$d new YouTube notifications. The latest: %2$s</string>
+    <string name="yt_notify_channel">YouTube notifications</string>
+    <string name="yt_autoplay_added">Related tracks added to the end of the queue.</string>
 </resources>

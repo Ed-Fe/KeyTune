@@ -16,6 +16,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -77,6 +78,8 @@ class PlaybackService : MediaSessionService() {
     private lateinit var history: HistoryTracker
     private lateinit var sponsorBlock: SponsorBlockTracker
     private lateinit var youTubeHistory: YouTubeHistoryReporter
+    private lateinit var relatedAutoplay: RelatedAutoplay
+    private lateinit var youTubeNotifications: YouTubeNotificationWatcher
     private lateinit var equalizer: PlayerEqualizer
     private lateinit var crossfader: Crossfader
     private lateinit var autoDj: AutoDjEngine
@@ -144,6 +147,9 @@ class PlaybackService : MediaSessionService() {
             notice = ::notice,
             changed = ::publishState,
         )
+        relatedAutoplay = RelatedAutoplay(player, handler, settings, app.keyTubeAccount, notice = ::notice, text = ::getString)
+        youTubeNotifications = YouTubeNotificationWatcher(this, handler, settings, app.keyTubeAccount, app.youTubeWeb, notice = ::notice)
+        youTubeNotifications.refresh()
 
         val openApp = PendingIntent.getActivity(
             this,
@@ -180,6 +186,8 @@ class PlaybackService : MediaSessionService() {
         history.release()
         youTubeHistory.release()
         sponsorBlock.release()
+        relatedAutoplay.release()
+        youTubeNotifications.release()
         crossfader.release()
         autoDj.release()
         shortFade.release()
@@ -256,6 +264,10 @@ class PlaybackService : MediaSessionService() {
                     args.getLong(PlaybackCommands.ARG_END_MS, -1L),
                 )
                 PlaybackCommands.SB_VOTE -> sponsorBlock.vote(args.getBoolean(PlaybackCommands.ARG_ENABLED, true))
+                PlaybackCommands.YT_NOTIFY_REFRESH -> {
+                    youTubeNotifications.refresh()
+                    ""
+                }
                 PlaybackCommands.SB_REFRESH -> {
                     sponsorBlock.refresh()
                     ""
@@ -274,6 +286,10 @@ class PlaybackService : MediaSessionService() {
             recordDuration()
         }
 
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) relatedAutoplay.onQueueChanged()
+        }
+
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
             val oldItem = oldPosition.mediaItem ?: return
             if (oldPosition.mediaItemIndex != newPosition.mediaItemIndex || oldItem != newPosition.mediaItem) {
@@ -289,6 +305,7 @@ class PlaybackService : MediaSessionService() {
             history.onItemChanged()
             youTubeHistory.onItemChanged(mediaItem)
             sponsorBlock.onItemChanged(mediaItem)
+            relatedAutoplay.onItemChanged()
             clearAb(announce = false)
             applySkipSilence()
             if (mediaItem == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return

@@ -32,6 +32,8 @@ object PlaybackCommands {
     const val SB_VOTE = "io.github.edfe.keytune.SB_VOTE"
     /** Relê as Preferências do SponsorBlock. */
     const val SB_REFRESH = "io.github.edfe.keytune.SB_REFRESH"
+    /** As Preferências mudaram o intervalo das notificações do YouTube. */
+    const val YT_NOTIFY_REFRESH = "io.github.edfe.keytune.YT_NOTIFY_REFRESH"
 
     const val ARG_ENABLED = "enabled"
     const val ARG_MINUTES = "minutes"
@@ -70,7 +72,7 @@ object PlaybackCommands {
     val ALL = listOf(
         AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY,
         CHAPTER_NEXT, CHAPTER_PREVIOUS, CHAPTER_GO, CHAPTERS_REQUEST, AUTODJ_REFRESH,
-        SB_SKIP, SB_UNDO, SB_MARK_START, SB_SUBMIT, SB_VOTE, SB_REFRESH,
+        SB_SKIP, SB_UNDO, SB_MARK_START, SB_SUBMIT, SB_VOTE, SB_REFRESH, YT_NOTIFY_REFRESH,
     )
 
     fun command(action: String) = SessionCommand(action, Bundle.EMPTY)
