@@ -32,6 +32,20 @@ abstract class KeyTubeScreen : ListScreen() {
     protected open val ownsPlaylists: Boolean = false
 
     /**
+     * Linhas que vêm antes dos itens, como no Windows: num canal, Buscar neste canal,
+     * Inscrição e notificações, Sobre o canal e a pasta Posts.
+     */
+    protected open fun leadingRows(): List<Row> = emptyList()
+
+    /** Ações a mais de uma música desta lista (Remover desta playlist, por exemplo). */
+    protected open fun extraActions(item: KeyTubeItem): List<RowAction> = emptyList()
+
+    /** Monta de novo as linhas, sem mexer no foco (as linhas de cima mudaram). */
+    protected fun refreshRows() {
+        if (isViewReady && (items.isNotEmpty() || leadingRows().isNotEmpty())) render(focusIndex = null)
+    }
+
+    /**
      * Carrega a primeira página; [work] roda fora da thread principal. [notice] é falado
      * antes do resultado (o aviso de que a conta entrou, por exemplo), para que o anúncio
      * da contagem não o apague.
@@ -46,7 +60,7 @@ abstract class KeyTubeScreen : ListScreen() {
         this.emptyText = emptyText
         items = emptyList()
         more = null
-        showRows(emptyList(), getString(R.string.loading))
+        showWithLeading(getString(R.string.loading))
         loadJob = background(
             work = work,
             onError = { exc -> showError(exc, notice) },
@@ -85,12 +99,18 @@ abstract class KeyTubeScreen : ListScreen() {
 
     private fun showError(exc: Exception, notice: String? = null) {
         val message = KeyTubeException.message(requireContext(), exc)
-        showRows(emptyList(), message)
+        showWithLeading(message)
         announce(listOfNotNull(notice, message).joinToString(" "))
         onLoadError(exc)
     }
 
     protected open fun onLoadError(exc: Exception) {}
+
+    /** Sem itens: as linhas de cima continuam, e [text] vem como uma linha depois delas. */
+    private fun showWithLeading(text: String) {
+        val leading = leadingRows()
+        if (leading.isEmpty()) showRows(emptyList(), text) else showRows(leading + Row(id = "status", title = text), text)
+    }
 
     private fun loadMore() {
         val next = more ?: return
@@ -107,13 +127,14 @@ abstract class KeyTubeScreen : ListScreen() {
         ) { page ->
             items = items + page.items
             more = page.more
-            render(focusIndex = firstNew)
+            render(focusIndex = firstNew + leadingRows().size)
             announce(getString(R.string.keytube_more_loaded, page.items.size))
         }
     }
 
     private fun render(focusIndex: Int?, loading: Boolean = false) {
-        val rows = items.mapIndexed { index, item -> rowFor(item, index) }.toMutableList()
+        val rows = (leadingRows() + items.mapIndexed { index, item -> rowFor(item, index) }).toMutableList()
+        if (items.isEmpty() && !loading && more == null && rows.isNotEmpty()) rows += Row(id = "status", title = emptyText)
         if (loading) {
             rows += Row(id = "more", title = getString(R.string.loading))
         } else if (more != null) {
@@ -146,7 +167,7 @@ abstract class KeyTubeScreen : ListScreen() {
                 onClick = { playFrom(item) },
                 actions = MediaItems.keyTube(item)?.let { media ->
                     TrackActions.base(this, media, play = { playFrom(item) }, duration = item.durationSeconds * 1000L)
-                }.orEmpty(),
+                }.orEmpty() + extraActions(item),
             )
         }
         val canPlayAll = canPlayContents(item)
@@ -172,12 +193,12 @@ abstract class KeyTubeScreen : ListScreen() {
     }
 
     /** Tira uma linha que deixou de existir (uma playlist excluída), com o foco na seguinte. */
-    private fun removeItem(item: KeyTubeItem) {
+    protected fun removeItem(item: KeyTubeItem) {
         if (!isViewReady) return
         val index = items.indexOf(item)
         if (index < 0) return
         items = items - item
-        render(focusIndex = index.coerceAtMost(items.lastIndex).takeIf { it >= 0 })
+        render(focusIndex = index.coerceAtMost(items.lastIndex).takeIf { it >= 0 }?.plus(leadingRows().size))
     }
 
     private fun playFrom(item: KeyTubeItem) {
@@ -253,6 +274,15 @@ abstract class KeyTubeScreen : ListScreen() {
         return when {
             ref.startsWith(KeyTubeItem.CHART_PREFIX) -> { { account.charts(ref.removePrefix(KeyTubeItem.CHART_PREFIX)) } }
             ref.startsWith(KeyTubeItem.MOOD_PREFIX) -> { { account.moodPlaylists(ref.removePrefix(KeyTubeItem.MOOD_PREFIX)) } }
+            ref.startsWith(KeyTubeItem.CHANNEL_SEARCH_PREFIX) -> {
+                val (url, query) = ref.removePrefix(KeyTubeItem.CHANNEL_SEARCH_PREFIX).split('\n', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                val web = app.youTubeWeb
+                val loader: () -> KeyTubePage = {
+                    val id = web.channelId(url) ?: throw KeyTubeException(KeyTubeException.Reason.UNAVAILABLE)
+                    web.channelSearch(id, query)
+                }
+                loader
+            }
             ref.startsWith("http") && (item.kind == KeyTubeItem.Kind.CHANNEL || item.kind == KeyTubeItem.Kind.ARTIST) ->
                 { { KeyTubeExtractor.channel(ref) } }
             ref.startsWith("http") -> { { KeyTubeExtractor.playlist(ref) } }

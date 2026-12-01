@@ -1,0 +1,151 @@
+package io.github.edfe.keytune.ui
+
+import android.os.Bundle
+import android.view.View
+import io.github.edfe.keytune.R
+import io.github.edfe.keytune.keytube.KeyTubeException
+import io.github.edfe.keytune.keytube.KeyTubeItem
+import io.github.edfe.keytune.keytube.NotificationsPage
+import io.github.edfe.keytune.keytube.YouTubeNotification
+import io.github.edfe.keytune.playback.MediaItems
+import kotlinx.coroutines.Job
+
+/**
+ * As notificações da conta do YouTube (as do sino do site), como no Windows: as não lidas
+ * dizem "não lida". Tocar numa notificação toca o vídeo dela e a marca como lida; as
+ * ações abrem os comentários, marcam como lida e ocultam.
+ */
+class KeyTubeNotificationsFragment : ListScreen() {
+    override val screenTitle: String get() = getString(R.string.keytube_yt_notifications)
+
+    private var notifications: List<YouTubeNotification> = emptyList()
+    private var nextToken: String? = null
+    private var job: Job? = null
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        setHeading(screenTitle)
+        setActions(listOf(ScreenAction(getString(R.string.refresh)) { load() }))
+        load()
+    }
+
+    private fun load() {
+        job?.cancel()
+        notifications = emptyList()
+        nextToken = null
+        showRows(emptyList(), getString(R.string.loading))
+        job = background(
+            work = { app.youTubeWeb.notifications() },
+            onError = { exc ->
+                val message = getString(R.string.yt_notifications_failed) + " " + KeyTubeException.message(requireContext(), exc)
+                showRows(emptyList(), message)
+                announce(message)
+            },
+        ) { page ->
+            notifications = page.notifications
+            nextToken = page.nextToken
+            render(focusIndex = 0)
+            announce(getString(R.string.keytube_count, notifications.size))
+        }
+    }
+
+    private fun loadMore() {
+        val token = nextToken ?: return
+        val firstNew = notifications.size
+        nextToken = null
+        render(focusIndex = null, loading = true)
+        job = background(
+            work = { app.youTubeWeb.moreNotifications(token) },
+            onError = { exc ->
+                nextToken = token
+                render(focusIndex = null)
+                announce(KeyTubeException.message(requireContext(), exc))
+            },
+        ) { page: NotificationsPage ->
+            notifications = notifications + page.notifications
+            nextToken = page.nextToken
+            render(focusIndex = firstNew)
+            announce(getString(R.string.keytube_more_loaded, page.notifications.size))
+        }
+    }
+
+    private fun render(focusIndex: Int?, loading: Boolean = false) {
+        val rows = notifications.map(::rowFor).toMutableList()
+        if (loading) {
+            rows += Row(id = "more", title = getString(R.string.loading))
+        } else if (nextToken != null) {
+            rows += Row(
+                id = "more",
+                title = getString(R.string.keytube_load_more),
+                clickLabel = getString(R.string.keytube_load_more),
+                onClick = { loadMore() },
+            )
+        }
+        showRows(rows, getString(R.string.yt_notifications_none), focusIndex)
+    }
+
+    private fun rowFor(notification: YouTubeNotification): Row {
+        val detail = listOfNotNull(
+            notification.sent.takeIf { it.isNotEmpty() },
+            getString(R.string.yt_notification_unread).takeIf { !notification.read },
+        ).joinToString(". ")
+        return Row(
+            id = notification.id,
+            title = notification.message,
+            detail = detail,
+            clickLabel = if (notification.videoId != null) getString(R.string.play) else null,
+            onClick = notification.videoId?.let { { play(notification) } },
+            actions = buildList {
+                notification.videoId?.let { videoId ->
+                    add(RowAction(getString(R.string.play)) { play(notification) })
+                    add(RowAction(getString(if (notification.commentId != null) R.string.yt_notification_conversation else R.string.yt_comments)) {
+                        CommentsFragment.openVideo(main, videoId, notification.message)
+                    })
+                }
+                if (!notification.read && notification.readToken != null) {
+                    add(RowAction(getString(R.string.yt_notification_mark_read)) { markRead(notification, announceIt = true) })
+                }
+                if (notification.hideToken != null) {
+                    add(RowAction(getString(R.string.yt_notification_hide)) { hide(notification) })
+                }
+            },
+        )
+    }
+
+    private fun play(notification: YouTubeNotification) {
+        val videoId = notification.videoId ?: return
+        val media = MediaItems.keyTube(KeyTubeItem(kind = KeyTubeItem.Kind.VIDEO, title = notification.message, videoId = videoId)) ?: return
+        main.hub.play(listOf(media), 0)
+        announce(getString(R.string.keytube_opening, notification.message))
+        if (!notification.read && notification.readToken != null) markRead(notification, announceIt = false)
+    }
+
+    private fun markRead(notification: YouTubeNotification, announceIt: Boolean) {
+        background(
+            work = { app.youTubeWeb.markNotificationRead(notification) },
+            onError = { if (announceIt) announce(getString(R.string.yt_notification_mark_read_failed)) },
+        ) {
+            replace(notification, notification.copy(read = true))
+            if (announceIt) announce(getString(R.string.yt_notification_marked_read))
+        }
+    }
+
+    private fun hide(notification: YouTubeNotification) {
+        background(
+            work = { app.youTubeWeb.hideNotification(notification) },
+            onError = { exc -> announce(getString(R.string.yt_notification_hide_failed) + " " + KeyTubeException.message(requireContext(), exc)) },
+        ) {
+            val index = notifications.indexOf(notification)
+            notifications = notifications - notification
+            render(focusIndex = index.coerceAtMost(notifications.lastIndex).takeIf { it >= 0 })
+            announce(getString(R.string.yt_notification_hidden))
+        }
+    }
+
+    private fun replace(old: YouTubeNotification, new: YouTubeNotification) {
+        val index = notifications.indexOf(old)
+        if (index < 0 || !isViewReady) return
+        notifications = notifications.toMutableList().also { it[index] = new }
+        replaceRow(rowFor(new))
+    }
+}

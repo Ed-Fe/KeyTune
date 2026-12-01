@@ -38,6 +38,9 @@ data class KeyTubeItem(
 
         /** `mood:<params>`: as playlists de uma categoria de Moods e gêneros. */
         const val MOOD_PREFIX = "mood:"
+
+        /** Uma busca dentro de um canal: o link do canal, uma quebra de linha e o que se buscou. */
+        const val CHANNEL_SEARCH_PREFIX = "channel-search:"
     }
 }
 

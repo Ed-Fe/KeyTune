@@ -197,6 +197,7 @@ object InnerTubeParser {
                 artist = artist,
                 videoId = watch.videoId,
                 durationSeconds = duration,
+                setVideoId = renderer.optJSONObject("playlistItemData")?.optString("playlistSetVideoId")?.takeIf { it.isNotEmpty() },
             )
         }
         val browse = browseTarget(renderer.optJSONObject("navigationEndpoint"))

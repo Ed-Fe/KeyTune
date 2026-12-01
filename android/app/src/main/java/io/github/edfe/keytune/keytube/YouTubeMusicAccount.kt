@@ -255,6 +255,21 @@ class YouTubeMusicAccount(context: Context) {
         post("$API_URL/browse/edit_playlist?prettyPrint=false", body)
     }
 
+    /**
+     * Tira [item] de uma playlist da conta. Com o id da entrada ([KeyTubeItem.setVideoId])
+     * sai só aquela; sem ele, sai pelo id do vídeo, como o Windows.
+     */
+    fun removeFromPlaylist(playlistBrowseId: String, item: KeyTubeItem) {
+        val videoId = item.videoId ?: throw KeyTubeException(KeyTubeException.Reason.FAILED)
+        val action = item.setVideoId?.let { JSONObject().put("action", "ACTION_REMOVE_VIDEO").put("setVideoId", it).put("removedVideoId", videoId) }
+            ?: JSONObject().put("action", "ACTION_REMOVE_VIDEO_BY_VIDEO_ID").put("removedVideoId", videoId)
+        val body = JSONObject().put("context", context())
+            .put("playlistId", playlistBrowseId.removePrefix("VL"))
+            .put("actions", org.json.JSONArray().put(action))
+        val response = post("$API_URL/browse/edit_playlist?prettyPrint=false", body)
+        if (response.optString("status") == "STATUS_FAILED") throw KeyTubeException(KeyTubeException.Reason.FAILED)
+    }
+
     /** Cria uma playlist na conta, já com [videoIds]; devolve o id dela. */
     fun createPlaylist(title: String, privacy: String, videoIds: List<String>): String {
         val ids = org.json.JSONArray()

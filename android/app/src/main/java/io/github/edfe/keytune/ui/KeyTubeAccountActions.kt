@@ -43,6 +43,7 @@ object KeyTubeAccountActions {
                 add(RowAction(window.getString(R.string.yt_add_to_playlist)) {
                     addToPlaylist(window, listOf(videoId), nameOf(window, item))
                 })
+                add(RowAction(window.getString(R.string.yt_watch_later_save)) { saveToWatchLater(window, videoId, nameOf(window, item)) })
             }
         }
     }
@@ -129,6 +130,13 @@ object KeyTubeAccountActions {
                     window.announce(window.getString(R.string.yt_playlist_created, title))
                 }
             }
+        }
+    }
+
+    /** Põe o vídeo no Assistir mais tarde da conta do YouTube, como no Windows. */
+    private fun saveToWatchLater(window: MainActivity, videoId: String, name: String) {
+        run(window, work = { (window.applicationContext as KeyTuneApp).youTubeWeb.addToWatchLater(videoId) }) {
+            window.announce(window.getString(R.string.yt_watch_later_saved, name))
         }
     }
 

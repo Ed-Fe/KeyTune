@@ -1041,16 +1041,16 @@ msgid "Busque no YouTube Music. Para ver as suas playlists, conecte a conta no b
 msgstr "Busca en YouTube Music. Para ver tus playlists, conecta la cuenta con el botón Cuenta."
 
 #. keytube_home
-msgid "Para você"
-msgstr "Para ti"
+msgid "Para você no YouTube Music"
+msgstr "Para ti en YouTube Music"
 
 #. keytube_liked
 msgid "Curtidas"
 msgstr "Me gusta"
 
 #. keytube_history
-msgid "Histórico"
-msgstr "Historial"
+msgid "Histórico do YouTube Music"
+msgstr "Historial de YouTube Music"
 
 #. keytube_sign_out_message
 msgid "O KeyTune vai apagar a sessão do YouTube Music guardada neste aparelho. A busca continua funcionando sem conta."
@@ -3420,3 +3420,259 @@ msgstr "no se pudo guardar el archivo en el dispositivo."
 #. download_not_available
 msgid "Só dá para baixar músicas e vídeos do KeyTube e episódios de podcast."
 msgstr "Solo se pueden descargar canciones y videos de KeyTube y episodios de pódcast."
+
+#. keytube_yt_home
+msgid "Recomendados do YouTube"
+msgstr "Recomendados de YouTube"
+
+#. keytube_yt_watch_later
+msgid "Assistir mais tarde"
+msgstr "Ver más tarde"
+
+#. keytube_yt_liked
+msgid "Vídeos curtidos do YouTube"
+msgstr "Videos que te gustan de YouTube"
+
+#. keytube_yt_history
+msgid "Histórico do YouTube"
+msgstr "Historial de YouTube"
+
+#. keytube_yt_subscriptions
+msgid "Vídeos das inscrições"
+msgstr "Videos de las suscripciones"
+
+#. keytube_yt_channels
+msgid "Canais inscritos"
+msgstr "Canales suscritos"
+
+#. keytube_yt_shorts
+msgid "Shorts"
+msgstr "Shorts"
+
+#. keytube_yt_notifications
+msgid "Notificações"
+msgstr "Notificaciones"
+
+#. yt_watch_later_save
+msgid "Salvar em Assistir mais tarde"
+msgstr "Guardar en Ver más tarde"
+
+#. yt_watch_later_saved
+msgid "%1$s salvo em Assistir mais tarde."
+msgstr "%1$s guardado en Ver más tarde."
+
+#. yt_watch_later_remove
+msgid "Tirar de Assistir mais tarde"
+msgstr "Quitar de Ver más tarde"
+
+#. yt_watch_later_remove_failed
+msgid "Não foi possível tirar de Assistir mais tarde."
+msgstr "No se pudo quitar de Ver más tarde."
+
+#. yt_watch_later_removed
+msgid "%1$s tirado de Assistir mais tarde."
+msgstr "%1$s quitado de Ver más tarde."
+
+#. yt_remove_from_playlist
+msgid "Remover da playlist do YouTube Music"
+msgstr "Quitar de la lista de YouTube Music"
+
+#. yt_remove_from_playlist_failed
+msgid "Não foi possível remover da playlist do YouTube Music."
+msgstr "No se pudo quitar de la lista de YouTube Music."
+
+#. yt_removed_from_playlist
+msgid "Removido da playlist do YouTube Music: %1$s."
+msgstr "Quitado de la lista de YouTube Music: %1$s."
+
+#. yt_channel_search
+msgid "Buscar neste canal..."
+msgstr "Buscar en este canal..."
+
+#. yt_channel_subscription
+msgid "Inscrição e notificações do canal..."
+msgstr "Suscripción y notificaciones del canal..."
+
+#. yt_channel_about
+msgid "Sobre o canal"
+msgstr "Acerca del canal"
+
+#. yt_channel_posts
+msgid "Posts"
+msgstr "Publicaciones"
+
+#. yt_channel_search_title
+msgid "Buscar neste canal"
+msgstr "Buscar en este canal"
+
+#. yt_channel_search_label
+msgid "Buscar nos vídeos de %1$s:"
+msgstr "Buscar en los videos de %1$s:"
+
+#. yt_channel_searching
+msgid "Pesquisando %1$s."
+msgstr "Buscando %1$s."
+
+#. yt_channel_results
+msgid "%1$s em %2$s"
+msgstr "%1$s en %2$s"
+
+#. yt_subscription_checking
+msgid "Consultando a inscrição em %1$s."
+msgstr "Consultando la suscripción a %1$s."
+
+#. yt_subscription_check_failed
+msgid "Não foi possível consultar a inscrição neste canal."
+msgstr "No se pudo consultar la suscripción a este canal."
+
+#. yt_subscription_title
+msgid "Inscrição no canal"
+msgstr "Suscripción al canal"
+
+#. yt_subscription_ask
+msgid "Você não está inscrito em %1$s. Inscrever-se?"
+msgstr "No estás suscrito a %1$s. ¿Suscribirte?"
+
+#. yt_subscribe
+msgid "Inscrever-se"
+msgstr "Suscribirse"
+
+#. yt_subscribed
+msgid "Inscrição feita em %1$s."
+msgstr "Suscripción hecha a %1$s."
+
+#. yt_bell_all
+msgid "Receber todas as notificações"
+msgstr "Recibir todas las notificaciones"
+
+#. yt_bell_personalized
+msgid "Receber notificações personalizadas"
+msgstr "Recibir notificaciones personalizadas"
+
+#. yt_bell_none
+msgid "Não receber notificações"
+msgstr "No recibir notificaciones"
+
+#. yt_unsubscribe
+msgid "Cancelar a inscrição"
+msgstr "Cancelar la suscripción"
+
+#. yt_subscription_subscribed
+msgid "Você está inscrito em %1$s. O que este canal avisa:"
+msgstr "Estás suscrito a %1$s. Qué te avisa este canal:"
+
+#. yt_unsubscribed
+msgid "Inscrição cancelada em %1$s."
+msgstr "Suscripción cancelada a %1$s."
+
+#. yt_bell_level_all
+msgid "todas as notificações"
+msgstr "todas las notificaciones"
+
+#. yt_bell_level_personalized
+msgid "notificações personalizadas"
+msgstr "notificaciones personalizadas"
+
+#. yt_bell_level_none
+msgid "nenhuma notificação"
+msgstr "ninguna notificación"
+
+#. yt_channel_change_failed
+msgid "O YouTube não aceitou a mudança em %1$s."
+msgstr "YouTube no aceptó el cambio en %1$s."
+
+#. yt_channel_about_loading
+msgid "Carregando os dados do canal."
+msgstr "Cargando los datos del canal."
+
+#. yt_channel_about_failed
+msgid "Não foi possível carregar os dados do canal agora."
+msgstr "No se pudieron cargar los datos del canal ahora."
+
+#. yt_channel_links
+msgid "Links:"
+msgstr "Enlaces:"
+
+#. yt_channel_about_title
+msgid "Sobre %1$s"
+msgstr "Acerca de %1$s"
+
+#. yt_channel_posts_of
+msgid "Posts de %1$s"
+msgstr "Publicaciones de %1$s"
+
+#. yt_channel_no_posts
+msgid "Este canal não tem posts."
+msgstr "Este canal no tiene publicaciones."
+
+#. yt_likes
+msgid "Curtidas: %1$s"
+msgstr "Me gusta: %1$s"
+
+#. yt_post_has_video
+msgid "Vídeo: %1$s"
+msgstr "Video: %1$s"
+
+#. yt_post_of
+msgid "Post de %1$s"
+msgstr "Publicación de %1$s"
+
+#. yt_post_comments
+msgid "Ver comentários"
+msgstr "Ver comentarios"
+
+#. yt_post_read
+msgid "Ler o post inteiro"
+msgstr "Leer la publicación entera"
+
+#. yt_post_play_video
+msgid "Tocar o vídeo do post"
+msgstr "Reproducir el video de la publicación"
+
+#. yt_post_no_comments
+msgid "Este post não tem comentários abertos."
+msgstr "Esta publicación no tiene comentarios abiertos."
+
+#. yt_notifications_failed
+msgid "Não foi possível carregar as notificações agora."
+msgstr "No se pudieron cargar las notificaciones ahora."
+
+#. yt_notifications_none
+msgid "Nenhuma notificação."
+msgstr "Ninguna notificación."
+
+#. yt_notification_unread
+msgid "não lida"
+msgstr "no leída"
+
+#. yt_notification_conversation
+msgid "Conversa da notificação"
+msgstr "Conversación de la notificación"
+
+#. yt_comments
+msgid "Comentários"
+msgstr "Comentarios"
+
+#. yt_notification_mark_read
+msgid "Marcar como lida"
+msgstr "Marcar como leída"
+
+#. yt_notification_mark_read_failed
+msgid "Não foi possível marcar a notificação como lida."
+msgstr "No se pudo marcar la notificación como leída."
+
+#. yt_notification_marked_read
+msgid "Notificação marcada como lida."
+msgstr "Notificación marcada como leída."
+
+#. yt_notification_hide
+msgid "Ocultar esta notificação"
+msgstr "Ocultar esta notificación"
+
+#. yt_notification_hide_failed
+msgid "Não foi possível ocultar a notificação."
+msgstr "No se pudo ocultar la notificación."
+
+#. yt_notification_hidden
+msgid "Notificação ocultada."
+msgstr "Notificación ocultada."

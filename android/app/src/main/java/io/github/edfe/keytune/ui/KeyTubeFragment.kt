@@ -17,28 +17,44 @@ import java.util.Locale
 /**
  * O KeyTube, organizado como no KeyTune para Windows: a busca (que também abre links
  * colados) com Onde buscar e Tipo, o nome da lista atual e uma lista só. O início mostra
- * as pastas: Para você, as da conta (playlists, curtidas e histórico, com ela
- * conectada), Em alta e Moods e gêneros. A busca e as pastas abrem na mesma lista, e o
- * Voltar volta ao início. A conta fica no botão Conta, no canto direito da barra do alto.
+ * o grupo YouTube (com a conta: recomendados, Assistir mais tarde, vídeos curtidos,
+ * histórico, inscrições, canais, Shorts e notificações), o grupo YouTube Music (Para
+ * você e, com a conta, playlists, curtidas e histórico), Em alta e Moods e gêneros. A
+ * busca, os grupos e as pastas abrem na mesma lista, e o Voltar sobe um nível. A conta fica no botão Conta, no canto direito da barra do alto.
  */
 class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
     override val screenTitle: String get() = getString(R.string.keytube_title)
 
+    /** Os grupos do início, como no Windows: o YouTube (só com a conta) e o YouTube Music. */
+    private enum class Group(val label: Int, val needsAccount: Boolean) {
+        YOUTUBE(R.string.keytube_group_youtube, true),
+        MUSIC(R.string.keytube_group_music, false),
+    }
+
     /**
-     * As pastas do início, na ordem do Windows: as do YouTube Music (as da conta só com ela
-     * conectada), depois Em alta e Moods e gêneros, que não precisam de conta.
+     * As pastas, na ordem do Windows: as do YouTube comum e as do YouTube Music (as da
+     * conta só com ela conectada), e no início Em alta e Moods e gêneros, sem grupo.
      */
-    private enum class Folder(val label: Int, val needsAccount: Boolean) {
-        HOME(R.string.keytube_home, false),
-        PLAYLISTS(R.string.keytube_playlists, true),
-        LIKED(R.string.keytube_liked, true),
-        HISTORY(R.string.keytube_history, true),
-        CHARTS(R.string.keytube_charts, false),
-        MOODS(R.string.keytube_moods, false),
+    private enum class Folder(val label: Int, val needsAccount: Boolean, val group: Group?) {
+        YT_HOME(R.string.keytube_yt_home, true, Group.YOUTUBE),
+        YT_WATCH_LATER(R.string.keytube_yt_watch_later, true, Group.YOUTUBE),
+        YT_LIKED(R.string.keytube_yt_liked, true, Group.YOUTUBE),
+        YT_HISTORY(R.string.keytube_yt_history, true, Group.YOUTUBE),
+        YT_SUBSCRIPTIONS(R.string.keytube_yt_subscriptions, true, Group.YOUTUBE),
+        YT_CHANNELS(R.string.keytube_yt_channels, true, Group.YOUTUBE),
+        YT_SHORTS(R.string.keytube_yt_shorts, true, Group.YOUTUBE),
+        YT_NOTIFICATIONS(R.string.keytube_yt_notifications, true, Group.YOUTUBE),
+        HOME(R.string.keytube_home, false, Group.MUSIC),
+        PLAYLISTS(R.string.keytube_playlists, true, Group.MUSIC),
+        LIKED(R.string.keytube_liked, true, Group.MUSIC),
+        HISTORY(R.string.keytube_history, true, Group.MUSIC),
+        CHARTS(R.string.keytube_charts, false, null),
+        MOODS(R.string.keytube_moods, false, null),
     }
 
     private sealed interface Place {
         data object Root : Place
+        data class InGroup(val group: Group) : Place
         data class InFolder(val folder: Folder) : Place
         data class Search(val query: String) : Place
     }
@@ -88,6 +104,10 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
         when (val current = place) {
             is Place.Search -> search(current.query, notice)
             is Place.InFolder -> if (signedIn || !current.folder.needsAccount) openFolder(current.folder, notice) else showRoot()
+            is Place.InGroup -> {
+                if (signedIn || !current.group.needsAccount) showGroup(current.group) else showRoot()
+                if (notice != null) announce(notice)
+            }
             Place.Root -> {
                 showRoot()
                 if (notice != null) announce(notice)
@@ -161,6 +181,10 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
                 showRoot()
                 announce(notice)
             }
+            is Place.InGroup -> {
+                if (app.keyTubeAccount.isSignedIn || !current.group.needsAccount) showGroup(current.group) else showRoot()
+                announce(notice)
+            }
             else -> {
                 if (current == Place.Root) showRoot()
                 announce(notice)
@@ -174,25 +198,55 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
         place = Place.Root
         setCanGoBack(false)
         setHeading(getString(R.string.list_root))
-        val signedIn = app.keyTubeAccount.isSignedIn
-        val folders = Folder.entries.filter { signedIn || !it.needsAccount }
-        val rows = folders.map { folder ->
-            Row(
-                id = folder.name,
-                title = getString(folder.label),
-                detail = getString(R.string.library_kind_folder),
-                clickLabel = getString(R.string.keytube_open),
-                onClick = { openFolder(folder) },
-            )
+        val rows = rootEntries().map { entry ->
+            when (entry) {
+                is Group -> folderRow(entry.name, getString(entry.label)) { showGroup(entry) }
+                is Folder -> folderRow(entry.name, getString(entry.label)) { openFolder(entry) }
+                else -> error("Entrada desconhecida")
+            }
         }
         showFolders(rows, getString(R.string.keytube_start), focusIndex)
     }
 
+    /** O que o início mostra: o grupo do YouTube (só com a conta), o do YouTube Music, Em alta e Moods. */
+    private fun rootEntries(): List<Any> {
+        val signedIn = app.keyTubeAccount.isSignedIn
+        return Group.entries.filter { signedIn || !it.needsAccount } + Folder.entries.filter { it.group == null }
+    }
+
+    private fun groupFolders(group: Group): List<Folder> {
+        val signedIn = app.keyTubeAccount.isSignedIn
+        return Folder.entries.filter { it.group == group && (signedIn || !it.needsAccount) }
+    }
+
+    private fun folderRow(id: String, title: String, onClick: () -> Unit) = Row(
+        id = id,
+        title = title,
+        detail = getString(R.string.library_kind_folder),
+        clickLabel = getString(R.string.keytube_open),
+        onClick = onClick,
+    )
+
+    private fun showGroup(group: Group, focusIndex: Int? = null) {
+        place = Place.InGroup(group)
+        setCanGoBack(true)
+        setHeading(getString(group.label))
+        val rows = groupFolders(group).map { folder -> folderRow(folder.name, getString(folder.label)) { openFolder(folder) } }
+        val empty = if (app.keyTubeAccount.isSignedIn) getString(R.string.keytube_empty_list) else getString(R.string.keytube_start)
+        showFolders(rows, empty, focusIndex ?: 0)
+    }
+
     private fun openFolder(folder: Folder, notice: String? = null) {
+        if (folder == Folder.YT_NOTIFICATIONS) {
+            main.push(KeyTubeNotificationsFragment())
+            if (notice != null) announce(notice)
+            return
+        }
         place = Place.InFolder(folder)
         setCanGoBack(true)
         setHeading(getString(folder.label))
         val account = app.keyTubeAccount
+        val web = app.youTubeWeb
         if (folder == Folder.CHARTS) {
             showLoaded(chartCountries(), getString(R.string.keytube_empty_list))
             if (notice != null) announce(notice)
@@ -204,7 +258,14 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
             Folder.LIKED -> account::likedSongs
             Folder.HISTORY -> account::history
             Folder.MOODS -> account::moodCategories
-            Folder.CHARTS -> error("Em alta não carrega")
+            Folder.YT_HOME -> web::homeFeed
+            Folder.YT_WATCH_LATER -> web::watchLater
+            Folder.YT_LIKED -> web::likedVideos
+            Folder.YT_HISTORY -> web::watchHistory
+            Folder.YT_SUBSCRIPTIONS -> web::subscriptionVideos
+            Folder.YT_CHANNELS -> web::subscribedChannels
+            Folder.YT_SHORTS -> web::shorts
+            Folder.CHARTS, Folder.YT_NOTIFICATIONS -> error("Esta pasta não carrega aqui")
         }
         load(getString(R.string.keytube_empty_list), work, notice)
     }
@@ -274,12 +335,37 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
         }
     }
 
-    /** O Voltar sai da pasta ou da busca e volta ao início, com o foco na pasta de onde se saiu. */
+    /**
+     * O Voltar sobe um nível, com o foco na pasta de onde se saiu: de uma pasta de grupo
+     * para o grupo, do grupo (ou de Em alta, Moods e da busca) para o início.
+     */
     override fun onBack() {
-        val signedIn = app.keyTubeAccount.isSignedIn
-        val visible = Folder.entries.filter { signedIn || !it.needsAccount }
-        val focus = (place as? Place.InFolder)?.folder?.let(visible::indexOf)?.coerceAtLeast(0) ?: 0
-        showRoot(focusIndex = focus)
+        when (val current = place) {
+            is Place.InFolder -> {
+                val group = current.folder.group
+                if (group != null && (app.keyTubeAccount.isSignedIn || !group.needsAccount)) {
+                    showGroup(group, groupFolders(group).indexOf(current.folder).coerceAtLeast(0))
+                } else {
+                    showRoot(focusIndex = rootEntries().indexOf(current.folder).coerceAtLeast(0))
+                }
+            }
+            is Place.InGroup -> showRoot(focusIndex = rootEntries().indexOf(current.group).coerceAtLeast(0))
+            else -> showRoot(focusIndex = 0)
+        }
+    }
+
+    /** No Assistir mais tarde, cada vídeo pode sair de lá, como no Windows. */
+    override fun extraActions(item: KeyTubeItem): List<RowAction> {
+        if (place != Place.InFolder(Folder.YT_WATCH_LATER) || !app.keyTubeAccount.isSignedIn || item.videoId == null) return emptyList()
+        return listOf(RowAction(getString(R.string.yt_watch_later_remove)) {
+            background(
+                work = { app.youTubeWeb.removeFromPlaylist("WL", item) },
+                onError = { exc -> announce(getString(R.string.yt_watch_later_remove_failed) + " " + KeyTubeException.message(requireContext(), exc)) },
+            ) {
+                removeItem(item)
+                announce(getString(R.string.yt_watch_later_removed, item.title))
+            }
+        })
     }
 
     override fun onLoadError(exc: Exception) {
