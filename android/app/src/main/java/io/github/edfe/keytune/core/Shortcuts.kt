@@ -27,7 +27,7 @@ object Shortcuts {
         SPEED_UP, SPEED_DOWN, SPEED_RESET, PITCH_UP, PITCH_DOWN, PITCH_RESET,
         ANNOUNCE_TIME, ANNOUNCE_VOLUME, ANNOUNCE_STATUS,
         QUEUE, SLEEP_TIMER, EQUALIZER, KEYTUBE, RADIOS, PODCASTS, PREFERENCES, TRACK_INFO, HELP,
-        FAVORITE, RATE_0, RATE_1, RATE_2, RATE_3, RATE_4, RATE_5, HISTORY, CONTINUE_LISTENING,
+        FAVORITE, RATE_0, RATE_1, RATE_2, RATE_3, RATE_4, RATE_5, HISTORY, CONTINUE_LISTENING, KEYTUBE_RADIO,
     }
 
     data class Chord(
@@ -100,6 +100,7 @@ object Shortcuts {
         ctrl(Key.DIGIT_5, Action.RATE_5),
         ctrlShift(Key.H, Action.HISTORY),
         ctrlShift(Key.R, Action.CONTINUE_LISTENING),
+        ctrl(Key.R, Action.KEYTUBE_RADIO),
         ctrl(Key.COMMA, Action.PREFERENCES),
         plain(Key.F1, Action.HELP),
     )

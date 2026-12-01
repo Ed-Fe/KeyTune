@@ -175,6 +175,9 @@ class KeyboardShortcuts(private val window: MainActivity) {
             }
             Action.HISTORY -> window.push(SmartListFragment.create(SmartListFragment.HISTORY))
             Action.CONTINUE_LISTENING -> window.push(SmartListFragment.create(SmartListFragment.CONTINUE))
+            Action.KEYTUBE_RADIO -> withMedia { player ->
+                player.currentMediaItem?.let { KeyTubeAccountActions.startRadio(window, it) }
+            }
         }
     }
 

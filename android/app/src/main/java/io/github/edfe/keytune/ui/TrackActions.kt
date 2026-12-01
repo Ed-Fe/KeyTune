@@ -52,6 +52,7 @@ object TrackActions {
             add(RowAction(context.getString(R.string.add_to_playlist)) { PlaylistPicker.add(screen, listOf(entry)) })
         }
         main?.let { window -> addAll(LibraryMarkActions.rowActions(context, item, window::announce)) }
+        main?.let { window -> addAll(KeyTubeAccountActions.rowActions(window, item)) }
         add(RowAction(context.getString(R.string.track_info)) { showInfo(screen, item, duration, extraInfo) })
     }
 

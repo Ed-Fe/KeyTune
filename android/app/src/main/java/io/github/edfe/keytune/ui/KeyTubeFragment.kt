@@ -50,6 +50,8 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
 
     override val playsWholeList: Boolean get() = place !is Place.Search
 
+    override val ownsPlaylists: Boolean get() = place == Place.InFolder(Folder.PLAYLISTS)
+
     private val searchKind: SearchKind
         get() = runCatching { SearchKind.valueOf(app.settings.keyTubeSearchKind) }.getOrDefault(SearchKind.SONGS)
 

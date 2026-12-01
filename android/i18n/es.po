@@ -2944,3 +2944,107 @@ msgstr "Marcar o desmarcar como favorito lo que suena"
 #. shortcut_rate
 msgid "Avaliar o que está tocando: %1$s"
 msgstr "Valorar lo que suena: %1$s"
+
+#. yt_radio_start
+msgid "Iniciar rádio desta faixa"
+msgstr "Iniciar radio de esta pista"
+
+#. yt_radio_loading
+msgid "Buscando a rádio de %1$s."
+msgstr "Buscando la radio de %1$s."
+
+#. yt_radio_started
+msgid "Rádio de %1$s: %2$d faixas depois dela."
+msgstr "Radio de %1$s: %2$d pistas después de ella."
+
+#. yt_radio_empty
+msgid "O YouTube Music não trouxe faixas para a rádio de %1$s."
+msgstr "YouTube Music no devolvió pistas para la radio de %1$s."
+
+#. yt_radio_not_youtube
+msgid "A rádio só vale para faixas do YouTube."
+msgstr "La radio solo funciona con pistas de YouTube."
+
+#. yt_rate
+msgid "Curtir ou não gostei no YouTube Music"
+msgstr "Me gusta o no me gusta en YouTube Music"
+
+#. yt_like
+msgid "Curtir"
+msgstr "Me gusta"
+
+#. yt_dislike
+msgid "Não gostei"
+msgstr "No me gusta"
+
+#. yt_remove_rating
+msgid "Remover a curtida ou não gostei"
+msgstr "Quitar el me gusta o no me gusta"
+
+#. yt_liked
+msgid "%1$s curtida no YouTube Music."
+msgstr "Me gusta en YouTube Music: %1$s."
+
+#. yt_disliked
+msgid "Não gostei de %1$s no YouTube Music."
+msgstr "No me gusta en YouTube Music: %1$s."
+
+#. yt_rating_removed
+msgid "Curtida ou não gostei de %1$s removido."
+msgstr "Me gusta o no me gusta quitado de %1$s."
+
+#. yt_add_to_playlist
+msgid "Adicionar à playlist do YouTube Music"
+msgstr "Añadir a una lista de YouTube Music"
+
+#. yt_new_playlist
+msgid "Criar nova playlist..."
+msgstr "Crear nueva lista..."
+
+#. yt_create_playlist
+msgid "Criar playlist do YouTube Music"
+msgstr "Crear lista de YouTube Music"
+
+#. yt_playlist_name
+msgid "Nome da nova playlist do YouTube Music"
+msgstr "Nombre de la nueva lista de YouTube Music"
+
+#. yt_privacy
+msgid "Privacidade da nova playlist do YouTube Music"
+msgstr "Privacidad de la nueva lista de YouTube Music"
+
+#. yt_privacy_private
+msgid "Privada"
+msgstr "Privada"
+
+#. yt_privacy_unlisted
+msgid "Não listada"
+msgstr "No listada"
+
+#. yt_privacy_public
+msgid "Pública"
+msgstr "Pública"
+
+#. yt_added_to_playlist
+msgid "%1$s adicionada a %2$s no YouTube Music."
+msgstr "%1$s añadida a %2$s en YouTube Music."
+
+#. yt_playlist_created
+msgid "Playlist %1$s criada no YouTube Music."
+msgstr "Lista %1$s creada en YouTube Music."
+
+#. yt_delete_playlist
+msgid "Excluir playlist do YouTube Music"
+msgstr "Eliminar lista de YouTube Music"
+
+#. yt_delete_playlist_message
+msgid "Excluir %1$s? Isso remove a playlist inteira da sua conta e não pode ser desfeito pelo player."
+msgstr "¿Eliminar %1$s? Esto quita la lista entera de tu cuenta y el reproductor no puede deshacerlo."
+
+#. yt_delete
+msgid "Excluir"
+msgstr "Eliminar"
+
+#. yt_playlist_deleted
+msgid "Playlist %1$s excluída do YouTube Music."
+msgstr "Lista %1$s eliminada de YouTube Music."

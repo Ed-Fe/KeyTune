@@ -212,6 +212,70 @@ class YouTubeMusicAccount(context: Context) {
     fun open(browseId: String, kind: KeyTubeItem.Kind): KeyTubePage =
         browse(browseId, shelves = kind == KeyTubeItem.Kind.ARTIST, needsAccount = false)
 
+    // --- Ações na conta, como no Windows -------------------------------------------
+
+    enum class Like(val path: String) { LIKE("like/like"), DISLIKE("like/dislike"), REMOVE("like/removelike") }
+
+    /** Curtir, não gostei ou tirar a avaliação de uma música ou vídeo na conta. */
+    fun rate(videoId: String, like: Like) {
+        val body = JSONObject().put("context", context()).put("target", JSONObject().put("videoId", videoId))
+        post("$API_URL/${like.path}?prettyPrint=false", body)
+    }
+
+    /**
+     * A rádio de uma faixa (a fila "a seguir" do YouTube Music), sem a própria faixa e sem as
+     * marcadas como não gostei, como o "Iniciar rádio desta faixa" do Windows.
+     */
+    fun radio(videoId: String): KeyTubePage {
+        val body = JSONObject().put("context", context())
+            .put("videoId", videoId)
+            .put("playlistId", "RDAMVM$videoId")
+            .put("isAudioOnly", true)
+            .put("enablePersistentPlaylistPanel", true)
+        val items = InnerTubeParser.queueItems(post("$API_URL/next?prettyPrint=false", body, needsAccount = false))
+        return KeyTubePage(items.filter { it.videoId != videoId })
+    }
+
+    /** As playlists da conta onde dá para pôr músicas (sem as Curtidas, que se fazem curtindo). */
+    fun editablePlaylists(): List<KeyTubeItem> {
+        val found = mutableListOf<KeyTubeItem>()
+        var page: KeyTubePage? = libraryPlaylists()
+        var pages = 0
+        while (page != null && pages < MAX_PLAYLIST_PAGES) {
+            found += page.items.filter { it.kind == KeyTubeItem.Kind.PLAYLIST && it.openRef?.startsWith("VL") == true && it.openRef != "VLLM" }
+            page = page.more?.invoke()
+            pages++
+        }
+        return found.distinctBy { it.openRef }
+    }
+
+    fun addToPlaylist(playlistBrowseId: String, videoIds: List<String>) {
+        val actions = org.json.JSONArray()
+        videoIds.distinct().forEach { actions.put(JSONObject().put("action", "ACTION_ADD_VIDEO").put("addedVideoId", it).put("dedupeOption", "DEDUPE_OPTION_SKIP")) }
+        val body = JSONObject().put("context", context())
+            .put("playlistId", playlistBrowseId.removePrefix("VL"))
+            .put("actions", actions)
+        post("$API_URL/browse/edit_playlist?prettyPrint=false", body)
+    }
+
+    /** Cria uma playlist na conta, já com [videoIds]; devolve o id dela. */
+    fun createPlaylist(title: String, privacy: String, videoIds: List<String>): String {
+        val ids = org.json.JSONArray()
+        videoIds.distinct().forEach { ids.put(it) }
+        val body = JSONObject().put("context", context())
+            .put("title", title)
+            .put("description", "")
+            .put("privacyStatus", privacy)
+            .put("videoIds", ids)
+        val response = post("$API_URL/playlist/create?prettyPrint=false", body)
+        return response.optString("playlistId").ifEmpty { throw KeyTubeException(KeyTubeException.Reason.FAILED) }
+    }
+
+    fun deletePlaylist(playlistBrowseId: String) {
+        val body = JSONObject().put("context", context()).put("playlistId", playlistBrowseId.removePrefix("VL"))
+        post("$API_URL/playlist/delete?prettyPrint=false", body)
+    }
+
     private fun browse(browseId: String, shelves: Boolean, needsAccount: Boolean = true): KeyTubePage {
         val body = JSONObject().put("context", context()).put("browseId", browseId)
         return pageOf(post(BROWSE_URL, body, needsAccount), shelves, needsAccount)
@@ -310,6 +374,11 @@ class YouTubeMusicAccount(context: Context) {
 
         private const val ACCOUNT_MENU_URL = "https://music.youtube.com/youtubei/v1/account/account_menu?prettyPrint=false"
         private const val BROWSE_URL = "https://music.youtube.com/youtubei/v1/browse?prettyPrint=false"
+        private const val API_URL = "https://music.youtube.com/youtubei/v1"
+        private const val MAX_PLAYLIST_PAGES = 10
+        const val PRIVATE = "PRIVATE"
+        const val UNLISTED = "UNLISTED"
+        const val PUBLIC = "PUBLIC"
         private const val CLIENT_NAME = "WEB_REMIX"
         private const val CLIENT_ID = "67"
         private const val CLIENT_VERSION = "1.20251119.01.00"

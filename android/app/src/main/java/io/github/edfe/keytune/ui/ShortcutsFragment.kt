@@ -124,6 +124,7 @@ class ShortcutsFragment : ListScreen() {
                 Action.FAVORITE -> R.string.shortcut_favorite
                 Action.HISTORY -> R.string.smart_history
                 Action.CONTINUE_LISTENING -> R.string.smart_continue
+                Action.KEYTUBE_RADIO -> R.string.yt_radio_start
                 Action.RATE_0, Action.RATE_1, Action.RATE_2, Action.RATE_3, Action.RATE_4, Action.RATE_5 -> R.string.marks_rate
             },
         )
