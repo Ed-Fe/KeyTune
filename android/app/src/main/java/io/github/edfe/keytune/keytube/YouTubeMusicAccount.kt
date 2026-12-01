@@ -5,9 +5,6 @@ import io.github.edfe.keytune.core.KeyTubeAccounts
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 import java.util.Locale
 
@@ -321,50 +318,7 @@ class YouTubeMusicAccount(context: Context) {
         needsAccount: Boolean = true,
         session: String? = sessionCookie(),
         authUser: Int = this.authUser,
-    ): JSONObject {
-        val sapisid = session?.let(::sapisid)
-        if (needsAccount && (session == null || sapisid == null)) throw KeyTubeException(KeyTubeException.Reason.SIGNED_OUT)
-        val data = body.toString().toByteArray(Charsets.UTF_8)
-        val connection = try {
-            URL(url).openConnection() as HttpURLConnection
-        } catch (exc: IOException) {
-            throw KeyTubeException(KeyTubeException.Reason.NETWORK, exc)
-        }
-        try {
-            connection.requestMethod = "POST"
-            connection.connectTimeout = TIMEOUT_MS
-            connection.readTimeout = TIMEOUT_MS
-            connection.doOutput = true
-            connection.setRequestProperty("Content-Type", "application/json")
-            connection.setRequestProperty("User-Agent", StreamHeaders.BROWSER_USER_AGENT)
-            if (session != null && sapisid != null) {
-                connection.setRequestProperty("Cookie", session)
-                connection.setRequestProperty("Authorization", authorization(sapisid, System.currentTimeMillis() / 1000))
-                connection.setRequestProperty("X-Goog-AuthUser", authUser.toString())
-            }
-            connection.setRequestProperty("Origin", ORIGIN)
-            connection.setRequestProperty("X-Origin", ORIGIN)
-            connection.setRequestProperty("Referer", "$ORIGIN/")
-            connection.setRequestProperty("X-YouTube-Client-Name", CLIENT_ID)
-            connection.setRequestProperty("X-YouTube-Client-Version", CLIENT_VERSION)
-            connection.setFixedLengthStreamingMode(data.size)
-            connection.outputStream.use { it.write(data) }
-            val code = connection.responseCode
-            if ((code == 401 || code == 403) && session != null) throw KeyTubeException(KeyTubeException.Reason.SIGNED_OUT)
-            if (code == 429) throw KeyTubeException(KeyTubeException.Reason.BOT_CHECK)
-            if (code !in 200..299) throw KeyTubeException(KeyTubeException.Reason.FAILED, IOException("HTTP $code"))
-            val text = connection.inputStream.use { String(it.readBytes(), Charsets.UTF_8) }
-            return JSONObject(text)
-        } catch (exc: KeyTubeException) {
-            throw exc
-        } catch (exc: JSONException) {
-            throw KeyTubeException(KeyTubeException.Reason.FAILED, exc)
-        } catch (exc: IOException) {
-            throw KeyTubeException(KeyTubeException.Reason.NETWORK, exc)
-        } finally {
-            connection.disconnect()
-        }
-    }
+    ): JSONObject = InnerTubeHttp.post(url, body, MUSIC_CLIENT, session, authUser, needsAccount)
 
     companion object {
         const val ORIGIN = "https://music.youtube.com"
@@ -382,7 +336,7 @@ class YouTubeMusicAccount(context: Context) {
         private const val CLIENT_NAME = "WEB_REMIX"
         private const val CLIENT_ID = "67"
         private const val CLIENT_VERSION = "1.20251119.01.00"
-        private const val TIMEOUT_MS = 20_000
+        private val MUSIC_CLIENT = InnerTubeHttp.Client(ORIGIN, CLIENT_NAME, CLIENT_ID, CLIENT_VERSION)
 
         /** O valor do cookie que assina os pedidos (`SAPISID`, ou o `__Secure-3PAPISID`). */
         fun sapisid(cookieHeader: String): String? {

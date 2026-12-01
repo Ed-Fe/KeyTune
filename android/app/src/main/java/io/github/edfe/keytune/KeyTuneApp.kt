@@ -32,6 +32,7 @@ class KeyTuneApp : Application() {
     val radioBrowser by lazy { RadioBrowserClient() }
     val podcasts by lazy { PodcastRepository() }
     val keyTubeAccount by lazy { YouTubeMusicAccount(this) }
+    val youTubeWeb by lazy { io.github.edfe.keytune.keytube.YouTubeWeb(keyTubeAccount) }
     val downloads by lazy { io.github.edfe.keytune.download.MediaDownloads(this) { keyTubeAccount.sessionCookie() } }
 
     override fun onCreate() {

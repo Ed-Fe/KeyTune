@@ -23,6 +23,10 @@ data class KeyTubeItem(
     val children: List<KeyTubeItem> = emptyList(),
     /** Uma transmissão ao vivo, que toca pela lista HLS. */
     val isLive: Boolean = false,
+    /** Um Short do YouTube. */
+    val isShort: Boolean = false,
+    /** O id da entrada numa playlist da conta, que a remoção da faixa pede. */
+    val setVideoId: String? = null,
 ) {
     enum class Kind { SONG, VIDEO, ALBUM, PLAYLIST, ARTIST, CHANNEL, SHELF, CATEGORY }
 
