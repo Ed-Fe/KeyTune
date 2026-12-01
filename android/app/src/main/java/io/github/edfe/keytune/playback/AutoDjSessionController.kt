@@ -52,6 +52,9 @@ internal class AutoDjSessionController(
         engine.onChanged = { if (isActive) changed() }
     }
 
+    /** O aleatório e a repetição de antes da sessão, para voltarem ao fim dela. */
+    private var savedModes: Pair<Boolean, Int>? = null
+
     /** Começa a sessão com a playlist [playlistId], a partir da faixa [startIndex]. */
     fun start(playlistId: String, startIndex: Int): String {
         val playlist = playlists.get(playlistId) ?: return context.getString(R.string.playlist_missing_file)
@@ -65,7 +68,9 @@ internal class AutoDjSessionController(
         val first = listOf(newPool.seed) + newPool.topUp(0)
         members.clear()
         first.forEach { members += it.mediaId }
-        // Como no Windows, a sessão toca na ordem dela, sem aleatório nem repetição.
+        // Como no Windows, a sessão toca na ordem dela, sem aleatório nem repetição; os da
+        // pessoa voltam quando a sessão acaba.
+        if (savedModes == null) savedModes = player.shuffleModeEnabled to player.repeatMode
         player.shuffleModeEnabled = false
         player.repeatMode = Player.REPEAT_MODE_OFF
         player.setMediaItems(first, 0, C.TIME_UNSET)
@@ -160,6 +165,11 @@ internal class AutoDjSessionController(
     }
 
     private fun finish() {
+        savedModes?.let { (shuffle, repeat) ->
+            player.shuffleModeEnabled = shuffle
+            player.repeatMode = repeat
+        }
+        savedModes = null
         pool = null
         sourceTitle = ""
         members.clear()

@@ -46,7 +46,11 @@ object ExternalFiles {
         window.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val document = M3u.parse(M3u.decode(app.library.readBytes(uri)))
+                    val text = M3u.decode(app.library.readBytes(uri))
+                    // Um .m3u8 de HLS (o de uma transmissão ou de um vídeo em partes) é uma mídia só,
+                    // não uma lista de faixas: toca inteiro, como o mpv do Windows faz.
+                    if (isHls(text)) return@runCatching listOf(MediaItems.asLive(MediaItems.local(uri, name))) to HLS
+                    val document = M3u.parse(text)
                     val index = app.library.index()
                     var missing = 0
                     val items = document.entries.mapNotNull { entry ->
@@ -65,6 +69,11 @@ object ExternalFiles {
                 window.announce(window.getString(R.string.playlist_file_error), AnnounceKind.ERRORS)
                 return@launch
             }
+            if (missing == HLS) {
+                window.hub.play(items)
+                window.openPlayer()
+                return@launch
+            }
             val note = if (missing == 0) "" else " " + window.getString(R.string.playlist_missing, missing)
             if (items.isEmpty()) {
                 window.announce(window.getString(R.string.playlist_nothing_to_play) + note)
@@ -74,6 +83,14 @@ object ExternalFiles {
             window.announce(window.getString(R.string.playing_count, items.size) + note)
         }
     }
+
+    /** Marca que a resposta é uma mídia HLS, e não uma playlist com faixas faltando. */
+    private const val HLS = -1
+
+    private fun isHls(text: String): Boolean =
+        HLS_TAGS.any { text.contains(it) }
+
+    private val HLS_TAGS = listOf("#EXT-X-TARGETDURATION", "#EXT-X-STREAM-INF", "#EXT-X-MEDIA-SEQUENCE")
 
     private fun displayName(window: MainActivity, uri: Uri): String? =
         try {

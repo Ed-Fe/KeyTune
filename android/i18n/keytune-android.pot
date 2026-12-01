@@ -1236,15 +1236,15 @@ msgid "Passo de voltar e avançar: %1$d segundos"
 msgstr ""
 
 #. settings_seek_step_title
-msgid "Passo de voltar e avançar"
+msgid "Passo de busca"
 msgstr ""
 
 #. settings_transition
 msgid "Avanço e transição entre faixas"
 msgstr ""
 
-#. settings_crossfade_title
-msgid "Crossfade (segundos, 0 desativa)"
+#. settings_crossfade_title, autodj_playlist_crossfade
+msgid "Crossfade"
 msgstr ""
 
 #. settings_crossfade
@@ -1619,7 +1619,7 @@ msgstr ""
 msgid "%1$s. %2$s"
 msgstr ""
 
-#. audio_mode_off, autodj_off
+#. audio_mode_off, autodj_off, prefs_off
 msgid "Desligado"
 msgstr ""
 
@@ -1757,10 +1757,6 @@ msgstr ""
 
 #. equalizer_db
 msgid "%1$s dB"
-msgstr ""
-
-#. equalizer_help
-msgid "Os presets, as bandas e os efeitos são os do KeyTune para Windows. No Android 9 ou mais novo, a curva de cada preset vale como no Windows; antes dele, ela é levada às bandas que o aparelho tem. Só o preset 8 bits ainda não existe aqui."
 msgstr ""
 
 #. equalizer_unavailable
@@ -2312,19 +2308,15 @@ msgid "Geral"
 msgstr ""
 
 #. prefs_general_detail
-msgid "Atualizações e versão do app"
+msgid "Inicialização, idioma, atualizações e versão"
 msgstr ""
 
 #. prefs_playback_detail
-msgid "Pular silêncio, retomada, passo de busca e crossfade"
-msgstr ""
-
-#. prefs_audio
-msgid "Equalizador e efeitos"
+msgid "Passo de busca, crossfade e legendas"
 msgstr ""
 
 #. prefs_audio_detail
-msgid "Presets, bandas, compressor e ReplayGain"
+msgid "Presets, bandas e efeitos, como pular silêncio e ReplayGain"
 msgstr ""
 
 #. prefs_change
@@ -2380,11 +2372,11 @@ msgid "Informações da faixa incompletas para buscar a letra."
 msgstr ""
 
 #. lyrics_searching
-msgid "Buscando letra..."
+msgid "Buscando letra…"
 msgstr ""
 
 #. lyrics_searching_youtube
-msgid "Buscando letra no YouTube Music..."
+msgid "Buscando letra no YouTube Music…"
 msgstr ""
 
 #. lyrics_instrumental
@@ -2612,7 +2604,7 @@ msgid "%1$d arquivos ficaram de fora porque não deu para ler as tags."
 msgstr ""
 
 #. tags_reading
-msgid "Lendo as tags..."
+msgid "Lendo as tags…"
 msgstr ""
 
 #. tags_save, smart_playlist_save
@@ -2620,7 +2612,7 @@ msgid "Salvar"
 msgstr ""
 
 #. tags_saving
-msgid "Gravando as tags..."
+msgid "Gravando as tags…"
 msgstr ""
 
 #. tags_wait
@@ -2667,7 +2659,7 @@ msgstr ""
 msgid "O Android ainda não deixou gravar nessa pasta. As tags não foram gravadas."
 msgstr ""
 
-#. prefs_autodj, autodj_enabled, autodj_playlist_enabled
+#. prefs_autodj, autodj_playlist_enabled
 msgid "AutoDJ"
 msgstr ""
 
@@ -2675,20 +2667,24 @@ msgstr ""
 msgid "Transições no ritmo das músicas, perfil e efeitos de DJ"
 msgstr ""
 
+#. autodj_enabled
+msgid "Usar AutoDJ"
+msgstr ""
+
 #. autodj_enabled_help
 msgid "Escolhe a próxima música da fila e faz a transição no ritmo dela. Músicas da internet só são analisadas fora da rede móvel."
 msgstr ""
 
-#. autodj_profile
-msgid "Perfil do AutoDJ"
+#. autodj_profile, autodj_playlist_profile
+msgid "Perfil"
 msgstr ""
 
 #. autodj_profile_help
 msgid "Estilo da sequência e das transições."
 msgstr ""
 
-#. autodj_beats
-msgid "Duração da transição do AutoDJ"
+#. autodj_beats, autodj_playlist_beats
+msgid "Duração da transição"
 msgstr ""
 
 #. autodj_beats_help
@@ -2699,8 +2695,8 @@ msgstr ""
 msgid "%1$d batidas"
 msgstr ""
 
-#. autodj_sounds
-msgid "Tocar efeitos de DJ nas transições"
+#. autodj_sounds, autodj_playlist_sounds
+msgid "Efeitos de DJ"
 msgstr ""
 
 #. autodj_sounds_help
@@ -2721,22 +2717,6 @@ msgstr ""
 
 #. autodj_playlist_enabled_help
 msgid "Liga ou desliga o AutoDJ só nesta playlist."
-msgstr ""
-
-#. autodj_playlist_profile
-msgid "Perfil"
-msgstr ""
-
-#. autodj_playlist_beats
-msgid "Duração da transição"
-msgstr ""
-
-#. autodj_playlist_sounds
-msgid "Efeitos de DJ"
-msgstr ""
-
-#. autodj_playlist_crossfade
-msgid "Crossfade"
 msgstr ""
 
 #. autodj_playlist_crossfade_help
@@ -2771,7 +2751,7 @@ msgstr ""
 msgid "desligados"
 msgstr ""
 
-#. autodj_one_second
+#. autodj_one_second, one_second
 msgid "1 segundo"
 msgstr ""
 
@@ -2872,7 +2852,7 @@ msgid "Atalhos de teclado"
 msgstr ""
 
 #. shortcuts_heading
-msgid "Teclado físico, com as teclas do KeyTune para Windows"
+msgid "Teclado físico"
 msgstr ""
 
 #. shortcuts_on_player
@@ -3256,7 +3236,7 @@ msgid "Removido do histórico."
 msgstr ""
 
 #. history_clear
-msgid "Limpar histórico"
+msgid "Apagar o histórico"
 msgstr ""
 
 #. history_clear_message
@@ -3348,7 +3328,7 @@ msgid "A faixa de abertura"
 msgstr ""
 
 #. prefs_library_detail
-msgid "Histórico, favoritos e avaliações"
+msgid "Retomada, histórico, favoritos e avaliações"
 msgstr ""
 
 #. prefs_history_enabled
@@ -3440,7 +3420,7 @@ msgid "Adicionar à playlist do YouTube Music"
 msgstr ""
 
 #. yt_new_playlist
-msgid "Criar nova playlist..."
+msgid "Criar nova playlist…"
 msgstr ""
 
 #. yt_create_playlist
@@ -3588,11 +3568,11 @@ msgid "Removido da playlist do YouTube Music: %1$s."
 msgstr ""
 
 #. yt_channel_search
-msgid "Buscar neste canal..."
+msgid "Buscar neste canal…"
 msgstr ""
 
 #. yt_channel_subscription
-msgid "Inscrição e notificações do canal..."
+msgid "Inscrição e notificações do canal…"
 msgstr ""
 
 #. yt_channel_about
@@ -3804,7 +3784,7 @@ msgid "Conecte uma conta do YouTube no KeyTube para comentar."
 msgstr ""
 
 #. comments_write_row
-msgid "Escrever um comentário..."
+msgid "Escrever um comentário…"
 msgstr ""
 
 #. comments_write
@@ -3880,11 +3860,11 @@ msgid "%1$d respostas."
 msgstr ""
 
 #. comments_reply
-msgid "Responder..."
+msgid "Responder…"
 msgstr ""
 
 #. comments_reply_row
-msgid "Responder a %1$s..."
+msgid "Responder a %1$s…"
 msgstr ""
 
 #. comments_reply_title
@@ -3924,7 +3904,7 @@ msgid "Não foi possível avaliar o comentário."
 msgstr ""
 
 #. comments_edit
-msgid "Editar o meu comentário..."
+msgid "Editar o meu comentário…"
 msgstr ""
 
 #. comments_edit_title
@@ -3944,7 +3924,7 @@ msgid "Não foi possível editar o comentário."
 msgstr ""
 
 #. comments_delete
-msgid "Apagar o meu comentário..."
+msgid "Apagar o meu comentário…"
 msgstr ""
 
 #. comments_delete_title
@@ -4000,7 +3980,7 @@ msgid "Não foi possível abrir o chat ao vivo."
 msgstr ""
 
 #. live_chat_send_row
-msgid "Enviar uma mensagem..."
+msgid "Enviar uma mensagem…"
 msgstr ""
 
 #. live_chat_send
@@ -4064,7 +4044,7 @@ msgid "As mensagens do chat não serão mais faladas."
 msgstr ""
 
 #. prefs_keytube_detail
-msgid "Rádio ao fim da fila, áudio dublado, notificações, idioma, histórico e SponsorBlock"
+msgid "Reprodução, conta, idioma e SponsorBlock"
 msgstr ""
 
 #. prefs_youtube_account
@@ -4084,11 +4064,11 @@ msgid "SponsorBlock"
 msgstr ""
 
 #. prefs_sb_enabled
-msgid "Pular trechos marcados pela comunidade SponsorBlock"
+msgid "Pular trechos do SponsorBlock"
 msgstr ""
 
 #. prefs_sb_enabled_help
-msgid "Patrocínios, pedidos de inscrição e trechos sem música nos vídeos do YouTube."
+msgid "Patrocínios, pedidos de inscrição e trechos sem música nos vídeos do YouTube, marcados pela comunidade SponsorBlock (sponsor.ajay.app, licença CC BY-NC-SA 4.0)."
 msgstr ""
 
 #. prefs_sb_mode
@@ -4112,15 +4092,11 @@ msgid "Categorias de trecho"
 msgstr ""
 
 #. prefs_sb_contribute
-msgid "Ajudar o SponsorBlock: enviar trechos novos e votar"
+msgid "Contribuir com o SponsorBlock"
 msgstr ""
 
 #. prefs_sb_contribute_help
 msgid "Libera os comandos de marcar, enviar e votar, e conta ao SponsorBlock os trechos pulados."
-msgstr ""
-
-#. prefs_sb_credits
-msgid "Os trechos são da comunidade SponsorBlock (sponsor.ajay.app), sob a licença CC BY-NC-SA 4.0."
 msgstr ""
 
 #. sb_category_sponsor
@@ -4204,7 +4180,7 @@ msgid "O fim do trecho precisa vir depois do início marcado."
 msgstr ""
 
 #. sb_submitting
-msgid "Enviando o trecho..."
+msgid "Enviando o trecho…"
 msgstr ""
 
 #. sb_submitted
@@ -4260,7 +4236,7 @@ msgid "Marcar início de um trecho"
 msgstr ""
 
 #. sb_submit
-msgid "Marcar fim e enviar o trecho..."
+msgid "Marcar fim e enviar o trecho…"
 msgstr ""
 
 #. sb_vote_up
@@ -4376,7 +4352,7 @@ msgid "Nenhuma playlist inteligente. Use Nova playlist inteligente nas ações d
 msgstr ""
 
 #. smart_playlist_new
-msgid "Nova playlist inteligente..."
+msgid "Nova playlist inteligente…"
 msgstr ""
 
 #. smart_playlist_new_title
@@ -4872,15 +4848,11 @@ msgid "Acessibilidade"
 msgstr ""
 
 #. prefs_accessibility_detail
-msgid "Avisos falados e sons de aviso"
-msgstr ""
-
-#. a11y_reader_group
-msgid "Leitor de tela"
+msgid "Avisos falados, sons de aviso e locutor"
 msgstr ""
 
 #. a11y_announcements_enabled
-msgid "Ativar anúncios de acessibilidade"
+msgid "Falar os avisos"
 msgstr ""
 
 #. a11y_announcements_enabled_help
@@ -4888,7 +4860,7 @@ msgid "Desligado, nada é falado. Ligado, vale a escolha de cada aviso na lista 
 msgstr ""
 
 #. a11y_announcements_list
-msgid "Avisos que falam"
+msgid "Cada aviso"
 msgstr ""
 
 #. a11y_kind_playback
@@ -4968,7 +4940,7 @@ msgid "De 10 a 100. Os sons tocam no volume de mídia do aparelho, sem abaixar a
 msgstr ""
 
 #. cues_list
-msgid "Sons que tocam"
+msgid "Cada som"
 msgstr ""
 
 #. cues_play
@@ -5036,7 +5008,7 @@ msgid "O nome de cada música falado por cima do começo, como numa rádio"
 msgstr ""
 
 #. announcer_enabled
-msgid "Modo locutor: anunciar cada música por cima do começo"
+msgid "Anunciar cada música"
 msgstr ""
 
 #. announcer_enabled_help
@@ -5137,4 +5109,44 @@ msgstr ""
 
 #. shortcut_related_autoplay
 msgid "Ligar ou desligar as faixas relacionadas ao fim da playlist"
+msgstr ""
+
+#. a11y_speech
+msgid "Avisos falados"
+msgstr ""
+
+#. a11y_speech_detail
+msgid "O que o app fala pelo leitor de tela, aviso por aviso"
+msgstr ""
+
+#. cues_group_detail
+msgid "Sons curtos para o chat, a fila, os downloads e o player"
+msgstr ""
+
+#. prefs_subtitles_heading
+msgid "Legendas"
+msgstr ""
+
+#. prefs_startup_heading
+msgid "Inicialização e sessão"
+msgstr ""
+
+#. prefs_language_heading
+msgid "Idioma"
+msgstr ""
+
+#. prefs_app_language
+msgid "Idioma do aplicativo"
+msgstr ""
+
+#. prefs_app_language_help
+msgid "Abre a escolha de idioma do Android para o KeyTune."
+msgstr ""
+
+#. prefs_app_language_unavailable
+msgid "Este aparelho não tem a escolha de idioma por app."
+msgstr ""
+
+#. prefs_resume_heading
+msgid "Retomar de onde parou"
 msgstr ""

@@ -54,32 +54,11 @@ jobs:
         run: ./gradlew --no-daemon testDebugUnitTest
 
       - name: Lint
-        timeout-minutes: 25
+        # O lint levava uns 4 minutos; se passar muito disso, travou, e o job não fica preso.
+        timeout-minutes: 20
         run: |
           status=0
-          # Se o lint travar, mostra onde (pilhas das threads do lint) antes de desistir.
-          ./gradlew --no-daemon lintDebug &
-          gradle_pid=$!
-          waited=0
-          while kill -0 "$gradle_pid" 2>/dev/null; do
-            sleep 10
-            waited=$((waited + 10))
-            if [ "$waited" = 480 ] || [ "$waited" = 840 ]; then
-              for pid in $(jps -q); do
-                echo "::group::Threads of $pid ($(jps -l | grep "^$pid " | cut -d' ' -f2))"
-                jstat -gcutil "$pid" || true
-                jstack "$pid" | awk 'BEGIN{RS="";ORS="\n\n"} /lint|Lint|kotlin|uast|Uast/' | head -n 600 || true
-                echo "::endgroup::"
-              done
-            fi
-            if [ "$waited" -ge 900 ]; then
-              echo "Lint ran for 15 minutes; stopping it"
-              pkill -f GradleDaemon || true
-              kill "$gradle_pid" || true
-              break
-            fi
-          done
-          wait "$gradle_pid" || status=$?
+          ./gradlew --no-daemon lintDebug || status=$?
           # O relatório em texto vai para o log, para ler os avisos sem baixar o artefato.
           cat app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt 2>/dev/null || true
           exit $status

@@ -74,6 +74,12 @@ android {
         checkDependencies = false
         // A pasta values/ é o português (a língua de origem do KeyTune); as outras vêm dos .po.
         disable += setOf("MissingTranslation")
+        // A checagem de observers do androidx.fragment segue cada chamada de método da tela
+        // sem guardar o que já viu, e nas telas de lista do KeyTune (linhas com lambdas que
+        // refazem a lista) ela não termina: o lint passava de 40 minutos. As três checagens
+        // dela são sobre LiveData (o app não usa), menus (não usa addMenuProvider) e o
+        // botão voltar, cujos dois usos já seguem a regra (onCreate e viewLifecycleOwner).
+        disable += setOf("FragmentLiveDataObserve", "FragmentBackPressedCallback", "FragmentAddMenuProvider")
     }
 
     testOptions {

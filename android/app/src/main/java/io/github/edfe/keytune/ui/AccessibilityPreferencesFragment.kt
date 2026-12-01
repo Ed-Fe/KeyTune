@@ -12,9 +12,9 @@ import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.TrackAnnouncer
 
 /**
- * Preferências, Acessibilidade (os avisos falados e os sons de aviso) e Preferências,
- * Reprodução, Locutor, como a aba Acessibilidade e o grupo Locutor do Windows. Cada aviso e
- * cada som é uma chave; ligar um som toca ele, para se ouvir o que se ligou.
+ * Preferências, Acessibilidade, como a aba Acessibilidade do Windows: os avisos falados, os
+ * sons de aviso e o Locutor, cada um na sua tela. Cada aviso e cada som é uma chave; ligar
+ * um som toca ele, para se ouvir o que se ligou.
  */
 class AccessibilityPreferencesFragment : ListScreen() {
     private val section: String get() = arguments?.getString(ARG_SECTION) ?: ACCESSIBILITY
@@ -22,7 +22,14 @@ class AccessibilityPreferencesFragment : ListScreen() {
     private var voices: List<Voice>? = null
 
     override val screenTitle: String
-        get() = getString(if (section == ANNOUNCER) R.string.announcer_group else R.string.prefs_accessibility)
+        get() = getString(
+            when (section) {
+                SPEECH -> R.string.a11y_speech
+                SOUNDS -> R.string.cues_group
+                ANNOUNCER -> R.string.announcer_group
+                else -> R.string.prefs_accessibility
+            },
+        )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -37,32 +44,63 @@ class AccessibilityPreferencesFragment : ListScreen() {
 
     private fun refresh() {
         if (!isViewReady) return
-        showRows(if (section == ANNOUNCER) announcerRows() else accessibilityRows(), "")
+        val rows = when (section) {
+            SPEECH -> speechRows()
+            SOUNDS -> soundRows()
+            ANNOUNCER -> announcerRows()
+            else -> accessibilityRows()
+        }
+        showRows(rows, "")
     }
 
     // --- Acessibilidade --------------------------------------------------------
 
-    private fun accessibilityRows(): List<Row> {
+    /** As três partes, cada uma na sua tela, como os grupos da aba Acessibilidade do Windows. */
+    private fun accessibilityRows(): List<Row> = listOf(
+        sectionRow(SPEECH, getString(R.string.a11y_speech), getString(R.string.a11y_speech_detail)),
+        sectionRow(SOUNDS, getString(R.string.cues_group), getString(R.string.cues_group_detail)),
+        sectionRow(ANNOUNCER, getString(R.string.announcer_group), getString(R.string.announcer_group_detail)),
+    )
+
+    private fun sectionRow(id: String, title: String, detail: String) = Row(
+        id = id,
+        title = title,
+        detail = detail,
+        clickLabel = getString(R.string.open),
+        onClick = { main.push(newSection(id)) },
+    )
+
+    /** Os avisos falados: a chave geral e, com ela ligada, a chave de cada aviso. */
+    private fun speechRows(): List<Row> {
         val settings = app.settings
         val rows = mutableListOf(
-            heading("reader_heading", getString(R.string.a11y_reader_group)),
             switchRow(
                 "announcements",
                 getString(R.string.a11y_announcements_enabled),
                 getString(R.string.a11y_announcements_enabled_help),
                 settings.announcementsEnabled,
+                rebuild = true,
             ) { checked -> settings.announcementsEnabled = checked },
-            heading("kinds_heading", getString(R.string.a11y_announcements_list)),
         )
+        if (!settings.announcementsEnabled) return rows
+        rows += heading("kinds_heading", getString(R.string.a11y_announcements_list))
         for (kind in AnnounceKind.CATEGORIES) {
             rows += switchRow("kind_${kind.key}", kindLabel(kind), "", kind.key !in settings.disabledAnnouncements) { checked ->
                 settings.disabledAnnouncements = if (checked) settings.disabledAnnouncements - kind.key else settings.disabledAnnouncements + kind.key
             }
         }
-        rows += heading("sounds_heading", getString(R.string.cues_group))
-        rows += switchRow("sounds", getString(R.string.cues_enabled), getString(R.string.cues_enabled_help), settings.soundsEnabled) { checked ->
-            settings.soundsEnabled = checked
-        }
+        return rows
+    }
+
+    /** Os sons de aviso: a chave geral e, com ela ligada, o volume e a chave de cada som. */
+    private fun soundRows(): List<Row> {
+        val settings = app.settings
+        val rows = mutableListOf(
+            switchRow("sounds", getString(R.string.cues_enabled), getString(R.string.cues_enabled_help), settings.soundsEnabled, rebuild = true) { checked ->
+                settings.soundsEnabled = checked
+            },
+        )
+        if (!settings.soundsEnabled) return rows
         rows += soundVolumeRow()
         rows += heading("cue_list_heading", getString(R.string.cues_list))
         for (cue in Cue.entries) rows += cueRow(cue)
@@ -148,20 +186,23 @@ class AccessibilityPreferencesFragment : ListScreen() {
 
     private fun announcerRows(): List<Row> {
         val settings = app.settings
+        val enabled = switchRow(
+            "announcer_enabled",
+            getString(R.string.announcer_enabled),
+            getString(R.string.announcer_enabled_help),
+            settings.announcerEnabled,
+            rebuild = true,
+        ) { checked -> settings.announcerEnabled = checked }
+        if (!settings.announcerEnabled) return listOf(enabled)
         return listOf(
-            heading("announcer_heading", getString(R.string.announcer_group)),
-            switchRow(
-                "announcer_enabled",
-                getString(R.string.announcer_enabled),
-                getString(R.string.announcer_enabled_help),
-                settings.announcerEnabled,
-            ) { checked -> settings.announcerEnabled = checked },
+            enabled,
             voiceRow(),
             rateRow(),
             speechVolumeRow(),
             Row(
                 id = "announcer_preview",
                 title = getString(R.string.announcer_preview),
+                clickLabel = getString(R.string.announcer_preview),
                 onClick = { speaker().preview() },
             ),
         )
@@ -239,8 +280,18 @@ class AccessibilityPreferencesFragment : ListScreen() {
 
     private fun heading(id: String, title: String) = Row(id = id, title = title, heading = true)
 
-    /** Uma chave: o toque alterna, e a linha troca sozinha para o TalkBack ler o estado novo. */
-    private fun switchRow(id: String, title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit): Row = Row(
+    /**
+     * Uma chave: o toque alterna, e a linha troca sozinha para o TalkBack ler o estado novo.
+     * Com [rebuild], a tela é refeita, porque as linhas que dependem da chave aparecem ou somem.
+     */
+    private fun switchRow(
+        id: String,
+        title: String,
+        detail: String,
+        checked: Boolean,
+        rebuild: Boolean = false,
+        onChange: (Boolean) -> Unit,
+    ): Row = Row(
         id = id,
         title = title,
         detail = detail,
@@ -249,23 +300,27 @@ class AccessibilityPreferencesFragment : ListScreen() {
         onClick = {
             val now = !checked
             onChange(now)
-            replaceRow(switchRow(id, title, detail, now, onChange))
+            if (rebuild) refresh() else replaceRow(switchRow(id, title, detail, now, rebuild, onChange))
         },
     )
 
     companion object {
         private const val ARG_SECTION = "section"
         private const val ACCESSIBILITY = "accessibility"
+        private const val SPEECH = "speech"
+        private const val SOUNDS = "sounds"
         private const val ANNOUNCER = "announcer"
 
         /** Os volumes vão de 10 em 10, de 10 a 100. */
         private const val VOLUME_STEP = 10
         private const val VOLUME_STEPS = 10
 
-        /** Preferências, Acessibilidade: os avisos falados e os sons de aviso. */
+        /** Preferências, Acessibilidade: avisos falados, sons de aviso e locutor. */
         fun accessibility() = AccessibilityPreferencesFragment()
 
-        /** Preferências, Reprodução, Locutor. */
-        fun announcer() = AccessibilityPreferencesFragment().apply { arguments = bundleOf(ARG_SECTION to ANNOUNCER) }
+        /** Preferências, Acessibilidade, Locutor. */
+        fun announcer() = newSection(ANNOUNCER)
+
+        private fun newSection(section: String) = AccessibilityPreferencesFragment().apply { arguments = bundleOf(ARG_SECTION to section) }
     }
 }

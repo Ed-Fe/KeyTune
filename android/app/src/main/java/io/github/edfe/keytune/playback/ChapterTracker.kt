@@ -114,7 +114,7 @@ internal class ChapterTracker(
                 null
             }
             handler.post {
-                if (wanted != generation) return@post
+                if (released || wanted != generation) return@post
                 loading = false
                 attempted = true
                 chapters = found.orEmpty()
@@ -187,7 +187,12 @@ internal class ChapterTracker(
         extras.putBoolean(PlaybackCommands.EXTRA_CHAPTERS_LOADING, loading)
     }
 
+    /** Depois do fim do serviço, o que uma busca ainda em andamento devolve é ignorado. */
+    @Volatile
+    private var released = false
+
     fun release() {
+        released = true
         handler.removeCallbacks(ticker)
         executor.shutdownNow()
     }

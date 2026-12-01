@@ -359,6 +359,8 @@ class PlaybackService : MediaSessionService() {
             announceTrack(mediaItem, reason)
             if (mediaItem == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
             if (!app.settings.resumeLongMedia) return
+            // Na mistura do crossfade ou do AutoDJ, a próxima já entra no ponto planejado.
+            if (crossfader.isActive) return
             val saved = app.resume.get(mediaItem.mediaId) ?: return
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && player.currentPosition > 1_000) return
             val target = ResumePolicy.resumePosition(saved)
@@ -439,18 +441,21 @@ class PlaybackService : MediaSessionService() {
             if (!crossfader.drivesSpeed) app.settings.speed = playbackParameters.speed
         }
 
+        // A sessão AutoDJ desliga os dois só enquanto dura; isso não fica guardado.
         override fun onRepeatModeChanged(repeatMode: Int) {
-            app.settings.repeatMode = repeatMode
+            if (!inAutoDjSession()) app.settings.repeatMode = repeatMode
         }
 
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-            app.settings.shuffle = shuffleModeEnabled
+            if (!inAutoDjSession()) app.settings.shuffle = shuffleModeEnabled
         }
     }
 
     // --- ReplayGain ------------------------------------------------------------
 
     /** As tags de ReplayGain da faixa de áudio que está tocando, como o MPV as lê no Windows. */
+    private fun inAutoDjSession(): Boolean = ::autoDjSession.isInitialized && autoDjSession.isActive
+
     private fun replayGainOf(tracks: Tracks): AudioDynamics.ReplayGainTags? {
         val pairs = mutableListOf<Pair<String, String>>()
         for (group in tracks.groups) {
@@ -621,7 +626,15 @@ class PlaybackService : MediaSessionService() {
         if (item == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
         val repeated = reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && item.mediaId == announcedMediaId
         announcedMediaId = item.mediaId
-        if (repeated || !app.settings.announcerEnabled) return
+        if (repeated) return
+        if (!app.settings.announcerEnabled) {
+            // Sem o locutor, a troca de faixa sozinha ou pelo próximo e anterior é falada pelo
+            // leitor de tela, como o aviso "Troca de faixa" do Windows (que se cala em Acessibilidade).
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+                notice(MediaItems.label(item.mediaMetadata).ifEmpty { getString(R.string.untitled) }, AnnounceKind.TRACK)
+            }
+            return
+        }
         val metadata = item.mediaMetadata
         val track = AnnouncerPhrases.trackOf(metadata.title?.toString(), metadata.artist?.toString(), MediaItems.label(metadata)) ?: return
         announcer.announce(track) { player.playWhenReady && player.currentMediaItem?.mediaId == item.mediaId }

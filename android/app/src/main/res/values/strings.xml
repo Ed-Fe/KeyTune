@@ -335,9 +335,9 @@
     <string name="settings_resume">Lembrar onde as mídias longas pararam</string>
     <string name="settings_resume_help">Audiolivros, podcasts e outras mídias longas voltam de onde pararam.</string>
     <string name="settings_seek_step">Passo de voltar e avançar: %1$d segundos</string>
-    <string name="settings_seek_step_title">Passo de voltar e avançar</string>
+    <string name="settings_seek_step_title">Passo de busca</string>
     <string name="settings_transition">Avanço e transição entre faixas</string>
-    <string name="settings_crossfade_title">Crossfade (segundos, 0 desativa)</string>
+    <string name="settings_crossfade_title">Crossfade</string>
     <string name="settings_crossfade">Crossfade (segundos, 0 desativa): %1$d</string>
     <string name="settings_crossfade_help">Sobreposição entre duas faixas de áudio.</string>
     <string name="settings_crossfade_manual">Aplicar crossfade ao trocar de faixa manualmente</string>
@@ -471,7 +471,6 @@
     <string name="equalizer_hz">%1$s Hz</string>
     <string name="equalizer_khz">%1$s kHz</string>
     <string name="equalizer_db">%1$s dB</string>
-    <string name="equalizer_help">Os presets, as bandas e os efeitos são os do KeyTune para Windows. No Android 9 ou mais novo, a curva de cada preset vale como no Windows; antes dele, ela é levada às bandas que o aparelho tem. Só o preset 8 bits ainda não existe aqui.</string>
     <string name="equalizer_unavailable">Este aparelho não oferece equalizador para o KeyTune. Se você usa um app de efeitos de som, ele pode estar com o equalizador.</string>
     <string name="equalizer_waiting">Conectando ao player…</string>
     <string name="equalizer_on">Equalizador ligado: %1$s.</string>
@@ -617,10 +616,9 @@
 
     <!-- Preferências por categorias -->
     <string name="prefs_general">Geral</string>
-    <string name="prefs_general_detail">Atualizações e versão do app</string>
-    <string name="prefs_playback_detail">Pular silêncio, retomada, passo de busca e crossfade</string>
-    <string name="prefs_audio">Equalizador e efeitos</string>
-    <string name="prefs_audio_detail">Presets, bandas, compressor e ReplayGain</string>
+    <string name="prefs_general_detail">Inicialização, idioma, atualizações e versão</string>
+    <string name="prefs_playback_detail">Passo de busca, crossfade e legendas</string>
+    <string name="prefs_audio_detail">Presets, bandas e efeitos, como pular silêncio e ReplayGain</string>
     <string name="prefs_change">Alterar</string>
     <string name="prefs_switch">Ligar ou desligar</string>
     <string name="prefs_crossfade_off">Desativado. %1$s</string>
@@ -637,8 +635,8 @@
     <string name="lyrics_copied">Letra completa copiada.</string>
     <string name="lyrics_nothing_to_copy">Não há letra para copiar.</string>
     <string name="lyrics_incomplete_info">Informações da faixa incompletas para buscar a letra.</string>
-    <string name="lyrics_searching">Buscando letra...</string>
-    <string name="lyrics_searching_youtube">Buscando letra no YouTube Music...</string>
+    <string name="lyrics_searching">Buscando letra…</string>
+    <string name="lyrics_searching_youtube">Buscando letra no YouTube Music…</string>
     <string name="lyrics_instrumental">Segundo o LRCLIB, esta faixa é instrumental: não tem letra.</string>
     <string name="lyrics_network_error">Sem conexão para buscar a letra de: %1$s. A busca é feita de novo quando você abrir a letra outra vez.</string>
     <string name="lyrics_not_found">Letra não encontrada em nenhum banco de dados para: %1$s</string>
@@ -703,9 +701,9 @@
     <string name="tags_file_line">%1$d. %2$s</string>
     <string name="tags_none_taggable">Nenhum arquivo aqui aceita tags. O editor aceita MP3, FLAC, Ogg e M4A da biblioteca.</string>
     <string name="tags_some_skipped">%1$d arquivos ficaram de fora porque não deu para ler as tags.</string>
-    <string name="tags_reading">Lendo as tags...</string>
+    <string name="tags_reading">Lendo as tags…</string>
     <string name="tags_save">Salvar</string>
-    <string name="tags_saving">Gravando as tags...</string>
+    <string name="tags_saving">Gravando as tags…</string>
     <string name="tags_wait">Aguarde: as tags ainda estão sendo gravadas.</string>
     <string name="tags_nothing_changed">Nada mudou nas tags.</string>
     <string name="tags_saved_one">Tags salvas.</string>
@@ -719,14 +717,14 @@
     <string name="tags_still_read_only">O Android ainda não deixou gravar nessa pasta. As tags não foram gravadas.</string>
     <string name="prefs_autodj">AutoDJ</string>
     <string name="prefs_autodj_detail">Transições no ritmo das músicas, perfil e efeitos de DJ</string>
-    <string name="autodj_enabled">AutoDJ</string>
+    <string name="autodj_enabled">Usar AutoDJ</string>
     <string name="autodj_enabled_help">Escolhe a próxima música da fila e faz a transição no ritmo dela. Músicas da internet só são analisadas fora da rede móvel.</string>
-    <string name="autodj_profile">Perfil do AutoDJ</string>
+    <string name="autodj_profile">Perfil</string>
     <string name="autodj_profile_help">Estilo da sequência e das transições.</string>
-    <string name="autodj_beats">Duração da transição do AutoDJ</string>
+    <string name="autodj_beats">Duração da transição</string>
     <string name="autodj_beats_help">Batidas de sobreposição entre duas faixas.</string>
     <string name="autodj_beats_count">%1$d batidas</string>
-    <string name="autodj_sounds">Tocar efeitos de DJ nas transições</string>
+    <string name="autodj_sounds">Efeitos de DJ</string>
     <string name="autodj_sounds_help">Um efeito curto no início de cada transição.</string>
     <string name="autodj_profile_smooth">Suave</string>
     <string name="autodj_profile_party">Festa</string>
@@ -774,7 +772,7 @@
     <string name="chapter_current">tocando agora</string>
     <string name="chapter_go">Ir para o capítulo</string>
     <string name="shortcuts_title">Atalhos de teclado</string>
-    <string name="shortcuts_heading">Teclado físico, com as teclas do KeyTune para Windows</string>
+    <string name="shortcuts_heading">Teclado físico</string>
     <string name="shortcuts_on_player">No player</string>
     <string name="shortcuts_anywhere">Em qualquer tela</string>
     <string name="shortcuts_try">Experimentar</string>
@@ -873,7 +871,7 @@
     <string name="history_remove">Remover do histórico</string>
     <string name="history_remove_all">Remover todas as reproduções desta mídia</string>
     <string name="history_removed">Removido do histórico.</string>
-    <string name="history_clear">Limpar histórico</string>
+    <string name="history_clear">Apagar o histórico</string>
     <string name="history_clear_message">Deseja apagar todo o histórico de reprodução?</string>
     <string name="history_cleared">Histórico de reprodução apagado.</string>
     <string name="retrospective_title">Retrospectiva do ano</string>
@@ -898,7 +896,7 @@
     <string name="retro_weekday">Dia da semana favorito: %1$s.</string>
     <string name="retro_first">A faixa de abertura</string>
     <string name="prefs_library">Biblioteca</string>
-    <string name="prefs_library_detail">Histórico, favoritos e avaliações</string>
+    <string name="prefs_library_detail">Retomada, histórico, favoritos e avaliações</string>
     <string name="prefs_history_enabled">Guardar o histórico de reprodução</string>
     <string name="prefs_history_enabled_help">Uma faixa entra no histórico depois de tocar 20 segundos ou um quarto dela.</string>
     <string name="prefs_history_limit">Tamanho do histórico</string>
@@ -923,7 +921,7 @@
     <string name="yt_disliked">Não gostei de %1$s no YouTube Music.</string>
     <string name="yt_rating_removed">Curtida ou não gostei de %1$s removido.</string>
     <string name="yt_add_to_playlist">Adicionar à playlist do YouTube Music</string>
-    <string name="yt_new_playlist">Criar nova playlist...</string>
+    <string name="yt_new_playlist">Criar nova playlist…</string>
     <string name="yt_create_playlist">Criar playlist do YouTube Music</string>
     <string name="yt_playlist_name">Nome da nova playlist do YouTube Music</string>
     <string name="yt_privacy">Privacidade da nova playlist do YouTube Music</string>
@@ -965,8 +963,8 @@
     <string name="yt_remove_from_playlist">Remover da playlist do YouTube Music</string>
     <string name="yt_remove_from_playlist_failed">Não foi possível remover da playlist do YouTube Music.</string>
     <string name="yt_removed_from_playlist">Removido da playlist do YouTube Music: %1$s.</string>
-    <string name="yt_channel_search">Buscar neste canal...</string>
-    <string name="yt_channel_subscription">Inscrição e notificações do canal...</string>
+    <string name="yt_channel_search">Buscar neste canal…</string>
+    <string name="yt_channel_subscription">Inscrição e notificações do canal…</string>
     <string name="yt_channel_about">Sobre o canal</string>
     <string name="yt_channel_posts">Posts</string>
     <string name="yt_channel_search_title">Buscar neste canal</string>
@@ -1022,7 +1020,7 @@
     <string name="comments_empty">Este item não tem comentários para mostrar.</string>
     <string name="comments_no_replies">Este comentário não tem respostas para mostrar.</string>
     <string name="comments_sign_in_to_write">Conecte uma conta do YouTube no KeyTube para comentar.</string>
-    <string name="comments_write_row">Escrever um comentário...</string>
+    <string name="comments_write_row">Escrever um comentário…</string>
     <string name="comments_write">Escrever um comentário</string>
     <string name="comments_write_label">Comentário, publicado com a sua conta do YouTube</string>
     <string name="comments_published">Comentário publicado.</string>
@@ -1041,8 +1039,8 @@
     <string name="comments_by">Comentário de %1$s</string>
     <string name="comments_replies_title">Respostas a %1$s</string>
     <string name="comments_replies_loaded">%1$d respostas.</string>
-    <string name="comments_reply">Responder...</string>
-    <string name="comments_reply_row">Responder a %1$s...</string>
+    <string name="comments_reply">Responder…</string>
+    <string name="comments_reply_row">Responder a %1$s…</string>
     <string name="comments_reply_title">Responder a %1$s</string>
     <string name="comments_reply_label">Resposta, publicada com a sua conta do YouTube</string>
     <string name="comments_reply_published">Resposta publicada.</string>
@@ -1052,12 +1050,12 @@
     <string name="comments_liked">Você curtiu o comentário de %1$s.</string>
     <string name="comments_unliked">Curtida removida do comentário de %1$s.</string>
     <string name="comments_rate_failed">Não foi possível avaliar o comentário.</string>
-    <string name="comments_edit">Editar o meu comentário...</string>
+    <string name="comments_edit">Editar o meu comentário…</string>
     <string name="comments_edit_title">Editar o meu comentário</string>
     <string name="comments_edit_label">Novo texto do comentário</string>
     <string name="comments_edited">Comentário editado.</string>
     <string name="comments_edit_failed">Não foi possível editar o comentário.</string>
-    <string name="comments_delete">Apagar o meu comentário...</string>
+    <string name="comments_delete">Apagar o meu comentário…</string>
     <string name="comments_delete_title">Apagar o meu comentário</string>
     <string name="comments_delete_message">Apagar este comentário da sua conta do YouTube? Isto não pode ser desfeito.</string>
     <string name="comments_delete_confirm">Apagar</string>
@@ -1072,7 +1070,7 @@
     <string name="live_chat_empty">Nenhuma mensagem ainda.</string>
     <string name="live_chat_ended">O chat ao vivo terminou.</string>
     <string name="live_chat_open_failed">Não foi possível abrir o chat ao vivo.</string>
-    <string name="live_chat_send_row">Enviar uma mensagem...</string>
+    <string name="live_chat_send_row">Enviar uma mensagem…</string>
     <string name="live_chat_send">Enviar uma mensagem</string>
     <string name="live_chat_send_label">Mensagem, enviada ao chat com a sua conta do YouTube</string>
     <string name="live_chat_sent">Mensagem enviada.</string>
@@ -1091,21 +1089,20 @@
     <string name="live_chat_speech_enabled">As mensagens do chat serão faladas.</string>
     <string name="live_chat_speech_disabled">As mensagens do chat não serão mais faladas.</string>
     <!-- SponsorBlock e histórico do YouTube -->
-    <string name="prefs_keytube_detail">Rádio ao fim da fila, áudio dublado, notificações, idioma, histórico e SponsorBlock</string>
+    <string name="prefs_keytube_detail">Reprodução, conta, idioma e SponsorBlock</string>
     <string name="prefs_youtube_account">Conta do YouTube</string>
     <string name="prefs_youtube_history">Salvar o que ouvi e assisti no histórico do YouTube</string>
     <string name="prefs_youtube_history_help">Com a conta conectada, marca as faixas e os vídeos no histórico da sua conta.</string>
     <string name="sb_title">SponsorBlock</string>
-    <string name="prefs_sb_enabled">Pular trechos marcados pela comunidade SponsorBlock</string>
-    <string name="prefs_sb_enabled_help">Patrocínios, pedidos de inscrição e trechos sem música nos vídeos do YouTube.</string>
+    <string name="prefs_sb_enabled">Pular trechos do SponsorBlock</string>
+    <string name="prefs_sb_enabled_help">Patrocínios, pedidos de inscrição e trechos sem música nos vídeos do YouTube, marcados pela comunidade SponsorBlock (sponsor.ajay.app, licença CC BY-NC-SA 4.0).</string>
     <string name="prefs_sb_mode">Ao chegar num trecho</string>
     <string name="prefs_sb_mode_help">Pular sozinho ou só avisar; quando só avisa, o comando Pular o trecho avisado pula.</string>
     <string name="prefs_sb_mode_skip">Pular e avisar</string>
     <string name="prefs_sb_mode_notify">Só avisar</string>
     <string name="prefs_sb_categories">Categorias de trecho</string>
-    <string name="prefs_sb_contribute">Ajudar o SponsorBlock: enviar trechos novos e votar</string>
+    <string name="prefs_sb_contribute">Contribuir com o SponsorBlock</string>
     <string name="prefs_sb_contribute_help">Libera os comandos de marcar, enviar e votar, e conta ao SponsorBlock os trechos pulados.</string>
-    <string name="prefs_sb_credits">Os trechos são da comunidade SponsorBlock (sponsor.ajay.app), sob a licença CC BY-NC-SA 4.0.</string>
     <string name="sb_category_sponsor">Patrocínio</string>
     <string name="sb_category_selfpromo">Autopromoção</string>
     <string name="sb_category_interaction">Pedido de interação (curtir, inscrever-se)</string>
@@ -1126,7 +1123,7 @@
     <string name="sb_start_marked">Início do trecho marcado em %1$s.</string>
     <string name="sb_mark_first">Marque primeiro o início do trecho neste vídeo.</string>
     <string name="sb_end_before_start">O fim do trecho precisa vir depois do início marcado.</string>
-    <string name="sb_submitting">Enviando o trecho...</string>
+    <string name="sb_submitting">Enviando o trecho…</string>
     <string name="sb_submitted">Trecho enviado ao SponsorBlock. Obrigado por ajudar!</string>
     <string name="sb_segment_refused">O SponsorBlock recusou o trecho.</string>
     <string name="sb_nothing_to_vote">Nenhum trecho do SponsorBlock passou nesta mídia para votar.</string>
@@ -1140,7 +1137,7 @@
     <string name="sb_skip_pending">Pular o trecho avisado</string>
     <string name="sb_undo">Voltar ao último trecho pulado</string>
     <string name="sb_mark_start">Marcar início de um trecho</string>
-    <string name="sb_submit">Marcar fim e enviar o trecho...</string>
+    <string name="sb_submit">Marcar fim e enviar o trecho…</string>
     <string name="sb_vote_up">Votar: último trecho está certo</string>
     <string name="sb_vote_down">Votar: último trecho está errado</string>
     <string name="sb_submit_title">Trecho de %1$s a %2$s. Categoria:</string>
@@ -1173,7 +1170,7 @@
     <!-- Playlists inteligentes -->
     <string name="smart_playlists_title">Playlists inteligentes</string>
     <string name="smart_playlists_empty">Nenhuma playlist inteligente. Use Nova playlist inteligente nas ações da tela.</string>
-    <string name="smart_playlist_new">Nova playlist inteligente...</string>
+    <string name="smart_playlist_new">Nova playlist inteligente…</string>
     <string name="smart_playlist_new_title">Nova playlist inteligente</string>
     <string name="smart_playlist_edit">Editar regra</string>
     <string name="smart_playlist_edit_title">Regra da playlist inteligente</string>
@@ -1312,11 +1309,10 @@
     <string name="settings_restore_queue_help">Ao abrir o app, a última fila volta pausada, na faixa e no ponto em que parou.</string>
     <!-- Acessibilidade, sons e locutor -->
     <string name="prefs_accessibility">Acessibilidade</string>
-    <string name="prefs_accessibility_detail">Avisos falados e sons de aviso</string>
-    <string name="a11y_reader_group">Leitor de tela</string>
-    <string name="a11y_announcements_enabled">Ativar anúncios de acessibilidade</string>
+    <string name="prefs_accessibility_detail">Avisos falados, sons de aviso e locutor</string>
+    <string name="a11y_announcements_enabled">Falar os avisos</string>
     <string name="a11y_announcements_enabled_help">Desligado, nada é falado. Ligado, vale a escolha de cada aviso na lista abaixo.</string>
-    <string name="a11y_announcements_list">Avisos que falam</string>
+    <string name="a11y_announcements_list">Cada aviso</string>
     <string name="a11y_kind_playback">Reprodução: posição retomada ao voltar a uma faixa</string>
     <string name="a11y_kind_track">Troca de faixa e SponsorBlock: faixa que começou e trechos pulados</string>
     <string name="a11y_kind_speed">Velocidade e tom ao mudar</string>
@@ -1336,7 +1332,7 @@
     <string name="cues_enabled_help">Sons curtos para o chat, as notificações, as listas, a fila e os avisos do player.</string>
     <string name="cues_volume">Volume dos sons de aviso</string>
     <string name="cues_volume_help">De 10 a 100. Os sons tocam no volume de mídia do aparelho, sem abaixar a música.</string>
-    <string name="cues_list">Sons que tocam</string>
+    <string name="cues_list">Cada som</string>
     <string name="cues_play">Ouvir o som</string>
     <string name="cue_chat_message">Chat ao vivo: mensagem nova</string>
     <string name="cue_chat_mention">Chat ao vivo: mensagem que cita o seu nome</string>
@@ -1356,7 +1352,7 @@
     <string name="cue_timer_warning">Aviso do temporizador</string>
     <string name="announcer_group">Locutor</string>
     <string name="announcer_group_detail">O nome de cada música falado por cima do começo, como numa rádio</string>
-    <string name="announcer_enabled">Modo locutor: anunciar cada música por cima do começo</string>
+    <string name="announcer_enabled">Anunciar cada música</string>
     <string name="announcer_enabled_help">Abaixa a música enquanto a voz fala o nome da faixa.</string>
     <string name="announcer_voice">Voz do locutor</string>
     <string name="announcer_voice_help">A automática segue o idioma do KeyTune.</string>
@@ -1385,4 +1381,18 @@
     <string name="yt_autoplay_on">Faixas relacionadas ao fim da playlist ativadas.</string>
     <string name="yt_autoplay_off">Faixas relacionadas ao fim da playlist desativadas.</string>
     <string name="shortcut_related_autoplay">Ligar ou desligar as faixas relacionadas ao fim da playlist</string>
+
+    <!-- Revisão das Preferências -->
+    <string name="a11y_speech">Avisos falados</string>
+    <string name="a11y_speech_detail">O que o app fala pelo leitor de tela, aviso por aviso</string>
+    <string name="cues_group_detail">Sons curtos para o chat, a fila, os downloads e o player</string>
+    <string name="prefs_subtitles_heading">Legendas</string>
+    <string name="prefs_startup_heading">Inicialização e sessão</string>
+    <string name="prefs_language_heading">Idioma</string>
+    <string name="prefs_app_language">Idioma do aplicativo</string>
+    <string name="prefs_app_language_help">Abre a escolha de idioma do Android para o KeyTune.</string>
+    <string name="prefs_app_language_unavailable">Este aparelho não tem a escolha de idioma por app.</string>
+    <string name="prefs_resume_heading">Retomar de onde parou</string>
+    <string name="prefs_off">Desligado</string>
+    <string name="one_second">1 segundo</string>
 </resources>

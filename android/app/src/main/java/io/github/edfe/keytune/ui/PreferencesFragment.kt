@@ -52,9 +52,17 @@ class PreferencesFragment : ListScreen() {
         showRows(rows, "")
     }
 
+    /** Na ordem das abas das Preferências do Windows; o equalizador e os atalhos vêm por último. */
     private fun categoryRows(): List<Row> = listOf(
         categoryRow(GENERAL, getString(R.string.prefs_general), getString(R.string.prefs_general_detail)),
         categoryRow(PLAYBACK, getString(R.string.settings_playback), getString(R.string.prefs_playback_detail)),
+        Row(
+            id = "accessibility",
+            title = getString(R.string.prefs_accessibility),
+            detail = getString(R.string.prefs_accessibility_detail),
+            clickLabel = getString(R.string.open),
+            onClick = { main.push(AccessibilityPreferencesFragment.accessibility()) },
+        ),
         Row(
             id = "library",
             title = getString(R.string.prefs_library),
@@ -62,21 +70,14 @@ class PreferencesFragment : ListScreen() {
             clickLabel = getString(R.string.open),
             onClick = { main.push(LibraryPreferencesFragment()) },
         ),
+        categoryRow(KEYTUBE, getString(R.string.keytube_title), getString(R.string.prefs_keytube_detail)),
+        categoryRow(AUTODJ, getString(R.string.prefs_autodj), getString(R.string.prefs_autodj_detail)),
         Row(
             id = "audio",
-            title = getString(R.string.prefs_audio),
+            title = getString(R.string.equalizer_title),
             detail = getString(R.string.prefs_audio_detail),
             clickLabel = getString(R.string.open),
             onClick = { main.openEqualizer() },
-        ),
-        categoryRow(AUTODJ, getString(R.string.prefs_autodj), getString(R.string.prefs_autodj_detail)),
-        categoryRow(KEYTUBE, getString(R.string.keytube_title), getString(R.string.prefs_keytube_detail)),
-        Row(
-            id = "accessibility",
-            title = getString(R.string.prefs_accessibility),
-            detail = getString(R.string.prefs_accessibility_detail),
-            clickLabel = getString(R.string.open),
-            onClick = { main.push(AccessibilityPreferencesFragment.accessibility()) },
         ),
         Row(
             id = "shortcuts",
@@ -97,42 +98,10 @@ class PreferencesFragment : ListScreen() {
 
     // --- Reprodução ------------------------------------------------------------
 
+    /** Como a aba Reprodução do Windows. Pular silêncio fica nos efeitos do equalizador, e a retomada, na Biblioteca. */
     private fun playbackRows(): List<Row> {
         val settings = app.settings
         return listOf(
-            heading("playback_heading", getString(R.string.settings_playback)),
-            switchRow("skip_silence", getString(R.string.skip_silence), "", settings.skipSilence) { checked ->
-                settings.skipSilence = checked
-                sendCommand(PlaybackCommands.SET_SKIP_SILENCE, bundleOf(PlaybackCommands.ARG_ENABLED to checked))
-            },
-            switchRow("resume", getString(R.string.settings_resume), getString(R.string.settings_resume_help), settings.resumeLongMedia) { checked ->
-                settings.resumeLongMedia = checked
-            },
-            Row(
-                id = "resume_minutes",
-                title = getString(R.string.prefs_resume_minutes),
-                detail = getString(R.string.prefs_resume_minutes_value, settings.resumeMinimumMinutes),
-                clickLabel = getString(R.string.prefs_change),
-                onClick = ::chooseResumeMinutes,
-            ),
-            Row(
-                id = "resume_edge",
-                title = getString(R.string.prefs_resume_edge),
-                detail = getString(R.string.seconds, settings.resumeEdgeSeconds),
-                clickLabel = getString(R.string.prefs_change),
-                onClick = ::chooseResumeEdge,
-            ),
-            Row(
-                id = "clear_resume",
-                title = getString(R.string.settings_clear_resume),
-                onClick = ::clearResume,
-            ),
-            switchRow("restore_queue", getString(R.string.settings_restore_queue), getString(R.string.settings_restore_queue_help), settings.restoreQueue) { checked ->
-                settings.restoreQueue = checked
-            },
-            switchRow("read_subtitles", getString(R.string.prefs_read_subtitles), getString(R.string.prefs_read_subtitles_help), settings.readSubtitles) { checked ->
-                settings.readSubtitles = checked
-            },
             heading("transition_heading", getString(R.string.settings_transition)),
             Row(
                 id = "seek_step",
@@ -154,32 +123,11 @@ class PreferencesFragment : ListScreen() {
                 getString(R.string.settings_crossfade_manual_help),
                 settings.crossfadeOnManualChange,
             ) { checked -> settings.crossfadeOnManualChange = checked },
-            Row(
-                id = "announcer",
-                title = getString(R.string.announcer_group),
-                detail = getString(R.string.announcer_group_detail),
-                clickLabel = getString(R.string.open),
-                onClick = { main.push(AccessibilityPreferencesFragment.announcer()) },
-            ),
+            heading("subtitles_heading", getString(R.string.prefs_subtitles_heading)),
+            switchRow("read_subtitles", getString(R.string.prefs_read_subtitles), getString(R.string.prefs_read_subtitles_help), settings.readSubtitles) { checked ->
+                settings.readSubtitles = checked
+            },
         )
-    }
-
-    private fun chooseResumeMinutes() {
-        val settings = app.settings
-        val options = (RESUME_MINUTES + settings.resumeMinimumMinutes).distinct().sorted()
-        Dialogs.choose(requireContext(), getString(R.string.prefs_resume_minutes), options.map { getString(R.string.prefs_resume_minutes_value, it) }, options.indexOf(settings.resumeMinimumMinutes)) { which ->
-            settings.resumeMinimumMinutes = options[which]
-            refresh()
-        }
-    }
-
-    private fun chooseResumeEdge() {
-        val settings = app.settings
-        val options = (RESUME_EDGES + settings.resumeEdgeSeconds).distinct().sorted()
-        Dialogs.choose(requireContext(), getString(R.string.prefs_resume_edge), options.map { getString(R.string.seconds, it) }, options.indexOf(settings.resumeEdgeSeconds)) { which ->
-            settings.resumeEdgeSeconds = options[which]
-            refresh()
-        }
     }
 
     /** As escolhas do "Áudio dos vídeos dublados", na ordem do Windows. */
@@ -225,21 +173,10 @@ class PreferencesFragment : ListScreen() {
     private fun chooseCrossfade() {
         val settings = app.settings
         val seconds = (0..CrossfadeCurve.MAX_SECONDS).toList()
-        Dialogs.choose(requireContext(), getString(R.string.settings_crossfade_title), seconds.map { it.toString() }, settings.crossfadeSeconds) { which ->
+        val labels = seconds.map { if (it == 0) getString(R.string.prefs_off) else if (it == 1) getString(R.string.one_second) else getString(R.string.seconds, it) }
+        Dialogs.choose(requireContext(), getString(R.string.settings_crossfade_title), labels, settings.crossfadeSeconds) { which ->
             settings.crossfadeSeconds = seconds[which]
             refresh()
-        }
-    }
-
-    private fun clearResume() {
-        Dialogs.confirm(
-            requireContext(),
-            getString(R.string.settings_clear_resume),
-            getString(R.string.settings_clear_resume_message),
-            getString(R.string.settings_clear_resume_confirm),
-        ) {
-            app.resume.clear()
-            announce(getString(R.string.settings_resume_cleared))
         }
     }
 
@@ -249,7 +186,6 @@ class PreferencesFragment : ListScreen() {
     private fun autoDjRows(): List<Row> {
         val settings = app.settings
         return listOf(
-            heading("autodj_heading", getString(R.string.prefs_autodj)),
             switchRow("autodj_enabled", getString(R.string.autodj_enabled), getString(R.string.autodj_enabled_help), settings.autoDjEnabled) { checked ->
                 settings.autoDjEnabled = checked
                 refreshAutoDj()
@@ -315,7 +251,7 @@ class PreferencesFragment : ListScreen() {
 
     // --- KeyTube ---------------------------------------------------------------
 
-    /** Como a guia KeyTube das Preferências do Windows: o histórico da conta e o grupo SponsorBlock. */
+    /** Como a guia KeyTube das Preferências do Windows, com os mesmos grupos. */
     private fun keyTubeRows(): List<Row> {
         val settings = app.settings
         val enabled = settings.sponsorBlockEnabled
@@ -328,20 +264,11 @@ class PreferencesFragment : ListScreen() {
                 },
             )
             add(
-                Row(
-                    id = "youtube_audio_language",
-                    title = getString(R.string.yt_audio_language),
-                    detail = getString(R.string.prefs_value_help, audioLanguageLabel(settings.youTubeAudioLanguage), getString(R.string.yt_audio_language_help)),
-                    clickLabel = getString(R.string.prefs_change),
-                    onClick = ::chooseAudioLanguage,
-                ),
-            )
-            add(heading("youtube_heading", getString(R.string.prefs_youtube_account)))
-            add(
                 switchRow("youtube_history", getString(R.string.prefs_youtube_history), getString(R.string.prefs_youtube_history_help), settings.youTubeSaveHistory) { checked ->
                     settings.youTubeSaveHistory = checked
                 },
             )
+            add(heading("youtube_heading", getString(R.string.prefs_youtube_account)))
             add(
                 Row(
                     id = "keytube_notify",
@@ -352,6 +279,15 @@ class PreferencesFragment : ListScreen() {
                 ),
             )
             add(heading("keytube_locale_heading", getString(R.string.prefs_keytube_locale)))
+            add(
+                Row(
+                    id = "youtube_audio_language",
+                    title = getString(R.string.yt_audio_language),
+                    detail = getString(R.string.prefs_value_help, audioLanguageLabel(settings.youTubeAudioLanguage), getString(R.string.yt_audio_language_help)),
+                    clickLabel = getString(R.string.prefs_change),
+                    onClick = ::chooseAudioLanguage,
+                ),
+            )
             add(
                 Row(
                     id = "keytube_language",
@@ -375,7 +311,7 @@ class PreferencesFragment : ListScreen() {
                 switchRow("sb_enabled", getString(R.string.prefs_sb_enabled), getString(R.string.prefs_sb_enabled_help), enabled) { checked ->
                     settings.sponsorBlockEnabled = checked
                     sendCommand(PlaybackCommands.SB_REFRESH)
-                    // O modo e as categorias só valem com o SponsorBlock ligado.
+                    // O modo, a contribuição e as categorias só valem com o SponsorBlock ligado.
                     refresh()
                 },
             )
@@ -389,6 +325,11 @@ class PreferencesFragment : ListScreen() {
                         onClick = ::chooseSponsorBlockMode,
                     ),
                 )
+                add(
+                    switchRow("sb_contribute", getString(R.string.prefs_sb_contribute), getString(R.string.prefs_sb_contribute_help), settings.sponsorBlockContribute) { checked ->
+                        settings.sponsorBlockContribute = checked
+                    },
+                )
                 add(heading("sb_categories_heading", getString(R.string.prefs_sb_categories)))
                 SponsorBlockSegments.CATEGORIES.forEach { category ->
                     add(
@@ -401,12 +342,6 @@ class PreferencesFragment : ListScreen() {
                     )
                 }
             }
-            add(
-                switchRow("sb_contribute", getString(R.string.prefs_sb_contribute), getString(R.string.prefs_sb_contribute_help), settings.sponsorBlockContribute) { checked ->
-                    settings.sponsorBlockContribute = checked
-                },
-            )
-            add(Row(id = "sb_credits", title = getString(R.string.prefs_sb_credits)))
         }
     }
 
@@ -475,25 +410,61 @@ class PreferencesFragment : ListScreen() {
 
     // --- Geral -----------------------------------------------------------------
 
+    /** Como a aba Geral do Windows: o que acontece ao abrir o app, o idioma, as atualizações e a versão. */
     private fun generalRows(): List<Row> {
         val settings = app.settings
-        return listOf(
-            heading("updates_heading", getString(R.string.update_group)),
-            Row(
-                id = "update_channel",
-                title = getString(R.string.update_channel),
-                detail = getString(R.string.prefs_value_help, channelLabel(settings.updateChannel), getString(R.string.update_channel_help)),
-                clickLabel = getString(R.string.prefs_change),
-                onClick = ::chooseChannel,
-            ),
-            Row(
-                id = "check_updates",
-                title = getString(R.string.update_check),
-                onClick = { main.updates.check(manual = true) },
-            ),
-            heading("about_heading", getString(R.string.settings_about)),
-            Row(id = "version", title = getString(R.string.settings_version, BuildConfig.VERSION_NAME)),
-        )
+        return buildList {
+            add(heading("startup_heading", getString(R.string.prefs_startup_heading)))
+            add(
+                switchRow("restore_queue", getString(R.string.settings_restore_queue), getString(R.string.settings_restore_queue_help), settings.restoreQueue) { checked ->
+                    settings.restoreQueue = checked
+                },
+            )
+            // O Android 13 ou mais novo escolhe o idioma de cada app nas configurações do sistema.
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                add(heading("language_heading", getString(R.string.prefs_language_heading)))
+                add(
+                    Row(
+                        id = "app_language",
+                        title = getString(R.string.prefs_app_language),
+                        detail = getString(R.string.prefs_value_help, currentLanguageLabel(), getString(R.string.prefs_app_language_help)),
+                        clickLabel = getString(R.string.open),
+                        onClick = ::openLanguageSettings,
+                    ),
+                )
+            }
+            add(heading("updates_heading", getString(R.string.update_group)))
+            add(
+                Row(
+                    id = "update_channel",
+                    title = getString(R.string.update_channel),
+                    detail = getString(R.string.prefs_value_help, channelLabel(settings.updateChannel), getString(R.string.update_channel_help)),
+                    clickLabel = getString(R.string.prefs_change),
+                    onClick = ::chooseChannel,
+                ),
+            )
+            add(
+                Row(
+                    id = "check_updates",
+                    title = getString(R.string.update_check),
+                    clickLabel = getString(R.string.update_check),
+                    onClick = { main.updates.check(manual = true) },
+                ),
+            )
+            add(heading("about_heading", getString(R.string.settings_about)))
+            add(Row(id = "version", title = getString(R.string.settings_version, BuildConfig.VERSION_NAME)))
+        }
+    }
+
+    private fun currentLanguageLabel(): String {
+        val locale = resources.configuration.locales[0]
+        return locale.getDisplayName(locale).replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+    }
+
+    private fun openLanguageSettings() {
+        val intent = android.content.Intent(ACTION_APP_LOCALE_SETTINGS)
+            .setData(android.net.Uri.fromParts("package", requireContext().packageName, null))
+        runCatching { startActivity(intent) }.onFailure { announce(getString(R.string.prefs_app_language_unavailable)) }
     }
 
     private fun chooseChannel() {
@@ -550,13 +521,14 @@ class PreferencesFragment : ListScreen() {
     companion object {
         private const val ARG_CATEGORY = "category"
         private const val NOTIFICATION_PERMISSION_REQUEST = 4202
-        private val RESUME_MINUTES = listOf(1, 5, 10, 15, 30, 60, 120, 240)
-        private val RESUME_EDGES = listOf(5, 10, 15, 30, 60, 120, 300)
         const val GENERAL = "general"
         const val PLAYBACK = "playback"
         const val AUTODJ = "autodj"
         const val KEYTUBE = "keytube"
         private val STEPS = listOf(5, 10, 15, 30, 60)
+
+        /** Settings.ACTION_APP_LOCALE_SETTINGS, do Android 13. */
+        private const val ACTION_APP_LOCALE_SETTINGS = "android.settings.APP_LOCALE_SETTINGS"
 
         /** Uma categoria aberta direto, como a Reprodução a partir do player. */
         fun newInstance(category: String? = null) = PreferencesFragment().apply {

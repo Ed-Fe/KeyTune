@@ -8,6 +8,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.data.Settings
@@ -34,7 +35,8 @@ internal class SponsorBlockTracker(
     private val settings: Settings,
     /** Se o crossfade está mexendo no volume agora: o silêncio de um trecho não entra no meio. */
     private val crossfading: () -> Boolean,
-    private val notice: (String) -> Unit,
+    /** Um aviso falado, com a categoria das Preferências, Acessibilidade em que ele entra. */
+    private val notice: (String, AnnounceKind) -> Unit,
     private val changed: () -> Unit,
 ) {
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -88,7 +90,12 @@ internal class SponsorBlockTracker(
         changed()
     }
 
+    /** Depois do fim do serviço, o que uma busca ainda em andamento devolve é ignorado. */
+    @Volatile
+    private var released = false
+
     fun release() {
+        released = true
         handler.removeCallbacks(ticker)
         executor.shutdownNow()
     }
@@ -117,7 +124,7 @@ internal class SponsorBlockTracker(
         executor.execute {
             val found = SponsorBlockClient.segments(target.videoId, target.categories)
             handler.post {
-                if (state !== target) return@post
+                if (released || state !== target) return@post
                 if (found == null) {
                     // Falhou: sem trechos por ora, e outra tentativa mais tarde.
                     if (target.attempts < FETCH_MAX_ATTEMPTS) target.retryAt = SystemClock.elapsedRealtime() + FETCH_RETRY_MS
@@ -148,7 +155,7 @@ internal class SponsorBlockTracker(
         last = videoId to segment
         if (settings.sponsorBlockMode == SponsorBlockSegments.MODE_NOTIFY) {
             pending = segment
-            notice(context.getString(R.string.sb_notice_here, SponsorBlockLabels.category(context, segment.category), PositionText.format(segment.endMs)))
+            notice(context.getString(R.string.sb_notice_here, SponsorBlockLabels.category(context, segment.category), PositionText.format(segment.endMs)), AnnounceKind.TRACK)
             changed()
         } else if (segment.actionType == SponsorBlockSegments.ACTION_MUTE) {
             startMute(segment)
@@ -163,7 +170,7 @@ internal class SponsorBlockTracker(
         endMute()
         muted = segment
         if (!crossfading()) player.volume = 0f
-        notice(context.getString(R.string.sb_muted, SponsorBlockLabels.category(context, segment.category)))
+        notice(context.getString(R.string.sb_muted, SponsorBlockLabels.category(context, segment.category)), AnnounceKind.TRACK)
         reportSkip(segment)
         changed()
     }
@@ -191,7 +198,7 @@ internal class SponsorBlockTracker(
         val target = if (duration != C.TIME_UNSET) segment.endMs.coerceAtMost(duration) else segment.endMs
         player.seekTo(target)
         Cues.play(Cue.SEGMENT_SKIPPED)
-        notice(context.getString(R.string.sb_skipped, SponsorBlockLabels.category(context, segment.category)))
+        notice(context.getString(R.string.sb_skipped, SponsorBlockLabels.category(context, segment.category)), AnnounceKind.TRACK)
         reportSkip(segment)
         changed()
     }
@@ -269,7 +276,7 @@ internal class SponsorBlockTracker(
             } catch (exc: SponsorBlockException) {
                 errorText(exc, context.getString(R.string.sb_segment_refused))
             }
-            handler.post { notice(message) }
+            handler.post { if (!released) notice(message, AnnounceKind.CONFIRMATIONS) }
         }
         return context.getString(R.string.sb_submitting)
     }
@@ -286,7 +293,7 @@ internal class SponsorBlockTracker(
             } catch (exc: SponsorBlockException) {
                 errorText(exc, context.getString(R.string.sb_vote_refused))
             }
-            handler.post { notice(message) }
+            handler.post { if (!released) notice(message, AnnounceKind.CONFIRMATIONS) }
         }
         return ""
     }

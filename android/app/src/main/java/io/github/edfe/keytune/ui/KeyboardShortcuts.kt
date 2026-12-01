@@ -4,6 +4,7 @@ import android.media.AudioManager
 import android.text.InputType
 import android.view.KeyEvent
 import android.widget.EditText
+import android.widget.SeekBar
 import androidx.core.os.bundleOf
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackParameters
@@ -11,6 +12,7 @@ import androidx.media3.common.Player
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.core.Bookmarks
 import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.core.Shortcuts
@@ -39,11 +41,27 @@ class KeyboardShortcuts(private val window: MainActivity) {
         val key = keyOf(event.keyCode) ?: return false
         if (key != Key.F1 && window.currentFocus is EditText) return false
         val chord = Shortcuts.Chord(key, ctrl = event.isCtrlPressed, alt = event.isAltPressed, shift = event.isShiftPressed)
-        val action = Shortcuts.find(chord, onPlayer = window.visibleFragment() is NowPlayingFragment) ?: return false
+        val action = Shortcuts.find(chord, onPlayer = window.visibleFragment() is NowPlayingFragment && !onOwnControl(key)) ?: return false
         taken += event.keyCode
         // Segurar a tecla repete só o que faz sentido repetir: andar na mídia e o volume.
         if (event.repeatCount == 0 || action in REPEATABLE) run(action)
         return true
+    }
+
+    /**
+     * No player, as teclas simples (espaço, setas) são do player só com o foco no bloco do que
+     * está tocando ou fora de tudo, como no Windows. Num botão, o espaço aperta o botão; na barra
+     * de posição, as setas andam nela; e as setas para cima e para baixo trocam de controle.
+     */
+    private fun onOwnControl(key: Key): Boolean {
+        val focus = window.currentFocus ?: return false
+        if (focus.id == R.id.nowInfo) return false
+        return when (key) {
+            Key.SPACE -> focus.isClickable
+            Key.LEFT, Key.RIGHT -> focus is SeekBar
+            Key.UP, Key.DOWN -> true
+            else -> false
+        }
     }
 
     private fun keyOf(keyCode: Int): Key? = when (keyCode) {
@@ -124,8 +142,9 @@ class KeyboardShortcuts(private val window: MainActivity) {
             Action.AB_PRESS -> command(PlaybackCommands.AB_PRESS)
             Action.AB_BOOKMARKS -> command(PlaybackCommands.AB_BOOKMARKS)
             Action.STOP -> withMedia { player ->
+                // A pausa tem um fade curto: a volta ao começo espera ele acabar, para não se ouvir o início.
                 player.pause()
-                player.seekTo(0)
+                window.window.decorView.postDelayed({ player.seekTo(0) }, CrossfadeCurve.SHORT_FADE_MS + STOP_SEEK_MARGIN_MS)
                 say(R.string.shortcut_stopped)
             }
             Action.TRACK_PREVIOUS -> withMedia { player ->
@@ -382,6 +401,7 @@ class KeyboardShortcuts(private val window: MainActivity) {
         window.hub.send(PlaybackCommands.SLEEP_SET, bundleOf(PlaybackCommands.ARG_MINUTES to minutes)) { announce(it) }
 
     private companion object {
+        const val STOP_SEEK_MARGIN_MS = 60L
         const val ONE_MINUTE_MS = 60_000L
         val SLEEP_MINUTES = listOf(5, 10, 15, 30, 45, 60, 90, 120)
         val REPEATABLE = setOf(

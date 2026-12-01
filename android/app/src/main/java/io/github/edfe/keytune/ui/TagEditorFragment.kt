@@ -206,6 +206,7 @@ class TagEditorFragment : ListScreen() {
         id = "number",
         title = getString(R.string.tags_number_in_order),
         detail = getString(R.string.tags_number_in_order_help),
+        clickLabel = getString(R.string.prefs_switch),
         checked = numberInOrder,
         onClick = {
             numberInOrder = !numberInOrder

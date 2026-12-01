@@ -67,7 +67,7 @@ class Settings(context: Context) {
         set(value) = prefs.edit { putBoolean(KEY_SHUFFLE, value) }
 
     var seekStepSeconds: Int
-        get() = prefs.getInt(KEY_SEEK_STEP, 10).coerceIn(1, 600)
+        get() = prefs.getInt(KEY_SEEK_STEP, 5).coerceIn(1, 600)
         set(value) = prefs.edit { putInt(KEY_SEEK_STEP, value.coerceIn(1, 600)) }
 
     /** O crossfade entre faixas, em segundos; 0 desliga, como no Windows. */

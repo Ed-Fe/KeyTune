@@ -187,16 +187,15 @@ class EqualizerFragment : ListScreen() {
     /** A pré-amplificação e as bandas, cada uma uma barra, como no Windows. */
     private fun bandRows(preset: Preset): List<Row> {
         val rows = mutableListOf(
+            Row(id = "bands_heading", title = getString(R.string.equalizer_bands_heading), heading = true),
+            // A dica fica numa linha comum: no cabeçalho, o TalkBack a leria a cada salto entre grupos.
             Row(
-                id = "bands_heading",
-                title = getString(R.string.equalizer_bands_heading),
-                detail = getString(if (preset.isBuiltin) R.string.equalizer_bands_builtin_hint else R.string.equalizer_bands_custom_hint),
-                heading = true,
+                id = "bands_hint",
+                title = getString(if (preset.isBuiltin) R.string.equalizer_bands_builtin_hint else R.string.equalizer_bands_custom_hint),
             ),
         )
         val values = listOf(preset.preampDb) + EqualizerCurves.normalizeGains(preset.bandGainsDb)
         values.forEachIndexed { index, db -> rows += bandRow(index, db, !preset.isBuiltin) }
-        rows += Row(id = "help", title = getString(R.string.equalizer_help))
         return rows
     }
 

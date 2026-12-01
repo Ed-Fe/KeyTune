@@ -216,6 +216,7 @@ class LyricsFragment : ListScreen() {
             id = "read_line",
             title = getString(R.string.lyrics_read_line),
             detail = getString(R.string.lyrics_read_line_help),
+            clickLabel = getString(R.string.prefs_switch),
             checked = enabled,
             onClick = {
                 app.settings.lyricsReadCurrentLine = !enabled

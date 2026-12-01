@@ -126,15 +126,19 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    /** Os avisos dos downloads, falados por esta janela enquanto ela está à vista. */
+    private val downloadAnnouncer: (String, AnnounceKind) -> Unit = { text, kind -> announce(text, kind) }
+
     override fun onStart() {
         super.onStart()
         hub.connect()
-        (application as io.github.edfe.keytune.KeyTuneApp).downloads.announcer = ::announce
+        (application as io.github.edfe.keytune.KeyTuneApp).downloads.announcer = downloadAnnouncer
     }
 
     override fun onStop() {
         val downloads = (application as io.github.edfe.keytune.KeyTuneApp).downloads
-        if (downloads.announcer != null) downloads.announcer = null
+        // Só larga os avisos se ainda são desta janela: outra janela do app pode tê-los pegado.
+        if (downloads.announcer === downloadAnnouncer) downloads.announcer = null
         hub.release()
         super.onStop()
     }
@@ -258,7 +262,12 @@ class MainActivity : AppCompatActivity() {
         if (status.text == text) status.text = ""
         status.text = text
         status.isVisible = true
+        // A linha some depois de um tempo, para não ficar um aviso velho no alto de toda tela.
+        status.removeCallbacks(hideStatus)
+        status.postDelayed(hideStatus, STATUS_SECONDS * 1000L)
     }
+
+    private val hideStatus = Runnable { binding.status.isVisible = false }
 
     private fun updateMiniPlayer(player: Player) {
         val hasMedia = player.mediaItemCount > 0
@@ -274,9 +283,13 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_OPEN_PLAYER = "io.github.edfe.keytune.OPEN_PLAYER"
         const val EXTRA_OPEN_YOUTUBE_NOTIFICATIONS = "io.github.edfe.keytune.OPEN_YOUTUBE_NOTIFICATIONS"
+
+        /** Quanto tempo a linha de avisos fica à vista depois do último aviso. */
+        private const val STATUS_SECONDS = 8
     }
 
     override fun onDestroy() {
+        if (::binding.isInitialized) binding.status.removeCallbacks(hideStatus)
         hub.removePlayerListener(miniListener)
         hub.removeConnectionListener(connectionListener)
         super.onDestroy()

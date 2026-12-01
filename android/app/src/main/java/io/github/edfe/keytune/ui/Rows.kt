@@ -10,6 +10,7 @@ import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.databinding.ItemRowBinding
@@ -59,10 +60,40 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
         var actionIds: List<Int> = emptyList()
     }
 
+    /**
+     * Mostra [newRows]. Quando é a mesma tela atualizada (um valor mudou, uma linha entrou ou
+     * saiu), as linhas que ficam são as mesmas vistas: o foco do TalkBack não pula para o
+     * topo depois de escolher um valor. Uma lista nova (outra pasta, outra busca) é refeita.
+     */
     fun submit(newRows: List<Row>) {
+        val old = rows
         rows = newRows
-        @Suppress("NotifyDataSetChanged")
-        notifyDataSetChanged()
+        when {
+            old.size == newRows.size && old.indices.all { old[it].id == newRows[it].id && old[it].heading == newRows[it].heading } ->
+                notifyItemRangeChanged(0, newRows.size, SAME_VIEW)
+            isSameScreen(old, newRows) -> DiffUtil.calculateDiff(RowDiff(old, newRows), false).dispatchUpdatesTo(this)
+            else -> {
+                @Suppress("NotifyDataSetChanged")
+                notifyDataSetChanged()
+            }
+        }
+    }
+
+    /** Listas curtas que dividem a maior parte das linhas: a mesma tela com uma parte a mais ou a menos. */
+    private fun isSameScreen(old: List<Row>, new: List<Row>): Boolean {
+        if (old.isEmpty() || new.isEmpty() || old.size > DIFF_LIMIT || new.size > DIFF_LIMIT) return false
+        val oldIds = old.mapTo(HashSet()) { it.id }
+        return new.count { it.id in oldIds } * 2 >= maxOf(old.size, new.size)
+    }
+
+    private class RowDiff(private val old: List<Row>, private val new: List<Row>) : DiffUtil.Callback() {
+        override fun getOldListSize() = old.size
+        override fun getNewListSize() = new.size
+        override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int) =
+            old[oldItemPosition].id == new[newItemPosition].id && old[oldItemPosition].heading == new[newItemPosition].heading
+        // As linhas guardam ações (lambdas), que nunca são iguais: toda linha que fica é revinculada na mesma vista.
+        override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int) = false
+        override fun getChangePayload(oldItemPosition: Int, newItemPosition: Int): Any = SAME_VIEW
     }
 
     /**
@@ -213,6 +244,8 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
                     slider.steps.toFloat(),
                     slider.value.toFloat(),
                 )
+                // Uma barra travada (as bandas de um preset embutido) é lida como desativada.
+                info.isEnabled = slider.enabled
                 if (slider.enabled) {
                     if (slider.value < slider.steps) info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_FORWARD)
                     if (slider.value > 0) info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_BACKWARD)
@@ -241,6 +274,7 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
         const val TYPE_ROW = 0
         const val TYPE_HEADING = 1
         val SAME_VIEW = Any()
+        const val DIFF_LIMIT = 400
 
         fun dp(parent: View, value: Int): Int = (value * parent.resources.displayMetrics.density).roundToInt()
     }

@@ -32,6 +32,7 @@ internal class QueueRestorer(
     private val settings: Settings,
 ) {
     private val store = QueueStore(context.filesDir)
+    private val resolver = context.contentResolver
     private val writer: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "KeyTune-Queue").apply { priority = Thread.MIN_PRIORITY }
     }
@@ -90,9 +91,13 @@ internal class QueueRestorer(
 
     private fun restore(): Boolean {
         val saved = runCatching { store.read() }.getOrNull()?.let(QueueRestore::restorePoint) ?: return false
-        val items = saved.items.map(::toMediaItem)
-        val position = if (saved.positionMs > 0) saved.positionMs else C.TIME_UNSET
-        player.setMediaItems(items, saved.index, position)
+        // Um arquivo aberto por outro app só vale enquanto aquele app deixa; depois, ele fica de fora.
+        val kept = saved.items.indices.filter { canOpen(saved.items[it].location) }
+        if (kept.isEmpty()) return false
+        val items = kept.map { toMediaItem(saved.items[it]) }
+        val index = kept.indexOf(saved.index)
+        val position = if (index >= 0 && saved.positionMs > 0) saved.positionMs else C.TIME_UNSET
+        player.setMediaItems(items, index.coerceAtLeast(0), position)
         player.playWhenReady = false
         player.prepare()
         return true
@@ -117,6 +122,16 @@ internal class QueueRestorer(
         val ended = player.playbackState == Player.STATE_ENDED
         val position = if (ended || player.isCurrentMediaItemLive) 0L else player.currentPosition
         return QueueRestore.snapshot(items, player.currentMediaItemIndex, position)
+    }
+
+    /**
+     * Um content:// só volta se o app ainda pode lê-lo: está dentro de uma pasta que a pessoa
+     * liberou de vez (a da biblioteca) ou abre agora. Links e arquivos do app sempre voltam.
+     */
+    private fun canOpen(location: String): Boolean {
+        if (!location.startsWith("content://")) return true
+        if (resolver.persistedUriPermissions.any { it.isReadPermission && location.startsWith(it.uri.toString()) }) return true
+        return runCatching { resolver.openAssetFileDescriptor(Uri.parse(location), "r")?.close() != null }.getOrDefault(false)
     }
 
     private fun toSaved(item: MediaItem): SavedQueueItem {

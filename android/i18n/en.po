@@ -4726,3 +4726,175 @@ msgstr "Related tracks at the end of the playlist off."
 #. shortcut_related_autoplay
 msgid "Ligar ou desligar as faixas relacionadas ao fim da playlist"
 msgstr "Turn related tracks at the end of the playlist on or off"
+
+#. a11y_speech
+msgid "Avisos falados"
+msgstr "Spoken announcements"
+
+#. a11y_speech_detail
+msgid "O que o app fala pelo leitor de tela, aviso por aviso"
+msgstr "What the app says through the screen reader, one announcement at a time"
+
+#. cues_group_detail
+msgid "Sons curtos para o chat, a fila, os downloads e o player"
+msgstr "Short sounds for chat, the queue, downloads and the player"
+
+#. prefs_subtitles_heading
+msgid "Legendas"
+msgstr "Subtitles"
+
+#. prefs_startup_heading
+msgid "Inicialização e sessão"
+msgstr "Startup and session"
+
+#. prefs_language_heading
+msgid "Idioma"
+msgstr "Language"
+
+#. prefs_app_language
+msgid "Idioma do aplicativo"
+msgstr "App language"
+
+#. prefs_app_language_help
+msgid "Abre a escolha de idioma do Android para o KeyTune."
+msgstr "Opens Android's language choice for KeyTune."
+
+#. prefs_app_language_unavailable
+msgid "Este aparelho não tem a escolha de idioma por app."
+msgstr "This device has no per-app language setting."
+
+#. prefs_resume_heading
+msgid "Retomar de onde parou"
+msgstr "Resume where you left off"
+
+#. Revisão
+msgid "Passo de busca, crossfade e legendas"
+msgstr "Seek step, crossfade and subtitles"
+
+#. Revisão
+msgid "Inicialização, idioma, atualizações e versão"
+msgstr "Startup, language, updates and version"
+
+#. Revisão
+msgid "Retomada, histórico, favoritos e avaliações"
+msgstr "Resume, history, favorites and ratings"
+
+#. Revisão
+msgid "Avisos falados, sons de aviso e locutor"
+msgstr "Spoken announcements, alert sounds and announcer"
+
+#. Revisão
+msgid "Reprodução, conta, idioma e SponsorBlock"
+msgstr "Playback, account, language and SponsorBlock"
+
+#. Revisão
+msgid "Presets, bandas e efeitos, como pular silêncio e ReplayGain"
+msgstr "Presets, bands and effects such as skip silence and ReplayGain"
+
+#. Revisão
+msgid "Passo de busca"
+msgstr "Seek step"
+
+#. Revisão
+msgid "Falar os avisos"
+msgstr "Speak announcements"
+
+#. Revisão
+msgid "Cada aviso"
+msgstr "Each announcement"
+
+#. Revisão
+msgid "Cada som"
+msgstr "Each sound"
+
+#. Revisão
+msgid "Anunciar cada música"
+msgstr "Announce each song"
+
+#. Revisão
+msgid "Usar AutoDJ"
+msgstr "Use AutoDJ"
+
+#. Revisão
+msgid "Pular trechos do SponsorBlock"
+msgstr "Skip SponsorBlock segments"
+
+#. Revisão
+msgid "Patrocínios, pedidos de inscrição e trechos sem música nos vídeos do YouTube, marcados pela comunidade SponsorBlock (sponsor.ajay.app, licença CC BY-NC-SA 4.0)."
+msgstr "Sponsors, subscribe reminders and non-music parts of YouTube videos, marked by the SponsorBlock community (sponsor.ajay.app, CC BY-NC-SA 4.0 license)."
+
+#. Revisão
+msgid "Contribuir com o SponsorBlock"
+msgstr "Contribute to SponsorBlock"
+
+#. Revisão
+msgid "Apagar o histórico"
+msgstr "Clear history"
+
+#. Revisão
+msgid "Teclado físico"
+msgstr "Physical keyboard"
+
+#. Reticências
+msgid "Buscando letra…"
+msgstr "Searching for lyrics…"
+
+#. Reticências
+msgid "Buscando letra no YouTube Music…"
+msgstr "Searching for lyrics on YouTube Music…"
+
+#. Reticências
+msgid "Lendo as tags…"
+msgstr "Reading the tags…"
+
+#. Reticências
+msgid "Gravando as tags…"
+msgstr "Saving the tags…"
+
+#. Reticências
+msgid "Criar nova playlist…"
+msgstr "Create new playlist…"
+
+#. Reticências
+msgid "Buscar neste canal…"
+msgstr "Search this channel…"
+
+#. Reticências
+msgid "Inscrição e notificações do canal…"
+msgstr "Channel subscription and notifications…"
+
+#. Reticências
+msgid "Escrever um comentário…"
+msgstr "Write a comment…"
+
+#. Reticências
+msgid "Responder…"
+msgstr "Reply…"
+
+#. Reticências
+msgid "Responder a %1$s…"
+msgstr "Reply to %1$s…"
+
+#. Reticências
+msgid "Editar o meu comentário…"
+msgstr "Edit my comment…"
+
+#. Reticências
+msgid "Apagar o meu comentário…"
+msgstr "Delete my comment…"
+
+#. Reticências
+msgid "Enviar uma mensagem…"
+msgstr "Send a message…"
+
+#. Reticências
+msgid "Enviando o trecho…"
+msgstr "Submitting the segment…"
+
+#. Reticências
+msgid "Marcar fim e enviar o trecho…"
+msgstr "Mark the end and submit the segment…"
+
+#. Reticências
+msgid "Nova playlist inteligente…"
+msgstr "New smart playlist…"

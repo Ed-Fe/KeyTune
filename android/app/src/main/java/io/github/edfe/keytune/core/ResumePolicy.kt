@@ -5,12 +5,12 @@ package io.github.edfe.keytune.core
  * aulas), e não no comecinho nem no finalzinho, que é onde a pessoa quer recomeçar.
  */
 object ResumePolicy {
-    const val MIN_DURATION_MS = 10 * 60 * 1000L
+    const val MIN_DURATION_MS = 5 * 60 * 1000L
     const val EDGE_MS = 30 * 1000L
 
     const val MIN_MINUTES = 1
     const val MAX_MINUTES = 240
-    const val DEFAULT_MINUTES = 10
+    const val DEFAULT_MINUTES = 5
     const val MIN_EDGE_SECONDS = 5
     const val MAX_EDGE_SECONDS = 300
     const val DEFAULT_EDGE_SECONDS = 30
