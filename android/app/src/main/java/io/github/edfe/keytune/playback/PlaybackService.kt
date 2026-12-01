@@ -46,6 +46,7 @@ import io.github.edfe.keytune.core.AbRepeat
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.AnnouncerPhrases
 import io.github.edfe.keytune.core.AudioDynamics
+import io.github.edfe.keytune.core.PlaybackModes
 import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.core.RepeatModes
 import io.github.edfe.keytune.core.ResumePolicy
@@ -90,6 +91,8 @@ class PlaybackService : MediaSessionService() {
     private lateinit var relatedAutoplay: RelatedAutoplay
     private lateinit var youTubeNotifications: YouTubeNotificationWatcher
     private lateinit var equalizer: PlayerEqualizer
+    /** A playlist cujas ordem aleatória e repetição estão no player (null: as gerais). */
+    private var modesPlaylist: String? = null
     private lateinit var crossfader: Crossfader
     private lateinit var autoDj: AutoDjEngine
     private lateinit var autoDjSession: AutoDjSessionController
@@ -153,7 +156,7 @@ class PlaybackService : MediaSessionService() {
         chapters = ChapterTracker(this, player, handler, session = { app.keyTubeAccount.sessionCookie() }, notice = { notice(it, AnnounceKind.CHAPTER) }, changed = ::publishState)
         history = HistoryTracker(player, handler, settings, app.libraryMarks)
         youTubeHistory = YouTubeHistoryReporter(player, handler, settings, app.keyTubeAccount) { app.youTubeWeb }
-        equalizer = PlayerEqualizer(settings, app.equalizerPresets)
+        equalizer = PlayerEqualizer(settings, app.equalizerPresets, playlistId = ::currentPlaylistId)
         equalizer.attach(player.audioSessionId)
         player.addListener(playerListener)
         subtitleReader = SubtitleReader(player, settings, notice = { notice(it) })
@@ -398,6 +401,7 @@ class PlaybackService : MediaSessionService() {
             sponsorBlock.onItemChanged(mediaItem)
             relatedAutoplay.onItemChanged()
             subtitleReader.onItemChanged()
+            onPlaylistMaybeChanged()
             clearAb(announce = false)
             applySkipSilence()
             announceTrack(mediaItem, reason)
@@ -499,16 +503,51 @@ class PlaybackService : MediaSessionService() {
 
         // A sessão AutoDJ desliga os dois só enquanto dura; isso não fica guardado.
         override fun onRepeatModeChanged(repeatMode: Int) {
-            if (!inAutoDjSession()) {
-                app.settings.repeatMode = repeatMode
-                // Uma repetição ligada por outro controle (a notificação, o relógio) tira "Tocar apenas esta faixa".
-                if (repeatMode != Player.REPEAT_MODE_OFF) app.settings.repeatStop = false
-            }
+            // Uma repetição ligada por outro controle (a notificação, o relógio) tira "Tocar apenas esta faixa".
+            if (!inAutoDjSession() && repeatMode != Player.REPEAT_MODE_OFF) app.settings.repeatStop = false
+            rememberModes()
             publishState()
         }
 
-        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-            if (!inAutoDjSession()) app.settings.shuffle = shuffleModeEnabled
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = rememberModes()
+    }
+
+    private fun currentPlaylistId(): String? = player.currentMediaItem?.let(MediaItems::playlistId)
+
+    /**
+     * A faixa nova pode vir de outra playlist: como a troca de aba no Windows, valem o
+     * equalizador, a ordem aleatória e a repetição dela (ou os gerais, fora de uma playlist).
+     */
+    private fun onPlaylistMaybeChanged() {
+        val playlist = currentPlaylistId()
+        val equalizerChanged = equalizer.onItemChanged()
+        val playlistChanged = playlist != modesPlaylist
+        if (playlistChanged && !inAutoDjSession()) {
+            modesPlaylist = playlist
+            val modes = effectiveModes(playlist)
+            if (player.shuffleModeEnabled != modes.shuffle) player.shuffleModeEnabled = modes.shuffle
+            if (player.repeatMode != modes.repeatMode) player.repeatMode = modes.repeatMode
+        }
+        if (equalizerChanged || playlistChanged) publishState()
+    }
+
+    private fun effectiveModes(playlist: String?): PlaybackModes =
+        PlaybackModes.effective(app.settings.globalModes, playlist?.let(app.settings::playlistModes))
+
+    /**
+     * Guarda a ordem aleatória e a repetição: na playlist que toca, como cada aba do Windows
+     * guarda as suas, ou nas gerais, fora de uma playlist. Uma playlist só ganha as suas quando
+     * elas ficam diferentes das que ela já segue; a sessão do AutoDJ não muda nenhuma.
+     */
+    private fun rememberModes() {
+        if (inAutoDjSession()) return
+        val modes = PlaybackModes(player.shuffleModeEnabled, player.repeatMode)
+        val playlist = currentPlaylistId()
+        if (playlist == null) {
+            app.settings.shuffle = modes.shuffle
+            app.settings.repeatMode = modes.repeatMode
+        } else if (modes != effectiveModes(playlist)) {
+            app.settings.setPlaylistModes(playlist, modes)
         }
     }
 

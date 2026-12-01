@@ -1385,4 +1385,21 @@
     <string name="about_open_link">Abrir en el navegador</string>
     <string name="about_opening">Abriendo %1$s en el navegador.</string>
     <string name="about_open_failed">No se pudo abrir el navegador.</string>
+    <string name="library_sort_title">Clasificar por</string>
+    <string name="library_sort_button">Clasificar por: %1$s</string>
+    <string name="library_order_title">Orden</string>
+    <string name="library_order_button">Orden: %1$s</string>
+    <string name="library_sort_name">Nombre</string>
+    <string name="library_sort_modified">Fecha de modificación</string>
+    <string name="library_sort_type">Tipo</string>
+    <string name="library_sort_size">Tamaño</string>
+    <string name="library_order_ascending">Ascendente</string>
+    <string name="library_order_descending">Descendente</string>
+    <string name="library_sorted">Carpeta clasificada por %1$s, en orden %2$s.</string>
+    <string name="library_search_sorted">Resultados clasificados por %1$s, en orden %2$s.</string>
+    <string name="equalizer_playlist_action">Ecualizador de esta playlist</string>
+    <string name="equalizer_playlist_own">Usar un ecualizador solo para esta playlist</string>
+    <string name="equalizer_playlist_own_detail">%1$s. Desactivado, la playlist sigue el ecualizador general.</string>
+    <string name="equalizer_playlist_own_on">La playlist %1$s ahora tiene un ecualizador solo para ella.</string>
+    <string name="equalizer_playlist_own_off">La playlist %1$s vuelve a seguir el ecualizador general.</string>
 </resources>

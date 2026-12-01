@@ -6,14 +6,20 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 ## Recursos
 
 - **Biblioteca:** o usuário escolhe uma pasta (o Android pede a permissão só dela) e
-  navega por pastas e arquivos em ordem natural. Toca a pasta, com ou sem subpastas,
+  navega por pastas e arquivos, as pastas primeiro. **Classificar por** (nome, data de
+  modificação, tipo ou tamanho) e **Ordem** (crescente ou decrescente), nas ações da
+  tela, valem também para a busca e ficam guardados, como no explorador do Windows; a
+  data de criação do Windows não existe no Android. Toca a pasta, com ou sem subpastas,
   adiciona à fila e busca pelo nome em toda a biblioteca. Playlists M3U da pasta tocam
   direto ou são importadas; caminhos do Windows (`D:\Música\faixa.mp3`) são procurados
   entre os arquivos da pasta escolhida.
 - **Segundo plano:** serviço de mídia do Media3 com notificação, tela de bloqueio, fones,
   relógio e carro. Continua tocando com a tela desligada e fora do app.
-- **Playlists:** criar, renomear, apagar, tocar, tocar em ordem aleatória, mudar itens de
-  lugar e tirar itens. São gravadas em M3U8, como no Windows. **Exportar em M3U8** salva
+- **Playlists:** a aba tem três grupos: **Minhas playlists**, **Playlists inteligentes** e
+  **Biblioteca inteligente**. Em todos, o toque abre a lista, e as ações vêm na mesma
+  ordem: **Tocar**, **Tocar em ordem aleatória**, **Adicionar à fila**, as ações próprias
+  da lista e **Apagar** por último. Uma playlist pode ser criada, renomeada e apagada, e
+  dentro dela os itens mudam de lugar e saem. São gravadas em M3U8, como no Windows. **Exportar em M3U8** salva
   uma playlist numa pasta do aparelho (o seletor do Android pede o nome), e **Exportar
   todas em M3U8**, nas ações da tela Playlists, salva todas numa pasta escolhida; um nome
   que já existe na pasta ganha um número em vez de apagar o arquivo antigo. Os arquivos
@@ -58,7 +64,13 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   telefone, vinil, festa no vizinho e som automotivo incluídos), e presets próprios:
   novo, duplicar, renomear e excluir. A pré-amplificação e as 10 bandas do Windows andam
   meio decibel por gesto; os presets embutidos não mudam (use Duplicar). O equalizador
-  abre pelo botão no canto esquerdo da barra do alto. No grupo
+  abre pelo botão no canto esquerdo da barra do alto. Como a aba do Windows, cada
+  playlist pode ter um equalizador só dela (**Usar um equalizador só para esta playlist**,
+  na tela do equalizador aberta enquanto ela toca ou por **Equalizador desta playlist**),
+  que vale enquanto toca um item dela; desligado, ela segue o equalizador geral. Fica
+  guardado no aparelho, como no Windows, e não no arquivo M3U8. A ordem aleatória e a
+  repetição também são de cada playlist, como as de cada aba do Windows: mudadas enquanto
+  ela toca, valem para ela, e fora dela voltam as gerais. No grupo
   **Efeitos** ficam o **Compressor** (desligado, leve, forte, noturno) e o
   **ReplayGain** (por faixa ou por álbum, com as tags da faixa), além de pular silêncio.
   No Android 9 ou mais novo, o processador de dinâmica do sistema segue a curva do
@@ -86,7 +98,7 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   ou na internet. Uma lista `.m3u8` de HLS (de uma transmissão, por exemplo) toca
   como uma mídia só. Links do YouTube tocados ou compartilhados em outro app também abrem
   no KeyTube: o vídeo toca, a playlist e o canal abrem na lista.
-- **Playlists inteligentes:** em **Biblioteca inteligente**, as regras do Windows
+- **Playlists inteligentes:** no grupo de mesmo nome da aba Playlists, as regras do Windows
   (favoritas, nota mínima, pasta, não tocadas há N dias, tocadas pelo menos N vezes,
   nunca tocadas, sem as da internet, ordem e limite), com criar, editar, excluir, tocar
   e tocar em ordem aleatória. As regras ficam guardadas e a lista se refaz ao abrir.

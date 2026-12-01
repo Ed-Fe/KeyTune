@@ -643,7 +643,7 @@ msgstr ""
 msgid "Publica a rádio no diretório do Radio Browser."
 msgstr ""
 
-#. radio_dir_name
+#. radio_dir_name, library_sort_name
 msgid "Nome"
 msgstr ""
 
@@ -5325,4 +5325,68 @@ msgstr ""
 
 #. about_open_failed
 msgid "Não foi possível abrir o navegador."
+msgstr ""
+
+#. library_sort_title
+msgid "Classificar por"
+msgstr ""
+
+#. library_sort_button
+msgid "Classificar por: %1$s"
+msgstr ""
+
+#. library_order_title
+msgid "Ordem"
+msgstr ""
+
+#. library_order_button
+msgid "Ordem: %1$s"
+msgstr ""
+
+#. library_sort_modified
+msgid "Data de modificação"
+msgstr ""
+
+#. library_sort_type
+msgid "Tipo"
+msgstr ""
+
+#. library_sort_size
+msgid "Tamanho"
+msgstr ""
+
+#. library_order_ascending
+msgid "Crescente"
+msgstr ""
+
+#. library_order_descending
+msgid "Decrescente"
+msgstr ""
+
+#. library_sorted
+msgid "Pasta classificada por %1$s, em ordem %2$s."
+msgstr ""
+
+#. library_search_sorted
+msgid "Resultados classificados por %1$s, em ordem %2$s."
+msgstr ""
+
+#. equalizer_playlist_action
+msgid "Equalizador desta playlist"
+msgstr ""
+
+#. equalizer_playlist_own
+msgid "Usar um equalizador só para esta playlist"
+msgstr ""
+
+#. equalizer_playlist_own_detail
+msgid "%1$s. Desligado, a playlist segue o equalizador geral."
+msgstr ""
+
+#. equalizer_playlist_own_on
+msgid "A playlist %1$s agora tem um equalizador só dela."
+msgstr ""
+
+#. equalizer_playlist_own_off
+msgid "A playlist %1$s voltou a seguir o equalizador geral."
 msgstr ""

@@ -8,8 +8,10 @@ import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.AudioDynamics
 import io.github.edfe.keytune.core.AudioEffects
+import io.github.edfe.keytune.core.EqualizerChoice
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.EqualizerCurves.Preset
+import io.github.edfe.keytune.data.Playlist
 import io.github.edfe.keytune.playback.PlaybackCommands
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -23,6 +25,10 @@ import kotlin.math.roundToInt
  * Os presets embutidos não mudam; as barras só mexem num preset personalizado, e o que
  * muda fica salvo nele na hora. Cada barra anda meio decibel por gesto do TalkBack
  * (deslizar para cima ou para baixo) e diz o nome e o ganho.
+ *
+ * Como a aba alvo do Windows, a tela mira uma playlist: a do argumento, ou a do item que
+ * está tocando. Uma playlist pode ter um equalizador só dela (ligado e preset); sem ele,
+ * ligar e escolher o preset mexem no equalizador geral, que ela segue.
  */
 class EqualizerFragment : ListScreen() {
     private var available = false
@@ -30,10 +36,37 @@ class EqualizerFragment : ListScreen() {
     private var connected = false
     /** O que a lista mostrou da última vez que o serviço publicou o estado. */
     private var shownState: List<Any?> = emptyList()
+    private var cachedTarget: Pair<String?, Playlist?>? = null
 
     override val screenTitle: String get() = getString(R.string.equalizer_title)
 
     private val stateListener: (Bundle) -> Unit = { showState(it) }
+
+    /** A playlist que a tela mira: a pedida ao abrir, ou a do item que toca (se ela ainda existe). */
+    private fun target(state: Bundle = main.hub.state): Playlist? {
+        val id = arguments?.getString(ARG_PLAYLIST) ?: state.getString(PlaybackCommands.EXTRA_EQ_PLAYLIST)
+        // Lida uma vez por playlist: o arquivo dela não precisa ser relido a cada linha.
+        cachedTarget?.let { (cachedId, playlist) -> if (cachedId == id) return playlist }
+        val playlist = id?.let(app.playlists::get)
+        cachedTarget = id to playlist
+        return playlist
+    }
+
+    /** Se a playlist alvo tem um equalizador só dela. */
+    private fun ownChoice(target: Playlist?): EqualizerChoice? = target?.let { app.settings.playlistEqualizer(it.id) }
+
+    /** O equalizador que a tela mostra e muda: o próprio da playlist alvo, ou o geral. */
+    private fun choice(): EqualizerChoice = ownChoice(target()) ?: app.settings.globalEqualizer
+
+    private fun saveChoice(choice: EqualizerChoice) {
+        val target = target()
+        if (ownChoice(target) != null) {
+            app.settings.setPlaylistEqualizer(target!!.id, choice)
+        } else {
+            app.settings.equalizerEnabled = choice.enabled
+            app.settings.equalizerPresetId = choice.presetId
+        }
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -56,7 +89,8 @@ class EqualizerFragment : ListScreen() {
         }
         // A lista só se refaz quando algo dela mudou: o serviço publica o estado várias
         // vezes, e refazer a lista no meio de um arrasto da barra a atrapalharia.
-        val signature = listOf(connected, available, dynamics, skipSilence(state))
+        val target = target(state)
+        val signature = listOf(connected, available, dynamics, skipSilence(state), target?.id, ownChoice(target) != null)
         if (signature == shownState) return
         shownState = signature
         showSettings(state)
@@ -65,7 +99,7 @@ class EqualizerFragment : ListScreen() {
     private fun skipSilence(state: Bundle = main.hub.state): Boolean =
         state.getBoolean(PlaybackCommands.EXTRA_SKIP_SILENCE, app.settings.skipSilence)
 
-    private fun current(): Preset = app.equalizerPresets.resolve(app.settings.equalizerPresetId)
+    private fun current(): Preset = app.equalizerPresets.resolve(choice().presetId)
 
     /** Refaz a lista e o botão Ações com o que está guardado. */
     private fun showSettings(state: Bundle = main.hub.state) {
@@ -91,6 +125,7 @@ class EqualizerFragment : ListScreen() {
             else -> null
         }
         if (message != null) rows += Row(id = "message", title = message)
+        target()?.let { rows += ownRow(it) }
         rows += enableRow()
         rows += Row(
             id = "preset",
@@ -102,16 +137,40 @@ class EqualizerFragment : ListScreen() {
         return rows
     }
 
+    /**
+     * "Usar um equalizador só para esta playlist", como a caixa da aba no Windows: ligar
+     * copia o equalizador geral para ela; desligar a faz voltar a seguir o geral.
+     */
+    private fun ownRow(playlist: Playlist): Row {
+        val own = ownChoice(playlist) != null
+        return Row(
+            id = "own",
+            title = getString(R.string.equalizer_playlist_own),
+            detail = getString(R.string.equalizer_playlist_own_detail, playlist.name),
+            clickLabel = getString(R.string.prefs_switch),
+            checked = own,
+            onClick = {
+                val now = ownChoice(playlist) == null
+                app.settings.setPlaylistEqualizer(playlist.id, if (now) app.settings.globalEqualizer else null)
+                apply()
+                announce(
+                    getString(if (now) R.string.equalizer_playlist_own_on else R.string.equalizer_playlist_own_off, playlist.name),
+                    AnnounceKind.MODES,
+                )
+            },
+        )
+    }
+
     private fun enableRow(): Row {
-        val enabled = app.settings.equalizerEnabled
+        val enabled = choice().enabled
         return Row(
             id = "enable",
             title = getString(R.string.equalizer_enable),
             clickLabel = getString(R.string.prefs_switch),
             checked = enabled,
             onClick = {
-                val now = !app.settings.equalizerEnabled
-                app.settings.equalizerEnabled = now
+                val now = !choice().enabled
+                saveChoice(choice().copy(enabled = now))
                 sendCommand(PlaybackCommands.EQ_APPLY)
                 replaceRow(enableRow())
                 announce(if (now) getString(R.string.equalizer_on, presetName(requireContext(), current())) else getString(R.string.equalizer_disabled), AnnounceKind.MODES)
@@ -247,10 +306,8 @@ class EqualizerFragment : ListScreen() {
 
     /** Escolher um preset já liga o equalizador: é para ouvir o preset. */
     private fun usePreset(preset: Preset, message: String? = null) {
-        val settings = app.settings
-        val wasOn = settings.equalizerEnabled
-        settings.equalizerPresetId = preset.id
-        settings.equalizerEnabled = true
+        val wasOn = choice().enabled
+        saveChoice(EqualizerChoice(enabled = true, presetId = preset.id))
         apply()
         val name = presetName(requireContext(), preset)
         announce(message ?: if (wasOn) getString(R.string.equalizer_preset_applied, name) else getString(R.string.equalizer_on, name))
@@ -294,7 +351,13 @@ class EqualizerFragment : ListScreen() {
             getString(R.string.equalizer_delete),
         ) {
             app.equalizerPresets.remove(preset.id)
-            app.settings.equalizerPresetId = EqualizerCurves.DEFAULT_PRESET_ID
+            // Quem usava o preset (o geral e as playlists) volta ao padrão, como no Windows.
+            val settings = app.settings
+            val deleted = EqualizerCurves.normalizeId(preset.id)
+            if (EqualizerCurves.normalizeId(settings.equalizerPresetId) == deleted) {
+                settings.equalizerPresetId = EqualizerCurves.DEFAULT_PRESET_ID
+            }
+            settings.resetPlaylistEqualizers({ EqualizerCurves.normalizeId(it) == deleted }, EqualizerCurves.DEFAULT_PRESET_ID)
             apply()
             announce(getString(R.string.equalizer_deleted, name))
         }
@@ -430,6 +493,11 @@ class EqualizerFragment : ListScreen() {
     }
 
     companion object {
+        private const val ARG_PLAYLIST = "playlist_id"
+
+        /** A tela mirando a playlist [playlistId], para dar a ela um equalizador só dela. */
+        fun forPlaylist(playlistId: String) = EqualizerFragment().apply { arguments = bundleOf(ARG_PLAYLIST to playlistId) }
+
         /** Meio decibel por passo da barra, de −12 a +12 dB. */
         private const val STEP_DB = 0.5
         private val STEPS = ((EqualizerCurves.GAIN_MAX_DB - EqualizerCurves.GAIN_MIN_DB) / STEP_DB).toInt()

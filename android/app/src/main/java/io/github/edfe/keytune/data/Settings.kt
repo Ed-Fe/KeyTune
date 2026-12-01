@@ -13,8 +13,11 @@ import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.CueRules
 import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.core.EffectiveAutoDj
+import io.github.edfe.keytune.core.EqualizerChoice
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.LibraryMarks
+import io.github.edfe.keytune.core.LibrarySort
+import io.github.edfe.keytune.core.PlaybackModes
 import io.github.edfe.keytune.core.ResumePolicy
 import io.github.edfe.keytune.core.Shortcuts
 import io.github.edfe.keytune.core.UpdateChannels
@@ -307,6 +310,62 @@ class Settings(context: Context) {
         get() = prefs.getInt(KEY_ANNOUNCER_VOLUME, AnnouncerPhrases.DEFAULT_VOLUME).coerceIn(AnnouncerPhrases.VOLUME_MIN, AnnouncerPhrases.VOLUME_MAX)
         set(value) = prefs.edit { putInt(KEY_ANNOUNCER_VOLUME, value.coerceIn(AnnouncerPhrases.VOLUME_MIN, AnnouncerPhrases.VOLUME_MAX)) }
 
+    /** A classificação das pastas da biblioteca, com os valores do Windows (LibrarySort). */
+    var librarySortBy: String
+        get() = LibrarySort.normalize(prefs.getString(KEY_LIBRARY_SORT, null))
+        set(value) = prefs.edit { putString(KEY_LIBRARY_SORT, LibrarySort.normalize(value)) }
+
+    var librarySortDescending: Boolean
+        get() = prefs.getBoolean(KEY_LIBRARY_SORT_DESCENDING, false)
+        set(value) = prefs.edit { putBoolean(KEY_LIBRARY_SORT_DESCENDING, value) }
+
+    /** O equalizador geral, o que vale fora de uma playlist com equalizador próprio. */
+    val globalEqualizer: EqualizerChoice get() = EqualizerChoice(equalizerEnabled, equalizerPresetId)
+
+    /** O equalizador próprio de uma playlist, como o de uma aba do Windows; null segue o geral. */
+    fun playlistEqualizer(playlistId: String): EqualizerChoice? =
+        EqualizerChoice.decode(prefs.getString(KEY_PLAYLIST_EQ + playlistId, null))
+            ?.let { it.copy(presetId = EqualizerCurves.normalizeId(it.presetId)) }
+
+    fun setPlaylistEqualizer(playlistId: String, choice: EqualizerChoice?) = prefs.edit {
+        if (choice == null) remove(KEY_PLAYLIST_EQ + playlistId)
+        else putString(KEY_PLAYLIST_EQ + playlistId, choice.copy(presetId = EqualizerCurves.normalizeId(choice.presetId)).encode())
+    }
+
+    /** O equalizador que vale para [playlistId]: o próprio dela, ou o geral. */
+    fun effectiveEqualizer(playlistId: String?): EqualizerChoice =
+        EqualizerChoice.effective(globalEqualizer, playlistId?.let(::playlistEqualizer))
+
+    /** As playlists que usavam um preset excluído voltam ao preset padrão, como as abas do Windows. */
+    fun resetPlaylistEqualizers(usesPreset: (String) -> Boolean, defaultPresetId: String) {
+        val stale = prefs.all.filter { (key, value) ->
+            key.startsWith(KEY_PLAYLIST_EQ) && EqualizerChoice.decode(value as? String)?.presetId?.let(usesPreset) == true
+        }
+        if (stale.isEmpty()) return
+        prefs.edit {
+            for ((key, value) in stale) {
+                val choice = EqualizerChoice.decode(value as? String) ?: continue
+                putString(key, choice.copy(presetId = defaultPresetId).encode())
+            }
+        }
+    }
+
+    val globalModes: PlaybackModes get() = PlaybackModes(shuffle, repeatMode)
+
+    /** A ordem aleatória e a repetição de uma playlist, como as de uma aba do Windows; null segue as gerais. */
+    fun playlistModes(playlistId: String): PlaybackModes? =
+        PlaybackModes.decode(prefs.getString(KEY_PLAYLIST_MODES + playlistId, null))
+
+    fun setPlaylistModes(playlistId: String, modes: PlaybackModes?) = prefs.edit {
+        if (modes == null) remove(KEY_PLAYLIST_MODES + playlistId) else putString(KEY_PLAYLIST_MODES + playlistId, modes.encode())
+    }
+
+    /** Esquece o que é só de uma playlist excluída. */
+    fun forgetPlaylist(playlistId: String) = prefs.edit {
+        remove(KEY_PLAYLIST_EQ + playlistId)
+        remove(KEY_PLAYLIST_MODES + playlistId)
+    }
+
     companion object {
         const val MIN_SPEED = 0.25f
         const val MAX_SPEED = 4f
@@ -327,6 +386,10 @@ class Settings(context: Context) {
         private const val KEY_RADIO_COUNTRY = "radio_country"
         private const val KEY_EQ_ENABLED = "equalizer_enabled"
         private const val KEY_EQ_PRESET = "equalizer_preset"
+        private const val KEY_PLAYLIST_EQ = "playlist_equalizer_"
+        private const val KEY_PLAYLIST_MODES = "playlist_modes_"
+        private const val KEY_LIBRARY_SORT = "library_sort_by"
+        private const val KEY_LIBRARY_SORT_DESCENDING = "library_sort_descending"
         private const val KEY_COMPRESSOR = "audio_compressor_mode"
         private const val KEY_REPLAYGAIN = "audio_replaygain_mode"
         private const val KEY_EFFECT = "audio_effect"

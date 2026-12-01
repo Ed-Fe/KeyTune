@@ -78,6 +78,8 @@ object PlaybackCommands {
     const val EXTRA_EQ_AVAILABLE = "eq_available"
     /** O aparelho tem o processador de dinâmica (Android 9 ou mais novo): compressor e ReplayGain funcionam. */
     const val EXTRA_EQ_DYNAMICS = "eq_dynamics"
+    /** A playlist do item que toca, se ele veio de uma: a tela do equalizador mostra o equalizador próprio dela. */
+    const val EXTRA_EQ_PLAYLIST = "eq_playlist"
     /** Os capítulos da mídia atual: de qual mídia são, os títulos, os inícios e se ainda estão chegando. */
     const val EXTRA_CHAPTERS_MEDIA = "chapters_media"
     const val EXTRA_CHAPTER_TITLES = "chapter_titles"

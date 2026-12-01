@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
 import io.github.edfe.keytune.core.LibraryPathIndex
+import io.github.edfe.keytune.core.LibrarySort
 import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.core.NaturalOrder
 import io.github.edfe.keytune.data.Settings
@@ -21,7 +22,13 @@ data class LibraryEntry(
     val isFolder: Boolean,
     /** Caminho relativo à pasta da biblioteca, com "/" ("Rock/Album/01.mp3"). */
     val relativePath: String,
+    /** Quando mudou, em milissegundos (0 se o provedor não informa), e o tamanho em bytes. */
+    val lastModified: Long = 0L,
+    val size: Long = 0L,
 ) {
+    /** O que a classificação da biblioteca (LibrarySort) usa deste item. */
+    val sortKey: LibrarySort.Key get() = LibrarySort.Key(isFolder, name, lastModified, size)
+
     val isPlaylist: Boolean get() = !isFolder && MediaTypes.isPlaylistName(name, mimeType)
     val isPlayable: Boolean get() = !isFolder && !isPlaylist && MediaTypes.isPlayableName(name, mimeType)
 }
@@ -113,6 +120,8 @@ class LibraryRepository(private val context: Context, private val settings: Sett
                     if (name.startsWith(".")) continue
                     val mime = cursor.getString(2).orEmpty()
                     val isFolder = mime == DocumentsContract.Document.MIME_TYPE_DIR
+                    val modified = if (cursor.isNull(3)) 0L else cursor.getLong(3)
+                    val size = if (cursor.isNull(4)) 0L else cursor.getLong(4)
                     val entry = LibraryEntry(
                         uri = DocumentsContract.buildDocumentUriUsingTree(tree, documentId),
                         documentId = documentId,
@@ -120,6 +129,8 @@ class LibraryRepository(private val context: Context, private val settings: Sett
                         mimeType = mime,
                         isFolder = isFolder,
                         relativePath = if (folder.relativePath.isEmpty()) name else "${folder.relativePath}/$name",
+                        lastModified = modified,
+                        size = size,
                     )
                     if (entry.isFolder || entry.isPlayable || entry.isPlaylist) result += entry
                 }
@@ -208,6 +219,8 @@ class LibraryRepository(private val context: Context, private val settings: Sett
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+            DocumentsContract.Document.COLUMN_SIZE,
         )
     }
 }

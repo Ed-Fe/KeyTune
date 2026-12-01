@@ -274,9 +274,10 @@ class PlayerOptionsFragment : ListScreen() {
         sendCommand(PlaybackCommands.SLEEP_SET, bundleOf(PlaybackCommands.ARG_MINUTES to minutes), onMessage = ::announce)
     }
 
+    /** O equalizador que vale agora: o próprio da playlist que toca, se ela tem um, ou o geral. */
     private fun equalizerText(): String {
-        val settings = app.settings
-        return if (settings.equalizerEnabled) EqualizerFragment.presetName(requireContext(), app.equalizerPresets.resolve(settings.equalizerPresetId))
+        val choice = app.settings.effectiveEqualizer(main.hub.state.getString(PlaybackCommands.EXTRA_EQ_PLAYLIST))
+        return if (choice.enabled) EqualizerFragment.presetName(requireContext(), app.equalizerPresets.resolve(choice.presetId))
         else getString(R.string.equalizer_button_off)
     }
 

@@ -11,6 +11,7 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import io.github.edfe.keytune.core.AudioDynamics
 import io.github.edfe.keytune.core.EffectsSetup
+import io.github.edfe.keytune.core.EqualizerChoice
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.data.EqualizerPresetStore
 import io.github.edfe.keytune.data.Settings
@@ -28,7 +29,12 @@ import io.github.edfe.keytune.data.Settings
  * tela avisa.
  */
 @OptIn(UnstableApi::class)
-class PlayerEqualizer(private val settings: Settings, private val presets: EqualizerPresetStore) {
+class PlayerEqualizer(
+    private val settings: Settings,
+    private val presets: EqualizerPresetStore,
+    /** A playlist do item que está tocando, se ele veio de uma (o equalizador próprio dela vale). */
+    private val playlistId: () -> String? = { null },
+) {
     private var dynamics: DynamicsEngine? = null
     private var legacy: Equalizer? = null
     private var sessionId = C.AUDIO_SESSION_ID_UNSET
@@ -36,6 +42,8 @@ class PlayerEqualizer(private val settings: Settings, private val presets: Equal
     private var legacyMin = 0
     private var legacyMax = 0
     private var replayGain: AudioDynamics.ReplayGainTags? = null
+    /** A escolha aplicada por último, para a troca de faixa só mexer nos efeitos quando ela muda. */
+    private var applied: EqualizerChoice? = null
 
     /** Prende os efeitos à sessão de áudio [audioSessionId], se ainda não estiverem nela. */
     fun attach(audioSessionId: Int) {
@@ -82,10 +90,22 @@ class PlayerEqualizer(private val settings: Settings, private val presets: Equal
         if (changed) apply()
     }
 
-    /** Aplica os ajustes guardados. */
+    /**
+     * A faixa mudou: se ela vem de outra playlist, com outro equalizador, aplica o dela,
+     * como a troca de aba no Windows. Devolve se mudou algo.
+     */
+    fun onItemChanged(): Boolean {
+        if (settings.effectiveEqualizer(playlistId()) == applied) return false
+        apply()
+        return true
+    }
+
+    /** Aplica os ajustes guardados: o equalizador da playlist que toca, ou o geral. */
     fun apply() {
-        val preset = presets.resolve(settings.equalizerPresetId)
-        val equalizerOn = settings.equalizerEnabled
+        val choice = settings.effectiveEqualizer(playlistId())
+        applied = choice
+        val preset = presets.resolve(choice.presetId)
+        val equalizerOn = choice.enabled
         val replayGainDb = AudioDynamics.replayGainDb(replayGain, settings.audioReplayGainMode)
             .takeIf { dynamics != null }
         // O efeito especial, a normalização e o mono e o eco do preset valem com ou sem a sessão
@@ -121,6 +141,7 @@ class PlayerEqualizer(private val settings: Settings, private val presets: Equal
     fun putState(extras: Bundle) {
         extras.putBoolean(PlaybackCommands.EXTRA_EQ_AVAILABLE, dynamics != null || (legacy != null && legacyCentersHz.isNotEmpty()))
         extras.putBoolean(PlaybackCommands.EXTRA_EQ_DYNAMICS, dynamics != null)
+        extras.putString(PlaybackCommands.EXTRA_EQ_PLAYLIST, playlistId())
     }
 
     fun release() {
