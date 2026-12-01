@@ -419,12 +419,10 @@ class PlaybackService : MediaSessionService() {
 
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
-                // Uma lista nova que não é playlist começa com os modos de "Listas novas".
-                newListModes.takeOnQueueChange(player, enabled = !inAutoDjSession())?.let { modes ->
-                    applyModes(modes)
-                    rememberModes()
-                    publishState()
-                }
+                // Uma lista nova que não é playlist começa com os modos de "Listas novas". Se a lista
+                // nova substitui uma sessão AutoDJ, a sessão só acaba depois deste aviso (e devolve
+                // os modos de antes dela): o pedido fica para a troca de faixa, logo em seguida.
+                if (!inAutoDjSession()) applyNewListModes()
                 relatedAutoplay.onQueueChanged()
                 queuedVideos = videoIdsOf((0 until player.mediaItemCount).map(player::getMediaItemAt))
             }
@@ -457,6 +455,7 @@ class PlaybackService : MediaSessionService() {
             relatedAutoplay.onItemChanged()
             subtitleReader.onItemChanged()
             onPlaylistMaybeChanged()
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && !inAutoDjSession()) applyNewListModes()
             rememberPlaylistPoint(mediaItem, player.currentMediaItemIndex, player.currentPosition, force = true)
             clearAb(announce = false)
             applySkipSilence()
@@ -790,10 +789,20 @@ class PlaybackService : MediaSessionService() {
     }
 
     /** Como o Windows ao fim da faixa sem passar para a próxima: ela volta ao começo, parada, e o KeyTune avisa. */
+    private fun applyNewListModes() {
+        newListModes.takeOnQueueChange(player, enabled = true)?.let { modes ->
+            applyModes(modes)
+            rememberModes()
+            publishState()
+        }
+    }
+
     private fun finishTrack() {
         val item = player.currentMediaItem ?: return
         app.resume.remove(item.mediaId)
         markEpisodeFinished(item)
+        // A última faixa da playlist acabou: como no fim da lista, o próximo Tocar começa do início.
+        if (!player.hasNextMediaItem()) MediaItems.playlistId(item)?.takeIf { it.isNotEmpty() }?.let(app.playlistResume::remove)
         player.seekTo(player.currentMediaItemIndex, 0)
         notice(getString(R.string.track_finished), AnnounceKind.PLAYBACK)
     }

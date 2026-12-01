@@ -33,7 +33,7 @@ class PlaylistResumeTest {
         assertFalse(PlaylistResume.shouldSave(first, first, force = true))
         assertFalse(PlaylistResume.shouldSave(first, first.copy(positionMs = 12_000), force = false))
         assertTrue(PlaylistResume.shouldSave(first, first.copy(positionMs = 12_000), force = true))
-        assertTrue(PlaylistResume.shouldSave(first, first.copy(positionMs = 15_000), force = false))
+        assertTrue(PlaylistResume.shouldSave(first, first.copy(positionMs = 40_000), force = false))
         assertTrue(PlaylistResume.shouldSave(first, PlaylistResumePoint("b", 1, 0), force = false))
     }
 }

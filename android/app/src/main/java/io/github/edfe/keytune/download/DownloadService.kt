@@ -27,6 +27,9 @@ class DownloadService : Service() {
     private val downloads: MediaDownloads
         get() = (application as KeyTuneApp).downloads
 
+    /** O último início recebido: [finish] para só com ele, para não derrubar um início que ainda vem. */
+    private var lastStartId = 0
+
     private val listener: (MediaDownloads.Status?) -> Unit = { status ->
         if (status == null) finish() else show(status)
     }
@@ -39,6 +42,7 @@ class DownloadService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         if (intent?.action == ACTION_CANCEL) {
             downloads.cancelAll()
             // Um serviço que subiu só para cancelar (sem acompanhar a fila) não fica vivo à toa.
@@ -57,7 +61,7 @@ class DownloadService : Service() {
             // O Android pode recusar o primeiro plano (por exemplo, com o app já em segundo
             // plano). O download segue enquanto o app estiver vivo.
             Log.w(TAG, "Could not go to the foreground", exc)
-            stopSelf()
+            stopSelf(startId)
             return START_NOT_STICKY
         }
         downloads.listener = listener
@@ -76,9 +80,13 @@ class DownloadService : Service() {
         super.onDestroy()
     }
 
+    /**
+     * Para só se nenhum início chegou depois: um startForegroundService pedido agora mesmo (um
+     * download novo) precisa do seu onStartCommand com o serviço vivo.
+     */
     private fun finish() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        stopSelf(lastStartId)
     }
 
     private fun show(status: MediaDownloads.Status) {

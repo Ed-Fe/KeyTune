@@ -14,8 +14,9 @@ import io.github.edfe.keytune.data.Settings
  * última lista. As playlists salvas têm os seus e ficam de fora.
  *
  * A tela pede com [request] e manda [PlaybackCommands.NEW_LIST_MODES] logo antes dos itens. O
- * serviço guarda o pedido com [expect] e o aplica com [applyOnQueueChange] quando a fila troca
- * (`Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED`). Um pedido vale só para a troca seguinte.
+ * serviço guarda o pedido com [expect] e o aplica com [takeOnQueueChange] quando a fila troca
+ * (`Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED`, ou a troca de faixa logo depois, quando a lista
+ * nova encerra uma sessão AutoDJ). Um pedido vale só para a troca seguinte.
  */
 class NewListModes {
     private data class Pending(val shuffle: Boolean, val repeatMode: Int)

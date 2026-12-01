@@ -8,8 +8,12 @@ package io.github.edfe.keytune.core
 data class PlaylistResumePoint(val mediaId: String, val index: Int, val positionMs: Long)
 
 object PlaylistResume {
-    /** Quanto a posição precisa andar para valer gravar de novo enquanto toca. */
-    const val MIN_STEP_MS = 5_000L
+    /**
+     * Quanto a posição precisa andar para valer gravar de novo enquanto toca. O arquivo é
+     * regravado na thread principal, então não vale a cada 10 s; pausa, parada e troca de faixa
+     * gravam na hora.
+     */
+    const val MIN_STEP_MS = 30_000L
 
     /**
      * Em que faixa de [mediaIds] (os ids dos itens da playlist, na ordem dela) recomeçar: a da
