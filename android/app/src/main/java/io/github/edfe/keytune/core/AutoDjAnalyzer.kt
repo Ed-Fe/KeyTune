@@ -720,3 +720,47 @@ internal class ChromaFilters(sampleRate: Int, nFft: Int) {
         for (c in 0 until 12) out.add(if (top > 0) values[c] / top else 0f)
     }
 }
+
+/**
+ * Passa o som decodificado (de qualquer taxa e número de canais) para mono na taxa da
+ * análise, aos pedaços: soma os canais, corta o que a taxa nova não comporta e interpola.
+ */
+class MonoResampler(private val inputRate: Int, private val channels: Int, private val outputRate: Int = AutoDjAnalyzer.SAMPLE_RATE) {
+    private val step = inputRate.toDouble() / outputRate
+    private val lowPass = if (inputRate > outputRate) {
+        listOf(Biquad.lowPass(inputRate, outputRate * 0.45), Biquad.lowPass(inputRate, outputRate * 0.45))
+    } else {
+        emptyList()
+    }
+    private var previous = 0f
+    /** Onde cai a próxima amostra de saída, contada a partir da amostra [previous]. */
+    private var position = 0.0
+    private var started = false
+    private var output = FloatArray(4096)
+
+    /** [frames] quadros intercalados de [input]; o som novo vai para [sink]. */
+    fun process(input: FloatArray, frames: Int, sink: (FloatArray, Int) -> Unit) {
+        val needed = (frames / step).toInt() + 2
+        if (output.size < needed) output = FloatArray(needed)
+        var count = 0
+        for (frame in 0 until frames) {
+            var sum = 0f
+            for (c in 0 until channels) sum += input[frame * channels + c]
+            var value = sum / channels
+            for (filter in lowPass) value = filter.next(value)
+            if (!started) {
+                previous = value
+                started = true
+                continue
+            }
+            // As amostras de saída entre a anterior (0) e esta (1).
+            while (position < 1.0) {
+                output[count++] = (previous + (value - previous) * position).toFloat()
+                position += step
+            }
+            position -= 1.0
+            previous = value
+        }
+        if (count > 0) sink(output, count)
+    }
+}

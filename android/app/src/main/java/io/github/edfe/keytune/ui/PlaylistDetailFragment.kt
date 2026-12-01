@@ -67,7 +67,7 @@ class PlaylistDetailFragment : ListScreen() {
             announce(getString(R.string.playlist_nothing_to_play))
             return
         }
-        val items = entries.map(::item)
+        val items = entries.map { MediaItems.inPlaylist(item(it), playlistId) }
         if (shuffled) main.hub.play(items.shuffled()) else main.hub.play(items, index)
     }
 

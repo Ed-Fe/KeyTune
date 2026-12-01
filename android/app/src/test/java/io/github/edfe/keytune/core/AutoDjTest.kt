@@ -219,3 +219,26 @@ class AutoDjTest {
         assertEquals(3.25, AutoDjAnalyzer.percentile(doubleArrayOf(1.0, 2.0, 3.0, 4.0), 75.0), 1e-9)
     }
 }
+
+class MonoResamplerTest {
+    @Test
+    fun `stereo at 44100 becomes mono at 22050 keeping the tone`() {
+        val inputRate = 44_100
+        val frames = inputRate
+        val input = FloatArray(frames * 2) { i -> (0.5 * sin(2 * PI * 440.0 * (i / 2) / inputRate)).toFloat() }
+        val resampler = MonoResampler(inputRate, 2)
+        val out = ArrayList<Float>()
+        // Em pedaços de tamanhos diferentes, como o decodificador entrega.
+        var done = 0
+        var size = 1000
+        while (done < frames) {
+            val count = minOf(size, frames - done)
+            resampler.process(input.copyOfRange(done * 2, (done + count) * 2), count) { values, n -> for (i in 0 until n) out += values[i] }
+            done += count
+            size = if (size == 1000) 777 else 1000
+        }
+        assertEquals(22_050.0, out.size.toDouble(), 2.0)
+        val rms = kotlin.math.sqrt(out.drop(1000).sumOf { it.toDouble() * it } / (out.size - 1000))
+        assertEquals(0.5 / kotlin.math.sqrt(2.0), rms, 0.02)
+    }
+}

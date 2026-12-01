@@ -9,7 +9,9 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import io.github.edfe.keytune.core.AutoDjMix
 import io.github.edfe.keytune.core.CrossfadeCurve
+import io.github.edfe.keytune.core.TransitionPlan
 import io.github.edfe.keytune.data.Settings
 import io.github.edfe.keytune.keytube.YouTubeLinks
 import kotlin.math.abs
@@ -32,6 +34,11 @@ import kotlin.math.abs
  *
  * A passagem não tem buraco: o segundo player começa a tocar em silêncio, alinhado com o
  * principal, e só quando o som dele já está saindo os volumes trocam de mão ([handOff]).
+ *
+ * Com o AutoDJ ([AutoDjEngine]), a transição segue o plano dele, como no Windows: começa na
+ * batida marcada da faixa que sai, a que entra começa na fronteira de frase dela, no tempo da
+ * que sai e acertando o compasso a cada 100 ms, e os volumes seguem a curva do perfil pela
+ * posição da faixa que sai.
  */
 @OptIn(UnstableApi::class)
 internal class Crossfader(
@@ -44,6 +51,10 @@ internal class Crossfader(
     private val allowed: () -> Boolean,
     /** A faixa que saiu pelo crossfade automático tocou até o fim. */
     private val finished: (MediaItem) -> Unit,
+    /** O AutoDJ, com as transições planejadas e o crossfade de cada playlist. */
+    private val autoDj: AutoDjEngine? = null,
+    /** Uma transição do AutoDJ começou ou terminou (o pular silêncio fica de fora nela). */
+    private val mixChanged: () -> Unit = {},
 ) {
     /**
      * IDLE: nada. PREPARING: o segundo player carrega. STARTING: ele toca em silêncio, à espera
@@ -65,6 +76,16 @@ internal class Crossfader(
     private var alignments = 0
     /** A troca de faixa que o usuário pediu e espera o segundo player ficar pronto. */
     private var deferred: (() -> Unit)? = null
+    /** A transição do AutoDJ em preparo ou em andamento. */
+    private var mix: AutoDjTransition? = null
+    /** A velocidade escolhida pelo usuário, que volta ao fim da transição do AutoDJ. */
+    private var baseSpeed = 1f
+    private var lastCorrectionAt = 0L
+    private var syncSeeks = 0
+
+    /** Se a transição do AutoDJ está mexendo na velocidade do player principal. */
+    var drivesSpeed = false
+        private set
 
     val isActive: Boolean get() = state != State.IDLE
 
@@ -115,7 +136,7 @@ internal class Crossfader(
             return
         }
         val item = main.currentMediaItem
-        val crossfadeMs = settings.crossfadeSeconds * 1000L
+        val crossfadeMs = crossfadeMs()
         if (!settings.crossfadeOnManualChange || crossfadeMs <= 0 || item == null || !main.isPlaying || !allowed()) {
             action()
             return
@@ -151,6 +172,8 @@ internal class Crossfader(
         releaseHelper()
         state = State.IDLE
         deferred = null
+        mix = null
+        drivesSpeed = false
     }
 
     private fun schedule() {
@@ -170,14 +193,33 @@ internal class Crossfader(
         }
     }
 
+    /** O crossfade da playlist que está tocando, ou o das Preferências. */
+    private fun crossfadeMs(): Long = (autoDj?.effective()?.crossfadeSeconds ?: settings.crossfadeSeconds) * 1000L
+
     /** Espera a faixa chegar perto do fim para carregar o fim dela no segundo player. */
     private fun watch() {
-        val crossfadeMs = settings.crossfadeSeconds * 1000L
-        if (crossfadeMs <= 0 || !main.isPlaying || !main.hasNextMediaItem()) return
+        if (!main.isPlaying || !main.hasNextMediaItem()) return
         if (main.repeatMode == Player.REPEAT_MODE_ONE || main.pauseAtEndOfMediaItems || !allowed()) return
         val item = main.currentMediaItem ?: return
-        val duration = main.duration
         val position = main.currentPosition
+        val next = main.getMediaItemAt(main.nextMediaItemIndex)
+        autoDj?.transitionFor(item, next)?.let { ready ->
+            val plan = ready.plan
+            val start = plan.outgoingStartMs
+            val length = plan.durationMs
+            if (!plan.fallbackCrossfade && start != null && length != null && plan.incomingStartMs != null) {
+                if (position < start - leadFor(item)) return
+                // Depois do ponto (o usuário avançou a faixa), fica o crossfade comum.
+                if (position <= start + LATE_MS) {
+                    prepare(item, start, length)
+                    mix = ready
+                    return
+                }
+            }
+        }
+        val crossfadeMs = crossfadeMs()
+        if (crossfadeMs <= 0) return
+        val duration = main.duration
         if (!CrossfadeCurve.shouldPrepare(position, duration, crossfadeMs, leadFor(item))) return
         val startAt = (duration - crossfadeMs).coerceAtLeast(position)
         prepare(item, startAt, duration - startAt)
@@ -186,6 +228,7 @@ internal class Crossfader(
 
     private fun prepare(item: MediaItem, positionMs: Long, length: Long) {
         releaseHelper()
+        mix = null
         val second = newPlayer()
         second.playbackParameters = main.playbackParameters
         second.skipSilenceEnabled = main.skipSilenceEnabled
@@ -258,6 +301,9 @@ internal class Crossfader(
     private fun handOff(second: ExoPlayer) {
         val action = deferred
         deferred = null
+        val ready = mix
+        if (ready != null && action == null) return startMix(second, ready)
+        mix = null
         second.volume = CrossfadeCurve.outgoing(0.0)
         main.volume = CrossfadeCurve.incoming(0.0)
         val item = outgoing
@@ -268,7 +314,84 @@ internal class Crossfader(
         if (action == null && item != null) finished(item)
     }
 
+    /**
+     * A transição do AutoDJ começa: a próxima faixa entra no ponto de entrada dela, no tempo
+     * da que sai, e o efeito de DJ toca, se ligado.
+     */
+    private fun startMix(second: ExoPlayer, ready: AutoDjTransition) {
+        val plan = ready.plan
+        val item = outgoing
+        baseSpeed = main.playbackParameters.speed
+        drivesSpeed = true
+        syncSeeks = 0
+        lastCorrectionAt = 0L
+        second.volume = AutoDjMix.values(0.0, ready.profile).outgoing
+        main.volume = 0f
+        rampStart = SystemClock.elapsedRealtime()
+        state = State.RUNNING
+        main.seekTo(main.nextMediaItemIndex, plan.incomingStartMs ?: 0L)
+        main.setPlaybackSpeed(baseSpeed * plan.tempoRatio.toFloat())
+        mixChanged()
+        if (ready.sounds) autoDj?.playSound(ready.profile)
+        if (item != null) finished(item)
+    }
+
+    /** Os volumes pela posição da faixa que sai e o compasso da que entra, a cada passo. */
+    private fun rampMix(ready: AutoDjTransition) {
+        val plan = ready.plan
+        val now = SystemClock.elapsedRealtime()
+        var second = helper
+        if (second != null && second.playbackState == Player.STATE_ENDED) {
+            releaseHelper()
+            second = null
+        }
+        val length = plan.durationMs ?: 1L
+        val progress = if (second != null) {
+            AutoDjMix.progress(second.currentPosition, plan)
+        } else {
+            // A faixa que sai acabou antes do fim do plano: o resto segue pelo relógio.
+            CrossfadeCurve.progress(((now - rampStart) * baseSpeed).toLong(), length)
+        }
+        val values = AutoDjMix.values(progress, ready.profile)
+        main.volume = values.incoming * AutoDjMix.incomingGain(progress, plan, settings.audioNormalization)
+        second?.volume = values.outgoing
+        if (second != null && main.playbackState == Player.STATE_READY && now - lastCorrectionAt >= PHASE_TICK_MS) {
+            lastCorrectionAt = now
+            correctPhase(second.currentPosition, plan)
+        }
+        if (progress >= 1.0) finish()
+    }
+
+    /**
+     * Mantém a faixa que entra no compasso da que sai: um empurrão de até 1,2% na velocidade,
+     * como no Windows, ou um salto quando ela ficou para trás de vez (ao carregar, por exemplo).
+     */
+    private fun correctPhase(outgoingPositionMs: Long, plan: TransitionPlan) {
+        val outgoingStart = plan.outgoingStartMs ?: return
+        val incomingStart = plan.incomingStartMs ?: return
+        val expected = incomingStart + maxOf(0L, outgoingPositionMs - outgoingStart) * plan.tempoRatio
+        val actual = main.currentPosition
+        if (abs(expected - actual) > plan.incomingBeatMs * 2 && syncSeeks < MAX_SYNC_SEEKS) {
+            syncSeeks++
+            main.seekTo(expected.toLong())
+            return
+        }
+        val correction = AutoDjMix.phaseCorrection(outgoingPositionMs, actual, plan)
+        val speed = (baseSpeed * plan.tempoRatio * (1 + correction)).toFloat()
+        if (abs(main.playbackParameters.speed - speed) > 0.0005f) main.setPlaybackSpeed(speed)
+    }
+
+    /** Fim da transição do AutoDJ: a faixa nova volta à velocidade do usuário. */
+    private fun endMix() {
+        mix = null
+        if (!drivesSpeed) return
+        main.setPlaybackSpeed(baseSpeed)
+        drivesSpeed = false
+        mixChanged()
+    }
+
     private fun ramp() {
+        mix?.let { return rampMix(it) }
         val second = helper
         val now = SystemClock.elapsedRealtime()
         // Enquanto a próxima faixa ainda carrega, a que sai continua inteira.
@@ -284,6 +407,7 @@ internal class Crossfader(
     private fun finish() {
         releaseHelper()
         main.volume = FULL_VOLUME
+        endMix()
         state = State.IDLE
     }
 
@@ -298,6 +422,7 @@ internal class Crossfader(
         releaseHelper()
         deferred = null
         if (state == State.RUNNING) main.volume = FULL_VOLUME
+        endMix()
         state = State.IDLE
     }
 
@@ -332,5 +457,9 @@ internal class Crossfader(
         const val START_TIMEOUT_MS = 1_500L
         /** Na troca manual, o mínimo que precisa sobrar da faixa para o crossfade valer a pena. */
         const val MIN_REMAINING_MS = 1_000L
+        /** De quanto em quanto a faixa que entra é acertada no compasso, como no Windows. */
+        const val PHASE_TICK_MS = 100L
+        /** Quantos saltos a faixa que entra pode dar para voltar ao compasso numa transição. */
+        const val MAX_SYNC_SEEKS = 2
     }
 }

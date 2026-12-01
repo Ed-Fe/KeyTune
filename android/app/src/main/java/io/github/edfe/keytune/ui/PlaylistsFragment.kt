@@ -42,7 +42,7 @@ class PlaylistsFragment : ListScreen() {
     }
 
     private fun play(playlist: Playlist, shuffled: Boolean) {
-        val items = playlist.entries.map { MediaItems.fromLocation(it.location, it.title) }
+        val items = playlist.entries.map { MediaItems.inPlaylist(MediaItems.fromLocation(it.location, it.title), playlist.id) }
         if (items.isEmpty()) {
             announce(getString(R.string.playlist_nothing_to_play))
             return

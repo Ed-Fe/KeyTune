@@ -17,6 +17,8 @@ object PlaybackCommands {
     const val SLEEP_CANCEL = "io.github.edfe.keytune.SLEEP_CANCEL"
     /** Relê os ajustes do equalizador e aplica no player. */
     const val EQ_APPLY = "io.github.edfe.keytune.EQ_APPLY"
+    /** Relê o AutoDJ das Preferências e das playlists e prepara de novo a próxima transição. */
+    const val AUTODJ_REFRESH = "io.github.edfe.keytune.AUTODJ_REFRESH"
 
     const val ARG_ENABLED = "enabled"
     const val ARG_MINUTES = "minutes"
@@ -39,7 +41,7 @@ object PlaybackCommands {
     /** O aparelho tem o processador de dinâmica (Android 9 ou mais novo): compressor e ReplayGain funcionam. */
     const val EXTRA_EQ_DYNAMICS = "eq_dynamics"
 
-    val ALL = listOf(AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY)
+    val ALL = listOf(AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY, AUTODJ_REFRESH)
 
     fun command(action: String) = SessionCommand(action, Bundle.EMPTY)
 }

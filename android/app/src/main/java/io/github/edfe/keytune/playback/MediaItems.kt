@@ -18,6 +18,7 @@ import io.github.edfe.keytune.radio.RadioStation
  */
 object MediaItems {
     private const val EXTRA_MIME = "keytune_mime"
+    private const val EXTRA_PLAYLIST = "keytune_playlist"
 
     fun local(uri: Uri, fileName: String): MediaItem =
         build(uri.toString(), null, metadata(displayTitle = MediaTypes.baseName(fileName), type = MediaMetadata.MEDIA_TYPE_MUSIC))
@@ -92,6 +93,18 @@ object MediaItems {
             .setRequestMetadata(item.requestMetadata.buildUpon().setExtras(extras).build())
             .build()
     }
+
+    /**
+     * O mesmo item, marcado como vindo da playlist [playlistId]: o AutoDJ e o crossfade
+     * próprios dela valem enquanto ele toca, como na aba da playlist no Windows.
+     */
+    fun inPlaylist(item: MediaItem, playlistId: String): MediaItem {
+        val extras = Bundle(item.requestMetadata.extras ?: Bundle()).apply { putString(EXTRA_PLAYLIST, playlistId) }
+        return item.buildUpon().setRequestMetadata(item.requestMetadata.buildUpon().setExtras(extras).build()).build()
+    }
+
+    /** A playlist de onde o item veio, se veio de uma. */
+    fun playlistId(item: MediaItem): String? = item.requestMetadata.extras?.getString(EXTRA_PLAYLIST)
 
     fun isLiveRadio(metadata: MediaMetadata): Boolean = metadata.mediaType == MediaMetadata.MEDIA_TYPE_RADIO_STATION
 
