@@ -9,6 +9,7 @@ import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.core.EffectiveAutoDj
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.LibraryMarks
+import io.github.edfe.keytune.core.ResumePolicy
 import io.github.edfe.keytune.core.UpdateChannels
 import io.github.edfe.keytune.keytube.SponsorBlockSegments
 
@@ -23,6 +24,16 @@ class Settings(context: Context) {
     var resumeLongMedia: Boolean
         get() = prefs.getBoolean(KEY_RESUME, true)
         set(value) = prefs.edit { putBoolean(KEY_RESUME, value) }
+
+    /** Só mídias com pelo menos estes minutos guardam a posição, como no Windows. */
+    var resumeMinimumMinutes: Int
+        get() = prefs.getInt(KEY_RESUME_MINUTES, ResumePolicy.DEFAULT_MINUTES).coerceIn(ResumePolicy.MIN_MINUTES, ResumePolicy.MAX_MINUTES)
+        set(value) = prefs.edit { putInt(KEY_RESUME_MINUTES, value.coerceIn(ResumePolicy.MIN_MINUTES, ResumePolicy.MAX_MINUTES)) }
+
+    /** A margem do começo e do fim em que a posição não é guardada, em segundos. */
+    var resumeEdgeSeconds: Int
+        get() = prefs.getInt(KEY_RESUME_EDGE, ResumePolicy.DEFAULT_EDGE_SECONDS).coerceIn(ResumePolicy.MIN_EDGE_SECONDS, ResumePolicy.MAX_EDGE_SECONDS)
+        set(value) = prefs.edit { putInt(KEY_RESUME_EDGE, value.coerceIn(ResumePolicy.MIN_EDGE_SECONDS, ResumePolicy.MAX_EDGE_SECONDS)) }
 
     /** O histórico local de reprodução, como `smart_library_history_enabled` no Windows. */
     var historyEnabled: Boolean
@@ -219,6 +230,8 @@ class Settings(context: Context) {
         private const val KEY_KEYTUBE_KIND = "keytube_search_kind"
         private const val KEY_UPDATE_CHANNEL = "update_channel"
         private const val KEY_LYRICS_READ_LINE = "lyrics_read_current_line"
+        private const val KEY_RESUME_MINUTES = "smart_library_resume_minimum_minutes"
+        private const val KEY_RESUME_EDGE = "smart_library_resume_edge_seconds"
         private const val KEY_KEYTUBE_LANGUAGE = "youtube_content_language"
         private const val KEY_KEYTUBE_REGION = "youtube_content_region"
         private const val KEY_KEYTUBE_AUTOPLAY = "youtube_music_autoplay_related"

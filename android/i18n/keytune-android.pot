@@ -1228,7 +1228,7 @@ msgid "Lembrar onde as mídias longas pararam"
 msgstr ""
 
 #. settings_resume_help
-msgid "Audiolivros, podcasts e outras mídias com mais de 10 minutos voltam de onde pararam."
+msgid "Audiolivros, podcasts e outras mídias longas voltam de onde pararam."
 msgstr ""
 
 #. settings_seek_step
@@ -4565,4 +4565,16 @@ msgstr ""
 
 #. smart_rule_summary
 msgid "%1$s; %2$s; até %3$d itens"
+msgstr ""
+
+#. prefs_resume_minutes
+msgid "Duração mínima para lembrar a posição"
+msgstr ""
+
+#. prefs_resume_minutes_value
+msgid "%1$d min"
+msgstr ""
+
+#. prefs_resume_edge
+msgid "Margem ignorada no início e no fim"
 msgstr ""

@@ -309,7 +309,7 @@
     <string name="ab_no_bookmark_after">There is no bookmark after this point to close the section.</string>
     <string name="settings_playback">Playback</string>
     <string name="settings_resume">Remember where long media stopped</string>
-    <string name="settings_resume_help">Audiobooks, podcasts and other media longer than 10 minutes continue from where they stopped.</string>
+    <string name="settings_resume_help">Audiobooks, podcasts and other long media continue from where they stopped.</string>
     <string name="settings_seek_step">Rewind and fast-forward step: %1$d seconds</string>
     <string name="settings_seek_step_title">Rewind and fast-forward step</string>
     <string name="settings_transition">Advance and transition between tracks</string>
@@ -1180,4 +1180,7 @@
     <string name="smart_rule_remote">including remote media</string>
     <string name="smart_rule_whole_library">the whole library</string>
     <string name="smart_rule_summary">%1$s; %2$s; up to %3$d items</string>
+    <string name="prefs_resume_minutes">Minimum length to remember the position</string>
+    <string name="prefs_resume_minutes_value">%1$d min</string>
+    <string name="prefs_resume_edge">Margin ignored at the start and end</string>
 </resources>

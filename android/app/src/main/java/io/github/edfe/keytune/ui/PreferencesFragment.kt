@@ -101,6 +101,20 @@ class PreferencesFragment : ListScreen() {
                 settings.resumeLongMedia = checked
             },
             Row(
+                id = "resume_minutes",
+                title = getString(R.string.prefs_resume_minutes),
+                detail = getString(R.string.prefs_resume_minutes_value, settings.resumeMinimumMinutes),
+                clickLabel = getString(R.string.prefs_change),
+                onClick = ::chooseResumeMinutes,
+            ),
+            Row(
+                id = "resume_edge",
+                title = getString(R.string.prefs_resume_edge),
+                detail = getString(R.string.seconds, settings.resumeEdgeSeconds),
+                clickLabel = getString(R.string.prefs_change),
+                onClick = ::chooseResumeEdge,
+            ),
+            Row(
                 id = "clear_resume",
                 title = getString(R.string.settings_clear_resume),
                 onClick = ::clearResume,
@@ -127,6 +141,24 @@ class PreferencesFragment : ListScreen() {
                 settings.crossfadeOnManualChange,
             ) { checked -> settings.crossfadeOnManualChange = checked },
         )
+    }
+
+    private fun chooseResumeMinutes() {
+        val settings = app.settings
+        val options = (RESUME_MINUTES + settings.resumeMinimumMinutes).distinct().sorted()
+        Dialogs.choose(requireContext(), getString(R.string.prefs_resume_minutes), options.map { getString(R.string.prefs_resume_minutes_value, it) }, options.indexOf(settings.resumeMinimumMinutes)) { which ->
+            settings.resumeMinimumMinutes = options[which]
+            refresh()
+        }
+    }
+
+    private fun chooseResumeEdge() {
+        val settings = app.settings
+        val options = (RESUME_EDGES + settings.resumeEdgeSeconds).distinct().sorted()
+        Dialogs.choose(requireContext(), getString(R.string.prefs_resume_edge), options.map { getString(R.string.seconds, it) }, options.indexOf(settings.resumeEdgeSeconds)) { which ->
+            settings.resumeEdgeSeconds = options[which]
+            refresh()
+        }
     }
 
     private fun crossfadeDetail(): String {
@@ -463,6 +495,8 @@ class PreferencesFragment : ListScreen() {
     companion object {
         private const val ARG_CATEGORY = "category"
         private const val NOTIFICATION_PERMISSION_REQUEST = 4202
+        private val RESUME_MINUTES = listOf(1, 5, 10, 15, 30, 60, 120, 240)
+        private val RESUME_EDGES = listOf(5, 10, 15, 30, 60, 120, 300)
         const val GENERAL = "general"
         const val PLAYBACK = "playback"
         const val AUTODJ = "autodj"

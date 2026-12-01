@@ -309,7 +309,7 @@
     <string name="ab_no_bookmark_after">No hay marcador después de este punto para cerrar el tramo.</string>
     <string name="settings_playback">Reproducción</string>
     <string name="settings_resume">Recordar dónde se detuvieron los medios largos</string>
-    <string name="settings_resume_help">Los audiolibros, podcasts y otros medios de más de 10 minutos continúan desde donde se detuvieron.</string>
+    <string name="settings_resume_help">Los audiolibros, podcasts y otros medios largos continúan desde donde se detuvieron.</string>
     <string name="settings_seek_step">Paso de retroceso y avance: %1$d segundos</string>
     <string name="settings_seek_step_title">Paso de retroceso y avance</string>
     <string name="settings_transition">Avance y transición entre pistas</string>
@@ -1180,4 +1180,7 @@
     <string name="smart_rule_remote">incluyendo archivos remotos</string>
     <string name="smart_rule_whole_library">toda la biblioteca</string>
     <string name="smart_rule_summary">%1$s; %2$s; hasta %3$d elementos</string>
+    <string name="prefs_resume_minutes">Duración mínima para recordar la posición</string>
+    <string name="prefs_resume_minutes_value">%1$d min</string>
+    <string name="prefs_resume_edge">Margen ignorado al principio y al final</string>
 </resources>

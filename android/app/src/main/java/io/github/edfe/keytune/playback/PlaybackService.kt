@@ -463,9 +463,11 @@ class PlaybackService : MediaSessionService() {
     private fun remember(mediaId: String, positionMs: Long, ended: Boolean) {
         if (mediaId.isEmpty()) return
         val duration = durations[mediaId] ?: return
-        if (!ended && app.settings.resumeLongMedia && ResumePolicy.shouldRemember(positionMs, duration)) {
+        val settings = app.settings
+        val edgeMs = settings.resumeEdgeSeconds * 1_000L
+        if (!ended && settings.resumeLongMedia && ResumePolicy.shouldRemember(positionMs, duration, settings.resumeMinimumMinutes * 60_000L, edgeMs)) {
             app.resume.put(mediaId, positionMs)
-        } else if (ended || duration - positionMs <= ResumePolicy.EDGE_MS) {
+        } else if (ended || duration - positionMs <= edgeMs) {
             app.resume.remove(mediaId)
         }
     }

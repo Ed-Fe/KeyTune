@@ -669,8 +669,8 @@ msgid "Lembrar onde as mídias longas pararam"
 msgstr "Recordar dónde se detuvieron los medios largos"
 
 #. settings_resume_help
-msgid "Audiolivros, podcasts e outras mídias com mais de 10 minutos voltam de onde pararam."
-msgstr "Los audiolibros, podcasts y otros medios de más de 10 minutos continúan desde donde se detuvieron."
+msgid "Audiolivros, podcasts e outras mídias longas voltam de onde pararam."
+msgstr "Los audiolibros, podcasts y otros medios largos continúan desde donde se detuvieron."
 
 #. settings_seek_step
 msgid "Passo de voltar e avançar: %1$d segundos"
@@ -4466,3 +4466,15 @@ msgstr "toda la biblioteca"
 #. smart_rule_summary
 msgid "%1$s; %2$s; até %3$d itens"
 msgstr "%1$s; %2$s; hasta %3$d elementos"
+
+#. prefs_resume_minutes
+msgid "Duração mínima para lembrar a posição"
+msgstr "Duración mínima para recordar la posición"
+
+#. prefs_resume_minutes_value
+msgid "%1$d min"
+msgstr "%1$d min"
+
+#. prefs_resume_edge
+msgid "Margem ignorada no início e no fim"
+msgstr "Margen ignorado al principio y al final"

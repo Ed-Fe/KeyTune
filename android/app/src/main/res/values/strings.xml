@@ -333,7 +333,7 @@
     <!-- Ajustes -->
     <string name="settings_playback">Reprodução</string>
     <string name="settings_resume">Lembrar onde as mídias longas pararam</string>
-    <string name="settings_resume_help">Audiolivros, podcasts e outras mídias com mais de 10 minutos voltam de onde pararam.</string>
+    <string name="settings_resume_help">Audiolivros, podcasts e outras mídias longas voltam de onde pararam.</string>
     <string name="settings_seek_step">Passo de voltar e avançar: %1$d segundos</string>
     <string name="settings_seek_step_title">Passo de voltar e avançar</string>
     <string name="settings_transition">Avanço e transição entre faixas</string>
@@ -1224,4 +1224,9 @@
     <string name="smart_rule_remote">incluindo mídias remotas</string>
     <string name="smart_rule_whole_library">toda a biblioteca</string>
     <string name="smart_rule_summary">%1$s; %2$s; até %3$d itens</string>
+
+    <!-- Retomada: duração mínima e margem -->
+    <string name="prefs_resume_minutes">Duração mínima para lembrar a posição</string>
+    <string name="prefs_resume_minutes_value">%1$d min</string>
+    <string name="prefs_resume_edge">Margem ignorada no início e no fim</string>
 </resources>
