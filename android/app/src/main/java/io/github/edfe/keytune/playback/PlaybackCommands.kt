@@ -24,10 +24,20 @@ object PlaybackCommands {
     const val CHAPTER_PREVIOUS = "io.github.edfe.keytune.CHAPTER_PREVIOUS"
     const val CHAPTER_GO = "io.github.edfe.keytune.CHAPTER_GO"
     const val CHAPTERS_REQUEST = "io.github.edfe.keytune.CHAPTERS_REQUEST"
+    /** SponsorBlock: pular o trecho avisado, voltar ao último pulado, marcar o início, enviar ([ARG_CATEGORY]) e votar ([ARG_ENABLED] é a favor). */
+    const val SB_SKIP = "io.github.edfe.keytune.SB_SKIP"
+    const val SB_UNDO = "io.github.edfe.keytune.SB_UNDO"
+    const val SB_MARK_START = "io.github.edfe.keytune.SB_MARK_START"
+    const val SB_SUBMIT = "io.github.edfe.keytune.SB_SUBMIT"
+    const val SB_VOTE = "io.github.edfe.keytune.SB_VOTE"
+    /** Relê as Preferências do SponsorBlock. */
+    const val SB_REFRESH = "io.github.edfe.keytune.SB_REFRESH"
 
     const val ARG_ENABLED = "enabled"
     const val ARG_MINUTES = "minutes"
     const val ARG_INDEX = "index"
+    const val ARG_CATEGORY = "category"
+    const val ARG_END_MS = "end_ms"
 
     /** Na resposta de um comando: a frase que a tela anuncia. */
     const val RESULT_MESSAGE = "message"
@@ -51,10 +61,16 @@ object PlaybackCommands {
     const val EXTRA_CHAPTER_TITLES = "chapter_titles"
     const val EXTRA_CHAPTER_STARTS = "chapter_starts_ms"
     const val EXTRA_CHAPTERS_LOADING = "chapters_loading"
+    /** SponsorBlock: se a mídia atual é um vídeo do YouTube, se há trecho avisado, se há um último trecho e o início marcado (ou -1). */
+    const val EXTRA_SB_VIDEO = "sb_video"
+    const val EXTRA_SB_PENDING = "sb_pending"
+    const val EXTRA_SB_LAST = "sb_last"
+    const val EXTRA_SB_MARK_START = "sb_mark_start_ms"
 
     val ALL = listOf(
         AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY,
         CHAPTER_NEXT, CHAPTER_PREVIOUS, CHAPTER_GO, CHAPTERS_REQUEST, AUTODJ_REFRESH,
+        SB_SKIP, SB_UNDO, SB_MARK_START, SB_SUBMIT, SB_VOTE, SB_REFRESH,
     )
 
     fun command(action: String) = SessionCommand(action, Bundle.EMPTY)

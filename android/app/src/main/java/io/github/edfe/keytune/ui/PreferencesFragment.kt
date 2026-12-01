@@ -8,7 +8,9 @@ import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AutoDj
 import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.core.UpdateChannels
+import io.github.edfe.keytune.keytube.SponsorBlockSegments
 import io.github.edfe.keytune.playback.PlaybackCommands
+import io.github.edfe.keytune.playback.SponsorBlockLabels
 
 /**
  * As preferências do app, por categorias, como as abas das Preferências do Windows: a
@@ -24,6 +26,7 @@ class PreferencesFragment : ListScreen() {
             GENERAL -> getString(R.string.prefs_general)
             PLAYBACK -> getString(R.string.settings_playback)
             AUTODJ -> getString(R.string.prefs_autodj)
+            KEYTUBE -> getString(R.string.keytube_title)
             else -> getString(R.string.settings_title)
         }
 
@@ -38,6 +41,7 @@ class PreferencesFragment : ListScreen() {
             GENERAL -> generalRows()
             PLAYBACK -> playbackRows()
             AUTODJ -> autoDjRows()
+            KEYTUBE -> keyTubeRows()
             else -> categoryRows()
         }
         showRows(rows, "")
@@ -61,6 +65,7 @@ class PreferencesFragment : ListScreen() {
             onClick = { main.openEqualizer() },
         ),
         categoryRow(AUTODJ, getString(R.string.prefs_autodj), getString(R.string.prefs_autodj_detail)),
+        categoryRow(KEYTUBE, getString(R.string.keytube_title), getString(R.string.prefs_keytube_detail)),
         Row(
             id = "shortcuts",
             title = getString(R.string.shortcuts_title),
@@ -226,6 +231,74 @@ class PreferencesFragment : ListScreen() {
     /** O player refaz a próxima transição com os ajustes novos. */
     private fun refreshAutoDj() = sendCommand(PlaybackCommands.AUTODJ_REFRESH)
 
+    // --- KeyTube ---------------------------------------------------------------
+
+    /** Como a guia KeyTube das Preferências do Windows: o histórico da conta e o grupo SponsorBlock. */
+    private fun keyTubeRows(): List<Row> {
+        val settings = app.settings
+        val enabled = settings.sponsorBlockEnabled
+        val categories = settings.sponsorBlockCategories
+        return buildList {
+            add(heading("youtube_heading", getString(R.string.prefs_youtube_account)))
+            add(
+                switchRow("youtube_history", getString(R.string.prefs_youtube_history), getString(R.string.prefs_youtube_history_help), settings.youTubeSaveHistory) { checked ->
+                    settings.youTubeSaveHistory = checked
+                },
+            )
+            add(heading("sb_heading", getString(R.string.sb_title)))
+            add(
+                switchRow("sb_enabled", getString(R.string.prefs_sb_enabled), getString(R.string.prefs_sb_enabled_help), enabled) { checked ->
+                    settings.sponsorBlockEnabled = checked
+                    sendCommand(PlaybackCommands.SB_REFRESH)
+                    // O modo e as categorias só valem com o SponsorBlock ligado.
+                    refresh()
+                },
+            )
+            if (enabled) {
+                add(
+                    Row(
+                        id = "sb_mode",
+                        title = getString(R.string.prefs_sb_mode),
+                        detail = getString(R.string.prefs_value_help, modeLabel(settings.sponsorBlockMode), getString(R.string.prefs_sb_mode_help)),
+                        clickLabel = getString(R.string.prefs_change),
+                        onClick = ::chooseSponsorBlockMode,
+                    ),
+                )
+                add(heading("sb_categories_heading", getString(R.string.prefs_sb_categories)))
+                SponsorBlockSegments.CATEGORIES.forEach { category ->
+                    add(
+                        switchRow("sb_category_$category", SponsorBlockLabels.category(requireContext(), category), "", category in categories) { checked ->
+                            val now = settings.sponsorBlockCategories.toMutableSet()
+                            if (checked) now += category else now -= category
+                            settings.sponsorBlockCategories = now.toList()
+                            sendCommand(PlaybackCommands.SB_REFRESH)
+                        },
+                    )
+                }
+            }
+            add(
+                switchRow("sb_contribute", getString(R.string.prefs_sb_contribute), getString(R.string.prefs_sb_contribute_help), settings.sponsorBlockContribute) { checked ->
+                    settings.sponsorBlockContribute = checked
+                },
+            )
+            add(Row(id = "sb_credits", title = getString(R.string.prefs_sb_credits)))
+        }
+    }
+
+    private fun modeLabel(mode: String): String = getString(
+        if (mode == SponsorBlockSegments.MODE_NOTIFY) R.string.prefs_sb_mode_notify else R.string.prefs_sb_mode_skip,
+    )
+
+    private fun chooseSponsorBlockMode() {
+        val settings = app.settings
+        val modes = SponsorBlockSegments.MODES
+        Dialogs.choose(requireContext(), getString(R.string.prefs_sb_mode), modes.map(::modeLabel), modes.indexOf(settings.sponsorBlockMode)) { which ->
+            settings.sponsorBlockMode = modes[which]
+            sendCommand(PlaybackCommands.SB_REFRESH)
+            refresh()
+        }
+    }
+
     // --- Geral -----------------------------------------------------------------
 
     private fun generalRows(): List<Row> {
@@ -305,6 +378,7 @@ class PreferencesFragment : ListScreen() {
         const val GENERAL = "general"
         const val PLAYBACK = "playback"
         const val AUTODJ = "autodj"
+        const val KEYTUBE = "keytube"
         private val STEPS = listOf(5, 10, 15, 30, 60)
 
         /** Uma categoria aberta direto, como a Reprodução a partir do player. */

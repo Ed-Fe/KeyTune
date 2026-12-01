@@ -75,6 +75,8 @@ class PlaybackService : MediaSessionService() {
     private lateinit var sleepTimer: SleepTimer
     private lateinit var chapters: ChapterTracker
     private lateinit var history: HistoryTracker
+    private lateinit var sponsorBlock: SponsorBlockTracker
+    private lateinit var youTubeHistory: YouTubeHistoryReporter
     private lateinit var equalizer: PlayerEqualizer
     private lateinit var crossfader: Crossfader
     private lateinit var autoDj: AutoDjEngine
@@ -114,6 +116,7 @@ class PlaybackService : MediaSessionService() {
         sleepTimer = SleepTimer(this, player, handler, notice = ::notice, changed = ::publishState)
         chapters = ChapterTracker(this, player, handler, session = { app.keyTubeAccount.sessionCookie() }, notice = ::notice, changed = ::publishState)
         history = HistoryTracker(player, handler, settings, app.libraryMarks)
+        youTubeHistory = YouTubeHistoryReporter(player, handler, settings, app.keyTubeAccount) { app.youTubeWeb }
         equalizer = PlayerEqualizer(settings, app.equalizerPresets)
         equalizer.attach(player.audioSessionId)
         player.addListener(playerListener)
@@ -132,6 +135,15 @@ class PlaybackService : MediaSessionService() {
             mixChanged = ::applySkipSilence,
         )
         shortFade = ShortFade(player, handler)
+        sponsorBlock = SponsorBlockTracker(
+            this,
+            player,
+            handler,
+            settings,
+            crossfading = { crossfader.isActive },
+            notice = ::notice,
+            changed = ::publishState,
+        )
 
         val openApp = PendingIntent.getActivity(
             this,
@@ -166,6 +178,8 @@ class PlaybackService : MediaSessionService() {
         sleepTimer.release()
         chapters.release()
         history.release()
+        youTubeHistory.release()
+        sponsorBlock.release()
         crossfader.release()
         autoDj.release()
         shortFade.release()
@@ -234,6 +248,18 @@ class PlaybackService : MediaSessionService() {
                     autoDj.refresh()
                     ""
                 }
+                PlaybackCommands.SB_SKIP -> sponsorBlock.skipPending()
+                PlaybackCommands.SB_UNDO -> sponsorBlock.undo()
+                PlaybackCommands.SB_MARK_START -> sponsorBlock.markStart()
+                PlaybackCommands.SB_SUBMIT -> sponsorBlock.submit(
+                    args.getString(PlaybackCommands.ARG_CATEGORY).orEmpty(),
+                    args.getLong(PlaybackCommands.ARG_END_MS, -1L),
+                )
+                PlaybackCommands.SB_VOTE -> sponsorBlock.vote(args.getBoolean(PlaybackCommands.ARG_ENABLED, true))
+                PlaybackCommands.SB_REFRESH -> {
+                    sponsorBlock.refresh()
+                    ""
+                }
                 else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
             }
             val extras = Bundle().apply { putString(PlaybackCommands.RESULT_MESSAGE, message) }
@@ -261,6 +287,8 @@ class PlaybackService : MediaSessionService() {
             retriedVideoId = null
             chapters.onItemChanged(mediaItem)
             history.onItemChanged()
+            youTubeHistory.onItemChanged(mediaItem)
+            sponsorBlock.onItemChanged(mediaItem)
             clearAb(announce = false)
             applySkipSilence()
             if (mediaItem == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
@@ -329,6 +357,8 @@ class PlaybackService : MediaSessionService() {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             chapters.onIsPlayingChanged(isPlaying)
             history.onIsPlayingChanged(isPlaying)
+            youTubeHistory.onIsPlayingChanged(isPlaying)
+            sponsorBlock.onIsPlayingChanged(isPlaying)
             handler.removeCallbacks(saveRunnable)
             if (isPlaying) handler.postDelayed(saveRunnable, SAVE_INTERVAL_MS) else rememberCurrentPosition()
         }
@@ -532,6 +562,7 @@ class PlaybackService : MediaSessionService() {
             sleepTimer.putState(this)
             chapters.putState(this)
             equalizer.putState(this)
+            if (::sponsorBlock.isInitialized) sponsorBlock.putState(this)
         }
         session?.setSessionExtras(extras)
     }

@@ -3420,3 +3420,239 @@ msgstr "no se pudo guardar el archivo en el dispositivo."
 #. download_not_available
 msgid "Só dá para baixar músicas e vídeos do KeyTube e episódios de podcast."
 msgstr "Solo se pueden descargar canciones y videos de KeyTube y episodios de pódcast."
+
+#. prefs_keytube_detail
+msgid "Histórico do YouTube e SponsorBlock"
+msgstr "Historial de YouTube y SponsorBlock"
+
+#. prefs_youtube_account
+msgid "Conta do YouTube"
+msgstr "Cuenta de YouTube"
+
+#. prefs_youtube_history
+msgid "Salvar o que ouvi e assisti no histórico do YouTube"
+msgstr "Guardar lo que escucho y veo en el historial de YouTube"
+
+#. prefs_youtube_history_help
+msgid "Com a conta conectada, marca as faixas e os vídeos no histórico da sua conta."
+msgstr "Con la cuenta conectada, añade las canciones y los vídeos al historial de tu cuenta."
+
+#. sb_title
+msgid "SponsorBlock"
+msgstr "SponsorBlock"
+
+#. prefs_sb_enabled
+msgid "Pular trechos marcados pela comunidade SponsorBlock"
+msgstr "Saltar fragmentos marcados por la comunidad de SponsorBlock"
+
+#. prefs_sb_enabled_help
+msgid "Patrocínios, pedidos de inscrição e trechos sem música nos vídeos do YouTube."
+msgstr "Patrocinios, peticiones de suscripción y partes sin música en los vídeos de YouTube."
+
+#. prefs_sb_mode
+msgid "Ao chegar num trecho"
+msgstr "Al llegar a un fragmento"
+
+#. prefs_sb_mode_help
+msgid "Pular sozinho ou só avisar; quando só avisa, o comando Pular o trecho avisado pula."
+msgstr "Saltar solo o solo avisar; cuando solo avisa, el comando Saltar el fragmento avisado lo salta."
+
+#. prefs_sb_mode_skip
+msgid "Pular e avisar"
+msgstr "Saltar y avisar"
+
+#. prefs_sb_mode_notify
+msgid "Só avisar"
+msgstr "Solo avisar"
+
+#. prefs_sb_categories
+msgid "Categorias de trecho"
+msgstr "Categorías de fragmento"
+
+#. prefs_sb_contribute
+msgid "Ajudar o SponsorBlock: enviar trechos novos e votar"
+msgstr "Ayudar a SponsorBlock: enviar fragmentos nuevos y votar"
+
+#. prefs_sb_contribute_help
+msgid "Libera os comandos de marcar, enviar e votar, e conta ao SponsorBlock os trechos pulados."
+msgstr "Activa los comandos de marcar, enviar y votar, y cuenta a SponsorBlock los fragmentos saltados."
+
+#. prefs_sb_credits
+msgid "Os trechos são da comunidade SponsorBlock (sponsor.ajay.app), sob a licença CC BY-NC-SA 4.0."
+msgstr "Los fragmentos son de la comunidad de SponsorBlock (sponsor.ajay.app), bajo la licencia CC BY-NC-SA 4.0."
+
+#. sb_category_sponsor
+msgid "Patrocínio"
+msgstr "Patrocinio"
+
+#. sb_category_selfpromo
+msgid "Autopromoção"
+msgstr "Autopromoción"
+
+#. sb_category_interaction
+msgid "Pedido de interação (curtir, inscrever-se)"
+msgstr "Petición de interacción (me gusta, suscribirse)"
+
+#. sb_category_intro
+msgid "Abertura"
+msgstr "Introducción"
+
+#. sb_category_outro
+msgid "Encerramento"
+msgstr "Cierre"
+
+#. sb_category_preview
+msgid "Prévia ou resumo"
+msgstr "Avance o resumen"
+
+#. sb_category_hook
+msgid "Gancho ou saudação"
+msgstr "Gancho o saludo"
+
+#. sb_category_filler
+msgid "Enrolação fora do assunto"
+msgstr "Relleno fuera de tema"
+
+#. sb_category_music_offtopic
+msgid "Trecho sem música em clipe"
+msgstr "Parte sin música en un videoclip"
+
+#. sb_notice_here
+msgid "Trecho de %1$s aqui, até %2$s."
+msgstr "Fragmento de %1$s aquí, hasta %2$s."
+
+#. sb_muted
+msgid "Trecho silenciado: %1$s."
+msgstr "Fragmento silenciado: %1$s."
+
+#. sb_skipped
+msgid "Trecho pulado: %1$s."
+msgstr "Fragmento saltado: %1$s."
+
+#. sb_nothing_to_skip
+msgid "Não há trecho do SponsorBlock para pular agora."
+msgstr "No hay ningún fragmento de SponsorBlock para saltar ahora."
+
+#. sb_nothing_skipped
+msgid "Nenhum trecho do SponsorBlock foi pulado nesta mídia."
+msgstr "No se ha saltado ningún fragmento de SponsorBlock en este medio."
+
+#. sb_back_to_start
+msgid "De volta ao início do trecho de %1$s."
+msgstr "De vuelta al inicio del fragmento de %1$s."
+
+#. sb_contribute_off
+msgid "Para ajudar o SponsorBlock, ative a opção em Preferências, KeyTube, SponsorBlock."
+msgstr "Para ayudar a SponsorBlock, activa la opción en Preferencias, KeyTube, SponsorBlock."
+
+#. sb_not_youtube
+msgid "A mídia atual não é um vídeo do YouTube."
+msgstr "El medio actual no es un vídeo de YouTube."
+
+#. sb_start_marked
+msgid "Início do trecho marcado em %1$s."
+msgstr "Inicio del fragmento marcado en %1$s."
+
+#. sb_mark_first
+msgid "Marque primeiro o início do trecho neste vídeo."
+msgstr "Marca primero el inicio del fragmento en este vídeo."
+
+#. sb_end_before_start
+msgid "O fim do trecho precisa vir depois do início marcado."
+msgstr "El final del fragmento tiene que ir después del inicio marcado."
+
+#. sb_submitting
+msgid "Enviando o trecho..."
+msgstr "Enviando el fragmento..."
+
+#. sb_submitted
+msgid "Trecho enviado ao SponsorBlock. Obrigado por ajudar!"
+msgstr "Fragmento enviado a SponsorBlock. ¡Gracias por ayudar!"
+
+#. sb_segment_refused
+msgid "O SponsorBlock recusou o trecho."
+msgstr "SponsorBlock rechazó el fragmento."
+
+#. sb_nothing_to_vote
+msgid "Nenhum trecho do SponsorBlock passou nesta mídia para votar."
+msgstr "Ningún fragmento de SponsorBlock ha pasado en este medio para votar."
+
+#. sb_voted
+msgid "Voto registrado. Obrigado por ajudar!"
+msgstr "Voto registrado. ¡Gracias por ayudar!"
+
+#. sb_vote_refused
+msgid "O SponsorBlock recusou o voto."
+msgstr "SponsorBlock rechazó el voto."
+
+#. sb_too_many_requests
+msgid "O SponsorBlock recebeu muitos pedidos; tente mais tarde."
+msgstr "SponsorBlock recibió demasiadas peticiones; inténtalo más tarde."
+
+#. sb_already_sent
+msgid "Esse trecho já foi enviado."
+msgstr "Ese fragmento ya se envió."
+
+#. sb_not_found
+msgid "O SponsorBlock não encontrou esse trecho."
+msgstr "SponsorBlock no encontró ese fragmento."
+
+#. sb_refused_reason
+msgid "%1$s Motivo: %2$s"
+msgstr "%1$s Motivo: %2$s"
+
+#. sb_unreachable
+msgid "Não foi possível falar com o SponsorBlock agora."
+msgstr "No se pudo contactar con SponsorBlock ahora."
+
+#. sb_skip_pending
+msgid "Pular o trecho avisado"
+msgstr "Saltar el fragmento avisado"
+
+#. sb_undo
+msgid "Voltar ao último trecho pulado"
+msgstr "Volver al último fragmento saltado"
+
+#. sb_mark_start
+msgid "Marcar início de um trecho"
+msgstr "Marcar el inicio de un fragmento"
+
+#. sb_submit
+msgid "Marcar fim e enviar o trecho..."
+msgstr "Marcar el final y enviar el fragmento..."
+
+#. sb_vote_up
+msgid "Votar: último trecho está certo"
+msgstr "Votar: el último fragmento es correcto"
+
+#. sb_vote_down
+msgid "Votar: último trecho está errado"
+msgstr "Votar: el último fragmento es incorrecto"
+
+#. sb_submit_title
+msgid "Trecho de %1$s a %2$s. Categoria:"
+msgstr "Fragmento de %1$s a %2$s. Categoría:"
+
+#. shortcut_sb_skip
+msgid "SponsorBlock: pular o trecho avisado"
+msgstr "SponsorBlock: saltar el fragmento avisado"
+
+#. shortcut_sb_undo
+msgid "SponsorBlock: voltar ao último trecho pulado"
+msgstr "SponsorBlock: volver al último fragmento saltado"
+
+#. shortcut_sb_mark_start
+msgid "SponsorBlock: marcar início de um trecho"
+msgstr "SponsorBlock: marcar el inicio de un fragmento"
+
+#. shortcut_sb_submit
+msgid "SponsorBlock: marcar fim e enviar o trecho"
+msgstr "SponsorBlock: marcar el final y enviar el fragmento"
+
+#. shortcut_sb_vote_up
+msgid "SponsorBlock: votar que o último trecho está certo"
+msgstr "SponsorBlock: votar que el último fragmento es correcto"
+
+#. shortcut_sb_vote_down
+msgid "SponsorBlock: votar que o último trecho está errado"
+msgstr "SponsorBlock: votar que el último fragmento es incorrecto"

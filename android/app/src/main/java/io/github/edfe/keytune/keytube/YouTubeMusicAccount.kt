@@ -233,6 +233,26 @@ class YouTubeMusicAccount(context: Context) {
         return KeyTubePage(items.filter { it.videoId != videoId })
     }
 
+    /**
+     * Põe a faixa no histórico do YouTube Music da conta, como o `add_history_item` do
+     * ytmusicapi que o Windows usa: o endereço de registro que o player manda, com um id de
+     * reprodução novo. Sem esse endereço, não faz nada.
+     */
+    fun markPlayed(videoId: String) {
+        val body = JSONObject().put("context", context())
+            .put("videoId", videoId)
+            .put("racyCheckOk", true)
+            .put("contentCheckOk", true)
+        val tracking = WebParser.playbackTracking(post("$API_URL/player?prettyPrint=false", body)) ?: return
+        val params = linkedMapOf("ver" to "2", "c" to CLIENT_NAME, "cpn" to YouTubeWeb.newCpn())
+        val url = StringBuilder(tracking.playbackUrl)
+        params.forEach { (key, value) ->
+            url.append(if (url.contains('?')) '&' else '?')
+            url.append(key).append('=').append(java.net.URLEncoder.encode(value, "UTF-8"))
+        }
+        InnerTubeHttp.ping(url.toString(), MUSIC_CLIENT, sessionCookie(), authUser)
+    }
+
     /** As playlists da conta onde dá para pôr músicas (sem as Curtidas, que se fazem curtindo). */
     fun editablePlaylists(): List<KeyTubeItem> {
         val found = mutableListOf<KeyTubeItem>()

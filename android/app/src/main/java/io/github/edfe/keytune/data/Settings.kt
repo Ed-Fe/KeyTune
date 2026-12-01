@@ -10,6 +10,7 @@ import io.github.edfe.keytune.core.EffectiveAutoDj
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.LibraryMarks
 import io.github.edfe.keytune.core.UpdateChannels
+import io.github.edfe.keytune.keytube.SponsorBlockSegments
 
 /** Os ajustes que duram entre uma vez e outra que o app é aberto. */
 class Settings(context: Context) {
@@ -135,6 +136,41 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_LYRICS_READ_LINE, false)
         set(value) = prefs.edit { putBoolean(KEY_LYRICS_READ_LINE, value) }
 
+    /** Pôr o que tocou do YouTube no histórico da conta, como `youtube_music_save_history` no Windows. */
+    var youTubeSaveHistory: Boolean
+        get() = prefs.getBoolean(KEY_YOUTUBE_HISTORY, true)
+        set(value) = prefs.edit { putBoolean(KEY_YOUTUBE_HISTORY, value) }
+
+    /** SponsorBlock: pular (ou só avisar) os trechos marcados pela comunidade, desligado por padrão. */
+    var sponsorBlockEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SPONSORBLOCK, false)
+        set(value) = prefs.edit { putBoolean(KEY_SPONSORBLOCK, value) }
+
+    /** [SponsorBlockSegments.MODE_SKIP] ou [SponsorBlockSegments.MODE_NOTIFY]. */
+    var sponsorBlockMode: String
+        get() = prefs.getString(KEY_SPONSORBLOCK_MODE, null)?.takeIf { it in SponsorBlockSegments.MODES } ?: SponsorBlockSegments.MODE_SKIP
+        set(value) = prefs.edit { putString(KEY_SPONSORBLOCK_MODE, value.takeIf { it in SponsorBlockSegments.MODES } ?: SponsorBlockSegments.MODE_SKIP) }
+
+    /** As categorias de trecho que valem, na ordem das Preferências. */
+    var sponsorBlockCategories: List<String>
+        get() {
+            val stored = prefs.getString(KEY_SPONSORBLOCK_CATEGORIES, null) ?: return SponsorBlockSegments.DEFAULT_CATEGORIES
+            return SponsorBlockSegments.normalize(stored.split(',').filter { it.isNotBlank() })
+        }
+        set(value) = prefs.edit { putString(KEY_SPONSORBLOCK_CATEGORIES, SponsorBlockSegments.normalize(value).joinToString(",")) }
+
+    /** Ajudar o SponsorBlock: enviar trechos, votar e contar os pulos. */
+    var sponsorBlockContribute: Boolean
+        get() = prefs.getBoolean(KEY_SPONSORBLOCK_CONTRIBUTE, false)
+        set(value) = prefs.edit { putBoolean(KEY_SPONSORBLOCK_CONTRIBUTE, value) }
+
+    /** O id privado de quem envia e vota; criado na primeira vez que é preciso. */
+    val sponsorBlockUserId: String
+        get() = synchronized(this) {
+            prefs.getString(KEY_SPONSORBLOCK_USER, null)?.takeIf { it.isNotBlank() }
+                ?: SponsorBlockSegments.newUserId().also { id -> prefs.edit { putString(KEY_SPONSORBLOCK_USER, id) } }
+        }
+
     companion object {
         const val MIN_SPEED = 0.25f
         const val MAX_SPEED = 4f
@@ -163,5 +199,11 @@ class Settings(context: Context) {
         private const val KEY_KEYTUBE_KIND = "keytube_search_kind"
         private const val KEY_UPDATE_CHANNEL = "update_channel"
         private const val KEY_LYRICS_READ_LINE = "lyrics_read_current_line"
+        private const val KEY_YOUTUBE_HISTORY = "youtube_save_history"
+        private const val KEY_SPONSORBLOCK = "sponsorblock_enabled"
+        private const val KEY_SPONSORBLOCK_MODE = "sponsorblock_mode"
+        private const val KEY_SPONSORBLOCK_CATEGORIES = "sponsorblock_categories"
+        private const val KEY_SPONSORBLOCK_CONTRIBUTE = "sponsorblock_contribute"
+        private const val KEY_SPONSORBLOCK_USER = "sponsorblock_user_id"
     }
 }

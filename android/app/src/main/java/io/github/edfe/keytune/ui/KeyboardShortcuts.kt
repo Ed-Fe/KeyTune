@@ -72,6 +72,7 @@ class KeyboardShortcuts(private val window: MainActivity) {
         KeyEvent.KEYCODE_5, KeyEvent.KEYCODE_NUMPAD_5 -> Key.DIGIT_5
         KeyEvent.KEYCODE_B -> Key.B
         KeyEvent.KEYCODE_I -> Key.I
+        KeyEvent.KEYCODE_J -> Key.J
         KeyEvent.KEYCODE_L -> Key.L
         KeyEvent.KEYCODE_M -> Key.M
         KeyEvent.KEYCODE_N -> Key.N
@@ -80,6 +81,7 @@ class KeyboardShortcuts(private val window: MainActivity) {
         KeyEvent.KEYCODE_R -> Key.R
         KeyEvent.KEYCODE_S -> Key.S
         KeyEvent.KEYCODE_T -> Key.T
+        KeyEvent.KEYCODE_U -> Key.U
         KeyEvent.KEYCODE_V -> Key.V
         KeyEvent.KEYCODE_Y -> Key.Y
         else -> null
@@ -179,6 +181,12 @@ class KeyboardShortcuts(private val window: MainActivity) {
             Action.KEYTUBE_RADIO -> withMedia { player ->
                 player.currentMediaItem?.let { KeyTubeAccountActions.startRadio(window, it) }
             }
+            Action.SPONSORBLOCK_SKIP -> withMedia { SponsorBlockActions.skipPending(window) }
+            Action.SPONSORBLOCK_UNDO -> withMedia { SponsorBlockActions.undo(window) }
+            Action.SPONSORBLOCK_MARK_START -> withMedia { SponsorBlockActions.markStart(window) }
+            Action.SPONSORBLOCK_SUBMIT -> withMedia { SponsorBlockActions.submit(window) }
+            Action.SPONSORBLOCK_VOTE_UP -> withMedia { SponsorBlockActions.vote(window, up = true) }
+            Action.SPONSORBLOCK_VOTE_DOWN -> withMedia { SponsorBlockActions.vote(window, up = false) }
             Action.DOWNLOAD -> withMedia { player ->
                 val request = player.currentMediaItem?.let(io.github.edfe.keytune.download.MediaDownloads::requestOf)
                 if (request == null) say(R.string.download_not_available) else app.downloads.enqueue(request)
