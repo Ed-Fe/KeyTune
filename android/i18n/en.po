@@ -5639,3 +5639,11 @@ msgstr "Keep downloading"
 #. download_cancelled_one
 msgid "Download cancelado: %1$s."
 msgstr "Download canceled: %1$s."
+
+#. rewind_one_second
+msgid "Voltar 1 segundo"
+msgstr "Back 1 second"
+
+#. forward_one_second
+msgid "Avançar 1 segundo"
+msgstr "Forward 1 second"

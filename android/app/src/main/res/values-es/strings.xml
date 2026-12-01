@@ -371,6 +371,8 @@
     <string name="now_in_queue">%1$d de %2$d en la cola</string>
     <string name="rewind_step_description">Atrás %1$d segundos</string>
     <string name="forward_step_description">Adelante %1$d segundos</string>
+    <string name="rewind_one_second">Atrás 1 segundo</string>
+    <string name="forward_one_second">Adelante 1 segundo</string>
     <string name="sleep_title">Temporizador</string>
     <string name="sleep_button_off">Desactivado</string>
     <string name="sleep_button_end_of_item">Al final de la pista actual</string>

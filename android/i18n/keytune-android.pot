@@ -1467,6 +1467,14 @@ msgstr ""
 msgid "Avançar %1$d segundos"
 msgstr ""
 
+#. rewind_one_second
+msgid "Voltar 1 segundo"
+msgstr ""
+
+#. forward_one_second
+msgid "Avançar 1 segundo"
+msgstr ""
+
 #. sleep_title
 msgid "Temporizador"
 msgstr ""

@@ -333,8 +333,9 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         add(getString(if (playing) R.string.pause else R.string.play), ::togglePlayPause)
         add(getString(R.string.next)) { if (it.hasNextMediaItem()) it.seekToNext() else announce(getString(R.string.no_next_item)) }
         add(getString(R.string.previous)) { it.seekToPrevious() }
-        add(getString(R.string.rewind_step_description, app.settings.seekStepSeconds)) { seekBy(it, -seekStepMs()) }
-        add(getString(R.string.forward_step_description, app.settings.seekStepSeconds)) { seekBy(it, seekStepMs()) }
+        val step = app.settings.seekStepSeconds
+        add(if (step == 1) getString(R.string.rewind_one_second) else getString(R.string.rewind_step_description, step)) { seekBy(it, -seekStepMs()) }
+        add(if (step == 1) getString(R.string.forward_one_second) else getString(R.string.forward_step_description, step)) { seekBy(it, seekStepMs()) }
         add(getString(R.string.bookmark_new_here)) { PlayerBookmarks.add(main, it) }
     }
 

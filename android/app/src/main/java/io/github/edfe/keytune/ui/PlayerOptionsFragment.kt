@@ -377,9 +377,22 @@ class PlayerOptionsFragment : ListScreen() {
     private fun currentItemRows(item: MediaItem): List<Row> = buildList {
         if (LibraryMarkActions.applies(item)) {
             val marks = app.libraryMarks.marks
-            add(switchRow("favorite", getString(R.string.info_favorite), marks.isFavorite(item.mediaId)) {
-                withCurrent { current -> LibraryMarkActions.toggleFavorite(requireContext(), current) }
-            })
+            // O estado vem das marcas depois da troca (não de virar a chave), e a mensagem é falada como no Ctrl+D.
+            add(
+                Row(
+                    id = "favorite",
+                    title = getString(R.string.info_favorite),
+                    clickLabel = getString(R.string.prefs_switch),
+                    checked = marks.isFavorite(item.mediaId),
+                    onClick = {
+                        withCurrent { current ->
+                            announce(LibraryMarkActions.toggleFavorite(requireContext(), current))
+                            shown = null
+                            refresh()
+                        }
+                    },
+                ),
+            )
             add(
                 Row(
                     id = "rating",
@@ -415,7 +428,7 @@ class PlayerOptionsFragment : ListScreen() {
                 Row(
                     id = "download",
                     title = getString(R.string.media_download),
-                    onClick = { withCurrent { current -> MediaDownloads.requestOf(current)?.let(app.downloads::enqueue) } },
+                    onClick = { withCurrent { current -> MediaDownloads.requestOf(current)?.let { DownloadActions.request(main, it) } } },
                 ),
             )
         }

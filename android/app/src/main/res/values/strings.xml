@@ -397,6 +397,8 @@
     <string name="now_in_queue">%1$d de %2$d na fila</string>
     <string name="rewind_step_description">Voltar %1$d segundos</string>
     <string name="forward_step_description">Avançar %1$d segundos</string>
+    <string name="rewind_one_second">Voltar 1 segundo</string>
+    <string name="forward_one_second">Avançar 1 segundo</string>
     <string name="sleep_title">Temporizador</string>
     <string name="sleep_button_off">Desligado</string>
     <string name="sleep_button_end_of_item">Ao fim da faixa atual</string>
