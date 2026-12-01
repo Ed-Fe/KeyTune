@@ -224,6 +224,13 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         updatePosition(player)
     }
 
+    /** Mostra ou esconde a imagem na hora, depois que o `Ctrl+Alt+V` trocou o "Mostrar o vídeo". */
+    fun refreshVideo() {
+        if (_binding == null) return
+        val player = main.hub.controller ?: return
+        if (player.mediaItemCount > 0) updateVideo(player)
+    }
+
     /**
      * Mostra a imagem quando "Mostrar o vídeo" está ligado e o item tem imagem (um vídeo da
      * biblioteca ou do KeyTube). Músicas e rádios não mostram nada, como antes.

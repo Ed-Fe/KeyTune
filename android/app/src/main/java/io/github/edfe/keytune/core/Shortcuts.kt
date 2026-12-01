@@ -13,7 +13,7 @@ object Shortcuts {
     enum class Key {
         SPACE, LEFT, RIGHT, UP, DOWN, HOME, END, PAGE_UP, PAGE_DOWN,
         PERIOD, COMMA, LEFT_BRACKET, RIGHT_BRACKET, BACKSLASH, F1,
-        A, B, D, E, G, H, I, J, L, M, N, P, Q, R, S, T, U, V, Y,
+        A, B, C, D, E, G, H, I, J, L, M, N, P, Q, R, S, T, U, V, Y,
         DIGIT_0, DIGIT_1, DIGIT_2, DIGIT_3, DIGIT_4, DIGIT_5,
     }
 
@@ -30,6 +30,8 @@ object Shortcuts {
         SPONSORBLOCK_SKIP, SPONSORBLOCK_UNDO, SPONSORBLOCK_MARK_START, SPONSORBLOCK_SUBMIT, SPONSORBLOCK_VOTE_UP, SPONSORBLOCK_VOTE_DOWN,
         FAVORITE, RATE_0, RATE_1, RATE_2, RATE_3, RATE_4, RATE_5, HISTORY, CONTINUE_LISTENING, KEYTUBE_RADIO, DOWNLOAD,
         RELATED_AUTOPLAY, READ_SUBTITLES,
+        YT_LIKE, YT_DISLIKE, YT_ADD_TO_PLAYLIST, COMMENTS, LYRICS, EDIT_TAGS, COPY_LINK,
+        EQ_PRESET_NEXT, EQ_PRESET_PREVIOUS, LIBRARY_SEARCH, TOGGLE_VIDEO,
     }
 
     data class Chord(
@@ -106,6 +108,19 @@ object Shortcuts {
         ctrl(Key.R, Action.KEYTUBE_RADIO),
         ctrlShift(Key.B, Action.DOWNLOAD),
         ctrlAlt(Key.G, Action.READ_SUBTITLES),
+        // A mídia atual, com as teclas do Windows. O Alt+Seta para a esquerda e para a direita
+        // (faixa anterior e próxima) fica de fora: no Android essas teclas são do TalkBack.
+        ctrl(Key.L, Action.YT_LIKE),
+        ctrlShift(Key.L, Action.YT_DISLIKE),
+        ctrlShift(Key.A, Action.YT_ADD_TO_PLAYLIST),
+        ctrlShift(Key.M, Action.COMMENTS),
+        ctrlAlt(Key.L, Action.LYRICS),
+        ctrl(Key.I, Action.EDIT_TAGS),
+        ctrlShift(Key.C, Action.COPY_LINK),
+        ctrlAlt(Key.PERIOD, Action.EQ_PRESET_NEXT),
+        ctrlAlt(Key.COMMA, Action.EQ_PRESET_PREVIOUS),
+        ctrlAlt(Key.V, Action.TOGGLE_VIDEO),
+        ctrl(Key.G, Action.LIBRARY_SEARCH),
         // O SponsorBlock, com as teclas do Windows.
         ctrl(Key.J, Action.SPONSORBLOCK_SKIP),
         ctrlShift(Key.J, Action.SPONSORBLOCK_UNDO),
@@ -133,6 +148,15 @@ object Shortcuts {
     const val PITCH_MIN = -12
     const val PITCH_MAX = 12
 
+    /** As velocidades da escolha do player, como no Windows: de 0,25x a 3x, de 0,25 em 0,25. */
+    val SPEED_CHOICES: List<Float> = (1..Math.round(SPEED_MAX / SPEED_STEP)).map { it * SPEED_STEP }
+
+    /** A posição de [speed] em [SPEED_CHOICES], ou -1 quando ela não é exatamente uma delas. */
+    fun speedChoiceIndex(speed: Float): Int = SPEED_CHOICES.indexOfFirst { Math.abs(it - speed) < SPEED_TOLERANCE }
+
+    /** Só a diferença de arredondamento do float; 1,1x não conta como 1x nem como 1,25x. */
+    private const val SPEED_TOLERANCE = 0.001f
+
     /** A velocidade depois de um passo, arredondada ao passo e dentro dos limites. */
     fun stepSpeed(current: Float, up: Boolean): Float {
         val steps = Math.round(current / SPEED_STEP)
@@ -149,6 +173,21 @@ object Shortcuts {
         Action.RATE_4 -> 4
         Action.RATE_5 -> 5
         else -> null
+    }
+
+    /**
+     * O preset do equalizador depois de um giro do "dial" (`Ctrl+Alt+.` e `Ctrl+Alt+,`), como
+     * no Windows: a posição em [ids], dando a volta nas pontas. Desligado, o primeiro giro só
+     * liga no preset que já estava escolhido; um preset que sumiu volta ao primeiro.
+     */
+    fun dialIndex(ids: List<String>, currentId: String, enabled: Boolean, step: Int): Int {
+        if (ids.isEmpty()) return -1
+        val index = ids.indexOf(currentId)
+        return when {
+            index < 0 -> 0
+            !enabled -> index
+            else -> Math.floorMod(index + step, ids.size)
+        }
     }
 
     fun stepPitch(current: Int, up: Boolean): Int = (if (up) current + 1 else current - 1).coerceIn(PITCH_MIN, PITCH_MAX)

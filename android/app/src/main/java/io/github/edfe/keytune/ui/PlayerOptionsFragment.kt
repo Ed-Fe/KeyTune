@@ -17,6 +17,7 @@ import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.core.RepeatModes
 import io.github.edfe.keytune.core.Shortcuts
+import io.github.edfe.keytune.download.MediaDownloads
 import io.github.edfe.keytune.playback.MediaItems
 import io.github.edfe.keytune.playback.PlaybackCommands
 import io.github.edfe.keytune.playback.SleepTimer
@@ -29,7 +30,8 @@ import java.text.NumberFormat
  * - Reprodução: os modos, que valem para tudo o que toca (velocidade, tom, repetição,
  *   aleatório, reprodução automática, pular silêncio, temporizador, equalizador e AutoDJ);
  * - Mídia atual: o que se faz com o que está tocando (marcadores, repetição A-B, capítulos,
- *   playlist, comentários, letra, tags e informações).
+ *   playlist, favorito e avaliação, rádio e conta do YouTube Music, baixar, copiar e
+ *   compartilhar o link, comentários, letra, tags e informações).
  *
  * Cada linha tem o nome no título e o valor de agora no detalhe. As chaves alternam com um
  * toque, e o tom anda um semitom por gesto do TalkBack, de -12 a +12, como no Windows. Com o
@@ -97,7 +99,9 @@ class PlayerOptionsFragment : ListScreen() {
         val state = main.hub.state
         scheduleSleepTick(state)
         val rows = modeRows(player, state) + mediaRows(player, state)
-        val text = rows.map { "${it.id}\n${it.title}\n${it.detail}\n${it.checked}\n${it.slider?.value}" }
+        // O item entra na conta: duas faixas podem ter as mesmas linhas, e as ações são da que toca.
+        val text = listOf(player.currentMediaItem?.mediaId.orEmpty()) +
+            rows.map { "${it.id}\n${it.title}\n${it.detail}\n${it.checked}\n${it.slider?.value}" }
         if (text == shown) return
         shown = text
         showRows(rows, getString(R.string.nothing_playing))
@@ -206,12 +210,12 @@ class PlayerOptionsFragment : ListScreen() {
         return format.format(speed.toDouble()) + "x"
     }
 
+    /** De 0,25x a 3x, de 0,25 em 0,25, como no Windows; uma velocidade fora da lista não marca nenhuma. */
     private fun chooseSpeed(player: Player) {
-        val current = player.playbackParameters.speed
-        val labels = SPEEDS.map(::speedText)
-        val checked = SPEEDS.indexOfFirst { kotlin.math.abs(it - current) < 0.01f }
-        Dialogs.choose(requireContext(), getString(R.string.speed_title), labels, checked.coerceAtLeast(0)) { which ->
-            val speed = SPEEDS[which]
+        val labels = Shortcuts.SPEED_CHOICES.map(::speedText)
+        val checked = Shortcuts.speedChoiceIndex(player.playbackParameters.speed)
+        Dialogs.choose(requireContext(), getString(R.string.speed_title), labels, checked) { which ->
+            val speed = Shortcuts.SPEED_CHOICES[which]
             withPlayer { it.playbackParameters = it.playbackParameters.withSpeed(speed) }
             announce(getString(R.string.speed_button, speedText(speed)), AnnounceKind.SPEED)
         }
@@ -340,6 +344,7 @@ class PlayerOptionsFragment : ListScreen() {
         TrackActions.entryOf(item)?.let { entry ->
             action("add_to_playlist", getString(R.string.add_to_playlist)) { PlaylistPicker.add(this, listOf(entry)) }
         }
+        rows += currentItemRows(item)
         // Os comentários e, numa live, o chat ao vivo do vídeo que está tocando.
         KeyTubeAccountActions.videoIdOf(item)?.let { videoId ->
             val name = MediaItems.label(item.mediaMetadata).ifEmpty { getString(R.string.untitled) }
@@ -362,6 +367,67 @@ class PlayerOptionsFragment : ListScreen() {
             }
         }
         return rows
+    }
+
+    /**
+     * As ações da faixa que valem para o que está tocando, como o menu Reprodução do Windows:
+     * favorito e avaliação; na mídia do YouTube, a rádio e, com a conta, curtir e a playlist do
+     * YouTube Music; baixar; e copiar e compartilhar o link. Cada uma age no que toca na hora.
+     */
+    private fun currentItemRows(item: MediaItem): List<Row> = buildList {
+        if (LibraryMarkActions.applies(item)) {
+            val marks = app.libraryMarks.marks
+            add(switchRow("favorite", getString(R.string.info_favorite), marks.isFavorite(item.mediaId)) {
+                withCurrent { current -> LibraryMarkActions.toggleFavorite(requireContext(), current) }
+            })
+            add(
+                Row(
+                    id = "rating",
+                    title = getString(R.string.marks_rating_title),
+                    detail = LibraryMarkActions.ratingText(requireContext(), marks.rating(item.mediaId)),
+                    clickLabel = getString(R.string.prefs_change),
+                    onClick = {
+                        withCurrent { current ->
+                            LibraryMarkActions.chooseRating(requireContext(), current) { message ->
+                                announce(message)
+                                refresh()
+                            }
+                        }
+                    },
+                ),
+            )
+        }
+        if (KeyTubeAccountActions.videoIdOf(item) != null) {
+            add(Row(id = "yt_radio", title = getString(R.string.yt_radio_start), onClick = { withCurrent { KeyTubeAccountActions.startRadio(main, it) } }))
+            if (app.keyTubeAccount.isSignedIn) {
+                add(Row(id = "yt_rate", title = getString(R.string.yt_rate), onClick = { withCurrent { KeyTubeAccountActions.chooseRatingCurrent(main, it) } }))
+                add(
+                    Row(
+                        id = "yt_add_to_playlist",
+                        title = getString(R.string.yt_add_to_playlist),
+                        onClick = { withCurrent { KeyTubeAccountActions.addCurrentToPlaylist(main, it) } },
+                    ),
+                )
+            }
+        }
+        if (MediaDownloads.requestOf(item) != null) {
+            add(
+                Row(
+                    id = "download",
+                    title = getString(R.string.media_download),
+                    onClick = { withCurrent { current -> MediaDownloads.requestOf(current)?.let(app.downloads::enqueue) } },
+                ),
+            )
+        }
+        if (TrackActions.webLinkOf(item) != null) {
+            add(Row(id = "copy_link", title = getString(R.string.link_copy), onClick = { withCurrent { TrackActions.copyLink(main, it, current = true) } }))
+            add(Row(id = "share_link", title = getString(R.string.link_share), onClick = { withCurrent { TrackActions.shareLink(main, it) } }))
+        }
+    }
+
+    /** Roda [block] com o item que está tocando agora; sem nada, avisa. */
+    private fun withCurrent(block: (MediaItem) -> Unit) {
+        withMedia { player -> player.currentMediaItem?.let(block) }
     }
 
     /** Como [withPlayer], mas avisa quando não há nada na fila. */
@@ -443,7 +509,6 @@ class PlayerOptionsFragment : ListScreen() {
 
     private companion object {
         val SLEEP_MINUTES = listOf(5, 10, 15, 30, 45, 60, 90, 120)
-        val SPEEDS = listOf(0.5f, 0.75f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
         /** Um pouco depois da virada do minuto, para o número já ter mudado. */
         const val SLEEP_TICK_MARGIN_MS = 200L
     }

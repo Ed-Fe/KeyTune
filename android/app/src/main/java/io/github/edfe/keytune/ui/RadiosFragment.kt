@@ -404,7 +404,8 @@ class RadiosFragment : ListScreen() {
         }.joinToString(". ")
         val item = MediaItems.radio(station)
         val actions = buildList {
-            addAll(TrackActions.base(this@RadiosFragment, item, play = { play(station) }, extraInfo = details(station)))
+            // O Copiar link fica de fora: a rádio tem o Copiar o endereço do stream, com o nome do Windows.
+            addAll(TrackActions.base(this@RadiosFragment, item, play = { play(station) }, extraInfo = details(station), copyLink = false))
             add(
                 RowAction(getString(if (favorite) R.string.radio_remove_favorite else R.string.radio_add_favorite)) {
                     toggleFavorite(station)

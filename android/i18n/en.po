@@ -3373,6 +3373,106 @@ msgstr "Download"
 msgid "Baixar a mídia atual"
 msgstr "Download the current media"
 
+#. link_copy
+msgid "Copiar link"
+msgstr "Copy link"
+
+#. link_share
+msgid "Compartilhar"
+msgstr "Share"
+
+#. link_copied
+msgid "Link copiado."
+msgstr "Link copied."
+
+#. link_current_copied
+msgid "Link da mídia atual copiado."
+msgstr "Current media link copied."
+
+#. link_current_none
+msgid "A mídia atual é um arquivo do aparelho e não tem link."
+msgstr "The current media is a file on this device and has no link."
+
+#. link_share_failed
+msgid "Não foi possível abrir o compartilhamento."
+msgstr "Could not open sharing."
+
+#. marks_rating_title
+msgid "Avaliação"
+msgstr "Rating"
+
+#. yt_current_not_youtube
+msgid "A mídia atual não veio do YouTube Music ou do YouTube."
+msgstr "The current media did not come from YouTube Music or YouTube."
+
+#. yt_sign_in_to_rate
+msgid "Conecte uma conta do YouTube no KeyTube para curtir ou marcar não gostei."
+msgstr "Connect a YouTube account in KeyTube to like or dislike."
+
+#. yt_sign_in_to_add
+msgid "Conecte uma conta do YouTube no KeyTube para adicionar às playlists do YouTube Music."
+msgstr "Connect a YouTube account in KeyTube to add to YouTube Music playlists."
+
+#. comments_not_youtube
+msgid "A mídia atual não é do YouTube: não há comentários para mostrar."
+msgstr "The current media is not from YouTube: there are no comments to show."
+
+#. tags_not_library
+msgid "O editor de tags funciona com os arquivos da biblioteca."
+msgstr "The tag editor works with library files."
+
+#. video_output_on
+msgid "Saída de vídeo ativada."
+msgstr "Video output turned on."
+
+#. video_output_off
+msgid "Saída de vídeo desativada."
+msgstr "Video output turned off."
+
+#. equalizer_dial
+msgid "%1$s, %2$d de %3$d."
+msgstr "%1$s, %2$d of %3$d."
+
+#. shortcut_yt_like
+msgid "Gostei da mídia atual (YouTube)"
+msgstr "Like the current media (YouTube)"
+
+#. shortcut_yt_dislike
+msgid "Não gostei da mídia atual (YouTube)"
+msgstr "Dislike the current media (YouTube)"
+
+#. shortcut_comments
+msgid "Ver comentários da mídia atual"
+msgstr "View comments of current media"
+
+#. shortcut_lyrics
+msgid "Mostrar ou ocultar a letra"
+msgstr "Show or hide lyrics"
+
+#. shortcut_edit_tags
+msgid "Editar tags da mídia atual"
+msgstr "Edit the tags of the current media"
+
+#. shortcut_copy_link
+msgid "Copiar o link da mídia atual"
+msgstr "Copy the current media link"
+
+#. shortcut_eq_next
+msgid "Equalizador: próximo preset"
+msgstr "Equalizer: next preset"
+
+#. shortcut_eq_previous
+msgid "Equalizador: preset anterior"
+msgstr "Equalizer: previous preset"
+
+#. shortcut_library_search
+msgid "Buscar na biblioteca"
+msgstr "Search the library"
+
+#. shortcut_toggle_video
+msgid "Ativar ou desativar a saída de vídeo"
+msgstr "Turn video output on or off"
+
 #. download_started
 msgid "Baixando %1$s."
 msgstr "Downloading %1$s."
