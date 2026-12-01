@@ -3,7 +3,10 @@ package io.github.edfe.keytune.data
 import android.content.Context
 import androidx.core.content.edit
 import io.github.edfe.keytune.core.AudioDynamics
+import io.github.edfe.keytune.core.AudioEffects
+import io.github.edfe.keytune.core.AutoDj
 import io.github.edfe.keytune.core.CrossfadeCurve
+import io.github.edfe.keytune.core.EffectiveAutoDj
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.UpdateChannels
 
@@ -72,6 +75,37 @@ class Settings(context: Context) {
         get() = AudioDynamics.normalizeReplayGainMode(prefs.getString(KEY_REPLAYGAIN, null))
         set(value) = prefs.edit { putString(KEY_REPLAYGAIN, AudioDynamics.normalizeReplayGainMode(value)) }
 
+    /** O efeito especial: "none", "8d", "hall" ou "cinema", como `audio_effect` no Windows. */
+    var audioEffect: String
+        get() = AudioEffects.normalize(prefs.getString(KEY_EFFECT, null))
+        set(value) = prefs.edit { putString(KEY_EFFECT, AudioEffects.normalize(value)) }
+
+    /** A normalização de volume, como `audio_normalization_enabled` no Windows. */
+    var audioNormalization: Boolean
+        get() = prefs.getBoolean(KEY_NORMALIZATION, false)
+        set(value) = prefs.edit { putBoolean(KEY_NORMALIZATION, value) }
+
+    /** O AutoDJ, como `autodj_enabled`, `autodj_profile`, `autodj_beats` e os efeitos no Windows. */
+    var autoDjEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTODJ, false)
+        set(value) = prefs.edit { putBoolean(KEY_AUTODJ, value) }
+
+    var autoDjProfile: String
+        get() = AutoDj.normalizeProfile(prefs.getString(KEY_AUTODJ_PROFILE, null)) ?: AutoDj.DEFAULT_PROFILE
+        set(value) = prefs.edit { putString(KEY_AUTODJ_PROFILE, AutoDj.normalizeProfile(value) ?: AutoDj.DEFAULT_PROFILE) }
+
+    var autoDjBeats: Int
+        get() = AutoDj.normalizeBeats(prefs.getInt(KEY_AUTODJ_BEATS, AutoDj.DEFAULT_BEATS)) ?: AutoDj.DEFAULT_BEATS
+        set(value) = prefs.edit { putInt(KEY_AUTODJ_BEATS, AutoDj.normalizeBeats(value) ?: AutoDj.DEFAULT_BEATS) }
+
+    var autoDjTransitionSounds: Boolean
+        get() = prefs.getBoolean(KEY_AUTODJ_SOUNDS, false)
+        set(value) = prefs.edit { putBoolean(KEY_AUTODJ_SOUNDS, value) }
+
+    /** O AutoDJ e o crossfade das Preferências, antes do que cada playlist muda para si. */
+    val autoDj: EffectiveAutoDj
+        get() = EffectiveAutoDj(autoDjEnabled, autoDjProfile, autoDjBeats, autoDjTransitionSounds, crossfadeSeconds)
+
     /** O tipo da busca do KeyTube: um nome de [io.github.edfe.keytune.keytube.KeyTubeExtractor.SearchKind]. */
     var keyTubeSearchKind: String
         get() = prefs.getString(KEY_KEYTUBE_KIND, null) ?: "SONGS"
@@ -104,6 +138,12 @@ class Settings(context: Context) {
         private const val KEY_EQ_PRESET = "equalizer_preset"
         private const val KEY_COMPRESSOR = "audio_compressor_mode"
         private const val KEY_REPLAYGAIN = "audio_replaygain_mode"
+        private const val KEY_EFFECT = "audio_effect"
+        private const val KEY_NORMALIZATION = "audio_normalization_enabled"
+        private const val KEY_AUTODJ = "autodj_enabled"
+        private const val KEY_AUTODJ_PROFILE = "autodj_profile"
+        private const val KEY_AUTODJ_BEATS = "autodj_beats"
+        private const val KEY_AUTODJ_SOUNDS = "autodj_transition_sounds_enabled"
         private const val KEY_KEYTUBE_KIND = "keytube_search_kind"
         private const val KEY_UPDATE_CHANNEL = "update_channel"
         private const val KEY_LYRICS_READ_LINE = "lyrics_read_current_line"

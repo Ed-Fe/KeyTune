@@ -24,7 +24,7 @@ msgid "Tocando"
 msgstr ""
 
 #. settings_title
-msgid "Ajustes"
+msgid "Preferências"
 msgstr ""
 
 #. queue_title
@@ -1035,7 +1035,7 @@ msgstr ""
 msgid "Repetir"
 msgstr ""
 
-#. repeat_off, sleep_button_off, equalizer_button_off
+#. repeat_off, sleep_button_off, equalizer_button_off, autodj_state_off
 msgid "desligado"
 msgstr ""
 
@@ -1087,7 +1087,7 @@ msgstr ""
 msgid "A fila está vazia."
 msgstr ""
 
-#. queue_current
+#. queue_current, lyrics_now
 msgid "Tocando agora"
 msgstr ""
 
@@ -1408,7 +1408,7 @@ msgid "Abrir ajustes"
 msgstr ""
 
 #. update_permission_denied
-msgid "Sem essa liberação, o KeyTune não consegue instalar a atualização. Tente de novo em Ajustes, Verificar atualizações."
+msgid "Sem essa liberação, o KeyTune não consegue instalar a atualização. Tente de novo em Preferências, Geral, Verificar atualizações."
 msgstr ""
 
 #. update_installing
@@ -1591,10 +1591,6 @@ msgstr ""
 msgid "O que você muda nas barras fica salvo neste preset na hora."
 msgstr ""
 
-#. equalizer_android_lacks
-msgid "No Android, o som mono e o eco deste preset ficam de fora."
-msgstr ""
-
 #. equalizer_compressor
 msgid "Compressor"
 msgstr ""
@@ -1619,11 +1615,11 @@ msgstr ""
 msgid "ReplayGain: %1$s. %2$s"
 msgstr ""
 
-#. equalizer_option_with_description
+#. equalizer_option_with_description, prefs_value_help
 msgid "%1$s. %2$s"
 msgstr ""
 
-#. audio_mode_off
+#. audio_mode_off, autodj_off
 msgid "Desligado"
 msgstr ""
 
@@ -1764,7 +1760,7 @@ msgid "%1$s dB"
 msgstr ""
 
 #. equalizer_help
-msgid "Os presets, as bandas e os efeitos são os do KeyTune para Windows. No Android 9 ou mais novo, a curva de cada preset vale como no Windows; antes dele, ela é levada às bandas que o aparelho tem. Ainda não existem aqui a normalização de volume, o Áudio 8D, o Salão de show e o preset 8 bits."
+msgid "Os presets, as bandas e os efeitos são os do KeyTune para Windows. No Android 9 ou mais novo, a curva de cada preset vale como no Windows; antes dele, ela é levada às bandas que o aparelho tem. Só o preset 8 bits ainda não existe aqui."
 msgstr ""
 
 #. equalizer_unavailable
@@ -1863,7 +1859,7 @@ msgstr ""
 msgid "Tenta trazer presença de palco e mais ambiência."
 msgstr ""
 
-#. eq_preset_party
+#. eq_preset_party, autodj_profile_party
 msgid "Festa"
 msgstr ""
 
@@ -1903,7 +1899,7 @@ msgstr ""
 msgid "Mantém baixo firme com médios e agudos vivos."
 msgstr ""
 
-#. eq_preset_soft
+#. eq_preset_soft, autodj_profile_smooth
 msgid "Suave"
 msgstr ""
 
@@ -1989,6 +1985,58 @@ msgstr ""
 
 #. equalizer_effects_group
 msgid "Efeitos"
+msgstr ""
+
+#. effect_title
+msgid "Efeito especial"
+msgstr ""
+
+#. effect_changed
+msgid "Efeito especial: %1$s. %2$s"
+msgstr ""
+
+#. effect_none
+msgid "Nenhum"
+msgstr ""
+
+#. effect_8d
+msgid "Áudio 8D"
+msgstr ""
+
+#. effect_hall
+msgid "Salão de show"
+msgstr ""
+
+#. effect_cinema
+msgid "Cinema imersivo"
+msgstr ""
+
+#. effect_none_desc
+msgid "Sem efeito especial."
+msgstr ""
+
+#. effect_8d_desc
+msgid "O som dá a volta na cabeça: frente, direita, trás e esquerda. Use fone de ouvido."
+msgstr ""
+
+#. effect_hall_desc
+msgid "Eco de salão grande, como num show ao vivo."
+msgstr ""
+
+#. effect_cinema_desc
+msgid "Simula uma sala de cinema nos fones, com diálogo à frente e som ao redor."
+msgstr ""
+
+#. normalization_title
+msgid "Normalizar volume"
+msgstr ""
+
+#. normalization_on_desc
+msgid "Mídias gravadas baixo e alto tocam com volume parecido."
+msgstr ""
+
+#. normalization_off_desc
+msgid "Cada mídia toca com o volume original."
 msgstr ""
 
 #. playback_error
@@ -2123,7 +2171,7 @@ msgstr ""
 msgid "Vídeo"
 msgstr ""
 
-#. keytube_kind_album
+#. keytube_kind_album, tags_field_album
 msgid "Álbum"
 msgstr ""
 
@@ -2131,7 +2179,7 @@ msgstr ""
 msgid "Playlist"
 msgstr ""
 
-#. keytube_kind_artist
+#. keytube_kind_artist, tags_field_artist
 msgid "Artista"
 msgstr ""
 
@@ -2257,4 +2305,472 @@ msgstr ""
 
 #. keytube_error_failed
 msgid "Não deu para abrir isto no KeyTube."
+msgstr ""
+
+#. prefs_general
+msgid "Geral"
+msgstr ""
+
+#. prefs_general_detail
+msgid "Atualizações e versão do app"
+msgstr ""
+
+#. prefs_playback_detail
+msgid "Pular silêncio, retomada, passo de busca e crossfade"
+msgstr ""
+
+#. prefs_audio
+msgid "Equalizador e efeitos"
+msgstr ""
+
+#. prefs_audio_detail
+msgid "Presets, bandas, compressor e ReplayGain"
+msgstr ""
+
+#. prefs_change
+msgid "Alterar"
+msgstr ""
+
+#. prefs_switch
+msgid "Ligar ou desligar"
+msgstr ""
+
+#. prefs_crossfade_off
+msgid "Desativado. %1$s"
+msgstr ""
+
+#. prefs_seconds_help
+msgid "%1$d segundos. %2$s"
+msgstr ""
+
+#. prefs_playback_open
+msgid "Preferências de reprodução"
+msgstr ""
+
+#. lyrics_title
+msgid "Letra da música"
+msgstr ""
+
+#. lyrics_heading
+msgid "Letra da música %1$s"
+msgstr ""
+
+#. lyrics_unknown
+msgid "Desconhecido"
+msgstr ""
+
+#. lyrics_copy_all
+msgid "Copiar letra completa"
+msgstr ""
+
+#. lyrics_search_again
+msgid "Buscar a letra de novo"
+msgstr ""
+
+#. lyrics_copied
+msgid "Letra completa copiada."
+msgstr ""
+
+#. lyrics_nothing_to_copy
+msgid "Não há letra para copiar."
+msgstr ""
+
+#. lyrics_incomplete_info
+msgid "Informações da faixa incompletas para buscar a letra."
+msgstr ""
+
+#. lyrics_searching
+msgid "Buscando letra..."
+msgstr ""
+
+#. lyrics_searching_youtube
+msgid "Buscando letra no YouTube Music..."
+msgstr ""
+
+#. lyrics_instrumental
+msgid "Segundo o LRCLIB, esta faixa é instrumental: não tem letra."
+msgstr ""
+
+#. lyrics_network_error
+msgid "Sem conexão para buscar a letra de: %1$s. A busca é feita de novo quando você abrir a letra outra vez."
+msgstr ""
+
+#. lyrics_not_found
+msgid "Letra não encontrada em nenhum banco de dados para: %1$s"
+msgstr ""
+
+#. lyrics_not_found_short
+msgid "Letra não encontrada para esta mídia."
+msgstr ""
+
+#. lyrics_source_line
+msgid "[%1$s: %2$s - %3$s]"
+msgstr ""
+
+#. lyrics_source_lrclib
+msgid "LRCLIB"
+msgstr ""
+
+#. lyrics_source_lrclib_synced
+msgid "LRCLIB, sincronizada"
+msgstr ""
+
+#. lyrics_source_youtube
+msgid "YT Music"
+msgstr ""
+
+#. lyrics_found
+msgid "Letra com %1$d linhas."
+msgstr ""
+
+#. lyrics_found_synced
+msgid "Letra sincronizada com %1$d linhas."
+msgstr ""
+
+#. lyrics_read_line
+msgid "Ler a linha atual"
+msgstr ""
+
+#. lyrics_read_line_help
+msgid "Com a letra sincronizada, o leitor de tela fala cada linha quando ela começa."
+msgstr ""
+
+#. lyrics_no_words
+msgid "Trecho sem letra"
+msgstr ""
+
+#. lyrics_go_to_line
+msgid "Ir para esta linha"
+msgstr ""
+
+#. playlist_export
+msgid "Exportar em M3U8"
+msgstr ""
+
+#. playlists_export_all
+msgid "Exportar todas em M3U8"
+msgstr ""
+
+#. playlist_exported
+msgid "Playlist salva: %1$s."
+msgstr ""
+
+#. playlists_exported
+msgid "Playlists salvas: %1$d."
+msgstr ""
+
+#. playlists_exported_partly
+msgid "Playlists salvas: %1$d de %2$d."
+msgstr ""
+
+#. playlist_export_error
+msgid "Não foi possível salvar a playlist nessa pasta."
+msgstr ""
+
+#. playlists_export_pick_folder
+msgid "Escolha a pasta onde as playlists vão ser salvas."
+msgstr ""
+
+#. tags_title, tags_edit
+msgid "Editar tags"
+msgstr ""
+
+#. tags_edit_folder
+msgid "Editar tags desta pasta"
+msgstr ""
+
+#. tags_edit_playlist
+msgid "Editar tags da playlist"
+msgstr ""
+
+#. tags_heading_one
+msgid "Editar tags de %1$s"
+msgstr ""
+
+#. tags_heading_many
+msgid "Editar tags de %1$d arquivos"
+msgstr ""
+
+#. tags_field_title
+msgid "Título"
+msgstr ""
+
+#. tags_field_track
+msgid "Número da faixa"
+msgstr ""
+
+#. tags_track_help
+msgid "Um número, como 3, ou o número e o total, como 3/12."
+msgstr ""
+
+#. tags_empty
+msgid "Vazio"
+msgstr ""
+
+#. tags_differs
+msgid "Os arquivos têm valores diferentes; vazio mantém o de cada um."
+msgstr ""
+
+#. tags_number_in_order
+msgid "Numerar as faixas na ordem da lista"
+msgstr ""
+
+#. tags_number_in_order_help
+msgid "Cada arquivo recebe o número da sua posição na lista."
+msgstr ""
+
+#. tags_numbering_detail
+msgid "Pela ordem da lista"
+msgstr ""
+
+#. tags_cover
+msgid "Capa"
+msgstr ""
+
+#. tags_cover_keep
+msgid "Manter como está"
+msgstr ""
+
+#. tags_cover_remove
+msgid "Remover a capa"
+msgstr ""
+
+#. tags_cover_use
+msgid "Usar a imagem %1$s"
+msgstr ""
+
+#. tags_cover_pick
+msgid "Escolher imagem"
+msgstr ""
+
+#. tags_cover_image
+msgid "imagem"
+msgstr ""
+
+#. tags_cover_none
+msgid "Sem capa."
+msgstr ""
+
+#. tags_cover_none_all
+msgid "Nenhum dos arquivos tem capa."
+msgstr ""
+
+#. tags_cover_all
+msgid "Todos os arquivos têm capa."
+msgstr ""
+
+#. tags_cover_some
+msgid "%1$d de %2$d arquivos têm capa."
+msgstr ""
+
+#. tags_cover_has
+msgid "Tem capa %1$s de %2$s."
+msgstr ""
+
+#. tags_cover_chosen
+msgid "Capa escolhida: %1$s, %2$s de %3$s. Ela é gravada ao salvar."
+msgstr ""
+
+#. tags_error_cover_size
+msgid "A imagem é grande demais para ser capa (o limite é 10 MB)."
+msgstr ""
+
+#. tags_error_cover_type
+msgid "A capa precisa ser uma imagem JPEG ou PNG."
+msgstr ""
+
+#. tags_error_track
+msgid "O número da faixa precisa ser um número, como 3 ou 3/12."
+msgstr ""
+
+#. tags_error_unsupported
+msgid "Este tipo de arquivo não aceita tags."
+msgstr ""
+
+#. tags_error_read_only
+msgid "O Android não deixou gravar neste arquivo."
+msgstr ""
+
+#. tags_error_damaged
+msgid "Não foi possível ler as tags deste arquivo."
+msgstr ""
+
+#. tags_files_heading
+msgid "Arquivos: %1$d"
+msgstr ""
+
+#. tags_file_line
+msgid "%1$d. %2$s"
+msgstr ""
+
+#. tags_none_taggable
+msgid "Nenhum arquivo aqui aceita tags. O editor aceita MP3, FLAC, Ogg e M4A da biblioteca."
+msgstr ""
+
+#. tags_some_skipped
+msgid "%1$d arquivos ficaram de fora porque não deu para ler as tags."
+msgstr ""
+
+#. tags_reading
+msgid "Lendo as tags..."
+msgstr ""
+
+#. tags_save
+msgid "Salvar"
+msgstr ""
+
+#. tags_saving
+msgid "Gravando as tags..."
+msgstr ""
+
+#. tags_wait
+msgid "Aguarde: as tags ainda estão sendo gravadas."
+msgstr ""
+
+#. tags_nothing_changed
+msgid "Nada mudou nas tags."
+msgstr ""
+
+#. tags_saved_one
+msgid "Tags salvas."
+msgstr ""
+
+#. tags_saved_many
+msgid "Tags salvas em %1$d arquivos."
+msgstr ""
+
+#. tags_saved_with_failures
+msgid "Tags salvas em %1$d arquivos; %2$d não foram gravados."
+msgstr ""
+
+#. tags_not_saved
+msgid "As tags não foram gravadas."
+msgstr ""
+
+#. tags_allow_write_title
+msgid "Permitir gravar na pasta"
+msgstr ""
+
+#. tags_allow_write_message
+msgid "A pasta %1$s foi escolhida só para leitura. Para gravar as tags, escolha a mesma pasta de novo no seletor do Android e toque em Usar esta pasta."
+msgstr ""
+
+#. tags_allow_write_continue
+msgid "Escolher a pasta"
+msgstr ""
+
+#. tags_wrong_folder
+msgid "Essa não é a pasta da biblioteca. As tags não foram gravadas."
+msgstr ""
+
+#. tags_still_read_only
+msgid "O Android ainda não deixou gravar nessa pasta. As tags não foram gravadas."
+msgstr ""
+
+#. prefs_autodj, autodj_enabled, autodj_playlist_enabled
+msgid "AutoDJ"
+msgstr ""
+
+#. prefs_autodj_detail
+msgid "Transições no ritmo das músicas, perfil e efeitos de DJ"
+msgstr ""
+
+#. autodj_enabled_help
+msgid "Escolhe a próxima música da fila e faz a transição no ritmo dela. Músicas da internet só são analisadas fora da rede móvel."
+msgstr ""
+
+#. autodj_profile
+msgid "Perfil do AutoDJ"
+msgstr ""
+
+#. autodj_profile_help
+msgid "Estilo da sequência e das transições."
+msgstr ""
+
+#. autodj_beats
+msgid "Duração da transição do AutoDJ"
+msgstr ""
+
+#. autodj_beats_help
+msgid "Batidas de sobreposição entre duas faixas."
+msgstr ""
+
+#. autodj_beats_count
+msgid "%1$d batidas"
+msgstr ""
+
+#. autodj_sounds
+msgid "Tocar efeitos de DJ nas transições"
+msgstr ""
+
+#. autodj_sounds_help
+msgid "Um efeito curto no início de cada transição."
+msgstr ""
+
+#. autodj_profile_electronic
+msgid "Eletrônica"
+msgstr ""
+
+#. autodj_playlist_action
+msgid "AutoDJ desta playlist"
+msgstr ""
+
+#. autodj_playlist_title
+msgid "AutoDJ da playlist %1$s"
+msgstr ""
+
+#. autodj_playlist_enabled_help
+msgid "Liga ou desliga o AutoDJ só nesta playlist."
+msgstr ""
+
+#. autodj_playlist_profile
+msgid "Perfil"
+msgstr ""
+
+#. autodj_playlist_beats
+msgid "Duração da transição"
+msgstr ""
+
+#. autodj_playlist_sounds
+msgid "Efeitos de DJ"
+msgstr ""
+
+#. autodj_playlist_crossfade
+msgid "Crossfade"
+msgstr ""
+
+#. autodj_playlist_crossfade_help
+msgid "Sobreposição entre duas faixas quando o AutoDJ não prepara a transição."
+msgstr ""
+
+#. autodj_follow_preferences
+msgid "Seguir as preferências: %1$s"
+msgstr ""
+
+#. autodj_on
+msgid "Ligado"
+msgstr ""
+
+#. autodj_state_on
+msgid "ligado"
+msgstr ""
+
+#. autodj_sounds_on
+msgid "Ligados"
+msgstr ""
+
+#. autodj_sounds_off
+msgid "Desligados"
+msgstr ""
+
+#. autodj_sounds_state_on
+msgid "ligados"
+msgstr ""
+
+#. autodj_sounds_state_off
+msgid "desligados"
+msgstr ""
+
+#. autodj_one_second
+msgid "1 segundo"
 msgstr ""

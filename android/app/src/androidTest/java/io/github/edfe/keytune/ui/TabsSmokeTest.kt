@@ -53,9 +53,19 @@ class TabsSmokeTest {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 assertTrue(activity.visibleFragment() is PreferencesFragment)
-                // As categorias: Geral, Reprodução e Equalizador e efeitos.
+                // As categorias: Geral, Reprodução, Equalizador e efeitos, e AutoDJ.
                 val list = activity.visibleFragment()!!.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
-                assertEquals(listOf("general", "playback", "audio"), (list.adapter as RowAdapter).rows.map { it.id })
+                assertEquals(listOf("general", "playback", "audio", "autodj"), (list.adapter as RowAdapter).rows.map { it.id })
+                activity.push(PreferencesFragment.newInstance(PreferencesFragment.AUTODJ))
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                // O AutoDJ começa desligado, no perfil Suave, com 16 batidas, como no Windows.
+                val list = activity.visibleFragment()!!.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
+                val rows = (list.adapter as RowAdapter).rows
+                assertEquals(false, rows.first { it.id == "autodj_enabled" }.checked)
+                assertTrue(rows.first { it.id == "autodj_profile" }.detail.startsWith(activity.getString(R.string.autodj_profile_smooth)))
+                assertTrue(rows.first { it.id == "autodj_beats" }.detail.startsWith(activity.getString(R.string.autodj_beats_count, 16)))
                 activity.push(PreferencesFragment.newInstance(PreferencesFragment.PLAYBACK))
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()

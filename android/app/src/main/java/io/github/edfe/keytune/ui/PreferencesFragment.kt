@@ -5,6 +5,7 @@ import android.view.View
 import androidx.core.os.bundleOf
 import io.github.edfe.keytune.BuildConfig
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AutoDj
 import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.core.UpdateChannels
 import io.github.edfe.keytune.playback.PlaybackCommands
@@ -22,6 +23,7 @@ class PreferencesFragment : ListScreen() {
         get() = when (category) {
             GENERAL -> getString(R.string.prefs_general)
             PLAYBACK -> getString(R.string.settings_playback)
+            AUTODJ -> getString(R.string.prefs_autodj)
             else -> getString(R.string.settings_title)
         }
 
@@ -35,6 +37,7 @@ class PreferencesFragment : ListScreen() {
         val rows = when (category) {
             GENERAL -> generalRows()
             PLAYBACK -> playbackRows()
+            AUTODJ -> autoDjRows()
             else -> categoryRows()
         }
         showRows(rows, "")
@@ -50,6 +53,7 @@ class PreferencesFragment : ListScreen() {
             clickLabel = getString(R.string.open),
             onClick = { main.openEqualizer() },
         ),
+        categoryRow(AUTODJ, getString(R.string.prefs_autodj), getString(R.string.prefs_autodj_detail)),
     )
 
     private fun categoryRow(id: String, title: String, detail: String) = Row(
@@ -138,6 +142,76 @@ class PreferencesFragment : ListScreen() {
         }
     }
 
+    // --- AutoDJ ----------------------------------------------------------------
+
+    /** Como o grupo AutoDJ das Preferências do Windows; cada playlist pode mudar tudo isso. */
+    private fun autoDjRows(): List<Row> {
+        val settings = app.settings
+        return listOf(
+            heading("autodj_heading", getString(R.string.prefs_autodj)),
+            switchRow("autodj_enabled", getString(R.string.autodj_enabled), getString(R.string.autodj_enabled_help), settings.autoDjEnabled) { checked ->
+                settings.autoDjEnabled = checked
+                refreshAutoDj()
+            },
+            Row(
+                id = "autodj_profile",
+                title = getString(R.string.autodj_profile),
+                detail = getString(R.string.prefs_value_help, AutoDjLabels.profile(requireContext(), settings.autoDjProfile), getString(R.string.autodj_profile_help)),
+                clickLabel = getString(R.string.prefs_change),
+                onClick = ::chooseAutoDjProfile,
+            ),
+            Row(
+                id = "autodj_beats",
+                title = getString(R.string.autodj_beats),
+                detail = getString(R.string.prefs_value_help, AutoDjLabels.beats(requireContext(), settings.autoDjBeats), getString(R.string.autodj_beats_help)),
+                clickLabel = getString(R.string.prefs_change),
+                onClick = ::chooseAutoDjBeats,
+            ),
+            switchRow(
+                "autodj_sounds",
+                getString(R.string.autodj_sounds),
+                getString(R.string.autodj_sounds_help),
+                settings.autoDjTransitionSounds,
+            ) { checked ->
+                settings.autoDjTransitionSounds = checked
+                refreshAutoDj()
+            },
+        )
+    }
+
+    private fun chooseAutoDjProfile() {
+        val settings = app.settings
+        val profiles = AutoDj.PROFILES
+        Dialogs.choose(
+            requireContext(),
+            getString(R.string.autodj_profile),
+            profiles.map { AutoDjLabels.profile(requireContext(), it) },
+            profiles.indexOf(settings.autoDjProfile),
+        ) { which ->
+            settings.autoDjProfile = profiles[which]
+            refreshAutoDj()
+            refresh()
+        }
+    }
+
+    private fun chooseAutoDjBeats() {
+        val settings = app.settings
+        val counts = AutoDj.BEAT_COUNTS
+        Dialogs.choose(
+            requireContext(),
+            getString(R.string.autodj_beats),
+            counts.map { AutoDjLabels.beats(requireContext(), it) },
+            counts.indexOf(settings.autoDjBeats),
+        ) { which ->
+            settings.autoDjBeats = counts[which]
+            refreshAutoDj()
+            refresh()
+        }
+    }
+
+    /** O player refaz a próxima transição com os ajustes novos. */
+    private fun refreshAutoDj() = sendCommand(PlaybackCommands.AUTODJ_REFRESH)
+
     // --- Geral -----------------------------------------------------------------
 
     private fun generalRows(): List<Row> {
@@ -216,6 +290,7 @@ class PreferencesFragment : ListScreen() {
         private const val ARG_CATEGORY = "category"
         const val GENERAL = "general"
         const val PLAYBACK = "playback"
+        const val AUTODJ = "autodj"
         private val STEPS = listOf(5, 10, 15, 30, 60)
 
         /** Uma categoria aberta direto, como a Reprodução a partir do player. */

@@ -27,6 +27,7 @@ class PlaylistDetailFragment : ListScreen() {
                 ScreenAction(getString(R.string.rename)) { rename() },
                 ScreenAction(getString(R.string.playlist_export)) { playlist?.let(export::exportOne) },
                 ScreenAction(getString(R.string.tags_edit_playlist)) { editTags() },
+                ScreenAction(getString(R.string.autodj_playlist_action)) { main.push(PlaylistAutoDjFragment.create(playlistId)) },
             ),
         )
         refresh()
@@ -70,7 +71,7 @@ class PlaylistDetailFragment : ListScreen() {
             announce(getString(R.string.playlist_nothing_to_play))
             return
         }
-        val items = entries.map(::item)
+        val items = entries.map { MediaItems.inPlaylist(item(it), playlistId) }
         if (shuffled) main.hub.play(items.shuffled()) else main.hub.play(items, index)
     }
 

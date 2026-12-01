@@ -10,13 +10,15 @@ import androidx.annotation.RequiresApi
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import io.github.edfe.keytune.core.AudioDynamics
+import io.github.edfe.keytune.core.EffectsSetup
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.data.EqualizerPresetStore
 import io.github.edfe.keytune.data.Settings
 
 /**
  * O equalizador, o compressor e o ReplayGain, presos à sessão de áudio do player: valem
- * para tudo o que o KeyTune toca, como no Windows, e só para ele.
+ * para tudo o que o KeyTune toca, como no Windows, e só para ele. Os efeitos especiais e a
+ * normalização ficam no processador de áudio dos players, e este objeto lhes passa os ajustes.
  *
  * No Android 9 ou mais novo, o processador de dinâmica do sistema faz tudo: a curva do
  * Windows em 30 bandas finas, o compressor, o ganho do ReplayGain e o limitador que
@@ -40,7 +42,10 @@ class PlayerEqualizer(private val settings: Settings, private val presets: Equal
         if (audioSessionId == sessionId && (dynamics != null || legacy != null)) return
         release()
         sessionId = audioSessionId
-        if (audioSessionId == C.AUDIO_SESSION_ID_UNSET) return
+        if (audioSessionId == C.AUDIO_SESSION_ID_UNSET) {
+            apply()
+            return
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             dynamics = try {
                 DynamicsEngine(audioSessionId)
@@ -81,13 +86,24 @@ class PlayerEqualizer(private val settings: Settings, private val presets: Equal
     fun apply() {
         val preset = presets.resolve(settings.equalizerPresetId)
         val equalizerOn = settings.equalizerEnabled
+        val replayGainDb = AudioDynamics.replayGainDb(replayGain, settings.audioReplayGainMode)
+            .takeIf { dynamics != null }
+        // O efeito especial, a normalização e o mono e o eco do preset valem com ou sem a sessão
+        // de áudio: eles passam pelo processador dos players (EffectsAudioProcessor). Como no
+        // Windows, num arquivo com o ganho do ReplayGain a normalização fica de fora.
+        AudioEffectsState.setup = EffectsSetup(
+            effect = settings.audioEffect,
+            mono = equalizerOn && preset.mono,
+            presetEcho = preset.echo.takeIf { equalizerOn },
+            normalize = settings.audioNormalization && replayGainDb == null,
+        )
         try {
             dynamics?.let { engine ->
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                     // Um compressor só: o escolhido vale mais que o do preset, que fica para quando ele está desligado.
                     val compressor = AudioDynamics.compressor(settings.audioCompressorMode)
                         ?: preset.compressor.takeIf { equalizerOn }
-                    val gain = AudioDynamics.replayGainDb(replayGain, settings.audioReplayGainMode) ?: 0.0
+                    val gain = replayGainDb ?: 0.0
                     engine.apply(preset.takeIf { equalizerOn }, compressor, gain)
                 }
                 return

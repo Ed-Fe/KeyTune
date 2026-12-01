@@ -837,8 +837,8 @@ msgid "%1$s dB"
 msgstr "%1$s dB"
 
 #. equalizer_help
-msgid "Os presets, as bandas e os efeitos são os do KeyTune para Windows. No Android 9 ou mais novo, a curva de cada preset vale como no Windows; antes dele, ela é levada às bandas que o aparelho tem. Ainda não existem aqui a normalização de volume, o Áudio 8D, o Salão de show e o preset 8 bits."
-msgstr "Los presets, las bandas y los efectos son los de KeyTune para Windows. En Android 9 o posterior, la curva de cada preset funciona como en Windows; antes, se adapta a las bandas que tiene el dispositivo. La normalización de volumen, el Audio 8D, Sala de concierto y el preset 8 bits todavía no existen aquí."
+msgid "Os presets, as bandas e os efeitos são os do KeyTune para Windows. No Android 9 ou mais novo, a curva de cada preset vale como no Windows; antes dele, ela é levada às bandas que o aparelho tem. Só o preset 8 bits ainda não existe aqui."
+msgstr "Los presets, las bandas y los efectos son los de KeyTune para Windows. En Android 9 o posterior, la curva de cada preset funciona como en Windows; antes, se adapta a las bandas que tiene el dispositivo. Solo el preset 8 bits todavía no existe aquí."
 
 #. equalizer_unavailable
 msgid "Este aparelho não oferece equalizador para o KeyTune. Se você usa um app de efeitos de som, ele pode estar com o equalizador."
@@ -1339,10 +1339,6 @@ msgstr "Radio: %1$s"
 #. info_duration
 msgid "Duração: %1$s"
 msgstr "Duración: %1$s"
-
-#. info_kind
-msgid "Tipo: %1$s"
-msgstr "Tipo: %1$s"
 
 #. info_kind_radio
 msgid "Rádio ao vivo"
@@ -2000,10 +1996,6 @@ msgstr "Los presets integrados no cambian. Para ajustar el preamplificador y las
 msgid "O que você muda nas barras fica salvo neste preset na hora."
 msgstr "Lo que cambias en las barras se guarda en este preset al momento."
 
-#. equalizer_android_lacks
-msgid "No Android, o som mono e o eco deste preset ficam de fora."
-msgstr "En Android, el sonido mono y el eco de este preset quedan fuera."
-
 #. equalizer_compressor
 msgid "Compressor"
 msgstr "Compresor"
@@ -2356,10 +2348,6 @@ msgstr "Con la letra sincronizada, el lector de pantalla lee cada línea cuando 
 msgid "Trecho sem letra"
 msgstr "Parte sin letra"
 
-#. lyrics_now
-msgid "Tocando agora"
-msgstr "Sonando ahora"
-
 #. lyrics_go_to_line
 msgid "Ir para esta linha"
 msgstr "Ir a esta línea"
@@ -2396,10 +2384,6 @@ msgstr "Elige la carpeta donde se guardarán las playlists."
 msgid "Editar tags"
 msgstr "Editar etiquetas"
 
-#. tags_edit
-msgid "Editar tags"
-msgstr "Editar etiquetas"
-
 #. tags_edit_folder
 msgid "Editar tags desta pasta"
 msgstr "Editar etiquetas de esta carpeta"
@@ -2419,14 +2403,6 @@ msgstr "Editar etiquetas de %1$d archivos"
 #. tags_field_title
 msgid "Título"
 msgstr "Título"
-
-#. tags_field_artist
-msgid "Artista"
-msgstr "Artista"
-
-#. tags_field_album
-msgid "Álbum"
-msgstr "Álbum"
 
 #. tags_field_track
 msgid "Número da faixa"
@@ -2599,6 +2575,13 @@ msgstr "Esa no es la carpeta de la biblioteca. Las etiquetas no se guardaron."
 #. tags_still_read_only
 msgid "O Android ainda não deixou gravar nessa pasta. As tags não foram gravadas."
 msgstr "Android todavía no permitió escribir en esa carpeta. Las etiquetas no se guardaron."
+#. effect_title
+msgid "Efeito especial"
+msgstr "Efecto especial"
+
+#. effect_changed
+msgid "Efeito especial: %1$s. %2$s"
+msgstr "Efecto especial: %1$s. %2$s"
 
 #. prefs_general_detail
 msgid "Atualizações e versão do app"
@@ -2635,3 +2618,59 @@ msgstr "%1$d segundos. %2$s"
 #. prefs_playback_open
 msgid "Preferências de reprodução"
 msgstr "Preferencias de reproducción"
+
+#. prefs_autodj_detail
+msgid "Transições no ritmo das músicas, perfil e efeitos de DJ"
+msgstr "Transiciones al ritmo de la música, perfil y efectos de DJ"
+
+#. autodj_enabled_help
+msgid "Escolhe a próxima música da fila e faz a transição no ritmo dela. Músicas da internet só são analisadas fora da rede móvel."
+msgstr "Elige la siguiente canción de la cola y hace la transición a su ritmo. Las canciones de internet solo se analizan fuera de los datos móviles."
+
+#. autodj_profile
+msgid "Perfil do AutoDJ"
+msgstr "Perfil del AutoDJ"
+
+#. autodj_beats
+msgid "Duração da transição do AutoDJ"
+msgstr "Duración de la transición del AutoDJ"
+
+#. autodj_beats_count
+msgid "%1$d batidas"
+msgstr "%1$d tiempos"
+
+#. autodj_sounds
+msgid "Tocar efeitos de DJ nas transições"
+msgstr "Reproducir efectos de DJ en las transiciones"
+
+#. autodj_playlist_action
+msgid "AutoDJ desta playlist"
+msgstr "AutoDJ de esta playlist"
+
+#. autodj_playlist_title
+msgid "AutoDJ da playlist %1$s"
+msgstr "AutoDJ de la playlist %1$s"
+
+#. autodj_playlist_profile
+msgid "Perfil"
+msgstr "Perfil"
+
+#. autodj_playlist_beats
+msgid "Duração da transição"
+msgstr "Duración de la transición"
+
+#. autodj_playlist_sounds
+msgid "Efeitos de DJ"
+msgstr "Efectos de DJ"
+
+#. autodj_playlist_crossfade
+msgid "Crossfade"
+msgstr "Crossfade"
+
+#. autodj_follow_preferences
+msgid "Seguir as preferências: %1$s"
+msgstr "Seguir las preferencias: %1$s"
+
+#. autodj_one_second
+msgid "1 segundo"
+msgstr "1 segundo"

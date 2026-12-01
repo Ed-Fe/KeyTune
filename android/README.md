@@ -62,9 +62,13 @@ repositório próprio depois, sem mudanças no código.
   **ReplayGain** (por faixa ou por álbum, com as tags da faixa), além de pular silêncio.
   No Android 9 ou mais novo, o processador de dinâmica do sistema segue a curva do
   Windows em 30 bandas, com o compressor e um limitador no fim; antes do Android 9 sobra
-  o equalizador do aparelho (em geral 5 bandas), sem compressor nem ReplayGain. O som
-  mono e o eco de alguns presets, a normalização de volume, o áudio 8D, o salão de show e
-  o 8-bit não existem no Android.
+  o equalizador do aparelho (em geral 5 bandas), sem compressor nem ReplayGain. Também
+  estão lá o **Efeito especial** (Áudio 8D, Salão de show e Cinema imersivo) e
+  **Normalizar volume**, e os presets que no Windows somam o som em mono ou põem eco
+  (rádio AM, telefone, festa no vizinho) fazem o mesmo aqui. Esses efeitos rodam no
+  próprio KeyTune, em qualquer versão do Android, e o som sai sempre em estéreo. A
+  normalização fica de fora quando a faixa tem ReplayGain, como no Windows. Só o preset
+  8-bit não existe no Android.
 - **Marcadores e repetição A-B:** criar, ir para o anterior e o próximo, renomear e apagar;
   repetição A-B marcando início e fim, ou entre os marcadores.
 - **Retomada:** mídias com mais de 10 minutos voltam de onde pararam.
@@ -75,6 +79,15 @@ repositório próprio depois, sem mudanças no código.
   para transmissões ao vivo, rádios, repetição de uma faixa, repetição A-B nem o
   temporizador ao fim da faixa. Pausar e parar sempre baixam o volume em 180 ms antes;
   retomar não tem fade, igual ao Windows.
+- **AutoDJ:** como no Windows. Analisa as músicas da fila (batidas, frases, tom, energia e
+  volume), escolhe a próxima entre as seis seguintes e faz a transição no ritmo: a que
+  entra começa numa frase dela, no andamento da que sai e acertando o compasso, com 8, 16
+  ou 32 batidas e as curvas dos perfis **Suave**, **Festa** e **Eletrônica**, e um efeito
+  curto de DJ no começo, se ligado. Fica em **Preferências**, **AutoDJ**, e cada playlist
+  pode mudar tudo isso (e o crossfade) em **AutoDJ desta playlist**, na mesma linha
+  `#KEYTUNE-AUTODJ` do arquivo M3U8 do Windows. Diferenças: não há detecção de voz; a
+  análise fica guardada no aparelho; músicas da internet e do KeyTube só são analisadas
+  fora da rede móvel; e no modo aleatório o AutoDJ não muda a ordem, só faz a transição.
 - **Telas de lista:** todas seguem a ordem do KeyTune para Windows: a busca no alto
   (quando a tela tem), o nome da lista atual como cabeçalho do TalkBack, com o botão de
   ações da tela ao lado (o nome da ação, quando é uma só, ou **Ações**, que abre um
@@ -233,7 +246,7 @@ batem. Ainda não há APK nas releases: falta o job de Android no workflow de re
 - KeyTube: capítulos, comentários, curtir e criar playlists na conta, as pastas
   do YouTube com a conta (recomendados, inscrições, assistir mais tarde) e escolher entre
   várias contas do Google.
-- AutoDJ.
+- A sessão AutoDJ com painel próprio (encerrar, trocar a próxima, recalcular).
 - Editar as tags de arquivos Opus (a biblioteca de tags do Android não lê Opus).
 - Atalhos de teclado físico.
 - Retomar a reprodução depois de reiniciar o celular.
@@ -244,3 +257,7 @@ O app Android é distribuído sob a **GPL-3.0** (o texto está em [LICENSE](LICE
 porque usa a [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), que é
 GPL-3.0. Isso vale só para a pasta `android/`; o KeyTune para Windows segue com a
 licença da raiz do repositório.
+
+Os efeitos sonoros das transições do AutoDJ (`app/src/main/res/raw`) são os mesmos do
+Windows, do Mixkit, sob a licença gratuita de efeitos sonoros do serviço (veja
+`src/player/autodj/sounds/LICENSE.md` na raiz do repositório).

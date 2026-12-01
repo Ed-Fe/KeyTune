@@ -75,6 +75,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var sleepTimer: SleepTimer
     private lateinit var equalizer: PlayerEqualizer
     private lateinit var crossfader: Crossfader
+    private lateinit var autoDj: AutoDjEngine
     private lateinit var shortFade: ShortFade
     private lateinit var dataSources: ResolvingDataSource.Factory
     /** O vídeo do KeyTube que já ganhou um link novo depois de um erro, para não tentar sem parar. */
@@ -92,7 +93,7 @@ class PlaybackService : MediaSessionService() {
         val settings = app.settings
         // Os links do YouTube viram o endereço do áudio só na hora de tocar (KeyTubeStreams).
         dataSources = ResolvingDataSource.Factory(DefaultDataSource.Factory(this), KeyTubeStreams.resolver)
-        player = ExoPlayer.Builder(this)
+        player = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
             .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true)
@@ -112,6 +113,7 @@ class PlaybackService : MediaSessionService() {
         equalizer = PlayerEqualizer(settings, app.equalizerPresets)
         equalizer.attach(player.audioSessionId)
         player.addListener(playerListener)
+        autoDj = AutoDjEngine(this, player, handler, settings, app.playlists)
         crossfader = Crossfader(
             player,
             handler,
@@ -122,6 +124,8 @@ class PlaybackService : MediaSessionService() {
                 app.resume.remove(item.mediaId)
                 markEpisodeFinished(item)
             },
+            autoDj = autoDj,
+            mixChanged = ::applySkipSilence,
         )
         shortFade = ShortFade(player, handler)
 
@@ -157,6 +161,7 @@ class PlaybackService : MediaSessionService() {
         handler.removeCallbacksAndMessages(null)
         sleepTimer.release()
         crossfader.release()
+        autoDj.release()
         shortFade.release()
         equalizer.release()
         rememberCurrentPosition()
@@ -213,6 +218,10 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.EQ_APPLY -> {
                     equalizer.apply()
                     publishState()
+                    ""
+                }
+                PlaybackCommands.AUTODJ_REFRESH -> {
+                    autoDj.refresh()
                     ""
                 }
                 else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
@@ -315,7 +324,8 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
-            app.settings.speed = playbackParameters.speed
+            // No AutoDJ, a faixa que entra anda no tempo da que sai só durante a transição.
+            if (!crossfader.drivesSpeed) app.settings.speed = playbackParameters.speed
         }
 
         override fun onRepeatModeChanged(repeatMode: Int) {
@@ -355,7 +365,7 @@ class PlaybackService : MediaSessionService() {
      * O segundo player do crossfade: o mesmo jeito de abrir as mídias, a mesma sessão de áudio
      * (o equalizador vale para ele também) e sem foco de áudio próprio, para não pausar o principal.
      */
-    private fun newCrossfadePlayer(): ExoPlayer = ExoPlayer.Builder(this)
+    private fun newCrossfadePlayer(): ExoPlayer = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
         .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
         .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ false)
         .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -414,7 +424,8 @@ class PlaybackService : MediaSessionService() {
             (player.currentMediaItem?.mediaMetadata?.let(MediaItems::isLiveRadio) ?: false)
 
     private fun applySkipSilence() {
-        val wanted = app.settings.skipSilence && !isLive()
+        // A transição do AutoDJ cuida da velocidade das duas faixas; pular silêncio brigaria com ela.
+        val wanted = app.settings.skipSilence && !isLive() && !(::crossfader.isInitialized && crossfader.drivesSpeed)
         if (player.skipSilenceEnabled != wanted) player.skipSilenceEnabled = wanted
     }
 
