@@ -205,6 +205,11 @@ class Settings(context: Context) {
         get() = prefs.getInt(KEY_KEYTUBE_NOTIFY, DEFAULT_KEYTUBE_NOTIFY).takeIf { it in KEYTUBE_NOTIFY_CHOICES } ?: DEFAULT_KEYTUBE_NOTIFY
         set(value) = prefs.edit { putInt(KEY_KEYTUBE_NOTIFY, value.takeIf { it in KEYTUBE_NOTIFY_CHOICES } ?: DEFAULT_KEYTUBE_NOTIFY) }
 
+    /** Se o app já pediu, no primeiro download, a permissão de mostrar a notificação do andamento (Android 13 em diante). */
+    var downloadNotificationsAsked: Boolean
+        get() = prefs.getBoolean(KEY_DOWNLOAD_NOTIFICATIONS_ASKED, false)
+        set(value) = prefs.edit { putBoolean(KEY_DOWNLOAD_NOTIFICATIONS_ASKED, value) }
+
     /**
      * O canal das atualizações: "stable" ou "alpha", como `update_channel` no Windows. Sem um
      * canal guardado, uma versão alfa fica no alfa e as outras no estável.
@@ -454,6 +459,7 @@ class Settings(context: Context) {
         private const val KEY_KEYTUBE_REGION = "youtube_content_region"
         private const val KEY_KEYTUBE_AUTOPLAY = "youtube_music_autoplay_related"
         private const val KEY_KEYTUBE_NOTIFY = "youtube_notification_check_minutes"
+        private const val KEY_DOWNLOAD_NOTIFICATIONS_ASKED = "download_notifications_asked"
         const val DEFAULT_KEYTUBE_NOTIFY = 15
         val KEYTUBE_NOTIFY_CHOICES = listOf(0, 5, 15, 30, 60)
         private const val KEY_YOUTUBE_HISTORY = "youtube_save_history"

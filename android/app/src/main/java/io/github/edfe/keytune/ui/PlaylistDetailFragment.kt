@@ -19,7 +19,8 @@ class PlaylistDetailFragment : ListScreen() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        // Na mesma ordem das linhas da aba Playlists: tocar, aleatório e fila, depois o que é desta playlist e Apagar por último.
+        // Na mesma ordem das linhas da aba Playlists: tocar, aleatório e fila, depois o que é desta playlist,
+        // Baixar tudo e Localizar, e Apagar por último.
         setActions(
             ListPlay.screenActions(this) { deliver -> deliver(allItems()) } + listOf(
                 ScreenAction(getString(R.string.autodj_session_play)) { AutoDjSessionStart.start(this, playlist?.entries?.size ?: 0, playlistId) },
@@ -28,10 +29,14 @@ class PlaylistDetailFragment : ListScreen() {
                 ScreenAction(getString(R.string.tags_edit_playlist)) { editTags() },
                 ScreenAction(getString(R.string.autodj_playlist_action)) { main.push(PlaylistAutoDjFragment.create(playlistId)) },
                 ScreenAction(getString(R.string.equalizer_playlist_action)) { main.push(EqualizerFragment.forPlaylist(playlistId)) },
+                ScreenAction(getString(R.string.download_all)) { DownloadActions.requestAll(main, allItems(), playlist?.name.orEmpty()) },
+                findAction(),
                 ScreenAction(getString(R.string.delete)) { delete() },
             ),
         )
         refresh()
+        // O que toca e os marcadores mudam as linhas no lugar, sem ler a playlist de novo.
+        watchRowState { showEntries(focusIndex = null) }
     }
 
     private fun refresh(focusIndex: Int? = null) {
@@ -43,12 +48,18 @@ class PlaylistDetailFragment : ListScreen() {
             return
         }
         setHeading(getString(R.string.playlist_heading, current.name, current.entries.size))
+        showEntries(focusIndex)
+    }
+
+    private fun showEntries(focusIndex: Int?) {
+        val current = playlist ?: return
         val count = current.entries.size
+        val playing = playingIndex(current.entries)
         val rows = current.entries.mapIndexed { index, entry ->
             Row(
                 id = "$index",
                 title = label(entry),
-                detail = getString(R.string.position_of, index + 1, count),
+                detail = mediaDetail(item(entry).mediaId, playing = index == playing, base = getString(R.string.position_of, index + 1, count)),
                 clickLabel = getString(R.string.play_from_here),
                 onClick = { playFrom(index) },
                 actions = buildList {
@@ -60,6 +71,20 @@ class PlaylistDetailFragment : ListScreen() {
             )
         }
         showRows(rows, getString(R.string.playlist_empty), focusIndex)
+    }
+
+    /**
+     * A linha da mídia que toca. Se ela está duas vezes na playlist e a fila é esta playlist,
+     * vale a posição na fila; senão, a primeira vez que ela aparece.
+     */
+    private fun playingIndex(entries: List<M3uEntry>): Int? {
+        val player = main.hub.controller ?: return null
+        val now = player.currentMediaItem ?: return null
+        val id = now.mediaId.takeIf { it.isNotEmpty() } ?: return null
+        val matches = entries.indices.filter { item(entries[it]).mediaId == id }
+        if (matches.size <= 1) return matches.firstOrNull()
+        val queueIndex = player.currentMediaItemIndex
+        return if (MediaItems.playlistId(now) == playlistId && queueIndex in matches) queueIndex else matches.first()
     }
 
     private fun label(entry: M3uEntry): String = MediaItems.label(item(entry).mediaMetadata)

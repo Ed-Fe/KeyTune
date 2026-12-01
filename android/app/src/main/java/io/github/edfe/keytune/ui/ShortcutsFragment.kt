@@ -62,6 +62,7 @@ class ShortcutsFragment : ListScreen() {
             Key.RIGHT_BRACKET -> "]"
             Key.BACKSLASH -> "\\"
             Key.F1 -> "F1"
+            Key.F3 -> "F3"
             Key.DIGIT_0 -> "0"
             Key.DIGIT_1 -> "1"
             Key.DIGIT_2 -> "2"
@@ -128,6 +129,9 @@ class ShortcutsFragment : ListScreen() {
                 Action.DOWNLOAD -> R.string.shortcut_download
                 Action.RELATED_AUTOPLAY -> R.string.shortcut_related_autoplay
                 Action.READ_SUBTITLES -> R.string.prefs_read_subtitles
+                Action.FIND -> R.string.shortcut_find
+                Action.FIND_NEXT -> R.string.shortcut_find_next
+                Action.FIND_PREVIOUS -> R.string.shortcut_find_previous
                 Action.SPONSORBLOCK_SKIP -> R.string.shortcut_sb_skip
                 Action.SPONSORBLOCK_UNDO -> R.string.shortcut_sb_undo
                 Action.SPONSORBLOCK_MARK_START -> R.string.shortcut_sb_mark_start

@@ -14,6 +14,13 @@ class DownloadNamesTest {
     }
 
     @Test
+    fun listFolderNamesAreCleaned() {
+        assertEquals("Rock AC DC", DownloadNames.folderName("Rock: AC/DC"))
+        assertEquals("Podcast", DownloadNames.folderName("..Podcast."))
+        assertNull(DownloadNames.folderName(" / "))
+    }
+
+    @Test
     fun titleThatAlreadyNamesTheArtistIsNotRepeated() {
         assertEquals("Queen - Bohemian Rhapsody.webm", DownloadNames.fileName("Queen", "Queen - Bohemian Rhapsody", "webm"))
     }

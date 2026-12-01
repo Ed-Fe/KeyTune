@@ -56,6 +56,18 @@ object LibraryMarkActions {
         else -> context.getString(R.string.marks_rating_many, stars)
     }
 
+    /**
+     * Os marcadores de uma mídia para o detalhe da linha, como os que o Windows põe ao lado do
+     * nome: "Favorito, 5 estrelas". Vazio quando ela não tem nenhum.
+     */
+    fun marksText(context: Context, mediaId: String): String {
+        val record = app(context).libraryMarks.marks.record(mediaId) ?: return ""
+        return listOfNotNull(
+            context.getString(R.string.info_favorite).takeIf { record.favorite },
+            ratingText(context, record.rating).takeIf { record.rating > 0 },
+        ).joinToString(", ")
+    }
+
     /** As linhas da janela de informações: favorito, avaliação e quantas vezes tocou. */
     fun infoLines(context: Context, item: MediaItem): List<String> {
         if (!applies(item)) return emptyList()

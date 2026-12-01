@@ -12,8 +12,8 @@ package io.github.edfe.keytune.core
 object Shortcuts {
     enum class Key {
         SPACE, LEFT, RIGHT, UP, DOWN, HOME, END, PAGE_UP, PAGE_DOWN,
-        PERIOD, COMMA, LEFT_BRACKET, RIGHT_BRACKET, BACKSLASH, F1,
-        A, B, C, D, E, G, H, I, J, L, M, N, P, Q, R, S, T, U, V, Y,
+        PERIOD, COMMA, LEFT_BRACKET, RIGHT_BRACKET, BACKSLASH, F1, F3,
+        A, B, C, D, E, F, G, H, I, J, L, M, N, P, Q, R, S, T, U, V, Y,
         DIGIT_0, DIGIT_1, DIGIT_2, DIGIT_3, DIGIT_4, DIGIT_5,
     }
 
@@ -29,7 +29,7 @@ object Shortcuts {
         QUEUE, SLEEP_TIMER, EQUALIZER, KEYTUBE, RADIOS, PODCASTS, PREFERENCES, TRACK_INFO, HELP,
         SPONSORBLOCK_SKIP, SPONSORBLOCK_UNDO, SPONSORBLOCK_MARK_START, SPONSORBLOCK_SUBMIT, SPONSORBLOCK_VOTE_UP, SPONSORBLOCK_VOTE_DOWN,
         FAVORITE, RATE_0, RATE_1, RATE_2, RATE_3, RATE_4, RATE_5, HISTORY, CONTINUE_LISTENING, KEYTUBE_RADIO, DOWNLOAD,
-        RELATED_AUTOPLAY, READ_SUBTITLES,
+        RELATED_AUTOPLAY, READ_SUBTITLES, FIND, FIND_NEXT, FIND_PREVIOUS,
         YT_LIKE, YT_DISLIKE, YT_ADD_TO_PLAYLIST, COMMENTS, LYRICS, EDIT_TAGS, COPY_LINK,
         EQ_PRESET_NEXT, EQ_PRESET_PREVIOUS, LIBRARY_SEARCH, TOGGLE_VIDEO,
     }
@@ -40,8 +40,8 @@ object Shortcuts {
         val alt: Boolean = false,
         val shift: Boolean = false,
     ) {
-        /** Sem Ctrl e sem Alt: tecla que só vale no player (o F1 vale em todo lugar). */
-        val playerOnly: Boolean get() = !ctrl && !alt && key != Key.F1
+        /** Sem Ctrl e sem Alt: tecla que só vale no player (o F1 e o F3 valem em todo lugar). */
+        val playerOnly: Boolean get() = !ctrl && !alt && key != Key.F1 && key != Key.F3
     }
 
     data class Shortcut(val chord: Chord, val action: Action)
@@ -121,6 +121,10 @@ object Shortcuts {
         ctrlAlt(Key.COMMA, Action.EQ_PRESET_PREVIOUS),
         ctrlAlt(Key.V, Action.TOGGLE_VIDEO),
         ctrl(Key.G, Action.LIBRARY_SEARCH),
+        // O Localizar das listas, como no Windows: Ctrl+F pergunta o texto, F3 e Shift+F3 andam nos resultados.
+        ctrl(Key.F, Action.FIND),
+        plain(Key.F3, Action.FIND_NEXT),
+        shift(Key.F3, Action.FIND_PREVIOUS),
         // O SponsorBlock, com as teclas do Windows.
         ctrl(Key.J, Action.SPONSORBLOCK_SKIP),
         ctrlShift(Key.J, Action.SPONSORBLOCK_UNDO),

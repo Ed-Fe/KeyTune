@@ -5515,3 +5515,127 @@ msgstr "Report copied."
 #. diag_log_heading
 msgid "Registro do app (últimas 200 linhas)"
 msgstr "App log (last 200 lines)"
+
+#. find_in_list
+msgid "Localizar…"
+msgstr "Find…"
+
+#. find_next
+msgid "Localizar o próximo"
+msgstr "Find next"
+
+#. find_title
+msgid "Localizar item"
+msgstr "Find item"
+
+#. find_label
+msgid "Texto a localizar"
+msgstr "Text to find"
+
+#. find_no_match
+msgid "Nenhum item corresponde a “%1$s”."
+msgstr "No item matches “%1$s”."
+
+#. find_nothing_here
+msgid "Não há itens para localizar nesta tela."
+msgstr "There are no items to find on this screen."
+
+#. shortcut_find
+msgid "Localizar um item na lista"
+msgstr "Find an item in the list"
+
+#. shortcut_find_next
+msgid "Próximo resultado da busca na lista"
+msgstr "Next result of the find in the list"
+
+#. shortcut_find_previous
+msgid "Resultado anterior da busca na lista"
+msgstr "Previous result of the find in the list"
+
+#. library_create_playlist
+msgid "Criar playlist com esta pasta"
+msgstr "Create playlist from this folder"
+
+#. library_playlist_created
+msgid "Playlist %1$s criada. Itens: %2$d."
+msgstr "Playlist %1$s created. Items: %2$d."
+
+#. library_scope_title
+msgid "O que entra na playlist"
+msgstr "What goes into the playlist"
+
+#. library_scope_folder
+msgid "Só as mídias desta pasta"
+msgstr "Only the media in this folder"
+
+#. library_scope_subfolders
+msgid "Esta pasta e as subpastas"
+msgstr "This folder and its subfolders"
+
+#. download_all
+msgid "Baixar tudo"
+msgstr "Download all"
+
+#. download_all_ask
+msgid "Itens a baixar: %1$d. Pasta: %2$s."
+msgstr "Items to download: %1$d. Folder: %2$s."
+
+#. download_all_ignored
+msgid "Ficam de fora, porque não dá para baixá-los: %1$d."
+msgstr "Left out because they can't be downloaded: %1$d."
+
+#. download_all_none
+msgid "Nada para baixar nesta lista. Só dá para baixar músicas e vídeos do KeyTube e episódios de podcast."
+msgstr "Nothing to download in this list. Only KeyTube songs and videos and podcast episodes can be downloaded."
+
+#. download_all_started
+msgid "Downloads na fila: %1$d, na pasta %2$s."
+msgstr "Downloads queued: %1$d, in the folder %2$s."
+
+#. download_all_skipped
+msgid "Já estavam na fila: %1$d."
+msgstr "Already in the queue: %1$d."
+
+#. download_batch_done
+msgid "Downloads concluídos: %1$d, em %2$s."
+msgstr "Downloads finished: %1$d, in %2$s."
+
+#. download_batch_partial
+msgid "Downloads concluídos: %1$d de %2$d, em %3$s. Falharam: %4$d."
+msgstr "Downloads finished: %1$d of %2$d, in %3$s. Failed: %4$d."
+
+#. download_batch_failed
+msgid "Não foi possível baixar nenhum dos itens (%1$d): %2$s"
+msgstr "None of the items could be downloaded (%1$d): %2$s"
+
+#. download_state_percent
+msgid "Download em andamento: %1$d%%."
+msgstr "Download in progress: %1$d%%."
+
+#. download_state
+msgid "Download em andamento."
+msgstr "Download in progress."
+
+#. download_state_waiting
+msgid "Na fila de downloads, depois de %1$d."
+msgstr "In the download queue, after %1$d."
+
+#. download_state_next
+msgid "Na fila de downloads: é o próximo."
+msgstr "In the download queue: it's next."
+
+#. download_cancel_ask
+msgid "Deseja cancelar o download?"
+msgstr "Do you want to cancel the download?"
+
+#. download_cancel_one
+msgid "Cancelar download"
+msgstr "Cancel download"
+
+#. download_keep
+msgid "Continuar baixando"
+msgstr "Keep downloading"
+
+#. download_cancelled_one
+msgid "Download cancelado: %1$s."
+msgstr "Download canceled: %1$s."

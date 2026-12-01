@@ -6,6 +6,7 @@ import androidx.core.os.bundleOf
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.PodcastEpisode
 import io.github.edfe.keytune.core.PodcastShow
+import io.github.edfe.keytune.playback.MediaItems
 
 /** Os episódios de um podcast, do mais novo para o mais antigo. */
 class EpisodesFragment : ListScreen() {
@@ -53,6 +54,10 @@ class EpisodesFragment : ListScreen() {
                 ScreenAction(getString(R.string.podcast_about)) {
                     Dialogs.showText(requireContext(), show.title, show.description.ifEmpty { getString(R.string.podcast_no_description) })
                 },
+                ScreenAction(getString(R.string.download_all)) {
+                    DownloadActions.requestAll(main, episodes.map { MediaItems.episode(show, it) }, show.title)
+                },
+                findAction(),
             ),
         )
     }

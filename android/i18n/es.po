@@ -5515,3 +5515,127 @@ msgstr "Informe copiado."
 #. diag_log_heading
 msgid "Registro do app (últimas 200 linhas)"
 msgstr "Registro de la app (últimas 200 líneas)"
+
+#. find_in_list
+msgid "Localizar…"
+msgstr "Buscar…"
+
+#. find_next
+msgid "Localizar o próximo"
+msgstr "Buscar el siguiente"
+
+#. find_title
+msgid "Localizar item"
+msgstr "Buscar elemento"
+
+#. find_label
+msgid "Texto a localizar"
+msgstr "Texto a buscar"
+
+#. find_no_match
+msgid "Nenhum item corresponde a “%1$s”."
+msgstr "Ningún elemento coincide con «%1$s»."
+
+#. find_nothing_here
+msgid "Não há itens para localizar nesta tela."
+msgstr "No hay elementos para buscar en esta pantalla."
+
+#. shortcut_find
+msgid "Localizar um item na lista"
+msgstr "Buscar un elemento en la lista"
+
+#. shortcut_find_next
+msgid "Próximo resultado da busca na lista"
+msgstr "Siguiente resultado de la búsqueda en la lista"
+
+#. shortcut_find_previous
+msgid "Resultado anterior da busca na lista"
+msgstr "Resultado anterior de la búsqueda en la lista"
+
+#. library_create_playlist
+msgid "Criar playlist com esta pasta"
+msgstr "Crear lista con esta carpeta"
+
+#. library_playlist_created
+msgid "Playlist %1$s criada. Itens: %2$d."
+msgstr "Lista %1$s creada. Elementos: %2$d."
+
+#. library_scope_title
+msgid "O que entra na playlist"
+msgstr "Qué entra en la lista"
+
+#. library_scope_folder
+msgid "Só as mídias desta pasta"
+msgstr "Solo los archivos de esta carpeta"
+
+#. library_scope_subfolders
+msgid "Esta pasta e as subpastas"
+msgstr "Esta carpeta y sus subcarpetas"
+
+#. download_all
+msgid "Baixar tudo"
+msgstr "Descargar todo"
+
+#. download_all_ask
+msgid "Itens a baixar: %1$d. Pasta: %2$s."
+msgstr "Elementos para descargar: %1$d. Carpeta: %2$s."
+
+#. download_all_ignored
+msgid "Ficam de fora, porque não dá para baixá-los: %1$d."
+msgstr "Quedan fuera porque no se pueden descargar: %1$d."
+
+#. download_all_none
+msgid "Nada para baixar nesta lista. Só dá para baixar músicas e vídeos do KeyTube e episódios de podcast."
+msgstr "Nada para descargar en esta lista. Solo se pueden descargar canciones y videos de KeyTube y episodios de podcast."
+
+#. download_all_started
+msgid "Downloads na fila: %1$d, na pasta %2$s."
+msgstr "Descargas en cola: %1$d, en la carpeta %2$s."
+
+#. download_all_skipped
+msgid "Já estavam na fila: %1$d."
+msgstr "Ya estaban en la cola: %1$d."
+
+#. download_batch_done
+msgid "Downloads concluídos: %1$d, em %2$s."
+msgstr "Descargas terminadas: %1$d, en %2$s."
+
+#. download_batch_partial
+msgid "Downloads concluídos: %1$d de %2$d, em %3$s. Falharam: %4$d."
+msgstr "Descargas terminadas: %1$d de %2$d, en %3$s. Fallaron: %4$d."
+
+#. download_batch_failed
+msgid "Não foi possível baixar nenhum dos itens (%1$d): %2$s"
+msgstr "No se pudo descargar ninguno de los elementos (%1$d): %2$s"
+
+#. download_state_percent
+msgid "Download em andamento: %1$d%%."
+msgstr "Descarga en curso: %1$d%%."
+
+#. download_state
+msgid "Download em andamento."
+msgstr "Descarga en curso."
+
+#. download_state_waiting
+msgid "Na fila de downloads, depois de %1$d."
+msgstr "En la cola de descargas, después de %1$d."
+
+#. download_state_next
+msgid "Na fila de downloads: é o próximo."
+msgstr "En la cola de descargas: es el siguiente."
+
+#. download_cancel_ask
+msgid "Deseja cancelar o download?"
+msgstr "¿Quieres cancelar la descarga?"
+
+#. download_cancel_one
+msgid "Cancelar download"
+msgstr "Cancelar descarga"
+
+#. download_keep
+msgid "Continuar baixando"
+msgstr "Seguir descargando"
+
+#. download_cancelled_one
+msgid "Download cancelado: %1$s."
+msgstr "Descarga cancelada: %1$s."
