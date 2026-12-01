@@ -22,9 +22,16 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **Player:** abre pelo mini player (e pela notificação). Tem só o que está tocando, num
   bloco que é o título da tela e tem tocar, pausar, trocar de faixa, voltar, avançar e
   novo marcador no menu de ações do TalkBack; a barra de posição; anterior, tocar/pausar
-  e próxima; a fila; e **Mais opções**, com velocidade, repetição, aleatório, pular
-  silêncio, temporizador, equalizador, marcadores, repetição A-B, adicionar a uma
-  playlist, letra, editar tags e informações.
+  e próxima; a fila; e **Mais opções**, em duas partes. **Reprodução** tem velocidade,
+  tom (de -12 a +12 semitons, com voltar ao tom original), modo de repetição, aleatório,
+  reprodução automática, pular silêncio, temporizador, equalizador e AutoDJ. **Mídia
+  atual** tem marcadores, repetição A-B, capítulos, adicionar a uma playlist, comentários,
+  letra, editar tags e informações.
+- **Modo de repetição:** os quatro do Windows, na mesma ordem da tecla R: **Repetição
+  desligada**, **Repetir faixa atual**, **Repetir playlist** e **Tocar apenas esta faixa**,
+  que para ao fim da faixa e avisa "Faixa finalizada.". Com **Reprodução automática**
+  desligada (em **Mais opções** e em **Preferências**, **Reprodução**), o que você escolhe
+  também toca até o fim e para, menos quando a faixa atual repete.
 - **Ações da faixa:** a fila, as playlists, a biblioteca, o KeyTube e os episódios
   oferecem as mesmas: tocar, tocar em seguida, adicionar à fila, adicionar a uma playlist,
   editar tags (nos arquivos da biblioteca) e informações.

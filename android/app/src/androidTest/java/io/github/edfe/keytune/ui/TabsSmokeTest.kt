@@ -79,6 +79,8 @@ class TabsSmokeTest {
                     rows.first { it.id == "crossfade" }.detail,
                 )
                 assertEquals(false, rows.first { it.id == "crossfade_manual" }.checked)
+                // A reprodução automática do Windows começa ligada.
+                assertEquals(true, rows.first { it.id == "autoplay_next" }.checked)
                 activity.findViewById<View>(R.id.tab_playlists).performClick()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -104,6 +106,27 @@ class TabsSmokeTest {
                 activity.openPlayer()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            // Mais opções abre por cima do player, começando pelos modos de reprodução, e sai com o Voltar.
+            scenario.onActivity { activity ->
+                activity.push(PlayerOptionsFragment())
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is PlayerOptionsFragment)
+                val list = activity.visibleFragment()!!.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
+                val ids = (list.adapter as RowAdapter).rows.map { it.id }
+                // Sem o player conectado ainda, a lista pode estar vazia (carregando).
+                if (ids.isNotEmpty()) {
+                    assertEquals("modes_heading", ids.first())
+                    assertTrue(ids.containsAll(listOf("speed", "pitch", "repeat", "shuffle", "autoplay_next", "skip_silence", "sleep", "equalizer", "autodj")))
+                }
+                activity.onBackPressedDispatcher.onBackPressed()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertEquals(NowPlayingFragment::class.java, activity.visibleFragment()?.javaClass)
+            }
 
             // A tela do equalizador abre por cima do player e sai com o Voltar.
             scenario.onActivity { activity ->

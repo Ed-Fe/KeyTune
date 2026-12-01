@@ -1027,24 +1027,20 @@ msgstr ""
 msgid "Velocidade: %1$s"
 msgstr ""
 
-#. repeat_button
-msgid "Repetir: %1$s"
-msgstr ""
-
 #. repeat_title
-msgid "Repetir"
+msgid "Modo de repetição"
 msgstr ""
 
-#. repeat_off, sleep_button_off, equalizer_button_off, autodj_state_off
-msgid "desligado"
+#. repeat_off
+msgid "Repetição desligada"
 msgstr ""
 
 #. repeat_one
-msgid "só esta mídia"
+msgid "Repetir faixa atual"
 msgstr ""
 
 #. repeat_all
-msgid "a fila toda"
+msgid "Repetir playlist"
 msgstr ""
 
 #. shuffle_option_on
@@ -1057,14 +1053,6 @@ msgstr ""
 
 #. skip_silence
 msgid "Pular silêncio"
-msgstr ""
-
-#. skip_silence_option_on
-msgid "Pular silêncio: ligado"
-msgstr ""
-
-#. skip_silence_option_off
-msgid "Pular silêncio: desligado"
 msgstr ""
 
 #. skip_silence_on
@@ -1475,8 +1463,8 @@ msgstr ""
 msgid "Temporizador"
 msgstr ""
 
-#. sleep_button
-msgid "Temporizador: %1$s"
+#. sleep_button_off, equalizer_button_off, autodj_state_off
+msgid "desligado"
 msgstr ""
 
 #. sleep_button_end_of_item
@@ -1557,10 +1545,6 @@ msgstr ""
 
 #. equalizer_title
 msgid "Equalizador"
-msgstr ""
-
-#. equalizer_button
-msgid "Equalizador: %1$s"
 msgstr ""
 
 #. equalizer_enable
@@ -5149,4 +5133,44 @@ msgstr ""
 
 #. prefs_resume_heading
 msgid "Retomar de onde parou"
+msgstr ""
+
+#. repeat_stop
+msgid "Tocar apenas esta faixa"
+msgstr ""
+
+#. track_finished
+msgid "Faixa finalizada."
+msgstr ""
+
+#. autoplay_next_title
+msgid "Reprodução automática"
+msgstr ""
+
+#. autoplay_next_on
+msgid "Reprodução automática ativada."
+msgstr ""
+
+#. autoplay_next_off
+msgid "Reprodução automática desativada."
+msgstr ""
+
+#. autoplay_next_pref
+msgid "Passar sozinho para a próxima faixa ou vídeo"
+msgstr ""
+
+#. autoplay_next_help
+msgid "Desligada, o que você escolhe toca até o fim e para, sem tocar mais nada em seguida."
+msgstr ""
+
+#. pitch_title
+msgid "Tom"
+msgstr ""
+
+#. shuffle_title
+msgid "Aleatório"
+msgstr ""
+
+#. player_options_media
+msgid "Mídia atual"
 msgstr ""

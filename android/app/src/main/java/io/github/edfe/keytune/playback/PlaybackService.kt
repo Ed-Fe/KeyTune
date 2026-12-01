@@ -47,7 +47,9 @@ import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.AnnouncerPhrases
 import io.github.edfe.keytune.core.AudioDynamics
 import io.github.edfe.keytune.core.PositionText
+import io.github.edfe.keytune.core.RepeatModes
 import io.github.edfe.keytune.core.ResumePolicy
+import io.github.edfe.keytune.core.Shortcuts
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.KeyTubeStreams
 import io.github.edfe.keytune.keytube.YouTubeLinks
@@ -123,8 +125,9 @@ class PlaybackService : MediaSessionService() {
         // A próxima faixa da fila já começa a carregar antes da hora, como o preload do Windows:
         // a troca (com ou sem crossfade) não espera o link do KeyTube nem o começo do arquivo.
         player.preloadConfiguration = ExoPlayer.PreloadConfiguration(NEXT_ITEM_PRELOAD_US)
-        player.playbackParameters = PlaybackParameters(settings.speed)
-        player.repeatMode = settings.repeatMode
+        // A velocidade e o tom voltam como estavam, como no Windows.
+        player.playbackParameters = PlaybackParameters(settings.speed, Shortcuts.pitchScale(settings.pitchSemitones))
+        player.repeatMode = if (settings.repeatStop) Player.REPEAT_MODE_OFF else settings.repeatMode
         player.shuffleModeEnabled = settings.shuffle
         // Uma sessão de áudio só do KeyTune, para o equalizador valer só para o que ele toca.
         getSystemService(AudioManager::class.java)?.generateAudioSessionId()
@@ -132,7 +135,14 @@ class PlaybackService : MediaSessionService() {
             ?.let { player.audioSessionId = it }
         Cues.attach(this)
         announcer = TrackAnnouncer(this, settings)
-        sleepTimer = SleepTimer(this, player, handler, notice = { notice(it, AnnounceKind.TIMER) }, changed = ::publishState)
+        sleepTimer = SleepTimer(
+            this,
+            player,
+            handler,
+            notice = { notice(it, AnnounceKind.TIMER) },
+            changed = ::publishState,
+            keepsPausingAtEnd = ::stopsAtEndOfTrack,
+        )
         chapters = ChapterTracker(this, player, handler, session = { app.keyTubeAccount.sessionCookie() }, notice = { notice(it, AnnounceKind.CHAPTER) }, changed = ::publishState)
         history = HistoryTracker(player, handler, settings, app.libraryMarks)
         youTubeHistory = YouTubeHistoryReporter(player, handler, settings, app.keyTubeAccount) { app.youTubeWeb }
@@ -166,7 +176,16 @@ class PlaybackService : MediaSessionService() {
             changed = ::publishState,
         )
         autoDjSession = AutoDjSessionController(this, player, autoDj, app.playlists, changed = ::publishState)
-        relatedAutoplay = RelatedAutoplay(player, handler, settings, app.keyTubeAccount, notice = ::notice, text = ::getString, busy = { autoDjSession.isActive })
+        relatedAutoplay = RelatedAutoplay(
+            player,
+            handler,
+            settings,
+            app.keyTubeAccount,
+            notice = ::notice,
+            text = ::getString,
+            busy = { autoDjSession.isActive },
+            stopsAtEnd = ::stopsAtEndOfTrack,
+        )
         youTubeNotifications = YouTubeNotificationWatcher(this, handler, settings, app.keyTubeAccount, app.youTubeWeb, notice = { notice(it, AnnounceKind.YT_NOTIFICATIONS) })
         youTubeNotifications.refresh()
         // A última fila volta pausada, como a sessão que o Windows restaura ao iniciar.
@@ -272,6 +291,8 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.AB_BOOKMARKS -> loopBetweenBookmarks()
                 PlaybackCommands.AB_CLEAR -> clearAb(announce = true)
                 PlaybackCommands.SET_SKIP_SILENCE -> setSkipSilence(args.getBoolean(PlaybackCommands.ARG_ENABLED))
+                PlaybackCommands.SET_REPEAT -> setRepeat(args.getInt(PlaybackCommands.ARG_MODE, RepeatModes.OFF))
+                PlaybackCommands.SET_AUTOPLAY_NEXT -> setAutoplayNext(args.getBoolean(PlaybackCommands.ARG_ENABLED, true))
                 PlaybackCommands.SLEEP_SET -> {
                     val minutes = args.getInt(PlaybackCommands.ARG_MINUTES, 0)
                     if (minutes > 0) sleepTimer.start(minutes) else sleepTimer.startAtEndOfItem(isLive())
@@ -398,8 +419,13 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // O temporizador "ao fim da faixa" vem antes, como no Windows: ele só pausa.
+            val timerAtEnd = sleepTimer.pausesAtEndOfItem
             sleepTimer.onPlayWhenReadyChanged(playWhenReady, reason)
             if (!playWhenReady) announcer.stop()
+            if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && !timerAtEnd && stopsAtEndOfTrack()) {
+                finishTrack()
+            }
         }
 
         override fun onTracksChanged(tracks: Tracks) {
@@ -412,6 +438,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            val timerAtEnd = sleepTimer.pausesAtEndOfItem
             sleepTimer.onPlaybackStateChanged(playbackState)
             val item = player.currentMediaItem ?: return
             when (playbackState) {
@@ -419,6 +446,10 @@ class PlaybackService : MediaSessionService() {
                 Player.STATE_ENDED -> {
                     app.resume.remove(item.mediaId)
                     markEpisodeFinished(item)
+                    // A última faixa da fila também acaba com o aviso de "Tocar apenas esta faixa".
+                    if (!timerAtEnd && player.playWhenReady && stopsAtEndOfTrack()) {
+                        notice(getString(R.string.track_finished), AnnounceKind.PLAYBACK)
+                    }
                 }
             }
         }
@@ -439,11 +470,18 @@ class PlaybackService : MediaSessionService() {
         override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
             // No AutoDJ, a faixa que entra anda no tempo da que sai só durante a transição.
             if (!crossfader.drivesSpeed) app.settings.speed = playbackParameters.speed
+            // O tom só muda pelas telas e pelo teclado; a transição mexe só na velocidade.
+            app.settings.pitchSemitones = Shortcuts.semitones(playbackParameters.pitch)
         }
 
         // A sessão AutoDJ desliga os dois só enquanto dura; isso não fica guardado.
         override fun onRepeatModeChanged(repeatMode: Int) {
-            if (!inAutoDjSession()) app.settings.repeatMode = repeatMode
+            if (!inAutoDjSession()) {
+                app.settings.repeatMode = repeatMode
+                // Uma repetição ligada por outro controle (a notificação, o relógio) tira "Tocar apenas esta faixa".
+                if (repeatMode != Player.REPEAT_MODE_OFF) app.settings.repeatStop = false
+            }
+            publishState()
         }
 
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
@@ -554,6 +592,46 @@ class PlaybackService : MediaSessionService() {
         return getString(if (enabled) R.string.skip_silence_on else R.string.skip_silence_off)
     }
 
+    // --- Repetição e reprodução automática -------------------------------------
+
+    /** Se o player para ao fim da faixa atual: veja [RepeatModes.stopsAtEnd]. */
+    private fun stopsAtEndOfTrack(): Boolean =
+        RepeatModes.stopsAtEnd(player.repeatMode, app.settings.repeatStop, app.settings.autoplayNext, inAutoDjSession())
+
+    /**
+     * Parar ao fim da faixa é o pauseAtEndOfMediaItems do Media3, que o temporizador "ao fim
+     * da faixa" também usa: vale quando um dos dois pede. Também desliga o crossfade e o
+     * AutoDJ fora da sessão, que não passam para a próxima com ele ligado.
+     */
+    private fun syncStopAtEnd() {
+        if (!::sleepTimer.isInitialized) return
+        val wanted = stopsAtEndOfTrack() || sleepTimer.pausesAtEndOfItem
+        if (player.pauseAtEndOfMediaItems != wanted) player.pauseAtEndOfMediaItems = wanted
+    }
+
+    /** Como o Windows ao fim da faixa sem passar para a próxima: ela volta ao começo, parada, e o KeyTune avisa. */
+    private fun finishTrack() {
+        val item = player.currentMediaItem ?: return
+        app.resume.remove(item.mediaId)
+        markEpisodeFinished(item)
+        player.seekTo(player.currentMediaItemIndex, 0)
+        notice(getString(R.string.track_finished), AnnounceKind.PLAYBACK)
+    }
+
+    private fun setRepeat(mode: Int): String {
+        val wanted = mode.takeIf { it in RepeatModes.ORDER } ?: RepeatModes.OFF
+        app.settings.repeatStop = wanted == RepeatModes.STOP
+        player.repeatMode = if (wanted == RepeatModes.STOP) Player.REPEAT_MODE_OFF else wanted
+        publishState()
+        return getString(repeatLabel(wanted)) + "."
+    }
+
+    private fun setAutoplayNext(enabled: Boolean): String {
+        app.settings.autoplayNext = enabled
+        publishState()
+        return getString(if (enabled) R.string.autoplay_next_on else R.string.autoplay_next_off)
+    }
+
     // --- Repetição A-B --------------------------------------------------------
 
     private fun pressAb(): String {
@@ -651,6 +729,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun publishState() {
+        // O estado muda por muitos caminhos (a sessão AutoDJ, o temporizador, a repetição); a
+        // parada ao fim da faixa acompanha todos.
+        syncStopAtEnd()
         val extras = Bundle().apply {
             abLoop.range?.let {
                 putLong(PlaybackCommands.EXTRA_AB_START, it.startMs)
@@ -658,6 +739,8 @@ class PlaybackService : MediaSessionService() {
             }
             abLoop.pendingStartMs?.let { putLong(PlaybackCommands.EXTRA_AB_PENDING, it) }
             putBoolean(PlaybackCommands.EXTRA_SKIP_SILENCE, app.settings.skipSilence)
+            putBoolean(PlaybackCommands.EXTRA_REPEAT_STOP, app.settings.repeatStop)
+            putBoolean(PlaybackCommands.EXTRA_AUTOPLAY_NEXT, app.settings.autoplayNext)
             putString(PlaybackCommands.EXTRA_NOTICE, noticeText)
             putInt(PlaybackCommands.EXTRA_NOTICE_SEQUENCE, noticeSequence)
             putString(PlaybackCommands.EXTRA_NOTICE_KIND, noticeKind.key)

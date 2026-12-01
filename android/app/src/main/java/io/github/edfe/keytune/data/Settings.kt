@@ -16,6 +16,7 @@ import io.github.edfe.keytune.core.EffectiveAutoDj
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.LibraryMarks
 import io.github.edfe.keytune.core.ResumePolicy
+import io.github.edfe.keytune.core.Shortcuts
 import io.github.edfe.keytune.core.UpdateChannels
 import io.github.edfe.keytune.keytube.SponsorBlockSegments
 
@@ -58,9 +59,24 @@ class Settings(context: Context) {
         get() = prefs.getFloat(KEY_SPEED, 1f).coerceIn(MIN_SPEED, MAX_SPEED)
         set(value) = prefs.edit { putFloat(KEY_SPEED, value.coerceIn(MIN_SPEED, MAX_SPEED)) }
 
+    /** O tom em semitons, de -12 a +12, como no Windows: muda sem mudar a velocidade. */
+    var pitchSemitones: Int
+        get() = prefs.getInt(KEY_PITCH, 0).coerceIn(Shortcuts.PITCH_MIN, Shortcuts.PITCH_MAX)
+        set(value) = prefs.edit { putInt(KEY_PITCH, value.coerceIn(Shortcuts.PITCH_MIN, Shortcuts.PITCH_MAX)) }
+
     var repeatMode: Int
         get() = prefs.getInt(KEY_REPEAT, 0)
         set(value) = prefs.edit { putInt(KEY_REPEAT, value) }
+
+    /** "Tocar apenas esta faixa", o quarto modo de repetição do Windows: ao fim da faixa, para. */
+    var repeatStop: Boolean
+        get() = prefs.getBoolean(KEY_REPEAT_STOP, false)
+        set(value) = prefs.edit { putBoolean(KEY_REPEAT_STOP, value) }
+
+    /** A reprodução automática do Windows (`autoplay_next`): desligada, o que você escolhe toca até o fim e para. */
+    var autoplayNext: Boolean
+        get() = prefs.getBoolean(KEY_AUTOPLAY_NEXT, true)
+        set(value) = prefs.edit { putBoolean(KEY_AUTOPLAY_NEXT, value) }
 
     var shuffle: Boolean
         get() = prefs.getBoolean(KEY_SHUFFLE, false)
@@ -287,6 +303,9 @@ class Settings(context: Context) {
         private const val KEY_HISTORY_LIMIT = "history_limit"
         private const val KEY_SPEED = "speed"
         private const val KEY_REPEAT = "repeat_mode"
+        private const val KEY_PITCH = "pitch_semitones"
+        private const val KEY_REPEAT_STOP = "repeat_stop"
+        private const val KEY_AUTOPLAY_NEXT = "autoplay_next"
         private const val KEY_SHUFFLE = "shuffle"
         private const val KEY_SEEK_STEP = "seek_step_seconds"
         private const val KEY_CROSSFADE = "crossfade_seconds"

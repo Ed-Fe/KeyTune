@@ -26,6 +26,8 @@ internal class RelatedAutoplay(
     private val text: (Int) -> String,
     /** Verdadeiro enquanto outra coisa cuida da fila, como a sessão AutoDJ. */
     private val busy: () -> Boolean = { false },
+    /** O player para ao fim da faixa ("Tocar apenas esta faixa" ou sem reprodução automática), como no Windows. */
+    private val stopsAtEnd: () -> Boolean = { false },
 ) {
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
     /** O vídeo cuja rádio já foi pedida, para não pedir de novo a cada evento. */
@@ -43,7 +45,7 @@ internal class RelatedAutoplay(
     }
 
     private fun maybeExtend() {
-        if (!settings.keyTubeAutoplayRelated || busy()) return
+        if (!settings.keyTubeAutoplayRelated || busy() || stopsAtEnd()) return
         if (player.repeatMode != Player.REPEAT_MODE_OFF) return
         val count = player.mediaItemCount
         if (count == 0 || player.currentMediaItemIndex != count - 1) return

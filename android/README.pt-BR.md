@@ -29,7 +29,7 @@ As versões de teste saem do workflow "Android" do GitHub Actions, no artefato `
 ## Primeiros passos
 
 - Na aba **Biblioteca**, toque em **Escolher pasta** e escolha a pasta das músicas. O toque duplo num arquivo toca; as outras ações (tocar em seguida, adicionar à fila, adicionar a uma playlist) ficam no menu de ações do TalkBack e no toque longo.
-- O mini player, embaixo, abre o player. O primeiro item dele é o bloco do título, com tocar, pausar e trocar de faixa nas ações do TalkBack. **Mais opções** tem velocidade, repetição, temporizador, equalizador, marcadores, letra e o resto.
+- O mini player, embaixo, abre o player. O primeiro item dele é o bloco do título, com tocar, pausar e trocar de faixa nas ações do TalkBack. **Mais opções** tem duas partes: Reprodução (velocidade, tom, repetição, aleatório, reprodução automática, temporizador, equalizador, AutoDJ) e Mídia atual (marcadores, repetição A-B, letra, tags e o resto).
 - **KeyTube** e **Preferências** ficam no alto da tela.
 - Com teclado físico, **Preferências > Teclado físico** lista as teclas.
 
