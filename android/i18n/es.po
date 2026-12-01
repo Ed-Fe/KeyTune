@@ -4977,3 +4977,130 @@ msgstr "Aleatorio"
 #. player_options_media
 msgid "Mídia atual"
 msgstr "Medio actual"
+#. cues_choose_file
+msgid "Escolher um arquivo para o som…"
+msgstr "Elegir un archivo para el sonido…"
+
+#. cues_reset_file
+msgid "Voltar ao som original"
+msgstr "Volver al sonido original"
+
+#. cues_custom_label
+msgid "%1$s (arquivo escolhido)"
+msgstr "%1$s (archivo elegido)"
+
+#. cues_file_chosen
+msgid "Arquivo escolhido para o som."
+msgstr "Archivo elegido para el sonido."
+
+#. cues_file_reset
+msgid "O som voltou ao original."
+msgstr "El sonido volvió al original."
+
+#. cues_file_not_found
+msgid "O arquivo escolhido não foi encontrado."
+msgstr "No se encontró el archivo elegido."
+
+#. cues_file_not_audio
+msgid "O arquivo escolhido não é um áudio que o KeyTune consiga usar."
+msgstr "El archivo elegido no es un audio que KeyTune pueda usar."
+
+#. cues_file_too_long
+msgid "O som precisa ter até %1$d segundos."
+msgstr "El sonido debe durar hasta %1$d segundos."
+
+#. prefs_show_video
+msgid "Mostrar o vídeo"
+msgstr "Mostrar el vídeo"
+
+#. prefs_show_video_help
+msgid "Mostra no player a imagem dos vídeos da biblioteca e do KeyTube. Desligado, toca só o áudio."
+msgstr "Muestra en el reproductor la imagen de los vídeos de la biblioteca y de KeyTube. Desactivado, solo suena el audio."
+
+#. about_changelog
+msgid "Histórico de mudanças"
+msgstr "Historial de cambios"
+
+#. about_changelog_help
+msgid "O que mudou em cada versão, da mais nova para a mais antiga."
+msgstr "Lo que cambió en cada versión, de la más nueva a la más antigua."
+
+#. about_version_title
+msgid "Versão %1$s"
+msgstr "Versión %1$s"
+
+#. about_credits
+msgid "Créditos"
+msgstr "Créditos"
+
+#. about_credits_help
+msgid "As bibliotecas, os serviços, os sons e as pessoas por trás do KeyTune."
+msgstr "Las bibliotecas, los servicios, los sonidos y las personas detrás de KeyTune."
+
+#. about_unavailable
+msgid "Não foi possível abrir este texto."
+msgstr "No se pudo abrir este texto."
+
+#. about_app_heading
+msgid "Aplicativo"
+msgstr "Aplicación"
+
+#. about_app_name
+msgid "KeyTune para Android"
+msgstr "KeyTune para Android"
+
+#. about_libraries_heading
+msgid "Bibliotecas de terceiros"
+msgstr "Bibliotecas de terceros"
+
+#. about_services_heading
+msgid "Serviços"
+msgstr "Servicios"
+
+#. about_service_radio
+msgid "Rádios online"
+msgstr "Radios en línea"
+
+#. about_service_lyrics
+msgid "Letras"
+msgstr "Letras"
+
+#. about_service_sponsorblock
+msgid "Trechos para pular nos vídeos, licença CC BY-NC-SA 4.0"
+msgstr "Fragmentos para saltar en los vídeos, licencia CC BY-NC-SA 4.0"
+
+#. about_service_podcasts_name
+msgid "Diretório de podcasts da Apple"
+msgstr "Directorio de podcasts de Apple"
+
+#. about_service_podcasts
+msgid "Busca de podcasts"
+msgstr "Búsqueda de podcasts"
+
+#. about_sounds_heading
+msgid "Sons"
+msgstr "Sonidos"
+
+#. about_sound_autodj
+msgid "Efeitos das transições do AutoDJ"
+msgstr "Efectos de las transiciones del AutoDJ"
+
+#. about_people_heading
+msgid "Contribuidores"
+msgstr "Colaboradores"
+
+#. about_license
+msgid "Licença: %1$s"
+msgstr "Licencia: %1$s"
+
+#. about_open_link
+msgid "Abrir no navegador"
+msgstr "Abrir en el navegador"
+
+#. about_opening
+msgid "Abrindo %1$s no navegador."
+msgstr "Abriendo %1$s en el navegador."
+
+#. about_open_failed
+msgid "Não foi possível abrir o navegador."
+msgstr "No se pudo abrir el navegador."

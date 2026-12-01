@@ -76,15 +76,32 @@ object Cues {
             .build()
         val sounds = SoundPool.Builder().setMaxStreams(MAX_STREAMS).setAudioAttributes(attributes).build()
         sounds.setOnLoadCompleteListener { pool, sample, status -> onLoaded(pool, sample, status) }
+        val settings = (context as? KeyTuneApp)?.settings
         for (cue in Cue.entries) {
-            val sample = sounds.load(context, resourceOf(cue), 1)
+            val custom = settings?.customSound(cue)?.takeIf { java.io.File(it).isFile }
+            val sample = if (custom != null) {
+                sounds.load(custom, 1).takeIf { it != 0 } ?: sounds.load(context, resourceOf(cue), 1)
+            } else {
+                sounds.load(context, resourceOf(cue), 1)
+            }
             if (sample != 0) samples[cue] = sample
         }
         return sounds
     }
 
+    /** Esquece os sons carregados: o próximo [play] carrega de novo, com o arquivo escolhido de agora. */
+    @Synchronized
+    fun invalidate() {
+        pool?.release()
+        pool = null
+        samples.clear()
+        loaded.clear()
+        pending.clear()
+    }
+
     @Synchronized
     private fun onLoaded(sounds: SoundPool, sample: Int, status: Int) {
+        if (sounds !== pool) return
         val gain = pending.remove(sample)
         if (status != 0) {
             Log.w(TAG, "Could not load an interface sound: $status")

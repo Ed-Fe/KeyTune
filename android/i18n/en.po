@@ -4977,3 +4977,130 @@ msgstr "Shuffle"
 #. player_options_media
 msgid "Mídia atual"
 msgstr "Current media"
+#. cues_choose_file
+msgid "Escolher um arquivo para o som…"
+msgstr "Choose a file for the sound…"
+
+#. cues_reset_file
+msgid "Voltar ao som original"
+msgstr "Back to the original sound"
+
+#. cues_custom_label
+msgid "%1$s (arquivo escolhido)"
+msgstr "%1$s (chosen file)"
+
+#. cues_file_chosen
+msgid "Arquivo escolhido para o som."
+msgstr "File chosen for the sound."
+
+#. cues_file_reset
+msgid "O som voltou ao original."
+msgstr "The sound is back to the original."
+
+#. cues_file_not_found
+msgid "O arquivo escolhido não foi encontrado."
+msgstr "The chosen file was not found."
+
+#. cues_file_not_audio
+msgid "O arquivo escolhido não é um áudio que o KeyTune consiga usar."
+msgstr "The chosen file is not audio that KeyTune can use."
+
+#. cues_file_too_long
+msgid "O som precisa ter até %1$d segundos."
+msgstr "The sound must be %1$d seconds or shorter."
+
+#. prefs_show_video
+msgid "Mostrar o vídeo"
+msgstr "Show the video"
+
+#. prefs_show_video_help
+msgid "Mostra no player a imagem dos vídeos da biblioteca e do KeyTube. Desligado, toca só o áudio."
+msgstr "Shows the picture of library and KeyTube videos in the player. When off, only the audio plays."
+
+#. about_changelog
+msgid "Histórico de mudanças"
+msgstr "Change history"
+
+#. about_changelog_help
+msgid "O que mudou em cada versão, da mais nova para a mais antiga."
+msgstr "What changed in each version, newest first."
+
+#. about_version_title
+msgid "Versão %1$s"
+msgstr "Version %1$s"
+
+#. about_credits
+msgid "Créditos"
+msgstr "Credits"
+
+#. about_credits_help
+msgid "As bibliotecas, os serviços, os sons e as pessoas por trás do KeyTune."
+msgstr "The libraries, services, sounds and people behind KeyTune."
+
+#. about_unavailable
+msgid "Não foi possível abrir este texto."
+msgstr "This text could not be opened."
+
+#. about_app_heading
+msgid "Aplicativo"
+msgstr "App"
+
+#. about_app_name
+msgid "KeyTune para Android"
+msgstr "KeyTune for Android"
+
+#. about_libraries_heading
+msgid "Bibliotecas de terceiros"
+msgstr "Third-party libraries"
+
+#. about_services_heading
+msgid "Serviços"
+msgstr "Services"
+
+#. about_service_radio
+msgid "Rádios online"
+msgstr "Online radio"
+
+#. about_service_lyrics
+msgid "Letras"
+msgstr "Lyrics"
+
+#. about_service_sponsorblock
+msgid "Trechos para pular nos vídeos, licença CC BY-NC-SA 4.0"
+msgstr "Segments to skip in videos, CC BY-NC-SA 4.0 license"
+
+#. about_service_podcasts_name
+msgid "Diretório de podcasts da Apple"
+msgstr "Apple's podcast directory"
+
+#. about_service_podcasts
+msgid "Busca de podcasts"
+msgstr "Podcast search"
+
+#. about_sounds_heading
+msgid "Sons"
+msgstr "Sounds"
+
+#. about_sound_autodj
+msgid "Efeitos das transições do AutoDJ"
+msgstr "AutoDJ transition effects"
+
+#. about_people_heading
+msgid "Contribuidores"
+msgstr "Contributors"
+
+#. about_license
+msgid "Licença: %1$s"
+msgstr "License: %1$s"
+
+#. about_open_link
+msgid "Abrir no navegador"
+msgstr "Open in the browser"
+
+#. about_opening
+msgid "Abrindo %1$s no navegador."
+msgstr "Opening %1$s in the browser."
+
+#. about_open_failed
+msgid "Não foi possível abrir o navegador."
+msgstr "The browser could not be opened."

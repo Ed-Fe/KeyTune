@@ -13,6 +13,7 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.PositionText
@@ -42,6 +43,9 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
     /** As ações do bloco do título no menu do TalkBack, e se foram montadas com "Pausar". */
     private val infoActionIds = mutableListOf<Int>()
     private var infoActionsPlaying: Boolean? = null
+    /** O player em que a imagem do vídeo está ligada, e a proporção dela (largura por altura). */
+    private var videoPlayer: Player? = null
+    private var videoRatio = DEFAULT_VIDEO_RATIO
 
     override val screenTitle: String get() = getString(R.string.tab_now_playing)
 
@@ -123,6 +127,11 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
             },
         )
 
+        // A imagem ocupa a largura da tela, na proporção do vídeo.
+        binding.nowInfo.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) binding.video.post { sizeVideo() }
+        }
+
         main.hub.addPlayerListener(playerListener)
         main.hub.addConnectionListener(connectionListener)
         if (main.hub.controller == null) showEmpty()
@@ -130,6 +139,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
 
     override fun onDestroyView() {
         handler.removeCallbacks(ticker)
+        unbindVideo()
         main.hub.removePlayerListener(playerListener)
         main.hub.removeConnectionListener(connectionListener)
         _binding = null
@@ -171,6 +181,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
     }
 
     private fun showEmpty() {
+        unbindVideo()
         binding.nowTitle.text = getString(R.string.nothing_playing)
         binding.nowDetail.isVisible = false
         binding.nowQueuePlace.isVisible = false
@@ -205,7 +216,53 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         binding.seek.isEnabled = !live && player.isCurrentMediaItemSeekable
         binding.seek.keyProgressIncrement = app.settings.seekStepSeconds
         binding.queue.text = getString(R.string.queue_button, player.currentMediaItemIndex + 1, player.mediaItemCount)
+        updateVideo(player)
         updatePosition(player)
+    }
+
+    /**
+     * Mostra a imagem quando "Mostrar o vídeo" está ligado e o item tem imagem (um vídeo da
+     * biblioteca ou do KeyTube). Músicas e rádios não mostram nada, como antes.
+     */
+    private fun updateVideo(player: Player) {
+        val show = app.settings.showVideo && player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
+        if (!show) {
+            unbindVideo()
+            return
+        }
+        if (videoPlayer !== player) {
+            unbindVideo()
+            player.setVideoTextureView(binding.video)
+            videoPlayer = player
+        }
+        binding.video.isVisible = true
+        val ratio = ratioOf(player.videoSize)
+        if (ratio != videoRatio || binding.video.layoutParams.height <= 0) {
+            videoRatio = ratio
+            sizeVideo()
+        }
+    }
+
+    private fun unbindVideo() {
+        val binding = _binding ?: return
+        videoPlayer?.clearVideoTextureView(binding.video)
+        videoPlayer = null
+        binding.video.isVisible = false
+    }
+
+    private fun ratioOf(size: VideoSize): Float =
+        if (size.width > 0 && size.height > 0) size.width * size.pixelWidthHeightRatio / size.height else DEFAULT_VIDEO_RATIO
+
+    private fun sizeVideo() {
+        val binding = _binding ?: return
+        val width = binding.nowInfo.width
+        if (width <= 0) return
+        val height = (width / videoRatio).toInt().coerceAtLeast(1)
+        val params = binding.video.layoutParams
+        if (params.height != height) {
+            params.height = height
+            binding.video.layoutParams = params
+        }
     }
 
     private fun updatePosition(player: Player) {
@@ -282,5 +339,6 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
 
     private companion object {
         const val TICK_MS = 1_000L
+        const val DEFAULT_VIDEO_RATIO = 16f / 9f
     }
 }

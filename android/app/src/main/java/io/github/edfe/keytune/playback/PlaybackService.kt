@@ -103,6 +103,12 @@ class PlaybackService : MediaSessionService() {
     private lateinit var dataSources: ResolvingDataSource.Factory
     /** O vídeo do KeyTube que já ganhou um link novo depois de um erro, para não tentar sem parar. */
     private var retriedVideoId: String? = null
+    /**
+     * Os vídeos do KeyTube que estão na fila. Com "Mostrar o vídeo" ligado, só eles pedem ao
+     * YouTube o arquivo com imagem; as músicas continuam só com o áudio, como no Windows.
+     */
+    @Volatile
+    private var queuedVideos: Set<String> = emptySet()
 
     private val saveRunnable = object : Runnable {
         override fun run() {
@@ -116,6 +122,7 @@ class PlaybackService : MediaSessionService() {
         val settings = app.settings
         // Os links do YouTube viram o endereço do áudio só na hora de tocar (KeyTubeStreams).
         dataSources = ResolvingDataSource.Factory(DefaultDataSource.Factory(this), KeyTubeStreams.resolver)
+        KeyTubeStreams.wantsVideo = { videoId -> settings.showVideo && videoId in queuedVideos }
         player = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
             .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ true)
@@ -222,6 +229,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        KeyTubeStreams.wantsVideo = { false }
         sleepTimer.release()
         chapters.release()
         history.release()
@@ -246,6 +254,16 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
+    private fun noteVideos(items: List<MediaItem>) {
+        val found = videoIdsOf(items)
+        if (found.isNotEmpty()) queuedVideos = queuedVideos + found
+    }
+
+    private fun videoIdsOf(items: List<MediaItem>): Set<String> = items.asSequence()
+        .filter { it.mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_VIDEO }
+        .mapNotNull { YouTubeLinks.videoId(it.mediaId) }
+        .toSet()
+
     private val sessionCallback = object : MediaSession.Callback {
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
             if (controller.packageName != packageName) return super.onConnect(session, controller)
@@ -260,6 +278,8 @@ class PlaybackService : MediaSessionService() {
             mediaItems: MutableList<MediaItem>,
         ): ListenableFuture<MutableList<MediaItem>> {
             val resolved = mediaItems.map(MediaItems::resolve)
+            // Antes de o player pedir o primeiro endereço: um vídeo já sai com a imagem.
+            noteVideos(resolved)
             // Outro app só põe na fila endereços da internet; arquivos e conteúdos do aparelho
             // vêm só das telas do próprio KeyTune.
             if (controller.packageName != packageName) return Futures.immediateFuture(resolved.filter(::isWebItem).toMutableList())
@@ -350,7 +370,10 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) relatedAutoplay.onQueueChanged()
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                relatedAutoplay.onQueueChanged()
+                queuedVideos = videoIdsOf((0 until player.mediaItemCount).map(player::getMediaItemAt))
+            }
         }
 
         override fun onCues(cueGroup: CueGroup) {

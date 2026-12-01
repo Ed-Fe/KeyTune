@@ -95,6 +95,8 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   erros, capítulos, chat, notificações, downloads e temporizador). **Sons de aviso**
   tocam os mesmos sons do Windows (mensagem e fim do chat, notificação, curtir, sucesso,
   falha, fila, trecho pulado, download e temporizador), com volume e cada som à parte.
+  Nas ações de cada som, **Escolher um arquivo para o som…** põe um áudio do celular, de
+  até 5 segundos, no lugar dele, e **Voltar ao som original** desfaz.
   O **Locutor** (**Anunciar cada música**) fala o nome da faixa no começo dela ("Você está ouvindo..., na
   KeyTune FM"), com a voz, a velocidade e o volume escolhidos, baixando a música
   enquanto fala.
@@ -201,8 +203,11 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 
 **Preferências**, no alto da tela, seguem as abas do Windows:
 
-- **Geral:** restaurar a sessão, idioma do aplicativo, atualizações e a versão.
-- **Reprodução:** passo de busca, crossfade e ler legendas.
+- **Geral:** restaurar a sessão, idioma do aplicativo, atualizações e, em **Sobre**, a
+  versão, o **Histórico de mudanças** e os **Créditos**, como na Ajuda do Windows.
+- **Reprodução:** passo de busca, crossfade, **Mostrar o vídeo** (desligado de início, como
+  no Windows: com ele ligado, o player mostra a imagem dos vídeos da biblioteca e do
+  KeyTube) e ler legendas.
 - **Acessibilidade:** avisos falados, sons de aviso e locutor.
 - **Biblioteca:** retomar de onde parou, histórico e marcadores.
 - **KeyTube:** reprodução, conta do YouTube, idioma e região e SponsorBlock.

@@ -1409,4 +1409,42 @@
     <string name="pitch_title">Tom</string>
     <string name="shuffle_title">Aleatório</string>
     <string name="player_options_media">Mídia atual</string>
+    <!-- Sons de aviso escolhidos pela pessoa, como no Windows -->
+    <string name="cues_choose_file">Escolher um arquivo para o som…</string>
+    <string name="cues_reset_file">Voltar ao som original</string>
+    <string name="cues_custom_label">%1$s (arquivo escolhido)</string>
+    <string name="cues_file_chosen">Arquivo escolhido para o som.</string>
+    <string name="cues_file_reset">O som voltou ao original.</string>
+    <string name="cues_file_not_found">O arquivo escolhido não foi encontrado.</string>
+    <string name="cues_file_not_audio">O arquivo escolhido não é um áudio que o KeyTune consiga usar.</string>
+    <string name="cues_file_too_long">O som precisa ter até %1$d segundos.</string>
+
+    <!-- Mostrar o vídeo, em Preferências, Reprodução -->
+    <string name="prefs_video_heading">Vídeo</string>
+    <string name="prefs_show_video">Mostrar o vídeo</string>
+    <string name="prefs_show_video_help">Mostra no player a imagem dos vídeos da biblioteca e do KeyTube. Desligado, toca só o áudio.</string>
+
+    <!-- Sobre: histórico de mudanças e créditos, como em Ajuda no Windows -->
+    <string name="about_changelog">Histórico de mudanças</string>
+    <string name="about_changelog_help">O que mudou em cada versão, da mais nova para a mais antiga.</string>
+    <string name="about_version_title">Versão %1$s</string>
+    <string name="about_credits">Créditos</string>
+    <string name="about_credits_help">As bibliotecas, os serviços, os sons e as pessoas por trás do KeyTune.</string>
+    <string name="about_unavailable">Não foi possível abrir este texto.</string>
+    <string name="about_app_heading">Aplicativo</string>
+    <string name="about_app_name">KeyTune para Android</string>
+    <string name="about_libraries_heading">Bibliotecas de terceiros</string>
+    <string name="about_services_heading">Serviços</string>
+    <string name="about_service_radio">Rádios online</string>
+    <string name="about_service_lyrics">Letras</string>
+    <string name="about_service_sponsorblock">Trechos para pular nos vídeos, licença CC BY-NC-SA 4.0</string>
+    <string name="about_service_podcasts_name">Diretório de podcasts da Apple</string>
+    <string name="about_service_podcasts">Busca de podcasts</string>
+    <string name="about_sounds_heading">Sons</string>
+    <string name="about_sound_autodj">Efeitos das transições do AutoDJ</string>
+    <string name="about_people_heading">Contribuidores</string>
+    <string name="about_license">Licença: %1$s</string>
+    <string name="about_open_link">Abrir no navegador</string>
+    <string name="about_opening">Abrindo %1$s no navegador.</string>
+    <string name="about_open_failed">Não foi possível abrir o navegador.</string>
 </resources>
