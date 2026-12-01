@@ -50,6 +50,8 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
 
     override val playsWholeList: Boolean get() = place !is Place.Search
 
+    override val ownsPlaylists: Boolean get() = place == Place.InFolder(Folder.PLAYLISTS)
+
     private val searchKind: SearchKind
         get() = runCatching { SearchKind.valueOf(app.settings.keyTubeSearchKind) }.getOrDefault(SearchKind.SONGS)
 
@@ -93,12 +95,77 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
         }
     }
 
-    /** Busca o nome da conta uma vez, para o botão Conta dizer "Conta: nome", como no Windows. */
+    /**
+     * Busca o nome da conta uma vez, para o botão Conta dizer "Conta: nome", como no Windows.
+     * Logo depois de um login, antes, pergunta ao YouTube quantas contas Google a sessão tem
+     * e, com mais de uma, pergunta qual usar.
+     */
     private fun loadAccountName() {
         val account = app.keyTubeAccount
         if (!account.isSignedIn || account.accountName != null || nameRequested) return
         nameRequested = true
+        background(
+            work = { account.discoverSession { getString(R.string.keytube_account_number, it) } },
+            onError = { nameRequested = false },
+        ) { found ->
+            if (found.size > 1) {
+                chooseSessionAccount(found)
+            } else {
+                loadNameOnly()
+            }
+        }
+    }
+
+    private fun loadNameOnly() {
+        val account = app.keyTubeAccount
+        if (account.accountName != null) {
+            main.refreshTitleNow()
+            return
+        }
         background(work = { account.loadAccountName() }, onError = { }) { main.refreshTitleNow() }
+    }
+
+    /** Como o Windows: a sessão tem mais de uma conta Google, e o usuário escolhe qual usar. */
+    private fun chooseSessionAccount(found: List<Pair<Int, String>>) {
+        val account = app.keyTubeAccount
+        val current = found.indexOfFirst { it.first == account.authUser }.coerceAtLeast(0)
+        var answered = false
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.keytube_choose_account_message)
+            .setSingleChoiceItems(found.map { it.second }.toTypedArray(), current) { dialog, which ->
+                answered = true
+                dialog.dismiss()
+                useSessionAccount(found, found[which].first)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        dialog.setOnDismissListener { if (!answered) useSessionAccount(found, found[current].first) }
+        dialog.show()
+    }
+
+    private fun useSessionAccount(found: List<Pair<Int, String>>, authUser: Int) {
+        val before = app.keyTubeAccount.authUser
+        app.keyTubeAccount.adoptSession(found, authUser)
+        main.refreshTitleNow()
+        if (authUser != before) accountChanged(getString(R.string.keytube_account_switched, app.keyTubeAccount.accountName.orEmpty()))
+    }
+
+    /** A conta mudou: a tela recarrega o que é da conta, e o aviso sai junto. */
+    private fun accountChanged(notice: String) {
+        nameRequested = false
+        shownSignedIn = app.keyTubeAccount.isSignedIn
+        main.refreshTitleNow()
+        loadAccountName()
+        when (val current = place) {
+            is Place.InFolder -> if (app.keyTubeAccount.isSignedIn || !current.folder.needsAccount) openFolder(current.folder, notice) else {
+                showRoot()
+                announce(notice)
+            }
+            else -> {
+                if (current == Place.Root) showRoot()
+                announce(notice)
+            }
+        }
     }
 
     // --- Lugares --------------------------------------------------------------
@@ -279,37 +346,74 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
 
     // --- Conta ----------------------------------------------------------------
 
-    /** Sem conta, o botão abre o login; com a conta, um menu com Desconectar conta. */
+    /**
+     * Sem conta, o botão abre o login. Com a conta, um menu: Trocar de conta (com mais de
+     * uma guardada), Adicionar outra conta e Desconectar conta.
+     */
     override fun openAccount(anchor: View) {
-        if (!app.keyTubeAccount.isSignedIn) {
+        val account = app.keyTubeAccount
+        if (!account.isSignedIn) {
             main.push(KeyTubeLoginFragment())
             return
         }
         val popup = PopupMenu(requireContext(), anchor)
-        popup.menu.add(0, MENU_DISCONNECT, 0, getString(R.string.keytube_disconnect))
+        if (account.accounts.size > 1) popup.menu.add(0, MENU_SWITCH, 0, getString(R.string.keytube_switch_account))
+        popup.menu.add(0, MENU_ADD, 1, getString(R.string.keytube_add_account))
+        popup.menu.add(0, MENU_DISCONNECT, 2, getString(R.string.keytube_disconnect))
         popup.setOnMenuItemClickListener { item ->
-            if (item.itemId == MENU_DISCONNECT) confirmSignOut()
+            when (item.itemId) {
+                MENU_SWITCH -> chooseAccount()
+                MENU_ADD -> main.push(KeyTubeLoginFragment())
+                MENU_DISCONNECT -> confirmSignOut()
+            }
             true
         }
         popup.show()
     }
 
+    /** Trocar de conta: a lista das contas guardadas, com a que está em uso marcada. */
+    fun chooseAccount() {
+        val account = app.keyTubeAccount
+        val accounts = account.accounts
+        if (accounts.size < 2) {
+            announce(getString(R.string.keytube_only_one_account))
+            return
+        }
+        val labels = accounts.mapIndexed { index, saved -> saved.name.ifEmpty { getString(R.string.keytube_account_number, index + 1) } }
+        val current = accounts.indexOfFirst { it.id == account.activeId }
+        Dialogs.choose(requireContext(), getString(R.string.keytube_switch_account), labels, current) { which ->
+            val chosen = accounts[which]
+            if (chosen.id == account.activeId) return@choose
+            if (account.switchTo(chosen.id)) accountChanged(getString(R.string.keytube_account_switched, labels[which]))
+        }
+    }
+
     private fun confirmSignOut() {
+        val account = app.keyTubeAccount
+        val name = account.accountName
         Dialogs.confirm(
             requireContext(),
             getString(R.string.keytube_disconnect),
-            getString(R.string.keytube_sign_out_message),
+            if (account.accounts.size > 1) getString(R.string.keytube_sign_out_one_message, name ?: getString(R.string.keytube_account_connected))
+            else getString(R.string.keytube_sign_out_message),
             getString(R.string.keytube_disconnect),
         ) {
-            app.keyTubeAccount.signOut()
+            val next = account.signOut()
             KeyTubeLoginFragment.clearBrowserSession()
-            announce(getString(R.string.keytube_signed_out))
-            refreshAccount()
+            if (next == null) {
+                announce(getString(R.string.keytube_signed_out))
+                refreshAccount()
+            } else {
+                val label = next.name.ifEmpty { getString(R.string.keytube_account_connected) }
+                accountChanged(getString(R.string.keytube_signed_out_switched, label))
+            }
         }
     }
 
     private companion object {
         const val MENU_DISCONNECT = 1
+        const val MENU_SWITCH = 2
+        const val MENU_ADD = 3
 
         /** Os continentes e os países do Em alta, os mesmos do KeyTune para Windows. */
         val CHART_CONTINENTS = listOf(

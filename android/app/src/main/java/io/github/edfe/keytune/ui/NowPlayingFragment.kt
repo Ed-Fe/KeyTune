@@ -15,7 +15,6 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.media3.common.C
-import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
@@ -312,6 +311,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
             val count = app.bookmarks.bookmarksFor(mediaKey(player)).size
             options += getString(R.string.bookmarks_option, count) to { withMedia(::bookmarkOptions) }
             options += getString(R.string.ab_option, abStateText(state)) to { abOptions(state) }
+            options += getString(R.string.chapters_title) to { main.push(ChaptersFragment()) }
         }
         player.currentMediaItem?.let(TrackActions::entryOf)?.let { entry ->
             options += getString(R.string.add_to_playlist) to { PlaylistPicker.add(this, listOf(entry)) }
@@ -348,7 +348,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         val checked = SPEEDS.indexOfFirst { kotlin.math.abs(it - current) < 0.01f }
         Dialogs.choose(requireContext(), getString(R.string.speed_title), labels, checked.coerceAtLeast(0)) { which ->
             val speed = SPEEDS[which]
-            withPlayer { it.playbackParameters = PlaybackParameters(speed) }
+            withPlayer { it.playbackParameters = it.playbackParameters.withSpeed(speed) }
             announce(getString(R.string.speed_button, speedText(speed)))
         }
     }

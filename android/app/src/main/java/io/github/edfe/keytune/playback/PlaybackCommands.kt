@@ -19,9 +19,15 @@ object PlaybackCommands {
     const val EQ_APPLY = "io.github.edfe.keytune.EQ_APPLY"
     /** Relê o AutoDJ das Preferências e das playlists e prepara de novo a próxima transição. */
     const val AUTODJ_REFRESH = "io.github.edfe.keytune.AUTODJ_REFRESH"
+    /** Capítulos: o próximo, o anterior, um da lista ([ARG_INDEX]) e pedir os do vídeo do YouTube. */
+    const val CHAPTER_NEXT = "io.github.edfe.keytune.CHAPTER_NEXT"
+    const val CHAPTER_PREVIOUS = "io.github.edfe.keytune.CHAPTER_PREVIOUS"
+    const val CHAPTER_GO = "io.github.edfe.keytune.CHAPTER_GO"
+    const val CHAPTERS_REQUEST = "io.github.edfe.keytune.CHAPTERS_REQUEST"
 
     const val ARG_ENABLED = "enabled"
     const val ARG_MINUTES = "minutes"
+    const val ARG_INDEX = "index"
 
     /** Na resposta de um comando: a frase que a tela anuncia. */
     const val RESULT_MESSAGE = "message"
@@ -40,8 +46,16 @@ object PlaybackCommands {
     const val EXTRA_EQ_AVAILABLE = "eq_available"
     /** O aparelho tem o processador de dinâmica (Android 9 ou mais novo): compressor e ReplayGain funcionam. */
     const val EXTRA_EQ_DYNAMICS = "eq_dynamics"
+    /** Os capítulos da mídia atual: de qual mídia são, os títulos, os inícios e se ainda estão chegando. */
+    const val EXTRA_CHAPTERS_MEDIA = "chapters_media"
+    const val EXTRA_CHAPTER_TITLES = "chapter_titles"
+    const val EXTRA_CHAPTER_STARTS = "chapter_starts_ms"
+    const val EXTRA_CHAPTERS_LOADING = "chapters_loading"
 
-    val ALL = listOf(AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY, AUTODJ_REFRESH)
+    val ALL = listOf(
+        AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY,
+        CHAPTER_NEXT, CHAPTER_PREVIOUS, CHAPTER_GO, CHAPTERS_REQUEST, AUTODJ_REFRESH,
+    )
 
     fun command(action: String) = SessionCommand(action, Bundle.EMPTY)
 }

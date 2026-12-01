@@ -47,6 +47,13 @@ class PreferencesFragment : ListScreen() {
         categoryRow(GENERAL, getString(R.string.prefs_general), getString(R.string.prefs_general_detail)),
         categoryRow(PLAYBACK, getString(R.string.settings_playback), getString(R.string.prefs_playback_detail)),
         Row(
+            id = "library",
+            title = getString(R.string.prefs_library),
+            detail = getString(R.string.prefs_library_detail),
+            clickLabel = getString(R.string.open),
+            onClick = { main.push(LibraryPreferencesFragment()) },
+        ),
+        Row(
             id = "audio",
             title = getString(R.string.prefs_audio),
             detail = getString(R.string.prefs_audio_detail),
@@ -54,6 +61,13 @@ class PreferencesFragment : ListScreen() {
             onClick = { main.openEqualizer() },
         ),
         categoryRow(AUTODJ, getString(R.string.prefs_autodj), getString(R.string.prefs_autodj_detail)),
+        Row(
+            id = "shortcuts",
+            title = getString(R.string.shortcuts_title),
+            detail = getString(R.string.prefs_shortcuts_detail),
+            clickLabel = getString(R.string.open),
+            onClick = { main.push(ShortcutsFragment()) },
+        ),
     )
 
     private fun categoryRow(id: String, title: String, detail: String) = Row(

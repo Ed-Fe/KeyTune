@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#. tab_library
+#. tab_library, prefs_library
 msgid "Biblioteca"
 msgstr ""
 
@@ -87,7 +87,7 @@ msgstr ""
 msgid "Renomear"
 msgstr ""
 
-#. delete, settings_clear_resume_confirm
+#. delete, settings_clear_resume_confirm, prefs_marks_clear_confirm
 msgid "Apagar"
 msgstr ""
 
@@ -791,7 +791,7 @@ msgstr ""
 msgid "Episódios novos das assinaturas"
 msgstr ""
 
-#. podcast_in_progress
+#. podcast_in_progress, smart_continue
 msgid "Continuar ouvindo"
 msgstr ""
 
@@ -983,7 +983,7 @@ msgstr ""
 msgid "Ouvido"
 msgstr ""
 
-#. episode_stopped_at
+#. episode_stopped_at, smart_stopped_at
 msgid "Parou em %1$s"
 msgstr ""
 
@@ -1491,7 +1491,7 @@ msgstr ""
 msgid "faltam %1$d minutos"
 msgstr ""
 
-#. sleep_minutes
+#. sleep_minutes, retro_minutes
 msgid "%1$d minutos"
 msgstr ""
 
@@ -1695,7 +1695,7 @@ msgstr ""
 msgid "Renomear…"
 msgstr ""
 
-#. equalizer_delete
+#. equalizer_delete, yt_delete
 msgid "Excluir"
 msgstr ""
 
@@ -2773,4 +2773,752 @@ msgstr ""
 
 #. autodj_one_second
 msgid "1 segundo"
+msgstr ""
+
+#. keytube_account_number
+msgid "Conta %1$d"
+msgstr ""
+
+#. keytube_choose_account_message
+msgid "Esta sessão tem mais de uma conta Google. Qual delas o KeyTune deve usar?"
+msgstr ""
+
+#. keytube_account_switched
+msgid "Usando a conta %1$s."
+msgstr ""
+
+#. keytube_switch_account
+msgid "Trocar de conta"
+msgstr ""
+
+#. keytube_add_account
+msgid "Adicionar outra conta"
+msgstr ""
+
+#. keytube_only_one_account
+msgid "Só há uma conta conectada. Use Adicionar outra conta para entrar com mais uma."
+msgstr ""
+
+#. keytube_sign_out_one_message
+msgid "O KeyTune vai desconectar a conta %1$s deste aparelho. As outras contas continuam conectadas."
+msgstr ""
+
+#. keytube_signed_out_switched
+msgid "Conta desconectada. Agora usando %1$s."
+msgstr ""
+
+#. chapters_title
+msgid "Capítulos"
+msgstr ""
+
+#. chapters_load_failed
+msgid "Não foi possível carregar os capítulos agora."
+msgstr ""
+
+#. chapters_none
+msgid "Esta mídia não tem capítulos."
+msgstr ""
+
+#. chapters_loaded
+msgid "%1$d capítulos carregados."
+msgstr ""
+
+#. chapters_live
+msgid "Transmissões ao vivo não têm capítulos."
+msgstr ""
+
+#. chapters_loading
+msgid "Carregando os capítulos."
+msgstr ""
+
+#. chapters_last
+msgid "Este é o último capítulo."
+msgstr ""
+
+#. chapters_first
+msgid "Este é o primeiro capítulo."
+msgstr ""
+
+#. chapter_announcement
+msgid "%1$s, capítulo %2$d de %3$d."
+msgstr ""
+
+#. chapter_number
+msgid "Capítulo %1$d"
+msgstr ""
+
+#. chapter_previous
+msgid "Capítulo anterior"
+msgstr ""
+
+#. chapter_next
+msgid "Próximo capítulo"
+msgstr ""
+
+#. chapters_count
+msgid "%1$d capítulos"
+msgstr ""
+
+#. chapter_current
+msgid "tocando agora"
+msgstr ""
+
+#. chapter_go
+msgid "Ir para o capítulo"
+msgstr ""
+
+#. shortcuts_title
+msgid "Atalhos de teclado"
+msgstr ""
+
+#. shortcuts_heading
+msgid "Teclado físico, com as teclas do KeyTune para Windows"
+msgstr ""
+
+#. shortcuts_on_player
+msgid "No player"
+msgstr ""
+
+#. shortcuts_anywhere
+msgid "Em qualquer tela"
+msgstr ""
+
+#. shortcuts_try
+msgid "Experimentar"
+msgstr ""
+
+#. prefs_shortcuts_detail
+msgid "As teclas do teclado físico e o que cada uma faz"
+msgstr ""
+
+#. key_space
+msgid "Espaço"
+msgstr ""
+
+#. key_left
+msgid "Seta para a esquerda"
+msgstr ""
+
+#. key_right
+msgid "Seta para a direita"
+msgstr ""
+
+#. key_up
+msgid "Seta para cima"
+msgstr ""
+
+#. key_down
+msgid "Seta para baixo"
+msgstr ""
+
+#. shortcut_paused
+msgid "Pausado."
+msgstr ""
+
+#. shortcut_resumed
+msgid "Reprodução retomada."
+msgstr ""
+
+#. shortcut_start
+msgid "Início do arquivo."
+msgstr ""
+
+#. shortcut_end
+msgid "Fim do arquivo."
+msgstr ""
+
+#. shortcut_stopped
+msgid "Parado."
+msgstr ""
+
+#. shortcut_no_previous_item
+msgid "Este é o primeiro item da fila."
+msgstr ""
+
+#. shortcut_no_media
+msgid "Nenhuma mídia carregada."
+msgstr ""
+
+#. shortcut_seek_live
+msgid "Não é possível avançar ou voltar numa transmissão ao vivo."
+msgstr ""
+
+#. shortcut_volume
+msgid "Volume %1$d%%."
+msgstr ""
+
+#. pitch_original
+msgid "tom original"
+msgstr ""
+
+#. pitch_semitones
+msgid "%1$s semitons"
+msgstr ""
+
+#. pitch_announcement
+msgid "Tom: %1$s."
+msgstr ""
+
+#. shortcut_time
+msgid "%1$s de %2$s. %3$d%%."
+msgstr ""
+
+#. shortcut_status_nothing
+msgid "Nenhuma mídia tocando agora."
+msgstr ""
+
+#. shortcut_status_playing
+msgid "%1$s, tocando."
+msgstr ""
+
+#. shortcut_status_paused
+msgid "%1$s, pausado."
+msgstr ""
+
+#. shortcut_status_item
+msgid "Item %1$d de %2$d."
+msgstr ""
+
+#. shortcut_play_pause
+msgid "Reproduzir ou pausar"
+msgstr ""
+
+#. shortcut_seek_back
+msgid "Voltar na mídia"
+msgstr ""
+
+#. shortcut_seek_forward
+msgid "Avançar na mídia"
+msgstr ""
+
+#. shortcut_seek_back_minute
+msgid "Voltar 1 minuto"
+msgstr ""
+
+#. shortcut_seek_forward_minute
+msgid "Avançar 1 minuto"
+msgstr ""
+
+#. shortcut_volume_up
+msgid "Aumentar o volume"
+msgstr ""
+
+#. shortcut_volume_down
+msgid "Diminuir o volume"
+msgstr ""
+
+#. shortcut_go_start
+msgid "Ir ao início da mídia"
+msgstr ""
+
+#. shortcut_go_end
+msgid "Ir ao fim da mídia"
+msgstr ""
+
+#. shortcut_chapter_list
+msgid "Lista de capítulos da mídia atual"
+msgstr ""
+
+#. shortcut_bookmark_list
+msgid "Lista de marcadores da mídia atual"
+msgstr ""
+
+#. shortcut_ab_press
+msgid "Repetição A-B: marcar o início, depois o fim, depois desligar"
+msgstr ""
+
+#. shortcut_stop
+msgid "Parar"
+msgstr ""
+
+#. shortcut_track_previous
+msgid "Faixa anterior"
+msgstr ""
+
+#. shortcut_track_next
+msgid "Próxima faixa"
+msgstr ""
+
+#. shortcut_shuffle
+msgid "Ligar ou desligar o aleatório"
+msgstr ""
+
+#. shortcut_repeat
+msgid "Trocar o modo de repetição"
+msgstr ""
+
+#. shortcut_speed_up
+msgid "Aumentar a velocidade"
+msgstr ""
+
+#. shortcut_speed_down
+msgid "Diminuir a velocidade"
+msgstr ""
+
+#. shortcut_speed_reset
+msgid "Voltar à velocidade normal"
+msgstr ""
+
+#. shortcut_pitch_up
+msgid "Subir o tom um semitom"
+msgstr ""
+
+#. shortcut_pitch_down
+msgid "Baixar o tom um semitom"
+msgstr ""
+
+#. shortcut_pitch_reset
+msgid "Voltar ao tom original"
+msgstr ""
+
+#. shortcut_announce_time
+msgid "Ouvir o tempo"
+msgstr ""
+
+#. shortcut_announce_volume
+msgid "Ouvir o volume"
+msgstr ""
+
+#. shortcut_announce_status
+msgid "Ouvir o status"
+msgstr ""
+
+#. shortcut_queue
+msgid "Abrir a fila"
+msgstr ""
+
+#. shortcut_sleep_timer
+msgid "Configurar o temporizador"
+msgstr ""
+
+#. shortcut_equalizer
+msgid "Abrir o equalizador"
+msgstr ""
+
+#. shortcut_keytube
+msgid "Abrir o KeyTube"
+msgstr ""
+
+#. shortcut_radios
+msgid "Abrir as rádios"
+msgstr ""
+
+#. shortcut_podcasts
+msgid "Abrir os podcasts"
+msgstr ""
+
+#. shortcut_preferences
+msgid "Abrir as preferências"
+msgstr ""
+
+#. shortcut_help
+msgid "Esta lista de atalhos"
+msgstr ""
+
+#. marks_favorite
+msgid "Favoritar"
+msgstr ""
+
+#. marks_unfavorite
+msgid "Remover dos favoritos"
+msgstr ""
+
+#. marks_favorited
+msgid "%1$s marcado como favorito."
+msgstr ""
+
+#. marks_unfavorited
+msgid "%1$s não é mais favorito."
+msgstr ""
+
+#. marks_not_available
+msgid "Este item não pode ser favoritado nem avaliado."
+msgstr ""
+
+#. marks_rate
+msgid "Avaliar"
+msgstr ""
+
+#. marks_rated
+msgid "%1$s: %2$s."
+msgstr ""
+
+#. marks_rating_none
+msgid "Sem avaliação"
+msgstr ""
+
+#. marks_rating_one
+msgid "1 estrela"
+msgstr ""
+
+#. marks_rating_many
+msgid "%1$d estrelas"
+msgstr ""
+
+#. info_favorite
+msgid "Favorito"
+msgstr ""
+
+#. info_rating
+msgid "Avaliação: %1$s"
+msgstr ""
+
+#. info_play_count
+msgid "Reproduções: %1$d"
+msgstr ""
+
+#. smart_heading
+msgid "Biblioteca inteligente"
+msgstr ""
+
+#. smart_favorites
+msgid "Favoritas"
+msgstr ""
+
+#. smart_rated
+msgid "Mais bem avaliadas"
+msgstr ""
+
+#. smart_most_played, history_view_most_played
+msgid "Mais tocadas"
+msgstr ""
+
+#. smart_history
+msgid "Histórico de reprodução"
+msgstr ""
+
+#. smart_continue_empty
+msgid "Nada para continuar ouvindo. Nenhuma mídia longa está pela metade."
+msgstr ""
+
+#. smart_favorites_empty
+msgid "Nenhuma favorita ainda. No menu de uma faixa, escolha Favoritar."
+msgstr ""
+
+#. smart_rated_empty
+msgid "Nenhuma faixa avaliada ainda. No menu de uma faixa, escolha Avaliar."
+msgstr ""
+
+#. smart_stopped_at_of
+msgid "Parou em %1$s de %2$s"
+msgstr ""
+
+#. smart_forget_position
+msgid "Esquecer a posição"
+msgstr ""
+
+#. smart_position_forgotten
+msgid "Posição esquecida."
+msgstr ""
+
+#. history_filter_hint
+msgid "Filtrar o histórico"
+msgstr ""
+
+#. history_empty
+msgid "O histórico está vazio. Uma faixa entra aqui depois de tocar 20 segundos ou um quarto dela."
+msgstr ""
+
+#. history_disabled
+msgid "O histórico está desligado em Preferências, Biblioteca."
+msgstr ""
+
+#. history_view_heading
+msgid "%1$s: %2$d"
+msgstr ""
+
+#. history_view_all
+msgid "Todas as reproduções"
+msgstr ""
+
+#. history_view_grouped
+msgid "Agrupado por mídia"
+msgstr ""
+
+#. history_change_view
+msgid "Ver"
+msgstr ""
+
+#. history_plays_last
+msgid "%1$d vezes, a última em %2$s"
+msgstr ""
+
+#. history_remove
+msgid "Remover do histórico"
+msgstr ""
+
+#. history_remove_all
+msgid "Remover todas as reproduções desta mídia"
+msgstr ""
+
+#. history_removed
+msgid "Removido do histórico."
+msgstr ""
+
+#. history_clear
+msgid "Limpar histórico"
+msgstr ""
+
+#. history_clear_message
+msgid "Deseja apagar todo o histórico de reprodução?"
+msgstr ""
+
+#. history_cleared
+msgid "Histórico de reprodução apagado."
+msgstr ""
+
+#. retrospective_title
+msgid "Retrospectiva do ano"
+msgstr ""
+
+#. retrospective_of
+msgid "Retrospectiva de %1$d"
+msgstr ""
+
+#. retrospective_choose_year
+msgid "Ano da retrospectiva"
+msgstr ""
+
+#. retro_empty
+msgid "Seu histórico de %1$d ainda está em silêncio. Quando houver reproduções registradas, elas aparecem aqui."
+msgstr ""
+
+#. retro_heading
+msgid "Sua trilha sonora de %1$d"
+msgstr ""
+
+#. retro_plays
+msgid "O histórico local registrou %1$s."
+msgstr ""
+
+#. retro_play_one
+msgid "1 reprodução"
+msgstr ""
+
+#. retro_play_many, prefs_history_limit_value
+msgid "%1$d reproduções"
+msgstr ""
+
+#. retro_time
+msgid "Tempo estimado pelas durações conhecidas: %1$s."
+msgstr ""
+
+#. retro_one_hour
+msgid "1 hora"
+msgstr ""
+
+#. retro_hours
+msgid "%1$d horas"
+msgstr ""
+
+#. retro_one_minute
+msgid "1 minuto"
+msgstr ""
+
+#. retro_and
+msgid "%1$s e %2$s"
+msgstr ""
+
+#. retro_tracks
+msgid "Faixas no replay"
+msgstr ""
+
+#. retro_artists
+msgid "Artistas mais ouvidos"
+msgstr ""
+
+#. retro_rank
+msgid "%1$d. %2$s, %3$s"
+msgstr ""
+
+#. retro_when
+msgid "Quando o som rolou"
+msgstr ""
+
+#. retro_month
+msgid "Mês com mais reproduções: %1$s."
+msgstr ""
+
+#. retro_weekday
+msgid "Dia da semana favorito: %1$s."
+msgstr ""
+
+#. retro_first
+msgid "A faixa de abertura"
+msgstr ""
+
+#. prefs_library_detail
+msgid "Histórico, favoritos e avaliações"
+msgstr ""
+
+#. prefs_history_enabled
+msgid "Guardar o histórico de reprodução"
+msgstr ""
+
+#. prefs_history_enabled_help
+msgid "Uma faixa entra no histórico depois de tocar 20 segundos ou um quarto dela."
+msgstr ""
+
+#. prefs_history_limit
+msgid "Tamanho do histórico"
+msgstr ""
+
+#. prefs_marks_heading
+msgid "Favoritos e avaliações"
+msgstr ""
+
+#. prefs_marks_clear
+msgid "Apagar favoritos e avaliações"
+msgstr ""
+
+#. prefs_marks_clear_message
+msgid "Deseja apagar todos os favoritos e avaliações? O histórico fica."
+msgstr ""
+
+#. prefs_marks_cleared
+msgid "Favoritos e avaliações apagados."
+msgstr ""
+
+#. shortcut_favorite
+msgid "Favoritar ou desfavoritar o que está tocando"
+msgstr ""
+
+#. shortcut_rate
+msgid "Avaliar o que está tocando: %1$s"
+msgstr ""
+
+#. yt_radio_start
+msgid "Iniciar rádio desta faixa"
+msgstr ""
+
+#. yt_radio_loading
+msgid "Buscando a rádio de %1$s."
+msgstr ""
+
+#. yt_radio_started
+msgid "Rádio de %1$s: %2$d faixas depois dela."
+msgstr ""
+
+#. yt_radio_empty
+msgid "O YouTube Music não trouxe faixas para a rádio de %1$s."
+msgstr ""
+
+#. yt_radio_not_youtube
+msgid "A rádio só vale para faixas do YouTube."
+msgstr ""
+
+#. yt_rate
+msgid "Curtir ou não gostei no YouTube Music"
+msgstr ""
+
+#. yt_like
+msgid "Curtir"
+msgstr ""
+
+#. yt_dislike
+msgid "Não gostei"
+msgstr ""
+
+#. yt_remove_rating
+msgid "Remover a curtida ou não gostei"
+msgstr ""
+
+#. yt_liked
+msgid "%1$s curtida no YouTube Music."
+msgstr ""
+
+#. yt_disliked
+msgid "Não gostei de %1$s no YouTube Music."
+msgstr ""
+
+#. yt_rating_removed
+msgid "Curtida ou não gostei de %1$s removido."
+msgstr ""
+
+#. yt_add_to_playlist
+msgid "Adicionar à playlist do YouTube Music"
+msgstr ""
+
+#. yt_new_playlist
+msgid "Criar nova playlist..."
+msgstr ""
+
+#. yt_create_playlist
+msgid "Criar playlist do YouTube Music"
+msgstr ""
+
+#. yt_playlist_name
+msgid "Nome da nova playlist do YouTube Music"
+msgstr ""
+
+#. yt_privacy
+msgid "Privacidade da nova playlist do YouTube Music"
+msgstr ""
+
+#. yt_privacy_private
+msgid "Privada"
+msgstr ""
+
+#. yt_privacy_unlisted
+msgid "Não listada"
+msgstr ""
+
+#. yt_privacy_public
+msgid "Pública"
+msgstr ""
+
+#. yt_added_to_playlist
+msgid "%1$s adicionada a %2$s no YouTube Music."
+msgstr ""
+
+#. yt_playlist_created
+msgid "Playlist %1$s criada no YouTube Music."
+msgstr ""
+
+#. yt_delete_playlist
+msgid "Excluir playlist do YouTube Music"
+msgstr ""
+
+#. yt_delete_playlist_message
+msgid "Excluir %1$s? Isso remove a playlist inteira da sua conta e não pode ser desfeito pelo player."
+msgstr ""
+
+#. yt_playlist_deleted
+msgid "Playlist %1$s excluída do YouTube Music."
+msgstr ""
+
+#. media_download
+msgid "Baixar"
+msgstr ""
+
+#. shortcut_download
+msgid "Baixar a mídia atual"
+msgstr ""
+
+#. download_started
+msgid "Baixando %1$s."
+msgstr ""
+
+#. download_queued
+msgid "%1$s na fila de downloads, depois de %2$d."
+msgstr ""
+
+#. download_done
+msgid "%1$s baixada na pasta %2$s."
+msgstr ""
+
+#. download_failed
+msgid "Não foi possível baixar %1$s: %2$s"
+msgstr ""
+
+#. download_error_network
+msgid "a conexão caiu ou o servidor recusou. Confira a internet e tente de novo."
+msgstr ""
+
+#. download_error_storage
+msgid "não deu para gravar o arquivo no aparelho."
+msgstr ""
+
+#. download_not_available
+msgid "Só dá para baixar músicas e vídeos do KeyTube e episódios de podcast."
 msgstr ""

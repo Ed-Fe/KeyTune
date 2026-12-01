@@ -56,6 +56,13 @@ object TrackActions {
                 add(RowAction(context.getString(R.string.tags_edit)) { TagEditorFragment.open(main, listOf(target)) })
             }
         }
+        main?.let { window -> addAll(LibraryMarkActions.rowActions(context, item, window::announce)) }
+        main?.let { window -> addAll(KeyTubeAccountActions.rowActions(window, item)) }
+        if (main != null) {
+            io.github.edfe.keytune.download.MediaDownloads.requestOf(item)?.let { request ->
+                add(RowAction(context.getString(R.string.media_download)) { (context.applicationContext as io.github.edfe.keytune.KeyTuneApp).downloads.enqueue(request) })
+            }
+        }
         add(RowAction(context.getString(R.string.track_info)) { showInfo(screen, item, duration, extraInfo) })
     }
 
@@ -72,6 +79,7 @@ object TrackActions {
             duration?.takeIf { it > 0 }?.let { add(context.getString(R.string.info_duration, PositionText.format(it))) }
             add(context.getString(R.string.info_kind, kindText(screen, metadata)))
             addAll(extraInfo)
+            addAll(LibraryMarkActions.infoLines(context, item))
             val location = item.requestMetadata.mediaUri?.toString() ?: item.mediaId
             if (location.isNotEmpty()) add(context.getString(R.string.info_location, readableLocation(location)))
         }

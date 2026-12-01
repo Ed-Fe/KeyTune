@@ -28,6 +28,9 @@ abstract class KeyTubeScreen : ListScreen() {
     /** Tocar uma linha toca a lista inteira a partir dela (playlists) ou só ela (busca). */
     protected open val playsWholeList: Boolean = true
 
+    /** Se a lista é a das playlists da conta, que dá para excluir do YouTube Music. */
+    protected open val ownsPlaylists: Boolean = false
+
     /**
      * Carrega a primeira página; [work] roda fora da thread principal. [notice] é falado
      * antes do resultado (o aviso de que a conta entrou, por exemplo), para que o anúncio
@@ -153,16 +156,28 @@ abstract class KeyTubeScreen : ListScreen() {
             detail = detail,
             clickLabel = getString(R.string.keytube_open),
             onClick = { open(item) },
-            actions = if (canPlayAll) {
-                listOf(
-                    RowAction(getString(R.string.keytube_play_all)) { withContents(item) { play(it, 0, shuffled = false) } },
-                    RowAction(getString(R.string.play_shuffled)) { withContents(item) { play(it, 0, shuffled = true) } },
-                    RowAction(getString(R.string.keytube_enqueue_all)) { withContents(item) { enqueue(it) } },
-                )
-            } else {
-                emptyList()
+            actions = buildList {
+                if (canPlayAll) {
+                    add(RowAction(getString(R.string.keytube_play_all)) { withContents(item) { play(it, 0, shuffled = false) } })
+                    add(RowAction(getString(R.string.play_shuffled)) { withContents(item) { play(it, 0, shuffled = true) } })
+                    add(RowAction(getString(R.string.keytube_enqueue_all)) { withContents(item) { enqueue(it) } })
+                }
+                if (ownsPlaylists && KeyTubeAccountActions.isOwnPlaylist(item) && app.keyTubeAccount.isSignedIn) {
+                    add(RowAction(getString(R.string.yt_delete_playlist)) {
+                        KeyTubeAccountActions.deletePlaylist(main, item) { removeItem(item) }
+                    })
+                }
             },
         )
+    }
+
+    /** Tira uma linha que deixou de existir (uma playlist excluída), com o foco na seguinte. */
+    private fun removeItem(item: KeyTubeItem) {
+        if (!isViewReady) return
+        val index = items.indexOf(item)
+        if (index < 0) return
+        items = items - item
+        render(focusIndex = index.coerceAtMost(items.lastIndex).takeIf { it >= 0 })
     }
 
     private fun playFrom(item: KeyTubeItem) {

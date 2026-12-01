@@ -21,6 +21,7 @@ class KeyTuneApp : Application() {
     val settings by lazy { Settings(this) }
     val bookmarks by lazy { BookmarkStore(filesDir) }
     val resume by lazy { ResumeStore(filesDir) }
+    val libraryMarks by lazy { io.github.edfe.keytune.data.LibraryMarksStore(filesDir) }
     val playlists by lazy { PlaylistStore(filesDir) }
     val radioFavorites by lazy { RadioFavoritesStore(filesDir) }
     val radioRecents by lazy { io.github.edfe.keytune.data.RadioRecentsStore(filesDir) }
@@ -31,6 +32,7 @@ class KeyTuneApp : Application() {
     val radioBrowser by lazy { RadioBrowserClient() }
     val podcasts by lazy { PodcastRepository() }
     val keyTubeAccount by lazy { YouTubeMusicAccount(this) }
+    val downloads by lazy { io.github.edfe.keytune.download.MediaDownloads(this) { keyTubeAccount.sessionCookie() } }
 
     override fun onCreate() {
         super.onCreate()
@@ -38,5 +40,6 @@ class KeyTuneApp : Application() {
         com.google.android.material.color.DynamicColors.applyToActivitiesIfAvailable(this)
         // O áudio do KeyTube usa a conta só quando o YouTube pede para confirmar que não é robô.
         KeyTubeStreams.session = { keyTubeAccount.sessionCookie() }
+        io.github.edfe.keytune.keytube.KeyTubeDownloader.authUser = { keyTubeAccount.authUser }
     }
 }

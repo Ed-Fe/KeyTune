@@ -30,6 +30,8 @@ import java.util.Locale
  * thread (é rede), então roda fora da thread principal.
  */
 object KeyTubeExtractor {
+    private const val MAX_SEGMENTS = 200
+
     /** Onde buscar, como no Windows: no YouTube Music ou no YouTube. */
     enum class Source { MUSIC, YOUTUBE }
 
@@ -144,6 +146,34 @@ object KeyTubeExtractor {
         resolveWith(videoId, session)
     }
 
+    /** Os capítulos já vistos ao pedir o áudio pela NewPipeExtractor, para não pedir a página de novo. */
+    private val segments = java.util.concurrent.ConcurrentHashMap<String, List<Pair<String?, Double>>>()
+
+    /**
+     * Os capítulos de um vídeo (os que o YouTube monta a partir da descrição), em pares de
+     * título e início em segundos. Sem capítulos, a lista vem vazia.
+     */
+    fun chapters(videoId: String, session: String? = null): List<Pair<String?, Double>> {
+        segments[videoId]?.let { return it }
+        return guarded {
+            ensureReady()
+            KeyTubeDownloader.session.set(session)
+            val info = try {
+                StreamInfo.getInfo(ServiceList.YouTube, YouTubeLinks.extractorUrl(videoId))
+            } finally {
+                KeyTubeDownloader.session.remove()
+            }
+            remember(videoId, info)
+        }
+    }
+
+    private fun remember(videoId: String, info: StreamInfo): List<Pair<String?, Double>> {
+        val found = info.streamSegments.orEmpty().map { it.title to it.startTimeSeconds.toDouble() }
+        if (segments.size > MAX_SEGMENTS) segments.clear()
+        segments[videoId] = found
+        return found
+    }
+
     private fun resolveWith(videoId: String, session: String?): ResolvedAudio = guarded {
         ensureReady()
         KeyTubeDownloader.session.set(session)
@@ -152,6 +182,7 @@ object KeyTubeExtractor {
         } finally {
             KeyTubeDownloader.session.remove()
         }
+        remember(videoId, info)
         if (info.streamType == StreamType.LIVE_STREAM || info.streamType == StreamType.AUDIO_LIVE_STREAM) {
             // Ao vivo não há arquivo de áudio: o YouTube entrega uma lista HLS.
             val hls = info.hlsUrl?.takeIf { it.isNotEmpty() } ?: throw KeyTubeException(KeyTubeException.Reason.LIVE)

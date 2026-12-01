@@ -243,12 +243,10 @@ batem. Ainda não há APK nas releases: falta o job de Android no workflow de re
 
 ## O que fica para depois
 
-- KeyTube: capítulos, comentários, curtir e criar playlists na conta, as pastas
-  do YouTube com a conta (recomendados, inscrições, assistir mais tarde) e escolher entre
-  várias contas do Google.
+- KeyTube: comentários e as pastas do YouTube com a conta (recomendados, inscrições,
+  assistir mais tarde).
 - A sessão AutoDJ com painel próprio (encerrar, trocar a próxima, recalcular).
 - Editar as tags de arquivos Opus (a biblioteca de tags do Android não lê Opus).
-- Atalhos de teclado físico.
 - Retomar a reprodução depois de reiniciar o celular.
 
 ## Licença

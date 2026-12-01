@@ -73,6 +73,8 @@ class PlaybackService : MediaSessionService() {
     private var noticeSequence = 0
     private val durations = mutableMapOf<String, Long>()
     private lateinit var sleepTimer: SleepTimer
+    private lateinit var chapters: ChapterTracker
+    private lateinit var history: HistoryTracker
     private lateinit var equalizer: PlayerEqualizer
     private lateinit var crossfader: Crossfader
     private lateinit var autoDj: AutoDjEngine
@@ -110,6 +112,8 @@ class PlaybackService : MediaSessionService() {
             ?.takeIf { it > 0 }
             ?.let { player.audioSessionId = it }
         sleepTimer = SleepTimer(this, player, handler, notice = ::notice, changed = ::publishState)
+        chapters = ChapterTracker(this, player, handler, session = { app.keyTubeAccount.sessionCookie() }, notice = ::notice, changed = ::publishState)
+        history = HistoryTracker(player, handler, settings, app.libraryMarks)
         equalizer = PlayerEqualizer(settings, app.equalizerPresets)
         equalizer.attach(player.audioSessionId)
         player.addListener(playerListener)
@@ -160,6 +164,8 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         sleepTimer.release()
+        chapters.release()
+        history.release()
         crossfader.release()
         autoDj.release()
         shortFade.release()
@@ -215,6 +221,10 @@ class PlaybackService : MediaSessionService() {
                     if (minutes > 0) sleepTimer.start(minutes) else sleepTimer.startAtEndOfItem(isLive())
                 }
                 PlaybackCommands.SLEEP_CANCEL -> sleepTimer.cancel()
+                PlaybackCommands.CHAPTER_NEXT -> chapters.next()
+                PlaybackCommands.CHAPTER_PREVIOUS -> chapters.previous()
+                PlaybackCommands.CHAPTER_GO -> chapters.goTo(args.getInt(PlaybackCommands.ARG_INDEX, -1))
+                PlaybackCommands.CHAPTERS_REQUEST -> chapters.request()
                 PlaybackCommands.EQ_APPLY -> {
                     equalizer.apply()
                     publishState()
@@ -249,6 +259,8 @@ class PlaybackService : MediaSessionService() {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             retriedVideoId = null
+            chapters.onItemChanged(mediaItem)
+            history.onItemChanged()
             clearAb(announce = false)
             applySkipSilence()
             if (mediaItem == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
@@ -315,6 +327,8 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            chapters.onIsPlayingChanged(isPlaying)
+            history.onIsPlayingChanged(isPlaying)
             handler.removeCallbacks(saveRunnable)
             if (isPlaying) handler.postDelayed(saveRunnable, SAVE_INTERVAL_MS) else rememberCurrentPosition()
         }
@@ -516,6 +530,7 @@ class PlaybackService : MediaSessionService() {
             putString(PlaybackCommands.EXTRA_NOTICE, noticeText)
             putInt(PlaybackCommands.EXTRA_NOTICE_SEQUENCE, noticeSequence)
             sleepTimer.putState(this)
+            chapters.putState(this)
             equalizer.putState(this)
         }
         session?.setSessionExtras(extras)

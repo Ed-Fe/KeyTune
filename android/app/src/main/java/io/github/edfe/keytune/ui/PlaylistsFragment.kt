@@ -14,7 +14,7 @@ class PlaylistsFragment : ListScreen() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        setHeading(getString(R.string.playlists_heading))
+        setHeading(getString(R.string.tab_playlists))
         setActions(
             listOf(
                 ScreenAction(getString(R.string.playlist_new)) { createPlaylist() },
@@ -46,7 +46,11 @@ class PlaylistsFragment : ListScreen() {
                 ),
             )
         }
-        showRows(rows, getString(R.string.playlists_empty), focusIndex)
+        // No alto, as listas da biblioteca inteligente (Continuar ouvindo, Favoritas, Histórico).
+        val smart = SmartListFragment.rows(this) { main.push(it) }
+        val yours = Row(id = "playlists_heading", title = getString(R.string.playlists_heading), heading = true)
+        val empty = Row(id = "playlists_empty", title = getString(R.string.playlists_empty))
+        showRows(smart + yours + rows.ifEmpty { listOf(empty) }, getString(R.string.playlists_empty), focusIndex?.let { it + smart.size + 1 })
     }
 
     private fun play(playlist: Playlist, shuffled: Boolean) {

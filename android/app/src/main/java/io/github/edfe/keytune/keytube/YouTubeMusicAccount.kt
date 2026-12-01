@@ -1,6 +1,8 @@
 package io.github.edfe.keytune.keytube
 
 import android.content.Context
+import io.github.edfe.keytune.core.KeyTubeAccounts
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
@@ -21,60 +23,157 @@ class YouTubeMusicAccount(context: Context) {
     private val vault = CookieVault(context.noBackupFilesDir)
 
     @Volatile
-    private var cookie: String? = null
+    private var state: KeyTubeAccounts? = null
 
-    @Volatile
-    private var loaded = false
+    /** O nome da conta em uso; `null` enquanto não se sabe ou sem conta. */
+    val accountName: String? get() = active()?.name?.ifEmpty { null }
 
-    /** O nome da conta, depois de [loadAccountName]; some ao sair da conta. */
-    @Volatile
-    var accountName: String? = null
-        private set
+    val isSignedIn: Boolean get() = active() != null
 
-    val isSignedIn: Boolean get() = currentCookie() != null
+    /** As contas guardadas no aparelho, na ordem em que foram conectadas. */
+    val accounts: List<KeyTubeAccounts.Account> get() = load().accounts
+
+    /** O id da conta em uso. */
+    val activeId: String? get() = active()?.id
+
+    /** Qual das contas Google da sessão em uso responde (`X-Goog-AuthUser`). */
+    val authUser: Int get() = active()?.authUser ?: 0
 
     /** A sessão guardada, para refazer o pedido do áudio quando o YouTube pede a conta. */
-    fun sessionCookie(): String? = currentCookie()
+    fun sessionCookie(): String? = active()?.cookie
 
-    private fun currentCookie(): String? {
-        if (!loaded) {
-            synchronized(this) {
-                if (!loaded) {
-                    cookie = vault.load()
-                    loaded = true
-                }
-            }
+    private fun active(): KeyTubeAccounts.Account? = load().active
+
+    private fun load(): KeyTubeAccounts {
+        state?.let { return it }
+        synchronized(this) {
+            state?.let { return it }
+            val loaded = decode(vault.load())
+            state = loaded
+            return loaded
         }
-        return cookie
     }
 
-    /** Guarda a sessão lida da página de login. Devolve `false` se ela não tem a parte que autentica. */
+    /** Grava a lista nova; devolve se o cofre aceitou. */
+    private fun store(next: KeyTubeAccounts): Boolean = synchronized(this) {
+        val saved = if (next.accounts.isEmpty()) {
+            vault.clear()
+            true
+        } else {
+            vault.save(encode(next))
+        }
+        if (saved) state = next
+        saved
+    }
+
+    /**
+     * Guarda a sessão lida da página de login como uma conta nova, que passa a ser a usada.
+     * Devolve `false` se ela não tem a parte que autentica. O nome e as outras contas
+     * Google da sessão chegam depois, por [discoverSession].
+     */
     fun saveSession(cookieHeader: String): Boolean {
         if (sapisid(cookieHeader) == null) return false
-        if (!vault.save(cookieHeader)) return false
-        synchronized(this) {
-            cookie = cookieHeader
-            loaded = true
-        }
-        return true
+        return store(load().addSession(cookieHeader))
     }
 
-    /** Sai da conta: apaga o cookie guardado e a chave que o cifrava. */
-    fun signOut() {
-        synchronized(this) {
-            vault.clear()
-            cookie = null
-            accountName = null
-            loaded = true
+    /**
+     * Se a conta em uso ainda não foi conferida, pergunta ao YouTube quantas contas Google a
+     * sessão dela tem, como o Windows faz logo depois de conectar. Devolve as contas
+     * achadas (índice e nome) quando são mais de uma, para a tela perguntar qual usar;
+     * com uma só, já dá o nome e devolve vazio. Roda fora da thread principal.
+     */
+    fun discoverSession(fallbackName: (Int) -> String): List<Pair<Int, String>> {
+        val account = active() ?: return emptyList()
+        if (account.discovered) return emptyList()
+        val names = mutableListOf<String?>()
+        for (index in 0 until KeyTubeAccounts.MAX_SESSION_ACCOUNTS) {
+            val name = try {
+                val response = post(ACCOUNT_MENU_URL, JSONObject().put("context", context()), session = account.cookie, authUser = index)
+                if (InnerTubeParser.isLoggedIn(response) == false) null else InnerTubeParser.accountName(response)
+            } catch (exc: KeyTubeException) {
+                // A primeira falha de rede vale para a tela; as outras só encerram a lista.
+                if (index == 0) throw exc
+                null
+            }
+            names += name
+            if (name == null) break
         }
+        val found = KeyTubeAccounts.sessionAccounts(names, fallbackName)
+        if (found.size <= 1) {
+            store(load().adoptSession(account.id, found, found.firstOrNull()?.first ?: account.authUser))
+            return emptyList()
+        }
+        return found
+    }
+
+    /** Fica com [chosenAuthUser] entre as contas [found] da sessão em uso; as outras ficam guardadas para trocar. */
+    fun adoptSession(found: List<Pair<Int, String>>, chosenAuthUser: Int) {
+        val account = active() ?: return
+        store(load().adoptSession(account.id, found, chosenAuthUser))
+    }
+
+    /** Passa a usar outra conta guardada. */
+    fun switchTo(id: String): Boolean = store(load().switchTo(id))
+
+    /**
+     * Sai da conta em uso: apaga a sessão dela. Se havia outras, passa para a primeira que
+     * sobrou e devolve o nome dela; sem outras, apaga o cofre e a chave que o cifrava.
+     */
+    fun signOut(): KeyTubeAccounts.Account? {
+        val account = active() ?: return null
+        store(load().remove(account.id))
+        return active()
     }
 
     /** Busca o nome da conta, como o Windows mostra em "Conta: nome". Roda fora da thread principal. */
     fun loadAccountName(): String? {
+        val account = active() ?: return null
         val response = post(ACCOUNT_MENU_URL, JSONObject().put("context", context()))
         val name = InnerTubeParser.accountName(response).ifEmpty { null }
-        if (name != null && isSignedIn) accountName = name
+        if (name != null && name != account.name) store(load().rename(account.id, name))
         return name
+    }
+
+    private fun encode(accounts: KeyTubeAccounts): String {
+        val list = JSONArray()
+        accounts.accounts.forEach { account ->
+            list.put(
+                JSONObject()
+                    .put("id", account.id)
+                    .put("name", account.name)
+                    .put("authUser", account.authUser)
+                    .put("cookie", account.cookie)
+                    .put("discovered", account.discovered),
+            )
+        }
+        return JSONObject().put("version", 2).put("active", accounts.activeId).put("accounts", list).toString()
+    }
+
+    /** O que o cofre guarda: a lista de contas; nas versões antigas, só o cookie de uma conta. */
+    private fun decode(stored: String?): KeyTubeAccounts {
+        if (stored.isNullOrEmpty()) return KeyTubeAccounts()
+        if (!stored.trimStart().startsWith("{")) {
+            return KeyTubeAccounts(listOf(KeyTubeAccounts.Account("1", "", 0, stored)), "1")
+        }
+        return try {
+            val root = JSONObject(stored)
+            val list = root.optJSONArray("accounts") ?: JSONArray()
+            val accounts = (0 until list.length()).mapNotNull { i ->
+                val item = list.optJSONObject(i) ?: return@mapNotNull null
+                val cookie = item.optString("cookie")
+                if (cookie.isEmpty()) return@mapNotNull null
+                KeyTubeAccounts.Account(
+                    id = item.optString("id").ifEmpty { (i + 1).toString() },
+                    name = item.optString("name"),
+                    authUser = item.optInt("authUser", 0).coerceIn(0, KeyTubeAccounts.MAX_SESSION_ACCOUNTS - 1),
+                    cookie = cookie,
+                    discovered = item.optBoolean("discovered", false),
+                )
+            }
+            KeyTubeAccounts(accounts, root.optString("active").ifEmpty { null })
+        } catch (exc: JSONException) {
+            KeyTubeAccounts()
+        }
     }
 
     /**
@@ -112,6 +211,70 @@ class YouTubeMusicAccount(context: Context) {
     /** Abre um álbum, uma playlist ou um artista (este, em seções); com a conta, se houver. */
     fun open(browseId: String, kind: KeyTubeItem.Kind): KeyTubePage =
         browse(browseId, shelves = kind == KeyTubeItem.Kind.ARTIST, needsAccount = false)
+
+    // --- Ações na conta, como no Windows -------------------------------------------
+
+    enum class Like(val path: String) { LIKE("like/like"), DISLIKE("like/dislike"), REMOVE("like/removelike") }
+
+    /** Curtir, não gostei ou tirar a avaliação de uma música ou vídeo na conta. */
+    fun rate(videoId: String, like: Like) {
+        val body = JSONObject().put("context", context()).put("target", JSONObject().put("videoId", videoId))
+        post("$API_URL/${like.path}?prettyPrint=false", body)
+    }
+
+    /**
+     * A rádio de uma faixa (a fila "a seguir" do YouTube Music), sem a própria faixa e sem as
+     * marcadas como não gostei, como o "Iniciar rádio desta faixa" do Windows.
+     */
+    fun radio(videoId: String): KeyTubePage {
+        val body = JSONObject().put("context", context())
+            .put("videoId", videoId)
+            .put("playlistId", "RDAMVM$videoId")
+            .put("isAudioOnly", true)
+            .put("enablePersistentPlaylistPanel", true)
+        val items = InnerTubeParser.queueItems(post("$API_URL/next?prettyPrint=false", body, needsAccount = false))
+        return KeyTubePage(items.filter { it.videoId != videoId })
+    }
+
+    /** As playlists da conta onde dá para pôr músicas (sem as Curtidas, que se fazem curtindo). */
+    fun editablePlaylists(): List<KeyTubeItem> {
+        val found = mutableListOf<KeyTubeItem>()
+        var page: KeyTubePage? = libraryPlaylists()
+        var pages = 0
+        while (page != null && pages < MAX_PLAYLIST_PAGES) {
+            found += page.items.filter { it.kind == KeyTubeItem.Kind.PLAYLIST && it.openRef?.startsWith("VL") == true && it.openRef != "VLLM" }
+            page = page.more?.invoke()
+            pages++
+        }
+        return found.distinctBy { it.openRef }
+    }
+
+    fun addToPlaylist(playlistBrowseId: String, videoIds: List<String>) {
+        val actions = org.json.JSONArray()
+        videoIds.distinct().forEach { actions.put(JSONObject().put("action", "ACTION_ADD_VIDEO").put("addedVideoId", it).put("dedupeOption", "DEDUPE_OPTION_SKIP")) }
+        val body = JSONObject().put("context", context())
+            .put("playlistId", playlistBrowseId.removePrefix("VL"))
+            .put("actions", actions)
+        post("$API_URL/browse/edit_playlist?prettyPrint=false", body)
+    }
+
+    /** Cria uma playlist na conta, já com [videoIds]; devolve o id dela. */
+    fun createPlaylist(title: String, privacy: String, videoIds: List<String>): String {
+        val ids = org.json.JSONArray()
+        videoIds.distinct().forEach { ids.put(it) }
+        val body = JSONObject().put("context", context())
+            .put("title", title)
+            .put("description", "")
+            .put("privacyStatus", privacy)
+            .put("videoIds", ids)
+        val response = post("$API_URL/playlist/create?prettyPrint=false", body)
+        return response.optString("playlistId").ifEmpty { throw KeyTubeException(KeyTubeException.Reason.FAILED) }
+    }
+
+    fun deletePlaylist(playlistBrowseId: String) {
+        val body = JSONObject().put("context", context()).put("playlistId", playlistBrowseId.removePrefix("VL"))
+        post("$API_URL/playlist/delete?prettyPrint=false", body)
+    }
 
     private fun browse(browseId: String, shelves: Boolean, needsAccount: Boolean = true): KeyTubePage {
         val body = JSONObject().put("context", context()).put("browseId", browseId)
@@ -152,8 +315,13 @@ class YouTubeMusicAccount(context: Context) {
      * precisa de conta ([needsAccount] falso: início, Em alta, Moods e gêneros, álbuns e
      * playlists públicos) vai sem cookie.
      */
-    private fun post(url: String, body: JSONObject, needsAccount: Boolean = true): JSONObject {
-        val session = currentCookie()
+    private fun post(
+        url: String,
+        body: JSONObject,
+        needsAccount: Boolean = true,
+        session: String? = sessionCookie(),
+        authUser: Int = this.authUser,
+    ): JSONObject {
         val sapisid = session?.let(::sapisid)
         if (needsAccount && (session == null || sapisid == null)) throw KeyTubeException(KeyTubeException.Reason.SIGNED_OUT)
         val data = body.toString().toByteArray(Charsets.UTF_8)
@@ -172,7 +340,7 @@ class YouTubeMusicAccount(context: Context) {
             if (session != null && sapisid != null) {
                 connection.setRequestProperty("Cookie", session)
                 connection.setRequestProperty("Authorization", authorization(sapisid, System.currentTimeMillis() / 1000))
-                connection.setRequestProperty("X-Goog-AuthUser", "0")
+                connection.setRequestProperty("X-Goog-AuthUser", authUser.toString())
             }
             connection.setRequestProperty("Origin", ORIGIN)
             connection.setRequestProperty("X-Origin", ORIGIN)
@@ -206,6 +374,11 @@ class YouTubeMusicAccount(context: Context) {
 
         private const val ACCOUNT_MENU_URL = "https://music.youtube.com/youtubei/v1/account/account_menu?prettyPrint=false"
         private const val BROWSE_URL = "https://music.youtube.com/youtubei/v1/browse?prettyPrint=false"
+        private const val API_URL = "https://music.youtube.com/youtubei/v1"
+        private const val MAX_PLAYLIST_PAGES = 10
+        const val PRIVATE = "PRIVATE"
+        const val UNLISTED = "UNLISTED"
+        const val PUBLIC = "PUBLIC"
         private const val CLIENT_NAME = "WEB_REMIX"
         private const val CLIENT_ID = "67"
         private const val CLIENT_VERSION = "1.20251119.01.00"
