@@ -71,7 +71,29 @@ repositório próprio depois, sem mudanças no código.
   8-bit não existe no Android.
 - **Marcadores e repetição A-B:** criar, ir para o anterior e o próximo, renomear e apagar;
   repetição A-B marcando início e fim, ou entre os marcadores.
-- **Retomada:** mídias com mais de 10 minutos voltam de onde pararam.
+- **Retomada:** mídias longas voltam de onde pararam. Em **Preferências**, **Reprodução**,
+  ficam a duração mínima (padrão 10 minutos) e a margem do começo e do fim (padrão 30
+  segundos), como no Windows. **Restaurar sessão ao iniciar** (ligado) traz de volta a
+  última fila, pausada na mesma faixa e no mesmo ponto, quando o app abre de novo.
+- **Ler legendas:** como no Windows, fala cada fala da legenda de um vídeo da biblioteca,
+  a que vem dentro do arquivo ou um `.srt`, `.vtt` ou `.ass` com o mesmo nome ao lado
+  dele. Fica em **Preferências**, **Reprodução** (ligado), e Ctrl+Alt+G alterna.
+- **Abrir com o KeyTune:** áudio, vídeo e playlists M3U abertos pelo gerenciador de
+  arquivos ou por outro app tocam direto; da playlist toca o que estiver na biblioteca
+  ou na internet. Links do YouTube tocados ou compartilhados em outro app também abrem
+  no KeyTube: o vídeo toca, a playlist e o canal abrem na lista.
+- **Playlists inteligentes:** em **Biblioteca inteligente**, as regras do Windows
+  (favoritas, nota mínima, pasta, não tocadas há N dias, tocadas pelo menos N vezes,
+  nunca tocadas, sem as da internet, ordem e limite), com criar, editar, excluir, tocar
+  e tocar em ordem aleatória. As regras ficam guardadas e a lista se refaz ao abrir.
+- **Acessibilidade:** como a guia do Windows. **Avisos falados** liga e desliga cada
+  categoria (reprodução, troca de faixa, velocidade, modos, progresso, confirmações,
+  erros, capítulos, chat, notificações, downloads e temporizador). **Sons de aviso**
+  tocam os mesmos sons do Windows (mensagem e fim do chat, notificação, curtir, sucesso,
+  falha, fila, trecho pulado, download e temporizador), com volume e cada som à parte.
+  O **Modo locutor** fala o nome da faixa no começo dela ("Você está ouvindo..., na
+  KeyTune FM"), com a voz, a velocidade e o volume escolhidos, baixando a música
+  enquanto fala.
 - **Crossfade e fade ao pausar:** como no Windows. Em **Ajustes**, no grupo **Avanço e
   transição entre faixas**, ficam **Crossfade (segundos, 0 desativa)**, de 0 a 12 (padrão
   0), e **Aplicar crossfade ao trocar de faixa manualmente** (padrão desligado). A curva é
@@ -88,6 +110,11 @@ repositório próprio depois, sem mudanças no código.
   `#KEYTUNE-AUTODJ` do arquivo M3U8 do Windows. Diferenças: não há detecção de voz; a
   análise fica guardada no aparelho; músicas da internet e do KeyTube só são analisadas
   fora da rede móvel; e no modo aleatório o AutoDJ não muda a ordem, só faz a transição.
+  **Tocar com AutoDJ**, numa playlist, abre uma sessão como a do Windows: a playlist fica
+  como está e a fila recebe a próxima escolhida pelo AutoDJ. Em **Mais opções**, **Sessão
+  AutoDJ** mostra o que está sendo analisado, a próxima transição (batidas, andamentos,
+  voz protegida e ajuste de volume) e cada faixa preparada, com **Trocar a próxima**,
+  **Recalcular a sequência**, pausar ou retomar a preparação e **Encerrar a sessão**.
 - **Telas de lista:** todas seguem a ordem do KeyTune para Windows: a busca no alto
   (quando a tela tem), o nome da lista atual como cabeçalho do TalkBack, com o botão de
   ações da tela ao lado (o nome da ação, quando é uma só, ou **Ações**, que abre um
@@ -149,6 +176,19 @@ repositório próprio depois, sem mudanças no código.
   apaga a sessão e a chave. O áudio é pedido sem a conta; só quando o YouTube pede para
   confirmar que não é um robô o pedido é refeito com a sessão, e ela vai só para o
   youtube.com.
+- **Mais do KeyTube:** nas ações de um vídeo e em **Mais opções** do player, **Ver
+  detalhes** (canal e inscritos, duração, visualizações, curtidas, data e descrição, com
+  **Ir para o canal**), **Ver transcrição** (com o tempo de cada fala) e **Ver
+  capítulos**, que tocam a partir do capítulo. Em **Preferências**, **KeyTube**:
+  **Tocar faixas relacionadas ao fim da playlist** (a rádio do YouTube Music da última
+  faixa entra na fila; a tecla A alterna no player), **Áudio dos vídeos dublados** (a
+  faixa que o YouTube entregar, a original ou um idioma), **Verificar notificações do
+  YouTube** (nunca ou a cada 5, 15, 30 ou 60 minutos, com aviso falado e notificação do
+  Android que abre a tela delas), **Idioma** e **Região** do conteúdo (buscas, Em alta e
+  recomendações), **Pôr no histórico da conta** o que tocou e o grupo **SponsorBlock**:
+  pular ou só avisar os trechos marcados pela comunidade (patrocínio, autopromoção,
+  interação, vinhetas e outros), desfazer o pulo, marcar e enviar um trecho e votar,
+  com as teclas do Windows (Ctrl+J e as outras).
 - **Idiomas:** português (origem), inglês e espanhol.
 
 ## Como compilar
@@ -260,9 +300,20 @@ batem. Ainda não há APK nas releases: falta o job de Android no workflow de re
 
 ## O que fica para depois
 
-- A sessão AutoDJ com painel próprio (encerrar, trocar a próxima, recalcular).
+O que o KeyTune para Windows tem e o Android não, quase tudo por limite do sistema:
+
+- Converter mídia (o Windows usa o FFmpeg, que não vem no Android).
 - Editar as tags de arquivos Opus (a biblioteca de tags do Android não lê Opus).
-- Retomar a reprodução depois de reiniciar o celular.
+- Plugins e marketplace.
+- Ícone na bandeja, atalhos globais do sistema, player rápido e saída para o fone
+  enquanto transmite: o Android já tem a notificação, a tela de bloqueio e os botões
+  dos fones para isso.
+- Personalizar as teclas do teclado físico (as do Windows já valem como estão).
+- Escolher a faixa de áudio do vídeo que está tocando (vale a preferência geral de
+  áudio dos vídeos dublados).
+- A sessão AutoDJ não volta depois de fechar o app (a fila volta, sem a sessão).
+- Os avisos de navegação, que o TalkBack já faz, e os sons de abrir, voltar e trocar
+  de guia, que não combinam com a navegação do Android.
 
 ## Licença
 
@@ -273,4 +324,5 @@ licença da raiz do repositório.
 
 Os efeitos sonoros das transições do AutoDJ (`app/src/main/res/raw`) são os mesmos do
 Windows, do Mixkit, sob a licença gratuita de efeitos sonoros do serviço (veja
-`src/player/autodj/sounds/LICENSE.md` na raiz do repositório).
+`src/player/autodj/sounds/LICENSE.md` na raiz do repositório). Os sons de aviso
+(`cue_*.wav`) também são os do Windows, CC0 (veja [CUES_LICENSE.md](CUES_LICENSE.md)).
