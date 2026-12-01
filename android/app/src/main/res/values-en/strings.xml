@@ -257,16 +257,13 @@
     <string name="no_next_item">There is no next item in the queue.</string>
     <string name="speed_title">Speed</string>
     <string name="speed_button">Speed: %1$s</string>
-    <string name="repeat_button">Repeat: %1$s</string>
-    <string name="repeat_title">Repeat</string>
-    <string name="repeat_off">off</string>
-    <string name="repeat_one">this item only</string>
-    <string name="repeat_all">the whole queue</string>
+    <string name="repeat_title">Repeat mode</string>
+    <string name="repeat_off">Repeat off</string>
+    <string name="repeat_one">Repeat current track</string>
+    <string name="repeat_all">Repeat playlist</string>
     <string name="shuffle_option_on">Shuffle: on</string>
     <string name="shuffle_option_off">Shuffle: off</string>
     <string name="skip_silence">Skip silence</string>
-    <string name="skip_silence_option_on">Skip silence: on</string>
-    <string name="skip_silence_option_off">Skip silence: off</string>
     <string name="skip_silence_on">Skip silence on. Long pauses go by quickly; live radio plays normally.</string>
     <string name="skip_silence_off">Skip silence off.</string>
     <string name="queue_button">Playback queue: %1$d of %2$d</string>
@@ -372,7 +369,6 @@
     <string name="rewind_step_description">Back %1$d seconds</string>
     <string name="forward_step_description">Forward %1$d seconds</string>
     <string name="sleep_title">Sleep timer</string>
-    <string name="sleep_button">Sleep timer: %1$s</string>
     <string name="sleep_button_off">off</string>
     <string name="sleep_button_end_of_item">at the end of the current track</string>
     <string name="sleep_button_left_one">1 minute left</string>
@@ -394,7 +390,6 @@
     <string name="sleep_done">Sleep timer finished. Playback paused.</string>
     <string name="sleep_done_end_of_item">Sleep timer: end of track. Playback paused.</string>
     <string name="equalizer_title">Equalizer</string>
-    <string name="equalizer_button">Equalizer: %1$s</string>
     <string name="equalizer_button_off">off</string>
     <string name="equalizer_enable">Enable equalizer</string>
     <string name="equalizer_preset_button">Preset: %1$s</string>
@@ -1347,4 +1342,14 @@
     <string name="download_progress_unknown">Downloading…</string>
     <string name="download_progress_waiting">%1$d in the queue.</string>
     <string name="download_cancelled_all">Downloads cancelled.</string>
+    <string name="repeat_stop">Play this track only</string>
+    <string name="track_finished">Track finished.</string>
+    <string name="autoplay_next_title">Autoplay</string>
+    <string name="autoplay_next_on">Autoplay on.</string>
+    <string name="autoplay_next_off">Autoplay off.</string>
+    <string name="autoplay_next_pref">Move to the next track or video automatically</string>
+    <string name="autoplay_next_help">When off, what you choose plays to the end and stops, with nothing else after it.</string>
+    <string name="pitch_title">Pitch</string>
+    <string name="shuffle_title">Shuffle</string>
+    <string name="player_options_media">Current media</string>
 </resources>

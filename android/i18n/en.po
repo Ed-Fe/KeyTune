@@ -4922,3 +4922,58 @@ msgstr "%1$d in the queue."
 #. download_cancelled_all
 msgid "Downloads cancelados."
 msgstr "Downloads cancelled."
+#. Player: os modos de repetição do Windows
+msgid "Modo de repetição"
+msgstr "Repeat mode"
+
+#. Player: os modos de repetição do Windows
+msgid "Repetição desligada"
+msgstr "Repeat off"
+
+#. Player: os modos de repetição do Windows
+msgid "Repetir faixa atual"
+msgstr "Repeat current track"
+
+#. Player: os modos de repetição do Windows
+msgid "Repetir playlist"
+msgstr "Repeat playlist"
+
+#. repeat_stop
+msgid "Tocar apenas esta faixa"
+msgstr "Play this track only"
+
+#. track_finished
+msgid "Faixa finalizada."
+msgstr "Track finished."
+
+#. autoplay_next_title
+msgid "Reprodução automática"
+msgstr "Autoplay"
+
+#. autoplay_next_on
+msgid "Reprodução automática ativada."
+msgstr "Autoplay on."
+
+#. autoplay_next_off
+msgid "Reprodução automática desativada."
+msgstr "Autoplay off."
+
+#. autoplay_next_pref
+msgid "Passar sozinho para a próxima faixa ou vídeo"
+msgstr "Move to the next track or video automatically"
+
+#. autoplay_next_help
+msgid "Desligada, o que você escolhe toca até o fim e para, sem tocar mais nada em seguida."
+msgstr "When off, what you choose plays to the end and stops, with nothing else after it."
+
+#. pitch_title
+msgid "Tom"
+msgstr "Pitch"
+
+#. shuffle_title
+msgid "Aleatório"
+msgstr "Shuffle"
+
+#. player_options_media
+msgid "Mídia atual"
+msgstr "Current media"

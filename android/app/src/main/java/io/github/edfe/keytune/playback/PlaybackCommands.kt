@@ -12,6 +12,10 @@ object PlaybackCommands {
     const val AB_BOOKMARKS = "io.github.edfe.keytune.AB_BOOKMARKS"
     const val AB_CLEAR = "io.github.edfe.keytune.AB_CLEAR"
     const val SET_SKIP_SILENCE = "io.github.edfe.keytune.SET_SKIP_SILENCE"
+    /** O modo de repetição do Windows, em [ARG_MODE]: um dos [io.github.edfe.keytune.core.RepeatModes]. */
+    const val SET_REPEAT = "io.github.edfe.keytune.SET_REPEAT"
+    /** Liga ou desliga ([ARG_ENABLED]) a reprodução automática, como no Windows. */
+    const val SET_AUTOPLAY_NEXT = "io.github.edfe.keytune.SET_AUTOPLAY_NEXT"
     /** Liga o temporizador: [ARG_MINUTES] minutos, ou 0 para pausar ao fim da faixa atual. */
     const val SLEEP_SET = "io.github.edfe.keytune.SLEEP_SET"
     const val SLEEP_CANCEL = "io.github.edfe.keytune.SLEEP_CANCEL"
@@ -50,6 +54,7 @@ object PlaybackCommands {
     const val ARG_CATEGORY = "category"
     const val ARG_END_MS = "end_ms"
     const val ARG_PLAYLIST = "playlist"
+    const val ARG_MODE = "mode"
 
     /** Na resposta de um comando: a frase que a tela anuncia. */
     const val RESULT_MESSAGE = "message"
@@ -59,6 +64,9 @@ object PlaybackCommands {
     const val EXTRA_AB_END = "ab_end_ms"
     const val EXTRA_AB_PENDING = "ab_pending_ms"
     const val EXTRA_SKIP_SILENCE = "skip_silence"
+    /** "Tocar apenas esta faixa" está ligado (o player fica sem repetição). */
+    const val EXTRA_REPEAT_STOP = "repeat_stop"
+    const val EXTRA_AUTOPLAY_NEXT = "autoplay_next"
     const val EXTRA_NOTICE = "notice"
     const val EXTRA_NOTICE_SEQUENCE = "notice_sequence"
     /** De que tipo é o aviso: a chave de um [io.github.edfe.keytune.core.AnnounceKind]. */
@@ -101,7 +109,7 @@ object PlaybackCommands {
     const val SESSION_IN_BPM = "incoming_bpm"
 
     val ALL = listOf(
-        AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY,
+        AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SET_REPEAT, SET_AUTOPLAY_NEXT, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY,
         CHAPTER_NEXT, CHAPTER_PREVIOUS, CHAPTER_GO, CHAPTERS_REQUEST, AUTODJ_REFRESH,
         SB_SKIP, SB_UNDO, SB_MARK_START, SB_SUBMIT, SB_VOTE, SB_REFRESH, YT_NOTIFY_REFRESH,
         AUTODJ_SESSION_START, AUTODJ_SESSION_NEXT, AUTODJ_SESSION_RECALCULATE, AUTODJ_SESSION_PREPARATION, AUTODJ_SESSION_END,

@@ -257,16 +257,13 @@
     <string name="no_next_item">No hay un medio siguiente en la cola.</string>
     <string name="speed_title">Velocidad</string>
     <string name="speed_button">Velocidad: %1$s</string>
-    <string name="repeat_button">Repetir: %1$s</string>
-    <string name="repeat_title">Repetir</string>
-    <string name="repeat_off">desactivado</string>
-    <string name="repeat_one">solo este medio</string>
-    <string name="repeat_all">toda la cola</string>
+    <string name="repeat_title">Modo de repetición</string>
+    <string name="repeat_off">Repetición desactivada</string>
+    <string name="repeat_one">Repetir la pista actual</string>
+    <string name="repeat_all">Repetir playlist</string>
     <string name="shuffle_option_on">Aleatorio: activado</string>
     <string name="shuffle_option_off">Aleatorio: desactivado</string>
     <string name="skip_silence">Saltar silencio</string>
-    <string name="skip_silence_option_on">Saltar silencio: activado</string>
-    <string name="skip_silence_option_off">Saltar silencio: desactivado</string>
     <string name="skip_silence_on">Saltar silencio activado. Las pausas largas pasan rápido; las radios en vivo suenan normal.</string>
     <string name="skip_silence_off">Saltar silencio desactivado.</string>
     <string name="queue_button">Cola de reproducción: %1$d de %2$d</string>
@@ -372,7 +369,6 @@
     <string name="rewind_step_description">Atrás %1$d segundos</string>
     <string name="forward_step_description">Adelante %1$d segundos</string>
     <string name="sleep_title">Temporizador</string>
-    <string name="sleep_button">Temporizador: %1$s</string>
     <string name="sleep_button_off">desactivado</string>
     <string name="sleep_button_end_of_item">al final de la pista actual</string>
     <string name="sleep_button_left_one">falta 1 minuto</string>
@@ -394,7 +390,6 @@
     <string name="sleep_done">Temporizador finalizado. Reproducción pausada.</string>
     <string name="sleep_done_end_of_item">Temporizador: fin de la pista. Reproducción en pausa.</string>
     <string name="equalizer_title">Ecualizador</string>
-    <string name="equalizer_button">Ecualizador: %1$s</string>
     <string name="equalizer_button_off">desactivado</string>
     <string name="equalizer_enable">Activar ecualizador</string>
     <string name="equalizer_preset_button">Preset: %1$s</string>
@@ -1347,4 +1342,14 @@
     <string name="download_progress_unknown">Descargando…</string>
     <string name="download_progress_waiting">%1$d en la cola.</string>
     <string name="download_cancelled_all">Descargas canceladas.</string>
+    <string name="repeat_stop">Reproducir solo esta pista</string>
+    <string name="track_finished">Pista finalizada.</string>
+    <string name="autoplay_next_title">Reproducción automática</string>
+    <string name="autoplay_next_on">Reproducción automática activada.</string>
+    <string name="autoplay_next_off">Reproducción automática desactivada.</string>
+    <string name="autoplay_next_pref">Pasar solo a la siguiente pista o vídeo</string>
+    <string name="autoplay_next_help">Desactivada, lo que eliges suena hasta el final y se detiene, sin reproducir nada más después.</string>
+    <string name="pitch_title">Tono</string>
+    <string name="shuffle_title">Aleatorio</string>
+    <string name="player_options_media">Medio actual</string>
 </resources>

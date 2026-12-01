@@ -15,6 +15,7 @@ import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.core.Bookmarks
 import io.github.edfe.keytune.core.PositionText
+import io.github.edfe.keytune.core.RepeatModes
 import io.github.edfe.keytune.core.Shortcuts
 import io.github.edfe.keytune.core.Shortcuts.Action
 import io.github.edfe.keytune.core.Shortcuts.Key
@@ -157,14 +158,12 @@ class KeyboardShortcuts(private val window: MainActivity) {
                 player.shuffleModeEnabled = !player.shuffleModeEnabled
                 say(if (player.shuffleModeEnabled) R.string.shuffle_option_on else R.string.shuffle_option_off)
             }
+            // Os quatro modos do Windows, na mesma ordem; o serviço guarda e diz o nome do modo.
             Action.REPEAT -> withPlayer { player ->
-                val next = when (player.repeatMode) {
-                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                    else -> Player.REPEAT_MODE_OFF
+                val current = RepeatModes.of(player.repeatMode, window.hub.state.getBoolean(PlaybackCommands.EXTRA_REPEAT_STOP))
+                window.hub.send(PlaybackCommands.SET_REPEAT, bundleOf(PlaybackCommands.ARG_MODE to RepeatModes.next(current))) { message ->
+                    if (message.isNotEmpty()) announce(message, AnnounceKind.MODES)
                 }
-                player.repeatMode = next
-                announce(window.getString(R.string.repeat_button, repeatText(next)), AnnounceKind.MODES)
             }
             Action.SPEED_UP -> withPlayer { setSpeed(it, Shortcuts.stepSpeed(it.playbackParameters.speed, up = true)) }
             Action.SPEED_DOWN -> withPlayer { setSpeed(it, Shortcuts.stepSpeed(it.playbackParameters.speed, up = false)) }
@@ -279,14 +278,6 @@ class KeyboardShortcuts(private val window: MainActivity) {
         val percent = audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max
         return window.getString(R.string.shortcut_volume, percent)
     }
-
-    private fun repeatText(mode: Int): String = window.getString(
-        when (mode) {
-            Player.REPEAT_MODE_ONE -> R.string.repeat_one
-            Player.REPEAT_MODE_ALL -> R.string.repeat_all
-            else -> R.string.repeat_off
-        },
-    )
 
     private fun speedText(speed: Float): String {
         val format = NumberFormat.getNumberInstance()

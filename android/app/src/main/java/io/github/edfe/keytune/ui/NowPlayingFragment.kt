@@ -3,12 +3,9 @@ package io.github.edfe.keytune.ui
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
-import android.text.InputType
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.widget.SeekBar
-import androidx.core.os.bundleOf
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
@@ -18,14 +15,9 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
-import io.github.edfe.keytune.core.AnnounceKind
-import io.github.edfe.keytune.core.Bookmarks
 import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.databinding.FragmentNowPlayingBinding
 import io.github.edfe.keytune.playback.MediaItems
-import io.github.edfe.keytune.playback.PlaybackCommands
-import io.github.edfe.keytune.playback.SleepTimer
-import java.text.NumberFormat
 
 /**
  * O player, aberto pelo mini player. Na ordem em que o TalkBack passa:
@@ -36,8 +28,7 @@ import java.text.NumberFormat
  * 2. a barra de posição;
  * 3. Anterior, Tocar ou pausar e Próxima;
  * 4. a fila;
- * 5. Mais opções: velocidade, repetição, aleatório, pular silêncio, temporizador,
- *    equalizador, marcadores, repetição A-B e adicionar a uma playlist.
+ * 5. Mais opções ([PlayerOptionsFragment]): os modos de reprodução e as ações da mídia atual.
  */
 class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
     private var _binding: FragmentNowPlayingBinding? = null
@@ -80,7 +71,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         binding.previous.setOnClickListener { withMedia { it.seekToPrevious() } }
         binding.next.setOnClickListener { withMedia { if (it.hasNextMediaItem()) it.seekToNext() else announce(getString(R.string.no_next_item)) } }
         binding.queue.setOnClickListener { main.push(QueueFragment()) }
-        binding.moreOptions.setOnClickListener { withMedia(::moreOptions) }
+        binding.moreOptions.setOnClickListener { withMedia { main.push(PlayerOptionsFragment()) } }
 
         binding.seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -276,7 +267,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         add(getString(R.string.previous)) { it.seekToPrevious() }
         add(getString(R.string.rewind_step_description, app.settings.seekStepSeconds)) { seekBy(it, -seekStepMs()) }
         add(getString(R.string.forward_step_description, app.settings.seekStepSeconds)) { seekBy(it, seekStepMs()) }
-        add(getString(R.string.bookmark_new_here), ::addBookmark)
+        add(getString(R.string.bookmark_new_here)) { PlayerBookmarks.add(main, it) }
     }
 
     private fun seekBy(player: Player, deltaMs: Long) {
@@ -287,260 +278,9 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         announce(PositionText.format(target))
     }
 
-    // --- Mais opções -----------------------------------------------------------
-
-    /**
-     * Os ajustes do que está tocando, numa lista só; cada linha já diz o valor de agora
-     * ("Velocidade: 1x"). Marcadores e repetição A-B abrem a sua própria lista.
-     */
-    private fun moreOptions(player: Player) {
-        val live = player.isCurrentMediaItemLive || MediaItems.isLiveRadio(player.mediaMetadata)
-        val state = main.hub.state
-        val skip = state.getBoolean(PlaybackCommands.EXTRA_SKIP_SILENCE, app.settings.skipSilence)
-        val options = mutableListOf<Pair<String, () -> Unit>>()
-        options += getString(R.string.speed_button, speedText(player.playbackParameters.speed)) to { withMedia(::chooseSpeed) }
-        options += getString(R.string.repeat_button, repeatText(player.repeatMode)) to { withMedia(::chooseRepeat) }
-        options += getString(if (player.shuffleModeEnabled) R.string.shuffle_option_on else R.string.shuffle_option_off) to {
-            withMedia { setShuffle(it, !it.shuffleModeEnabled) }
-        }
-        options += getString(if (skip) R.string.skip_silence_option_on else R.string.skip_silence_option_off) to {
-            sendCommand(PlaybackCommands.SET_SKIP_SILENCE, bundleOf(PlaybackCommands.ARG_ENABLED to !skip), onMessage = ::announce)
-        }
-        options += getString(R.string.sleep_button, sleepText(state)) to { chooseSleepTimer() }
-        options += getString(R.string.equalizer_button, equalizerText()) to { main.openEqualizer() }
-        // A sessão AutoDJ ("Tocar com AutoDJ" numa playlist), enquanto ela está ativa.
-        if (state.getBundle(PlaybackCommands.EXTRA_AUTODJ_SESSION) != null) {
-            options += getString(R.string.autodj_session_open) to {
-                if (main.visibleFragment() !is AutoDjSessionFragment) main.push(AutoDjSessionFragment())
-            }
-        }
-        if (!live) {
-            val count = app.bookmarks.bookmarksFor(mediaKey(player)).size
-            options += getString(R.string.bookmarks_option, count) to { withMedia(::bookmarkOptions) }
-            options += getString(R.string.ab_option, abStateText(state)) to { abOptions(state) }
-            options += getString(R.string.chapters_title) to { main.push(ChaptersFragment()) }
-            // O menu SponsorBlock do Windows, nos vídeos do YouTube.
-            if (SponsorBlockActions.available(main, state)) options += getString(R.string.sb_title) to { SponsorBlockActions.showMenu(main) }
-        }
-        // Os detalhes e a transcrição de um vídeo do YouTube, como no Windows.
-        options += YouTubeVideoActions.playerOptions(main, player.currentMediaItem)
-        player.currentMediaItem?.let(TrackActions::entryOf)?.let { entry ->
-            options += getString(R.string.add_to_playlist) to { PlaylistPicker.add(this, listOf(entry)) }
-        }
-        // Os comentários e, numa live, o chat ao vivo do vídeo que está tocando.
-        player.currentMediaItem?.let { item ->
-            val videoId = KeyTubeAccountActions.videoIdOf(item) ?: return@let
-            val name = MediaItems.label(item.mediaMetadata).ifEmpty { getString(R.string.untitled) }
-            options += getString(R.string.comments_open) to { CommentsFragment.openVideo(main, videoId, name) }
-            if (player.isCurrentMediaItemLive || MediaItems.isLiveStream(item)) {
-                options += getString(R.string.live_chat_open) to { LiveChatFragment.open(main, videoId, name) }
-            }
-        }
-        // A letra (sincronizada, quando há) e as tags do arquivo, como no Windows.
-        options += getString(R.string.lyrics_title) to { if (main.visibleFragment() !is LyricsFragment) main.push(LyricsFragment()) }
-        player.currentMediaItem?.let(TagEditorFragment::targetOf)?.let { target ->
-            options += getString(R.string.tags_edit) to { TagEditorFragment.open(main, listOf(target)) }
-        }
-        player.currentMediaItem?.let { item ->
-            options += getString(R.string.track_info) to { TrackActions.showInfo(this, item, player.duration.takeIf { it != C.TIME_UNSET }) }
-        }
-        // As preferências de reprodução (crossfade, passo de busca, retomada) a partir do player.
-        options += getString(R.string.prefs_playback_open) to { main.push(PreferencesFragment.newInstance(PreferencesFragment.PLAYBACK)) }
-        Dialogs.choose(requireContext(), getString(R.string.more_options), options.map { it.first }) { which ->
-            options.getOrNull(which)?.second?.invoke()
-        }
-    }
-
-    private fun setShuffle(player: Player, enabled: Boolean) {
-        player.shuffleModeEnabled = enabled
-        announce(getString(if (enabled) R.string.shuffle_option_on else R.string.shuffle_option_off), AnnounceKind.MODES)
-    }
-
-    private fun speedText(speed: Float): String {
-        val format = NumberFormat.getNumberInstance()
-        format.maximumFractionDigits = 2
-        return format.format(speed.toDouble()) + "x"
-    }
-
-    private fun chooseSpeed(player: Player) {
-        val current = player.playbackParameters.speed
-        val labels = SPEEDS.map(::speedText)
-        val checked = SPEEDS.indexOfFirst { kotlin.math.abs(it - current) < 0.01f }
-        Dialogs.choose(requireContext(), getString(R.string.speed_title), labels, checked.coerceAtLeast(0)) { which ->
-            val speed = SPEEDS[which]
-            withPlayer { it.playbackParameters = it.playbackParameters.withSpeed(speed) }
-            announce(getString(R.string.speed_button, speedText(speed)), AnnounceKind.SPEED)
-        }
-    }
-
-    private fun repeatText(mode: Int): String = getString(
-        when (mode) {
-            Player.REPEAT_MODE_ONE -> R.string.repeat_one
-            Player.REPEAT_MODE_ALL -> R.string.repeat_all
-            else -> R.string.repeat_off
-        },
-    )
-
-    private fun chooseRepeat(player: Player) {
-        val labels = REPEAT_MODES.map(::repeatText)
-        Dialogs.choose(requireContext(), getString(R.string.repeat_title), labels, REPEAT_MODES.indexOf(player.repeatMode)) { which ->
-            val mode = REPEAT_MODES[which]
-            withPlayer { it.repeatMode = mode }
-            announce(getString(R.string.repeat_button, repeatText(mode)), AnnounceKind.MODES)
-        }
-    }
-
-    // --- Temporizador ---------------------------------------------------------
-
-    private fun sleepText(state: Bundle): String {
-        val endAt = state.getLong(PlaybackCommands.EXTRA_SLEEP_AT, -1)
-        val endOfItem = state.getBoolean(PlaybackCommands.EXTRA_SLEEP_END_OF_ITEM, false)
-        return when {
-            endOfItem -> getString(R.string.sleep_button_end_of_item)
-            endAt > 0 -> {
-                // Arredonda para cima: com 4 minutos e meio, ainda "faltam 5 minutos".
-                val leftMs = (endAt - SystemClock.elapsedRealtime()).coerceAtLeast(0)
-                val minutes = ((leftMs + SleepTimer.ONE_MINUTE_MS - 1) / SleepTimer.ONE_MINUTE_MS).toInt().coerceAtLeast(1)
-                if (minutes == 1) getString(R.string.sleep_button_left_one) else getString(R.string.sleep_button_left_many, minutes)
-            }
-            else -> getString(R.string.sleep_button_off)
-        }
-    }
-
-    private fun chooseSleepTimer() {
-        val state = main.hub.state
-        val active = state.getLong(PlaybackCommands.EXTRA_SLEEP_AT, -1) > 0 ||
-            state.getBoolean(PlaybackCommands.EXTRA_SLEEP_END_OF_ITEM, false)
-        val labels = SLEEP_MINUTES.map { getString(R.string.sleep_minutes, it) }.toMutableList()
-        labels += getString(R.string.sleep_option_end_of_item)
-        labels += getString(R.string.sleep_option_custom)
-        if (active) labels += getString(R.string.sleep_option_cancel)
-        Dialogs.choose(requireContext(), getString(R.string.sleep_title), labels) { which ->
-            when {
-                which < SLEEP_MINUTES.size -> setSleepTimer(SLEEP_MINUTES[which])
-                which == SLEEP_MINUTES.size -> setSleepTimer(0)
-                which == SLEEP_MINUTES.size + 1 -> askSleepMinutes()
-                else -> sendCommand(PlaybackCommands.SLEEP_CANCEL, onMessage = ::announce)
-            }
-        }
-    }
-
-    private fun askSleepMinutes() {
-        Dialogs.askText(
-            requireContext(),
-            getString(R.string.sleep_title),
-            getString(R.string.sleep_custom_label),
-            inputType = InputType.TYPE_CLASS_NUMBER,
-        ) { text ->
-            val minutes = text.toIntOrNull()
-            if (minutes == null || minutes !in 1..SleepTimer.MAX_MINUTES) {
-                announce(getString(R.string.sleep_custom_invalid))
-            } else {
-                setSleepTimer(minutes)
-            }
-        }
-    }
-
-    /** [minutes] igual a 0 pausa ao fim da faixa atual. */
-    private fun setSleepTimer(minutes: Int) {
-        sendCommand(PlaybackCommands.SLEEP_SET, bundleOf(PlaybackCommands.ARG_MINUTES to minutes), onMessage = ::announce)
-    }
-
-    // --- Equalizador ----------------------------------------------------------
-
-    private fun equalizerText(): String {
-        val settings = app.settings
-        return if (settings.equalizerEnabled) EqualizerFragment.presetName(requireContext(), app.equalizerPresets.resolve(settings.equalizerPresetId))
-        else getString(R.string.equalizer_button_off)
-    }
-
-    // --- Marcadores -----------------------------------------------------------
-
-    private fun mediaKey(player: Player): String? = player.currentMediaItem?.mediaId?.takeIf { it.isNotEmpty() }
-
-    private fun bookmarkOptions(player: Player) {
-        val count = app.bookmarks.bookmarksFor(mediaKey(player)).size
-        val labels = listOf(
-            getString(R.string.bookmark_new_here),
-            getString(R.string.bookmark_previous),
-            getString(R.string.bookmark_next),
-            getString(R.string.bookmarks_button, count),
-        )
-        Dialogs.choose(requireContext(), getString(R.string.bookmarks_title), labels) { which ->
-            when (which) {
-                0 -> withMedia(::addBookmark)
-                1 -> withMedia { jumpToBookmark(it, forward = false) }
-                2 -> withMedia { jumpToBookmark(it, forward = true) }
-                else -> main.push(BookmarksFragment())
-            }
-        }
-    }
-
-    private fun addBookmark(player: Player) {
-        val key = mediaKey(player) ?: return
-        if (player.isCurrentMediaItemLive || MediaItems.isLiveRadio(player.mediaMetadata)) {
-            announce(getString(R.string.bookmark_live))
-            return
-        }
-        val (bookmark, created) = app.bookmarks.add(key, player.currentPosition, label = MediaItems.label(player.mediaMetadata))
-        val position = PositionText.format(bookmark.positionMs)
-        announce(getString(if (created) R.string.bookmark_created else R.string.bookmark_exists, position))
-    }
-
-    private fun jumpToBookmark(player: Player, forward: Boolean) {
-        val bookmarks = app.bookmarks.bookmarksFor(mediaKey(player))
-        if (bookmarks.isEmpty()) {
-            announce(getString(R.string.bookmarks_none))
-            return
-        }
-        val target = if (forward) Bookmarks.next(bookmarks, player.currentPosition) else Bookmarks.previous(bookmarks, player.currentPosition)
-        if (target == null) {
-            announce(getString(if (forward) R.string.bookmark_none_after else R.string.bookmark_none_before))
-            return
-        }
-        player.seekTo(target.positionMs)
-        announce(BookmarksFragment.describe(requireContext(), bookmarks, target))
-    }
-
-    // --- Repetição A-B --------------------------------------------------------
-
-    private fun abStateText(state: Bundle): String {
-        val start = state.getLong(PlaybackCommands.EXTRA_AB_START, -1)
-        val end = state.getLong(PlaybackCommands.EXTRA_AB_END, -1)
-        val pending = state.getLong(PlaybackCommands.EXTRA_AB_PENDING, -1)
-        return when {
-            start >= 0 && end >= 0 -> getString(R.string.ab_looping, PositionText.format(start), PositionText.format(end))
-            pending >= 0 -> getString(R.string.ab_state_pending, PositionText.format(pending))
-            else -> getString(R.string.ab_state_off)
-        }
-    }
-
-    /** O primeiro item marca o início, depois o fim, e com o trecho repetindo, desliga. */
-    private fun abOptions(state: Bundle) {
-        val looping = state.getLong(PlaybackCommands.EXTRA_AB_START, -1) >= 0 && state.getLong(PlaybackCommands.EXTRA_AB_END, -1) >= 0
-        val pending = state.getLong(PlaybackCommands.EXTRA_AB_PENDING, -1) >= 0
-        val press = getString(
-            when {
-                looping -> R.string.ab_button_off
-                pending -> R.string.ab_button_end
-                else -> R.string.ab_button_start
-            },
-        )
-        val labels = listOf(press, getString(R.string.ab_between_bookmarks))
-        Dialogs.choose(requireContext(), abStateText(state), labels) { which ->
-            val action = if (which == 0) PlaybackCommands.AB_PRESS else PlaybackCommands.AB_BOOKMARKS
-            sendCommand(action, onMessage = ::announce)
-        }
-    }
-
     private fun announce(text: String) = main.announce(text)
-
-    private fun announce(text: String, kind: AnnounceKind) = main.announce(text, kind)
 
     private companion object {
         const val TICK_MS = 1_000L
-        val SLEEP_MINUTES = listOf(5, 10, 15, 30, 45, 60, 90, 120)
-        val SPEEDS = listOf(0.5f, 0.75f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
-        val REPEAT_MODES = listOf(Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL, Player.REPEAT_MODE_ONE)
     }
 }

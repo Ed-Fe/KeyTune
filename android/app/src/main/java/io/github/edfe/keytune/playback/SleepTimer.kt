@@ -27,6 +27,8 @@ class SleepTimer(
     private val notice: (String) -> Unit,
     /** O estado mudou e precisa ir para as telas. */
     private val changed: () -> Unit,
+    /** O player continua parando ao fim de cada faixa sem o temporizador ("Tocar apenas esta faixa"). */
+    private val keepsPausingAtEnd: () -> Boolean = { false },
 ) {
     private var endAtMs: Long? = null
     private var endOfItem = false
@@ -34,6 +36,9 @@ class SleepTimer(
     private var warnedOne = false
 
     val isActive: Boolean get() = endAtMs != null || endOfItem
+
+    /** O temporizador pausa ao fim da faixa atual. */
+    val pausesAtEndOfItem: Boolean get() = endOfItem
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -116,7 +121,7 @@ class SleepTimer(
     private fun clear() {
         handler.removeCallbacks(ticker)
         endAtMs = null
-        if (endOfItem) player.pauseAtEndOfMediaItems = false
+        if (endOfItem) player.pauseAtEndOfMediaItems = keepsPausingAtEnd()
         endOfItem = false
         changed()
     }

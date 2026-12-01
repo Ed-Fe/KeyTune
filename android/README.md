@@ -29,7 +29,7 @@ Test builds come from the "Android" workflow in GitHub Actions, as the `keytune-
 ## Getting started
 
 - In the **Library** tab, tap **Choose folder** and pick the folder with your music. Double tap a file to play it; the other actions (play next, add to queue, add to a playlist) are in the TalkBack actions menu and on long press.
-- The mini player at the bottom opens the player. Its first item is the title block, whose TalkBack actions play, pause and change tracks. **More options** has speed, repeat, the timer, the equalizer, bookmarks, lyrics and the rest.
+- The mini player at the bottom opens the player. Its first item is the title block, whose TalkBack actions play, pause and change tracks. **More options** has two parts: Playback (speed, pitch, repeat, shuffle, autoplay, the timer, the equalizer, AutoDJ) and Current media (bookmarks, A-B repeat, lyrics, tags and the rest).
 - **KeyTube** and **Preferences** are at the top of the screen.
 - With a physical keyboard, **Preferences > Physical keyboard** lists the keys.
 
