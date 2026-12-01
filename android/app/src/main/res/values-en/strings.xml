@@ -9,8 +9,11 @@
     <string name="settings_title">Preferences</string>
     <string name="queue_title">Playback queue</string>
     <string name="bookmarks_title">Bookmarks</string>
-    <string name="bookmarks_option">Bookmarks: %1$d</string>
-    <string name="ab_option">A-B repeat. %1$s</string>
+    <string name="bookmarks_detail_none">None</string>
+    <string name="ab_title">A-B repeat</string>
+    <string name="ab_detail_off">Off</string>
+    <string name="ab_detail_looping">From %1$s to %2$s</string>
+    <string name="ab_detail_pending">Starts at %1$s, end not marked yet</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="close">Close</string>
@@ -369,8 +372,8 @@
     <string name="rewind_step_description">Back %1$d seconds</string>
     <string name="forward_step_description">Forward %1$d seconds</string>
     <string name="sleep_title">Sleep timer</string>
-    <string name="sleep_button_off">off</string>
-    <string name="sleep_button_end_of_item">at the end of the current track</string>
+    <string name="sleep_button_off">Off</string>
+    <string name="sleep_button_end_of_item">At the end of the current track</string>
     <string name="sleep_button_left_one">1 minute left</string>
     <string name="sleep_button_left_many">%1$d minutes left</string>
     <string name="sleep_minutes">%1$d minutes</string>
@@ -390,7 +393,7 @@
     <string name="sleep_done">Sleep timer finished. Playback paused.</string>
     <string name="sleep_done_end_of_item">Sleep timer: end of track. Playback paused.</string>
     <string name="equalizer_title">Equalizer</string>
-    <string name="equalizer_button_off">off</string>
+    <string name="equalizer_button_off">Off</string>
     <string name="equalizer_enable">Enable equalizer</string>
     <string name="equalizer_preset_button">Preset: %1$s</string>
     <string name="equalizer_preset_title">Preset</string>
@@ -565,8 +568,6 @@
     <string name="keytube_link_invalid">Enter a valid YouTube Music/YouTube playlist, mix or video link.</string>
     <string name="keytube_shelf_count">%1$d items</string>
     <string name="keytube_open">Open</string>
-    <string name="keytube_play_all">Play all</string>
-    <string name="keytube_enqueue_all">Add all to queue</string>
     <string name="keytube_opening">Opening %1$s.</string>
     <string name="keytube_count">Items: %1$d.</string>
     <string name="keytube_load_more">Load more</string>
@@ -750,7 +751,7 @@
     <string name="shortcut_no_media">No media loaded.</string>
     <string name="shortcut_seek_live">You can\'t move forward or back in a live stream.</string>
     <string name="shortcut_volume">Volume %1$d%%.</string>
-    <string name="pitch_original">original pitch</string>
+    <string name="pitch_original">Original pitch</string>
     <string name="pitch_semitones">%1$s semitones</string>
     <string name="pitch_announcement">Pitch: %1$s.</string>
     <string name="shortcut_time">%1$s of %2$s. %3$d%%.</string>
@@ -1126,8 +1127,8 @@
     <string name="smart_playlist_edit">Edit rule</string>
     <string name="smart_playlist_edit_title">Smart playlist rule</string>
     <string name="smart_playlist_delete">Delete smart playlist</string>
-    <string name="smart_playlist_delete_message">Delete the smart playlist %1$s? The media is not deleted.</string>
-    <string name="smart_playlist_deleted">Smart playlist %1$s deleted.</string>
+    <string name="smart_playlist_delete_message">Delete the smart playlist %1$s? The media files are not deleted, only the list.</string>
+    <string name="smart_playlist_deleted">Smart playlist deleted: %1$s.</string>
     <string name="smart_playlist_save">Save</string>
     <string name="smart_playlist_saved">Smart playlist %1$s saved.</string>
     <string name="smart_playlist_missing">This smart playlist no longer exists.</string>
@@ -1347,8 +1348,7 @@
     <string name="autoplay_next_title">Autoplay</string>
     <string name="autoplay_next_on">Autoplay on.</string>
     <string name="autoplay_next_off">Autoplay off.</string>
-    <string name="autoplay_next_pref">Move to the next track or video automatically</string>
-    <string name="autoplay_next_help">When off, what you choose plays to the end and stops, with nothing else after it.</string>
+    <string name="autoplay_next_help">Moves to the next track or video automatically. When off, what you choose plays to the end and stops.</string>
     <string name="pitch_title">Pitch</string>
     <string name="shuffle_title">Shuffle</string>
     <string name="player_options_media">Current media</string>
@@ -1398,8 +1398,11 @@
     <string name="library_sorted">Folder sorted by %1$s, in %2$s order.</string>
     <string name="library_search_sorted">Results sorted by %1$s, in %2$s order.</string>
     <string name="equalizer_playlist_action">This playlist\'s equalizer</string>
+    <string name="equalizer_playlist_title">Equalizer: %1$s</string>
     <string name="equalizer_playlist_own">Use an equalizer just for this playlist</string>
-    <string name="equalizer_playlist_own_detail">%1$s. Off, the playlist follows the general equalizer.</string>
+    <string name="equalizer_playlist_own_detail">When off, the playlist follows the general equalizer.</string>
+    <string name="equalizer_playlist_follows">Follows the general equalizer: %1$s.</string>
+    <string name="equalizer_playlist_follows_off">Follows the general equalizer, which is off.</string>
     <string name="equalizer_playlist_own_on">Playlist %1$s now has an equalizer of its own.</string>
     <string name="equalizer_playlist_own_off">Playlist %1$s follows the general equalizer again.</string>
 </resources>

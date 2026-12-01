@@ -19,7 +19,7 @@ class PlaylistDetailFragment : ListScreen() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        // Na mesma ordem das linhas da aba Playlists: tocar, aleatório e fila, depois o que é desta playlist.
+        // Na mesma ordem das linhas da aba Playlists: tocar, aleatório e fila, depois o que é desta playlist e Apagar por último.
         setActions(
             ListPlay.screenActions(this) { deliver -> deliver(allItems()) } + listOf(
                 ScreenAction(getString(R.string.autodj_session_play)) { AutoDjSessionStart.start(this, playlist?.entries?.size ?: 0, playlistId) },
@@ -28,6 +28,7 @@ class PlaylistDetailFragment : ListScreen() {
                 ScreenAction(getString(R.string.tags_edit_playlist)) { editTags() },
                 ScreenAction(getString(R.string.autodj_playlist_action)) { main.push(PlaylistAutoDjFragment.create(playlistId)) },
                 ScreenAction(getString(R.string.equalizer_playlist_action)) { main.push(EqualizerFragment.forPlaylist(playlistId)) },
+                ScreenAction(getString(R.string.delete)) { delete() },
             ),
         )
         refresh()
@@ -119,6 +120,12 @@ class PlaylistDetailFragment : ListScreen() {
                 announce(getString(R.string.playlist_save_error))
             }
         }
+    }
+
+    /** Apaga a playlist e volta para a aba Playlists, com o foco na playlist vizinha. */
+    private fun delete() {
+        val current = playlist ?: return
+        PlaylistDeletion.confirm(this, current) { index -> PlaylistDeletion.closeDeleted(this, smart = false, index = index) }
     }
 
     companion object {

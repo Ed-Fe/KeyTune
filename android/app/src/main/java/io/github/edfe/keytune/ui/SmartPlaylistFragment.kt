@@ -12,6 +12,7 @@ import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.core.SmartPlaylists
 import io.github.edfe.keytune.library.LibraryRepository
 import io.github.edfe.keytune.playback.MediaItems
+import kotlinx.coroutines.Job
 
 /**
  * Uma playlist inteligente aberta: a lista que a regra monta agora, com os arquivos da
@@ -34,28 +35,48 @@ class SmartPlaylistFragment : ListScreen() {
         refresh()
     }
 
+    override fun onDestroyView() {
+        loaded = false
+        super.onDestroyView()
+    }
+
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (!hidden && isViewReady) refresh()
     }
 
+    /** Já mostrou a lista uma vez: ao voltar à tela, as linhas e o cabeçalho ficam enquanto ela é refeita. */
+    private var loaded = false
+    /** A montagem em andamento; uma nova cancela a anterior. */
+    private var buildJob: Job? = null
+
     private fun refresh() {
         if (!isViewReady) return
         val rule = app.smartPlaylists.find(ruleName)
         if (rule == null) {
+            buildJob?.cancel()
+            loaded = false
             setHeading(ruleName)
             setActions(emptyList())
             showRows(emptyList(), getString(R.string.smart_playlist_missing))
             return
         }
-        setHeading(getString(R.string.loading))
-        setActions(ruleActions(rule, emptyList()))
-        showRows(emptyList(), getString(R.string.loading))
+        if (!loaded) {
+            setHeading(ruleName)
+            setActions(ruleActions(rule, emptyList()))
+            showRows(emptyList(), getString(R.string.loading))
+        }
         val library = app.library
         val records = app.libraryMarks.marks.allRecords
-        background(
+        buildJob?.cancel()
+        buildJob = background(
             work = { build(library, rule, records) },
-            onError = { showRows(emptyList(), getString(R.string.smart_playlist_failed)) },
+            onError = {
+                loaded = false
+                setHeading(ruleName)
+                setActions(ruleActions(rule, emptyList()))
+                showRows(emptyList(), getString(R.string.smart_playlist_failed))
+            },
         ) { found -> show(rule, found) }
     }
 
@@ -64,21 +85,22 @@ class SmartPlaylistFragment : ListScreen() {
         (if (items.isEmpty()) emptyList() else ListPlay.screenActions(this, ListPlay.now(items))) + listOf(
             ScreenAction(getString(R.string.smart_playlist_edit)) { main.push(SmartPlaylistEditorFragment.create(rule.name)) },
             ScreenAction(getString(R.string.delete)) {
-                confirmDelete(this, rule) { parentFragmentManager.popBackStack() }
+                PlaylistDeletion.confirmSmart(this, rule) { index -> PlaylistDeletion.closeDeleted(this, smart = true, index = index) }
             },
         )
 
     private fun show(rule: SmartPlaylists.Rule, found: List<Found>) {
         if (!isViewReady) return
+        loaded = true
         val items = found.map { it.item }
-        setHeading(getString(R.string.items_count, found.size))
+        setHeading(getString(R.string.playlist_heading, rule.name, found.size))
         setActions(ruleActions(rule, items))
         val rows = found.mapIndexed { index, entry ->
             Row(
                 id = "smart_item_$index",
                 title = entry.candidate.label,
                 detail = detail(entry.candidate),
-                clickLabel = getString(R.string.play),
+                clickLabel = getString(R.string.play_from_here),
                 onClick = { main.hub.play(items, index) },
                 actions = TrackActions.base(this, items[index], play = { main.hub.play(items, index) }),
             )
@@ -110,22 +132,6 @@ class SmartPlaylistFragment : ListScreen() {
                 work = { build(library, rule, records).map { it.item } },
                 onError = { (screen.activity as? MainActivity)?.announce(screen.getString(R.string.smart_playlist_failed)) },
             ) { items -> deliver(items) }
-        }
-
-        /** Pede confirmação e apaga a regra (as mídias ficam onde estão). */
-        fun confirmDelete(screen: ListScreen, rule: SmartPlaylists.Rule, after: () -> Unit) {
-            val context = screen.requireContext()
-            val app = context.applicationContext as KeyTuneApp
-            Dialogs.confirm(
-                context,
-                context.getString(R.string.smart_playlist_delete),
-                context.getString(R.string.smart_playlist_delete_message, rule.name),
-                context.getString(R.string.delete),
-            ) {
-                app.smartPlaylists.delete(rule.name)
-                (screen.activity as? MainActivity)?.announce(context.getString(R.string.smart_playlist_deleted, rule.name))
-                after()
-            }
         }
 
         private fun build(

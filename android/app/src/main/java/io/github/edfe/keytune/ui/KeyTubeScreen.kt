@@ -182,9 +182,9 @@ abstract class KeyTubeScreen : ListScreen() {
             onClick = { open(item) },
             actions = buildList {
                 if (canPlayAll) {
-                    add(RowAction(getString(R.string.keytube_play_all)) { withContents(item) { play(it, 0, shuffled = false) } })
+                    add(RowAction(getString(R.string.play)) { withContents(item) { play(it, 0, shuffled = false) } })
                     add(RowAction(getString(R.string.play_shuffled)) { withContents(item) { play(it, 0, shuffled = true) } })
-                    add(RowAction(getString(R.string.keytube_enqueue_all)) { withContents(item) { enqueue(it) } })
+                    add(RowAction(getString(R.string.add_to_queue)) { withContents(item) { enqueue(it) } })
                 }
                 if (ownsPlaylists && KeyTubeAccountActions.isOwnPlaylist(item) && app.keyTubeAccount.isSignedIn) {
                     add(RowAction(getString(R.string.yt_delete_playlist)) {

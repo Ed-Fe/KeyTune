@@ -298,7 +298,9 @@ class KeyboardShortcuts(private val window: MainActivity) {
 
     private fun setPitch(player: Player, semitones: Int) {
         player.playbackParameters = PlaybackParameters(player.playbackParameters.speed, Shortcuts.pitchScale(semitones))
-        announce(window.getString(R.string.pitch_announcement, pitchText(semitones)), AnnounceKind.SPEED)
+        // No tom original, a frase é só "Tom original."; com semitons, "Tom: +2 semitons."
+        val text = if (semitones == 0) window.getString(R.string.pitch_original) + "." else window.getString(R.string.pitch_announcement, pitchText(semitones))
+        announce(text, AnnounceKind.SPEED)
     }
 
     private fun timeText(player: Player): String {

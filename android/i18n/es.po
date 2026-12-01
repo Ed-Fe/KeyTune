@@ -720,17 +720,13 @@ msgstr "Temporizador"
 msgid "Temporizador: %1$s"
 msgstr "Temporizador: %1$s"
 
-#. sleep_button_end_of_item
-msgid "ao fim da faixa atual"
-msgstr "al final de la pista actual"
-
 #. sleep_button_left_one
-msgid "falta 1 minuto"
-msgstr "falta 1 minuto"
+msgid "Falta 1 minuto"
+msgstr "Falta 1 minuto"
 
 #. sleep_button_left_many
-msgid "faltam %1$d minutos"
-msgstr "faltan %1$d minutos"
+msgid "Faltam %1$d minutos"
+msgstr "Faltan %1$d minutos"
 
 #. sleep_minutes
 msgid "%1$d minutos"
@@ -800,7 +796,7 @@ msgstr "Temporizador: fin de la pista. Reproducción en pausa."
 msgid "Equalizador"
 msgstr "Ecualizador"
 
-#. equalizer_button
+#. equalizer_playlist_title
 msgid "Equalizador: %1$s"
 msgstr "Ecualizador: %1$s"
 
@@ -1112,14 +1108,6 @@ msgstr "Sección"
 msgid "%1$d itens"
 msgstr "%1$d elementos"
 
-#. keytube_play_all
-msgid "Tocar tudo"
-msgstr "Reproducir todo"
-
-#. keytube_enqueue_all
-msgid "Adicionar tudo à fila"
-msgstr "Añadir todo a la cola"
-
 #. keytube_opening
 msgid "Abrindo %1$s."
 msgstr "Abriendo %1$s."
@@ -1371,14 +1359,6 @@ msgstr "Saltar silencio: desactivado"
 #. repeat_title
 msgid "Repetir"
 msgstr "Repetir"
-
-#. bookmarks_option
-msgid "Marcadores: %1$d"
-msgstr "Marcadores: %1$d"
-
-#. ab_option
-msgid "Repetição A-B. %1$s"
-msgstr "Repetición A-B. %1$s"
 
 #. move_to_position
 msgid "Mover para a posição"
@@ -2755,8 +2735,8 @@ msgid "Volume %1$d%%."
 msgstr "Volumen %1$d%%."
 
 #. pitch_original
-msgid "tom original"
-msgstr "tono original"
+msgid "Tom original"
+msgstr "Tono original"
 
 #. pitch_semitones
 msgid "%1$s semitons"
@@ -4292,16 +4272,16 @@ msgid "Regra da playlist inteligente"
 msgstr "Regla de la lista inteligente"
 
 #. smart_playlist_delete
-msgid "Excluir playlist inteligente"
+msgid "Apagar playlist inteligente"
 msgstr "Eliminar lista inteligente"
 
 #. smart_playlist_delete_message
-msgid "Excluir a playlist inteligente %1$s? As mídias não são apagadas."
-msgstr "¿Eliminar la lista inteligente %1$s? Los archivos no se borran."
+msgid "Apagar a playlist inteligente %1$s? As mídias não são apagadas, só a lista."
+msgstr "¿Eliminar la lista inteligente %1$s? Los medios no se eliminan, solo la lista."
 
 #. smart_playlist_deleted
-msgid "Playlist inteligente %1$s excluída."
-msgstr "Lista inteligente %1$s eliminada."
+msgid "Playlist inteligente apagada: %1$s."
+msgstr "Lista inteligente eliminada: %1$s."
 
 #. smart_playlist_saved
 msgid "Playlist inteligente %1$s salva."
@@ -4958,13 +4938,9 @@ msgstr "Reproducción automática activada."
 msgid "Reprodução automática desativada."
 msgstr "Reproducción automática desactivada."
 
-#. autoplay_next_pref
-msgid "Passar sozinho para a próxima faixa ou vídeo"
-msgstr "Pasar solo a la siguiente pista o vídeo"
-
 #. autoplay_next_help
-msgid "Desligada, o que você escolhe toca até o fim e para, sem tocar mais nada em seguida."
-msgstr "Desactivada, lo que eliges suena hasta el final y se detiene, sin reproducir nada más después."
+msgid "Passa sozinha para a próxima faixa ou vídeo. Desligada, o que você escolhe toca até o fim e para."
+msgstr "Pasa automáticamente a la siguiente pista o vídeo. Desactivada, lo que eliges suena hasta el final y se detiene."
 
 #. pitch_title
 msgid "Tom"
@@ -4976,7 +4952,7 @@ msgstr "Aleatorio"
 
 #. player_options_media
 msgid "Mídia atual"
-msgstr "Medio actual"
+msgstr "Contenido actual"
 #. cues_choose_file
 msgid "Escolher um arquivo para o som…"
 msgstr "Elegir un archivo para el sonido…"
@@ -5157,8 +5133,8 @@ msgid "Usar um equalizador só para esta playlist"
 msgstr "Usar un ecualizador solo para esta playlist"
 
 #. equalizer_playlist_own_detail
-msgid "%1$s. Desligado, a playlist segue o equalizador geral."
-msgstr "%1$s. Desactivado, la playlist sigue el ecualizador general."
+msgid "Desligado, a playlist segue o equalizador geral."
+msgstr "Desactivado, la playlist sigue el ecualizador general."
 
 #. equalizer_playlist_own_on
 msgid "A playlist %1$s agora tem um equalizador só dela."
@@ -5167,3 +5143,27 @@ msgstr "La playlist %1$s ahora tiene un ecualizador solo para ella."
 #. equalizer_playlist_own_off
 msgid "A playlist %1$s voltou a seguir o equalizador geral."
 msgstr "La playlist %1$s vuelve a seguir el ecualizador general."
+
+#. equalizer_playlist_follows
+msgid "Segue o equalizador geral: %1$s."
+msgstr "Sigue el ecualizador general: %1$s."
+
+#. equalizer_playlist_follows_off
+msgid "Segue o equalizador geral, que está desligado."
+msgstr "Sigue el ecualizador general, que está desactivado."
+
+#. ab_title
+msgid "Repetição A-B"
+msgstr "Repetición A-B"
+
+#. ab_detail_off
+msgid "Desligada"
+msgstr "Desactivada"
+
+#. ab_detail_looping
+msgid "De %1$s a %2$s"
+msgstr "De %1$s a %2$s"
+
+#. ab_detail_pending
+msgid "Início em %1$s, falta marcar o fim"
+msgstr "Inicio en %1$s, falta marcar el final"

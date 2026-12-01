@@ -720,16 +720,12 @@ msgstr "Sleep timer"
 msgid "Temporizador: %1$s"
 msgstr "Sleep timer: %1$s"
 
-#. sleep_button_end_of_item
-msgid "ao fim da faixa atual"
-msgstr "at the end of the current track"
-
 #. sleep_button_left_one
-msgid "falta 1 minuto"
+msgid "Falta 1 minuto"
 msgstr "1 minute left"
 
 #. sleep_button_left_many
-msgid "faltam %1$d minutos"
+msgid "Faltam %1$d minutos"
 msgstr "%1$d minutes left"
 
 #. sleep_minutes
@@ -800,7 +796,7 @@ msgstr "Sleep timer: end of track. Playback paused."
 msgid "Equalizador"
 msgstr "Equalizer"
 
-#. equalizer_button
+#. equalizer_playlist_title
 msgid "Equalizador: %1$s"
 msgstr "Equalizer: %1$s"
 
@@ -1112,14 +1108,6 @@ msgstr "Section"
 msgid "%1$d itens"
 msgstr "%1$d items"
 
-#. keytube_play_all
-msgid "Tocar tudo"
-msgstr "Play all"
-
-#. keytube_enqueue_all
-msgid "Adicionar tudo à fila"
-msgstr "Add all to queue"
-
 #. keytube_opening
 msgid "Abrindo %1$s."
 msgstr "Opening %1$s."
@@ -1371,14 +1359,6 @@ msgstr "Skip silence: off"
 #. repeat_title
 msgid "Repetir"
 msgstr "Repeat"
-
-#. bookmarks_option
-msgid "Marcadores: %1$d"
-msgstr "Bookmarks: %1$d"
-
-#. ab_option
-msgid "Repetição A-B. %1$s"
-msgstr "A-B repeat. %1$s"
 
 #. move_to_position
 msgid "Mover para a posição"
@@ -2755,8 +2735,8 @@ msgid "Volume %1$d%%."
 msgstr "Volume %1$d%%."
 
 #. pitch_original
-msgid "tom original"
-msgstr "original pitch"
+msgid "Tom original"
+msgstr "Original pitch"
 
 #. pitch_semitones
 msgid "%1$s semitons"
@@ -4292,16 +4272,16 @@ msgid "Regra da playlist inteligente"
 msgstr "Smart playlist rule"
 
 #. smart_playlist_delete
-msgid "Excluir playlist inteligente"
+msgid "Apagar playlist inteligente"
 msgstr "Delete smart playlist"
 
 #. smart_playlist_delete_message
-msgid "Excluir a playlist inteligente %1$s? As mídias não são apagadas."
-msgstr "Delete the smart playlist %1$s? The media is not deleted."
+msgid "Apagar a playlist inteligente %1$s? As mídias não são apagadas, só a lista."
+msgstr "Delete the smart playlist %1$s? The media files are not deleted, only the list."
 
 #. smart_playlist_deleted
-msgid "Playlist inteligente %1$s excluída."
-msgstr "Smart playlist %1$s deleted."
+msgid "Playlist inteligente apagada: %1$s."
+msgstr "Smart playlist deleted: %1$s."
 
 #. smart_playlist_saved
 msgid "Playlist inteligente %1$s salva."
@@ -4958,13 +4938,9 @@ msgstr "Autoplay on."
 msgid "Reprodução automática desativada."
 msgstr "Autoplay off."
 
-#. autoplay_next_pref
-msgid "Passar sozinho para a próxima faixa ou vídeo"
-msgstr "Move to the next track or video automatically"
-
 #. autoplay_next_help
-msgid "Desligada, o que você escolhe toca até o fim e para, sem tocar mais nada em seguida."
-msgstr "When off, what you choose plays to the end and stops, with nothing else after it."
+msgid "Passa sozinha para a próxima faixa ou vídeo. Desligada, o que você escolhe toca até o fim e para."
+msgstr "Moves to the next track or video automatically. When off, what you choose plays to the end and stops."
 
 #. pitch_title
 msgid "Tom"
@@ -5157,8 +5133,8 @@ msgid "Usar um equalizador só para esta playlist"
 msgstr "Use an equalizer just for this playlist"
 
 #. equalizer_playlist_own_detail
-msgid "%1$s. Desligado, a playlist segue o equalizador geral."
-msgstr "%1$s. Off, the playlist follows the general equalizer."
+msgid "Desligado, a playlist segue o equalizador geral."
+msgstr "When off, the playlist follows the general equalizer."
 
 #. equalizer_playlist_own_on
 msgid "A playlist %1$s agora tem um equalizador só dela."
@@ -5167,3 +5143,27 @@ msgstr "Playlist %1$s now has an equalizer of its own."
 #. equalizer_playlist_own_off
 msgid "A playlist %1$s voltou a seguir o equalizador geral."
 msgstr "Playlist %1$s follows the general equalizer again."
+
+#. equalizer_playlist_follows
+msgid "Segue o equalizador geral: %1$s."
+msgstr "Follows the general equalizer: %1$s."
+
+#. equalizer_playlist_follows_off
+msgid "Segue o equalizador geral, que está desligado."
+msgstr "Follows the general equalizer, which is off."
+
+#. ab_title
+msgid "Repetição A-B"
+msgstr "A-B repeat"
+
+#. ab_detail_off
+msgid "Desligada"
+msgstr "Off"
+
+#. ab_detail_looping
+msgid "De %1$s a %2$s"
+msgstr "From %1$s to %2$s"
+
+#. ab_detail_pending
+msgid "Início em %1$s, falta marcar o fim"
+msgstr "Starts at %1$s, end not marked yet"

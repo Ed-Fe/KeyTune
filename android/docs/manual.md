@@ -18,21 +18,25 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **Playlists:** a aba tem três grupos: **Minhas playlists**, **Playlists inteligentes** e
   **Biblioteca inteligente**. Em todos, o toque abre a lista, e as ações vêm na mesma
   ordem: **Tocar**, **Tocar em ordem aleatória**, **Adicionar à fila**, as ações próprias
-  da lista e **Apagar** por último. Uma playlist pode ser criada, renomeada e apagada, e
-  dentro dela os itens mudam de lugar e saem. São gravadas em M3U8, como no Windows. **Exportar em M3U8** salva
-  uma playlist numa pasta do aparelho (o seletor do Android pede o nome), e **Exportar
-  todas em M3U8**, nas ações da tela Playlists, salva todas numa pasta escolhida; um nome
-  que já existe na pasta ganha um número em vez de apagar o arquivo antigo. Os arquivos
-  vão com o caminho relativo à pasta da playlist (`../Rock/faixa.mp3`), como o **Salvar
-  playlist** do Windows, então a playlist abre no Windows copiada junto com as músicas.
+  da lista e **Apagar** por último. Uma playlist pode ser criada, renomeada e apagada (na
+  aba ou na tela dela, onde **Apagar** também é a última ação e volta para a aba com o
+  foco na playlist vizinha), e dentro dela os itens mudam de lugar e saem. São gravadas
+  em M3U8, como no Windows. **Exportar em M3U8** salva uma playlist numa pasta do
+  aparelho (o seletor do Android pede o nome), e **Exportar todas em M3U8**, nas ações da
+  tela Playlists, salva todas numa pasta escolhida; um nome que já existe na pasta ganha
+  um número em vez de apagar o arquivo antigo. Os arquivos vão com o caminho relativo à
+  pasta da playlist (`../Rock/faixa.mp3`), como o **Salvar playlist** do Windows, então a
+  playlist abre no Windows copiada junto com as músicas.
 - **Player:** abre pelo mini player (e pela notificação). Tem só o que está tocando, num
   bloco que é o título da tela e tem tocar, pausar, trocar de faixa, voltar, avançar e
   novo marcador no menu de ações do TalkBack; a barra de posição; anterior, tocar/pausar
   e próxima; a fila; e **Mais opções**, em duas partes. **Reprodução** tem velocidade,
   tom (de -12 a +12 semitons, com voltar ao tom original), modo de repetição, aleatório,
   reprodução automática, pular silêncio, temporizador, equalizador e AutoDJ. **Mídia
-  atual** tem marcadores, repetição A-B, capítulos, adicionar a uma playlist, comentários,
-  letra, editar tags e informações.
+  atual** tem marcadores, repetição A-B, capítulos (quando a mídia tem), adicionar a uma
+  playlist, comentários, letra (menos nas rádios e transmissões ao vivo), editar tags e
+  informações. Cada linha tem o nome e, abaixo, o valor de agora (por exemplo,
+  **Temporizador**, "Faltam 5 minutos", que se atualiza a cada minuto).
 - **Modo de repetição:** os quatro do Windows, na mesma ordem da tecla R: **Repetição
   desligada**, **Repetir faixa atual**, **Repetir playlist** e **Tocar apenas esta faixa**,
   que para ao fim da faixa e avisa "Faixa finalizada.". Com **Reprodução automática**
@@ -67,7 +71,11 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   abre pelo botão no canto esquerdo da barra do alto. Como a aba do Windows, cada
   playlist pode ter um equalizador só dela (**Usar um equalizador só para esta playlist**,
   na tela do equalizador aberta enquanto ela toca ou por **Equalizador desta playlist**),
-  que vale enquanto toca um item dela; desligado, ela segue o equalizador geral. Fica
+  que vale enquanto toca um item dela; desligado, ela segue o equalizador geral. Aberta
+  por **Equalizador desta playlist**, a tela se chama "Equalizador:" e o nome da playlist
+  e, enquanto a playlist segue o geral, mostra só essa chave, que diz qual preset do geral
+  vale (ou que ele está desligado): ligar, preset, bandas e efeitos só aparecem com a
+  chave ligada, para nada ali mudar o equalizador geral sem querer. Fica
   guardado no aparelho, como no Windows, e não no arquivo M3U8. A ordem aleatória e a
   repetição também são de cada playlist, como as de cada aba do Windows: mudadas enquanto
   ela toca, valem para ela, e fora dela voltam as gerais. No grupo
@@ -100,7 +108,7 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   no KeyTube: o vídeo toca, a playlist e o canal abrem na lista.
 - **Playlists inteligentes:** no grupo de mesmo nome da aba Playlists, as regras do Windows
   (favoritas, nota mínima, pasta, não tocadas há N dias, tocadas pelo menos N vezes,
-  nunca tocadas, sem as da internet, ordem e limite), com criar, editar, excluir, tocar
+  nunca tocadas, sem as da internet, ordem e limite), com criar, editar, apagar, tocar
   e tocar em ordem aleatória. As regras ficam guardadas e a lista se refaz ao abrir.
 - **Acessibilidade:** como a guia do Windows, em três telas. **Avisos falados** tem
   **Falar os avisos** e, com ele ligado, cada categoria (reprodução, troca de faixa, velocidade, modos, progresso, confirmações,

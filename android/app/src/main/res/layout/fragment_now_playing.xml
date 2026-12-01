@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A ordem aqui é a ordem em que o TalkBack lê: o que está tocando, a posição, os
-     controles do player, a fila e Mais opções (velocidade, repetição, temporizador,
-     equalizador, marcadores, A-B e playlist). O texto da posição já é lido pela barra, então
-     fica visível, mas fora da leitura. -->
+<!-- A ordem aqui é a ordem em que o TalkBack lê: o bloco do que está tocando (título,
+     artista e álbum, e o lugar na fila), a imagem do vídeo (só à vista, fora da leitura), a
+     barra da posição, os controles (Anterior, Tocar ou pausar e Próxima), a Fila e Mais
+     opções (os modos de reprodução e o que se faz com a mídia atual). O texto da posição já
+     é lido pela barra, então fica visível, mas fora da leitura. -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">

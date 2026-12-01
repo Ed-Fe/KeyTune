@@ -33,6 +33,8 @@ class AboutFragment : ListScreen() {
         val language = resources.configuration.locales[0].language
         val page = page
         val file = file
+        // O nome da tela no alto, como nas outras listas: sem ele, ficava uma faixa vazia ali.
+        setHeading(screenTitle)
         showRows(emptyList(), getString(R.string.loading))
         background(
             work = {

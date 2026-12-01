@@ -75,7 +75,10 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         binding.previous.setOnClickListener { withMedia { it.seekToPrevious() } }
         binding.next.setOnClickListener { withMedia { if (it.hasNextMediaItem()) it.seekToNext() else announce(getString(R.string.no_next_item)) } }
         binding.queue.setOnClickListener { main.push(QueueFragment()) }
-        binding.moreOptions.setOnClickListener { withMedia { main.push(PlayerOptionsFragment()) } }
+        // Um toque duplo rápido não abre a tela duas vezes, uma por cima da outra.
+        binding.moreOptions.setOnClickListener {
+            withMedia { if (main.visibleFragment() !is PlayerOptionsFragment) main.push(PlayerOptionsFragment()) }
+        }
 
         binding.seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -129,7 +132,8 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
 
         // A imagem ocupa a largura da tela, na proporção do vídeo.
         binding.nowInfo.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
-            if (right - left != oldRight - oldLeft) binding.video.post { sizeVideo() }
+            // A tela pode fechar antes deste aviso: sem a vista, não há o que medir.
+            if (right - left != oldRight - oldLeft) _binding?.video?.post { sizeVideo() }
         }
 
         main.hub.addPlayerListener(playerListener)

@@ -35,12 +35,24 @@ msgstr ""
 msgid "Marcadores"
 msgstr ""
 
-#. bookmarks_option
-msgid "Marcadores: %1$d"
+#. bookmarks_detail_none, effect_none
+msgid "Nenhum"
 msgstr ""
 
-#. ab_option
-msgid "Repetição A-B. %1$s"
+#. ab_title
+msgid "Repetição A-B"
+msgstr ""
+
+#. ab_detail_off
+msgid "Desligada"
+msgstr ""
+
+#. ab_detail_looping
+msgid "De %1$s a %2$s"
+msgstr ""
+
+#. ab_detail_pending
+msgid "Início em %1$s, falta marcar o fim"
 msgstr ""
 
 #. ok
@@ -1463,28 +1475,24 @@ msgstr ""
 msgid "Temporizador"
 msgstr ""
 
-#. sleep_button_off, equalizer_button_off, autodj_state_off
-msgid "desligado"
+#. sleep_button_off, equalizer_button_off, audio_mode_off, autodj_off, prefs_off
+msgid "Desligado"
 msgstr ""
 
-#. sleep_button_end_of_item
-msgid "ao fim da faixa atual"
+#. sleep_button_end_of_item, sleep_option_end_of_item
+msgid "Ao fim da faixa atual"
 msgstr ""
 
 #. sleep_button_left_one
-msgid "falta 1 minuto"
+msgid "Falta 1 minuto"
 msgstr ""
 
 #. sleep_button_left_many
-msgid "faltam %1$d minutos"
+msgid "Faltam %1$d minutos"
 msgstr ""
 
 #. sleep_minutes, retro_minutes
 msgid "%1$d minutos"
-msgstr ""
-
-#. sleep_option_end_of_item
-msgid "Ao fim da faixa atual"
 msgstr ""
 
 #. sleep_option_custom
@@ -1601,10 +1609,6 @@ msgstr ""
 
 #. equalizer_option_with_description, prefs_value_help
 msgid "%1$s. %2$s"
-msgstr ""
-
-#. audio_mode_off, autodj_off, prefs_off
-msgid "Desligado"
 msgstr ""
 
 #. compressor_light
@@ -1975,10 +1979,6 @@ msgstr ""
 msgid "Efeito especial: %1$s. %2$s"
 msgstr ""
 
-#. effect_none
-msgid "Nenhum"
-msgstr ""
-
 #. effect_8d
 msgid "Áudio 8D"
 msgstr ""
@@ -2225,14 +2225,6 @@ msgstr ""
 
 #. keytube_shelf_count
 msgid "%1$d itens"
-msgstr ""
-
-#. keytube_play_all
-msgid "Tocar tudo"
-msgstr ""
-
-#. keytube_enqueue_all
-msgid "Adicionar tudo à fila"
 msgstr ""
 
 #. keytube_opening
@@ -2719,6 +2711,10 @@ msgstr ""
 msgid "ligado"
 msgstr ""
 
+#. autodj_state_off
+msgid "desligado"
+msgstr ""
+
 #. autodj_sounds_on
 msgid "Ligados"
 msgstr ""
@@ -2912,7 +2908,7 @@ msgid "Volume %1$d%%."
 msgstr ""
 
 #. pitch_original
-msgid "tom original"
+msgid "Tom original"
 msgstr ""
 
 #. pitch_semitones
@@ -4352,15 +4348,15 @@ msgid "Regra da playlist inteligente"
 msgstr ""
 
 #. smart_playlist_delete
-msgid "Excluir playlist inteligente"
+msgid "Apagar playlist inteligente"
 msgstr ""
 
 #. smart_playlist_delete_message
-msgid "Excluir a playlist inteligente %1$s? As mídias não são apagadas."
+msgid "Apagar a playlist inteligente %1$s? As mídias não são apagadas, só a lista."
 msgstr ""
 
 #. smart_playlist_deleted
-msgid "Playlist inteligente %1$s excluída."
+msgid "Playlist inteligente apagada: %1$s."
 msgstr ""
 
 #. smart_playlist_saved
@@ -5179,12 +5175,8 @@ msgstr ""
 msgid "Reprodução automática desativada."
 msgstr ""
 
-#. autoplay_next_pref
-msgid "Passar sozinho para a próxima faixa ou vídeo"
-msgstr ""
-
 #. autoplay_next_help
-msgid "Desligada, o que você escolhe toca até o fim e para, sem tocar mais nada em seguida."
+msgid "Passa sozinha para a próxima faixa ou vídeo. Desligada, o que você escolhe toca até o fim e para."
 msgstr ""
 
 #. pitch_title
@@ -5375,12 +5367,24 @@ msgstr ""
 msgid "Equalizador desta playlist"
 msgstr ""
 
+#. equalizer_playlist_title
+msgid "Equalizador: %1$s"
+msgstr ""
+
 #. equalizer_playlist_own
 msgid "Usar um equalizador só para esta playlist"
 msgstr ""
 
 #. equalizer_playlist_own_detail
-msgid "%1$s. Desligado, a playlist segue o equalizador geral."
+msgid "Desligado, a playlist segue o equalizador geral."
+msgstr ""
+
+#. equalizer_playlist_follows
+msgid "Segue o equalizador geral: %1$s."
+msgstr ""
+
+#. equalizer_playlist_follows_off
+msgid "Segue o equalizador geral, que está desligado."
 msgstr ""
 
 #. equalizer_playlist_own_on

@@ -28,7 +28,9 @@ import kotlin.math.roundToInt
  *
  * Como a aba alvo do Windows, a tela mira uma playlist: a do argumento, ou a do item que
  * está tocando. Uma playlist pode ter um equalizador só dela (ligado e preset); sem ele,
- * ligar e escolher o preset mexem no equalizador geral, que ela segue.
+ * ligar e escolher o preset mexem no equalizador geral, que ela segue. Aberta para uma
+ * playlist (Equalizador desta playlist), a tela só mostra a chave enquanto a playlist segue
+ * o geral: nada ali muda o equalizador geral sem querer.
  */
 class EqualizerFragment : ListScreen() {
     private var available = false
@@ -38,7 +40,14 @@ class EqualizerFragment : ListScreen() {
     private var shownState: List<Any?> = emptyList()
     private var cachedTarget: Pair<String?, Playlist?>? = null
 
-    override val screenTitle: String get() = getString(R.string.equalizer_title)
+    /** Aberta para uma playlist (pela tela dela), não para o que está tocando. */
+    private val forPlaylist: Boolean get() = arguments?.getString(ARG_PLAYLIST) != null
+
+    override val screenTitle: String
+        get() {
+            val name = if (forPlaylist) target()?.name else null
+            return if (name != null) getString(R.string.equalizer_playlist_title, name) else getString(R.string.equalizer_title)
+        }
 
     private val stateListener: (Bundle) -> Unit = { showState(it) }
 
@@ -70,7 +79,6 @@ class EqualizerFragment : ListScreen() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        setHeading(getString(R.string.equalizer_active_group))
         showState(main.hub.state)
         main.hub.addStateListener(stateListener)
     }
@@ -78,6 +86,16 @@ class EqualizerFragment : ListScreen() {
     override fun onDestroyView() {
         main.hub.removeStateListener(stateListener)
         super.onDestroyView()
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (hidden || !isViewReady) return
+        // De volta à tela: a playlist pode ter mudado de nome ou deixado de existir.
+        cachedTarget = null
+        shownState = emptyList()
+        showState(main.hub.state)
+        main.refreshTitleNow()
     }
 
     private fun showState(state: Bundle) {
@@ -101,9 +119,24 @@ class EqualizerFragment : ListScreen() {
 
     private fun current(): Preset = app.equalizerPresets.resolve(choice().presetId)
 
-    /** Refaz a lista e o botão Ações com o que está guardado. */
-    private fun showSettings(state: Bundle = main.hub.state) {
+    /** Refaz a lista e o botão Ações com o que está guardado; com [focusId], o foco fica naquela linha. */
+    private fun showSettings(state: Bundle = main.hub.state, focusId: String? = null) {
         if (!isViewReady) return
+        val target = target(state)
+        if (forPlaylist && target == null) {
+            setHeading("")
+            setActions(emptyList())
+            showRows(emptyList(), getString(R.string.playlist_missing_file))
+            return
+        }
+        // Para uma playlist que segue o geral, só a chave: ligar, preset, bandas e efeitos ficam de fora.
+        if (forPlaylist && ownChoice(target) == null) {
+            setHeading("")
+            setActions(emptyList())
+            showFocused(messageRows() + ownRow(target!!), focusId)
+            return
+        }
+        setHeading(getString(R.string.equalizer_active_group))
         val preset = current()
         val actions = mutableListOf(
             ScreenAction(getString(R.string.equalizer_new)) { newPreset() },
@@ -114,17 +147,26 @@ class EqualizerFragment : ListScreen() {
             actions += ScreenAction(getString(R.string.equalizer_delete)) { deletePreset() }
         }
         setActions(actions)
-        showRows(presetRows(preset) + effectRows(state) + bandRows(preset), "")
+        showFocused(presetRows(preset) + effectRows(state) + bandRows(preset), focusId)
     }
 
-    private fun presetRows(preset: Preset): List<Row> {
-        val rows = mutableListOf<Row>()
+    private fun showFocused(rows: List<Row>, focusId: String?) {
+        val focusIndex = focusId?.let { id -> rows.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
+        showRows(rows, "", focusIndex)
+    }
+
+    /** O aviso de quando o equalizador ainda não respondeu ou não existe no aparelho. */
+    private fun messageRows(): List<Row> {
         val message = when {
             !connected -> getString(R.string.equalizer_waiting)
             !available -> getString(R.string.equalizer_unavailable)
             else -> null
         }
-        if (message != null) rows += Row(id = "message", title = message)
+        return listOfNotNull(message?.let { Row(id = "message", title = it) })
+    }
+
+    private fun presetRows(preset: Preset): List<Row> {
+        val rows = messageRows().toMutableList()
         target()?.let { rows += ownRow(it) }
         rows += enableRow()
         rows += Row(
@@ -146,19 +188,35 @@ class EqualizerFragment : ListScreen() {
         return Row(
             id = "own",
             title = getString(R.string.equalizer_playlist_own),
-            detail = getString(R.string.equalizer_playlist_own_detail, playlist.name),
+            detail = ownDetail(playlist, own),
             clickLabel = getString(R.string.prefs_switch),
             checked = own,
             onClick = {
                 val now = ownChoice(playlist) == null
                 app.settings.setPlaylistEqualizer(playlist.id, if (now) app.settings.globalEqualizer else null)
-                apply()
+                sendCommand(PlaybackCommands.EQ_APPLY)
+                // Aberta para a playlist, as linhas de baixo entram ou saem: o foco fica na chave.
+                showSettings(focusId = if (forPlaylist) "own" else null)
                 announce(
                     getString(if (now) R.string.equalizer_playlist_own_on else R.string.equalizer_playlist_own_off, playlist.name),
                     AnnounceKind.MODES,
                 )
             },
         )
+    }
+
+    /**
+     * Ligada, o que desligar faz; desligada, que equalizador geral a playlist está seguindo.
+     * Mirando a playlist que toca, o nome dela vem antes, para dizer de qual se trata.
+     */
+    private fun ownDetail(playlist: Playlist, own: Boolean): String {
+        val general = app.settings.globalEqualizer
+        val text = when {
+            own -> getString(R.string.equalizer_playlist_own_detail)
+            general.enabled -> getString(R.string.equalizer_playlist_follows, presetName(requireContext(), app.equalizerPresets.resolve(general.presetId)))
+            else -> getString(R.string.equalizer_playlist_follows_off)
+        }
+        return if (forPlaylist) text else getString(R.string.equalizer_option_with_description, playlist.name, text)
     }
 
     private fun enableRow(): Row {

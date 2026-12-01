@@ -123,9 +123,8 @@ class PreferencesFragment : ListScreen() {
                 getString(R.string.settings_crossfade_manual_help),
                 settings.crossfadeOnManualChange,
             ) { checked -> settings.crossfadeOnManualChange = checked },
-            // O grupo Reprodução automática do Windows: desligada, o que você escolhe toca e para.
-            heading("autoplay_heading", getString(R.string.autoplay_next_title)),
-            switchRow("autoplay_next", getString(R.string.autoplay_next_pref), getString(R.string.autoplay_next_help), settings.autoplayNext) { checked ->
+            // A Reprodução automática do Windows, com o mesmo nome do Mais opções: desligada, o que você escolhe toca e para.
+            switchRow("autoplay_next", getString(R.string.autoplay_next_title), getString(R.string.autoplay_next_help), settings.autoplayNext) { checked ->
                 settings.autoplayNext = checked
                 sendCommand(PlaybackCommands.SET_AUTOPLAY_NEXT, bundleOf(PlaybackCommands.ARG_ENABLED to checked))
             },

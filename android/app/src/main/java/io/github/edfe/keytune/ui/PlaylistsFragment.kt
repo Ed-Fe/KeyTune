@@ -19,6 +19,12 @@ import io.github.edfe.keytune.playback.MediaItems
 class PlaylistsFragment : ListScreen() {
     private val export = PlaylistExportFlow(this)
 
+    /** Uma linha para receber o foco: a [index] do grupo das playlists ou do das inteligentes. */
+    private data class Focus(val smart: Boolean, val index: Int)
+
+    /** Onde pôr o foco ao voltar para a aba, depois de apagar uma lista na tela dela. */
+    private var pendingFocus: Focus? = null
+
     override val screenTitle: String get() = getString(R.string.tab_playlists)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -31,16 +37,24 @@ class PlaylistsFragment : ListScreen() {
                 ScreenAction(getString(R.string.playlists_export_all)) { export.exportAll() },
             ),
         )
+        // Uma lista apagada na própria tela: ao voltar para cá, o foco vai para a vizinha dela.
+        parentFragmentManager.setFragmentResultListener(PlaylistDeletion.RESULT_DELETED, viewLifecycleOwner) { _, result ->
+            pendingFocus = Focus(result.getBoolean(PlaylistDeletion.RESULT_SMART), result.getInt(PlaylistDeletion.RESULT_INDEX))
+        }
         refresh()
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
-        if (!hidden && isViewReady) refresh()
+        if (!hidden && isViewReady) {
+            val focus = pendingFocus
+            pendingFocus = null
+            refresh(focus)
+        }
     }
 
-    /** [focusIndex] conta só as playlists do usuário (o primeiro grupo). */
-    private fun refresh(focusIndex: Int? = null) {
+    /** Com [focus], o foco vai para aquela linha do grupo (ou a última dele, ou o aviso de grupo vazio). */
+    private fun refresh(focus: Focus? = null) {
         val playlists = app.playlists.all().map(::playlistRow)
         val yours = listOf(Row(id = "playlists_heading", title = getString(R.string.playlists_heading), heading = true)) +
             playlists.ifEmpty { listOf(Row(id = "playlists_empty", title = getString(R.string.playlists_empty))) }
@@ -48,7 +62,13 @@ class PlaylistsFragment : ListScreen() {
         val smart = listOf(Row(id = "smart_playlists_heading", title = getString(R.string.smart_playlists_title), heading = true)) +
             rules.ifEmpty { listOf(Row(id = "smart_playlists_empty", title = getString(R.string.smart_playlists_empty))) }
         val library = SmartListFragment.rows(this) { main.push(it) }
-        showRows(yours + smart + library, getString(R.string.playlists_empty), focusIndex?.let { it + 1 })
+        // A primeira linha de cada grupo é o cabeçalho; as do grupo vêm depois dele.
+        val focusIndex = focus?.let {
+            val group = if (it.smart) smart else yours
+            val start = if (it.smart) yours.size else 0
+            start + 1 + it.index.coerceIn(0, group.size - 2)
+        }
+        showRows(yours + smart + library, getString(R.string.playlists_empty), focusIndex)
     }
 
     private fun playlistRow(playlist: Playlist): Row = Row(
@@ -61,7 +81,9 @@ class PlaylistsFragment : ListScreen() {
             RowAction(getString(R.string.autodj_session_play)) { AutoDjSessionStart.start(this, playlist.entries.size, playlist.id) },
             RowAction(getString(R.string.rename)) { rename(playlist) },
             RowAction(getString(R.string.playlist_export)) { export.exportOne(playlist) },
-            RowAction(getString(R.string.delete)) { delete(playlist) },
+            RowAction(getString(R.string.delete)) {
+                PlaylistDeletion.confirm(this, playlist) { index -> refresh(Focus(smart = false, index = index)) }
+            },
         ),
     )
 
@@ -73,7 +95,9 @@ class PlaylistsFragment : ListScreen() {
         onClick = { main.push(SmartPlaylistFragment.create(rule.name)) },
         actions = ListPlay.rowActions(this, SmartPlaylistFragment.loader(this, rule)) + listOf(
             RowAction(getString(R.string.smart_playlist_edit)) { main.push(SmartPlaylistEditorFragment.create(rule.name)) },
-            RowAction(getString(R.string.delete)) { SmartPlaylistFragment.confirmDelete(this, rule) { refresh() } },
+            RowAction(getString(R.string.delete)) {
+                PlaylistDeletion.confirmSmart(this, rule) { index -> refresh(Focus(smart = true, index = index)) }
+            },
         ),
     )
 
@@ -96,21 +120,6 @@ class PlaylistsFragment : ListScreen() {
     private fun rename(playlist: Playlist) {
         Dialogs.askText(requireContext(), getString(R.string.rename), getString(R.string.playlist_name), playlist.name) { name ->
             if (app.playlists.save(playlist.copy(name = name))) refresh() else announce(getString(R.string.playlist_save_error))
-        }
-    }
-
-    private fun delete(playlist: Playlist) {
-        Dialogs.confirm(
-            requireContext(),
-            getString(R.string.playlist_delete_title),
-            getString(R.string.playlist_delete_message, playlist.name),
-            getString(R.string.delete),
-        ) {
-            if (app.playlists.delete(playlist.id)) {
-                app.settings.forgetPlaylist(playlist.id)
-                announce(getString(R.string.playlist_deleted, playlist.name))
-                refresh(focusIndex = 0)
-            }
         }
     }
 }

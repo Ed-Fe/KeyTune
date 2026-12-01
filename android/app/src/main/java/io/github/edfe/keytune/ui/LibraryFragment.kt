@@ -34,7 +34,7 @@ class LibraryFragment : ListScreen() {
     private var searchQuery: String? = null
     /** Tudo o que a busca achou, na classificação escolhida; a lista mostra os primeiros. */
     private var searchMatches: List<LibraryEntry> = emptyList()
-    /** A leitura da pasta em andamento; uma pasta nova cancela a anterior. */
+    /** A leitura da pasta ou a busca em andamento; uma nova cancela a anterior. */
     private var loadJob: Job? = null
 
     private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree: Uri? ->
@@ -108,6 +108,8 @@ class LibraryFragment : ListScreen() {
         binding.searchRow.visibility = View.VISIBLE
         setHeading(folderTitle())
         setActions(folderActions())
+        // As linhas da pasta anterior saem já: nada dela fica sob o nome da pasta nova.
+        children = emptyList()
         showRows(emptyList(), getString(R.string.loading))
         updateBack()
         loadJob?.cancel()
@@ -182,6 +184,11 @@ class LibraryFragment : ListScreen() {
         val settings = app.settings
         settings.librarySortBy = sortBy
         settings.librarySortDescending = descending
+        // Com uma pasta ou uma busca carregando, só guarda a escolha: o resultado chega já classificado.
+        if (loadJob?.isActive == true) {
+            setActions(if (searchQuery != null) searchActions() else folderActions())
+            return
+        }
         val locale = resources.configuration.locales[0]
         val direction = orderLabel(descending).lowercase(locale)
         if (searchQuery != null) {
@@ -242,7 +249,8 @@ class LibraryFragment : ListScreen() {
             id = entry.documentId,
             title = MediaTypes.baseName(entry.name),
             detail = MediaTypes.extensionOf(entry.name).uppercase(),
-            clickLabel = getString(R.string.play),
+            // Toca a pasta dali em diante, como uma playlist: o mesmo nome do toque em toda lista.
+            clickLabel = getString(R.string.play_from_here),
             onClick = { playFrom(entry) },
             actions = TrackActions.base(this, item(entry), play = { playFrom(entry) }),
         )
@@ -384,18 +392,18 @@ class LibraryFragment : ListScreen() {
         setActions(searchActions())
         showRows(emptyList(), getString(R.string.loading))
         updateBack()
-        val sortBy = app.settings.librarySortBy
-        val descending = app.settings.librarySortDescending
-        background(
+        loadJob = background(
             work = {
                 val needle = text.lowercase()
-                val matches = app.library.index().files.filter { it.name.lowercase().contains(needle) }
-                LibrarySort.sorted(matches, sortBy, descending) { it.sortKey }
+                app.library.index().files.filter { it.name.lowercase().contains(needle) }
             },
-            onError = { showRows(emptyList(), getString(R.string.library_folder_error)) },
+            onError = {
+                if (searchQuery == text) showRows(emptyList(), getString(R.string.library_folder_error))
+            },
         ) { matches ->
             if (searchQuery != text) return@background
-            searchMatches = matches
+            // Classifica na chegada, com o que estiver escolhido agora (a pessoa pode ter mudado no meio).
+            searchMatches = sorted(matches)
             showSearchResults(focusIndex = 0)
             announce(getString(R.string.search_count, matches.size.coerceAtMost(MAX_RESULTS)))
         }

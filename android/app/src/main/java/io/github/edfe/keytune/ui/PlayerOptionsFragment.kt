@@ -1,11 +1,14 @@
 package io.github.edfe.keytune.ui
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
 import android.view.View
 import androidx.core.os.bundleOf
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -28,8 +31,9 @@ import java.text.NumberFormat
  * - Mídia atual: o que se faz com o que está tocando (marcadores, repetição A-B, capítulos,
  *   playlist, comentários, letra, tags e informações).
  *
- * Cada linha diz o valor de agora. As chaves alternam com um toque, e o tom anda um semitom
- * por gesto do TalkBack, de -12 a +12, como no Windows.
+ * Cada linha tem o nome no título e o valor de agora no detalhe. As chaves alternam com um
+ * toque, e o tom anda um semitom por gesto do TalkBack, de -12 a +12, como no Windows. Com o
+ * temporizador contando, a linha dele se atualiza a cada minuto, no lugar, sem mexer no foco.
  */
 class PlayerOptionsFragment : ListScreen() {
     override val screenTitle: String get() = getString(R.string.more_options)
@@ -43,6 +47,10 @@ class PlayerOptionsFragment : ListScreen() {
     /** O que a tela mostrou por último: os eventos do player são muitos, e a lista só é refeita quando ela muda. */
     private var shown: List<String>? = null
 
+    private val handler = Handler(Looper.getMainLooper())
+    /** Refaz a tela quando o temporizador passa para o minuto seguinte. */
+    private val sleepTick = Runnable { refresh() }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         // Os dois grupos têm o seu cabeçalho; a lista em si não precisa de outro.
@@ -53,7 +61,18 @@ class PlayerOptionsFragment : ListScreen() {
         if (main.hub.controller == null) showRows(emptyList(), getString(R.string.loading))
     }
 
+    override fun onResume() {
+        super.onResume()
+        refresh()
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(sleepTick)
+        super.onPause()
+    }
+
     override fun onDestroyView() {
+        handler.removeCallbacks(sleepTick)
         shown = null
         main.hub.removePlayerListener(listener)
         main.hub.removeStateListener(stateListener)
@@ -67,13 +86,17 @@ class PlayerOptionsFragment : ListScreen() {
         if (!hidden) {
             shown = null
             refresh()
+        } else {
+            handler.removeCallbacks(sleepTick)
         }
     }
 
     private fun refresh() {
         if (!isViewReady) return
         val player = main.hub.controller ?: return
-        val rows = modeRows(player, main.hub.state) + mediaRows(player, main.hub.state)
+        val state = main.hub.state
+        scheduleSleepTick(state)
+        val rows = modeRows(player, state) + mediaRows(player, state)
         val text = rows.map { "${it.id}\n${it.title}\n${it.detail}\n${it.checked}\n${it.slider?.value}" }
         if (text == shown) return
         shown = text
@@ -235,6 +258,17 @@ class PlayerOptionsFragment : ListScreen() {
         }
     }
 
+    /** Marca a próxima atualização para quando os minutos que faltam mudarem (eles são arredondados para cima). */
+    private fun scheduleSleepTick(state: Bundle) {
+        handler.removeCallbacks(sleepTick)
+        if (isHidden || !isResumed) return
+        val endAt = state.getLong(PlaybackCommands.EXTRA_SLEEP_AT, -1)
+        if (endAt <= 0) return
+        val leftMs = endAt - SystemClock.elapsedRealtime()
+        if (leftMs <= 0) return
+        handler.postDelayed(sleepTick, (leftMs - 1) % SleepTimer.ONE_MINUTE_MS + 1 + SLEEP_TICK_MARGIN_MS)
+    }
+
     private fun chooseSleepTimer() {
         val state = main.hub.state
         val active = state.getLong(PlaybackCommands.EXTRA_SLEEP_AT, -1) > 0 ||
@@ -287,14 +321,17 @@ class PlayerOptionsFragment : ListScreen() {
         val item = player.currentMediaItem ?: return emptyList()
         val live = player.isCurrentMediaItemLive || MediaItems.isLiveRadio(player.mediaMetadata)
         val rows = mutableListOf(Row(id = "media_heading", title = getString(R.string.player_options_media), heading = true))
-        fun action(id: String, title: String, open: Boolean = false, run: () -> Unit) {
-            rows += Row(id = id, title = title, clickLabel = if (open) getString(R.string.open) else null, onClick = run)
+        fun action(id: String, title: String, detail: String = "", open: Boolean = false, run: () -> Unit) {
+            rows += Row(id = id, title = title, detail = detail, clickLabel = if (open) getString(R.string.open) else null, onClick = run)
         }
         if (!live) {
             val count = app.bookmarks.bookmarksFor(PlayerBookmarks.key(player)).size
-            action("bookmarks", getString(R.string.bookmarks_option, count)) { withMedia(::bookmarkOptions) }
-            action("ab", getString(R.string.ab_option, abStateText(state))) { abOptions(main.hub.state) }
-            action("chapters", getString(R.string.chapters_title), open = true) { main.push(ChaptersFragment()) }
+            val bookmarks = if (count == 0) getString(R.string.bookmarks_detail_none) else count.toString()
+            action("bookmarks", getString(R.string.bookmarks_title), bookmarks) { withMedia(::bookmarkOptions) }
+            action("ab", getString(R.string.ab_title), abDetail(state)) { abOptions(main.hub.state) }
+            if (hasChapters(item, state)) {
+                action("chapters", getString(R.string.chapters_title), open = true) { main.push(ChaptersFragment()) }
+            }
             // O menu SponsorBlock do Windows, nos vídeos do YouTube.
             if (SponsorBlockActions.available(main, state)) action("sponsorblock", getString(R.string.sb_title)) { SponsorBlockActions.showMenu(main) }
         }
@@ -311,8 +348,10 @@ class PlayerOptionsFragment : ListScreen() {
                 action("live_chat", getString(R.string.live_chat_open), open = true) { LiveChatFragment.open(main, videoId, name) }
             }
         }
-        // A letra (sincronizada, quando há) e as tags do arquivo, como no Windows.
-        action("lyrics", getString(R.string.lyrics_title), open = true) { if (main.visibleFragment() !is LyricsFragment) main.push(LyricsFragment()) }
+        // A letra (sincronizada, quando há) e as tags do arquivo, como no Windows; uma rádio ou live não tem letra.
+        if (!live) {
+            action("lyrics", getString(R.string.lyrics_title), open = true) { if (main.visibleFragment() !is LyricsFragment) main.push(LyricsFragment()) }
+        }
         TagEditorFragment.targetOf(item)?.let { target ->
             action("tags", getString(R.string.tags_edit), open = true) { TagEditorFragment.open(main, listOf(target)) }
         }
@@ -350,6 +389,29 @@ class PlayerOptionsFragment : ListScreen() {
         }
     }
 
+    /**
+     * Se a mídia tem capítulos: os de um arquivo são lidos quando ela começa e chegam no
+     * estado. Os de um vídeo do YouTube só são buscados quando pedidos, então ali a linha fica.
+     */
+    private fun hasChapters(item: MediaItem, state: Bundle): Boolean {
+        if (KeyTubeAccountActions.videoIdOf(item) != null) return true
+        if (state.getString(PlaybackCommands.EXTRA_CHAPTERS_MEDIA) != item.mediaId) return false
+        return state.getStringArray(PlaybackCommands.EXTRA_CHAPTER_TITLES).orEmpty().isNotEmpty() ||
+            state.getBoolean(PlaybackCommands.EXTRA_CHAPTERS_LOADING, false)
+    }
+
+    /** O estado da repetição A-B no detalhe da linha, sem repetir o nome dela. */
+    private fun abDetail(state: Bundle): String {
+        val start = state.getLong(PlaybackCommands.EXTRA_AB_START, -1)
+        val end = state.getLong(PlaybackCommands.EXTRA_AB_END, -1)
+        val pending = state.getLong(PlaybackCommands.EXTRA_AB_PENDING, -1)
+        return when {
+            start >= 0 && end >= 0 -> getString(R.string.ab_detail_looping, PositionText.format(start), PositionText.format(end))
+            pending >= 0 -> getString(R.string.ab_detail_pending, PositionText.format(pending))
+            else -> getString(R.string.ab_detail_off)
+        }
+    }
+
     private fun abStateText(state: Bundle): String {
         val start = state.getLong(PlaybackCommands.EXTRA_AB_START, -1)
         val end = state.getLong(PlaybackCommands.EXTRA_AB_END, -1)
@@ -382,5 +444,7 @@ class PlayerOptionsFragment : ListScreen() {
     private companion object {
         val SLEEP_MINUTES = listOf(5, 10, 15, 30, 45, 60, 90, 120)
         val SPEEDS = listOf(0.5f, 0.75f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
+        /** Um pouco depois da virada do minuto, para o número já ter mudado. */
+        const val SLEEP_TICK_MARGIN_MS = 200L
     }
 }

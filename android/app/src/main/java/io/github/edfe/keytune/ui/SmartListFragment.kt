@@ -85,7 +85,7 @@ class SmartListFragment : ListScreen() {
                 id = entry.id,
                 title = entry.label,
                 detail = entry.detail,
-                clickLabel = getString(R.string.play),
+                clickLabel = getString(R.string.play_from_here),
                 onClick = { main.hub.play(items, index) },
                 actions = buildList {
                     addAll(TrackActions.base(this@SmartListFragment, items[index], play = { main.hub.play(items, index) }))
@@ -100,7 +100,8 @@ class SmartListFragment : ListScreen() {
 
     private fun heading(count: Int): String = when {
         kind == HISTORY -> getString(R.string.history_view_heading, viewLabel(historyView), count)
-        else -> getString(R.string.items_count, count)
+        // Como o de uma playlist: o nome da lista e quantos itens ela tem.
+        else -> getString(R.string.playlist_heading, title(requireContext(), kind), count)
     }
 
     private fun emptyText(): String = getString(

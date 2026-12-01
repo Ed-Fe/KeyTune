@@ -13,8 +13,11 @@
     <string name="settings_title">Preferências</string>
     <string name="queue_title">Fila de reprodução</string>
     <string name="bookmarks_title">Marcadores</string>
-    <string name="bookmarks_option">Marcadores: %1$d</string>
-    <string name="ab_option">Repetição A-B. %1$s</string>
+    <string name="bookmarks_detail_none">Nenhum</string>
+    <string name="ab_title">Repetição A-B</string>
+    <string name="ab_detail_off">Desligada</string>
+    <string name="ab_detail_looping">De %1$s a %2$s</string>
+    <string name="ab_detail_pending">Início em %1$s, falta marcar o fim</string>
 
     <!-- Comum -->
     <string name="ok">OK</string>
@@ -395,10 +398,10 @@
     <string name="rewind_step_description">Voltar %1$d segundos</string>
     <string name="forward_step_description">Avançar %1$d segundos</string>
     <string name="sleep_title">Temporizador</string>
-    <string name="sleep_button_off">desligado</string>
-    <string name="sleep_button_end_of_item">ao fim da faixa atual</string>
-    <string name="sleep_button_left_one">falta 1 minuto</string>
-    <string name="sleep_button_left_many">faltam %1$d minutos</string>
+    <string name="sleep_button_off">Desligado</string>
+    <string name="sleep_button_end_of_item">Ao fim da faixa atual</string>
+    <string name="sleep_button_left_one">Falta 1 minuto</string>
+    <string name="sleep_button_left_many">Faltam %1$d minutos</string>
     <string name="sleep_minutes">%1$d minutos</string>
     <string name="sleep_option_end_of_item">Ao fim da faixa atual</string>
     <string name="sleep_option_custom">Tempo personalizado…</string>
@@ -416,7 +419,7 @@
     <string name="sleep_done">Temporizador concluído. Reprodução pausada.</string>
     <string name="sleep_done_end_of_item">Temporizador: fim da faixa. Reprodução pausada.</string>
     <string name="equalizer_title">Equalizador</string>
-    <string name="equalizer_button_off">desligado</string>
+    <string name="equalizer_button_off">Desligado</string>
     <string name="equalizer_enable">Ativar equalizador</string>
     <string name="equalizer_preset_button">Preset: %1$s</string>
     <string name="equalizer_preset_title">Preset</string>
@@ -593,8 +596,6 @@
     <string name="keytube_link_invalid">Informe um link válido de playlist, mix ou vídeo do YouTube Music/YouTube.</string>
     <string name="keytube_shelf_count">%1$d itens</string>
     <string name="keytube_open">Abrir</string>
-    <string name="keytube_play_all">Tocar tudo</string>
-    <string name="keytube_enqueue_all">Adicionar tudo à fila</string>
     <string name="keytube_opening">Abrindo %1$s.</string>
     <string name="keytube_count">Itens: %1$d.</string>
     <string name="keytube_load_more">Carregar mais</string>
@@ -786,7 +787,7 @@
     <string name="shortcut_no_media">Nenhuma mídia carregada.</string>
     <string name="shortcut_seek_live">Não é possível avançar ou voltar numa transmissão ao vivo.</string>
     <string name="shortcut_volume">Volume %1$d%%.</string>
-    <string name="pitch_original">tom original</string>
+    <string name="pitch_original">Tom original</string>
     <string name="pitch_semitones">%1$s semitons</string>
     <string name="pitch_announcement">Tom: %1$s.</string>
     <string name="shortcut_time">%1$s de %2$s. %3$d%%.</string>
@@ -1169,9 +1170,9 @@
     <string name="smart_playlist_new_title">Nova playlist inteligente</string>
     <string name="smart_playlist_edit">Editar regra</string>
     <string name="smart_playlist_edit_title">Regra da playlist inteligente</string>
-    <string name="smart_playlist_delete">Excluir playlist inteligente</string>
-    <string name="smart_playlist_delete_message">Excluir a playlist inteligente %1$s? As mídias não são apagadas.</string>
-    <string name="smart_playlist_deleted">Playlist inteligente %1$s excluída.</string>
+    <string name="smart_playlist_delete">Apagar playlist inteligente</string>
+    <string name="smart_playlist_delete_message">Apagar a playlist inteligente %1$s? As mídias não são apagadas, só a lista.</string>
+    <string name="smart_playlist_deleted">Playlist inteligente apagada: %1$s.</string>
     <string name="smart_playlist_save">Salvar</string>
     <string name="smart_playlist_saved">Playlist inteligente %1$s salva.</string>
     <string name="smart_playlist_missing">Esta playlist inteligente não existe mais.</string>
@@ -1404,8 +1405,7 @@
     <string name="autoplay_next_title">Reprodução automática</string>
     <string name="autoplay_next_on">Reprodução automática ativada.</string>
     <string name="autoplay_next_off">Reprodução automática desativada.</string>
-    <string name="autoplay_next_pref">Passar sozinho para a próxima faixa ou vídeo</string>
-    <string name="autoplay_next_help">Desligada, o que você escolhe toca até o fim e para, sem tocar mais nada em seguida.</string>
+    <string name="autoplay_next_help">Passa sozinha para a próxima faixa ou vídeo. Desligada, o que você escolhe toca até o fim e para.</string>
     <string name="pitch_title">Tom</string>
     <string name="shuffle_title">Aleatório</string>
     <string name="player_options_media">Mídia atual</string>
@@ -1463,8 +1463,11 @@
 
     <!-- Equalizador próprio de uma playlist, como o de uma aba no Windows -->
     <string name="equalizer_playlist_action">Equalizador desta playlist</string>
+    <string name="equalizer_playlist_title">Equalizador: %1$s</string>
     <string name="equalizer_playlist_own">Usar um equalizador só para esta playlist</string>
-    <string name="equalizer_playlist_own_detail">%1$s. Desligado, a playlist segue o equalizador geral.</string>
+    <string name="equalizer_playlist_own_detail">Desligado, a playlist segue o equalizador geral.</string>
+    <string name="equalizer_playlist_follows">Segue o equalizador geral: %1$s.</string>
+    <string name="equalizer_playlist_follows_off">Segue o equalizador geral, que está desligado.</string>
     <string name="equalizer_playlist_own_on">A playlist %1$s agora tem um equalizador só dela.</string>
     <string name="equalizer_playlist_own_off">A playlist %1$s voltou a seguir o equalizador geral.</string>
 </resources>
