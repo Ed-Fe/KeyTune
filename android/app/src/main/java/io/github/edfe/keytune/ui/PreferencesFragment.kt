@@ -62,6 +62,13 @@ class PreferencesFragment : ListScreen() {
         ),
         categoryRow(AUTODJ, getString(R.string.prefs_autodj), getString(R.string.prefs_autodj_detail)),
         Row(
+            id = "accessibility",
+            title = getString(R.string.prefs_accessibility),
+            detail = getString(R.string.prefs_accessibility_detail),
+            clickLabel = getString(R.string.open),
+            onClick = { main.push(AccessibilityPreferencesFragment.accessibility()) },
+        ),
+        Row(
             id = "shortcuts",
             title = getString(R.string.shortcuts_title),
             detail = getString(R.string.prefs_shortcuts_detail),
@@ -117,6 +124,13 @@ class PreferencesFragment : ListScreen() {
                 getString(R.string.settings_crossfade_manual_help),
                 settings.crossfadeOnManualChange,
             ) { checked -> settings.crossfadeOnManualChange = checked },
+            Row(
+                id = "announcer",
+                title = getString(R.string.announcer_group),
+                detail = getString(R.string.announcer_group_detail),
+                clickLabel = getString(R.string.open),
+                onClick = { main.push(AccessibilityPreferencesFragment.announcer()) },
+            ),
         )
     }
 

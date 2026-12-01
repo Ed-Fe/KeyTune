@@ -1,6 +1,8 @@
 package io.github.edfe.keytune.ui
 
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.M3uEntry
 import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.keytube.KeyTubeException
@@ -8,6 +10,7 @@ import io.github.edfe.keytune.keytube.KeyTubeExtractor
 import io.github.edfe.keytune.keytube.KeyTubeItem
 import io.github.edfe.keytune.keytube.KeyTubePage
 import io.github.edfe.keytune.keytube.YouTubeLinks
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
 import kotlinx.coroutines.Job
 import java.util.UUID
@@ -122,7 +125,7 @@ abstract class KeyTubeScreen : ListScreen() {
             onError = { exc ->
                 more = next
                 render(focusIndex = null)
-                announce(KeyTubeException.message(requireContext(), exc))
+                announce(KeyTubeException.message(requireContext(), exc), AnnounceKind.ERRORS)
             },
         ) { page ->
             items = items + page.items
@@ -231,7 +234,8 @@ abstract class KeyTubeScreen : ListScreen() {
             return
         }
         main.hub.enqueue(media)
-        announce(getString(R.string.added_count_to_queue, media.size))
+        Cues.play(Cue.QUEUE_ADDED)
+        announce(getString(R.string.added_count_to_queue, media.size), AnnounceKind.CONFIRMATIONS)
     }
 
     protected fun entriesOf(list: List<KeyTubeItem>): List<M3uEntry> =
@@ -243,10 +247,10 @@ abstract class KeyTubeScreen : ListScreen() {
             then(item.children)
             return
         }
-        announce(getString(R.string.loading))
+        announce(getString(R.string.loading), AnnounceKind.PROGRESS)
         background(
             work = { contentsLoader(item)?.invoke()?.items.orEmpty() },
-            onError = { exc -> announce(KeyTubeException.message(requireContext(), exc)) },
+            onError = { exc -> announce(KeyTubeException.message(requireContext(), exc), AnnounceKind.ERRORS) },
         ) { found -> then(found) }
     }
 

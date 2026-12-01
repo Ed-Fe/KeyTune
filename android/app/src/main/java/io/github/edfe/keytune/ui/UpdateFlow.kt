@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.databinding.DialogUpdateAvailableBinding
 import io.github.edfe.keytune.databinding.DialogUpdateDownloadBinding
 import io.github.edfe.keytune.update.UpdateInstaller
@@ -54,7 +55,7 @@ class UpdateFlow(private val activity: MainActivity) {
             if (manual) message(activity.getString(R.string.update_check_running))
             return
         }
-        if (manual) activity.announce(activity.getString(R.string.update_checking))
+        if (manual) activity.announce(activity.getString(R.string.update_checking), AnnounceKind.PROGRESS)
         val channel = app.settings.updateChannel
         val language = activity.resources.configuration.locales[0].language
         checkJob = activity.lifecycleScope.launch {

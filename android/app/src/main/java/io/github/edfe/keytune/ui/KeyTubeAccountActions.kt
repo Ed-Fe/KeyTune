@@ -5,10 +5,13 @@ import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.KeyTubeItem
 import io.github.edfe.keytune.keytube.YouTubeLinks
 import io.github.edfe.keytune.keytube.YouTubeMusicAccount
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +59,7 @@ object KeyTubeAccountActions {
             return
         }
         val name = nameOf(window, item)
-        window.announce(window.getString(R.string.yt_radio_loading, name))
+        window.announce(window.getString(R.string.yt_radio_loading, name), AnnounceKind.PROGRESS)
         run(window, work = { account(window).radio(videoId).items }) { found ->
             val radio = found.mapNotNull(MediaItems::keyTube)
             if (radio.isEmpty()) {
@@ -78,6 +81,7 @@ object KeyTubeAccountActions {
         Dialogs.choose(window, window.getString(R.string.yt_rate), choices.map { window.getString(it.second) }) { index ->
             val like = choices[index].first
             run(window, work = { account(window).rate(videoId, like) }) {
+                Cues.play(if (like == YouTubeMusicAccount.Like.LIKE) Cue.LIKE else Cue.UNLIKE)
                 window.announce(
                     window.getString(
                         when (like) {
@@ -101,7 +105,7 @@ object KeyTubeAccountActions {
             window.announce(window.getString(R.string.playlist_nothing_to_play))
             return
         }
-        window.announce(window.getString(R.string.loading))
+        window.announce(window.getString(R.string.loading), AnnounceKind.PROGRESS)
         run(window, work = { account(window).editablePlaylists() }) { playlists ->
             val options = listOf(window.getString(R.string.yt_new_playlist)) + playlists.map { it.title }
             Dialogs.choose(window, window.getString(R.string.yt_add_to_playlist), options) { index ->
@@ -112,7 +116,8 @@ object KeyTubeAccountActions {
                 val playlist = playlists[index - 1]
                 val ref = playlist.openRef ?: return@choose
                 run(window, work = { account(window).addToPlaylist(ref, videoIds) }) {
-                    window.announce(window.getString(R.string.yt_added_to_playlist, what, playlist.title))
+                    Cues.play(Cue.SUCCESS)
+                    window.announce(window.getString(R.string.yt_added_to_playlist, what, playlist.title), AnnounceKind.CONFIRMATIONS)
                 }
             }
         }
@@ -127,7 +132,8 @@ object KeyTubeAccountActions {
             )
             Dialogs.choose(window, window.getString(R.string.yt_privacy), privacy.map { window.getString(it.second) }, checked = 0) { index ->
                 run(window, work = { account(window).createPlaylist(title, privacy[index].first, videoIds) }) {
-                    window.announce(window.getString(R.string.yt_playlist_created, title))
+                    Cues.play(Cue.SUCCESS)
+                    window.announce(window.getString(R.string.yt_playlist_created, title), AnnounceKind.CONFIRMATIONS)
                 }
             }
         }
@@ -136,7 +142,8 @@ object KeyTubeAccountActions {
     /** Põe o vídeo no Assistir mais tarde da conta do YouTube, como no Windows. */
     private fun saveToWatchLater(window: MainActivity, videoId: String, name: String) {
         run(window, work = { (window.applicationContext as KeyTuneApp).youTubeWeb.addToWatchLater(videoId) }) {
-            window.announce(window.getString(R.string.yt_watch_later_saved, name))
+            Cues.play(Cue.SUCCESS)
+            window.announce(window.getString(R.string.yt_watch_later_saved, name), AnnounceKind.CONFIRMATIONS)
         }
     }
 
@@ -151,7 +158,8 @@ object KeyTubeAccountActions {
         ) {
             run(window, work = { account(window).deletePlaylist(ref) }) {
                 onDeleted()
-                window.announce(window.getString(R.string.yt_playlist_deleted, playlist.title))
+                Cues.play(Cue.SUCCESS)
+                window.announce(window.getString(R.string.yt_playlist_deleted, playlist.title), AnnounceKind.CONFIRMATIONS)
             }
         }
     }
@@ -168,7 +176,8 @@ object KeyTubeAccountActions {
             } catch (exc: Exception) {
                 if (exc is CancellationException) throw exc
                 Log.w("KeyTuneUi", "YouTube Music action failed", exc)
-                window.announce(KeyTubeException.message(window, exc))
+                Cues.play(Cue.FAILURE)
+                window.announce(KeyTubeException.message(window, exc), AnnounceKind.ERRORS)
                 return@launch
             }
             onResult(result)

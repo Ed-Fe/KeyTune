@@ -2,9 +2,14 @@ package io.github.edfe.keytune.data
 
 import android.content.Context
 import androidx.core.content.edit
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Announcements
+import io.github.edfe.keytune.core.AnnouncerPhrases
 import io.github.edfe.keytune.core.AudioDynamics
 import io.github.edfe.keytune.core.AudioEffects
 import io.github.edfe.keytune.core.AutoDj
+import io.github.edfe.keytune.core.Cue
+import io.github.edfe.keytune.core.CueRules
 import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.core.EffectiveAutoDj
 import io.github.edfe.keytune.core.EqualizerCurves
@@ -135,6 +140,53 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_LYRICS_READ_LINE, false)
         set(value) = prefs.edit { putBoolean(KEY_LYRICS_READ_LINE, value) }
 
+    // --- Acessibilidade, sons de aviso e locutor, como no Windows ---------------
+
+    /** A chave geral dos avisos falados, como `announcements_enabled` no Windows. */
+    var announcementsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_ANNOUNCEMENTS, true)
+        set(value) = prefs.edit { putBoolean(KEY_ANNOUNCEMENTS, value) }
+
+    /** As categorias caladas (chaves de [AnnounceKind]), como `announcements_disabled`. */
+    var disabledAnnouncements: Set<String>
+        get() = Announcements.normalizeDisabled(prefs.getStringSet(KEY_ANNOUNCEMENTS_DISABLED, null))
+        set(value) = prefs.edit { putStringSet(KEY_ANNOUNCEMENTS_DISABLED, Announcements.normalizeDisabled(value)) }
+
+    /** Os sons de aviso, como `interface_sounds_enabled` no Windows. */
+    var soundsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SOUNDS, true)
+        set(value) = prefs.edit { putBoolean(KEY_SOUNDS, value) }
+
+    /** O volume dos sons de aviso, de 0 a 100. */
+    var soundVolume: Int
+        get() = prefs.getInt(KEY_SOUND_VOLUME, Cue.DEFAULT_VOLUME).coerceIn(0, 100)
+        set(value) = prefs.edit { putInt(KEY_SOUND_VOLUME, value.coerceIn(0, 100)) }
+
+    /** Os sons desligados um a um (chaves de [Cue]). */
+    var disabledSounds: Set<String>
+        get() = CueRules.normalizeDisabled(prefs.getStringSet(KEY_SOUNDS_DISABLED, null))
+        set(value) = prefs.edit { putStringSet(KEY_SOUNDS_DISABLED, CueRules.normalizeDisabled(value)) }
+
+    /** O modo locutor, como `announcer_mode_enabled` no Windows: desligado de início. */
+    var announcerEnabled: Boolean
+        get() = prefs.getBoolean(KEY_ANNOUNCER, false)
+        set(value) = prefs.edit { putBoolean(KEY_ANNOUNCER, value) }
+
+    /** O nome da voz do sistema; vazio é a automática, que segue o idioma do app. */
+    var announcerVoice: String
+        get() = prefs.getString(KEY_ANNOUNCER_VOICE, null).orEmpty()
+        set(value) = prefs.edit { putString(KEY_ANNOUNCER_VOICE, value) }
+
+    /** A velocidade da fala, de -10 a 10. */
+    var announcerRate: Int
+        get() = prefs.getInt(KEY_ANNOUNCER_RATE, AnnouncerPhrases.DEFAULT_RATE).coerceIn(AnnouncerPhrases.RATE_MIN, AnnouncerPhrases.RATE_MAX)
+        set(value) = prefs.edit { putInt(KEY_ANNOUNCER_RATE, value.coerceIn(AnnouncerPhrases.RATE_MIN, AnnouncerPhrases.RATE_MAX)) }
+
+    /** O volume da fala, de 10 a 100, à parte do volume da música. */
+    var announcerVolume: Int
+        get() = prefs.getInt(KEY_ANNOUNCER_VOLUME, AnnouncerPhrases.DEFAULT_VOLUME).coerceIn(AnnouncerPhrases.VOLUME_MIN, AnnouncerPhrases.VOLUME_MAX)
+        set(value) = prefs.edit { putInt(KEY_ANNOUNCER_VOLUME, value.coerceIn(AnnouncerPhrases.VOLUME_MIN, AnnouncerPhrases.VOLUME_MAX)) }
+
     companion object {
         const val MIN_SPEED = 0.25f
         const val MAX_SPEED = 4f
@@ -163,5 +215,14 @@ class Settings(context: Context) {
         private const val KEY_KEYTUBE_KIND = "keytube_search_kind"
         private const val KEY_UPDATE_CHANNEL = "update_channel"
         private const val KEY_LYRICS_READ_LINE = "lyrics_read_current_line"
+        private const val KEY_ANNOUNCEMENTS = "announcements_enabled"
+        private const val KEY_ANNOUNCEMENTS_DISABLED = "announcements_disabled"
+        private const val KEY_SOUNDS = "interface_sounds_enabled"
+        private const val KEY_SOUND_VOLUME = "interface_sounds_volume"
+        private const val KEY_SOUNDS_DISABLED = "interface_sounds_disabled"
+        private const val KEY_ANNOUNCER = "announcer_mode_enabled"
+        private const val KEY_ANNOUNCER_VOICE = "announcer_voice_id"
+        private const val KEY_ANNOUNCER_RATE = "announcer_rate"
+        private const val KEY_ANNOUNCER_VOLUME = "announcer_volume"
     }
 }

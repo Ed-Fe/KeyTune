@@ -8,6 +8,7 @@ import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.getSystemService
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.core.Opml
 import io.github.edfe.keytune.core.PodcastEpisode
@@ -300,14 +301,14 @@ class PodcastsFragment : ListScreen() {
     private fun copyFeed(show: PodcastShow) {
         val clipboard = requireContext().getSystemService<ClipboardManager>() ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText(show.title, show.feedUrl))
-        announce(getString(R.string.podcast_feed_copied))
+        announce(getString(R.string.podcast_feed_copied), AnnounceKind.CONFIRMATIONS)
     }
 
     // OPML -----------------------------------------------------------------------------------
 
     private fun importOpml(uri: Uri) {
         val resolver = requireContext().contentResolver
-        announce(getString(R.string.loading))
+        announce(getString(R.string.loading), AnnounceKind.PROGRESS)
         background(
             work = {
                 val bytes = resolver.openInputStream(uri)?.use { input ->

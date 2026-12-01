@@ -5,6 +5,9 @@ import android.view.View
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
 
 /** A fila de reprodução: tocar um item, mudar de lugar, tirar e limpar. */
@@ -111,7 +114,8 @@ class QueueFragment : ListScreen() {
             if (index !in 0 until player.mediaItemCount) return@withPlayer
             pendingFocus = index.coerceAtMost(player.mediaItemCount - 2).coerceAtLeast(0)
             player.removeMediaItem(index)
-            announce(getString(R.string.removed_item, title))
+            Cues.play(Cue.QUEUE_REMOVED)
+            announce(getString(R.string.removed_item, title), AnnounceKind.CONFIRMATIONS)
         }
     }
 
@@ -139,7 +143,8 @@ class QueueFragment : ListScreen() {
             withPlayer { player ->
                 player.stop()
                 player.clearMediaItems()
-                announce(getString(R.string.queue_cleared))
+                Cues.play(Cue.QUEUE_REMOVED)
+                announce(getString(R.string.queue_cleared), AnnounceKind.CONFIRMATIONS)
             }
         }
     }

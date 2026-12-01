@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.view.View
 import android.widget.PopupMenu
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.KeyTubeExtractor
 import io.github.edfe.keytune.keytube.KeyTubeExtractor.SearchKind
@@ -11,6 +13,7 @@ import io.github.edfe.keytune.keytube.KeyTubeExtractor.Source
 import io.github.edfe.keytune.keytube.KeyTubeItem
 import io.github.edfe.keytune.keytube.KeyTubePage
 import io.github.edfe.keytune.keytube.YouTubeLinks
+import io.github.edfe.keytune.playback.Cues
 import java.text.Collator
 import java.util.Locale
 
@@ -363,7 +366,8 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
                 onError = { exc -> announce(getString(R.string.yt_watch_later_remove_failed) + " " + KeyTubeException.message(requireContext(), exc)) },
             ) {
                 removeItem(item)
-                announce(getString(R.string.yt_watch_later_removed, item.title))
+                Cues.play(Cue.SUCCESS)
+                announce(getString(R.string.yt_watch_later_removed, item.title), AnnounceKind.CONFIRMATIONS)
             }
         })
     }

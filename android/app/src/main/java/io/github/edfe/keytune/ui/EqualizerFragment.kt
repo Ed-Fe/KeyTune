@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.AudioDynamics
 import io.github.edfe.keytune.core.AudioEffects
 import io.github.edfe.keytune.core.EqualizerCurves
@@ -113,7 +114,7 @@ class EqualizerFragment : ListScreen() {
                 app.settings.equalizerEnabled = now
                 sendCommand(PlaybackCommands.EQ_APPLY)
                 replaceRow(enableRow())
-                announce(if (now) getString(R.string.equalizer_on, presetName(requireContext(), current())) else getString(R.string.equalizer_disabled))
+                announce(if (now) getString(R.string.equalizer_on, presetName(requireContext(), current())) else getString(R.string.equalizer_disabled), AnnounceKind.MODES)
             },
         )
     }

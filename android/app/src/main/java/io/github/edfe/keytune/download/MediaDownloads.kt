@@ -14,10 +14,13 @@ import androidx.annotation.RequiresApi
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.DownloadNames
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.KeyTubeExtractor
 import io.github.edfe.keytune.keytube.YouTubeLinks
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.net.Http
 import io.github.edfe.keytune.playback.MediaItems
 import kotlinx.coroutines.CoroutineScope
@@ -52,7 +55,7 @@ class MediaDownloads(private val context: Context, private val session: () -> St
     private val mainHandler = Handler(Looper.getMainLooper())
 
     /** Quem fala na tela aberta; a tela põe ao aparecer e tira ao sair. Só na linha principal. */
-    var announcer: ((String) -> Unit)? = null
+    var announcer: ((String, AnnounceKind) -> Unit)? = null
 
     init {
         scope.launch {
@@ -85,7 +88,8 @@ class MediaDownloads(private val context: Context, private val session: () -> St
             target = createTarget(name, DownloadNames.mimeFor(extension))
             target.open().use { output -> copy(source, output) }
             target.finish()
-            say(context.getString(R.string.download_done, request.title, target.where))
+            Cues.play(context, Cue.DOWNLOAD_DONE)
+            say(context.getString(R.string.download_done, request.title, target.where), AnnounceKind.DOWNLOAD)
         } catch (exc: Exception) {
             Log.w(TAG, "Download failed", exc)
             target?.discard()
@@ -94,7 +98,7 @@ class MediaDownloads(private val context: Context, private val session: () -> St
                 exc is IOException -> context.getString(R.string.download_error_network)
                 else -> context.getString(R.string.download_error_storage)
             }
-            say(context.getString(R.string.download_failed, request.title, reason))
+            say(context.getString(R.string.download_failed, request.title, reason), AnnounceKind.ERRORS)
         }
     }
 
@@ -233,10 +237,10 @@ class MediaDownloads(private val context: Context, private val session: () -> St
         }
     }
 
-    private fun say(text: String) {
+    private fun say(text: String, kind: AnnounceKind = AnnounceKind.GENERAL) {
         mainHandler.post {
             val speaker = announcer
-            if (speaker != null) speaker(text) else Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+            if (speaker != null) speaker(text, kind) else Toast.makeText(context, text, Toast.LENGTH_LONG).show()
         }
     }
 

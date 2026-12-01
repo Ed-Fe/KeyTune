@@ -3411,7 +3411,7 @@ msgstr ""
 msgid "Curtir ou não gostei no YouTube Music"
 msgstr ""
 
-#. yt_like
+#. yt_like, cue_like
 msgid "Curtir"
 msgstr ""
 
@@ -3419,7 +3419,7 @@ msgstr ""
 msgid "Não gostei"
 msgstr ""
 
-#. yt_remove_rating
+#. yt_remove_rating, cue_unlike
 msgid "Remover a curtida ou não gostei"
 msgstr ""
 
@@ -3777,4 +3777,252 @@ msgstr ""
 
 #. yt_notification_hidden
 msgid "Notificação ocultada."
+msgstr ""
+
+#. prefs_accessibility
+msgid "Acessibilidade"
+msgstr ""
+
+#. prefs_accessibility_detail
+msgid "Avisos falados e sons de aviso"
+msgstr ""
+
+#. a11y_reader_group
+msgid "Leitor de tela"
+msgstr ""
+
+#. a11y_announcements_enabled
+msgid "Ativar anúncios de acessibilidade"
+msgstr ""
+
+#. a11y_announcements_enabled_help
+msgid "Desligado, nada é falado. Ligado, vale a escolha de cada aviso na lista abaixo."
+msgstr ""
+
+#. a11y_announcements_list
+msgid "Avisos que falam"
+msgstr ""
+
+#. a11y_kind_playback
+msgid "Reprodução: posição retomada ao voltar a uma faixa"
+msgstr ""
+
+#. a11y_kind_track
+msgid "Troca de faixa e SponsorBlock: faixa que começou e trechos pulados"
+msgstr ""
+
+#. a11y_kind_speed
+msgid "Velocidade e tom ao mudar"
+msgstr ""
+
+#. a11y_kind_modes
+msgid "Modos ligados ou desligados: aleatório, repetição, equalizador, AutoDJ"
+msgstr ""
+
+#. a11y_kind_progress
+msgid "Progresso: carregando, pesquisando, iniciando"
+msgstr ""
+
+#. a11y_kind_confirmations
+msgid "Confirmações: copiado, salvo, adicionado, removido"
+msgstr ""
+
+#. a11y_kind_errors
+msgid "Erros e ações indisponíveis"
+msgstr ""
+
+#. a11y_kind_chapters
+msgid "Capítulo que começou durante a reprodução"
+msgstr ""
+
+#. a11y_kind_chat_messages
+msgid "Chat ao vivo: mensagens novas"
+msgstr ""
+
+#. a11y_kind_chat_status
+msgid "Chat ao vivo: mensagem enviada ou chat encerrado"
+msgstr ""
+
+#. a11y_kind_notifications
+msgid "Notificações novas do YouTube"
+msgstr ""
+
+#. a11y_kind_downloads, cue_download_done
+msgid "Download concluído"
+msgstr ""
+
+#. a11y_kind_timer
+msgid "Avisos do temporizador"
+msgstr ""
+
+#. a11y_volume_value
+msgid "%1$d de 100"
+msgstr ""
+
+#. cues_group
+msgid "Sons de aviso"
+msgstr ""
+
+#. cues_enabled
+msgid "Tocar sons de aviso"
+msgstr ""
+
+#. cues_enabled_help
+msgid "Sons curtos para o chat, as notificações, as listas, a fila e os avisos do player."
+msgstr ""
+
+#. cues_volume
+msgid "Volume dos sons de aviso"
+msgstr ""
+
+#. cues_volume_help
+msgid "De 10 a 100. Os sons tocam no volume de mídia do aparelho, sem abaixar a música."
+msgstr ""
+
+#. cues_list
+msgid "Sons que tocam"
+msgstr ""
+
+#. cues_play
+msgid "Ouvir o som"
+msgstr ""
+
+#. cue_chat_message
+msgid "Chat ao vivo: mensagem nova"
+msgstr ""
+
+#. cue_chat_mention
+msgid "Chat ao vivo: mensagem que cita o seu nome"
+msgstr ""
+
+#. cue_chat_paid
+msgid "Chat ao vivo: mensagem paga"
+msgstr ""
+
+#. cue_chat_sent
+msgid "Chat ao vivo: mensagem enviada"
+msgstr ""
+
+#. cue_chat_ended
+msgid "Chat ao vivo: chat encerrado"
+msgstr ""
+
+#. cue_notification
+msgid "Notificação nova do YouTube"
+msgstr ""
+
+#. cue_success
+msgid "Ação da conta que deu certo"
+msgstr ""
+
+#. cue_failure
+msgid "Ação que falhou"
+msgstr ""
+
+#. cue_list_edge
+msgid "Fim ou começo da lista"
+msgstr ""
+
+#. cue_queue_added
+msgid "Item posto na fila"
+msgstr ""
+
+#. cue_queue_removed
+msgid "Item tirado da fila"
+msgstr ""
+
+#. cue_segment_skipped
+msgid "Trecho do SponsorBlock pulado"
+msgstr ""
+
+#. cue_timer_warning
+msgid "Aviso do temporizador"
+msgstr ""
+
+#. announcer_group
+msgid "Locutor"
+msgstr ""
+
+#. announcer_group_detail
+msgid "O nome de cada música falado por cima do começo, como numa rádio"
+msgstr ""
+
+#. announcer_enabled
+msgid "Modo locutor: anunciar cada música por cima do começo"
+msgstr ""
+
+#. announcer_enabled_help
+msgid "Abaixa a música enquanto a voz fala o nome da faixa."
+msgstr ""
+
+#. announcer_voice
+msgid "Voz do locutor"
+msgstr ""
+
+#. announcer_voice_help
+msgid "A automática segue o idioma do KeyTune."
+msgstr ""
+
+#. announcer_voice_automatic
+msgid "Automática"
+msgstr ""
+
+#. announcer_voice_item
+msgid "%1$s (%2$s)"
+msgstr ""
+
+#. announcer_rate
+msgid "Velocidade da fala"
+msgstr ""
+
+#. announcer_rate_help
+msgid "De -10, a mais lenta, a 10, a mais rápida."
+msgstr ""
+
+#. announcer_volume
+msgid "Volume da fala"
+msgstr ""
+
+#. announcer_volume_help
+msgid "De 10 a 100, independente do volume da música."
+msgstr ""
+
+#. announcer_preview
+msgid "Ouvir um exemplo agora"
+msgstr ""
+
+#. announcer_preview_text
+msgid "Você está ouvindo um exemplo, na KeyTune FM."
+msgstr ""
+
+#. announcer_with_artist_1
+msgid "Você está ouvindo %1$s, de %2$s, na KeyTune FM."
+msgstr ""
+
+#. announcer_with_artist_2
+msgid "Na KeyTune FM: %1$s, de %2$s."
+msgstr ""
+
+#. announcer_with_artist_3
+msgid "É %1$s, de %2$s, aqui na KeyTune FM."
+msgstr ""
+
+#. announcer_with_artist_4
+msgid "%2$s apresenta %1$s, na KeyTune FM."
+msgstr ""
+
+#. announcer_title_only_1
+msgid "Você está ouvindo %1$s, na KeyTune FM."
+msgstr ""
+
+#. announcer_title_only_2
+msgid "Na KeyTune FM: %1$s."
+msgstr ""
+
+#. announcer_title_only_3
+msgid "É %1$s, aqui na KeyTune FM."
+msgstr ""
+
+#. announcer_title_only_4
+msgid "Agora, %1$s, na KeyTune FM."
 msgstr ""

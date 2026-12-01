@@ -5,8 +5,11 @@ import androidx.fragment.app.Fragment
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.M3uEntry
 import io.github.edfe.keytune.core.PositionText
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
 
 /**
@@ -41,11 +44,13 @@ object TrackActions {
         if (!inQueue && main != null) {
             add(RowAction(context.getString(R.string.play_next)) {
                 main.hub.playNext(listOf(item))
-                main.announce(context.getString(R.string.added_next))
+                Cues.play(Cue.QUEUE_ADDED)
+                main.announce(context.getString(R.string.added_next), AnnounceKind.CONFIRMATIONS)
             })
             add(RowAction(context.getString(R.string.add_to_queue)) {
                 main.hub.enqueue(listOf(item))
-                main.announce(context.getString(R.string.added_to_queue))
+                Cues.play(Cue.QUEUE_ADDED)
+                main.announce(context.getString(R.string.added_to_queue), AnnounceKind.CONFIRMATIONS)
             })
         }
         entryOf(item)?.let { entry ->
