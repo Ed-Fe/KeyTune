@@ -4518,3 +4518,91 @@ msgstr "Audio de los vídeos doblados"
 #. yt_audio_language_set
 msgid "Áudio dos vídeos dublados: %1$s."
 msgstr "Audio de los vídeos doblados: %1$s."
+
+#. autodj_session_play
+msgid "Tocar com AutoDJ"
+msgstr "Reproducir con AutoDJ"
+
+#. autodj_session_none
+msgid "Nenhuma sessão AutoDJ está ativa."
+msgstr "No hay ninguna sesión de AutoDJ activa."
+
+#. autodj_session_ended
+msgid "Sessão AutoDJ encerrada. A fila preparada continua tocando."
+msgstr "Sesión de AutoDJ finalizada. La cola preparada sigue sonando."
+
+#. autodj_session_title
+msgid "AutoDJ — %1$s"
+msgstr "AutoDJ — %1$s"
+
+#. autodj_session_replace_next
+msgid "Trocar a próxima"
+msgstr "Cambiar la siguiente"
+
+#. autodj_session_recalculate
+msgid "Recalcular a sequência"
+msgstr "Recalcular la secuencia"
+
+#. autodj_session_pause
+msgid "Pausar a preparação"
+msgstr "Pausar la preparación"
+
+#. autodj_session_resume
+msgid "Retomar a preparação"
+msgstr "Reanudar la preparación"
+
+#. autodj_session_end
+msgid "Encerrar a sessão"
+msgstr "Finalizar la sesión"
+
+#. autodj_session_summary
+msgid "%1$s Origem: %2$s. Preparadas: %3$d. Restantes na playlist: %4$d."
+msgstr "%1$s Origen: %2$s. Preparadas: %3$d. Restantes en la lista: %4$d."
+
+#. autodj_next_plain
+msgid "Próxima transição: comum. Motivo: %1$s."
+msgstr "Próxima transición: normal. Motivo: %1$s."
+
+#. autodj_next_beats
+msgid "Próxima transição: %1$d batidas."
+msgstr "Próxima transición: %1$d tiempos."
+
+#. autodj_next_bpm
+msgid "Faixa atual: %1$s BPM. Próxima: %2$s BPM."
+msgstr "Pista actual: %1$s BPM. Siguiente: %2$s BPM."
+
+#. autodj_next_tempo
+msgid "Ajuste de tempo: %1$s."
+msgstr "Ajuste de tempo: %1$s."
+
+#. autodj_next_gain
+msgid "Volume da próxima faixa ajustado em %1$s dB."
+msgstr "Volumen de la siguiente pista ajustado en %1$s dB."
+
+#. autodj_reason_no_analysis
+msgid "não foi possível analisar as faixas"
+msgstr "no se pudieron analizar las pistas"
+
+#. autodj_reason_paused
+msgid "a preparação está pausada"
+msgstr "la preparación está en pausa"
+
+#. autodj_mark_next_beats
+msgid "Próxima, transição de %1$d batidas"
+msgstr "Siguiente, transición de %1$d tiempos"
+
+#. autodj_mark_prepared_analyzed
+msgid "Preparada, analisada"
+msgstr "Preparada, analizada"
+
+#. autodj_mark_prepared_pending
+msgid "Preparada, análise pendente"
+msgstr "Preparada, análisis pendiente"
+
+#. settings_restore_queue
+msgid "Restaurar sessão ao iniciar"
+msgstr "Restaurar la sesión al iniciar"
+
+#. settings_restore_queue_help
+msgid "Ao abrir o app, a última fila volta pausada, na faixa e no ponto em que parou."
+msgstr "Al abrir la app, la última cola vuelve en pausa, en la misma pista y el mismo punto."

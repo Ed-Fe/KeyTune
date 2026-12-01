@@ -40,6 +40,7 @@ class PlaylistsFragment : ListScreen() {
                 actions = listOf(
                     RowAction(getString(R.string.play)) { play(playlist, shuffled = false) },
                     RowAction(getString(R.string.play_shuffled)) { play(playlist, shuffled = true) },
+                    RowAction(getString(R.string.autodj_session_play)) { AutoDjSessionStart.start(this, playlist.entries.size, playlist.id) },
                     RowAction(getString(R.string.rename)) { rename(playlist) },
                     RowAction(getString(R.string.playlist_export)) { export.exportOne(playlist) },
                     RowAction(getString(R.string.delete)) { delete(playlist) },

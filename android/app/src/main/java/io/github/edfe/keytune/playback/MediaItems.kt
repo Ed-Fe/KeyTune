@@ -106,6 +106,16 @@ object MediaItems {
     /** A playlist de onde o item veio, se veio de uma. */
     fun playlistId(item: MediaItem): String? = item.requestMetadata.extras?.getString(EXTRA_PLAYLIST)
 
+    /** O tipo de arquivo que o item pede (por exemplo, a lista HLS de uma live), se pede um. */
+    fun mimeTypeOf(item: MediaItem): String? =
+        item.localConfiguration?.mimeType ?: item.requestMetadata.extras?.getString(EXTRA_MIME)
+
+    /** Um item de volta do que a fila guardou ([QueueRestorer]), com o mesmo endereço e os mesmos nomes. */
+    fun restored(location: String, mimeType: String?, metadata: MediaMetadata, playlistId: String?): MediaItem {
+        val item = build(location, mimeType, metadata)
+        return if (playlistId.isNullOrEmpty()) item else inPlaylist(item, playlistId)
+    }
+
     fun isLiveRadio(metadata: MediaMetadata): Boolean = metadata.mediaType == MediaMetadata.MEDIA_TYPE_RADIO_STATION
 
     /** Se o item toca como transmissão ao vivo (uma live do YouTube, que tem chat). */

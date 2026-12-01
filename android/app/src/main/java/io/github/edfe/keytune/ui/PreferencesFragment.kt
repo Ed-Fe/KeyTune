@@ -120,6 +120,9 @@ class PreferencesFragment : ListScreen() {
                 title = getString(R.string.settings_clear_resume),
                 onClick = ::clearResume,
             ),
+            switchRow("restore_queue", getString(R.string.settings_restore_queue), getString(R.string.settings_restore_queue_help), settings.restoreQueue) { checked ->
+                settings.restoreQueue = checked
+            },
             heading("transition_heading", getString(R.string.settings_transition)),
             Row(
                 id = "seek_step",

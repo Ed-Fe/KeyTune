@@ -216,6 +216,11 @@ class Settings(context: Context) {
             AudioLanguage.preference = clean
         }
 
+    /** Ao abrir, a última fila volta pausada, como "Restaurar sessão ao iniciar" no Windows. */
+    var restoreQueue: Boolean
+        get() = prefs.getBoolean(KEY_RESTORE_QUEUE, true)
+        set(value) = prefs.edit { putBoolean(KEY_RESTORE_QUEUE, value) }
+
     companion object {
         const val MIN_SPEED = 0.25f
         const val MAX_SPEED = 4f
@@ -259,5 +264,6 @@ class Settings(context: Context) {
         private const val KEY_SPONSORBLOCK_CATEGORIES = "sponsorblock_categories"
         private const val KEY_SPONSORBLOCK_CONTRIBUTE = "sponsorblock_contribute"
         private const val KEY_SPONSORBLOCK_USER = "sponsorblock_user_id"
+        private const val KEY_RESTORE_QUEUE = "restore_queue_on_startup"
     }
 }

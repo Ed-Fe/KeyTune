@@ -19,6 +19,15 @@ object PlaybackCommands {
     const val EQ_APPLY = "io.github.edfe.keytune.EQ_APPLY"
     /** Relê o AutoDJ das Preferências e das playlists e prepara de novo a próxima transição. */
     const val AUTODJ_REFRESH = "io.github.edfe.keytune.AUTODJ_REFRESH"
+    /**
+     * A sessão AutoDJ ("Tocar com AutoDJ"): começar com a playlist [ARG_PLAYLIST] a partir de
+     * [ARG_INDEX], trocar a próxima, recalcular a sequência, pausar ou retomar a preparação e encerrar.
+     */
+    const val AUTODJ_SESSION_START = "io.github.edfe.keytune.AUTODJ_SESSION_START"
+    const val AUTODJ_SESSION_NEXT = "io.github.edfe.keytune.AUTODJ_SESSION_NEXT"
+    const val AUTODJ_SESSION_RECALCULATE = "io.github.edfe.keytune.AUTODJ_SESSION_RECALCULATE"
+    const val AUTODJ_SESSION_PREPARATION = "io.github.edfe.keytune.AUTODJ_SESSION_PREPARATION"
+    const val AUTODJ_SESSION_END = "io.github.edfe.keytune.AUTODJ_SESSION_END"
     /** Capítulos: o próximo, o anterior, um da lista ([ARG_INDEX]) e pedir os do vídeo do YouTube. */
     const val CHAPTER_NEXT = "io.github.edfe.keytune.CHAPTER_NEXT"
     const val CHAPTER_PREVIOUS = "io.github.edfe.keytune.CHAPTER_PREVIOUS"
@@ -40,6 +49,7 @@ object PlaybackCommands {
     const val ARG_INDEX = "index"
     const val ARG_CATEGORY = "category"
     const val ARG_END_MS = "end_ms"
+    const val ARG_PLAYLIST = "playlist"
 
     /** Na resposta de um comando: a frase que a tela anuncia. */
     const val RESULT_MESSAGE = "message"
@@ -68,11 +78,31 @@ object PlaybackCommands {
     const val EXTRA_SB_PENDING = "sb_pending"
     const val EXTRA_SB_LAST = "sb_last"
     const val EXTRA_SB_MARK_START = "sb_mark_start_ms"
+    /** A sessão AutoDJ, quando há uma: um Bundle com as chaves SESSION_* abaixo. */
+    const val EXTRA_AUTODJ_SESSION = "autodj_session"
+    const val SESSION_SOURCE = "source"
+    const val SESSION_REMAINING = "remaining"
+    const val SESSION_PAUSED = "paused"
+    /** O que o AutoDJ está fazendo: IDLE, PAUSED, ANALYZING, READY ou NO_MATCH. */
+    const val SESSION_ACTIVITY = "activity"
+    /** As faixas depois da atual que já têm análise. */
+    const val SESSION_ANALYZED = "analyzed"
+    /** A transição pronta para a próxima (só quando há uma). */
+    const val SESSION_NEXT_ID = "next_id"
+    const val SESSION_FALLBACK = "fallback"
+    const val SESSION_REASON = "reason"
+    const val SESSION_BEATS = "beats"
+    const val SESSION_TEMPO = "tempo_ratio"
+    const val SESSION_GAIN = "gain_db"
+    const val SESSION_VOCALS = "vocals"
+    const val SESSION_OUT_BPM = "outgoing_bpm"
+    const val SESSION_IN_BPM = "incoming_bpm"
 
     val ALL = listOf(
         AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY,
         CHAPTER_NEXT, CHAPTER_PREVIOUS, CHAPTER_GO, CHAPTERS_REQUEST, AUTODJ_REFRESH,
         SB_SKIP, SB_UNDO, SB_MARK_START, SB_SUBMIT, SB_VOTE, SB_REFRESH, YT_NOTIFY_REFRESH,
+        AUTODJ_SESSION_START, AUTODJ_SESSION_NEXT, AUTODJ_SESSION_RECALCULATE, AUTODJ_SESSION_PREPARATION, AUTODJ_SESSION_END,
     )
 
     fun command(action: String) = SessionCommand(action, Bundle.EMPTY)

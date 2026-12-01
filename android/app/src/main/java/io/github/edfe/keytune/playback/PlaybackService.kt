@@ -83,6 +83,8 @@ class PlaybackService : MediaSessionService() {
     private lateinit var equalizer: PlayerEqualizer
     private lateinit var crossfader: Crossfader
     private lateinit var autoDj: AutoDjEngine
+    private lateinit var autoDjSession: AutoDjSessionController
+    private lateinit var queueRestorer: QueueRestorer
     private lateinit var shortFade: ShortFade
     private lateinit var dataSources: ResolvingDataSource.Factory
     /** O vídeo do KeyTube que já ganhou um link novo depois de um erro, para não tentar sem parar. */
@@ -147,9 +149,13 @@ class PlaybackService : MediaSessionService() {
             notice = ::notice,
             changed = ::publishState,
         )
-        relatedAutoplay = RelatedAutoplay(player, handler, settings, app.keyTubeAccount, notice = ::notice, text = ::getString)
+        autoDjSession = AutoDjSessionController(this, player, autoDj, app.playlists, changed = ::publishState)
+        relatedAutoplay = RelatedAutoplay(player, handler, settings, app.keyTubeAccount, notice = ::notice, text = ::getString, busy = { autoDjSession.isActive })
         youTubeNotifications = YouTubeNotificationWatcher(this, handler, settings, app.keyTubeAccount, app.youTubeWeb, notice = ::notice)
         youTubeNotifications.refresh()
+        // A última fila volta pausada, como a sessão que o Windows restaura ao iniciar.
+        queueRestorer = QueueRestorer(this, player, handler, settings)
+        queueRestorer.start()
 
         val openApp = PendingIntent.getActivity(
             this,
@@ -189,7 +195,9 @@ class PlaybackService : MediaSessionService() {
         relatedAutoplay.release()
         youTubeNotifications.release()
         crossfader.release()
+        autoDjSession.release()
         autoDj.release()
+        queueRestorer.release()
         shortFade.release()
         equalizer.release()
         rememberCurrentPosition()
@@ -272,6 +280,14 @@ class PlaybackService : MediaSessionService() {
                     sponsorBlock.refresh()
                     ""
                 }
+                PlaybackCommands.AUTODJ_SESSION_START -> autoDjSession.start(
+                    args.getString(PlaybackCommands.ARG_PLAYLIST).orEmpty(),
+                    args.getInt(PlaybackCommands.ARG_INDEX, 0),
+                )
+                PlaybackCommands.AUTODJ_SESSION_NEXT -> autoDjSession.replaceNext()
+                PlaybackCommands.AUTODJ_SESSION_RECALCULATE -> autoDjSession.recalculate()
+                PlaybackCommands.AUTODJ_SESSION_PREPARATION -> autoDjSession.togglePreparation()
+                PlaybackCommands.AUTODJ_SESSION_END -> autoDjSession.end()
                 else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
             }
             val extras = Bundle().apply { putString(PlaybackCommands.RESULT_MESSAGE, message) }
@@ -582,6 +598,7 @@ class PlaybackService : MediaSessionService() {
             chapters.putState(this)
             equalizer.putState(this)
             if (::sponsorBlock.isInitialized) sponsorBlock.putState(this)
+            if (::autoDjSession.isInitialized) autoDjSession.putState(this)
         }
         session?.setSessionExtras(extras)
     }

@@ -47,7 +47,13 @@ internal data class AutoDjTransition(
     val plan: TransitionPlan,
     val profile: String,
     val sounds: Boolean,
+    /** O andamento das duas faixas, para a tela da sessão AutoDJ dizer. */
+    val outgoingBpm: Double = 0.0,
+    val incomingBpm: Double = 0.0,
 )
+
+/** O que o AutoDJ está fazendo com a próxima transição, para a tela da sessão AutoDJ. */
+internal enum class AutoDjActivity { IDLE, PAUSED, ANALYZING, READY, NO_MATCH }
 
 /**
  * O AutoDJ no player, como no KeyTune para Windows: com ele ligado (nas Preferências ou na
@@ -78,6 +84,24 @@ internal class AutoDjEngine(
     var transition: AutoDjTransition? = null
         private set
 
+    /** O que ele está fazendo agora; muda só na linha principal, e avisa [onChanged]. */
+    var activity = AutoDjActivity.IDLE
+        private set
+
+    /** Chamado na linha principal quando [activity] ou [transition] mudam. */
+    var onChanged: (() -> Unit)? = null
+
+    /** Numa sessão AutoDJ ("Tocar com AutoDJ"), ele vale mesmo desligado nas Preferências. */
+    var forceEnabled = false
+
+    /** A preparação da sessão pausada: as próximas trocas não são analisadas. */
+    var preparationPaused = false
+
+    /** As faixas que já têm análise (nesta vez ou no cache), para a tela da sessão marcar. */
+    private val analyzedIds: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    fun isAnalyzed(mediaId: String): Boolean = mediaId in analyzedIds
+
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = refresh()
 
@@ -102,7 +126,8 @@ internal class AutoDjEngine(
         val id = item?.let(MediaItems::playlistId)
         // O arquivo da playlist é lido uma vez; [refresh] esquece o que foi lido.
         val own = id?.let { playlistSettings.getOrPut(it) { playlists.get(it)?.let { list -> PlaylistAutoDj.fromDirectives(list.directives) } ?: PlaylistAutoDj() } }
-        return EffectiveAutoDj.resolve(settings.autoDj, own)
+        val resolved = EffectiveAutoDj.resolve(settings.autoDj, own)
+        return if (forceEnabled) resolved.copy(enabled = true) else resolved
     }
 
     private val playlistSettings = mutableMapOf<String, PlaylistAutoDj>()
@@ -124,9 +149,14 @@ internal class AutoDjEngine(
         val token = generation.incrementAndGet()
         transition = null
         playlistSettings.clear()
+        setActivity(AutoDjActivity.IDLE)
         val current = player.currentMediaItem ?: return
         val options = effective(current)
         if (!options.enabled || player.repeatMode == Player.REPEAT_MODE_ONE || !isAnalyzable(current)) return
+        if (preparationPaused) {
+            setActivity(AutoDjActivity.PAUSED)
+            return
+        }
         val indexes = candidateIndexes()
         val candidates = indexes.map { player.getMediaItemAt(it) }
             .filter { it.mediaId != current.mediaId && isAnalyzable(it) }
@@ -137,16 +167,35 @@ internal class AutoDjEngine(
         val beats = options.beats
         val profile = options.profile
         val sounds = options.transitionSounds
+        setActivity(AutoDjActivity.ANALYZING)
         executor.execute {
             if (generation.get() != token) return@execute
-            val outgoing = analysis(current, token) ?: return@execute
+            val outgoing = analysis(current, token)
+            if (outgoing == null) {
+                noMatch(token)
+                return@execute
+            }
             val analyzed = candidates.mapIndexedNotNull { order, item ->
                 if (generation.get() != token) return@execute
                 analysis(item, token)?.let { AutoDjCandidate(item.mediaId, artistOf(item), it, order) }
             }
-            val chosen = planner.chooseNext(outgoing, analyzed, recent, beats, profile) ?: return@execute
-            handler.post { apply(token, current.mediaId, chosen.candidate.id, chosen.plan, profile, sounds) }
+            val chosen = planner.chooseNext(outgoing, analyzed, recent, beats, profile)
+            if (chosen == null) {
+                noMatch(token)
+                return@execute
+            }
+            val bpms = outgoing.bpm to chosen.candidate.analysis.bpm
+            handler.post { apply(token, current.mediaId, chosen.candidate.id, chosen.plan, profile, sounds, bpms) }
         }
+    }
+
+    private fun noMatch(token: Int) {
+        handler.post { if (generation.get() == token) setActivity(AutoDjActivity.NO_MATCH) }
+    }
+
+    private fun setActivity(value: AutoDjActivity) {
+        activity = value
+        onChanged?.invoke()
     }
 
     fun release() {
@@ -157,8 +206,17 @@ internal class AutoDjEngine(
         sounds = null
     }
 
-    private fun apply(token: Int, currentId: String, chosenId: String, plan: TransitionPlan, profile: String, sounds: Boolean) {
+    private fun apply(
+        token: Int,
+        currentId: String,
+        chosenId: String,
+        plan: TransitionPlan,
+        profile: String,
+        sounds: Boolean,
+        bpms: Pair<Double, Double>,
+    ) {
         if (generation.get() != token || player.currentMediaItem?.mediaId != currentId) return
+        val ready = AutoDjTransition(currentId, chosenId, plan, profile, sounds, bpms.first, bpms.second)
         val currentIndex = player.currentMediaItemIndex
         if (!player.shuffleModeEnabled) {
             // A escolhida passa a ser a próxima da fila, como no Windows.
@@ -166,15 +224,18 @@ internal class AutoDjEngine(
                 ?: (0 until currentIndex).firstOrNull { player.getMediaItemAt(it).mediaId == chosenId }
             if (from != null && from != currentIndex + 1) {
                 val to = if (from < currentIndex) currentIndex else currentIndex + 1
-                transition = AutoDjTransition(currentId, chosenId, plan, profile, sounds)
+                transition = ready
                 player.moveMediaItem(from, to)
             }
         }
+        if (generation.get() != token) return
         if (nextItem()?.mediaId != chosenId) {
             transition = null
+            setActivity(AutoDjActivity.NO_MATCH)
             return
         }
-        transition = AutoDjTransition(currentId, chosenId, plan, profile, sounds)
+        transition = ready
+        setActivity(AutoDjActivity.READY)
     }
 
     private fun nextItem(): MediaItem? {
@@ -227,15 +288,26 @@ internal class AutoDjEngine(
     /** A análise do cache, ou uma nova; `null` quando não dá para analisar agora. */
     private fun analysis(item: MediaItem, token: Int): AutoDjAnalysis? {
         val key = cacheKey(item)
-        cache.get(key)?.let { return it }
+        cache.get(key)?.let {
+            remember(item)
+            return it
+        }
         // Baixar faixas inteiras para analisar gasta dados: na rede móvel, só as do aparelho.
         if (isRemote(item) && isMetered()) return null
         return try {
-            AutoDjDecoder.analyze(context, item) { generation.get() != token }?.also { cache.put(key, it) }
+            AutoDjDecoder.analyze(context, item) { generation.get() != token }?.also {
+                cache.put(key, it)
+                remember(item)
+            }
         } catch (error: Exception) {
             Log.w(TAG, "analysis failed for ${item.mediaId}", error)
             null
         }
+    }
+
+    private fun remember(item: MediaItem) {
+        if (analyzedIds.size > MAX_ANALYZED_IDS) analyzedIds.clear()
+        analyzedIds += item.mediaId
     }
 
     private fun cacheKey(item: MediaItem): String {
@@ -259,6 +331,7 @@ internal class AutoDjEngine(
 
     private companion object {
         const val TAG = "AutoDJ"
+        const val MAX_ANALYZED_IDS = 2000
     }
 }
 
