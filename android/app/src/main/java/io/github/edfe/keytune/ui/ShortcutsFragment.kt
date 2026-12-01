@@ -126,6 +126,12 @@ class ShortcutsFragment : ListScreen() {
                 Action.CONTINUE_LISTENING -> R.string.smart_continue
                 Action.KEYTUBE_RADIO -> R.string.yt_radio_start
                 Action.DOWNLOAD -> R.string.shortcut_download
+                Action.SPONSORBLOCK_SKIP -> R.string.shortcut_sb_skip
+                Action.SPONSORBLOCK_UNDO -> R.string.shortcut_sb_undo
+                Action.SPONSORBLOCK_MARK_START -> R.string.shortcut_sb_mark_start
+                Action.SPONSORBLOCK_SUBMIT -> R.string.shortcut_sb_submit
+                Action.SPONSORBLOCK_VOTE_UP -> R.string.shortcut_sb_vote_up
+                Action.SPONSORBLOCK_VOTE_DOWN -> R.string.shortcut_sb_vote_down
                 Action.RATE_0, Action.RATE_1, Action.RATE_2, Action.RATE_3, Action.RATE_4, Action.RATE_5 -> R.string.marks_rate
             },
         )

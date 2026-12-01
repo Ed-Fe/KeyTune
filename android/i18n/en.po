@@ -3963,3 +3963,238 @@ msgstr "Chat messages will be spoken."
 #. live_chat_speech_disabled
 msgid "As mensagens do chat não serão mais faladas."
 msgstr "Chat messages will no longer be spoken."
+#. prefs_keytube_detail
+msgid "Histórico do YouTube e SponsorBlock"
+msgstr "YouTube history and SponsorBlock"
+
+#. prefs_youtube_account
+msgid "Conta do YouTube"
+msgstr "YouTube account"
+
+#. prefs_youtube_history
+msgid "Salvar o que ouvi e assisti no histórico do YouTube"
+msgstr "Save what I listen to and watch in my YouTube history"
+
+#. prefs_youtube_history_help
+msgid "Com a conta conectada, marca as faixas e os vídeos no histórico da sua conta."
+msgstr "With your account connected, adds songs and videos to your account history."
+
+#. sb_title
+msgid "SponsorBlock"
+msgstr "SponsorBlock"
+
+#. prefs_sb_enabled
+msgid "Pular trechos marcados pela comunidade SponsorBlock"
+msgstr "Skip segments marked by the SponsorBlock community"
+
+#. prefs_sb_enabled_help
+msgid "Patrocínios, pedidos de inscrição e trechos sem música nos vídeos do YouTube."
+msgstr "Sponsors, subscribe reminders and non-music parts of YouTube videos."
+
+#. prefs_sb_mode
+msgid "Ao chegar num trecho"
+msgstr "When a segment starts"
+
+#. prefs_sb_mode_help
+msgid "Pular sozinho ou só avisar; quando só avisa, o comando Pular o trecho avisado pula."
+msgstr "Skip on its own or only announce it; when it only announces, the Skip the announced segment command skips it."
+
+#. prefs_sb_mode_skip
+msgid "Pular e avisar"
+msgstr "Skip and announce"
+
+#. prefs_sb_mode_notify
+msgid "Só avisar"
+msgstr "Only announce"
+
+#. prefs_sb_categories
+msgid "Categorias de trecho"
+msgstr "Segment categories"
+
+#. prefs_sb_contribute
+msgid "Ajudar o SponsorBlock: enviar trechos novos e votar"
+msgstr "Help SponsorBlock: submit new segments and vote"
+
+#. prefs_sb_contribute_help
+msgid "Libera os comandos de marcar, enviar e votar, e conta ao SponsorBlock os trechos pulados."
+msgstr "Turns on the mark, submit and vote commands, and tells SponsorBlock which segments were skipped."
+
+#. prefs_sb_credits
+msgid "Os trechos são da comunidade SponsorBlock (sponsor.ajay.app), sob a licença CC BY-NC-SA 4.0."
+msgstr "Segments come from the SponsorBlock community (sponsor.ajay.app), under the CC BY-NC-SA 4.0 license."
+
+#. sb_category_sponsor
+msgid "Patrocínio"
+msgstr "Sponsor"
+
+#. sb_category_selfpromo
+msgid "Autopromoção"
+msgstr "Self-promotion"
+
+#. sb_category_interaction
+msgid "Pedido de interação (curtir, inscrever-se)"
+msgstr "Interaction reminder (like, subscribe)"
+
+#. sb_category_intro
+msgid "Abertura"
+msgstr "Intro"
+
+#. sb_category_outro
+msgid "Encerramento"
+msgstr "Outro"
+
+#. sb_category_preview
+msgid "Prévia ou resumo"
+msgstr "Preview or recap"
+
+#. sb_category_hook
+msgid "Gancho ou saudação"
+msgstr "Hook or greeting"
+
+#. sb_category_filler
+msgid "Enrolação fora do assunto"
+msgstr "Off-topic filler"
+
+#. sb_category_music_offtopic
+msgid "Trecho sem música em clipe"
+msgstr "Non-music part of a music video"
+
+#. sb_notice_here
+msgid "Trecho de %1$s aqui, até %2$s."
+msgstr "%1$s segment here, until %2$s."
+
+#. sb_muted
+msgid "Trecho silenciado: %1$s."
+msgstr "Segment muted: %1$s."
+
+#. sb_skipped
+msgid "Trecho pulado: %1$s."
+msgstr "Segment skipped: %1$s."
+
+#. sb_nothing_to_skip
+msgid "Não há trecho do SponsorBlock para pular agora."
+msgstr "There's no SponsorBlock segment to skip right now."
+
+#. sb_nothing_skipped
+msgid "Nenhum trecho do SponsorBlock foi pulado nesta mídia."
+msgstr "No SponsorBlock segment was skipped in this media."
+
+#. sb_back_to_start
+msgid "De volta ao início do trecho de %1$s."
+msgstr "Back to the start of the %1$s segment."
+
+#. sb_contribute_off
+msgid "Para ajudar o SponsorBlock, ative a opção em Preferências, KeyTube, SponsorBlock."
+msgstr "To help SponsorBlock, turn on the option in Preferences, KeyTube, SponsorBlock."
+
+#. sb_not_youtube
+msgid "A mídia atual não é um vídeo do YouTube."
+msgstr "The current media isn't a YouTube video."
+
+#. sb_start_marked
+msgid "Início do trecho marcado em %1$s."
+msgstr "Segment start marked at %1$s."
+
+#. sb_mark_first
+msgid "Marque primeiro o início do trecho neste vídeo."
+msgstr "First mark the start of the segment in this video."
+
+#. sb_end_before_start
+msgid "O fim do trecho precisa vir depois do início marcado."
+msgstr "The end of the segment must come after the marked start."
+
+#. sb_submitting
+msgid "Enviando o trecho..."
+msgstr "Submitting the segment..."
+
+#. sb_submitted
+msgid "Trecho enviado ao SponsorBlock. Obrigado por ajudar!"
+msgstr "Segment sent to SponsorBlock. Thanks for helping!"
+
+#. sb_segment_refused
+msgid "O SponsorBlock recusou o trecho."
+msgstr "SponsorBlock refused the segment."
+
+#. sb_nothing_to_vote
+msgid "Nenhum trecho do SponsorBlock passou nesta mídia para votar."
+msgstr "No SponsorBlock segment has played in this media to vote on."
+
+#. sb_voted
+msgid "Voto registrado. Obrigado por ajudar!"
+msgstr "Vote recorded. Thanks for helping!"
+
+#. sb_vote_refused
+msgid "O SponsorBlock recusou o voto."
+msgstr "SponsorBlock refused the vote."
+
+#. sb_too_many_requests
+msgid "O SponsorBlock recebeu muitos pedidos; tente mais tarde."
+msgstr "SponsorBlock got too many requests; try again later."
+
+#. sb_already_sent
+msgid "Esse trecho já foi enviado."
+msgstr "That segment was already submitted."
+
+#. sb_not_found
+msgid "O SponsorBlock não encontrou esse trecho."
+msgstr "SponsorBlock couldn't find that segment."
+
+#. sb_refused_reason
+msgid "%1$s Motivo: %2$s"
+msgstr "%1$s Reason: %2$s"
+
+#. sb_unreachable
+msgid "Não foi possível falar com o SponsorBlock agora."
+msgstr "Couldn't reach SponsorBlock right now."
+
+#. sb_skip_pending
+msgid "Pular o trecho avisado"
+msgstr "Skip the announced segment"
+
+#. sb_undo
+msgid "Voltar ao último trecho pulado"
+msgstr "Go back to the last skipped segment"
+
+#. sb_mark_start
+msgid "Marcar início de um trecho"
+msgstr "Mark the start of a segment"
+
+#. sb_submit
+msgid "Marcar fim e enviar o trecho..."
+msgstr "Mark the end and submit the segment..."
+
+#. sb_vote_up
+msgid "Votar: último trecho está certo"
+msgstr "Vote: last segment is right"
+
+#. sb_vote_down
+msgid "Votar: último trecho está errado"
+msgstr "Vote: last segment is wrong"
+
+#. sb_submit_title
+msgid "Trecho de %1$s a %2$s. Categoria:"
+msgstr "Segment from %1$s to %2$s. Category:"
+
+#. shortcut_sb_skip
+msgid "SponsorBlock: pular o trecho avisado"
+msgstr "SponsorBlock: skip the announced segment"
+
+#. shortcut_sb_undo
+msgid "SponsorBlock: voltar ao último trecho pulado"
+msgstr "SponsorBlock: go back to the last skipped segment"
+
+#. shortcut_sb_mark_start
+msgid "SponsorBlock: marcar início de um trecho"
+msgstr "SponsorBlock: mark the start of a segment"
+
+#. shortcut_sb_submit
+msgid "SponsorBlock: marcar fim e enviar o trecho"
+msgstr "SponsorBlock: mark the end and submit the segment"
+
+#. shortcut_sb_vote_up
+msgid "SponsorBlock: votar que o último trecho está certo"
+msgstr "SponsorBlock: vote that the last segment is right"
+
+#. shortcut_sb_vote_down
+msgid "SponsorBlock: votar que o último trecho está errado"
+msgstr "SponsorBlock: vote that the last segment is wrong"
