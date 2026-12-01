@@ -135,6 +135,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_LYRICS_READ_LINE, false)
         set(value) = prefs.edit { putBoolean(KEY_LYRICS_READ_LINE, value) }
 
+    /** Ao abrir, a última fila volta pausada, como "Restaurar sessão ao iniciar" no Windows. */
+    var restoreQueue: Boolean
+        get() = prefs.getBoolean(KEY_RESTORE_QUEUE, true)
+        set(value) = prefs.edit { putBoolean(KEY_RESTORE_QUEUE, value) }
+
     companion object {
         const val MIN_SPEED = 0.25f
         const val MAX_SPEED = 4f
@@ -163,5 +168,6 @@ class Settings(context: Context) {
         private const val KEY_KEYTUBE_KIND = "keytube_search_kind"
         private const val KEY_UPDATE_CHANNEL = "update_channel"
         private const val KEY_LYRICS_READ_LINE = "lyrics_read_current_line"
+        private const val KEY_RESTORE_QUEUE = "restore_queue_on_startup"
     }
 }

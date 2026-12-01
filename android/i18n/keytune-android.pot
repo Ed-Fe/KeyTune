@@ -19,7 +19,7 @@ msgstr ""
 msgid "Podcasts"
 msgstr ""
 
-#. tab_now_playing
+#. tab_now_playing, autodj_mark_playing
 msgid "Tocando"
 msgstr ""
 
@@ -3777,4 +3777,188 @@ msgstr ""
 
 #. yt_notification_hidden
 msgid "Notificação ocultada."
+msgstr ""
+
+#. autodj_session_play
+msgid "Tocar com AutoDJ"
+msgstr ""
+
+#. autodj_session_started
+msgid "Sessão AutoDJ iniciada. A sequência será preparada em segundo plano."
+msgstr ""
+
+#. autodj_session_too_short
+msgid "A playlist precisa ter pelo menos duas faixas para iniciar o AutoDJ."
+msgstr ""
+
+#. autodj_session_none
+msgid "Nenhuma sessão AutoDJ está ativa."
+msgstr ""
+
+#. autodj_session_no_alternative
+msgid "Não há outra faixa disponível para substituir a próxima."
+msgstr ""
+
+#. autodj_session_replacing
+msgid "Escolhendo outra próxima faixa."
+msgstr ""
+
+#. autodj_session_nothing_to_recalculate
+msgid "Não há faixas restantes para recalcular a sequência."
+msgstr ""
+
+#. autodj_session_recalculating
+msgid "Recalculando a sequência AutoDJ."
+msgstr ""
+
+#. autodj_session_paused
+msgid "Preparação da sessão AutoDJ pausada."
+msgstr ""
+
+#. autodj_session_resumed
+msgid "Preparação da sessão AutoDJ retomada."
+msgstr ""
+
+#. autodj_session_ended
+msgid "Sessão AutoDJ encerrada. A fila preparada continua tocando."
+msgstr ""
+
+#. autodj_session_open
+msgid "Sessão AutoDJ"
+msgstr ""
+
+#. autodj_session_title
+msgid "AutoDJ — %1$s"
+msgstr ""
+
+#. autodj_session_replace_next
+msgid "Trocar a próxima"
+msgstr ""
+
+#. autodj_session_recalculate
+msgid "Recalcular a sequência"
+msgstr ""
+
+#. autodj_session_pause
+msgid "Pausar a preparação"
+msgstr ""
+
+#. autodj_session_resume
+msgid "Retomar a preparação"
+msgstr ""
+
+#. autodj_session_end
+msgid "Encerrar a sessão"
+msgstr ""
+
+#. autodj_session_activity_paused
+msgid "Preparação pausada."
+msgstr ""
+
+#. autodj_session_activity_analyzing
+msgid "Analisando próximas faixas."
+msgstr ""
+
+#. autodj_session_activity_active
+msgid "Sessão ativa."
+msgstr ""
+
+#. autodj_session_summary
+msgid "%1$s Origem: %2$s. Preparadas: %3$d. Restantes na playlist: %4$d."
+msgstr ""
+
+#. autodj_next_waiting
+msgid "Próxima transição: aguardando uma faixa na fila."
+msgstr ""
+
+#. autodj_next_analyzing
+msgid "Próxima transição: analisando."
+msgstr ""
+
+#. autodj_next_plain
+msgid "Próxima transição: comum. Motivo: %1$s."
+msgstr ""
+
+#. autodj_next_beats
+msgid "Próxima transição: %1$d batidas."
+msgstr ""
+
+#. autodj_next_bpm
+msgid "Faixa atual: %1$s BPM. Próxima: %2$s BPM."
+msgstr ""
+
+#. autodj_next_tempo
+msgid "Ajuste de tempo: %1$s."
+msgstr ""
+
+#. autodj_next_vocals
+msgid "Vocais protegidos."
+msgstr ""
+
+#. autodj_next_gain
+msgid "Volume da próxima faixa ajustado em %1$s dB."
+msgstr ""
+
+#. autodj_reason_confidence
+msgid "confiança rítmica insuficiente"
+msgstr ""
+
+#. autodj_reason_tempo
+msgid "diferença de BPM acima do limite seguro"
+msgstr ""
+
+#. autodj_reason_beats
+msgid "poucas batidas utilizáveis na faixa atual"
+msgstr ""
+
+#. autodj_reason_entry
+msgid "nenhum ponto de entrada adequado na próxima faixa"
+msgstr ""
+
+#. autodj_reason_truncated
+msgid "a faixa é longa demais para uma análise rítmica completa"
+msgstr ""
+
+#. autodj_reason_incompatible
+msgid "análise incompatível"
+msgstr ""
+
+#. autodj_reason_no_analysis
+msgid "não foi possível analisar as faixas"
+msgstr ""
+
+#. autodj_reason_paused
+msgid "a preparação está pausada"
+msgstr ""
+
+#. autodj_mark_played
+msgid "Tocada"
+msgstr ""
+
+#. autodj_mark_next_beats
+msgid "Próxima, transição de %1$d batidas"
+msgstr ""
+
+#. autodj_mark_next_plain
+msgid "Próxima, transição comum"
+msgstr ""
+
+#. autodj_mark_next_analyzing
+msgid "Próxima, analisando transição"
+msgstr ""
+
+#. autodj_mark_prepared_analyzed
+msgid "Preparada, analisada"
+msgstr ""
+
+#. autodj_mark_prepared_pending
+msgid "Preparada, análise pendente"
+msgstr ""
+
+#. settings_restore_queue
+msgid "Restaurar sessão ao iniciar"
+msgstr ""
+
+#. settings_restore_queue_help
+msgid "Ao abrir o app, a última fila volta pausada, na faixa e no ponto em que parou."
 msgstr ""

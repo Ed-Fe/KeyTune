@@ -78,6 +78,8 @@ class PlaybackService : MediaSessionService() {
     private lateinit var equalizer: PlayerEqualizer
     private lateinit var crossfader: Crossfader
     private lateinit var autoDj: AutoDjEngine
+    private lateinit var autoDjSession: AutoDjSessionController
+    private lateinit var queueRestorer: QueueRestorer
     private lateinit var shortFade: ShortFade
     private lateinit var dataSources: ResolvingDataSource.Factory
     /** O vídeo do KeyTube que já ganhou um link novo depois de um erro, para não tentar sem parar. */
@@ -132,6 +134,10 @@ class PlaybackService : MediaSessionService() {
             mixChanged = ::applySkipSilence,
         )
         shortFade = ShortFade(player, handler)
+        autoDjSession = AutoDjSessionController(this, player, autoDj, app.playlists, changed = ::publishState)
+        // A última fila volta pausada, como a sessão que o Windows restaura ao iniciar.
+        queueRestorer = QueueRestorer(this, player, handler, settings)
+        queueRestorer.start()
 
         val openApp = PendingIntent.getActivity(
             this,
@@ -167,7 +173,9 @@ class PlaybackService : MediaSessionService() {
         chapters.release()
         history.release()
         crossfader.release()
+        autoDjSession.release()
         autoDj.release()
+        queueRestorer.release()
         shortFade.release()
         equalizer.release()
         rememberCurrentPosition()
@@ -234,6 +242,14 @@ class PlaybackService : MediaSessionService() {
                     autoDj.refresh()
                     ""
                 }
+                PlaybackCommands.AUTODJ_SESSION_START -> autoDjSession.start(
+                    args.getString(PlaybackCommands.ARG_PLAYLIST).orEmpty(),
+                    args.getInt(PlaybackCommands.ARG_INDEX, 0),
+                )
+                PlaybackCommands.AUTODJ_SESSION_NEXT -> autoDjSession.replaceNext()
+                PlaybackCommands.AUTODJ_SESSION_RECALCULATE -> autoDjSession.recalculate()
+                PlaybackCommands.AUTODJ_SESSION_PREPARATION -> autoDjSession.togglePreparation()
+                PlaybackCommands.AUTODJ_SESSION_END -> autoDjSession.end()
                 else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
             }
             val extras = Bundle().apply { putString(PlaybackCommands.RESULT_MESSAGE, message) }
@@ -532,6 +548,7 @@ class PlaybackService : MediaSessionService() {
             sleepTimer.putState(this)
             chapters.putState(this)
             equalizer.putState(this)
+            if (::autoDjSession.isInitialized) autoDjSession.putState(this)
         }
         session?.setSessionExtras(extras)
     }

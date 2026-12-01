@@ -23,6 +23,7 @@ class PlaylistDetailFragment : ListScreen() {
             listOf(
                 ScreenAction(getString(R.string.play)) { playFrom(0, shuffled = false) },
                 ScreenAction(getString(R.string.play_shuffled)) { playFrom(0, shuffled = true) },
+                ScreenAction(getString(R.string.autodj_session_play)) { AutoDjSessionStart.start(this, playlist?.entries?.size ?: 0, playlistId) },
                 ScreenAction(getString(R.string.add_to_queue)) { enqueueAll() },
                 ScreenAction(getString(R.string.rename)) { rename() },
                 ScreenAction(getString(R.string.playlist_export)) { playlist?.let(export::exportOne) },

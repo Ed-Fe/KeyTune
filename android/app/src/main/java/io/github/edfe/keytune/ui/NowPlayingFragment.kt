@@ -307,6 +307,12 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         }
         options += getString(R.string.sleep_button, sleepText(state)) to { chooseSleepTimer() }
         options += getString(R.string.equalizer_button, equalizerText()) to { main.openEqualizer() }
+        // A sessão AutoDJ ("Tocar com AutoDJ" numa playlist), enquanto ela está ativa.
+        if (state.getBundle(PlaybackCommands.EXTRA_AUTODJ_SESSION) != null) {
+            options += getString(R.string.autodj_session_open) to {
+                if (main.visibleFragment() !is AutoDjSessionFragment) main.push(AutoDjSessionFragment())
+            }
+        }
         if (!live) {
             val count = app.bookmarks.bookmarksFor(mediaKey(player)).size
             options += getString(R.string.bookmarks_option, count) to { withMedia(::bookmarkOptions) }
