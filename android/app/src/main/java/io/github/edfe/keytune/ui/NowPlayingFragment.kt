@@ -316,6 +316,15 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         player.currentMediaItem?.let(TrackActions::entryOf)?.let { entry ->
             options += getString(R.string.add_to_playlist) to { PlaylistPicker.add(this, listOf(entry)) }
         }
+        // Os comentários e, numa live, o chat ao vivo do vídeo que está tocando.
+        player.currentMediaItem?.let { item ->
+            val videoId = KeyTubeAccountActions.videoIdOf(item) ?: return@let
+            val name = MediaItems.label(item.mediaMetadata).ifEmpty { getString(R.string.untitled) }
+            options += getString(R.string.comments_open) to { CommentsFragment.openVideo(main, videoId, name) }
+            if (player.isCurrentMediaItemLive || MediaItems.isLiveStream(item)) {
+                options += getString(R.string.live_chat_open) to { LiveChatFragment.open(main, videoId, name) }
+            }
+        }
         // A letra (sincronizada, quando há) e as tags do arquivo, como no Windows.
         options += getString(R.string.lyrics_title) to { if (main.visibleFragment() !is LyricsFragment) main.push(LyricsFragment()) }
         player.currentMediaItem?.let(TagEditorFragment::targetOf)?.let { target ->

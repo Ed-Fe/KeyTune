@@ -108,6 +108,11 @@ object MediaItems {
 
     fun isLiveRadio(metadata: MediaMetadata): Boolean = metadata.mediaType == MediaMetadata.MEDIA_TYPE_RADIO_STATION
 
+    /** Se o item toca como transmissão ao vivo (uma live do YouTube, que tem chat). */
+    fun isLiveStream(item: MediaItem): Boolean =
+        item.requestMetadata.extras?.getString(EXTRA_MIME) == MimeTypes.APPLICATION_M3U8 ||
+            item.localConfiguration?.mimeType == MimeTypes.APPLICATION_M3U8
+
     private fun build(location: String, mimeType: String?, metadata: MediaMetadata): MediaItem {
         val uri = Uri.parse(location)
         val extras = Bundle().apply { mimeType?.let { putString(EXTRA_MIME, it) } }

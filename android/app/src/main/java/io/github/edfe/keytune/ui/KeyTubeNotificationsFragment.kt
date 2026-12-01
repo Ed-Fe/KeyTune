@@ -98,7 +98,7 @@ class KeyTubeNotificationsFragment : ListScreen() {
             actions = buildList {
                 notification.videoId?.let { videoId ->
                     add(RowAction(getString(R.string.play)) { play(notification) })
-                    add(RowAction(getString(if (notification.commentId != null) R.string.yt_notification_conversation else R.string.yt_comments)) {
+                    add(RowAction(getString(if (notification.commentId != null) R.string.yt_notification_conversation else R.string.comments_open)) {
                         CommentsFragment.openVideo(main, videoId, notification.message)
                     })
                 }

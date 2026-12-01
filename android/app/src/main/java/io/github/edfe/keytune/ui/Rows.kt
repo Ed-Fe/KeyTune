@@ -76,6 +76,26 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
         notifyItemChanged(index, SAME_VIEW)
     }
 
+    /**
+     * Põe [more] no fim e tira [dropCount] linhas a partir de [dropFrom], sem refazer a
+     * lista: as linhas que ficam são as mesmas vistas, e o foco do TalkBack não sai de onde
+     * está (é o que o chat ao vivo precisa quando chegam mensagens).
+     */
+    fun appendAndDrop(more: List<Row>, dropFrom: Int = 0, dropCount: Int = 0) {
+        val list = rows.toMutableList()
+        if (dropCount > 0 && dropFrom in list.indices) {
+            val count = dropCount.coerceAtMost(list.size - dropFrom)
+            repeat(count) { list.removeAt(dropFrom) }
+            rows = list.toList()
+            notifyItemRangeRemoved(dropFrom, count)
+        }
+        if (more.isNotEmpty()) {
+            val start = rows.size
+            rows = rows + more
+            notifyItemRangeInserted(start, more.size)
+        }
+    }
+
     override fun getItemCount(): Int = rows.size
 
     override fun getItemViewType(position: Int): Int = if (rows[position].heading) TYPE_HEADING else TYPE_ROW

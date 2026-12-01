@@ -38,6 +38,11 @@ object KeyTubeAccountActions {
         val videoId = videoIdOf(item) ?: return emptyList()
         return buildList {
             add(RowAction(window.getString(R.string.yt_radio_start)) { startRadio(window, item) })
+            // Comentários e chat se leem sem conta; escrever neles pede a conta.
+            add(RowAction(window.getString(R.string.comments_open)) { CommentsFragment.openVideo(window, videoId, nameOf(window, item)) })
+            if (MediaItems.isLiveStream(item)) {
+                add(RowAction(window.getString(R.string.live_chat_open)) { LiveChatFragment.open(window, videoId, nameOf(window, item)) })
+            }
             if (account(window).isSignedIn) {
                 add(RowAction(window.getString(R.string.yt_rate)) { chooseRating(window, videoId, nameOf(window, item)) })
                 add(RowAction(window.getString(R.string.yt_add_to_playlist)) {
