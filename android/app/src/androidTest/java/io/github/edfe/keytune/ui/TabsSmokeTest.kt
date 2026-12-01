@@ -53,9 +53,10 @@ class TabsSmokeTest {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 assertTrue(activity.visibleFragment() is PreferencesFragment)
-                // As categorias: Geral, Reprodução, Biblioteca, Equalizador e efeitos, AutoDJ e Atalhos de teclado.
+                // As categorias: Geral, Reprodução, Biblioteca, Equalizador e efeitos, AutoDJ, KeyTube,
+                // Acessibilidade e Atalhos de teclado.
                 val list = activity.visibleFragment()!!.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
-                assertEquals(listOf("general", "playback", "library", "audio", "autodj", "shortcuts"), (list.adapter as RowAdapter).rows.map { it.id })
+                assertEquals(listOf("general", "playback", "library", "audio", "autodj", "keytube", "accessibility", "shortcuts"), (list.adapter as RowAdapter).rows.map { it.id })
                 activity.push(PreferencesFragment.newInstance(PreferencesFragment.AUTODJ))
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -133,7 +134,7 @@ class TabsSmokeTest {
                 assertTrue(account.isVisible)
                 assertEquals(activity.getString(R.string.keytube_connect), account.title.toString())
                 assertTrue(!toolbar.menu.findItem(R.id.action_keytube).isVisible)
-                // Sem conta, o início mostra Para você, Em alta e Moods e gêneros, e a busca
+                // Sem conta, o início mostra o YouTube Music, Em alta e Moods e gêneros, e a busca
                 // tem Onde buscar ao lado do Tipo, como no Windows.
                 val keyTubeView = activity.visibleFragment()!!.requireView()
                 val list = keyTubeView.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
