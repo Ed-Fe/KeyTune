@@ -9,9 +9,11 @@ import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.FlagSet
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
@@ -26,6 +28,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.PlayerMessage
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.extractor.metadata.id3.InternalFrame
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
@@ -46,8 +49,12 @@ import io.github.edfe.keytune.core.AbRepeat
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.AnnouncerPhrases
 import io.github.edfe.keytune.core.AudioDynamics
+import io.github.edfe.keytune.core.LiveReconnect
 import io.github.edfe.keytune.core.PlaybackModes
+import io.github.edfe.keytune.core.PlaylistResume
+import io.github.edfe.keytune.core.PlaylistResumePoint
 import io.github.edfe.keytune.core.PositionText
+import io.github.edfe.keytune.core.RadioStreamTitle
 import io.github.edfe.keytune.core.RepeatModes
 import io.github.edfe.keytune.core.ResumePolicy
 import io.github.edfe.keytune.core.Shortcuts
@@ -93,6 +100,27 @@ class PlaybackService : MediaSessionService() {
     private lateinit var equalizer: PlayerEqualizer
     /** A playlist cujas ordem aleatória e repetição estão no player (null: as gerais). */
     private var modesPlaylist: String? = null
+    /**
+     * "Tocar apenas esta faixa": o player fica sem repetição e para ao fim da faixa. Como a
+     * repetição, é da playlist que toca (o repeat_mode "stop" de cada aba do Windows).
+     */
+    private var stopAtEnd = false
+    /** Se a próxima faixa é carregada antes da hora; não, quando o player vai parar ao fim desta. */
+    private var preloadingNext = true
+    /** A música que a rádio atual diz que está tocando (o título ICY, já limpo), ou vazio. */
+    private var radioTitle = ""
+    /** As tentativas de reconectar a transmissão ao vivo que caiu, como no Windows. */
+    private var reconnectAttempts = 0
+    private var reconnectMediaId: String? = null
+    private val reconnect = Runnable { reconnectLive() }
+    /** O aviso de sessão restaurada, que espera a tela do KeyTune se ligar ao player. */
+    private var pendingRestoreNotice: String? = null
+    private val restoreNotice = Runnable {
+        pendingRestoreNotice?.let { notice(it, AnnounceKind.CONFIRMATIONS) }
+        pendingRestoreNotice = null
+    }
+    private val refreshSessionMetadata = Runnable { if (::sessionPlayer.isInitialized) sessionPlayer.refreshMetadata() }
+    private lateinit var sessionPlayer: SeekStepPlayer
     private lateinit var crossfader: Crossfader
     private lateinit var autoDj: AutoDjEngine
     private lateinit var autoDjSession: AutoDjSessionController
@@ -104,6 +132,8 @@ class PlaybackService : MediaSessionService() {
     private lateinit var announcer: TrackAnnouncer
     private var announcedMediaId: String? = null
     private lateinit var dataSources: ResolvingDataSource.Factory
+    /** As do segundo player do crossfade: os vídeos do KeyTube vêm só com o áudio. */
+    private lateinit var audioDataSources: ResolvingDataSource.Factory
     /** O vídeo do KeyTube que já ganhou um link novo depois de um erro, para não tentar sem parar. */
     private var retriedVideoId: String? = null
     /**
@@ -115,7 +145,7 @@ class PlaybackService : MediaSessionService() {
 
     private val saveRunnable = object : Runnable {
         override fun run() {
-            rememberCurrentPosition()
+            rememberCurrentPosition(force = false)
             if (player.isPlaying) handler.postDelayed(this, SAVE_INTERVAL_MS)
         }
     }
@@ -123,8 +153,10 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         val settings = app.settings
+        stopAtEnd = settings.repeatStop
         // Os links do YouTube viram o endereço do áudio só na hora de tocar (KeyTubeStreams).
         dataSources = ResolvingDataSource.Factory(DefaultDataSource.Factory(this), KeyTubeStreams.resolver)
+        audioDataSources = ResolvingDataSource.Factory(DefaultDataSource.Factory(this), KeyTubeStreams.audioResolver)
         KeyTubeStreams.wantsVideo = { videoId -> settings.showVideo && videoId in queuedVideos }
         player = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
@@ -199,8 +231,8 @@ class PlaybackService : MediaSessionService() {
         youTubeNotifications = YouTubeNotificationWatcher(this, handler, settings, app.keyTubeAccount, app.youTubeWeb, notice = { notice(it, AnnounceKind.YT_NOTIFICATIONS) })
         youTubeNotifications.refresh()
         // A última fila volta pausada, como a sessão que o Windows restaura ao iniciar.
-        queueRestorer = QueueRestorer(this, player, handler, settings, prepare = ::withSubtitles)
-        queueRestorer.start()
+        queueRestorer = QueueRestorer(this, player, handler, settings, prepare = ::withSubtitles, background = subtitleSearch)
+        if (queueRestorer.start()) pendingRestoreNotice = restoredNotice()
 
         val openApp = PendingIntent.getActivity(
             this,
@@ -209,7 +241,8 @@ class PlaybackService : MediaSessionService() {
                 .putExtra(MainActivity.EXTRA_OPEN_PLAYER, true),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaSession.Builder(this, SeekStepPlayer(player))
+        sessionPlayer = SeekStepPlayer(player)
+        session = MediaSession.Builder(this, sessionPlayer)
             .setCallback(sessionCallback)
             .setSessionActivity(openApp)
             .build()
@@ -275,6 +308,14 @@ class PlaybackService : MediaSessionService() {
             return MediaSession.ConnectionResult.accept(commands.build(), MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
         }
 
+        override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
+            // A sessão restaurada é anunciada quando a tela do KeyTune já ouve o player, um pouco
+            // depois de ligar, para o aviso não se perder na abertura.
+            if (controller.packageName != packageName || pendingRestoreNotice == null) return
+            handler.removeCallbacks(restoreNotice)
+            handler.postDelayed(restoreNotice, RESTORE_NOTICE_DELAY_MS)
+        }
+
         override fun onAddMediaItems(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -315,6 +356,7 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.AB_CLEAR -> clearAb(announce = true)
                 PlaybackCommands.SET_SKIP_SILENCE -> setSkipSilence(args.getBoolean(PlaybackCommands.ARG_ENABLED))
                 PlaybackCommands.SET_REPEAT -> setRepeat(args.getInt(PlaybackCommands.ARG_MODE, RepeatModes.OFF))
+                PlaybackCommands.CYCLE_REPEAT -> setRepeat(RepeatModes.next(currentRepeatMode()))
                 PlaybackCommands.SET_AUTOPLAY_NEXT -> setAutoplayNext(args.getBoolean(PlaybackCommands.ARG_ENABLED, true))
                 PlaybackCommands.SLEEP_SET -> {
                     val minutes = args.getInt(PlaybackCommands.ARG_MINUTES, 0)
@@ -389,12 +431,16 @@ class PlaybackService : MediaSessionService() {
             if (oldPosition.mediaItemIndex != newPosition.mediaItemIndex || oldItem != newPosition.mediaItem) {
                 val ended = reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION
                 remember(oldItem.mediaId, oldPosition.positionMs, ended)
+                rememberPlaylistPoint(oldItem, oldPosition.mediaItemIndex, if (ended) 0L else oldPosition.positionMs, force = true)
                 if (ended) markEpisodeFinished(oldItem)
             }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             retriedVideoId = null
+            cancelReconnect()
+            pendingRestoreNotice = null
+            clearRadioTitle()
             chapters.onItemChanged(mediaItem)
             history.onItemChanged()
             youTubeHistory.onItemChanged(mediaItem)
@@ -402,6 +448,7 @@ class PlaybackService : MediaSessionService() {
             relatedAutoplay.onItemChanged()
             subtitleReader.onItemChanged()
             onPlaylistMaybeChanged()
+            rememberPlaylistPoint(mediaItem, player.currentMediaItemIndex, player.currentPosition, force = true)
             clearAb(announce = false)
             applySkipSilence()
             announceTrack(mediaItem, reason)
@@ -436,6 +483,8 @@ class PlaybackService : MediaSessionService() {
                 player.prepare()
                 return
             }
+            // Uma rádio ou live que caiu por erro de rede volta sozinha, três vezes, como no Windows.
+            if (item != null && isLiveItem(item) && LiveReconnect.isRecoverable(error.errorCode) && scheduleReconnect(item)) return
             val title = item?.let { MediaItems.label(it.mediaMetadata) }.orEmpty().ifEmpty { getString(R.string.untitled) }
             val message = if (videoId != null) {
                 KeyTubeException.message(this@PlaybackService, error)
@@ -482,6 +531,8 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            // Voltou a tocar: a próxima queda tem as três tentativas de novo.
+            if (isPlaying) reconnectAttempts = 0
             chapters.onIsPlayingChanged(isPlaying)
             history.onIsPlayingChanged(isPlaying)
             youTubeHistory.onIsPlayingChanged(isPlaying)
@@ -492,6 +543,15 @@ class PlaybackService : MediaSessionService() {
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
             applySkipSilence()
+            // A mudança chega às telas e à notificação sem a música da rádio; ela volta logo depois.
+            if (radioTitle.isNotEmpty()) postSessionMetadata()
+        }
+
+        override fun onMetadata(metadata: Metadata) {
+            for (index in 0 until metadata.length()) {
+                val icy = metadata.get(index) as? IcyInfo ?: continue
+                onRadioTitle(icy.title)
+            }
         }
 
         override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
@@ -504,7 +564,7 @@ class PlaybackService : MediaSessionService() {
         // A sessão AutoDJ desliga os dois só enquanto dura; isso não fica guardado.
         override fun onRepeatModeChanged(repeatMode: Int) {
             // Uma repetição ligada por outro controle (a notificação, o relógio) tira "Tocar apenas esta faixa".
-            if (!inAutoDjSession() && repeatMode != Player.REPEAT_MODE_OFF) app.settings.repeatStop = false
+            if (!inAutoDjSession() && repeatMode != Player.REPEAT_MODE_OFF) stopAtEnd = false
             rememberModes()
             publishState()
         }
@@ -524,11 +584,17 @@ class PlaybackService : MediaSessionService() {
         val playlistChanged = playlist != modesPlaylist
         if (playlistChanged && !inAutoDjSession()) {
             modesPlaylist = playlist
-            val modes = effectiveModes(playlist)
-            if (player.shuffleModeEnabled != modes.shuffle) player.shuffleModeEnabled = modes.shuffle
-            if (player.repeatMode != modes.repeatMode) player.repeatMode = modes.repeatMode
+            applyModes(effectiveModes(playlist))
         }
         if (equalizerChanged || playlistChanged) publishState()
+    }
+
+    /** Põe no player a ordem aleatória e a repetição de [modes]; "Tocar apenas esta faixa" deixa o player sem repetição. */
+    private fun applyModes(modes: PlaybackModes) {
+        stopAtEnd = modes.repeatMode == RepeatModes.STOP
+        if (player.shuffleModeEnabled != modes.shuffle) player.shuffleModeEnabled = modes.shuffle
+        val repeat = RepeatModes.playerMode(modes.repeatMode)
+        if (player.repeatMode != repeat) player.repeatMode = repeat
     }
 
     private fun effectiveModes(playlist: String?): PlaybackModes =
@@ -541,14 +607,23 @@ class PlaybackService : MediaSessionService() {
      */
     private fun rememberModes() {
         if (inAutoDjSession()) return
-        val modes = PlaybackModes(player.shuffleModeEnabled, player.repeatMode)
-        val playlist = currentPlaylistId()
+        saveModes(PlaybackModes(player.shuffleModeEnabled, RepeatModes.of(player.repeatMode, stopAtEnd)), currentPlaylistId())
+    }
+
+    private fun saveModes(modes: PlaybackModes, playlist: String?) {
         if (playlist == null) {
             app.settings.shuffle = modes.shuffle
-            app.settings.repeatMode = modes.repeatMode
+            app.settings.repeatMode = RepeatModes.playerMode(modes.repeatMode)
+            app.settings.repeatStop = modes.repeatMode == RepeatModes.STOP
         } else if (modes != effectiveModes(playlist)) {
             app.settings.setPlaylistModes(playlist, modes)
         }
+    }
+
+    /** O modo de repetição que a pessoa escolheu; na sessão AutoDJ, o que volta quando ela acabar. */
+    private fun currentRepeatMode(): Int {
+        val playerMode = if (inAutoDjSession()) autoDjSession.modesAfterSession?.second ?: player.repeatMode else player.repeatMode
+        return RepeatModes.of(playerMode, stopAtEnd)
     }
 
     // --- ReplayGain ------------------------------------------------------------
@@ -585,11 +660,11 @@ class PlaybackService : MediaSessionService() {
     // --- Crossfade -------------------------------------------------------------
 
     /**
-     * O segundo player do crossfade: o mesmo jeito de abrir as mídias, a mesma sessão de áudio
+     * O segundo player do crossfade: o mesmo jeito de abrir as mídias (mas só o áudio dos vídeos), a mesma sessão de áudio
      * (o equalizador vale para ele também) e sem foco de áudio próprio, para não pausar o principal.
      */
     private fun newCrossfadePlayer(): ExoPlayer = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
-        .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
+        .setMediaSourceFactory(DefaultMediaSourceFactory(audioDataSources))
         .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ false)
         .setWakeMode(C.WAKE_MODE_NETWORK)
         // Ele só toca o fim da faixa por alguns segundos: fica pronto com pouco buffer.
@@ -616,10 +691,25 @@ class PlaybackService : MediaSessionService() {
         if (item.mediaId.isNotEmpty() && duration != C.TIME_UNSET) durations[item.mediaId] = duration
     }
 
-    private fun rememberCurrentPosition() {
+    /** [force] grava a posição na playlist mesmo que ela tenha andado pouco (pausa, parada, fim do serviço). */
+    private fun rememberCurrentPosition(force: Boolean = true) {
         recordDuration()
         val item = player.currentMediaItem ?: return
-        remember(item.mediaId, player.currentPosition, ended = player.playbackState == Player.STATE_ENDED)
+        val ended = player.playbackState == Player.STATE_ENDED
+        remember(item.mediaId, player.currentPosition, ended = ended)
+        rememberPlaylistPoint(item, player.currentMediaItemIndex, if (ended) 0L else player.currentPosition, force)
+    }
+
+    /**
+     * Guarda onde a playlist do item parou (a faixa e a posição), como cada aba do Windows;
+     * itens fora de uma playlist não guardam nada. Ao vivo, só a faixa.
+     */
+    private fun rememberPlaylistPoint(item: MediaItem?, index: Int, positionMs: Long, force: Boolean) {
+        if (item == null || item.mediaId.isEmpty()) return
+        val playlist = MediaItems.playlistId(item)?.takeIf { it.isNotEmpty() } ?: return
+        val live = MediaItems.isLiveRadio(item.mediaMetadata) || MediaItems.isLiveStream(item)
+        val point = PlaylistResumePoint(item.mediaId, index, if (live) 0L else positionMs.coerceAtLeast(0L))
+        if (PlaylistResume.shouldSave(app.playlistResume.get(playlist), point, force)) app.playlistResume.put(playlist, point)
     }
 
     private fun remember(mediaId: String, positionMs: Long, ended: Boolean) {
@@ -665,7 +755,7 @@ class PlaybackService : MediaSessionService() {
 
     /** Se o player para ao fim da faixa atual: veja [RepeatModes.stopsAtEnd]. */
     private fun stopsAtEndOfTrack(): Boolean =
-        RepeatModes.stopsAtEnd(player.repeatMode, app.settings.repeatStop, app.settings.autoplayNext, inAutoDjSession())
+        RepeatModes.stopsAtEnd(player.repeatMode, stopAtEnd, app.settings.autoplayNext, inAutoDjSession())
 
     /**
      * Parar ao fim da faixa é o pauseAtEndOfMediaItems do Media3, que o temporizador "ao fim
@@ -676,6 +766,13 @@ class PlaybackService : MediaSessionService() {
         if (!::sleepTimer.isInitialized) return
         val wanted = stopsAtEndOfTrack() || sleepTimer.pausesAtEndOfItem
         if (player.pauseAtEndOfMediaItems != wanted) player.pauseAtEndOfMediaItems = wanted
+        // Parando ao fim desta, a próxima não precisa vir antes da hora (e gastar dados à toa).
+        val preload = !wanted
+        if (preload != preloadingNext) {
+            preloadingNext = preload
+            player.preloadConfiguration =
+                if (preload) ExoPlayer.PreloadConfiguration(NEXT_ITEM_PRELOAD_US) else ExoPlayer.PreloadConfiguration.DEFAULT
+        }
     }
 
     /** Como o Windows ao fim da faixa sem passar para a próxima: ela volta ao começo, parada, e o KeyTune avisa. */
@@ -689,8 +786,17 @@ class PlaybackService : MediaSessionService() {
 
     private fun setRepeat(mode: Int): String {
         val wanted = mode.takeIf { it in RepeatModes.ORDER } ?: RepeatModes.OFF
-        app.settings.repeatStop = wanted == RepeatModes.STOP
-        player.repeatMode = if (wanted == RepeatModes.STOP) Player.REPEAT_MODE_OFF else wanted
+        stopAtEnd = wanted == RepeatModes.STOP
+        val playerMode = RepeatModes.playerMode(wanted)
+        if (inAutoDjSession()) {
+            // A sessão toca sem repetição, como no Windows: a escolha vale quando ela acabar.
+            autoDjSession.setRepeatAfterSession(playerMode)
+            autoDjSession.modesAfterSession?.let { (shuffle, _) -> saveModes(PlaybackModes(shuffle, wanted), currentPlaylistId()) }
+        } else {
+            player.repeatMode = playerMode
+            // Entre desligada e "Tocar apenas esta faixa" o player não muda (nem avisa): guarda aqui.
+            rememberModes()
+        }
         publishState()
         return getString(repeatLabel(wanted)) + "."
     }
@@ -787,6 +893,97 @@ class PlaybackService : MediaSessionService() {
         announcer.announce(track) { player.playWhenReady && player.currentMediaItem?.mediaId == item.mediaId }
     }
 
+    // --- Rádio: a música de agora --------------------------------------------
+
+    /**
+     * O stream da rádio mudou de título (ICY): como no Windows, o nome da estação continua o
+     * mesmo e a música aparece ao lado dele, na notificação e no anúncio de status (S).
+     */
+    private fun onRadioTitle(raw: String?) {
+        val item = player.currentMediaItem ?: return
+        if (!MediaItems.isLiveRadio(item.mediaMetadata)) return
+        val station = stationName(item)
+        val title = RadioStreamTitle.clean(raw, item.localConfiguration?.uri?.toString() ?: item.mediaId, station)
+        if (title == radioTitle) return
+        radioTitle = title
+        postSessionMetadata()
+        if (title.isEmpty()) {
+            publishState()
+            return
+        }
+        if (app.settings.announcerEnabled) {
+            // Com o locutor, a música da rádio é falada por ele, como a troca de faixa.
+            AnnouncerPhrases.trackOf(null, null, title)?.let { track ->
+                announcer.announce(track) { player.playWhenReady && player.currentMediaItem?.mediaId == item.mediaId }
+            }
+            publishState()
+        } else {
+            notice(getString(R.string.radio_now_playing, station, title), AnnounceKind.TRACK)
+        }
+    }
+
+    private fun stationName(item: MediaItem): String =
+        (item.mediaMetadata.station ?: item.mediaMetadata.title ?: item.mediaMetadata.displayTitle)?.toString().orEmpty()
+
+    private fun clearRadioTitle() {
+        if (radioTitle.isEmpty()) return
+        radioTitle = ""
+        postSessionMetadata()
+    }
+
+    /** Depois dos avisos do player, a sessão (telas, notificação, relógio) recebe o que ela mostra agora. */
+    private fun postSessionMetadata() {
+        handler.removeCallbacks(refreshSessionMetadata)
+        handler.post(refreshSessionMetadata)
+    }
+
+    // --- Reconexão ao vivo ----------------------------------------------------
+
+    private fun isLiveItem(item: MediaItem): Boolean =
+        MediaItems.isLiveRadio(item.mediaMetadata) || MediaItems.isLiveStream(item) || player.isCurrentMediaItemLive
+
+    /** Marca a próxima tentativa; `false` quando as três já foram (o erro é anunciado como sempre). */
+    private fun scheduleReconnect(item: MediaItem): Boolean {
+        val delay = LiveReconnect.delayFor(reconnectAttempts) ?: return false
+        if (reconnectAttempts == 0) notice(getString(R.string.live_reconnecting), AnnounceKind.PLAYBACK)
+        reconnectAttempts++
+        reconnectMediaId = item.mediaId
+        handler.removeCallbacks(reconnect)
+        handler.postDelayed(reconnect, delay)
+        return true
+    }
+
+    private fun reconnectLive() {
+        val item = player.currentMediaItem ?: return
+        // Outra mídia, ou a pessoa já tocou de novo: a tentativa não vale mais.
+        if (item.mediaId != reconnectMediaId || player.playerError == null) return
+        // A lista de uma live do YouTube vence: pede uma nova, como o Windows resolve a transmissão de novo.
+        YouTubeLinks.videoId(item.mediaId)?.let(KeyTubeStreams::invalidate)
+        if (MediaItems.isLiveStream(item) || player.isCurrentMediaItemLive) player.seekToDefaultPosition()
+        player.prepare()
+    }
+
+    private fun cancelReconnect() {
+        handler.removeCallbacks(reconnect)
+        reconnectAttempts = 0
+        reconnectMediaId = null
+    }
+
+    // --- Sessão restaurada -----------------------------------------------------
+
+    /** Como o "Sessão restaurada" do Windows: o que voltou e onde ficou pausado. */
+    private fun restoredNotice(): String {
+        val item = player.currentMediaItem
+        val title = item?.let { MediaItems.label(it.mediaMetadata) }.orEmpty().ifEmpty { getString(R.string.untitled) }
+        val position = player.currentPosition
+        val live = item != null && (MediaItems.isLiveRadio(item.mediaMetadata) || MediaItems.isLiveStream(item))
+        return if (!live && position >= 1_000L) {
+            getString(R.string.session_restored_at, title, PositionText.format(position))
+        } else {
+            getString(R.string.session_restored, title)
+        }
+    }
+
     // --- Estado para as telas ------------------------------------------------
 
     /** Um aviso para a tela falar; [kind] diz em que categoria das Preferências, Acessibilidade ele entra. */
@@ -808,7 +1005,8 @@ class PlaybackService : MediaSessionService() {
             }
             abLoop.pendingStartMs?.let { putLong(PlaybackCommands.EXTRA_AB_PENDING, it) }
             putBoolean(PlaybackCommands.EXTRA_SKIP_SILENCE, app.settings.skipSilence)
-            putBoolean(PlaybackCommands.EXTRA_REPEAT_STOP, app.settings.repeatStop)
+            putBoolean(PlaybackCommands.EXTRA_REPEAT_STOP, stopAtEnd)
+            if (radioTitle.isNotEmpty()) putString(PlaybackCommands.EXTRA_RADIO_TITLE, radioTitle)
             putBoolean(PlaybackCommands.EXTRA_AUTOPLAY_NEXT, app.settings.autoplayNext)
             putString(PlaybackCommands.EXTRA_NOTICE, noticeText)
             putInt(PlaybackCommands.EXTRA_NOTICE_SEQUENCE, noticeSequence)
@@ -839,6 +1037,36 @@ class PlaybackService : MediaSessionService() {
      */
     private inner class SeekStepPlayer(private val exo: ExoPlayer) : ForwardingPlayer(exo) {
         private val stepMs: Long get() = app.settings.seekStepSeconds * 1000L
+        /** Quem ouve este player (a sessão), para receber a música da rádio quando ela muda. */
+        private val metadataListeners = mutableListOf<Player.Listener>()
+
+        override fun addListener(listener: Player.Listener) {
+            super.addListener(listener)
+            metadataListeners += listener
+        }
+
+        override fun removeListener(listener: Player.Listener) {
+            super.removeListener(listener)
+            metadataListeners -= listener
+        }
+
+        /** Numa rádio, a música que o stream anuncia entra na linha do artista; o título continua a estação. */
+        override fun getMediaMetadata(): MediaMetadata {
+            val metadata = super.getMediaMetadata()
+            if (radioTitle.isEmpty()) return metadata
+            val radio = MediaItems.isLiveRadio(metadata) || (exo.currentMediaItem?.mediaMetadata?.let(MediaItems::isLiveRadio) ?: false)
+            return if (radio) metadata.buildUpon().setArtist(radioTitle).build() else metadata
+        }
+
+        /** Avisa a sessão de que [getMediaMetadata] mudou sem o player perceber (a música da rádio). */
+        fun refreshMetadata() {
+            val metadata = mediaMetadata
+            val events = Player.Events(FlagSet.Builder().add(Player.EVENT_MEDIA_METADATA_CHANGED).build())
+            metadataListeners.toList().forEach { listener ->
+                listener.onMediaMetadataChanged(metadata)
+                listener.onEvents(this, events)
+            }
+        }
 
         override fun play() {
             shortFade.cancel()
@@ -915,6 +1143,8 @@ class PlaybackService : MediaSessionService() {
 
     private companion object {
         const val SAVE_INTERVAL_MS = 10_000L
+        /** Quanto o aviso de sessão restaurada espera depois de a tela se ligar ao player. */
+        const val RESTORE_NOTICE_DELAY_MS = 1_500L
         /** Quanto da próxima faixa fica carregado antes de ela começar (em microssegundos). */
         const val NEXT_ITEM_PRELOAD_US = 5_000_000L
         /** O buffer do segundo player do crossfade: pronto com meio segundo, no máximo 15. */

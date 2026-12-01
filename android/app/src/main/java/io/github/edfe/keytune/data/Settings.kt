@@ -18,6 +18,7 @@ import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.LibraryMarks
 import io.github.edfe.keytune.core.LibrarySort
 import io.github.edfe.keytune.core.PlaybackModes
+import io.github.edfe.keytune.core.RepeatModes
 import io.github.edfe.keytune.core.ResumePolicy
 import io.github.edfe.keytune.core.Shortcuts
 import io.github.edfe.keytune.core.UpdateChannels
@@ -350,7 +351,8 @@ class Settings(context: Context) {
         }
     }
 
-    val globalModes: PlaybackModes get() = PlaybackModes(shuffle, repeatMode)
+    /** As gerais: o modo de repetição inclui "Tocar apenas esta faixa" (veja [RepeatModes]). */
+    val globalModes: PlaybackModes get() = PlaybackModes(shuffle, RepeatModes.of(repeatMode, repeatStop))
 
     /** A ordem aleatória e a repetição de uma playlist, como as de uma aba do Windows; null segue as gerais. */
     fun playlistModes(playlistId: String): PlaybackModes? =

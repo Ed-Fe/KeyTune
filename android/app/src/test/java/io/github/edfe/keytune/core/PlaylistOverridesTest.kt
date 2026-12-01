@@ -37,6 +37,10 @@ class PlaylistOverridesTest {
         assertEquals("1:2", modes.encode())
         assertEquals(modes, PlaybackModes.decode(modes.encode()))
         assertEquals(PlaybackModes(false, 0), PlaybackModes.decode("0:0"))
+        // "Tocar apenas esta faixa" também é da playlist, como o repeat_mode "stop" do Windows.
+        val stop = PlaybackModes(shuffle = false, repeatMode = RepeatModes.STOP)
+        assertEquals("0:3", stop.encode())
+        assertEquals(stop, PlaybackModes.decode("0:3"))
     }
 
     @Test
@@ -44,6 +48,8 @@ class PlaylistOverridesTest {
         assertNull(PlaybackModes.decode(null))
         assertNull(PlaybackModes.decode("1"))
         assertNull(PlaybackModes.decode("1:7"))
+        assertNull(PlaybackModes.decode("1:4"))
+        assertNull(PlaybackModes.decode("1:-1"))
         assertNull(PlaybackModes.decode("yes:1"))
     }
 

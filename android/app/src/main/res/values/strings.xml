@@ -795,6 +795,14 @@
     <string name="shortcut_status_playing">%1$s, tocando.</string>
     <string name="shortcut_status_paused">%1$s, pausado.</string>
     <string name="shortcut_status_item">Item %1$d de %2$d.</string>
+    <string name="shortcut_status_radio">Tocando na rádio: %1$s.</string>
+    <string name="shortcut_status_live">Transmissão ao vivo.</string>
+    <string name="shortcut_status_ab_pending">Início da repetição em %1$s.</string>
+    <string name="shortcut_status_sleep_end_of_item">Temporizador: ao fim da faixa atual.</string>
+    <string name="radio_now_playing">%1$s: %2$s</string>
+    <string name="live_reconnecting">A conexão com a transmissão ao vivo foi perdida. Reconectando.</string>
+    <string name="session_restored">Sessão restaurada. %1$s.</string>
+    <string name="session_restored_at">Sessão restaurada. %1$s, pausado em %2$s.</string>
     <string name="shortcut_play_pause">Reproduzir ou pausar</string>
     <string name="shortcut_seek_back">Voltar na mídia</string>
     <string name="shortcut_seek_forward">Avançar na mídia</string>

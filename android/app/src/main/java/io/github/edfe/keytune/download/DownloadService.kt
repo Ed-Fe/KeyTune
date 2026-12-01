@@ -41,6 +41,8 @@ class DownloadService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_CANCEL) {
             downloads.cancelAll()
+            // Um serviço que subiu só para cancelar (sem acompanhar a fila) não fica vivo à toa.
+            if (downloads.listener !== listener) stopSelf(startId)
             return START_NOT_STICKY
         }
         val status = downloads.status

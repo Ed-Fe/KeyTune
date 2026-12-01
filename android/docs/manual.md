@@ -41,7 +41,9 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   desligada**, **Repetir faixa atual**, **Repetir playlist** e **Tocar apenas esta faixa**,
   que para ao fim da faixa e avisa "Faixa finalizada.". Com **Reprodução automática**
   desligada (em **Mais opções** e em **Preferências**, **Reprodução**), o que você escolhe
-  também toca até o fim e para, menos quando a faixa atual repete.
+  também toca até o fim e para, menos quando a faixa atual repete. Como a repetição, o
+  **Tocar apenas esta faixa** é de cada playlist, como em cada aba do Windows. Na sessão
+  AutoDJ, que toca sem repetição, o modo escolhido vale quando ela acabar.
 - **Ações da faixa:** a fila, as playlists, a biblioteca, o KeyTube e os episódios
   oferecem as mesmas: tocar, tocar em seguida, adicionar à fila, adicionar a uma playlist,
   editar tags (nos arquivos da biblioteca) e informações.
@@ -96,8 +98,9 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   no grupo **Retomar de onde parou**, ficam a duração mínima (padrão 5 minutos), a margem
   do começo e do fim (padrão 30 segundos) e **Apagar as posições de retomada**, como no
   Windows. Em **Preferências**, **Geral**, **Restaurar sessão ao iniciar** (ligado) traz de
-  volta a última fila, pausada na mesma faixa e no mesmo ponto, quando o app abre de novo;
-  arquivos que sumiram do aparelho ficam de fora.
+  volta a última fila, pausada na mesma faixa e no mesmo ponto, quando o app abre de novo,
+  e anuncia "Sessão restaurada", com a faixa e o ponto em que ela ficou pausada (aviso da
+  categoria Confirmações); arquivos que sumiram do aparelho ficam de fora.
 - **Ler legendas:** como no Windows, fala cada fala da legenda de um vídeo da biblioteca,
   a que vem dentro do arquivo ou um `.srt`, `.vtt` ou `.ass` com o mesmo nome ao lado
   dele. Fica em **Preferências**, **Reprodução** (ligado), e Ctrl+Alt+G alterna.
@@ -149,7 +152,13 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **Rádios:** as pastas do Windows: favoritas, recentes, mais ouvidas do país e do
   mundo, países (com o top, os estados e a lista em ordem alfabética), gêneros e
   idiomas. Busca com **Onde buscar**, endereço de stream colado na busca, rádios
-  cadastradas à mão e o envio de uma rádio ao diretório.
+  cadastradas à mão e o envio de uma rádio ao diretório. Quando a rádio diz o que está
+  tocando, a música aparece ao lado do nome da estação na notificação e é anunciada como
+  "Estação: música" (aviso da categoria Troca de faixa, ou pelo locutor, se ele estiver
+  ligado); o status (S) diz "Tocando na rádio:" e a música. Se a conexão de uma rádio ou
+  de uma live do YouTube cai, o KeyTune avisa "A conexão com a transmissão ao vivo foi
+  perdida. Reconectando." e tenta de novo três vezes, depois de 2, 5 e 10 segundos, como
+  no Windows; só então avisa o erro.
 - **Podcasts:** as pastas do Windows: assinaturas, episódios novos, continuar ouvindo,
   ouvidos recentemente e os mais ouvidos do país. Busca por podcast ou episódio,
   endereço de feed colado, e importar e exportar OPML.
@@ -233,7 +242,11 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **KeyTube:** reprodução, conta do YouTube, idioma e região e SponsorBlock.
 - **AutoDJ:** os padrões do AutoDJ (no Windows, ficam em Recursos adicionais).
 - **Equalizador:** o mesmo do botão no canto da barra do alto.
-- **Teclado físico:** a lista das teclas, as mesmas do Windows.
+- **Teclado físico:** a lista das teclas, as mesmas do Windows. O S fala o status na
+  ordem do Windows: o nome e se toca ou está pausado, a música da rádio, o tempo (ou
+  "Transmissão ao vivo."), o item na fila, a repetição A-B, o volume, o que não está no
+  padrão (velocidade, tom, aleatório e o modo de repetição, incluindo **Tocar apenas esta
+  faixa**) e o temporizador.
 
 ## O que o Android não tem
 

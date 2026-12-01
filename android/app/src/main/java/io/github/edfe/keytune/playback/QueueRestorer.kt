@@ -15,6 +15,7 @@ import io.github.edfe.keytune.core.SavedQueue
 import io.github.edfe.keytune.core.SavedQueueItem
 import io.github.edfe.keytune.data.QueueStore
 import io.github.edfe.keytune.data.Settings
+import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -32,6 +33,8 @@ internal class QueueRestorer(
     private val settings: Settings,
     /** O que cada item ganha antes de voltar (a legenda ao lado do vídeo, para "Ler legendas"). */
     private val prepare: (MediaItem) -> MediaItem = { it },
+    /** Onde [prepare] roda para os itens mais adiante, fora da linha principal; null prepara só os primeiros. */
+    private val background: Executor? = null,
 ) {
     private val store = QueueStore(context.filesDir)
     private val resolver = context.contentResolver
@@ -39,6 +42,7 @@ internal class QueueRestorer(
         Thread(runnable, "KeyTune-Queue").apply { priority = Thread.MIN_PRIORITY }
     }
     private var started = false
+    private var released = false
 
     private val saveSoon = Runnable { save() }
 
@@ -81,6 +85,7 @@ internal class QueueRestorer(
 
     /** Grava agora (o serviço vai fechar) e para de acompanhar. */
     fun release() {
+        released = true
         handler.removeCallbacks(saveSoon)
         handler.removeCallbacks(tick)
         if (started) player.removeListener(listener)
@@ -97,17 +102,49 @@ internal class QueueRestorer(
         val kept = saved.items.indices.filter { canOpen(saved.items[it].location) }
         if (kept.isEmpty()) return false
         val index = kept.indexOf(saved.index)
-        // Como ao tocar uma pasta: só os primeiros itens a partir da atual são olhados, para abrir rápido.
-        val near = index.coerceAtLeast(0) until index.coerceAtLeast(0) + SidecarSubtitles.MAX_ITEMS
+        val first = index.coerceAtLeast(0)
+        // Na linha principal, só a atual e as duas seguintes ganham a legenda, para abrir rápido;
+        // as outras (até o limite de uma pasta) são olhadas por fora e entram depois.
+        val now = first until first + PREPARED_NOW
+        val later = first + PREPARED_NOW until first + SidecarSubtitles.MAX_ITEMS
         val items = kept.mapIndexed { at, original ->
             val item = toMediaItem(saved.items[original])
-            if (at in near) prepare(item) else item
+            if (at in now) prepare(item) else item
         }
         val position = if (index >= 0 && saved.positionMs > 0) saved.positionMs else C.TIME_UNSET
-        player.setMediaItems(items, index.coerceAtLeast(0), position)
+        player.setMediaItems(items, first, position)
         player.playWhenReady = false
         player.prepare()
+        prepareLater(items, later)
         return true
+    }
+
+    /**
+     * Prepara fora da linha principal os itens de [range] e troca na fila os que ganharam algo,
+     * enquanto eles ainda estão no mesmo lugar e não começaram a tocar.
+     */
+    private fun prepareLater(items: List<MediaItem>, range: IntRange) {
+        val executor = background ?: return
+        val targets = range.filter { it in items.indices }.map { it to items[it] }
+        if (targets.isEmpty()) return
+        runCatching {
+            executor.execute {
+                val ready = targets.mapNotNull { (at, item) ->
+                    val prepared = runCatching { prepare(item) }.getOrNull()
+                    if (prepared == null || prepared == item) null else Triple(at, item, prepared)
+                }
+                if (ready.isNotEmpty()) handler.post { swapPrepared(ready) }
+            }
+        }.onFailure { Log.w(TAG, "could not look for subtitles", it) }
+    }
+
+    private fun swapPrepared(ready: List<Triple<Int, MediaItem, MediaItem>>) {
+        if (released) return
+        for ((at, original, prepared) in ready) {
+            if (at >= player.mediaItemCount || at == player.currentMediaItemIndex) continue
+            if (player.getMediaItemAt(at) != original) continue
+            player.replaceMediaItem(at, prepared)
+        }
     }
 
     private fun schedule() {
@@ -172,5 +209,7 @@ internal class QueueRestorer(
 
     private companion object {
         const val TAG = "KeyTuneQueue"
+        /** Quantos itens, a partir do atual, ganham a legenda antes de a fila voltar. */
+        const val PREPARED_NOW = 3
     }
 }
