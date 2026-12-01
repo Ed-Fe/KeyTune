@@ -1341,4 +1341,21 @@
     <string name="prefs_resume_heading">Resume where you left off</string>
     <string name="prefs_off">Off</string>
     <string name="one_second">1 second</string>
+    <string name="library_sort_title">Sort by</string>
+    <string name="library_sort_button">Sort by: %1$s</string>
+    <string name="library_order_title">Order</string>
+    <string name="library_order_button">Order: %1$s</string>
+    <string name="library_sort_name">Name</string>
+    <string name="library_sort_modified">Date modified</string>
+    <string name="library_sort_type">Type</string>
+    <string name="library_sort_size">Size</string>
+    <string name="library_order_ascending">Ascending</string>
+    <string name="library_order_descending">Descending</string>
+    <string name="library_sorted">Folder sorted by %1$s, in %2$s order.</string>
+    <string name="library_search_sorted">Results sorted by %1$s, in %2$s order.</string>
+    <string name="equalizer_playlist_action">This playlist\'s equalizer</string>
+    <string name="equalizer_playlist_own">Use an equalizer just for this playlist</string>
+    <string name="equalizer_playlist_own_detail">%1$s. Off, the playlist follows the general equalizer.</string>
+    <string name="equalizer_playlist_own_on">Playlist %1$s now has an equalizer of its own.</string>
+    <string name="equalizer_playlist_own_off">Playlist %1$s follows the general equalizer again.</string>
 </resources>

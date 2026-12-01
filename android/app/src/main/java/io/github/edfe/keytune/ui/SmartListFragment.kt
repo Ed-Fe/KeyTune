@@ -206,10 +206,9 @@ class SmartListFragment : ListScreen() {
         },
     )
 
+    /** Tocar, aleatório e fila, como em toda lista, depois as ações próprias desta lista. */
     private fun screenActions(entries: List<Entry>): List<ScreenAction> = buildList {
-        if (entries.isNotEmpty()) {
-            add(ScreenAction(getString(R.string.play_shuffled)) { main.hub.play(entries.map { item(it) }.shuffled()) })
-        }
+        if (entries.isNotEmpty()) addAll(ListPlay.screenActions(this@SmartListFragment, ListPlay.now(entries.map { item(it) })))
         when (kind) {
             HISTORY -> {
                 add(ScreenAction(getString(R.string.history_change_view)) { chooseView() })
@@ -276,32 +275,38 @@ class SmartListFragment : ListScreen() {
             },
         )
 
-        /** As linhas que abrem cada lista, no alto das playlists. */
+        private val KINDS = listOf(CONTINUE, FAVORITES, RATED, MOST_PLAYED, HISTORY)
+
+        /**
+         * As linhas que abrem cada lista, no grupo Biblioteca inteligente da aba Playlists,
+         * com as mesmas ações de tocar das playlists.
+         */
         fun rows(screen: ListScreen, open: (SmartListFragment) -> Unit): List<Row> {
             val context = screen.requireContext()
-            return buildList {
-                add(Row(id = "smart_heading", title = context.getString(R.string.smart_heading), heading = true))
-                listOf(CONTINUE, FAVORITES, RATED, MOST_PLAYED, HISTORY).forEach { kind ->
-                    add(
-                        Row(
-                            id = "smart_$kind",
-                            title = title(context, kind),
-                            clickLabel = context.getString(R.string.open),
-                            onClick = { open(create(kind)) },
-                        ),
+            val app = context.applicationContext as KeyTuneApp
+            return listOf(Row(id = "smart_heading", title = context.getString(R.string.smart_heading), heading = true)) +
+                KINDS.map { kind ->
+                    Row(
+                        id = "smart_$kind",
+                        title = title(context, kind),
+                        clickLabel = context.getString(R.string.open),
+                        onClick = { open(create(kind)) },
+                        actions = ListPlay.rowActions(screen) { deliver -> deliver(items(app, kind)) },
                     )
                 }
-                // As regras salvas, como Biblioteca > Playlists inteligentes no Windows.
-                add(
-                    Row(
-                        id = "smart_playlists",
-                        title = context.getString(R.string.smart_playlists_title),
-                        detail = context.getString(R.string.items_count, (screen.requireContext().applicationContext as KeyTuneApp).smartPlaylists.all().size),
-                        clickLabel = context.getString(R.string.open),
-                        onClick = { (screen.activity as? MainActivity)?.push(SmartPlaylistsFragment()) },
-                    ),
-                )
+        }
+
+        /** As mídias de uma lista, na ordem em que ela as mostra (o histórico, do mais recente). */
+        fun items(app: KeyTuneApp, kind: String): List<MediaItem> {
+            val marks = app.libraryMarks.marks
+            val found: List<Pair<String, String>> = when (kind) {
+                CONTINUE -> app.resume.keysNewestFirst().filter { app.resume.get(it) != null }.map { it to marks.record(it)?.label.orEmpty() }
+                FAVORITES -> marks.favorites().map { it.location to it.label }
+                RATED -> marks.rated().map { it.location to it.label }
+                MOST_PLAYED -> marks.grouped(mostPlayedFirst = true).map { it.location to it.label }
+                else -> marks.recent().map { it.location to it.label }
             }
+            return found.map { (location, label) -> MediaItems.fromLocation(location, label.ifEmpty { null }) }
         }
 
         /** A Retrospectiva do ano, como no Windows: escolhe o ano quando há mais de um. */

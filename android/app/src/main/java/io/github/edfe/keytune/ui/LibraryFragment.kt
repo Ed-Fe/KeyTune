@@ -11,6 +11,7 @@ import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.playback.Cues
 import kotlinx.coroutines.Job
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.LibrarySort
 import io.github.edfe.keytune.core.M3u
 import io.github.edfe.keytune.core.M3uEntry
 import io.github.edfe.keytune.core.MediaTypes
@@ -20,7 +21,8 @@ import io.github.edfe.keytune.tags.TagEditing
 
 /**
  * A biblioteca: as pastas que o usuário escolheu, navegadas como no explorador do
- * KeyTune para Windows. Pastas primeiro, depois mídias e playlists em ordem natural.
+ * KeyTune para Windows. Pastas primeiro, depois mídias e playlists, na classificação
+ * escolhida (Classificar por e Ordem, como no Windows), que vale também na busca.
  */
 class LibraryFragment : ListScreen() {
     override val screenTitle: String get() = getString(R.string.tab_library)
@@ -30,6 +32,8 @@ class LibraryFragment : ListScreen() {
     private val focusStack = mutableListOf<Int>()
     private var children: List<LibraryEntry> = emptyList()
     private var searchQuery: String? = null
+    /** Tudo o que a busca achou, na classificação escolhida; a lista mostra os primeiros. */
+    private var searchMatches: List<LibraryEntry> = emptyList()
     /** A leitura da pasta em andamento; uma pasta nova cancela a anterior. */
     private var loadJob: Job? = null
 
@@ -116,7 +120,7 @@ class LibraryFragment : ListScreen() {
             },
         ) { entries ->
             if (!stillWanted()) return@background
-            children = entries
+            children = sorted(entries)
             showFolder(focusIndex)
         }
     }
@@ -129,6 +133,7 @@ class LibraryFragment : ListScreen() {
     private fun folderActions(): List<ScreenAction> = listOf(
         ScreenAction(getString(R.string.library_play_folder)) { playFolder(recursive = false) },
         ScreenAction(getString(R.string.library_play_with_subfolders)) { playFolder(recursive = true) },
+    ) + sortActions() + listOf(
         ScreenAction(getString(R.string.tags_edit_folder)) { editFolderTags() },
         ScreenAction(getString(R.string.library_change_folder)) { pickFolder.launch(app.library.rootUri) },
         ScreenAction(getString(R.string.refresh)) {
@@ -136,6 +141,62 @@ class LibraryFragment : ListScreen() {
             load(focusIndex = null)
         },
     )
+
+    // --- Classificação ---------------------------------------------------------
+
+    private fun sorted(entries: List<LibraryEntry>): List<LibraryEntry> =
+        LibrarySort.sorted(entries, app.settings.librarySortBy, app.settings.librarySortDescending) { it.sortKey }
+
+    private fun sortLabel(value: String): String = getString(
+        when (value) {
+            LibrarySort.MODIFIED -> R.string.library_sort_modified
+            LibrarySort.TYPE -> R.string.library_sort_type
+            LibrarySort.SIZE -> R.string.library_sort_size
+            else -> R.string.library_sort_name
+        },
+    )
+
+    private fun orderLabel(descending: Boolean): String =
+        getString(if (descending) R.string.library_order_descending else R.string.library_order_ascending)
+
+    /** Classificar por e Ordem, como os dois submenus do explorador do Windows; cada um diz o que está valendo. */
+    private fun sortActions(): List<ScreenAction> {
+        val settings = app.settings
+        return listOf(
+            ScreenAction(getString(R.string.library_sort_button, sortLabel(settings.librarySortBy))) {
+                val options = LibrarySort.OPTIONS
+                Dialogs.choose(requireContext(), getString(R.string.library_sort_title), options.map(::sortLabel), options.indexOf(settings.librarySortBy)) { which ->
+                    applySort(options[which], settings.librarySortDescending)
+                }
+            },
+            ScreenAction(getString(R.string.library_order_button, orderLabel(settings.librarySortDescending))) {
+                val values = listOf(false, true)
+                Dialogs.choose(requireContext(), getString(R.string.library_order_title), values.map(::orderLabel), values.indexOf(settings.librarySortDescending)) { which ->
+                    applySort(settings.librarySortBy, values[which])
+                }
+            },
+        )
+    }
+
+    private fun applySort(sortBy: String, descending: Boolean) {
+        val settings = app.settings
+        settings.librarySortBy = sortBy
+        settings.librarySortDescending = descending
+        val locale = resources.configuration.locales[0]
+        val direction = orderLabel(descending).lowercase(locale)
+        if (searchQuery != null) {
+            searchMatches = sorted(searchMatches)
+            setActions(searchActions())
+            showSearchResults(focusIndex = null)
+            announce(getString(R.string.library_search_sorted, sortLabel(settings.librarySortBy), direction), AnnounceKind.CONFIRMATIONS)
+            return
+        }
+        if (folders.isEmpty()) return
+        children = sorted(children)
+        setActions(folderActions())
+        showFolder(focusIndex = null)
+        announce(getString(R.string.library_sorted, sortLabel(settings.librarySortBy), direction), AnnounceKind.CONFIRMATIONS)
+    }
 
     private fun showFolder(focusIndex: Int?) {
         val rows = mutableListOf<Row>()
@@ -225,9 +286,13 @@ class LibraryFragment : ListScreen() {
 
     private fun playEntries(folder: LibraryEntry, recursive: Boolean, mode: Mode) {
         announce(getString(R.string.loading), AnnounceKind.PROGRESS)
+        val sortBy = app.settings.librarySortBy
+        val descending = app.settings.librarySortDescending
         background(
             work = {
-                if (recursive) app.library.mediaRecursively(folder) else app.library.children(folder).filter { it.isPlayable }
+                // Uma pasta só toca na ordem em que a lista a mostra; com as subpastas, na ordem das pastas.
+                if (recursive) app.library.mediaRecursively(folder)
+                else LibrarySort.sorted(app.library.children(folder).filter { it.isPlayable }, sortBy, descending) { it.sortKey }
             },
             onError = { announce(getString(R.string.library_folder_error)) },
         ) { media ->
@@ -313,41 +378,57 @@ class LibraryFragment : ListScreen() {
             return
         }
         searchQuery = text
+        searchMatches = emptyList()
         loadJob?.cancel()
         setHeading(getString(R.string.search_results_for, text))
-        setActions(listOf(ScreenAction(getString(R.string.clear_search)) { clearSearch() }))
+        setActions(searchActions())
         showRows(emptyList(), getString(R.string.loading))
         updateBack()
+        val sortBy = app.settings.librarySortBy
+        val descending = app.settings.librarySortDescending
         background(
             work = {
                 val needle = text.lowercase()
-                app.library.index().files.filter { it.name.lowercase().contains(needle) }.take(MAX_RESULTS)
+                val matches = app.library.index().files.filter { it.name.lowercase().contains(needle) }
+                LibrarySort.sorted(matches, sortBy, descending) { it.sortKey }
             },
             onError = { showRows(emptyList(), getString(R.string.library_folder_error)) },
-        ) { found ->
+        ) { matches ->
             if (searchQuery != text) return@background
-            val rows = found.map { entry ->
-                val base = rowFor(entry, 0)
-                val folderPath = entry.relativePath.substringBeforeLast('/', "")
-                if (entry.isPlayable) {
-                    base.copy(
-                        detail = listOf(base.detail, folderPath).filter { it.isNotEmpty() }.joinToString(", "),
-                        onClick = {
-                            val media = found.filter { it.isPlayable }
-                            main.hub.play(media.map(::item), media.indexOf(entry).coerceAtLeast(0))
-                        },
-                    )
-                } else {
-                    base.copy(detail = listOf(base.detail, folderPath).filter { it.isNotEmpty() }.joinToString(", "))
-                }
-            }
-            showRows(rows, getString(R.string.search_nothing_found), focusIndex = 0)
-            announce(getString(R.string.search_count, rows.size))
+            searchMatches = matches
+            showSearchResults(focusIndex = 0)
+            announce(getString(R.string.search_count, matches.size.coerceAtMost(MAX_RESULTS)))
         }
+    }
+
+    private fun searchActions(): List<ScreenAction> =
+        listOf(ScreenAction(getString(R.string.clear_search)) { clearSearch() }) + sortActions()
+
+    /** Os resultados da busca, na classificação escolhida, até [MAX_RESULTS]. */
+    private fun showSearchResults(focusIndex: Int?) {
+        val found = searchMatches.take(MAX_RESULTS)
+        val rows = found.map { entry ->
+            val base = rowFor(entry, 0)
+            val folderPath = entry.relativePath.substringBeforeLast('/', "")
+            val detail = listOf(base.detail, folderPath).filter { it.isNotEmpty() }.joinToString(", ")
+            if (entry.isPlayable) {
+                base.copy(
+                    detail = detail,
+                    onClick = {
+                        val media = found.filter { it.isPlayable }
+                        main.hub.play(media.map(::item), media.indexOf(entry).coerceAtLeast(0))
+                    },
+                )
+            } else {
+                base.copy(detail = detail)
+            }
+        }
+        showRows(rows, getString(R.string.search_nothing_found), focusIndex)
     }
 
     private fun clearSearch() {
         searchQuery = null
+        searchMatches = emptyList()
         clearSearchText()
         if (folders.isEmpty()) openRoot() else load(focusIndex = null)
     }

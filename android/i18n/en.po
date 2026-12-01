@@ -4898,3 +4898,67 @@ msgstr "Mark the end and submit the segment…"
 #. Reticências
 msgid "Nova playlist inteligente…"
 msgstr "New smart playlist…"
+
+#. library_sort_title
+msgid "Classificar por"
+msgstr "Sort by"
+
+#. library_sort_button
+msgid "Classificar por: %1$s"
+msgstr "Sort by: %1$s"
+
+#. library_order_title
+msgid "Ordem"
+msgstr "Order"
+
+#. library_order_button
+msgid "Ordem: %1$s"
+msgstr "Order: %1$s"
+
+#. library_sort_modified
+msgid "Data de modificação"
+msgstr "Date modified"
+
+#. library_sort_type
+msgid "Tipo"
+msgstr "Type"
+
+#. library_sort_size
+msgid "Tamanho"
+msgstr "Size"
+
+#. library_order_ascending
+msgid "Crescente"
+msgstr "Ascending"
+
+#. library_order_descending
+msgid "Decrescente"
+msgstr "Descending"
+
+#. library_sorted
+msgid "Pasta classificada por %1$s, em ordem %2$s."
+msgstr "Folder sorted by %1$s, in %2$s order."
+
+#. library_search_sorted
+msgid "Resultados classificados por %1$s, em ordem %2$s."
+msgstr "Results sorted by %1$s, in %2$s order."
+
+#. equalizer_playlist_action
+msgid "Equalizador desta playlist"
+msgstr "This playlist's equalizer"
+
+#. equalizer_playlist_own
+msgid "Usar um equalizador só para esta playlist"
+msgstr "Use an equalizer just for this playlist"
+
+#. equalizer_playlist_own_detail
+msgid "%1$s. Desligado, a playlist segue o equalizador geral."
+msgstr "%1$s. Off, the playlist follows the general equalizer."
+
+#. equalizer_playlist_own_on
+msgid "A playlist %1$s agora tem um equalizador só dela."
+msgstr "Playlist %1$s now has an equalizer of its own."
+
+#. equalizer_playlist_own_off
+msgid "A playlist %1$s voltou a seguir o equalizador geral."
+msgstr "Playlist %1$s follows the general equalizer again."

@@ -1395,4 +1395,25 @@
     <string name="prefs_resume_heading">Retomar de onde parou</string>
     <string name="prefs_off">Desligado</string>
     <string name="one_second">1 segundo</string>
+
+    <!-- Classificação da biblioteca, como no explorador do Windows -->
+    <string name="library_sort_title">Classificar por</string>
+    <string name="library_sort_button">Classificar por: %1$s</string>
+    <string name="library_order_title">Ordem</string>
+    <string name="library_order_button">Ordem: %1$s</string>
+    <string name="library_sort_name">Nome</string>
+    <string name="library_sort_modified">Data de modificação</string>
+    <string name="library_sort_type">Tipo</string>
+    <string name="library_sort_size">Tamanho</string>
+    <string name="library_order_ascending">Crescente</string>
+    <string name="library_order_descending">Decrescente</string>
+    <string name="library_sorted">Pasta classificada por %1$s, em ordem %2$s.</string>
+    <string name="library_search_sorted">Resultados classificados por %1$s, em ordem %2$s.</string>
+
+    <!-- Equalizador próprio de uma playlist, como o de uma aba no Windows -->
+    <string name="equalizer_playlist_action">Equalizador desta playlist</string>
+    <string name="equalizer_playlist_own">Usar um equalizador só para esta playlist</string>
+    <string name="equalizer_playlist_own_detail">%1$s. Desligado, a playlist segue o equalizador geral.</string>
+    <string name="equalizer_playlist_own_on">A playlist %1$s agora tem um equalizador só dela.</string>
+    <string name="equalizer_playlist_own_off">A playlist %1$s voltou a seguir o equalizador geral.</string>
 </resources>
