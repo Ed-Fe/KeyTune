@@ -22,7 +22,10 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **Playlists:** a aba tem três grupos: **Minhas playlists**, **Playlists inteligentes** e
   **Biblioteca inteligente**. Em todos, o toque abre a lista, e as ações vêm na mesma
   ordem: **Tocar**, **Tocar em ordem aleatória**, **Adicionar à fila**, as ações próprias
-  da lista e **Apagar** por último. Uma playlist pode ser criada, renomeada e apagada (na
+  da lista e **Apagar** por último. Numa playlist salva, como em cada aba do Windows,
+  **Tocar** retoma a faixa e a posição em que ela parou (o toque na faixa em que ela parou
+  também), e **Recomeçar do início**, logo depois de **Tocar**, toca do primeiro item;
+  quando a playlist toca até o fim, o próximo **Tocar** começa do início. Uma playlist pode ser criada, renomeada e apagada (na
   aba ou na tela dela, onde **Apagar** também é a última ação e volta para a aba com o
   foco na playlist vizinha), e dentro dela os itens mudam de lugar e saem. São gravadas
   em M3U8, como no Windows. **Exportar em M3U8** salva uma playlist numa pasta do

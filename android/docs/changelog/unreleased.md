@@ -9,7 +9,7 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 #### Biblioteca e playlists
 
 - **Biblioteca**: escolha uma pasta do celular e navegue pelas pastas e pelos arquivos, com busca pelo nome em toda a biblioteca e **Classificar por** nome, data, tipo ou tamanho. Uma pasta toca com ou sem as subpastas, e as playlists M3U dela abrem, mesmo com caminhos do Windows.
-- **Playlists**: crie, renomeie, reordene e apague playlists, gravadas em M3U8 como no Windows. **Exportar em M3U8** salva uma ou todas numa pasta, com caminhos relativos, então elas abrem no Windows copiadas junto com as músicas.
+- **Playlists**: crie, renomeie, reordene e apague playlists, gravadas em M3U8 como no Windows. **Exportar em M3U8** salva uma ou todas numa pasta, com caminhos relativos, então elas abrem no Windows copiadas junto com as músicas. Cada playlist volta à faixa e à posição em que parou, e **Recomeçar do início** toca do primeiro item.
 - **Playlists inteligentes e biblioteca inteligente**: as regras do Windows (favoritas, nota, pasta, tocadas ou não há N dias, limite e ordem), mais **Favoritas**, **Mais bem avaliadas**, **Continuar ouvindo**, **Histórico de reprodução** e a **Retrospectiva do ano**.
 - **Abrir com o KeyTune**: áudio, vídeo, playlists e links do YouTube abertos ou compartilhados em outro app tocam direto.
 

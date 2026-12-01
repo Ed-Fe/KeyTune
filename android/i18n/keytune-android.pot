@@ -423,6 +423,10 @@ msgstr ""
 msgid "Não há nada para tocar nesta playlist."
 msgstr ""
 
+#. playlist_restart, episode_restart
+msgid "Recomeçar do início"
+msgstr ""
+
 #. playlist_save_error
 msgid "Não foi possível gravar a playlist."
 msgstr ""
@@ -821,10 +825,6 @@ msgstr ""
 
 #. podcast_subscriptions_empty
 msgid "Nenhum podcast assinado ainda. Busque um podcast pelo nome ou cole o endereço do feed na busca."
-msgstr ""
-
-#. episode_restart
-msgid "Recomeçar do início"
 msgstr ""
 
 #. episode_restarted

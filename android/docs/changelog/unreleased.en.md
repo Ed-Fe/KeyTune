@@ -9,7 +9,7 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 #### Library and playlists
 
 - **Library**: choose a folder on your phone and browse its folders and files, with search by name across the whole library and **Sort by** name, date, type or size. A folder plays with or without its subfolders, and its M3U playlists open, even with Windows paths.
-- **Playlists**: create, rename, reorder and delete playlists, saved as M3U8 as on Windows. **Export as M3U8** saves one or all of them to a folder, with relative paths, so they open on Windows when copied together with the music.
+- **Playlists**: create, rename, reorder and delete playlists, saved as M3U8 as on Windows. **Export as M3U8** saves one or all of them to a folder, with relative paths, so they open on Windows when copied together with the music. Each playlist goes back to the track and position where it stopped, and **Start over from the beginning** plays from the first item.
 - **Smart playlists and smart library**: the Windows rules (favorites, rating, folder, played or not in N days, limit and order), plus **Favorites**, **Top rated**, **Continue listening**, **Playback history** and the **Year in review**.
 - **Open with KeyTune**: audio, video, playlists and YouTube links opened or shared from another app play right away.
 

@@ -30,6 +30,7 @@ object PlaylistDeletion {
             val index = app.playlists.all().indexOfFirst { it.id == playlist.id }.coerceAtLeast(0)
             if (app.playlists.delete(playlist.id)) {
                 app.settings.forgetPlaylist(playlist.id)
+                app.playlistResume.remove(playlist.id)
                 (fragment.activity as? MainActivity)?.announce(context.getString(R.string.playlist_deleted, playlist.name))
                 after(index)
             }

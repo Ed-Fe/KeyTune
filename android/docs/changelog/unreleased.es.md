@@ -9,7 +9,7 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 #### Biblioteca y playlists
 
 - **Biblioteca**: elige una carpeta del teléfono y recorre sus carpetas y archivos, con búsqueda por nombre en toda la biblioteca y **Clasificar por** nombre, fecha, tipo o tamaño. Una carpeta se reproduce con o sin sus subcarpetas, y sus playlists M3U se abren, incluso con rutas de Windows.
-- **Playlists**: crea, renombra, reordena y borra playlists, guardadas en M3U8 como en Windows. **Exportar en M3U8** guarda una o todas en una carpeta, con rutas relativas, así se abren en Windows copiadas junto con la música.
+- **Playlists**: crea, renombra, reordena y borra playlists, guardadas en M3U8 como en Windows. **Exportar en M3U8** guarda una o todas en una carpeta, con rutas relativas, así se abren en Windows copiadas junto con la música. Cada playlist vuelve a la pista y a la posición en que se detuvo, y **Empezar desde el principio** reproduce desde el primer elemento.
 - **Playlists inteligentes y biblioteca inteligente**: las reglas de Windows (favoritas, valoración, carpeta, reproducidas o no hace N días, límite y orden), más **Favoritas**, **Mejor valoradas**, **Continuar escuchando**, **Historial de reproducción** y el **Resumen del año**.
 - **Abrir con KeyTune**: el audio, el video, las playlists y los enlaces de YouTube abiertos o compartidos desde otra app se reproducen directamente.
 

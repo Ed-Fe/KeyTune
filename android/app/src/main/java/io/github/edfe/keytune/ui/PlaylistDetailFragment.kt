@@ -3,8 +3,10 @@ package io.github.edfe.keytune.ui
 import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
+import androidx.media3.common.MediaItem
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.M3uEntry
+import io.github.edfe.keytune.core.PlaylistResume
 import io.github.edfe.keytune.data.Playlist
 import io.github.edfe.keytune.playback.MediaItems
 
@@ -22,7 +24,7 @@ class PlaylistDetailFragment : ListScreen() {
         // Na mesma ordem das linhas da aba Playlists: tocar, aleatório e fila, depois o que é desta playlist,
         // Baixar tudo e Localizar, e Apagar por último.
         setActions(
-            ListPlay.screenActions(this) { deliver -> deliver(allItems()) } + listOf(
+            ListPlay.screenActions(this, { deliver -> deliver(allItems()) }, resumeId = playlistId) + listOf(
                 ScreenAction(getString(R.string.autodj_session_play)) { AutoDjSessionStart.start(this, playlist?.entries?.size ?: 0, playlistId) },
                 ScreenAction(getString(R.string.rename)) { rename() },
                 ScreenAction(getString(R.string.playlist_export)) { playlist?.let(export::exportOne) },
@@ -100,7 +102,10 @@ class PlaylistDetailFragment : ListScreen() {
             announce(getString(R.string.playlist_nothing_to_play))
             return
         }
-        main.hub.play(items, index)
+        // Como o Enter do Windows na faixa em que a playlist parou: retoma daquele ponto.
+        val point = app.playlistResume.get(playlistId)
+        val resumeAt = point?.takeIf { PlaylistResume.startIndex(it, items.map(MediaItem::mediaId)) == index }
+        if (resumeAt != null) main.hub.play(items, index, resumeAt.positionMs) else main.hub.play(items, index)
     }
 
     /** O editor de tags com os arquivos da playlist, na ordem dela (os links ficam de fora). */

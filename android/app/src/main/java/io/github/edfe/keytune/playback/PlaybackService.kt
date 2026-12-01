@@ -706,7 +706,12 @@ class PlaybackService : MediaSessionService() {
         val item = player.currentMediaItem ?: return
         val ended = player.playbackState == Player.STATE_ENDED
         remember(item.mediaId, player.currentPosition, ended = ended)
-        rememberPlaylistPoint(item, player.currentMediaItemIndex, if (ended) 0L else player.currentPosition, force)
+        // A playlist tocou até o fim: o próximo Tocar começa do primeiro item, não da última faixa.
+        if (ended) {
+            MediaItems.playlistId(item)?.takeIf { it.isNotEmpty() }?.let(app.playlistResume::remove)
+            return
+        }
+        rememberPlaylistPoint(item, player.currentMediaItemIndex, player.currentPosition, force)
     }
 
     /**

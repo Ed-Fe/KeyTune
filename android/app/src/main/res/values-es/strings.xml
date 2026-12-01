@@ -106,6 +106,7 @@
     <string name="playlist_empty">Esta playlist está vacía. Añade medios desde la biblioteca, la cola o los podcasts.</string>
     <string name="playlist_missing_file">Esta playlist ya no existe.</string>
     <string name="playlist_nothing_to_play">No hay nada que reproducir en esta playlist.</string>
+    <string name="playlist_restart">Empezar desde el principio</string>
     <string name="playlist_save_error">No se pudo guardar la playlist.</string>
     <string name="playlist_added_to">Elementos añadidos: %1$d, en %2$s.</string>
     <string name="playlist_imported">Playlist importada: %1$s. Elementos: %2$d.</string>

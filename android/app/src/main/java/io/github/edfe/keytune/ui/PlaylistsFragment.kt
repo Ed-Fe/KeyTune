@@ -77,7 +77,7 @@ class PlaylistsFragment : ListScreen() {
         detail = getString(R.string.items_count, playlist.entries.size),
         clickLabel = getString(R.string.open),
         onClick = { main.push(PlaylistDetailFragment.create(playlist.id)) },
-        actions = ListPlay.rowActions(this) { deliver -> deliver(items(playlist)) } + listOf(
+        actions = ListPlay.rowActions(this, { deliver -> deliver(items(playlist)) }, resumeId = playlist.id) + listOf(
             RowAction(getString(R.string.autodj_session_play)) { AutoDjSessionStart.start(this, playlist.entries.size, playlist.id) },
             RowAction(getString(R.string.rename)) { rename(playlist) },
             RowAction(getString(R.string.playlist_export)) { export.exportOne(playlist) },
