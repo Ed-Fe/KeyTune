@@ -2288,7 +2288,7 @@ msgid "Inicialização, idioma, atualizações e versão"
 msgstr ""
 
 #. prefs_playback_detail
-msgid "Passo de busca, crossfade e legendas"
+msgid "Passo de busca, crossfade, listas novas e legendas"
 msgstr ""
 
 #. prefs_audio_detail
@@ -2671,8 +2671,8 @@ msgstr ""
 msgid "%1$d batidas"
 msgstr ""
 
-#. autodj_sounds, autodj_playlist_sounds
-msgid "Efeitos de DJ"
+#. autodj_sounds
+msgid "Tocar efeitos de DJ nas transições"
 msgstr ""
 
 #. autodj_sounds_help
@@ -2693,6 +2693,10 @@ msgstr ""
 
 #. autodj_playlist_enabled_help
 msgid "Liga ou desliga o AutoDJ só nesta playlist."
+msgstr ""
+
+#. autodj_playlist_sounds
+msgid "Efeitos de DJ"
 msgstr ""
 
 #. autodj_playlist_crossfade_help
@@ -3352,7 +3356,7 @@ msgid "Uma faixa entra no histórico depois de tocar 20 segundos ou um quarto de
 msgstr ""
 
 #. prefs_history_limit
-msgid "Tamanho do histórico"
+msgid "Reproduções guardadas no histórico"
 msgstr ""
 
 #. prefs_marks_heading
@@ -4172,11 +4176,11 @@ msgid "SponsorBlock"
 msgstr ""
 
 #. prefs_sb_enabled
-msgid "Pular trechos do SponsorBlock"
+msgid "Pular trechos marcados pela comunidade SponsorBlock"
 msgstr ""
 
 #. prefs_sb_enabled_help
-msgid "Patrocínios, pedidos de inscrição e trechos sem música nos vídeos do YouTube, marcados pela comunidade SponsorBlock (sponsor.ajay.app, licença CC BY-NC-SA 4.0)."
+msgid "Patrocínios, pedidos de inscrição e trechos sem música nos vídeos do YouTube (sponsor.ajay.app, licença CC BY-NC-SA 4.0)."
 msgstr ""
 
 #. prefs_sb_mode
@@ -4200,7 +4204,7 @@ msgid "Categorias de trecho"
 msgstr ""
 
 #. prefs_sb_contribute
-msgid "Contribuir com o SponsorBlock"
+msgid "Ajudar o SponsorBlock: enviar trechos novos e votar"
 msgstr ""
 
 #. prefs_sb_contribute_help
@@ -4960,7 +4964,7 @@ msgid "Avisos falados, sons de aviso e locutor"
 msgstr ""
 
 #. a11y_announcements_enabled
-msgid "Falar os avisos"
+msgid "Ativar anúncios de acessibilidade"
 msgstr ""
 
 #. a11y_announcements_enabled_help
@@ -5132,7 +5136,7 @@ msgid "O nome de cada música falado por cima do começo, como numa rádio"
 msgstr ""
 
 #. announcer_enabled
-msgid "Anunciar cada música"
+msgid "Modo locutor: anunciar cada música por cima do começo"
 msgstr ""
 
 #. announcer_enabled_help
@@ -5275,6 +5279,82 @@ msgstr ""
 msgid "Retomar de onde parou"
 msgstr ""
 
+#. prefs_new_lists_heading
+msgid "Listas novas"
+msgstr ""
+
+#. prefs_shuffle_new_lists
+msgid "Ordem aleatória em listas novas"
+msgstr ""
+
+#. prefs_shuffle_new_lists_help
+msgid "Pastas, álbuns, buscas, podcasts e arquivos abertos começam em ordem aleatória. Cada playlist salva guarda a sua."
+msgstr ""
+
+#. prefs_repeat_new_lists
+msgid "Repetição em listas novas"
+msgstr ""
+
+#. prefs_repeat_new_lists_help
+msgid "A repetição com que começam as listas que não são playlists salvas."
+msgstr ""
+
+#. prefs_start_screen
+msgid "Abrir ao iniciar"
+msgstr ""
+
+#. prefs_start_screen_help
+msgid "O que aparece quando o KeyTune abre."
+msgstr ""
+
+#. prefs_start_last
+msgid "Última aba usada"
+msgstr ""
+
+#. prefs_radio_podcasts
+msgid "Rádios e podcasts"
+msgstr ""
+
+#. prefs_radio_podcasts_detail
+msgid "O seu país nas rádios e o país do catálogo de podcasts"
+msgstr ""
+
+#. prefs_radio_heading, about_service_radio
+msgid "Rádios online"
+msgstr ""
+
+#. prefs_radio_country
+msgid "Meu país"
+msgstr ""
+
+#. prefs_radio_country_help
+msgid "País do início da aba Rádios e da busca. Outros países: ações de cada país, na pasta Países da aba."
+msgstr ""
+
+#. prefs_radio_country_auto
+msgid "Automático (seguir o sistema)"
+msgstr ""
+
+#. prefs_podcast_country
+msgid "País do catálogo"
+msgstr ""
+
+#. prefs_podcast_country_help
+msgid "Define o país da busca e da lista de podcasts mais populares."
+msgstr ""
+
+#. prefs_podcast_country_follow
+msgid "Seguir as rádios online"
+msgstr ""
+
+#. play_now
+msgid "Tocar agora"
+msgstr ""
+
+#. external_open_title
+msgid "Abrir %1$s"
+msgstr ""
+
 #. download_channel
 msgid "Downloads"
 msgstr ""
@@ -5413,10 +5493,6 @@ msgstr ""
 
 #. about_services_heading
 msgid "Serviços"
-msgstr ""
-
-#. about_service_radio
-msgid "Rádios online"
 msgstr ""
 
 #. about_service_lyrics

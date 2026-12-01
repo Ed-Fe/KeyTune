@@ -104,6 +104,8 @@ class PlaybackService : MediaSessionService() {
      * "Tocar apenas esta faixa": o player fica sem repetição e para ao fim da faixa. Como a
      * repetição, é da playlist que toca (o repeat_mode "stop" de cada aba do Windows).
      */
+    private val newListModes = NewListModes()
+
     private var stopAtEnd = false
     /** Se a próxima faixa é carregada antes da hora; não, quando o player vai parar ao fim desta. */
     private var preloadingNext = true
@@ -357,6 +359,7 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.SET_SKIP_SILENCE -> setSkipSilence(args.getBoolean(PlaybackCommands.ARG_ENABLED))
                 PlaybackCommands.SET_REPEAT -> setRepeat(args.getInt(PlaybackCommands.ARG_MODE, RepeatModes.OFF))
                 PlaybackCommands.CYCLE_REPEAT -> setRepeat(RepeatModes.next(currentRepeatMode()))
+                PlaybackCommands.NEW_LIST_MODES -> newListModes.expect(args)
                 PlaybackCommands.SET_AUTOPLAY_NEXT -> setAutoplayNext(args.getBoolean(PlaybackCommands.ARG_ENABLED, true))
                 PlaybackCommands.SLEEP_SET -> {
                     val minutes = args.getInt(PlaybackCommands.ARG_MINUTES, 0)
@@ -416,6 +419,12 @@ class PlaybackService : MediaSessionService() {
 
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                // Uma lista nova que não é playlist começa com os modos de "Listas novas".
+                newListModes.takeOnQueueChange(player, enabled = !inAutoDjSession())?.let { modes ->
+                    applyModes(modes)
+                    rememberModes()
+                    publishState()
+                }
                 relatedAutoplay.onQueueChanged()
                 queuedVideos = videoIdsOf((0 until player.mediaItemCount).map(player::getMediaItemAt))
             }

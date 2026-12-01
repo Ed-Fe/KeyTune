@@ -6,7 +6,9 @@ import io.github.edfe.keytune.R
 
 /**
  * Preferências, Biblioteca, como a aba Biblioteca do Windows: retomar de onde parou, o
- * histórico de reprodução (ligar, tamanho, apagar) e os favoritos e avaliações.
+ * histórico de reprodução (ligar, tamanho, apagar) e os favoritos e avaliações. A duração
+ * mínima e a margem só aparecem com a retomada ligada, e o tamanho do histórico com o
+ * histórico ligado, como o Windows os desativa.
  */
 class LibraryPreferencesFragment : ListScreen() {
     override val screenTitle: String get() = getString(R.string.prefs_library)
@@ -19,55 +21,73 @@ class LibraryPreferencesFragment : ListScreen() {
     private fun refresh() {
         if (!isViewReady) return
         val settings = app.settings
-        val rows = listOf(
-            Row(id = "resume_heading", title = getString(R.string.prefs_resume_heading), heading = true),
-            resumeSwitch(settings.resumeLongMedia),
-            Row(
-                id = "resume_minutes",
-                title = getString(R.string.prefs_resume_minutes),
-                detail = getString(R.string.prefs_resume_minutes_value, settings.resumeMinimumMinutes),
-                clickLabel = getString(R.string.prefs_change),
-                onClick = ::chooseResumeMinutes,
-            ),
-            Row(
-                id = "resume_edge",
-                title = getString(R.string.prefs_resume_edge),
-                detail = getString(R.string.seconds, settings.resumeEdgeSeconds),
-                clickLabel = getString(R.string.prefs_change),
-                onClick = ::chooseResumeEdge,
-            ),
-            Row(
-                id = "clear_resume",
-                title = getString(R.string.settings_clear_resume),
-                clickLabel = getString(R.string.settings_clear_resume),
-                onClick = ::clearResume,
-            ),
-            Row(id = "history_heading", title = getString(R.string.smart_history), heading = true),
-            switchRow(settings.historyEnabled),
-            Row(
-                id = "history_limit",
-                title = getString(R.string.prefs_history_limit),
-                detail = getString(R.string.prefs_history_limit_value, settings.historyLimit),
-                clickLabel = getString(R.string.prefs_change),
-                onClick = { chooseLimit() },
-            ),
-            Row(
-                id = "history_clear",
-                title = getString(R.string.history_clear),
-                clickLabel = getString(R.string.history_clear),
-                onClick = { clearHistory() },
-            ),
-            Row(id = "marks_heading", title = getString(R.string.prefs_marks_heading), heading = true),
-            Row(
-                id = "marks_clear",
-                title = getString(R.string.prefs_marks_clear),
-                clickLabel = getString(R.string.prefs_marks_clear),
-                onClick = { clearMarks() },
-            ),
-        )
+        val rows = buildList<Row> {
+            add(Row(id = "resume_heading", title = getString(R.string.prefs_resume_heading), heading = true))
+            add(resumeSwitch(settings.resumeLongMedia))
+            if (settings.resumeLongMedia) {
+                add(
+                    Row(
+                        id = "resume_minutes",
+                        title = getString(R.string.prefs_resume_minutes),
+                        detail = getString(R.string.prefs_resume_minutes_value, settings.resumeMinimumMinutes),
+                        clickLabel = getString(R.string.prefs_change),
+                        onClick = ::chooseResumeMinutes,
+                    ),
+                )
+                add(
+                    Row(
+                        id = "resume_edge",
+                        title = getString(R.string.prefs_resume_edge),
+                        detail = getString(R.string.seconds, settings.resumeEdgeSeconds),
+                        clickLabel = getString(R.string.prefs_change),
+                        onClick = ::chooseResumeEdge,
+                    ),
+                )
+            }
+            // Apagar as posições guardadas vale mesmo com a retomada desligada, como no Windows.
+            add(
+                Row(
+                    id = "clear_resume",
+                    title = getString(R.string.settings_clear_resume),
+                    clickLabel = getString(R.string.settings_clear_resume),
+                    onClick = ::clearResume,
+                ),
+            )
+            add(Row(id = "history_heading", title = getString(R.string.smart_history), heading = true))
+            add(switchRow(settings.historyEnabled))
+            if (settings.historyEnabled) {
+                add(
+                    Row(
+                        id = "history_limit",
+                        title = getString(R.string.prefs_history_limit),
+                        detail = getString(R.string.prefs_history_limit_value, settings.historyLimit),
+                        clickLabel = getString(R.string.prefs_change),
+                        onClick = { chooseLimit() },
+                    ),
+                )
+            }
+            add(
+                Row(
+                    id = "history_clear",
+                    title = getString(R.string.history_clear),
+                    clickLabel = getString(R.string.history_clear),
+                    onClick = { clearHistory() },
+                ),
+            )
+            add(Row(id = "marks_heading", title = getString(R.string.prefs_marks_heading), heading = true))
+            add(
+                Row(
+                    id = "marks_clear",
+                    title = getString(R.string.prefs_marks_clear),
+                    clickLabel = getString(R.string.prefs_marks_clear),
+                    onClick = { clearMarks() },
+                ),
+            )
+        }
         showRows(rows, "")
     }
 
+    /** A chave da retomada: a tela é refeita no lugar, com o foco do TalkBack na chave, para as linhas que dependem dela aparecerem ou sumirem. */
     private fun resumeSwitch(checked: Boolean): Row = Row(
         id = "resume",
         title = getString(R.string.settings_resume),
@@ -76,7 +96,7 @@ class LibraryPreferencesFragment : ListScreen() {
         checked = checked,
         onClick = {
             app.settings.resumeLongMedia = !checked
-            replaceRow(resumeSwitch(!checked))
+            refresh()
         },
     )
 
@@ -118,7 +138,8 @@ class LibraryPreferencesFragment : ListScreen() {
         checked = checked,
         onClick = {
             app.settings.historyEnabled = !checked
-            replaceRow(switchRow(!checked))
+            // O tamanho do histórico aparece ou some; a chave fica na mesma vista.
+            refresh()
         },
     )
 

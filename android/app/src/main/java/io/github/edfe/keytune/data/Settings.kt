@@ -2,6 +2,7 @@ package io.github.edfe.keytune.data
 
 import android.content.Context
 import androidx.core.content.edit
+import io.github.edfe.keytune.BuildConfig
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Announcements
 import io.github.edfe.keytune.core.AnnouncerPhrases
@@ -21,6 +22,7 @@ import io.github.edfe.keytune.core.PlaybackModes
 import io.github.edfe.keytune.core.RepeatModes
 import io.github.edfe.keytune.core.ResumePolicy
 import io.github.edfe.keytune.core.Shortcuts
+import io.github.edfe.keytune.core.StartScreens
 import io.github.edfe.keytune.core.UpdateChannels
 import io.github.edfe.keytune.keytube.SponsorBlockSegments
 
@@ -86,9 +88,23 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_SHUFFLE, false)
         set(value) = prefs.edit { putBoolean(KEY_SHUFFLE, value) }
 
+    /** O passo de voltar e avançar, de 1 a 120 segundos, como `seek_step_seconds` no Windows. */
     var seekStepSeconds: Int
-        get() = prefs.getInt(KEY_SEEK_STEP, 5).coerceIn(1, 600)
-        set(value) = prefs.edit { putInt(KEY_SEEK_STEP, value.coerceIn(1, 600)) }
+        get() = prefs.getInt(KEY_SEEK_STEP, DEFAULT_SEEK_STEP).coerceIn(MIN_SEEK_STEP, MAX_SEEK_STEP)
+        set(value) = prefs.edit { putInt(KEY_SEEK_STEP, value.coerceIn(MIN_SEEK_STEP, MAX_SEEK_STEP)) }
+
+    /**
+     * A ordem aleatória com que começa uma lista nova que não é playlist salva (uma pasta, um
+     * álbum, uma busca, um podcast, um arquivo aberto), como `shuffle_new_playlists` no Windows.
+     */
+    var shuffleNewLists: Boolean
+        get() = prefs.getBoolean(KEY_SHUFFLE_NEW_LISTS, false)
+        set(value) = prefs.edit { putBoolean(KEY_SHUFFLE_NEW_LISTS, value) }
+
+    /** A repetição dessas listas novas, um dos [RepeatModes], como `repeat_mode_new_playlists` no Windows. */
+    var repeatNewLists: Int
+        get() = prefs.getInt(KEY_REPEAT_NEW_LISTS, RepeatModes.OFF).takeIf { it in RepeatModes.ORDER } ?: RepeatModes.OFF
+        set(value) = prefs.edit { putInt(KEY_REPEAT_NEW_LISTS, value.takeIf { it in RepeatModes.ORDER } ?: RepeatModes.OFF) }
 
     /** O crossfade entre faixas, em segundos; 0 desliga, como no Windows. */
     var crossfadeSeconds: Int
@@ -104,9 +120,15 @@ class Settings(context: Context) {
         get() = prefs.getString(KEY_LIBRARY_ROOT, null)
         set(value) = prefs.edit { putString(KEY_LIBRARY_ROOT, value) }
 
+    /** O "Meu país" das rádios; vazio ou nulo segue o país do aparelho. */
     var radioCountry: String?
         get() = prefs.getString(KEY_RADIO_COUNTRY, null)
         set(value) = prefs.edit { putString(KEY_RADIO_COUNTRY, value) }
+
+    /** O "País do catálogo" dos podcasts; vazio segue o país das rádios, como `podcast_country_code` no Windows. */
+    var podcastCountry: String
+        get() = prefs.getString(KEY_PODCAST_COUNTRY, null).orEmpty()
+        set(value) = prefs.edit { putString(KEY_PODCAST_COUNTRY, value.trim().uppercase(java.util.Locale.ROOT)) }
 
     var equalizerEnabled: Boolean
         get() = prefs.getBoolean(KEY_EQ_ENABLED, false)
@@ -183,9 +205,12 @@ class Settings(context: Context) {
         get() = prefs.getInt(KEY_KEYTUBE_NOTIFY, DEFAULT_KEYTUBE_NOTIFY).takeIf { it in KEYTUBE_NOTIFY_CHOICES } ?: DEFAULT_KEYTUBE_NOTIFY
         set(value) = prefs.edit { putInt(KEY_KEYTUBE_NOTIFY, value.takeIf { it in KEYTUBE_NOTIFY_CHOICES } ?: DEFAULT_KEYTUBE_NOTIFY) }
 
-    /** O canal das atualizações: "stable" ou "alpha", como `update_channel` no Windows. */
+    /**
+     * O canal das atualizações: "stable" ou "alpha", como `update_channel` no Windows. Sem um
+     * canal guardado, uma versão alfa fica no alfa e as outras no estável.
+     */
     var updateChannel: String
-        get() = UpdateChannels.normalizeChannel(prefs.getString(KEY_UPDATE_CHANNEL, null))
+        get() = UpdateChannels.storedChannel(prefs.getString(KEY_UPDATE_CHANNEL, null), BuildConfig.VERSION_NAME)
         set(value) = prefs.edit { putString(KEY_UPDATE_CHANNEL, UpdateChannels.normalizeChannel(value)) }
 
     /** Na tela de letras, se o TalkBack fala cada linha da letra sincronizada quando ela começa. */
@@ -246,15 +271,25 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_READ_SUBTITLES, true)
         set(value) = prefs.edit { putBoolean(KEY_READ_SUBTITLES, value) }
 
-    /** Ao abrir, a última fila volta pausada, como "Restaurar sessão ao iniciar" no Windows. */
     /** Mostrar a imagem dos vídeos no player; desligado de início, como `disable_video_output` no Windows. */
     var showVideo: Boolean
         get() = prefs.getBoolean(KEY_SHOW_VIDEO, false)
         set(value) = prefs.edit { putBoolean(KEY_SHOW_VIDEO, value) }
 
+    /** Ao abrir, a última fila volta pausada, como "Restaurar sessão ao iniciar" no Windows. */
     var restoreQueue: Boolean
         get() = prefs.getBoolean(KEY_RESTORE_QUEUE, true)
         set(value) = prefs.edit { putBoolean(KEY_RESTORE_QUEUE, value) }
+
+    /** O que abre ao iniciar, um dos [StartScreens.CHOICES], como "Abrir o KeyTube ao iniciar" no Windows. */
+    var startScreen: String
+        get() = StartScreens.normalize(prefs.getString(KEY_START_SCREEN, null))
+        set(value) = prefs.edit { putString(KEY_START_SCREEN, StartScreens.normalize(value)) }
+
+    /** A última aba de baixo mostrada, para "Última aba usada". */
+    var lastTab: String?
+        get() = prefs.getString(KEY_LAST_TAB, null)?.takeIf { it in StartScreens.TABS }
+        set(value) = prefs.edit { putString(KEY_LAST_TAB, value?.takeIf { it in StartScreens.TABS }) }
 
     // --- Acessibilidade, sons de aviso e locutor, como no Windows ---------------
 
@@ -383,10 +418,18 @@ class Settings(context: Context) {
         private const val KEY_AUTOPLAY_NEXT = "autoplay_next"
         private const val KEY_SHUFFLE = "shuffle"
         private const val KEY_SEEK_STEP = "seek_step_seconds"
+        const val DEFAULT_SEEK_STEP = 5
+        const val MIN_SEEK_STEP = 1
+        const val MAX_SEEK_STEP = 120
+        /** As escolhas do passo de busca; o Windows aceita qualquer valor de 1 a 120. */
+        val SEEK_STEP_CHOICES = listOf(1, 2, 3, 5, 10, 15, 30, 60, 120)
+        private const val KEY_SHUFFLE_NEW_LISTS = "shuffle_new_playlists"
+        private const val KEY_REPEAT_NEW_LISTS = "repeat_mode_new_playlists"
         private const val KEY_CROSSFADE = "crossfade_seconds"
         private const val KEY_CROSSFADE_MANUAL = "crossfade_on_manual_change"
         private const val KEY_LIBRARY_ROOT = "library_root"
         private const val KEY_RADIO_COUNTRY = "radio_country"
+        private const val KEY_PODCAST_COUNTRY = "podcast_country_code"
         private const val KEY_EQ_ENABLED = "equalizer_enabled"
         private const val KEY_EQ_PRESET = "equalizer_preset"
         private const val KEY_PLAYLIST_EQ = "playlist_equalizer_"
@@ -420,6 +463,8 @@ class Settings(context: Context) {
         private const val KEY_SPONSORBLOCK_CONTRIBUTE = "sponsorblock_contribute"
         private const val KEY_SPONSORBLOCK_USER = "sponsorblock_user_id"
         private const val KEY_RESTORE_QUEUE = "restore_queue_on_startup"
+        private const val KEY_START_SCREEN = "start_screen"
+        private const val KEY_LAST_TAB = "last_tab"
         private const val KEY_READ_SUBTITLES = "read_subtitles"
         private const val KEY_ANNOUNCEMENTS = "announcements_enabled"
         private const val KEY_ANNOUNCEMENTS_DISABLED = "announcements_disabled"

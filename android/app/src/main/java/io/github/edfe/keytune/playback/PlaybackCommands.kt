@@ -49,6 +49,11 @@ object PlaybackCommands {
     const val SB_REFRESH = "io.github.edfe.keytune.SB_REFRESH"
     /** As Preferências mudaram o intervalo das notificações do YouTube. */
     const val YT_NOTIFY_REFRESH = "io.github.edfe.keytune.YT_NOTIFY_REFRESH"
+    /**
+     * Vem logo antes dos itens de uma lista nova que não é playlist salva: a ordem aleatória e
+     * a repetição com que ela começa, em [NewListModes.ARG_SHUFFLE] e [NewListModes.ARG_REPEAT].
+     */
+    const val NEW_LIST_MODES = "io.github.edfe.keytune.NEW_LIST_MODES"
 
     const val ARG_ENABLED = "enabled"
     const val ARG_MINUTES = "minutes"
@@ -117,7 +122,7 @@ object PlaybackCommands {
     val ALL = listOf(
         AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SET_REPEAT, CYCLE_REPEAT, SET_AUTOPLAY_NEXT, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY,
         CHAPTER_NEXT, CHAPTER_PREVIOUS, CHAPTER_GO, CHAPTERS_REQUEST, AUTODJ_REFRESH,
-        SB_SKIP, SB_UNDO, SB_MARK_START, SB_SUBMIT, SB_VOTE, SB_REFRESH, YT_NOTIFY_REFRESH,
+        SB_SKIP, SB_UNDO, SB_MARK_START, SB_SUBMIT, SB_VOTE, SB_REFRESH, YT_NOTIFY_REFRESH, NEW_LIST_MODES,
         AUTODJ_SESSION_START, AUTODJ_SESSION_NEXT, AUTODJ_SESSION_RECALCULATE, AUTODJ_SESSION_PREPARATION, AUTODJ_SESSION_END,
     )
 

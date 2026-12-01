@@ -613,7 +613,7 @@
     <!-- Preferências por categorias -->
     <string name="prefs_general">Geral</string>
     <string name="prefs_general_detail">Inicialização, idioma, atualizações e versão</string>
-    <string name="prefs_playback_detail">Passo de busca, crossfade e legendas</string>
+    <string name="prefs_playback_detail">Passo de busca, crossfade, listas novas e legendas</string>
     <string name="prefs_audio_detail">Presets, bandas e efeitos, como pular silêncio e ReplayGain</string>
     <string name="prefs_change">Alterar</string>
     <string name="prefs_switch">Ligar ou desligar</string>
@@ -720,7 +720,7 @@
     <string name="autodj_beats">Duração da transição</string>
     <string name="autodj_beats_help">Batidas de sobreposição entre duas faixas.</string>
     <string name="autodj_beats_count">%1$d batidas</string>
-    <string name="autodj_sounds">Efeitos de DJ</string>
+    <string name="autodj_sounds">Tocar efeitos de DJ nas transições</string>
     <string name="autodj_sounds_help">Um efeito curto no início de cada transição.</string>
     <string name="autodj_profile_smooth">Suave</string>
     <string name="autodj_profile_party">Festa</string>
@@ -903,7 +903,7 @@
     <string name="prefs_library_detail">Retomada, histórico, favoritos e avaliações</string>
     <string name="prefs_history_enabled">Guardar o histórico de reprodução</string>
     <string name="prefs_history_enabled_help">Uma faixa entra no histórico depois de tocar 20 segundos ou um quarto dela.</string>
-    <string name="prefs_history_limit">Tamanho do histórico</string>
+    <string name="prefs_history_limit">Reproduções guardadas no histórico</string>
     <string name="prefs_history_limit_value">%1$d reproduções</string>
     <string name="prefs_marks_heading">Favoritos e avaliações</string>
     <string name="prefs_marks_clear">Apagar favoritos e avaliações</string>
@@ -1124,14 +1124,14 @@
     <string name="prefs_youtube_history">Salvar o que ouvi e assisti no histórico do YouTube</string>
     <string name="prefs_youtube_history_help">Com a conta conectada, marca as faixas e os vídeos no histórico da sua conta.</string>
     <string name="sb_title">SponsorBlock</string>
-    <string name="prefs_sb_enabled">Pular trechos do SponsorBlock</string>
-    <string name="prefs_sb_enabled_help">Patrocínios, pedidos de inscrição e trechos sem música nos vídeos do YouTube, marcados pela comunidade SponsorBlock (sponsor.ajay.app, licença CC BY-NC-SA 4.0).</string>
+    <string name="prefs_sb_enabled">Pular trechos marcados pela comunidade SponsorBlock</string>
+    <string name="prefs_sb_enabled_help">Patrocínios, pedidos de inscrição e trechos sem música nos vídeos do YouTube (sponsor.ajay.app, licença CC BY-NC-SA 4.0).</string>
     <string name="prefs_sb_mode">Ao chegar num trecho</string>
     <string name="prefs_sb_mode_help">Pular sozinho ou só avisar; quando só avisa, o comando Pular o trecho avisado pula.</string>
     <string name="prefs_sb_mode_skip">Pular e avisar</string>
     <string name="prefs_sb_mode_notify">Só avisar</string>
     <string name="prefs_sb_categories">Categorias de trecho</string>
-    <string name="prefs_sb_contribute">Contribuir com o SponsorBlock</string>
+    <string name="prefs_sb_contribute">Ajudar o SponsorBlock: enviar trechos novos e votar</string>
     <string name="prefs_sb_contribute_help">Libera os comandos de marcar, enviar e votar, e conta ao SponsorBlock os trechos pulados.</string>
     <string name="sb_category_sponsor">Patrocínio</string>
     <string name="sb_category_selfpromo">Autopromoção</string>
@@ -1340,7 +1340,7 @@
     <!-- Acessibilidade, sons e locutor -->
     <string name="prefs_accessibility">Acessibilidade</string>
     <string name="prefs_accessibility_detail">Avisos falados, sons de aviso e locutor</string>
-    <string name="a11y_announcements_enabled">Falar os avisos</string>
+    <string name="a11y_announcements_enabled">Ativar anúncios de acessibilidade</string>
     <string name="a11y_announcements_enabled_help">Desligado, nada é falado. Ligado, vale a escolha de cada aviso na lista abaixo.</string>
     <string name="a11y_announcements_list">Cada aviso</string>
     <string name="a11y_kind_playback">Reprodução: posição retomada ao voltar a uma faixa</string>
@@ -1386,7 +1386,7 @@
     <string name="cue_update_available">Atualização nova do KeyTune</string>
     <string name="announcer_group">Locutor</string>
     <string name="announcer_group_detail">O nome de cada música falado por cima do começo, como numa rádio</string>
-    <string name="announcer_enabled">Anunciar cada música</string>
+    <string name="announcer_enabled">Modo locutor: anunciar cada música por cima do começo</string>
     <string name="announcer_enabled_help">Abaixa a música enquanto a voz fala o nome da faixa.</string>
     <string name="announcer_voice">Voz do locutor</string>
     <string name="announcer_voice_help">A automática segue o idioma do KeyTune.</string>
@@ -1429,6 +1429,27 @@
     <string name="prefs_resume_heading">Retomar de onde parou</string>
     <string name="prefs_off">Desligado</string>
     <string name="one_second">1 segundo</string>
+
+    <!-- Preferências: listas novas, abrir ao iniciar, rádios e podcasts, arquivos abertos -->
+    <string name="prefs_new_lists_heading">Listas novas</string>
+    <string name="prefs_shuffle_new_lists">Ordem aleatória em listas novas</string>
+    <string name="prefs_shuffle_new_lists_help">Pastas, álbuns, buscas, podcasts e arquivos abertos começam em ordem aleatória. Cada playlist salva guarda a sua.</string>
+    <string name="prefs_repeat_new_lists">Repetição em listas novas</string>
+    <string name="prefs_repeat_new_lists_help">A repetição com que começam as listas que não são playlists salvas.</string>
+    <string name="prefs_start_screen">Abrir ao iniciar</string>
+    <string name="prefs_start_screen_help">O que aparece quando o KeyTune abre.</string>
+    <string name="prefs_start_last">Última aba usada</string>
+    <string name="prefs_radio_podcasts">Rádios e podcasts</string>
+    <string name="prefs_radio_podcasts_detail">O seu país nas rádios e o país do catálogo de podcasts</string>
+    <string name="prefs_radio_heading">Rádios online</string>
+    <string name="prefs_radio_country">Meu país</string>
+    <string name="prefs_radio_country_help">País do início da aba Rádios e da busca. Outros países: ações de cada país, na pasta Países da aba.</string>
+    <string name="prefs_radio_country_auto">Automático (seguir o sistema)</string>
+    <string name="prefs_podcast_country">País do catálogo</string>
+    <string name="prefs_podcast_country_help">Define o país da busca e da lista de podcasts mais populares.</string>
+    <string name="prefs_podcast_country_follow">Seguir as rádios online</string>
+    <string name="play_now">Tocar agora</string>
+    <string name="external_open_title">Abrir %1$s</string>
 
     <!-- Downloads em segundo plano -->
     <string name="download_channel">Downloads</string>

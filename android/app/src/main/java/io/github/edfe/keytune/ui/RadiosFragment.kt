@@ -87,6 +87,19 @@ class RadiosFragment : ListScreen() {
         open(current, focus = null)
     }
 
+    /** O "Meu país" pode ter mudado nas Preferências: o Onde buscar e o início seguem o novo. */
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (hidden || !isViewReady) return
+        // Buscar no país antigo vira buscar no novo; Todo o mundo continua.
+        if (!searchCountry.isNullOrEmpty() && searchCountry != country()) searchCountry = null
+        updateSearchSource()
+        if (current.kind == Kind.HOME) {
+            entries = homeEntries()
+            render(focusId = null)
+        }
+    }
+
     // País das rádios -------------------------------------------------------------------------
 
     private fun country(): String =

@@ -10,7 +10,9 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.playback.NewListModes
 import io.github.edfe.keytune.playback.PlaybackCommands
 import io.github.edfe.keytune.playback.PlaybackService
 
@@ -124,9 +126,16 @@ class PlayerHub(private val context: Context) {
         }
     }
 
+    /**
+     * Troca a fila por [items] e toca. Uma lista que não é playlist salva começa com a ordem
+     * aleatória e a repetição de "Listas novas" nas Preferências ([NewListModes]).
+     */
     fun play(items: List<MediaItem>, startIndex: Int = 0, startPositionMs: Long = androidx.media3.common.C.TIME_UNSET) {
         if (items.isEmpty()) return
+        val modes = NewListModes.request(items, (context.applicationContext as KeyTuneApp).settings)
         run { player ->
+            // Antes dos itens: o serviço guarda o pedido e o aplica quando a fila nova entrar.
+            modes?.let { player.sendCustomCommand(PlaybackCommands.command(PlaybackCommands.NEW_LIST_MODES), it) }
             player.setMediaItems(items, startIndex.coerceIn(0, items.lastIndex), startPositionMs)
             player.prepare()
             player.play()

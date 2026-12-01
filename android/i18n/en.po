@@ -2993,6 +2993,79 @@ msgstr "Follow preferences: %1$s"
 #. autodj_one_second
 msgid "1 segundo"
 msgstr "1 second"
+
+#. prefs_playback_detail
+msgid "Passo de busca, crossfade, listas novas e legendas"
+msgstr "Seek step, crossfade, new lists and subtitles"
+
+#. prefs_history_limit
+msgid "Reproduções guardadas no histórico"
+msgstr "Plays kept in the history"
+
+#. prefs_sb_enabled_help
+msgid "Patrocínios, pedidos de inscrição e trechos sem música nos vídeos do YouTube (sponsor.ajay.app, licença CC BY-NC-SA 4.0)."
+msgstr "Sponsors, subscribe requests and non-music sections in YouTube videos (sponsor.ajay.app, CC BY-NC-SA 4.0 license)."
+
+#. prefs_new_lists_heading
+msgid "Listas novas"
+msgstr "New lists"
+
+#. prefs_shuffle_new_lists
+msgid "Ordem aleatória em listas novas"
+msgstr "Shuffle new lists"
+
+#. prefs_shuffle_new_lists_help
+msgid "Pastas, álbuns, buscas, podcasts e arquivos abertos começam em ordem aleatória. Cada playlist salva guarda a sua."
+msgstr "Folders, albums, searches, podcasts and opened files start shuffled. Each saved playlist keeps its own."
+
+#. prefs_repeat_new_lists
+msgid "Repetição em listas novas"
+msgstr "Repeat in new lists"
+
+#. prefs_repeat_new_lists_help
+msgid "A repetição com que começam as listas que não são playlists salvas."
+msgstr "The repeat mode that lists other than saved playlists start with."
+
+#. prefs_start_screen
+msgid "Abrir ao iniciar"
+msgstr "Open at startup"
+
+#. prefs_start_screen_help
+msgid "O que aparece quando o KeyTune abre."
+msgstr "What shows up when KeyTune opens."
+
+#. prefs_start_last
+msgid "Última aba usada"
+msgstr "Last used tab"
+
+#. prefs_radio_podcasts
+msgid "Rádios e podcasts"
+msgstr "Radios and podcasts"
+
+#. prefs_radio_podcasts_detail
+msgid "O seu país nas rádios e o país do catálogo de podcasts"
+msgstr "Your country for radios and the podcast catalog country"
+
+#. prefs_radio_country
+msgid "Meu país"
+msgstr "My country"
+
+#. prefs_radio_country_help
+msgid "País do início da aba Rádios e da busca. Outros países: ações de cada país, na pasta Países da aba."
+msgstr "Country for the start of the Radios tab and for searches. Other countries: the actions of each country, in the tab's Countries folder."
+
+#. prefs_podcast_country
+msgid "País do catálogo"
+msgstr "Catalog country"
+
+#. play_now
+msgid "Tocar agora"
+msgstr "Play now"
+
+#. external_open_title
+msgid "Abrir %1$s"
+msgstr "Open %1$s"
+
 #. marks_favorite
 msgid "Favoritar"
 msgstr "Add to favorites"

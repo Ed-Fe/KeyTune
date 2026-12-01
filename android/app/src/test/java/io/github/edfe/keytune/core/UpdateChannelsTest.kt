@@ -100,4 +100,22 @@ class UpdateChannelsTest {
         assertEquals(hash.lowercase(), UpdateChannels.checksumFrom("$hash  KeyTune-Android.apk\n"))
         assertNull(UpdateChannels.checksumFrom("nada aqui"))
     }
+
+    @Test
+    fun defaultChannelFollowsTheRunningVersion() {
+        assertEquals(UpdateChannels.ALPHA, UpdateChannels.defaultChannel("2.7.0-alpha.3"))
+        assertEquals(UpdateChannels.STABLE, UpdateChannels.defaultChannel("2.7.0"))
+        // O hífen dos metadados de build (depois do +) não marca uma versão de teste.
+        assertEquals(UpdateChannels.STABLE, UpdateChannels.defaultChannel("2.7.0+build-5"))
+        assertEquals(UpdateChannels.STABLE, UpdateChannels.defaultChannel(null))
+    }
+
+    @Test
+    fun storedChannelWinsOverTheDefault() {
+        assertEquals(UpdateChannels.ALPHA, UpdateChannels.storedChannel(null, "2.7.0-alpha.3"))
+        assertEquals(UpdateChannels.STABLE, UpdateChannels.storedChannel("stable", "2.7.0-alpha.3"))
+        assertEquals(UpdateChannels.ALPHA, UpdateChannels.storedChannel("Alpha", "2.7.0"))
+        // Um valor estranho guardado volta ao estável, como no Windows.
+        assertEquals(UpdateChannels.STABLE, UpdateChannels.storedChannel("beta", "2.7.0-alpha.3"))
+    }
 }

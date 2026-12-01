@@ -15,6 +15,7 @@ import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Announcements
 import io.github.edfe.keytune.core.Cue
+import io.github.edfe.keytune.core.StartScreens
 import io.github.edfe.keytune.databinding.ActivityMainBinding
 import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
@@ -38,13 +39,14 @@ class MainActivity : AppCompatActivity() {
     val shortcuts = KeyboardShortcuts(this)
 
     private val tabs = listOf(
-        Tab(R.id.tab_library, "tab_library") { LibraryFragment() },
-        Tab(R.id.tab_playlists, "tab_playlists") { PlaylistsFragment() },
-        Tab(R.id.tab_radios, "tab_radios") { RadiosFragment() },
-        Tab(R.id.tab_podcasts, "tab_podcasts") { PodcastsFragment() },
+        Tab(R.id.tab_library, "tab_library", StartScreens.LIBRARY) { LibraryFragment() },
+        Tab(R.id.tab_playlists, "tab_playlists", StartScreens.PLAYLISTS) { PlaylistsFragment() },
+        Tab(R.id.tab_radios, "tab_radios", StartScreens.RADIOS) { RadiosFragment() },
+        Tab(R.id.tab_podcasts, "tab_podcasts", StartScreens.PODCASTS) { PodcastsFragment() },
     )
 
-    private class Tab(val menuId: Int, val tag: String, val create: () -> Fragment)
+    /** Uma aba de baixo; [startKey] é o nome dela em "Abrir ao iniciar" ([StartScreens]). */
+    private class Tab(val menuId: Int, val tag: String, val startKey: String, val create: () -> Fragment)
 
     private val connectionListener: (MediaController) -> Unit = { updateMiniPlayer(it) }
 
@@ -110,7 +112,7 @@ class MainActivity : AppCompatActivity() {
                 openedCuePlayed = true
                 Cues.play(Cue.APP_OPENED)
             }
-            showTab(R.id.tab_library)
+            openStartScreen()
             if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
             if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment())
             openLinkFrom(intent)
@@ -178,6 +180,22 @@ class MainActivity : AppCompatActivity() {
         KeyTubeLinks.open(this, link, fromOtherApp = true)
     }
 
+    /**
+     * O que "Abrir ao iniciar" pede, só quando o app começa (não quando a janela é refeita,
+     * que volta onde estava): uma aba, ou o KeyTube por cima da Biblioteca. O player e os
+     * links de outro app abrem depois, por cima.
+     */
+    private fun openStartScreen() {
+        val settings = (application as io.github.edfe.keytune.KeyTuneApp).settings
+        val start = StartScreens.resolve(settings.startScreen, settings.lastTab)
+        showTab(tabs.firstOrNull { it.startKey == start }?.menuId ?: R.id.tab_library)
+        if (start == StartScreens.KEYTUBE) {
+            push(KeyTubeFragment())
+            // Já aberto, para o player ou um link que abram em seguida esconderem o KeyTube.
+            supportFragmentManager.executePendingTransactions()
+        }
+    }
+
     /** Abre o equalizador por cima da tela atual, se ele ainda não está aberto. */
     fun openEqualizer() {
         if (visibleFragment() !is EqualizerFragment) push(EqualizerFragment())
@@ -205,6 +223,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
         transaction.commitNow()
+        // Para "Última aba usada", em Abrir ao iniciar.
+        tabs.firstOrNull { it.menuId == menuId }?.let { (application as io.github.edfe.keytune.KeyTuneApp).settings.lastTab = it.startKey }
         // Marca a aba sem passar por selectedItemId: ele chama o ouvinte das abas de novo,
         // e quando showTab vem desse ouvinte a aba ainda não está marcada, o que fazia as
         // duas chamarem uma à outra sem parar até o app fechar.

@@ -49,6 +49,11 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   também toca até o fim e para, menos quando a faixa atual repete. Como a repetição, o
   **Tocar apenas esta faixa** é de cada playlist, como em cada aba do Windows. Na sessão
   AutoDJ, que toca sem repetição, o modo escolhido vale quando ela acabar.
+- **Listas novas:** como as "Playlists novas" do Windows, uma lista que não é playlist
+  salva (pasta, álbum, busca, podcast, lista do KeyTube ou arquivo aberto) começa com a
+  **Ordem aleatória em listas novas** e a **Repetição em listas novas**, em
+  **Preferências**, **Reprodução**, no grupo **Listas novas** (as duas desligadas de
+  início), e não com os modos da lista anterior. As playlists salvas têm os seus.
 - **Ações da faixa:** a fila, as playlists, a biblioteca, o KeyTube e os episódios
   oferecem as mesmas: tocar, tocar em seguida, adicionar à fila, adicionar a uma playlist,
   editar tags (nos arquivos da biblioteca), **Copiar link** e **Compartilhar** e
@@ -89,7 +94,7 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   chave ligada, para nada ali mudar o equalizador geral sem querer. Fica
   guardado no aparelho, como no Windows, e não no arquivo M3U8. A ordem aleatória e a
   repetição também são de cada playlist, como as de cada aba do Windows: mudadas enquanto
-  ela toca, valem para ela, e fora dela voltam as gerais. No grupo
+  ela toca, valem para ela, e fora dela vale o grupo **Listas novas**. No grupo
   **Efeitos** ficam o **Compressor** (desligado, leve, forte, noturno) e o
   **ReplayGain** (por faixa ou por álbum, com as tags da faixa), além de pular silêncio.
   No Android 9 ou mais novo, o processador de dinâmica do sistema segue a curva do
@@ -104,9 +109,11 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **Marcadores e repetição A-B:** criar, ir para o anterior e o próximo, renomear e apagar;
   repetição A-B marcando início e fim, ou entre os marcadores.
 - **Retomada:** mídias longas voltam de onde pararam. Em **Preferências**, **Biblioteca**,
-  no grupo **Retomar de onde parou**, ficam a duração mínima (padrão 5 minutos), a margem
-  do começo e do fim (padrão 30 segundos) e **Apagar as posições de retomada**, como no
-  Windows. Em **Preferências**, **Geral**, **Restaurar sessão ao iniciar** (ligado) traz de
+  no grupo **Retomar de onde parou**, ficam a duração mínima (padrão 5 minutos) e a
+  margem do começo e do fim (padrão 30 segundos), que só aparecem com a retomada ligada,
+  e **Apagar as posições de retomada**, como no Windows; no grupo **Histórico**, as
+  **Reproduções guardadas no histórico** só aparecem com o histórico ligado. Em
+  **Preferências**, **Geral**, **Restaurar sessão ao iniciar** (ligado) traz de
   volta a última fila, pausada na mesma faixa e no mesmo ponto, quando o app abre de novo,
   e anuncia "Sessão restaurada", com a faixa e o ponto em que ela ficou pausada (aviso da
   categoria Confirmações); arquivos que sumiram do aparelho ficam de fora.
@@ -124,7 +131,9 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   andam na mídia e mudam o volume sem falar nada; T fala o tempo e V, o volume.
 - **Abrir com o KeyTune:** áudio, vídeo e playlists M3U abertos pelo gerenciador de
   arquivos ou por outro app tocam direto; da playlist toca o que estiver na biblioteca
-  ou na internet. Uma lista `.m3u8` de HLS (de uma transmissão, por exemplo) toca
+  ou na internet. Com algo já na fila, o KeyTune pergunta uma vez o que fazer, com o
+  foco em **Tocar agora** (troca a fila), **Tocar em seguida** ou **Adicionar à fila**.
+  Uma lista `.m3u8` de HLS (de uma transmissão, por exemplo) toca
   como uma mídia só. Links do YouTube tocados ou compartilhados em outro app também abrem
   no KeyTube: o vídeo toca, a playlist e o canal abrem na lista.
 - **Playlists inteligentes:** no grupo de mesmo nome da aba Playlists, as regras do Windows
@@ -132,7 +141,8 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   nunca tocadas, sem as da internet, ordem e limite), com criar, editar, apagar, tocar
   e tocar em ordem aleatória. As regras ficam guardadas e a lista se refaz ao abrir.
 - **Acessibilidade:** como a guia do Windows, em três telas. **Avisos falados** tem
-  **Falar os avisos** e, com ele ligado, cada categoria (reprodução, troca de faixa, velocidade, modos, progresso, confirmações,
+  **Ativar anúncios de acessibilidade** e, com ele ligado, cada categoria (reprodução,
+  troca de faixa, velocidade, modos, progresso, confirmações,
   erros, capítulos, chat, notificações, downloads e temporizador). **Sons de aviso**
   tocam os mesmos sons do Windows (KeyTune aberto, mensagem e fim do chat, notificação,
   curtir, sucesso, falha, mais itens carregando numa lista, fila, trecho pulado, download,
@@ -140,12 +150,14 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   parte.
   Nas ações de cada som, **Escolher um arquivo para o som…** põe um áudio do celular, de
   até 5 segundos, no lugar dele, e **Voltar ao som original** desfaz.
-  O **Locutor** (**Anunciar cada música**) fala o nome da faixa no começo dela ("Você está ouvindo..., na
+  O **Locutor** (**Modo locutor: anunciar cada música por cima do começo**) fala o nome
+  da faixa no começo dela ("Você está ouvindo..., na
   KeyTune FM"), com a voz, a velocidade e o volume escolhidos, baixando a música
   enquanto fala.
 - **Crossfade e fade ao pausar:** como no Windows. Em **Preferências**, **Reprodução**, no
-  grupo **Avanço e transição entre faixas**, ficam o **Passo de busca** (padrão 5
-  segundos), o **Crossfade**, de 0 a 12 segundos (padrão 0, que desliga), e **Aplicar crossfade ao trocar de faixa manualmente** (padrão desligado). A curva é
+  grupo **Avanço e transição entre faixas**, ficam o **Passo de busca** (de 1 a 120
+  segundos, padrão 5), o **Crossfade**, de 0 a 12 segundos (padrão 0, que desliga), e
+  **Aplicar crossfade ao trocar de faixa manualmente** (padrão desligado). A curva é
   a do Windows (uma faixa sobe enquanto a outra desce, sem buraco no volume), e não vale
   para transmissões ao vivo, rádios, repetição de uma faixa, repetição A-B nem o
   temporizador ao fim da faixa. Pausar e parar sempre baixam o volume em 180 ms antes;
@@ -154,7 +166,8 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   volume), escolhe a próxima entre as seis seguintes e faz a transição no ritmo: a que
   entra começa numa frase dela, no andamento da que sai e acertando o compasso, com 8, 16
   ou 32 batidas e as curvas dos perfis **Suave**, **Festa** e **Eletrônica**, e um efeito
-  curto de DJ no começo, se ligado. Fica em **Preferências**, **AutoDJ**, e cada playlist
+  curto de DJ no começo, se ligado. Fica em **Preferências**, **AutoDJ** (o perfil, as
+  batidas e os efeitos de DJ só aparecem com ele ligado), e cada playlist
   pode mudar tudo isso (e o crossfade) em **AutoDJ desta playlist**, na mesma linha
   `#KEYTUNE-AUTODJ` do arquivo M3U8 do Windows. Diferenças: não há detecção de voz; a
   análise fica guardada no aparelho; músicas da internet e do KeyTube só são analisadas
@@ -172,7 +185,9 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **Rádios:** as pastas do Windows: favoritas, recentes, mais ouvidas do país e do
   mundo, países (com o top, os estados e a lista em ordem alfabética), gêneros e
   idiomas. Busca com **Onde buscar**, endereço de stream colado na busca, rádios
-  cadastradas à mão e o envio de uma rádio ao diretório. Quando a rádio diz o que está
+  cadastradas à mão e o envio de uma rádio ao diretório. O país é o **Meu país** de
+  **Preferências**, **Rádios e podcasts** (de início, o do aparelho), que também muda
+  nas ações de um país da pasta **Países**. Quando a rádio diz o que está
   tocando, a música aparece ao lado do nome da estação na notificação e é anunciada como
   "Estação: música" (aviso da categoria Troca de faixa, ou pelo locutor, se ele estiver
   ligado); o status (S) diz "Tocando na rádio:" e a música. Se a conexão de uma rádio ou
@@ -180,10 +195,14 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   perdida. Reconectando." e tenta de novo três vezes, depois de 2, 5 e 10 segundos, como
   no Windows; só então avisa o erro.
 - **Podcasts:** as pastas do Windows: assinaturas, episódios novos, continuar ouvindo,
-  ouvidos recentemente e os mais ouvidos do país. Busca por podcast ou episódio,
-  endereço de feed colado, e importar e exportar OPML.
+  ouvidos recentemente, os mais ouvidos do país e **Países**, com os mais ouvidos de
+  cada país da lista do Windows. Busca por podcast ou episódio, endereço de feed
+  colado, e importar e exportar OPML. O país da busca e dos mais ouvidos é o **País do
+  catálogo**, em **Preferências**, **Rádios e podcasts**; o padrão, **Seguir as rádios
+  online**, usa o país das rádios.
 - **Atualizações:** como no Windows. Em **Preferências**, **Geral**, no grupo **Atualizações**, ficam o
-  **Canal de atualização** (Estável, o padrão, ou Alfa, com confirmação) e **Verificar
+  **Canal de atualização** (Estável ou Alfa, com confirmação; sem escolha, uma versão
+  alfa fica no Alfa e as outras no Estável, como no Windows) e **Verificar
   atualizações**. O app também verifica sozinho 2 segundos depois de abrir e só fala
   quando há versão nova. A caixa mostra as duas versões, o arquivo, o tamanho, o aviso
   de alfa e o que mudou; **Baixar e instalar** baixa o `KeyTune-Android.apk` da release
@@ -236,13 +255,16 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   **Ir para o canal**), **Ver transcrição** (com o tempo de cada fala) e **Ver
   capítulos**, que tocam a partir do capítulo. Em **Preferências**, **KeyTube**:
   **Tocar faixas relacionadas ao fim da playlist** (a rádio do YouTube Music da última
-  faixa entra na fila; a tecla A alterna no player), **Áudio dos vídeos dublados** (a
-  faixa que o YouTube entregar, a original ou um idioma), **Verificar notificações do
+  faixa entra na fila; a tecla A alterna no player), **Verificar notificações do
   YouTube** (nunca ou a cada 5, 15, 30 ou 60 minutos, com aviso falado e notificação do
-  Android que abre a tela delas), **Idioma** e **Região** do conteúdo (buscas, Em alta e
-  recomendações), **Pôr no histórico da conta** o que tocou e o grupo **SponsorBlock**:
-  pular ou só avisar os trechos marcados pela comunidade (patrocínio, autopromoção,
-  interação, vinhetas e outros), desfazer o pulo, marcar e enviar um trecho e votar,
+  Android que abre a tela delas), o grupo **Idioma e região**, na ordem do Windows:
+  **Idioma** e **Região** do conteúdo (buscas, Em alta e recomendações) e **Áudio dos
+  vídeos dublados** (a faixa que o YouTube entregar, a original ou um idioma), **Pôr no
+  histórico da conta** o que tocou e o grupo **SponsorBlock** (**Pular trechos marcados
+  pela comunidade SponsorBlock** e **Ajudar o SponsorBlock: enviar trechos novos e
+  votar**): pular ou só avisar os trechos marcados pela comunidade (patrocínio,
+  autopromoção, interação, vinhetas e outros), desfazer o pulo, marcar e enviar um
+  trecho e votar,
   com as teclas do Windows (Ctrl+J e as outras).
 - **Manual, histórico e diagnóstico:** como a Ajuda do Windows, em **Preferências**,
   **Geral**, **Sobre**. O **Manual** é este texto, no idioma do app (o espanhol usa o
@@ -261,15 +283,19 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 
 **Preferências**, no alto da tela, seguem as abas do Windows:
 
-- **Geral:** restaurar a sessão, idioma do aplicativo, atualizações e, em **Sobre**, a
-  versão, o **Manual**, o **Histórico de mudanças**, o **Diagnóstico** e os **Créditos**,
-  como na Ajuda do Windows.
-- **Reprodução:** passo de busca, crossfade, **Mostrar o vídeo** (desligado de início, como
-  no Windows: com ele ligado, o player mostra a imagem dos vídeos da biblioteca e do
-  KeyTube) e ler legendas.
+- **Geral:** **Abrir ao iniciar** (Biblioteca, o padrão, Playlists, Rádios, Podcasts,
+  KeyTube ou **Última aba usada**, como "Abrir o KeyTube ao iniciar" no Windows; vale
+  quando o app começa, não quando a tela é refeita), restaurar a sessão, idioma do
+  aplicativo, atualizações e, em **Sobre**, a versão, o **Manual**, o **Histórico de
+  mudanças**, o **Diagnóstico** e os **Créditos**, como na Ajuda do Windows.
+- **Reprodução:** passo de busca, crossfade, listas novas, **Mostrar o vídeo** (desligado
+  de início, como no Windows: com ele ligado, o player mostra a imagem dos vídeos da
+  biblioteca e do KeyTube) e ler legendas.
 - **Acessibilidade:** avisos falados, sons de aviso e locutor.
 - **Biblioteca:** retomar de onde parou, histórico e marcadores.
 - **KeyTube:** reprodução, conta do YouTube, idioma e região e SponsorBlock.
+- **Rádios e podcasts:** o **Meu país** das rádios e o **País do catálogo** dos
+  podcasts, as guias Rádios online e Podcasts do Windows.
 - **AutoDJ:** os padrões do AutoDJ (no Windows, ficam em Recursos adicionais).
 - **Equalizador:** o mesmo do botão no canto da barra do alto.
 - **Teclado físico:** a lista das teclas, as mesmas do Windows. O S fala o status na

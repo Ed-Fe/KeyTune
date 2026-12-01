@@ -81,6 +81,17 @@ object UpdateChannels {
         return if (text in CHANNELS) text else STABLE
     }
 
+    /**
+     * O canal de quem ainda não escolheu um, como `default_update_channel` no Windows: quem
+     * roda uma versão de teste (`2.7.0-alpha.3`, com hífen antes do `+`) continua no alfa.
+     */
+    fun defaultChannel(appVersion: String?): String =
+        if ('-' in appVersion.orEmpty().substringBefore('+')) ALPHA else STABLE
+
+    /** O canal guardado; sem nenhum guardado, o padrão da versão [appVersion]. */
+    fun storedChannel(value: String?, appVersion: String?): String =
+        if (value == null) defaultChannel(appVersion) else normalizeChannel(value)
+
     /** Lê `v2.7.0-alpha.3`, `2.6.0` ou `KeyTune 2.6`; o que não tiver número vira 0. */
     fun parseVersion(value: String?): Version {
         val match = VERSION_PATTERN.find(stripV(value)) ?: return Version(listOf(0))
