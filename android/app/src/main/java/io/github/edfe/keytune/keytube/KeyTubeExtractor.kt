@@ -141,11 +141,24 @@ object KeyTubeExtractor {
      * uma vez com ela; sem conta, nada leva cookie.
      */
     fun resolveAudio(videoId: String, session: String? = null): ResolvedAudio = try {
-        resolveWith(videoId, null)
+        resolveWith(videoId, null, video = false)
     } catch (exc: KeyTubeException) {
         if (session == null || exc.reason != KeyTubeException.Reason.BOT_CHECK) throw exc
-        resolveWith(videoId, session)
+        resolveWith(videoId, session, video = false)
     }
+
+    /**
+     * O arquivo com imagem e som de um vídeo ("Mostrar o vídeo"): o de maior resolução até
+     * [MAX_VIDEO_HEIGHT]. Sem nenhum, vem o melhor áudio, como em [resolveAudio].
+     */
+    fun resolveVideo(videoId: String, session: String? = null): ResolvedAudio = try {
+        resolveWith(videoId, null, video = true)
+    } catch (exc: KeyTubeException) {
+        if (session == null || exc.reason != KeyTubeException.Reason.BOT_CHECK) throw exc
+        resolveWith(videoId, session, video = true)
+    }
+
+    private const val MAX_VIDEO_HEIGHT = 720
 
     /** Os capítulos já vistos ao pedir o áudio pela NewPipeExtractor, para não pedir a página de novo. */
     private val segments = java.util.concurrent.ConcurrentHashMap<String, List<Pair<String?, Double>>>()
@@ -211,7 +224,7 @@ object KeyTubeExtractor {
         return found
     }
 
-    private fun resolveWith(videoId: String, session: String?): ResolvedAudio = guarded {
+    private fun resolveWith(videoId: String, session: String?, video: Boolean): ResolvedAudio = guarded {
         ensureReady()
         KeyTubeDownloader.session.set(session)
         val info = try {
@@ -224,6 +237,18 @@ object KeyTubeExtractor {
             // Ao vivo não há arquivo de áudio: o YouTube entrega uma lista HLS.
             val hls = info.hlsUrl?.takeIf { it.isNotEmpty() } ?: throw KeyTubeException(KeyTubeException.Reason.LIVE)
             return@guarded ResolvedAudio(hls, StreamHeaders.forUrl(hls), StreamHeaders.expiresAtMs(hls, System.currentTimeMillis()), isLive = true)
+        }
+        if (video) {
+            // Os arquivos que já trazem imagem e som juntos; os só de imagem pediriam dois.
+            val muxed = info.videoStreams
+                .filter { it.isUrl && !it.isVideoOnly && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
+                .map { it to (it.resolution.orEmpty().takeWhile(Char::isDigit).toIntOrNull() ?: 0) }
+            val pick = muxed.filter { it.second <= MAX_VIDEO_HEIGHT }.maxByOrNull { it.second }?.first
+                ?: muxed.minByOrNull { it.second }?.first
+            if (pick != null) {
+                val url = pick.content
+                return@guarded ResolvedAudio(url, StreamHeaders.forUrl(url), StreamHeaders.expiresAtMs(url, System.currentTimeMillis()))
+            }
         }
         val direct = info.audioStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
         // A faixa que a preferência "Áudio dos vídeos dublados" pede; sem ela, a original.

@@ -34,6 +34,16 @@ object KeyTubeStreams {
     @Volatile
     var session: () -> String? = { null }
 
+    /**
+     * Se o vídeo deve tocar com a imagem ("Mostrar o vídeo" ligado e um vídeo, não uma música);
+     * o player troca ao abrir. Roda na thread de carregamento.
+     */
+    @Volatile
+    var wantsVideo: (String) -> Boolean = { false }
+
+    /** As entradas com imagem ficam no mesmo [cache], com este começo na chave. */
+    private const val VIDEO_KEY = "video:"
+
     /** Roda na thread de carregamento do player, que pode esperar a rede. */
     val resolver = ResolvingDataSource.Resolver { dataSpec: DataSpec ->
         val videoId = YouTubeLinks.videoId(dataSpec.uri.toString())
@@ -43,7 +53,7 @@ object KeyTubeStreams {
             if (!StreamHeaders.isVideoServer(dataSpec.uri.host)) return@Resolver dataSpec
             return@Resolver dataSpec.withAdditionalHeaders(StreamHeaders.forUrl(dataSpec.uri.toString()))
         }
-        val audio = resolve(videoId)
+        val audio = if (wantsVideo(videoId)) resolveVideo(videoId) else resolve(videoId)
         dataSpec.buildUpon()
             .setUri(Uri.parse(audio.url))
             .setHttpRequestHeaders(dataSpec.httpRequestHeaders + audio.headers)
@@ -65,8 +75,32 @@ object KeyTubeStreams {
         }
     }
 
-    private fun cached(videoId: String): KeyTubeExtractor.ResolvedAudio? =
-        cache[videoId]?.takeIf { it.expiresAtMs - MARGIN_MS > System.currentTimeMillis() }
+    /**
+     * O arquivo com imagem e som de um vídeo, para mostrar no player. Ao vivo é a mesma lista
+     * HLS do áudio, que já tem a imagem; sem arquivo com imagem, vem só o áudio.
+     */
+    fun resolveVideo(videoId: String): KeyTubeExtractor.ResolvedAudio {
+        val key = VIDEO_KEY + videoId
+        cached(key)?.let { return it }
+        cached(videoId)?.takeIf { it.isLive }?.let { return it }
+        val lock = locks.computeIfAbsent(key) { Any() }
+        try {
+            synchronized(lock) {
+                cached(key)?.let { return it }
+                val started = SystemClock.elapsedRealtime()
+                val video = KeyTubeExtractor.resolveVideo(videoId, session())
+                Log.i(TAG, "resolved video of $videoId by NewPipe in ${SystemClock.elapsedRealtime() - started} ms")
+                cache[key] = video
+                if (video.isLive) cache[videoId] = video
+                return video
+            }
+        } finally {
+            locks.remove(key, lock)
+        }
+    }
+
+    private fun cached(key: String): KeyTubeExtractor.ResolvedAudio? =
+        cache[key]?.takeIf { it.expiresAtMs - MARGIN_MS > System.currentTimeMillis() }
 
     private fun fetch(videoId: String): KeyTubeExtractor.ResolvedAudio {
         val started = SystemClock.elapsedRealtime()
@@ -98,6 +132,7 @@ object KeyTubeStreams {
     fun invalidate(videoId: String) {
         // Um link que não tocou: se veio do caminho rápido, o próximo vem da NewPipeExtractor.
         cache.remove(videoId)
+        cache.remove(VIDEO_KEY + videoId)
         if (fromFast.remove(videoId)) {
             if (slowOnly.size >= MAX_SLOW_ONLY) slowOnly.clear()
             slowOnly += videoId

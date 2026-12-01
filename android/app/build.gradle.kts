@@ -87,6 +87,50 @@ android {
     }
 }
 
+/**
+ * Põe no APK o histórico de mudanças e os créditos do KeyTune para Windows (a pasta docs da
+ * raiz), que Preferências, Geral, Sobre mostram como na Ajuda do Windows. Só as versões
+ * lançadas: as notas da próxima versão (unreleased) ficam de fora.
+ */
+abstract class CopyKeyTuneDocs : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val changelog: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val credits: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        for ((folder, files) in listOf("changelog" to changelog, "credits" to credits)) {
+            val dir = java.io.File(out, folder).apply { mkdirs() }
+            for (file in files.files) file.copyTo(java.io.File(dir, file.name), overwrite = true)
+        }
+    }
+}
+
+val copyKeyTuneDocs = tasks.register<CopyKeyTuneDocs>("copyKeyTuneDocs") {
+    changelog.from(
+        fileTree(rootProject.file("../docs/changelog")) {
+            include("*.md")
+            exclude("unreleased*")
+        },
+    )
+    credits.from(fileTree(rootProject.file("../docs")) { include("credits*.md") })
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyKeyTuneDocs, CopyKeyTuneDocs::outputDir)
+    }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

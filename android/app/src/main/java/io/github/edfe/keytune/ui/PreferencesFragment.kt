@@ -123,6 +123,10 @@ class PreferencesFragment : ListScreen() {
                 getString(R.string.settings_crossfade_manual_help),
                 settings.crossfadeOnManualChange,
             ) { checked -> settings.crossfadeOnManualChange = checked },
+            heading("video_heading", getString(R.string.prefs_video_heading)),
+            switchRow("show_video", getString(R.string.prefs_show_video), getString(R.string.prefs_show_video_help), settings.showVideo) { checked ->
+                settings.showVideo = checked
+            },
             heading("subtitles_heading", getString(R.string.prefs_subtitles_heading)),
             switchRow("read_subtitles", getString(R.string.prefs_read_subtitles), getString(R.string.prefs_read_subtitles_help), settings.readSubtitles) { checked ->
                 settings.readSubtitles = checked
@@ -453,6 +457,24 @@ class PreferencesFragment : ListScreen() {
             )
             add(heading("about_heading", getString(R.string.settings_about)))
             add(Row(id = "version", title = getString(R.string.settings_version, BuildConfig.VERSION_NAME)))
+            add(
+                Row(
+                    id = "changelog",
+                    title = getString(R.string.about_changelog),
+                    detail = getString(R.string.about_changelog_help),
+                    clickLabel = getString(R.string.open),
+                    onClick = { main.push(AboutFragment.changelog()) },
+                ),
+            )
+            add(
+                Row(
+                    id = "credits",
+                    title = getString(R.string.about_credits),
+                    detail = getString(R.string.about_credits_help),
+                    clickLabel = getString(R.string.open),
+                    onClick = { main.push(AboutFragment.credits()) },
+                ),
+            )
         }
     }
 

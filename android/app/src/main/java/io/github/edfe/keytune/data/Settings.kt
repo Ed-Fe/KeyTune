@@ -227,6 +227,11 @@ class Settings(context: Context) {
         set(value) = prefs.edit { putBoolean(KEY_READ_SUBTITLES, value) }
 
     /** Ao abrir, a última fila volta pausada, como "Restaurar sessão ao iniciar" no Windows. */
+    /** Mostrar a imagem dos vídeos no player; desligado de início, como `disable_video_output` no Windows. */
+    var showVideo: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_VIDEO, false)
+        set(value) = prefs.edit { putBoolean(KEY_SHOW_VIDEO, value) }
+
     var restoreQueue: Boolean
         get() = prefs.getBoolean(KEY_RESTORE_QUEUE, true)
         set(value) = prefs.edit { putBoolean(KEY_RESTORE_QUEUE, value) }
@@ -257,6 +262,14 @@ class Settings(context: Context) {
     var disabledSounds: Set<String>
         get() = CueRules.normalizeDisabled(prefs.getStringSet(KEY_SOUNDS_DISABLED, null))
         set(value) = prefs.edit { putStringSet(KEY_SOUNDS_DISABLED, CueRules.normalizeDisabled(value)) }
+
+    /** O arquivo escolhido para tocar no lugar de [cue], como `interface_sounds_custom` no Windows; nulo é o som original. */
+    fun customSound(cue: Cue): String? =
+        prefs.getString(KEY_SOUND_CUSTOM_PREFIX + cue.key, null)?.takeIf { it.isNotBlank() }
+
+    fun setCustomSound(cue: Cue, path: String?) = prefs.edit {
+        if (path.isNullOrBlank()) remove(KEY_SOUND_CUSTOM_PREFIX + cue.key) else putString(KEY_SOUND_CUSTOM_PREFIX + cue.key, path)
+    }
 
     /** O modo locutor, como `announcer_mode_enabled` no Windows: desligado de início. */
     var announcerEnabled: Boolean
@@ -328,6 +341,8 @@ class Settings(context: Context) {
         private const val KEY_SOUNDS = "interface_sounds_enabled"
         private const val KEY_SOUND_VOLUME = "interface_sounds_volume"
         private const val KEY_SOUNDS_DISABLED = "interface_sounds_disabled"
+        private const val KEY_SOUND_CUSTOM_PREFIX = "interface_sounds_custom_"
+        private const val KEY_SHOW_VIDEO = "show_video"
         private const val KEY_ANNOUNCER = "announcer_mode_enabled"
         private const val KEY_ANNOUNCER_VOICE = "announcer_voice_id"
         private const val KEY_ANNOUNCER_RATE = "announcer_rate"

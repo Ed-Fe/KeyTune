@@ -1,13 +1,16 @@
 package io.github.edfe.keytune.ui
 
+import android.net.Uri
 import android.os.Bundle
 import android.speech.tts.Voice
 import android.view.View
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.bundleOf
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.AnnouncerPhrases
 import io.github.edfe.keytune.core.Cue
+import io.github.edfe.keytune.playback.CustomCueSounds
 import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.TrackAnnouncer
 
@@ -21,6 +24,14 @@ class AccessibilityPreferencesFragment : ListScreen() {
     private var announcer: TrackAnnouncer? = null
     private var voices: List<Voice>? = null
 
+    /** O som para o qual o seletor de arquivos foi aberto; sobrevive à volta do seletor. */
+    private var choosingCue: String? = null
+    private val pickSound = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        val cue = Cue.entries.firstOrNull { it.key == choosingCue }
+        choosingCue = null
+        if (uri != null && cue != null) useSoundFile(cue, uri)
+    }
+
     override val screenTitle: String
         get() = getString(
             when (section) {
@@ -30,6 +41,16 @@ class AccessibilityPreferencesFragment : ListScreen() {
                 else -> R.string.prefs_accessibility
             },
         )
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        choosingCue = savedInstanceState?.getString(STATE_CHOOSING)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        choosingCue?.let { outState.putString(STATE_CHOOSING, it) }
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -125,15 +146,24 @@ class AccessibilityPreferencesFragment : ListScreen() {
         )
     }
 
-    /** Um som: a chave liga e desliga; ao ligar, ele toca. "Ouvir o som" toca a qualquer hora. */
+    /**
+     * Um som: a chave liga e desliga; ao ligar, ele toca. "Ouvir o som" toca a qualquer hora, e
+     * as outras ações trocam o som por um arquivo do aparelho ou voltam ao original, como no Windows.
+     */
     private fun cueRow(cue: Cue): Row {
         val on = cue.key !in app.settings.disabledSounds
+        val custom = app.settings.customSound(cue) != null
+        val actions = mutableListOf(
+            RowAction(getString(R.string.cues_play)) { Cues.preview(requireContext(), cue) },
+            RowAction(getString(R.string.cues_choose_file)) { chooseSoundFile(cue) },
+        )
+        if (custom) actions += RowAction(getString(R.string.cues_reset_file)) { resetSoundFile(cue) }
         return Row(
             id = "cue_${cue.key}",
-            title = cueLabel(cue),
+            title = if (custom) getString(R.string.cues_custom_label, cueLabel(cue)) else cueLabel(cue),
             clickLabel = getString(R.string.prefs_switch),
             checked = on,
-            actions = listOf(RowAction(getString(R.string.cues_play)) { Cues.preview(requireContext(), cue) }),
+            actions = actions,
             onClick = {
                 val settings = app.settings
                 settings.disabledSounds = if (on) settings.disabledSounds + cue.key else settings.disabledSounds - cue.key
@@ -141,6 +171,45 @@ class AccessibilityPreferencesFragment : ListScreen() {
                 replaceRow(cueRow(cue))
             },
         )
+    }
+
+    private fun chooseSoundFile(cue: Cue) {
+        choosingCue = cue.key
+        try {
+            pickSound.launch(arrayOf("audio/*"))
+        } catch (exc: android.content.ActivityNotFoundException) {
+            choosingCue = null
+            announce(getString(R.string.cues_file_not_found), AnnounceKind.ERRORS)
+        }
+    }
+
+    private fun useSoundFile(cue: Cue, uri: Uri) {
+        val context = requireContext().applicationContext
+        background(
+            work = { CustomCueSounds.importFile(context, cue, uri) },
+            onError = { exc ->
+                val reason = (exc as? CustomCueSounds.Problem)?.reason ?: CustomCueSounds.NOT_AUDIO
+                announce(
+                    when (reason) {
+                        CustomCueSounds.NOT_FOUND -> getString(R.string.cues_file_not_found)
+                        CustomCueSounds.TOO_LONG -> getString(R.string.cues_file_too_long, CustomCueSounds.MAX_SECONDS)
+                        else -> getString(R.string.cues_file_not_audio)
+                    },
+                    AnnounceKind.ERRORS,
+                )
+            },
+        ) {
+            if (isViewReady) replaceRow(cueRow(cue))
+            Cues.preview(context, cue)
+            announce(getString(R.string.cues_file_chosen), AnnounceKind.CONFIRMATIONS)
+        }
+    }
+
+    private fun resetSoundFile(cue: Cue) {
+        if (!CustomCueSounds.reset(requireContext(), cue)) return
+        replaceRow(cueRow(cue))
+        Cues.preview(requireContext(), cue)
+        announce(getString(R.string.cues_file_reset), AnnounceKind.CONFIRMATIONS)
     }
 
     private fun kindLabel(kind: AnnounceKind): String = getString(
@@ -306,6 +375,7 @@ class AccessibilityPreferencesFragment : ListScreen() {
 
     companion object {
         private const val ARG_SECTION = "section"
+        private const val STATE_CHOOSING = "choosing_cue"
         private const val ACCESSIBILITY = "accessibility"
         private const val SPEECH = "speech"
         private const val SOUNDS = "sounds"
