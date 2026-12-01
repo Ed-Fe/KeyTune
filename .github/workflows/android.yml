@@ -56,6 +56,8 @@ jobs:
         run: ./gradlew --no-daemon testDebugUnitTest
 
       - name: Lint
+        # O lint levava uns 4 minutos; se passar muito disso, travou, e o job não fica preso.
+        timeout-minutes: 20
         run: |
           status=0
           ./gradlew --no-daemon lintDebug || status=$?
@@ -219,6 +221,10 @@ jobs:
         if: failure()
         timeout-minutes: 2
         run: |
+          # Os testes que falharam, com a mensagem e a pilha.
+          for f in app/build/outputs/androidTest-results/connected/debug/*.xml app/build/outputs/androidTest-results/connected/*/*.xml; do
+            [ -f "$f" ] && grep -B2 -A25 "<failure" "$f" | head -n 120 || true
+          done
           adb="$ANDROID_HOME/platform-tools/adb"
           timeout 20 "$adb" logcat -d -b crash || true
           timeout 20 "$adb" logcat -d AndroidRuntime:E '*:S' || true

@@ -82,6 +82,16 @@ object YouTubeLinks {
     /** O endereço que a NewPipeExtractor abre para um vídeo. */
     fun extractorUrl(videoId: String): String = "https://www.youtube.com/watch?v=$videoId"
 
+    /** O endereço de uma playlist do YouTube, que a NewPipeExtractor abre. */
+    fun playlistUrl(playlistId: String): String = "https://www.youtube.com/playlist?list=$playlistId"
+
+    /** O endereço de um canal pelo id (`UC...`). */
+    fun channelUrl(channelId: String): String = "https://www.youtube.com/channel/$channelId"
+
+    /** O id `UC...` de um endereço de canal, quando o endereço o traz. */
+    fun channelId(url: String?): String? =
+        Regex("/channel/(UC[\\w-]{20,})").find(url.orEmpty())?.groupValues?.get(1)
+
     internal fun queryValue(query: String, name: String): String? =
         query.split('&').firstNotNullOfOrNull { part ->
             val key = part.substringBefore('=')

@@ -71,8 +71,8 @@ object EqualizerCurves {
     /**
      * Um preset. [key] é a chave do preset embutido (nula num personalizado); [name] é o
      * nome que a pessoa deu ao personalizado. [compressor] é o compressor do próprio
-     * preset (o das rádios FM e AM, do telefone e do som automotivo). [androidLacks]
-     * diz que o preset tem, no Windows, um efeito que o Android não faz (som mono ou eco).
+     * preset (o das rádios FM e AM, do telefone e do som automotivo). [mono] junta os dois
+     * canais e [echo] põe um eco depois da curva, como os filtros extras do Windows.
      */
     data class Preset(
         val id: String,
@@ -82,7 +82,8 @@ object EqualizerCurves {
         val bandGainsDb: List<Double>,
         val filters: List<Filter> = emptyList(),
         val compressor: Compressor? = null,
-        val androidLacks: Boolean = false,
+        val mono: Boolean = false,
+        val echo: Echo? = null,
     ) {
         val isBuiltin: Boolean get() = key != null
     }
@@ -93,8 +94,9 @@ object EqualizerCurves {
         gains: List<Double>,
         filters: List<Filter> = emptyList(),
         compressor: Compressor? = null,
-        androidLacks: Boolean = false,
-    ) = Preset(BUILTIN_PREFIX + key, key, null, preampDb, gains, filters, compressor, androidLacks)
+        mono: Boolean = false,
+        echo: Echo? = null,
+    ) = Preset(BUILTIN_PREFIX + key, key, null, preampDb, gains, filters, compressor, mono, echo)
 
     /**
      * Na ordem da lista do Windows. O "8 bits" (secreto lá) fica de fora: ele é um
@@ -133,13 +135,13 @@ object EqualizerCurves {
             "amradio", -2.0, listOf(-4.0, -2.0, 0.0, 2.0, 3.0, 2.0, -2.0, -4.0, -4.0, -4.0),
             filters = listOf(Filter.HighPass(150.0), Filter.HighPass(150.0), Filter.LowPass(4500.0), Filter.LowPass(4500.0)),
             compressor = Compressor.ffmpeg(0.1, 4.0, 5.0, 100.0, 4.0, 2.5),
-            androidLacks = true,
+            mono = true,
         ),
         builtin(
             "telephone", -2.0, listOf(-4.0, -4.0, -2.0, 2.0, 4.0, 2.0, -4.0, -4.0, -4.0, -4.0),
             filters = listOf(Filter.HighPass(300.0), Filter.HighPass(300.0), Filter.LowPass(3400.0), Filter.LowPass(3400.0)),
             compressor = Compressor.ffmpeg(0.1, 3.0, 5.0, 100.0, 4.0, 2.0),
-            androidLacks = true,
+            mono = true,
         ),
         builtin(
             "vinyl", -1.5, listOf(1.0, 2.0, 1.5, 0.5, 0.0, -0.5, -1.5, -3.0, -4.0, -4.0),
@@ -148,7 +150,8 @@ object EqualizerCurves {
         builtin(
             "neighborparty", -4.0, listOf(3.0, 2.0, 0.0, -2.0, -4.0, -4.0, -4.0, -4.0, -4.0, -4.0),
             filters = listOf(Filter.LowPass(350.0), Filter.LowPass(350.0)),
-            androidLacks = true,
+            mono = true,
+            echo = Echo.NEIGHBOR_PARTY,
         ),
         builtin(
             "carsound", -3.0, listOf(4.0, 3.0, 0.0, -2.0, -1.5, 0.0, 1.0, 1.5, 1.0, 0.0),

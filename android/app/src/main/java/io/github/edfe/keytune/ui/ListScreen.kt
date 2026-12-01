@@ -12,8 +12,13 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.SimpleItemAnimator
 import io.github.edfe.keytune.KeyTuneApp
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.ListFind
 import io.github.edfe.keytune.databinding.FragmentListBinding
 
 /** Uma ação da tela: com uma só, ela vira o botão ao lado do nome da lista; com mais, o menu Ações. */
@@ -30,8 +35,15 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
     protected val binding: FragmentListBinding get() = _binding!!
     protected val isViewReady: Boolean get() = _binding != null
     protected val adapter = RowAdapter()
+    /** As ações como a tela as deu, com o lugar do Localizar ([findAction]) ainda marcado. */
+    private var screenActions: List<ScreenAction> = emptyList()
+    /** As ações à vista, com o Localizar no lugar marcado. */
     private var actions: List<ScreenAction> = emptyList()
     private var canGoBack = false
+    /** O texto do último Localizar desta tela; com ele, o F3 e o Localizar o próximo repetem a busca. */
+    private var findQuery = ""
+    /** O lugar do Localizar nas ações da tela; [setActions] o troca pelas ações de verdade. */
+    private val findSlot = ScreenAction("") {}
 
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = onBack()
@@ -45,6 +57,8 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
         _binding = FragmentListBinding.bind(view)
         binding.list.layoutManager = LinearLayoutManager(requireContext())
         binding.list.adapter = adapter
+        // Uma linha trocada fica na mesma vista, sem piscar: o foco do TalkBack não sai dela.
+        (binding.list.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
         ViewCompat.setAccessibilityHeading(binding.heading, true)
         ViewCompat.setAccessibilityPaneTitle(view, screenTitle)
         binding.actionsButton.setOnClickListener { button -> runActions(button) }
@@ -53,6 +67,7 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
     }
 
     override fun onDestroyView() {
+        stopWatchingRowState()
         _binding = null
         super.onDestroyView()
     }
@@ -60,6 +75,11 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         updateBack()
+        // O que tocou ou o marcador que mudou enquanto a tela estava escondida aparece ao voltar a ela.
+        if (!hidden && rowStateDirty) {
+            rowStateDirty = false
+            rowStateChanged?.invoke()
+        }
     }
 
     /** Diz se o Voltar desta tela volta a uma lista anterior em vez de fechar a tela. */
@@ -91,7 +111,12 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
      * fica nele quando o texto muda (por exemplo, Assinar vira Cancelar assinatura).
      */
     protected fun setActions(actions: List<ScreenAction>) {
-        this.actions = actions
+        screenActions = actions
+        showActions()
+    }
+
+    private fun showActions() {
+        actions = screenActions.flatMap { if (it === findSlot) findActions() else listOf(it) }
         val button = binding.actionsButton
         button.text = actions.singleOrNull()?.label ?: getString(R.string.screen_actions)
         button.isVisible = actions.isNotEmpty()
@@ -156,6 +181,21 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
         if (focusIndex != null && rows.isNotEmpty()) focusRow(focusIndex.coerceIn(0, rows.lastIndex))
     }
 
+    /**
+     * Acrescenta linhas no fim (e tira [dropCount] a partir de [dropFrom]) sem refazer a
+     * lista nem mexer no foco: as mensagens novas do chat ao vivo entram assim.
+     */
+    protected fun appendRows(more: List<Row>, emptyText: String, dropFrom: Int = 0, dropCount: Int = 0) {
+        adapter.appendAndDrop(more, dropFrom, dropCount)
+        val empty = adapter.rows.isEmpty()
+        binding.empty.text = emptyText
+        binding.empty.isVisible = empty
+        binding.list.isVisible = !empty
+    }
+
+    /** Troca uma linha (pelo id) sem refazer a lista: é o que as chaves e as barras usam. */
+    protected fun replaceRow(row: Row) = adapter.replace(row)
+
     private fun focusRow(index: Int) {
         val manager = requireContext().getSystemService<AccessibilityManager>()
         if (manager?.isTouchExplorationEnabled != true) return
@@ -168,8 +208,154 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
         }
     }
 
+    // --- Localizar (Ctrl+F, F3 e Shift+F3 do Windows) ----------------------------
+
+    /**
+     * O lugar do Localizar nas ações de uma tela de lista sem caixa de busca: a tela o põe
+     * na lista do [setActions] onde as ferramentas gerais ficam (antes de Apagar ou Limpar),
+     * e ele vira Localizar… e, depois da primeira busca, Localizar o próximo. Só as telas que
+     * o põem atendem ao `Ctrl+F` e ao `F3`.
+     */
+    protected fun findAction(): ScreenAction = findSlot
+
+    private fun findActions(): List<ScreenAction> = buildList {
+        add(ScreenAction(getString(R.string.find_in_list)) { openFind() })
+        if (findQuery.isNotEmpty()) add(ScreenAction(getString(R.string.find_next)) { findAgain(forward = true) })
+    }
+
+    /** Se esta tela tem o Localizar agora. */
+    val canFind: Boolean get() = isViewReady && screenActions.any { it === findSlot }
+
+    /** O `Ctrl+F`: pergunta o texto, com o último já escrito, e vai à primeira linha que o tem. */
+    fun openFind() {
+        if (!canFind) return
+        if (adapter.rows.none { !it.heading }) {
+            announce(getString(R.string.find_nothing_here), AnnounceKind.ERRORS)
+            return
+        }
+        Dialogs.askText(requireContext(), getString(R.string.find_title), getString(R.string.find_label), initial = findQuery) { text ->
+            if (!isViewReady) return@askText
+            val first = findQuery.isEmpty()
+            findQuery = text
+            if (first) showActions()
+            runFind(forward = true, includeStart = true)
+        }
+    }
+
+    /** O `F3` (e o `Shift+F3`, sem [forward]): o próximo resultado; sem busca ainda, abre a caixa, como no Windows. */
+    fun findAgain(forward: Boolean) {
+        if (!canFind) return
+        if (findQuery.isEmpty()) {
+            openFind()
+            return
+        }
+        runFind(forward, includeStart = false)
+    }
+
+    /**
+     * Vai à linha achada. O resultado não é anunciado: o TalkBack lê a linha quando o foco
+     * chega nela, e um aviso por cima atropelaria essa leitura, como no Windows.
+     */
+    private fun runFind(forward: Boolean, includeStart: Boolean) {
+        val rows = adapter.rows
+        val start = adapter.focusedRowId?.let { id -> rows.indexOfFirst { it.id == id } }?.takeIf { it >= 0 }
+        val target = ListFind.next(rows.size, start, forward, includeStart) { index ->
+            val row = rows[index]
+            !row.heading && ListFind.matches(listOf(row.title, row.detail), findQuery)
+        }
+        if (target == null) {
+            announce(getString(R.string.find_no_match, findQuery), AnnounceKind.ERRORS)
+            return
+        }
+        adapter.focusedRowId = rows[target].id
+        focusFound(target)
+    }
+
+    /**
+     * O foco na linha achada: o do TalkBack, ou o do teclado sem ele. Espera a caixa do
+     * Localizar fechar, para o TalkBack não devolver o foco ao botão Ações por cima.
+     */
+    private fun focusFound(index: Int) {
+        val list = binding.list
+        list.scrollToPosition(index)
+        list.postDelayed({
+            if (!isViewReady) return@postDelayed
+            val view = list.findViewHolderForAdapterPosition(index)?.itemView ?: return@postDelayed
+            val manager = requireContext().getSystemService<AccessibilityManager>()
+            if (manager?.isTouchExplorationEnabled == true) {
+                view.performAccessibilityAction(AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS, null)
+            } else {
+                view.requestFocus()
+            }
+        }, FIND_FOCUS_DELAY_MS)
+    }
+
+    // --- O que está tocando e os marcadores, nas linhas -----------------------------
+
+    private var rowStateChanged: (() -> Unit)? = null
+    private var rowStateDirty = false
+    private val rowStatePlayerListener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) onRowStateChanged()
+        }
+    }
+    private val rowStateConnection: (MediaController) -> Unit = { onRowStateChanged() }
+    private val rowStateMarks: () -> Unit = { onRowStateChanged() }
+
+    /**
+     * Refaz as linhas com [onChange] quando a mídia que toca muda ou quando um favorito ou
+     * uma avaliação muda, como o `▶` e os marcadores da lista do Windows. [onChange] deve
+     * refazer as linhas no lugar (as mesmas, sem foco), para o foco do TalkBack não sair de onde está.
+     * Com a tela escondida, espera ela voltar.
+     */
+    protected fun watchRowState(onChange: () -> Unit) {
+        stopWatchingRowState()
+        watchingRowState = true
+        main.hub.addPlayerListener(rowStatePlayerListener)
+        // O ouvinte da conexão é chamado já, com o player conectado; as linhas acabaram de ser feitas.
+        main.hub.addConnectionListener(rowStateConnection)
+        app.libraryMarks.addListener(rowStateMarks)
+        rowStateChanged = onChange
+    }
+
+    private var watchingRowState = false
+
+    private fun stopWatchingRowState() {
+        if (!watchingRowState) return
+        watchingRowState = false
+        rowStateChanged = null
+        rowStateDirty = false
+        main.hub.removePlayerListener(rowStatePlayerListener)
+        main.hub.removeConnectionListener(rowStateConnection)
+        app.libraryMarks.removeListener(rowStateMarks)
+    }
+
+    private fun onRowStateChanged() {
+        val change = rowStateChanged ?: return
+        if (!isViewReady) return
+        if (isHidden) rowStateDirty = true else change()
+    }
+
+    /** O endereço (o mediaId) do que está tocando, ou null sem nada. */
+    protected val currentMediaId: String?
+        get() = main.hub.controller?.currentMediaItem?.mediaId?.takeIf { it.isNotEmpty() }
+
+    /**
+     * O detalhe de uma linha de mídia: "Tocando" quando é ela que toca, o favorito e as
+     * estrelas dela, e depois o detalhe de sempre ([base]). Por exemplo, "Tocando. Favorito, 5 estrelas. MP3".
+     */
+    protected fun mediaDetail(mediaId: String, playing: Boolean, base: String, withMarks: Boolean = true): String {
+        val marks = if (withMarks) LibraryMarkActions.marksText(requireContext(), mediaId) else ""
+        return listOf(if (playing) getString(R.string.row_playing) else "", marks, base).filter { it.isNotEmpty() }.joinToString(". ")
+    }
+
     protected fun announce(text: String) = main.announce(text)
+
+    /** Um aviso de uma categoria que a pessoa pode calar em Preferências, Acessibilidade. */
+    protected fun announce(text: String, kind: AnnounceKind) = main.announce(text, kind)
 }
+
+private const val FIND_FOCUS_DELAY_MS = 250L
 
 /** Uma tela que tem nome: vai na barra do alto e é o que o TalkBack anuncia ao abri-la. */
 interface Titled {

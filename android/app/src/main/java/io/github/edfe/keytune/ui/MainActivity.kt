@@ -12,7 +12,12 @@ import androidx.fragment.app.FragmentManager
 import androidx.media3.session.MediaController
 import androidx.media3.common.Player
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Announcements
+import io.github.edfe.keytune.core.Cue
+import io.github.edfe.keytune.core.StartScreens
 import io.github.edfe.keytune.databinding.ActivityMainBinding
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
 import io.github.edfe.keytune.update.UpdateInstaller
 
@@ -20,24 +25,28 @@ import io.github.edfe.keytune.update.UpdateInstaller
  * A janela do app: a barra do alto, a linha de avisos, o conteúdo, o mini player e as
  * abas de baixo. Cada aba é uma tela que fica guardada; as telas de detalhe (uma
  * playlist, os episódios de um podcast) entram por cima e saem com o Voltar. O KeyTube
- * (YouTube Music) e os ajustes abrem pela barra do alto, porque as abas de baixo vão
- * até cinco.
+ * (YouTube Music) e as Preferências abrem pela barra do alto, porque as abas de baixo vão
+ * até cinco; o equalizador fica fixo no canto esquerdo dela, o primeiro item que o TalkBack
+ * encontra na tela.
  */
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     lateinit var hub: PlayerHub
         private set
-    /** As atualizações: a verificação de quando o app abre e a dos ajustes. */
+    /** As atualizações: a verificação de quando o app abre e a das Preferências. */
     val updates = UpdateFlow(this)
+    /** O teclado físico, com as teclas do Windows ([KeyboardShortcuts]). */
+    val shortcuts = KeyboardShortcuts(this)
 
     private val tabs = listOf(
-        Tab(R.id.tab_library, "tab_library") { LibraryFragment() },
-        Tab(R.id.tab_playlists, "tab_playlists") { PlaylistsFragment() },
-        Tab(R.id.tab_radios, "tab_radios") { RadiosFragment() },
-        Tab(R.id.tab_podcasts, "tab_podcasts") { PodcastsFragment() },
+        Tab(R.id.tab_library, "tab_library", StartScreens.LIBRARY) { LibraryFragment() },
+        Tab(R.id.tab_playlists, "tab_playlists", StartScreens.PLAYLISTS) { PlaylistsFragment() },
+        Tab(R.id.tab_radios, "tab_radios", StartScreens.RADIOS) { RadiosFragment() },
+        Tab(R.id.tab_podcasts, "tab_podcasts", StartScreens.PODCASTS) { PodcastsFragment() },
     )
 
-    private class Tab(val menuId: Int, val tag: String, val create: () -> Fragment)
+    /** Uma aba de baixo; [startKey] é o nome dela em "Abrir ao iniciar" ([StartScreens]). */
+    private class Tab(val menuId: Int, val tag: String, val startKey: String, val create: () -> Fragment)
 
     private val connectionListener: (MediaController) -> Unit = { updateMiniPlayer(it) }
 
@@ -52,6 +61,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        Cues.attach(this)
         hub = PlayerHub(this)
         hub.onNotice = ::announce
 
@@ -62,6 +72,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.toolbar.inflateMenu(R.menu.main)
+        binding.toolbar.setNavigationOnClickListener { openEqualizer() }
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_keytube -> {
@@ -69,7 +80,7 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
                 R.id.action_settings -> {
-                    if (visibleFragment() !is SettingsFragment) push(SettingsFragment())
+                    if (!isPreferencesRoot(visibleFragment())) push(PreferencesFragment.newInstance())
                     true
                 }
                 R.id.action_account -> {
@@ -95,8 +106,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (savedInstanceState == null) {
-            showTab(R.id.tab_library)
+            // O som de "KeyTune aberto", como no Windows: uma vez quando o app começa, e não
+            // quando a janela volta (a tela girou, o app voltou do segundo plano).
+            if (!openedCuePlayed) {
+                openedCuePlayed = true
+                Cues.play(Cue.APP_OPENED)
+            }
+            openStartScreen()
             if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
+            if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment())
+            openLinkFrom(intent)
         } else {
             refreshTitle()
         }
@@ -116,21 +135,74 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    /** Os avisos dos downloads, falados por esta janela enquanto ela está à vista. */
+    private val downloadAnnouncer: (String, AnnounceKind) -> Unit = { text, kind -> announce(text, kind) }
+
     override fun onStart() {
         super.onStart()
         hub.connect()
+        (application as io.github.edfe.keytune.KeyTuneApp).downloads.announcer = downloadAnnouncer
     }
 
     override fun onStop() {
+        val downloads = (application as io.github.edfe.keytune.KeyTuneApp).downloads
+        // Só larga os avisos se ainda são desta janela: outra janela do app pode tê-los pegado.
+        if (downloads.announcer === downloadAnnouncer) downloads.announcer = null
         hub.release()
         super.onStop()
     }
 
-    /** A notificação do player abre o app já no player. */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
+        shortcuts.dispatch(event) || super.dispatchKeyEvent(event)
+
+    /** A notificação do player abre o app já no player; um link do YouTube de outro app abre no KeyTube. */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
+        // O aviso de notificações novas do YouTube abre a tela delas.
+        if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment())
+        openLinkFrom(intent)
     }
+
+    /**
+     * Um link do YouTube tocado ou compartilhado em outro app, como no Windows: o vídeo toca,
+     * a playlist e o canal abrem no KeyTube. Reabrir o app pelos recentes não repete o link.
+     */
+    private fun openLinkFrom(intent: android.content.Intent?) {
+        intent ?: return
+        if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        // Um arquivo do aparelho aberto por outro app toca aqui; o resto pode ser link do YouTube.
+        if (ExternalFiles.handles(intent)) {
+            ExternalFiles.open(this, intent)
+            return
+        }
+        val link = KeyTubeLinks.linkOf(intent) ?: return
+        KeyTubeLinks.open(this, link, fromOtherApp = true)
+    }
+
+    /**
+     * O que "Abrir ao iniciar" pede, só quando o app começa (não quando a janela é refeita,
+     * que volta onde estava): uma aba, ou o KeyTube por cima da Biblioteca. O player e os
+     * links de outro app abrem depois, por cima.
+     */
+    private fun openStartScreen() {
+        val settings = (application as io.github.edfe.keytune.KeyTuneApp).settings
+        val start = StartScreens.resolve(settings.startScreen, settings.lastTab)
+        showTab(tabs.firstOrNull { it.startKey == start }?.menuId ?: R.id.tab_library)
+        if (start == StartScreens.KEYTUBE) {
+            push(KeyTubeFragment())
+            // Já aberto, para o player ou um link que abram em seguida esconderem o KeyTube.
+            supportFragmentManager.executePendingTransactions()
+        }
+    }
+
+    /** Abre o equalizador por cima da tela atual, se ele ainda não está aberto. */
+    fun openEqualizer() {
+        if (visibleFragment() !is EqualizerFragment) push(EqualizerFragment())
+    }
+
+    private fun isPreferencesRoot(fragment: Fragment?): Boolean =
+        fragment is PreferencesFragment && fragment.arguments == null
 
     /** Abre o player por cima da tela atual, se ele ainda não está aberto. */
     fun openPlayer() {
@@ -151,6 +223,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
         transaction.commitNow()
+        // Para "Última aba usada", em Abrir ao iniciar.
+        tabs.firstOrNull { it.menuId == menuId }?.let { (application as io.github.edfe.keytune.KeyTuneApp).settings.lastTab = it.startKey }
         // Marca a aba sem passar por selectedItemId: ele chama o ouvinte das abas de novo,
         // e quando showTab vem desse ouvinte a aba ainda não está marcada, o que fazia as
         // duas chamarem uma à outra sem parar até o app fechar.
@@ -181,7 +255,14 @@ class MainActivity : AppCompatActivity() {
         // KeyTube, no canto direito, com o nome dela no rótulo que o TalkBack lê.
         val menu = binding.toolbar.menu
         menu.findItem(R.id.action_keytube)?.isVisible = visible !is KeyTubeFragment
-        menu.findItem(R.id.action_settings)?.isVisible = visible !is SettingsFragment
+        menu.findItem(R.id.action_settings)?.isVisible = !isPreferencesRoot(visible)
+        // O equalizador, no canto esquerdo: some só na própria tela dele.
+        if (visible is EqualizerFragment) {
+            binding.toolbar.navigationIcon = null
+        } else if (binding.toolbar.navigationIcon == null) {
+            binding.toolbar.setNavigationIcon(R.drawable.ic_equalizer)
+            binding.toolbar.setNavigationContentDescription(R.string.equalizer_title)
+        }
         hub.controller?.let(::updateMiniPlayer)
         menu.findItem(R.id.action_account)?.let { item ->
             val account = visible as? AccountScreen
@@ -194,13 +275,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Fala uma frase pelo TalkBack (e a mostra na linha de avisos) sem tirar o foco de onde está. */
-    fun announce(text: String) {
+    fun announce(text: String) = announce(text, AnnounceKind.GENERAL)
+
+    /**
+     * O mesmo, para um aviso de uma categoria ([kind]) que a pessoa pode calar em
+     * Preferências, Acessibilidade; com os anúncios desligados, nada fala.
+     */
+    fun announce(text: String, kind: AnnounceKind) {
         if (text.isEmpty()) return
+        val settings = (application as io.github.edfe.keytune.KeyTuneApp).settings
+        if (!Announcements.shouldSpeak(kind, settings.announcementsEnabled, settings.disabledAnnouncements)) return
         val status = binding.status
         if (status.text == text) status.text = ""
         status.text = text
         status.isVisible = true
+        // A linha some depois de um tempo, para não ficar um aviso velho no alto de toda tela.
+        status.removeCallbacks(hideStatus)
+        status.postDelayed(hideStatus, STATUS_SECONDS * 1000L)
     }
+
+    private val hideStatus = Runnable { binding.status.isVisible = false }
 
     private fun updateMiniPlayer(player: Player) {
         val hasMedia = player.mediaItemCount > 0
@@ -215,9 +309,17 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_OPEN_PLAYER = "io.github.edfe.keytune.OPEN_PLAYER"
+        const val EXTRA_OPEN_YOUTUBE_NOTIFICATIONS = "io.github.edfe.keytune.OPEN_YOUTUBE_NOTIFICATIONS"
+
+        /** Quanto tempo a linha de avisos fica à vista depois do último aviso. */
+        private const val STATUS_SECONDS = 8
+
+        /** Se o som de "KeyTune aberto" já tocou neste processo. */
+        private var openedCuePlayed = false
     }
 
     override fun onDestroy() {
+        if (::binding.isInitialized) binding.status.removeCallbacks(hideStatus)
         hub.removePlayerListener(miniListener)
         hub.removeConnectionListener(connectionListener)
         super.onDestroy()

@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
 import io.github.edfe.keytune.core.LibraryPathIndex
+import io.github.edfe.keytune.core.LibrarySort
 import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.core.NaturalOrder
 import io.github.edfe.keytune.data.Settings
@@ -21,7 +22,13 @@ data class LibraryEntry(
     val isFolder: Boolean,
     /** Caminho relativo à pasta da biblioteca, com "/" ("Rock/Album/01.mp3"). */
     val relativePath: String,
+    /** Quando mudou, em milissegundos (0 se o provedor não informa), e o tamanho em bytes. */
+    val lastModified: Long = 0L,
+    val size: Long = 0L,
 ) {
+    /** O que a classificação da biblioteca (LibrarySort) usa deste item. */
+    val sortKey: LibrarySort.Key get() = LibrarySort.Key(isFolder, name, lastModified, size)
+
     val isPlaylist: Boolean get() = !isFolder && MediaTypes.isPlaylistName(name, mimeType)
     val isPlayable: Boolean get() = !isFolder && !isPlaylist && MediaTypes.isPlayableName(name, mimeType)
 }
@@ -47,19 +54,48 @@ class LibraryRepository(private val context: Context, private val settings: Sett
         return resolver.persistedUriPermissions.any { it.uri == root && it.isReadPermission }
     }
 
-    /** Guarda a pasta escolhida e solta a anterior. */
+    /** Se o app pode gravar na pasta da biblioteca (para editar as tags dos arquivos). */
+    fun hasWriteAccess(): Boolean {
+        val root = rootUri ?: return false
+        return resolver.persistedUriPermissions.any { it.uri == root && it.isWritePermission }
+    }
+
+    /**
+     * Guarda a pasta escolhida e solta a anterior. O seletor do sistema libera ler e gravar;
+     * o app guarda as duas, e só a leitura se o sistema não deixar gravar.
+     */
     fun setRoot(tree: Uri) {
-        resolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val readWrite = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        try {
+            resolver.takePersistableUriPermission(tree, readWrite)
+        } catch (exc: SecurityException) {
+            Log.d(TAG, "Folder is read only", exc)
+            resolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
         val previous = rootUri
         if (previous != null && previous != tree) {
-            try {
-                resolver.releasePersistableUriPermission(previous, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (exc: SecurityException) {
-                Log.d(TAG, "Previous folder had no permission", exc)
+            for (flags in listOf(readWrite, Intent.FLAG_GRANT_READ_URI_PERMISSION)) {
+                try {
+                    resolver.releasePersistableUriPermission(previous, flags)
+                    break
+                } catch (exc: SecurityException) {
+                    Log.d(TAG, "Previous folder had no such permission", exc)
+                }
             }
         }
         settings.libraryRoot = tree.toString()
         cachedIndex = null
+    }
+
+    /** Se [uri] é um arquivo de dentro da pasta da biblioteca, pela mesma permissão dela. */
+    fun contains(uri: Uri): Boolean {
+        val root = rootUri ?: return false
+        if (uri.authority != root.authority) return false
+        return try {
+            DocumentsContract.getTreeDocumentId(uri) == DocumentsContract.getTreeDocumentId(root)
+        } catch (exc: IllegalArgumentException) {
+            false
+        }
     }
 
     fun rootEntry(): LibraryEntry? {
@@ -84,6 +120,8 @@ class LibraryRepository(private val context: Context, private val settings: Sett
                     if (name.startsWith(".")) continue
                     val mime = cursor.getString(2).orEmpty()
                     val isFolder = mime == DocumentsContract.Document.MIME_TYPE_DIR
+                    val modified = if (cursor.isNull(3)) 0L else cursor.getLong(3)
+                    val size = if (cursor.isNull(4)) 0L else cursor.getLong(4)
                     val entry = LibraryEntry(
                         uri = DocumentsContract.buildDocumentUriUsingTree(tree, documentId),
                         documentId = documentId,
@@ -91,6 +129,8 @@ class LibraryRepository(private val context: Context, private val settings: Sett
                         mimeType = mime,
                         isFolder = isFolder,
                         relativePath = if (folder.relativePath.isEmpty()) name else "${folder.relativePath}/$name",
+                        lastModified = modified,
+                        size = size,
                     )
                     if (entry.isFolder || entry.isPlayable || entry.isPlaylist) result += entry
                 }
@@ -179,6 +219,8 @@ class LibraryRepository(private val context: Context, private val settings: Sett
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+            DocumentsContract.Document.COLUMN_SIZE,
         )
     }
 }

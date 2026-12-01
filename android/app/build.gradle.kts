@@ -1,3 +1,5 @@
+import java.io.File
+
 plugins {
     alias(libs.plugins.android.application)
 }
@@ -99,10 +101,61 @@ android {
         checkDependencies = false
         // A pasta values/ é o português (a língua de origem do KeyTune); as outras vêm dos .po.
         disable += setOf("MissingTranslation")
+        // A checagem de observers do androidx.fragment segue cada chamada de método da tela
+        // sem guardar o que já viu, e nas telas de lista do KeyTune (linhas com lambdas que
+        // refazem a lista) ela não termina: o lint passava de 40 minutos. As três checagens
+        // dela são sobre LiveData (o app não usa), menus (não usa addMenuProvider) e o
+        // botão voltar, cujos dois usos já seguem a regra (onCreate e viewLifecycleOwner).
+        disable += setOf("FragmentLiveDataObserve", "FragmentBackPressedCallback", "FragmentAddMenuProvider")
     }
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+    }
+}
+
+/**
+ * Põe no APK o manual e o histórico de mudanças do Android (android/docs) e os créditos do
+ * KeyTune para Windows (a pasta docs da raiz), que Preferências, Geral, Sobre mostram como na
+ * Ajuda do Windows. O histórico vai inteiro, com as notas da próxima versão (unreleased), que
+ * aparecem primeiro, como no Windows.
+ */
+abstract class CopyKeyTuneDocs : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val changelog: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val credits: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val manual: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        for ((folder, files) in listOf("changelog" to changelog, "credits" to credits, "manual" to manual)) {
+            val dir = File(out, folder).apply { mkdirs() }
+            for (file in files.files) file.copyTo(File(dir, file.name), overwrite = true)
+        }
+    }
+}
+
+val copyKeyTuneDocs = tasks.register<CopyKeyTuneDocs>("copyKeyTuneDocs") {
+    changelog.from(fileTree(rootProject.file("docs/changelog")) { include("*.md") })
+    credits.from(fileTree(rootProject.file("../docs")) { include("credits*.md") })
+    manual.from(fileTree(rootProject.file("docs")) { include("manual.md", "manual.*.md") })
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyKeyTuneDocs, CopyKeyTuneDocs::outputDir)
     }
 }
 
@@ -119,6 +172,8 @@ dependencies {
     implementation(libs.media3.session)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.newpipe.extractor)
+    // As tags dos arquivos (o Ctrl+I do Windows, que lá usa a mutagen).
+    implementation(libs.jaudiotagger)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs.nio)
 

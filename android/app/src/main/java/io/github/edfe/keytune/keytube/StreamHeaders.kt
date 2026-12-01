@@ -8,7 +8,7 @@ package io.github.edfe.keytune.keytube
 object StreamHeaders {
     const val BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
     private const val ANDROID_USER_AGENT = "com.google.android.youtube/20.10.38 (Linux; U; Android 15; US) gzip"
-    private const val ANDROID_VR_USER_AGENT =
+    internal const val ANDROID_VR_USER_AGENT =
         "com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip"
     private const val IOS_USER_AGENT = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
 

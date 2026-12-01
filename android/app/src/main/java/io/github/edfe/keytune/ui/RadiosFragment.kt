@@ -10,7 +10,10 @@ import android.text.InputType
 import android.view.View
 import androidx.core.content.getSystemService
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.MediaTypes
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
 import io.github.edfe.keytune.radio.RadioBrowserClient
 import io.github.edfe.keytune.radio.RadioGroup
@@ -82,6 +85,19 @@ class RadiosFragment : ListScreen() {
         enableSearch(getString(R.string.radio_search_hint)) { text -> search(text) }
         updateSearchSource()
         open(current, focus = null)
+    }
+
+    /** O "Meu país" pode ter mudado nas Preferências: o Onde buscar e o início seguem o novo. */
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (hidden || !isViewReady) return
+        // Buscar no país antigo vira buscar no novo; Todo o mundo continua.
+        if (!searchCountry.isNullOrEmpty() && searchCountry != country()) searchCountry = null
+        updateSearchSource()
+        if (current.kind == Kind.HOME) {
+            entries = homeEntries()
+            render(focusId = null)
+        }
     }
 
     // País das rádios -------------------------------------------------------------------------
@@ -254,6 +270,8 @@ class RadiosFragment : ListScreen() {
         val start = offset
         val firstNew = entries.size
         loading = true
+        // O som de mais itens só quando a lista cresce, não ao abrir a pasta.
+        if (start > 0) Cues.play(Cue.LOADING)
         render(focusId = null)
         background(
             work = { fetch(folder, start) },
@@ -403,7 +421,8 @@ class RadiosFragment : ListScreen() {
         }.joinToString(". ")
         val item = MediaItems.radio(station)
         val actions = buildList {
-            addAll(TrackActions.base(this@RadiosFragment, item, play = { play(station) }, extraInfo = details(station)))
+            // O Copiar link fica de fora: a rádio tem o Copiar o endereço do stream, com o nome do Windows.
+            addAll(TrackActions.base(this@RadiosFragment, item, play = { play(station) }, extraInfo = details(station), copyLink = false))
             add(
                 RowAction(getString(if (favorite) R.string.radio_remove_favorite else R.string.radio_add_favorite)) {
                     toggleFavorite(station)
@@ -487,7 +506,7 @@ class RadiosFragment : ListScreen() {
     private fun copyStream(station: RadioStation) {
         val clipboard = requireContext().getSystemService<ClipboardManager>() ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText(station.name, station.streamUrl))
-        announce(getString(R.string.radio_stream_copied))
+        announce(getString(R.string.radio_stream_copied), AnnounceKind.CONFIRMATIONS)
     }
 
     private fun vote(station: RadioStation) {

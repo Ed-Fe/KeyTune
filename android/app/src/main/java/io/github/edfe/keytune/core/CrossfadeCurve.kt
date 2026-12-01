@@ -21,6 +21,13 @@ object CrossfadeCurve {
     const val LOCAL_LEAD_MS = 1_200L
     const val STREAM_LEAD_MS = 3_000L
 
+    /**
+     * Na troca manual, o ponto da faixa atual onde as duas começam juntas fica este tanto à
+     * frente: o tempo de o segundo player carregar a faixa atual (que ele já tem no cache).
+     */
+    const val MANUAL_LOCAL_LEAD_MS = 300L
+    const val MANUAL_STREAM_LEAD_MS = 900L
+
     /** Quanto o crossfade espera o segundo player ficar pronto antes de desistir. */
     const val LOCAL_TIMEOUT_MS = 5_000L
     const val STREAM_TIMEOUT_MS = 15_000L

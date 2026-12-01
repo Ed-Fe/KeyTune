@@ -4,7 +4,13 @@ import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
+import io.github.edfe.keytune.keytube.ChannelState
+import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.KeyTubeItem
+import io.github.edfe.keytune.playback.Cues
+import io.github.edfe.keytune.playback.MediaItems
 
 /**
  * Um álbum, uma playlist, um artista, um canal, uma seção ou uma pasta (um país do Em
@@ -19,6 +25,173 @@ class KeyTubeListFragment : KeyTubeScreen() {
     private val kind: KeyTubeItem.Kind
         get() = runCatching { KeyTubeItem.Kind.valueOf(args.getString(ARG_KIND).orEmpty()) }.getOrDefault(KeyTubeItem.Kind.PLAYLIST)
 
+    /** O link do canal que esta tela mostra, quando ela é um canal do YouTube. */
+    private val channelUrl: String?
+        get() = args.getString(ARG_REF)?.takeIf {
+            it.startsWith("http") && (kind == KeyTubeItem.Kind.CHANNEL || kind == KeyTubeItem.Kind.ARTIST)
+        }
+
+    /** O id `UC...` do canal, guardado depois da primeira vez que se descobre. */
+    private var channelId: String? = null
+
+    override fun leadingRows(): List<Row> {
+        if (channelUrl == null) return emptyList()
+        val channel = screenTitle
+        return buildList {
+            add(Row(
+                id = "channel-search",
+                title = getString(R.string.yt_channel_search),
+                clickLabel = getString(R.string.search),
+                onClick = { searchChannel(channel) },
+            ))
+            if (app.keyTubeAccount.isSignedIn) {
+                add(Row(
+                    id = "channel-subscription",
+                    title = getString(R.string.yt_channel_subscription),
+                    clickLabel = getString(R.string.keytube_open),
+                    onClick = { manageSubscription(channel) },
+                ))
+            }
+            add(Row(
+                id = "channel-about",
+                title = getString(R.string.yt_channel_about),
+                clickLabel = getString(R.string.keytube_open),
+                onClick = { showAbout(channel) },
+            ))
+            add(Row(
+                id = "channel-posts",
+                title = getString(R.string.yt_channel_posts),
+                detail = getString(R.string.library_kind_folder),
+                clickLabel = getString(R.string.keytube_open),
+                onClick = { channelUrl?.let { main.push(ChannelPostsFragment.create(it, channel)) } },
+            ))
+        }
+    }
+
+    /** Numa playlist da conta no YouTube Music, cada faixa pode sair dela, como no Windows. */
+    override fun extraActions(item: KeyTubeItem): List<RowAction> {
+        val ref = args.getString(ARG_REF) ?: return emptyList()
+        val shown = KeyTubeItem(kind = kind, title = screenTitle, openRef = ref)
+        if (!KeyTubeAccountActions.isOwnPlaylist(shown) || !app.keyTubeAccount.isSignedIn || item.videoId == null) return emptyList()
+        return listOf(RowAction(getString(R.string.yt_remove_from_playlist)) {
+            background(
+                work = { app.keyTubeAccount.removeFromPlaylist(ref, item) },
+                onError = { exc -> announce(getString(R.string.yt_remove_from_playlist_failed) + " " + KeyTubeException.message(requireContext(), exc)) },
+            ) {
+                removeItem(item)
+                Cues.play(Cue.SUCCESS)
+                announce(getString(R.string.yt_removed_from_playlist, item.title), AnnounceKind.CONFIRMATIONS)
+            }
+        })
+    }
+
+    /** Descobre o id do canal (pelo link, ou perguntando ao YouTube) e faz [then] com ele. */
+    private fun withChannelId(then: (String) -> Unit) {
+        channelId?.let { then(it); return }
+        val url = channelUrl ?: return
+        background(
+            work = { app.youTubeWeb.channelId(url) ?: throw KeyTubeException(KeyTubeException.Reason.UNAVAILABLE) },
+            onError = { exc -> announce(KeyTubeException.message(requireContext(), exc)) },
+        ) { id ->
+            channelId = id
+            then(id)
+        }
+    }
+
+    private fun searchChannel(channel: String) {
+        val url = channelUrl ?: return
+        Dialogs.askText(requireContext(), getString(R.string.yt_channel_search_title), getString(R.string.yt_channel_search_label, channel)) { query ->
+            announce(getString(R.string.yt_channel_searching, query))
+            main.push(
+                create(
+                    KeyTubeItem(
+                        kind = KeyTubeItem.Kind.PLAYLIST,
+                        title = getString(R.string.yt_channel_results, query, channel),
+                        openRef = KeyTubeItem.CHANNEL_SEARCH_PREFIX + url + "\n" + query,
+                    ),
+                ),
+            )
+        }
+    }
+
+    /**
+     * Como no Windows: sem inscrição, pergunta se quer se inscrever; com ela, escolhe o que
+     * o sino avisa ou cancela a inscrição.
+     */
+    private fun manageSubscription(channel: String) {
+        withChannelId { id ->
+            announce(getString(R.string.yt_subscription_checking, channel))
+            background(
+                work = { app.youTubeWeb.channelState(id) },
+                onError = { exc -> announce(getString(R.string.yt_subscription_check_failed) + " " + KeyTubeException.message(requireContext(), exc)) },
+            ) { state ->
+                if (!state.subscribed) {
+                    Dialogs.confirm(
+                        requireContext(),
+                        getString(R.string.yt_subscription_title),
+                        getString(R.string.yt_subscription_ask, channel),
+                        getString(R.string.yt_subscribe),
+                    ) {
+                        channelChange(channel, { app.youTubeWeb.subscribe(id) }, getString(R.string.yt_subscribed, channel))
+                    }
+                    return@background
+                }
+                val bells = listOf(
+                    ChannelState.Bell.ALL to R.string.yt_bell_all,
+                    ChannelState.Bell.PERSONALIZED to R.string.yt_bell_personalized,
+                    ChannelState.Bell.NONE to R.string.yt_bell_none,
+                )
+                val options = bells.map { getString(it.second) } + getString(R.string.yt_unsubscribe)
+                val checked = bells.indexOfFirst { it.first == state.bell }
+                Dialogs.choose(requireContext(), getString(R.string.yt_subscription_subscribed, channel), options, checked) { which ->
+                    if (which == bells.size) {
+                        channelChange(channel, { app.youTubeWeb.unsubscribe(id) }, getString(R.string.yt_unsubscribed, channel))
+                    } else {
+                        val bell = bells[which]
+                        if (bell.first == state.bell) return@choose
+                        channelChange(channel, { app.youTubeWeb.setBell(id, bell.first) }, getString(R.string.yt_bell_set, channel, getString(bellLevel(bell.first))))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun bellLevel(bell: ChannelState.Bell): Int = when (bell) {
+        ChannelState.Bell.ALL -> R.string.yt_bell_level_all
+        ChannelState.Bell.PERSONALIZED -> R.string.yt_bell_level_personalized
+        ChannelState.Bell.NONE -> R.string.yt_bell_level_none
+    }
+
+    private fun channelChange(channel: String, work: () -> Unit, done: String) {
+        background(
+            work = work,
+            onError = { exc -> announce(getString(R.string.yt_channel_change_failed, channel) + " " + KeyTubeException.message(requireContext(), exc)) },
+        ) { announce(done) }
+    }
+
+    /** O "Sobre" do canal numa janela que o TalkBack lê inteira, como a caixa de leitura do Windows. */
+    private fun showAbout(channel: String) {
+        withChannelId { id ->
+            announce(getString(R.string.yt_channel_about_loading))
+            background(
+                work = { app.youTubeWeb.channelAbout(id) },
+                onError = { exc -> announce(getString(R.string.yt_channel_about_failed) + " " + KeyTubeException.message(requireContext(), exc)) },
+            ) { about ->
+                val lines = buildList {
+                    add(channel)
+                    listOf(about.subscribers, about.videos, about.views).filter { it.isNotEmpty() }
+                        .takeIf { it.isNotEmpty() }?.let { add(it.joinToString(" · ")) }
+                    if (about.joined.isNotEmpty()) add(about.joined)
+                    if (about.country.isNotEmpty()) add(getString(R.string.yt_channel_country, about.country))
+                    if (about.description.isNotEmpty()) addAll(listOf("", about.description))
+                    if (about.links.isNotEmpty()) addAll(listOf("", getString(R.string.yt_channel_links)) + about.links)
+                    if (about.url.isNotEmpty()) addAll(listOf("", about.url))
+                }
+                Dialogs.showText(requireContext(), getString(R.string.yt_channel_about_title, channel), lines.joinToString("\n"))
+            }
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setHeading(screenTitle)
@@ -29,16 +202,23 @@ class KeyTubeListFragment : KeyTubeScreen() {
             openRef = args.getString(ARG_REF),
             children = shelfKey?.let(KeyTubeShelves::get).orEmpty(),
         )
-        if (canPlayContents(shown)) {
-            setActions(
+        // Tocar, aleatório, fila, playlist e Baixar tudo quando a lista tem músicas; o Localizar sempre.
+        setActions(
+            if (canPlayContents(shown)) {
                 listOf(
                     ScreenAction(getString(R.string.play)) { play(items, 0, shuffled = false) },
                     ScreenAction(getString(R.string.play_shuffled)) { play(items, 0, shuffled = true) },
                     ScreenAction(getString(R.string.add_to_queue)) { enqueue(items) },
                     ScreenAction(getString(R.string.add_to_playlist)) { PlaylistPicker.add(this, entriesOf(items)) },
-                ),
-            )
-        }
+                    ScreenAction(getString(R.string.download_all)) {
+                        DownloadActions.requestAll(main, items.mapNotNull(MediaItems::keyTube), screenTitle)
+                    },
+                    findAction(),
+                )
+            } else {
+                listOf(findAction())
+            },
+        )
         if (shelfKey != null) {
             val children = KeyTubeShelves.get(shelfKey)
             if (children == null) showMessage(getString(R.string.keytube_shelf_gone)) else showLoaded(children, getString(R.string.keytube_empty_list))

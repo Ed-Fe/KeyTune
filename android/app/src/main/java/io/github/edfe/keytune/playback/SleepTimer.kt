@@ -9,6 +9,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.Cue
 
 /**
  * O temporizador, como no KeyTune para Windows: pausa depois de um tempo combinado ou ao
@@ -26,6 +27,8 @@ class SleepTimer(
     private val notice: (String) -> Unit,
     /** O estado mudou e precisa ir para as telas. */
     private val changed: () -> Unit,
+    /** O player continua parando ao fim de cada faixa sem o temporizador ("Tocar apenas esta faixa"). */
+    private val keepsPausingAtEnd: () -> Boolean = { false },
 ) {
     private var endAtMs: Long? = null
     private var endOfItem = false
@@ -33,6 +36,9 @@ class SleepTimer(
     private var warnedOne = false
 
     val isActive: Boolean get() = endAtMs != null || endOfItem
+
+    /** O temporizador pausa ao fim da faixa atual. */
+    val pausesAtEndOfItem: Boolean get() = endOfItem
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -48,10 +54,12 @@ class SleepTimer(
                 left <= ONE_MINUTE_MS && !warnedOne -> {
                     warnedOne = true
                     warnedFive = true
+                    Cues.play(Cue.TIMER_WARNING)
                     notice(context.getString(R.string.sleep_left_one))
                 }
                 left <= 5 * ONE_MINUTE_MS && !warnedFive -> {
                     warnedFive = true
+                    Cues.play(Cue.TIMER_WARNING)
                     notice(context.getString(R.string.sleep_left_many, 5))
                 }
             }
@@ -113,7 +121,7 @@ class SleepTimer(
     private fun clear() {
         handler.removeCallbacks(ticker)
         endAtMs = null
-        if (endOfItem) player.pauseAtEndOfMediaItems = false
+        if (endOfItem) player.pauseAtEndOfMediaItems = keepsPausingAtEnd()
         endOfItem = false
         changed()
     }

@@ -8,6 +8,7 @@ import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.getSystemService
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.core.Opml
 import io.github.edfe.keytune.core.PodcastEpisode
@@ -19,14 +20,15 @@ import java.util.Locale
  * Os podcasts, organizados como no KeyTune para Windows (src/player/podcasts/folders.py e
  * panel.py): a busca "Buscar podcast ou colar endereço do feed" com o Buscar por (Podcasts
  * ou Episódios), e no início as pastas Minhas assinaturas, Episódios novos das assinaturas,
- * Continuar ouvindo, Ouvidos recentemente e Mais populares no país. Um endereço de feed
- * colado abre o podcast. As pastas e a busca abrem na mesma lista, e o Voltar volta. O
+ * Continuar ouvindo, Ouvidos recentemente, Mais populares no país e Países (os mais
+ * populares de cada país da lista do Windows). O país é o "País do catálogo" das
+ * Preferências ou, sem ele, o das rádios. Um endereço de feed colado abre o podcast. As pastas e a busca abrem na mesma lista, e o Voltar volta. O
  * botão Ações importa e exporta as assinaturas em OPML.
  */
 class PodcastsFragment : ListScreen() {
     override val screenTitle: String get() = getString(R.string.tab_podcasts)
 
-    private enum class Kind { HOME, SUBSCRIPTIONS, NEW_EPISODES, IN_PROGRESS, RECENTS, TOP, SEARCH_SHOWS, SEARCH_EPISODES }
+    private enum class Kind { HOME, SUBSCRIPTIONS, NEW_EPISODES, IN_PROGRESS, RECENTS, TOP, COUNTRIES, COUNTRY, SEARCH_SHOWS, SEARCH_EPISODES }
 
     private data class Folder(val kind: Kind, val title: String, val query: String = "") {
         val id: String get() = "folder|${kind.name}|$query"
@@ -76,14 +78,13 @@ class PodcastsFragment : ListScreen() {
         render(null)
     }
 
+    /** O "País do catálogo" das Preferências; vazio segue o "Meu país" das rádios, como no Windows. */
     private fun country(): String =
-        app.settings.radioCountry?.takeIf { it.length == 2 } ?: Locale.getDefault().country.uppercase(Locale.ROOT).takeIf { it.length == 2 }.orEmpty()
+        app.settings.podcastCountry.takeIf { it.length == 2 }
+            ?: app.settings.radioCountry?.takeIf { it.length == 2 }
+            ?: Locale.getDefault().country.uppercase(Locale.ROOT).takeIf { it.length == 2 }.orEmpty()
 
-    private fun countryName(code: String): String = try {
-        Locale.Builder().setRegion(code).build().displayCountry.ifEmpty { code }
-    } catch (exc: java.util.IllformedLocaleException) {
-        code
-    }
+    private fun countryName(code: String): String = ContentRegions.name(code)
 
     private fun updateSearchScope() {
         val label = getString(if (searchEpisodes) R.string.podcast_scope_episodes else R.string.tab_podcasts)
@@ -139,7 +140,12 @@ class PodcastsFragment : ListScreen() {
             FolderEntry(Folder(Kind.IN_PROGRESS, getString(R.string.podcast_in_progress)), countText(R.string.episode_count_short, inProgress().size)),
             FolderEntry(Folder(Kind.RECENTS, getString(R.string.podcast_recents)), ""),
             FolderEntry(Folder(Kind.TOP, topTitle()), ""),
+            FolderEntry(Folder(Kind.COUNTRIES, getString(R.string.radio_countries_folder)), ""),
         )
+        // A lista curta de países do Windows; cada um abre os mais populares de lá.
+        Kind.COUNTRIES -> ContentRegions.sortedCodes().map { code ->
+            FolderEntry(Folder(Kind.COUNTRY, getString(R.string.podcast_top_in, countryName(code)), code), "")
+        }
         Kind.SUBSCRIPTIONS -> app.podcastStore.subscriptions().map(::ShowEntry)
         Kind.IN_PROGRESS -> inProgress().map { EpisodeEntry(it.show, it.episode) }
         Kind.RECENTS -> app.podcastHistory.all().map { EpisodeEntry(it.show, it.episode) }
@@ -165,6 +171,7 @@ class PodcastsFragment : ListScreen() {
             work = {
                 when (folder.kind) {
                     Kind.TOP -> app.podcasts.topShows(code).map(::ShowEntry)
+                    Kind.COUNTRY -> app.podcasts.topShows(folder.query).map(::ShowEntry)
                     Kind.SEARCH_SHOWS -> app.podcasts.search(folder.query, code).map(::ShowEntry)
                     Kind.SEARCH_EPISODES -> app.podcasts.searchEpisodes(folder.query, code).map { (show, episode) -> EpisodeEntry(show, episode) }
                     else -> {
@@ -300,14 +307,14 @@ class PodcastsFragment : ListScreen() {
     private fun copyFeed(show: PodcastShow) {
         val clipboard = requireContext().getSystemService<ClipboardManager>() ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText(show.title, show.feedUrl))
-        announce(getString(R.string.podcast_feed_copied))
+        announce(getString(R.string.podcast_feed_copied), AnnounceKind.CONFIRMATIONS)
     }
 
     // OPML -----------------------------------------------------------------------------------
 
     private fun importOpml(uri: Uri) {
         val resolver = requireContext().contentResolver
-        announce(getString(R.string.loading))
+        announce(getString(R.string.loading), AnnounceKind.PROGRESS)
         background(
             work = {
                 val bytes = resolver.openInputStream(uri)?.use { input ->
@@ -378,6 +385,6 @@ class PodcastsFragment : ListScreen() {
         const val OPML_FILE_NAME = "keytune-podcasts.opml"
         const val MAX_OPML_BYTES = 5 * 1024 * 1024
         /** As listas que moram no aparelho e não vão à internet. */
-        val LOCAL = setOf(Kind.HOME, Kind.SUBSCRIPTIONS, Kind.IN_PROGRESS, Kind.RECENTS)
+        val LOCAL = setOf(Kind.HOME, Kind.SUBSCRIPTIONS, Kind.IN_PROGRESS, Kind.RECENTS, Kind.COUNTRIES)
     }
 }

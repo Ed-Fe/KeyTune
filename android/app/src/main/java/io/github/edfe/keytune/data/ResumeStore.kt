@@ -22,6 +22,9 @@ class ResumeStore(directory: File) {
 
     fun get(key: String): Long? = load()[key]
 
+    /** As mídias com posição guardada, da que parou por último para a mais antiga. */
+    fun keysNewestFirst(): List<String> = load().keys.reversed()
+
     fun put(key: String, positionMs: Long) {
         val map = load()
         if (map[key] == positionMs) return

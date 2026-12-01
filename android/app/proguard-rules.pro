@@ -4,6 +4,15 @@
 -keep class org.mozilla.javascript.** { *; }
 -keep class org.mozilla.classfile.ClassFileWriter
 -dontwarn org.mozilla.javascript.tools.**
+
+# A jaudiotagger cria os quadros das tags (ID3, MP4, Vorbis) por reflexão, pelo nome da classe.
+-keep class org.jaudiotagger.** { *; }
+# As partes de imagem dela usam o java.awt e o javax.imageio, que o Android não tem; o app
+# grava e lê a capa como bytes, sem passar por elas.
+-dontwarn java.awt.**
+-dontwarn javax.imageio.**
+-dontwarn javax.swing.**
+
 # O otimizador do Rhino gera bytecode da JVM e liga chamadas pelo jdk.dynalink, que não existe
 # no Android. No Android o Rhino só interpreta, então esse caminho nunca roda.
 -dontwarn jdk.dynalink.**

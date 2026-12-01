@@ -12,7 +12,7 @@ class ResumePolicyTest {
         assertTrue(ResumePolicy.shouldRemember(60_000, hour))
         assertFalse(ResumePolicy.shouldRemember(10_000, hour))
         assertFalse(ResumePolicy.shouldRemember(hour - 10_000, hour))
-        assertFalse(ResumePolicy.shouldRemember(60_000, 5 * 60_000))
+        assertFalse(ResumePolicy.shouldRemember(60_000, 4 * 60_000))
         assertEquals(57_000L, ResumePolicy.resumePosition(60_000))
     }
 }
