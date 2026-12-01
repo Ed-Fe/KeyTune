@@ -53,6 +53,13 @@ object DownloadNames {
         return "${base.take(MAX_BASE_LENGTH).trim().trimEnd('.')}.$extension"
     }
 
+    /**
+     * A subpasta de um "Baixar tudo", com o nome da lista (o álbum, a playlist, o podcast),
+     * como o "Baixar playlist inteira" do Windows. Sem nome que sirva, null: vai para a pasta de sempre.
+     */
+    fun folderName(listName: String): String? =
+        clean(listName).take(MAX_BASE_LENGTH).trim().trimEnd('.').ifEmpty { null }
+
     private fun clean(text: String): String = text.replace(FORBIDDEN, " ").replace(SPACES, " ").trim().trimStart('.')
 
     /** A extensão pelo tipo; sem tipo conhecido, pela do endereço; sem nada, mp3. */

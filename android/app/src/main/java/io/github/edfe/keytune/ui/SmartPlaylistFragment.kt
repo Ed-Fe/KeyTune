@@ -33,10 +33,13 @@ class SmartPlaylistFragment : ListScreen() {
             }
         }
         refresh()
+        // O que toca e os marcadores mudam as linhas no lugar; a regra só é montada de novo ao voltar à tela.
+        watchRowState { shown?.let { (rule, found) -> show(rule, found) } }
     }
 
     override fun onDestroyView() {
         loaded = false
+        shown = null
         super.onDestroyView()
     }
 
@@ -49,6 +52,8 @@ class SmartPlaylistFragment : ListScreen() {
     private var loaded = false
     /** A montagem em andamento; uma nova cancela a anterior. */
     private var buildJob: Job? = null
+    /** A regra e as mídias à vista, para refazer as linhas quando a mídia que toca muda. */
+    private var shown: Pair<SmartPlaylists.Rule, List<Found>>? = null
 
     private fun refresh() {
         if (!isViewReady) return
@@ -56,6 +61,7 @@ class SmartPlaylistFragment : ListScreen() {
         if (rule == null) {
             buildJob?.cancel()
             loaded = false
+            shown = null
             setHeading(ruleName)
             setActions(emptyList())
             showRows(emptyList(), getString(R.string.smart_playlist_missing))
@@ -73,6 +79,7 @@ class SmartPlaylistFragment : ListScreen() {
             work = { build(library, rule, records) },
             onError = {
                 loaded = false
+                shown = null
                 setHeading(ruleName)
                 setActions(ruleActions(rule, emptyList()))
                 showRows(emptyList(), getString(R.string.smart_playlist_failed))
@@ -80,10 +87,11 @@ class SmartPlaylistFragment : ListScreen() {
         ) { found -> show(rule, found) }
     }
 
-    /** Tocar, aleatório e fila (como em toda lista, quando há o que tocar), depois editar e apagar a regra. */
+    /** Tocar, aleatório e fila (como em toda lista, quando há o que tocar), depois editar, Localizar e apagar a regra. */
     private fun ruleActions(rule: SmartPlaylists.Rule, items: List<MediaItem>): List<ScreenAction> =
         (if (items.isEmpty()) emptyList() else ListPlay.screenActions(this, ListPlay.now(items))) + listOf(
             ScreenAction(getString(R.string.smart_playlist_edit)) { main.push(SmartPlaylistEditorFragment.create(rule.name)) },
+            findAction(),
             ScreenAction(getString(R.string.delete)) {
                 PlaylistDeletion.confirmSmart(this, rule) { index -> PlaylistDeletion.closeDeleted(this, smart = true, index = index) }
             },
@@ -92,14 +100,16 @@ class SmartPlaylistFragment : ListScreen() {
     private fun show(rule: SmartPlaylists.Rule, found: List<Found>) {
         if (!isViewReady) return
         loaded = true
+        shown = rule to found
         val items = found.map { it.item }
+        val playing = currentMediaId
         setHeading(getString(R.string.playlist_heading, rule.name, found.size))
         setActions(ruleActions(rule, items))
         val rows = found.mapIndexed { index, entry ->
             Row(
                 id = "smart_item_$index",
                 title = entry.candidate.label,
-                detail = detail(entry.candidate),
+                detail = mediaDetail(items[index].mediaId, playing = items[index].mediaId == playing, base = playCount(entry.candidate)),
                 clickLabel = getString(R.string.play_from_here),
                 onClick = { main.hub.play(items, index) },
                 actions = TrackActions.base(this, items[index], play = { main.hub.play(items, index) }),
@@ -108,13 +118,12 @@ class SmartPlaylistFragment : ListScreen() {
         showRows(rows, getString(R.string.smart_playlist_no_match))
     }
 
-    private fun detail(candidate: SmartPlaylists.Candidate): String = buildList {
-        if (candidate.favorite) add(getString(R.string.info_favorite))
-        if (candidate.rating == 1) add(getString(R.string.marks_rating_one))
-        if (candidate.rating > 1) add(getString(R.string.marks_rating_many, candidate.rating))
-        if (candidate.playCount == 1) add(getString(R.string.retro_play_one))
-        if (candidate.playCount > 1) add(getString(R.string.retro_play_many, candidate.playCount))
-    }.joinToString(", ")
+    /** Quantas vezes tocou; o favorito e as estrelas vêm de [mediaDetail], sempre os de agora. */
+    private fun playCount(candidate: SmartPlaylists.Candidate): String = when {
+        candidate.playCount == 1 -> getString(R.string.retro_play_one)
+        candidate.playCount > 1 -> getString(R.string.retro_play_many, candidate.playCount)
+        else -> ""
+    }
 
     companion object {
         private const val ARG_NAME = "name"

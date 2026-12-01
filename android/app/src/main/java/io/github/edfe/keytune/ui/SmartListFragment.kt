@@ -207,9 +207,13 @@ class SmartListFragment : ListScreen() {
         },
     )
 
-    /** Tocar, aleatório e fila, como em toda lista, depois as ações próprias desta lista. */
+    /**
+     * Tocar, aleatório e fila, como em toda lista, depois as ações próprias desta lista. O
+     * Localizar fica nas listas sem a caixa de filtro (o histórico tem a dele), antes de Limpar.
+     */
     private fun screenActions(entries: List<Entry>): List<ScreenAction> = buildList {
         if (entries.isNotEmpty()) addAll(ListPlay.screenActions(this@SmartListFragment, ListPlay.now(entries.map { item(it) })))
+        if (kind != HISTORY) add(findAction())
         when (kind) {
             HISTORY -> {
                 add(ScreenAction(getString(R.string.history_change_view)) { chooseView() })

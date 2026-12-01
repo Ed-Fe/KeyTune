@@ -24,6 +24,8 @@ class QueueFragment : ListScreen() {
         }
     }
     private val connectionListener: (MediaController) -> Unit = { refresh(it) }
+    /** Um favorito ou uma avaliação mudou: as linhas mostram os marcadores. */
+    private val marksListener: () -> Unit = { main.hub.controller?.let { refresh(it) } }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -31,17 +33,20 @@ class QueueFragment : ListScreen() {
             listOf(
                 ScreenAction(getString(R.string.queue_go_to_current)) { focusCurrent() },
                 ScreenAction(getString(R.string.queue_save_as_playlist)) { saveAsPlaylist() },
+                findAction(),
                 ScreenAction(getString(R.string.queue_clear)) { clear() },
             ),
         )
         main.hub.addPlayerListener(listener)
         main.hub.addConnectionListener(connectionListener)
+        app.libraryMarks.addListener(marksListener)
         if (main.hub.controller == null) showRows(emptyList(), getString(R.string.loading))
     }
 
     override fun onDestroyView() {
         main.hub.removePlayerListener(listener)
         main.hub.removeConnectionListener(connectionListener)
+        app.libraryMarks.removeListener(marksListener)
         super.onDestroyView()
     }
 
@@ -53,10 +58,8 @@ class QueueFragment : ListScreen() {
         val rows = (0 until count).map { index ->
             val item = player.getMediaItemAt(index)
             val title = MediaItems.label(item.mediaMetadata).ifEmpty { getString(R.string.untitled) }
-            val detail = buildList {
-                add(getString(R.string.position_of, index + 1, count))
-                if (index == current) add(getString(R.string.queue_current))
-            }.joinToString(". ")
+            // "Tocando" no que toca, os marcadores e a posição: "Tocando. Favorito, 5 estrelas. 3 de 10".
+            val detail = mediaDetail(item.mediaId, playing = index == current, base = getString(R.string.position_of, index + 1, count))
             Row(
                 id = "$index",
                 title = title,

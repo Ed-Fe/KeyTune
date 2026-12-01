@@ -19,7 +19,7 @@ msgstr ""
 msgid "Podcasts"
 msgstr ""
 
-#. tab_now_playing, autodj_mark_playing
+#. tab_now_playing, autodj_mark_playing, row_playing
 msgid "Tocando"
 msgstr ""
 
@@ -1085,10 +1085,6 @@ msgstr ""
 
 #. queue_empty
 msgid "A fila está vazia."
-msgstr ""
-
-#. queue_current, lyrics_now
-msgid "Tocando agora"
 msgstr ""
 
 #. queue_go_to_current
@@ -2405,6 +2401,10 @@ msgstr ""
 
 #. lyrics_no_words
 msgid "Trecho sem letra"
+msgstr ""
+
+#. lyrics_now
+msgid "Tocando agora"
 msgstr ""
 
 #. lyrics_go_to_line
@@ -5393,4 +5393,128 @@ msgstr ""
 
 #. equalizer_playlist_own_off
 msgid "A playlist %1$s voltou a seguir o equalizador geral."
+msgstr ""
+
+#. find_in_list
+msgid "Localizar…"
+msgstr ""
+
+#. find_next
+msgid "Localizar o próximo"
+msgstr ""
+
+#. find_title
+msgid "Localizar item"
+msgstr ""
+
+#. find_label
+msgid "Texto a localizar"
+msgstr ""
+
+#. find_no_match
+msgid "Nenhum item corresponde a “%1$s”."
+msgstr ""
+
+#. find_nothing_here
+msgid "Não há itens para localizar nesta tela."
+msgstr ""
+
+#. shortcut_find
+msgid "Localizar um item na lista"
+msgstr ""
+
+#. shortcut_find_next
+msgid "Próximo resultado da busca na lista"
+msgstr ""
+
+#. shortcut_find_previous
+msgid "Resultado anterior da busca na lista"
+msgstr ""
+
+#. library_create_playlist
+msgid "Criar playlist com esta pasta"
+msgstr ""
+
+#. library_playlist_created
+msgid "Playlist %1$s criada. Itens: %2$d."
+msgstr ""
+
+#. library_scope_title
+msgid "O que entra na playlist"
+msgstr ""
+
+#. library_scope_folder
+msgid "Só as mídias desta pasta"
+msgstr ""
+
+#. library_scope_subfolders
+msgid "Esta pasta e as subpastas"
+msgstr ""
+
+#. download_all
+msgid "Baixar tudo"
+msgstr ""
+
+#. download_all_ask
+msgid "Itens a baixar: %1$d. Pasta: %2$s."
+msgstr ""
+
+#. download_all_ignored
+msgid "Ficam de fora, porque não dá para baixá-los: %1$d."
+msgstr ""
+
+#. download_all_none
+msgid "Nada para baixar nesta lista. Só dá para baixar músicas e vídeos do KeyTube e episódios de podcast."
+msgstr ""
+
+#. download_all_started
+msgid "Downloads na fila: %1$d, na pasta %2$s."
+msgstr ""
+
+#. download_all_skipped
+msgid "Já estavam na fila: %1$d."
+msgstr ""
+
+#. download_batch_done
+msgid "Downloads concluídos: %1$d, em %2$s."
+msgstr ""
+
+#. download_batch_partial
+msgid "Downloads concluídos: %1$d de %2$d, em %3$s. Falharam: %4$d."
+msgstr ""
+
+#. download_batch_failed
+msgid "Não foi possível baixar nenhum dos itens (%1$d): %2$s"
+msgstr ""
+
+#. download_state_percent
+msgid "Download em andamento: %1$d%%."
+msgstr ""
+
+#. download_state
+msgid "Download em andamento."
+msgstr ""
+
+#. download_state_waiting
+msgid "Na fila de downloads, depois de %1$d."
+msgstr ""
+
+#. download_state_next
+msgid "Na fila de downloads: é o próximo."
+msgstr ""
+
+#. download_cancel_ask
+msgid "Deseja cancelar o download?"
+msgstr ""
+
+#. download_cancel_one
+msgid "Cancelar download"
+msgstr ""
+
+#. download_keep
+msgid "Continuar baixando"
+msgstr ""
+
+#. download_cancelled_one
+msgid "Download cancelado: %1$s."
 msgstr ""

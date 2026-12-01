@@ -10,6 +10,7 @@ import io.github.edfe.keytune.keytube.ChannelState
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.KeyTubeItem
 import io.github.edfe.keytune.playback.Cues
+import io.github.edfe.keytune.playback.MediaItems
 
 /**
  * Um álbum, uma playlist, um artista, um canal, uma seção ou uma pasta (um país do Em
@@ -201,16 +202,23 @@ class KeyTubeListFragment : KeyTubeScreen() {
             openRef = args.getString(ARG_REF),
             children = shelfKey?.let(KeyTubeShelves::get).orEmpty(),
         )
-        if (canPlayContents(shown)) {
-            setActions(
+        // Tocar, aleatório, fila, playlist e Baixar tudo quando a lista tem músicas; o Localizar sempre.
+        setActions(
+            if (canPlayContents(shown)) {
                 listOf(
                     ScreenAction(getString(R.string.play)) { play(items, 0, shuffled = false) },
                     ScreenAction(getString(R.string.play_shuffled)) { play(items, 0, shuffled = true) },
                     ScreenAction(getString(R.string.add_to_queue)) { enqueue(items) },
                     ScreenAction(getString(R.string.add_to_playlist)) { PlaylistPicker.add(this, entriesOf(items)) },
-                ),
-            )
-        }
+                    ScreenAction(getString(R.string.download_all)) {
+                        DownloadActions.requestAll(main, items.mapNotNull(MediaItems::keyTube), screenTitle)
+                    },
+                    findAction(),
+                )
+            } else {
+                listOf(findAction())
+            },
+        )
         if (shelfKey != null) {
             val children = KeyTubeShelves.get(shelfKey)
             if (children == null) showMessage(getString(R.string.keytube_shelf_gone)) else showLoaded(children, getString(R.string.keytube_empty_list))

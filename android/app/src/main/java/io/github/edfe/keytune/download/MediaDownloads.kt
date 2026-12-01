@@ -35,6 +35,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
@@ -49,16 +50,33 @@ import java.util.concurrent.atomic.AtomicLong
  * com o app fechado, e mostra o progresso numa notificação com o botão de cancelar.
  */
 class MediaDownloads(private val context: Context, private val session: () -> String?) {
-    /** O que baixar: um vídeo do YouTube ([videoId]) ou um endereço direto ([url]). */
+    /**
+     * O que baixar: um vídeo do YouTube ([videoId]) ou um endereço direto ([url]). [folder] é
+     * a subpasta de um "Baixar tudo", com o nome da lista; sem ela, vai para a pasta de sempre.
+     */
     data class Request(
         val title: String,
         val artist: String,
         val videoId: String? = null,
         val url: String? = null,
         val mime: String? = null,
+        val folder: String? = null,
         /** De qual rodada da fila o pedido é; um "Cancelar" depois dele o tira da fila. */
         internal val generation: Long = 0,
-    )
+        /** O número do pedido na fila, para cancelar só ele. */
+        internal val id: Long = 0,
+        /** O "Baixar tudo" de que o pedido faz parte (0: um pedido só). */
+        internal val batch: Long = 0,
+    ) {
+        /** O que identifica a mídia: dois pedidos com a mesma chave baixam a mesma coisa. */
+        val key: String? get() = videoId ?: url
+    }
+
+    /** Onde um pedido já está: baixando (com quanto já veio) ou esperando, com [ahead] pedidos antes dele. */
+    sealed interface Position {
+        data class Downloading(val title: String, val percent: Int?) : Position
+        data class Waiting(val title: String, val ahead: Int) : Position
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val queue = Channel<Request>(Channel.UNLIMITED)
@@ -83,21 +101,63 @@ class MediaDownloads(private val context: Context, private val session: () -> St
     private val cancelGeneration = AtomicLong(0)
     private var lastProgressAt = 0L
 
+    // O que está na fila, para não baixar a mesma coisa duas vezes e para cancelar um só.
+    private val lock = Any()
+    /** Os pedidos que esperam, na ordem. Só com [lock]. */
+    private val pending = ArrayList<Request>()
+    /** Os que esperam e foram cancelados um a um; saem quando chega a vez deles. Só com [lock]. */
+    private val cancelledIds = HashSet<Long>()
+    /** O que está baixando agora, e se foi cancelado sozinho. Só com [lock] para escrever. */
+    @Volatile
+    private var current: Request? = null
+    @Volatile
+    private var currentCancelled = false
+    private val nextId = AtomicLong(0)
+
+    /** Um "Baixar tudo": no fim, um aviso só com quantos deram certo, como no Windows. */
+    private class Batch(total: Int, val where: String) {
+        val done = AtomicInteger(0)
+        val failed = AtomicInteger(0)
+        val left = AtomicInteger(total)
+        @Volatile var reason = ""
+        @Volatile var cancelled = false
+    }
+
+    private val batches = ConcurrentHashMap<Long, Batch>()
+    private val nextBatch = AtomicLong(0)
+
+    private enum class Outcome { DONE, FAILED, CANCELLED, CANCELLED_ALL }
+
     private class Cancelled : IOException("cancelled")
 
     init {
         scope.launch {
             for (request in queue) {
                 val generation = cancelGeneration.get()
-                if (request.generation == generation) download(request, generation)
+                val cancelledAlone = synchronized(lock) {
+                    pending.remove(request)
+                    val alone = cancelledIds.remove(request.id)
+                    current = if (request.generation == generation && !alone) request else null
+                    currentCancelled = false
+                    alone
+                }
+                when {
+                    request.generation != generation -> finished(request, Outcome.CANCELLED_ALL)
+                    cancelledAlone -> finished(request, Outcome.CANCELLED)
+                    else -> finished(request, download(request, generation))
+                }
+                synchronized(lock) {
+                    current = null
+                    currentCancelled = false
+                }
                 if (waiting.decrementAndGet() == 0) publish(null)
             }
         }
     }
 
     fun enqueue(request: Request) {
-        val ahead = waiting.getAndIncrement()
-        queue.trySend(request.copy(generation = cancelGeneration.get()))
+        val ahead = waiting.get()
+        add(request, batch = 0)
         DownloadService.start(context)
         say(
             if (ahead == 0) context.getString(R.string.download_started, request.title)
@@ -105,9 +165,126 @@ class MediaDownloads(private val context: Context, private val session: () -> St
         )
     }
 
+    /**
+     * O "Baixar tudo" de uma lista: põe na fila os pedidos que ainda não estão nela, na
+     * subpasta com o nome da lista ([listName]), e fala uma vez quantos entraram. No fim, um
+     * aviso só resume o lote. Devolve quantos entraram.
+     */
+    fun enqueueAll(requests: List<Request>, listName: String): Int {
+        val folder = DownloadNames.folderName(listName)
+        val distinct = requests.distinctBy { it.key }
+        val fresh = distinct.filter { positionOf(it) == null }
+        val skipped = distinct.size - fresh.size
+        val where = folderText(folder)
+        if (fresh.isNotEmpty()) {
+            val batch = nextBatch.incrementAndGet()
+            batches[batch] = Batch(fresh.size, where)
+            fresh.forEach { add(it.copy(folder = folder), batch) }
+            DownloadService.start(context)
+        }
+        val parts = buildList {
+            if (fresh.isNotEmpty()) add(context.getString(R.string.download_all_started, fresh.size, where))
+            if (skipped > 0) add(context.getString(R.string.download_all_skipped, skipped))
+        }
+        say(parts.joinToString(" "), AnnounceKind.PROGRESS)
+        return fresh.size
+    }
+
+    private fun add(request: Request, batch: Long) {
+        val queued = request.copy(generation = cancelGeneration.get(), id = nextId.incrementAndGet(), batch = batch)
+        synchronized(lock) { pending += queued }
+        waiting.incrementAndGet()
+        queue.trySend(queued)
+    }
+
     /** Onde os arquivos ficam, para falar no fim. */
     val folderText: String
-        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) "${Environment.DIRECTORY_MUSIC}/$FOLDER" else appFolder().absolutePath
+        get() = folderText(null)
+
+    /** A pasta de um pedido, com a subpasta de um "Baixar tudo" quando há. */
+    fun folderText(folder: String?): String {
+        val base = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) "${Environment.DIRECTORY_MUSIC}/$FOLDER" else appFolder().absolutePath
+        return if (folder == null) base else "$base/$folder"
+    }
+
+    /**
+     * Se a mesma mídia já está baixando ou esperando na fila: é o que o Windows faz quando se
+     * pede o download de novo, diz o andamento e oferece cancelar. Null quando não está.
+     */
+    fun positionOf(request: Request): Position? {
+        val key = request.key ?: return null
+        val generation = cancelGeneration.get()
+        synchronized(lock) {
+            val now = current
+            val busy = now != null && !currentCancelled && now.generation == generation
+            if (busy && now != null && now.key == key) return Position.Downloading(now.title, percent(now.title))
+            val live = pending.filter { it.generation == generation && it.id !in cancelledIds }
+            val index = live.indexOfFirst { it.key == key }
+            if (index >= 0) return Position.Waiting(live[index].title, index + (if (busy) 1 else 0))
+        }
+        return null
+    }
+
+    /** Cancela só esta mídia, baixando ou na fila; os outros downloads seguem. */
+    fun cancel(request: Request) {
+        val key = request.key ?: return
+        val generation = cancelGeneration.get()
+        val title = synchronized(lock) {
+            val now = current
+            if (now != null && !currentCancelled && now.generation == generation && now.key == key) {
+                currentCancelled = true
+                now.title
+            } else {
+                pending.firstOrNull { it.generation == generation && it.id !in cancelledIds && it.key == key }?.let {
+                    cancelledIds += it.id
+                    it.title
+                }
+            }
+        } ?: return
+        say(context.getString(R.string.download_cancelled_one, title), AnnounceKind.CONFIRMATIONS)
+    }
+
+    /** Quanto do download de agora já veio; null sem saber o tamanho ou antes de ele começar. */
+    private fun percent(title: String): Int? {
+        val now = status?.takeIf { it.title == title } ?: return null
+        val total = now.totalBytes?.takeIf { it > 0 } ?: return null
+        return ((now.doneBytes * 100) / total).toInt().coerceIn(0, 100)
+    }
+
+    /** Quantos esperam atrás do de agora, sem os cancelados. */
+    private fun liveWaiting(): Int {
+        val generation = cancelGeneration.get()
+        return synchronized(lock) { pending.count { it.generation == generation && it.id !in cancelledIds } }
+    }
+
+    private fun isCancelled(generation: Long): Boolean = cancelGeneration.get() != generation || currentCancelled
+
+    /** Conta o fim de um pedido no lote dele; o último fala o resumo, como no Windows. */
+    private fun finished(request: Request, outcome: Outcome) {
+        val batch = batches[request.batch] ?: return
+        when (outcome) {
+            Outcome.DONE -> batch.done.incrementAndGet()
+            Outcome.FAILED -> batch.failed.incrementAndGet()
+            Outcome.CANCELLED_ALL -> batch.cancelled = true
+            Outcome.CANCELLED -> Unit
+        }
+        if (batch.left.decrementAndGet() > 0) return
+        batches.remove(request.batch)
+        if (batch.cancelled) return
+        val done = batch.done.get()
+        val failed = batch.failed.get()
+        when {
+            done == 0 && failed > 0 -> say(context.getString(R.string.download_batch_failed, failed, batch.reason), AnnounceKind.ERRORS)
+            failed > 0 -> {
+                Cues.play(context, Cue.DOWNLOAD_DONE)
+                say(context.getString(R.string.download_batch_partial, done, done + failed, batch.where, failed), AnnounceKind.DOWNLOAD)
+            }
+            done > 0 -> {
+                Cues.play(context, Cue.DOWNLOAD_DONE)
+                say(context.getString(R.string.download_batch_done, done, batch.where), AnnounceKind.DOWNLOAD)
+            }
+        }
+    }
 
     /** Cancela o download em andamento e os que esperam na fila, como o Cancelar do Windows. */
     fun cancelAll() {
@@ -116,21 +293,29 @@ class MediaDownloads(private val context: Context, private val session: () -> St
         say(context.getString(R.string.download_cancelled_all), AnnounceKind.DOWNLOAD)
     }
 
-    private fun download(request: Request, generation: Long) {
+    /** Baixa um pedido. Num lote, quem fala é o resumo do fim ([finished]); sozinho, fala aqui. */
+    private fun download(request: Request, generation: Long): Outcome {
         var target: Target? = null
         val progress = Progress(request.title, generation)
+        val alone = request.batch == 0L
         progress.report(0, null)
-        try {
+        return try {
             val source = source(request)
+            // Cancelado enquanto o endereço era buscado: nem cria o arquivo.
+            if (isCancelled(generation)) throw Cancelled()
             val extension = DownloadNames.extensionFor(source.mime, source.url)
             val name = DownloadNames.fileName(request.artist, request.title, extension)
-            target = createTarget(name, DownloadNames.mimeFor(extension))
+            target = createTarget(name, DownloadNames.mimeFor(extension), request.folder)
             target.open().use { output -> copy(source, output, progress) }
             target.finish()
-            Cues.play(context, Cue.DOWNLOAD_DONE)
-            say(context.getString(R.string.download_done, request.title, target.where), AnnounceKind.DOWNLOAD)
+            if (alone) {
+                Cues.play(context, Cue.DOWNLOAD_DONE)
+                say(context.getString(R.string.download_done, request.title, target.where), AnnounceKind.DOWNLOAD)
+            }
+            Outcome.DONE
         } catch (_: Cancelled) {
             target?.discard()
+            if (cancelGeneration.get() != generation) Outcome.CANCELLED_ALL else Outcome.CANCELLED
         } catch (exc: Exception) {
             Log.w(TAG, "Download failed", exc)
             target?.discard()
@@ -139,7 +324,9 @@ class MediaDownloads(private val context: Context, private val session: () -> St
                 exc is IOException -> context.getString(R.string.download_error_network)
                 else -> context.getString(R.string.download_error_storage)
             }
-            say(context.getString(R.string.download_failed, request.title, reason), AnnounceKind.ERRORS)
+            if (alone) say(context.getString(R.string.download_failed, request.title, reason), AnnounceKind.ERRORS)
+            else batches[request.batch]?.reason = reason
+            Outcome.FAILED
         }
     }
 
@@ -150,14 +337,14 @@ class MediaDownloads(private val context: Context, private val session: () -> St
 
         fun add(bytes: Int) {
             done += bytes
-            if (cancelGeneration.get() != generation) throw Cancelled()
+            if (isCancelled(generation)) throw Cancelled()
             val now = System.currentTimeMillis()
             if (now - lastProgressAt >= PROGRESS_INTERVAL_MS) report(done, total)
         }
 
         fun report(done: Long, total: Long?) {
             lastProgressAt = System.currentTimeMillis()
-            publish(Status(title, (waiting.get() - 1).coerceAtLeast(0), done, total))
+            publish(Status(title, liveWaiting(), done, total))
         }
     }
 
@@ -270,18 +457,23 @@ class MediaDownloads(private val context: Context, private val session: () -> St
         fun discard()
     }
 
-    private fun createTarget(name: String, mime: String): Target =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) mediaStoreTarget(name, mime) else fileTarget(name)
+    private fun createTarget(name: String, mime: String, subfolder: String?): Target =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) mediaStoreTarget(name, mime, subfolder) else fileTarget(name, subfolder)
 
-    /** Android 10 em diante: a pasta Music/KeyTune, pelo MediaStore, sem pedir permissão. */
+    /**
+     * Android 10 em diante: a pasta Music/KeyTune, pelo MediaStore, sem pedir permissão; um
+     * "Baixar tudo" vai numa subpasta dela com o nome da lista.
+     */
     @RequiresApi(Build.VERSION_CODES.Q)
-    private fun mediaStoreTarget(name: String, mime: String): Target {
+    private fun mediaStoreTarget(name: String, mime: String, subfolder: String?): Target {
         val resolver = context.contentResolver
         val audio = mime.startsWith("audio/")
+        val folder = "${if (audio) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_DOWNLOADS}/$FOLDER" +
+            (subfolder?.let { "/$it" } ?: "")
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "${if (audio) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_DOWNLOADS}/$FOLDER")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val collection = if (audio) {
@@ -290,7 +482,6 @@ class MediaDownloads(private val context: Context, private val session: () -> St
             MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         }
         val uri: Uri = resolver.insert(collection, values) ?: throw IllegalStateException("MediaStore refused $name")
-        val folder = "${if (audio) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_DOWNLOADS}/$FOLDER"
         return object : Target {
             override val where = folder
             override fun open(): OutputStream = resolver.openOutputStream(uri) ?: throw IllegalStateException("no stream for $uri")
@@ -307,8 +498,8 @@ class MediaDownloads(private val context: Context, private val session: () -> St
         File(context.getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: context.filesDir, FOLDER)
 
     /** Android 8 e 9: a pasta do app, que não pede a permissão de gravar em todo o aparelho. */
-    private fun fileTarget(name: String): Target {
-        val folder = appFolder().apply { mkdirs() }
+    private fun fileTarget(name: String, subfolder: String?): Target {
+        val folder = (if (subfolder == null) appFolder() else File(appFolder(), subfolder)).apply { mkdirs() }
         var file = File(folder, name)
         var copy = 2
         while (file.exists()) {

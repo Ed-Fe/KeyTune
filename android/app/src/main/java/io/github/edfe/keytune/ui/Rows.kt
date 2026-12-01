@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityEvent
 import android.widget.PopupMenu
 import android.widget.SeekBar
 import androidx.core.view.AccessibilityDelegateCompat
@@ -55,6 +56,12 @@ data class Row(
 class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
     var rows: List<Row> = emptyList()
         private set
+
+    /**
+     * A última linha em que o foco esteve (o do TalkBack ou o do teclado): é dela que o
+     * Localizar parte, como a seleção do Windows. Fica guardada quando o foco sai da lista.
+     */
+    var focusedRowId: String? = null
 
     class Holder(val binding: ItemRowBinding) : RecyclerView.ViewHolder(binding.root) {
         var actionIds: List<Int> = emptyList()
@@ -165,6 +172,7 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
         bindSlider(binding.slider, row.slider)
         ViewCompat.setStateDescription(view, row.slider?.state)
 
+        view.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) focusedRowId = row.id }
         view.setOnClickListener(row.onClick?.let { action -> View.OnClickListener { action() } })
         view.isClickable = row.onClick != null
 
@@ -191,7 +199,7 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
             }
         }
 
-        ViewCompat.setAccessibilityDelegate(view, RowDelegate(row))
+        ViewCompat.setAccessibilityDelegate(view, RowDelegate(row) { focusedRowId = row.id })
     }
 
     private fun bindSlider(bar: SeekBar, slider: RowSlider?) {
@@ -214,7 +222,12 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
     }
 
     /** O que o TalkBack ouve de cada linha: o toque, "Mais ações", a chave ou a barra. */
-    private class RowDelegate(private val row: Row) : AccessibilityDelegateCompat() {
+    private class RowDelegate(private val row: Row, private val onFocused: () -> Unit) : AccessibilityDelegateCompat() {
+        override fun sendAccessibilityEvent(host: View, eventType: Int) {
+            if (eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) onFocused()
+            super.sendAccessibilityEvent(host, eventType)
+        }
+
         override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
             super.onInitializeAccessibilityNodeInfo(host, info)
             val clickLabel = row.clickLabel

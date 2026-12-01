@@ -81,9 +81,11 @@ class KeyboardShortcuts(private val window: MainActivity) {
         KeyEvent.KEYCODE_RIGHT_BRACKET -> Key.RIGHT_BRACKET
         KeyEvent.KEYCODE_BACKSLASH -> Key.BACKSLASH
         KeyEvent.KEYCODE_F1 -> Key.F1
+        KeyEvent.KEYCODE_F3 -> Key.F3
         KeyEvent.KEYCODE_A -> Key.A
         KeyEvent.KEYCODE_D -> Key.D
         KeyEvent.KEYCODE_E -> Key.E
+        KeyEvent.KEYCODE_F -> Key.F
         KeyEvent.KEYCODE_G -> Key.G
         KeyEvent.KEYCODE_H -> Key.H
         KeyEvent.KEYCODE_0, KeyEvent.KEYCODE_NUMPAD_0 -> Key.DIGIT_0
@@ -220,8 +222,11 @@ class KeyboardShortcuts(private val window: MainActivity) {
             Action.SPONSORBLOCK_VOTE_DOWN -> withMedia { SponsorBlockActions.vote(window, up = false) }
             Action.DOWNLOAD -> withMedia { player ->
                 val request = player.currentMediaItem?.let(io.github.edfe.keytune.download.MediaDownloads::requestOf)
-                if (request == null) say(R.string.download_not_available) else app.downloads.enqueue(request)
+                if (request == null) say(R.string.download_not_available) else DownloadActions.request(window, request)
             }
+            Action.FIND -> withFind { it.openFind() }
+            Action.FIND_NEXT -> withFind { it.findAgain(forward = true) }
+            Action.FIND_PREVIOUS -> withFind { it.findAgain(forward = false) }
         }
     }
 
@@ -233,6 +238,12 @@ class KeyboardShortcuts(private val window: MainActivity) {
     private fun say(id: Int) = announce(window.getString(id))
 
     private fun withPlayer(block: (Player) -> Unit) = window.hub.run(block)
+
+    /** O Localizar vale na tela de lista à vista que o tem; nas outras, diz que não há o que localizar. */
+    private fun withFind(block: (ListScreen) -> Unit) {
+        val screen = window.visibleFragment() as? ListScreen
+        if (screen == null || !screen.canFind) say(R.string.find_nothing_here) else block(screen)
+    }
 
     /** Com algo carregado; sem nada, diz isso em vez de ficar calado. */
     private fun withMedia(block: (Player) -> Unit) = window.hub.run { player ->

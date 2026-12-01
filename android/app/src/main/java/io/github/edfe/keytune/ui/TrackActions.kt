@@ -65,7 +65,7 @@ object TrackActions {
         main?.let { window -> addAll(KeyTubeAccountActions.rowActions(window, item)) }
         if (main != null) {
             io.github.edfe.keytune.download.MediaDownloads.requestOf(item)?.let { request ->
-                add(RowAction(context.getString(R.string.media_download)) { (context.applicationContext as io.github.edfe.keytune.KeyTuneApp).downloads.enqueue(request) })
+                add(RowAction(context.getString(R.string.media_download)) { DownloadActions.request(main, request) })
             }
         }
         add(RowAction(context.getString(R.string.track_info)) { showInfo(screen, item, duration, extraInfo) })

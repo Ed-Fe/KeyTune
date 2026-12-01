@@ -290,7 +290,6 @@
 
     <!-- Fila -->
     <string name="queue_empty">A fila está vazia.</string>
-    <string name="queue_current">Tocando agora</string>
     <string name="queue_go_to_current">Ir para a mídia atual</string>
     <string name="queue_save_as_playlist">Salvar como playlist</string>
     <string name="queue_remove">Tirar da fila</string>
@@ -1470,4 +1469,36 @@
     <string name="equalizer_playlist_follows_off">Segue o equalizador geral, que está desligado.</string>
     <string name="equalizer_playlist_own_on">A playlist %1$s agora tem um equalizador só dela.</string>
     <string name="equalizer_playlist_own_off">A playlist %1$s voltou a seguir o equalizador geral.</string>
+    <string name="find_in_list">Localizar…</string>
+    <string name="find_next">Localizar o próximo</string>
+    <string name="find_title">Localizar item</string>
+    <string name="find_label">Texto a localizar</string>
+    <string name="find_no_match">Nenhum item corresponde a “%1$s”.</string>
+    <string name="find_nothing_here">Não há itens para localizar nesta tela.</string>
+    <string name="shortcut_find">Localizar um item na lista</string>
+    <string name="shortcut_find_next">Próximo resultado da busca na lista</string>
+    <string name="shortcut_find_previous">Resultado anterior da busca na lista</string>
+    <string name="row_playing">Tocando</string>
+    <string name="library_create_playlist">Criar playlist com esta pasta</string>
+    <string name="library_playlist_created">Playlist %1$s criada. Itens: %2$d.</string>
+    <string name="library_scope_title">O que entra na playlist</string>
+    <string name="library_scope_folder">Só as mídias desta pasta</string>
+    <string name="library_scope_subfolders">Esta pasta e as subpastas</string>
+    <string name="download_all">Baixar tudo</string>
+    <string name="download_all_ask">Itens a baixar: %1$d. Pasta: %2$s.</string>
+    <string name="download_all_ignored">Ficam de fora, porque não dá para baixá-los: %1$d.</string>
+    <string name="download_all_none">Nada para baixar nesta lista. Só dá para baixar músicas e vídeos do KeyTube e episódios de podcast.</string>
+    <string name="download_all_started">Downloads na fila: %1$d, na pasta %2$s.</string>
+    <string name="download_all_skipped">Já estavam na fila: %1$d.</string>
+    <string name="download_batch_done">Downloads concluídos: %1$d, em %2$s.</string>
+    <string name="download_batch_partial">Downloads concluídos: %1$d de %2$d, em %3$s. Falharam: %4$d.</string>
+    <string name="download_batch_failed">Não foi possível baixar nenhum dos itens (%1$d): %2$s</string>
+    <string name="download_state_percent">Download em andamento: %1$d%%.</string>
+    <string name="download_state">Download em andamento.</string>
+    <string name="download_state_waiting">Na fila de downloads, depois de %1$d.</string>
+    <string name="download_state_next">Na fila de downloads: é o próximo.</string>
+    <string name="download_cancel_ask">Deseja cancelar o download?</string>
+    <string name="download_cancel_one">Cancelar download</string>
+    <string name="download_keep">Continuar baixando</string>
+    <string name="download_cancelled_one">Download cancelado: %1$s.</string>
 </resources>

@@ -12,7 +12,11 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   data de criação do Windows não existe no Android. Toca a pasta, com ou sem subpastas,
   adiciona à fila e busca pelo nome em toda a biblioteca. Playlists M3U da pasta tocam
   direto ou são importadas; caminhos do Windows (`D:\Música\faixa.mp3`) são procurados
-  entre os arquivos da pasta escolhida.
+  entre os arquivos da pasta escolhida. **Adicionar a uma playlist** e **Criar playlist
+  com esta pasta**, nas ações da tela e nas de cada pasta, põem as mídias da pasta numa
+  playlist, como o explorador do Windows; nas ações da tela, quando a pasta tem
+  subpastas, o app pergunta se elas entram, e nas de uma pasta da lista elas sempre
+  entram.
 - **Segundo plano:** serviço de mídia do Media3 com notificação, tela de bloqueio, fones,
   relógio e carro. Continua tocando com a tela desligada e fora do app.
 - **Playlists:** a aba tem três grupos: **Minhas playlists**, **Playlists inteligentes** e
@@ -45,6 +49,17 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **Ações da faixa:** a fila, as playlists, a biblioteca, o KeyTube e os episódios
   oferecem as mesmas: tocar, tocar em seguida, adicionar à fila, adicionar a uma playlist,
   editar tags (nos arquivos da biblioteca) e informações.
+- **Downloads:** **Baixar** (nas ações de uma música ou vídeo do KeyTube e de um episódio,
+  e Ctrl+Shift+B) salva em `Music/KeyTune`. Pedir de novo o que já está baixando ou na
+  fila não o repete: o app diz o andamento (a porcentagem ou quantos estão antes) e
+  pergunta se cancela o download, como o Windows. **Baixar tudo**, nas ações de uma lista
+  do KeyTube, de uma playlist e dos episódios de um podcast, pergunta antes, com quantos
+  itens e a pasta, e baixa numa subpasta com o nome da lista (`Music/KeyTune/Nome da
+  lista`); só entram músicas e vídeos do KeyTube e episódios de podcast, o que já está na
+  fila não se repete e, ao fim, um aviso diz quantos foram baixados e quantos falharam.
+  No Android 13 ou mais novo, o primeiro download pede a permissão de notificações, uma
+  vez só, para mostrar o andamento com o Cancelar; recusada, o download segue sem a
+  notificação.
 - **Letras:** como no Windows. **Letra** abre a letra da faixa que está tocando, buscada no
   LRCLIB (primeiro a sincronizada) e, se não achar, no YouTube Music. A letra
   sincronizada acompanha a música: a linha atual fica marcada, tocar numa linha vai para
@@ -145,7 +160,18 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   (quando a tela tem), o nome da lista atual como cabeçalho do TalkBack, com o botão de
   ações da tela ao lado (o nome da ação, quando é uma só, ou **Ações**, que abre um
   menu), e a lista. Pastas e resultados de busca abrem na mesma lista, e o gesto de
-  voltar volta à lista anterior.
+  voltar volta à lista anterior. As telas sem busca (uma playlist, a fila, os episódios,
+  as listas do KeyTube, as playlists inteligentes e as pastas da biblioteca) têm
+  **Localizar…** nas ações, antes de **Apagar**, e com o teclado Ctrl+F, como no Windows:
+  o foco vai, a partir do item atual, para o primeiro cujo nome ou detalhe tem o texto,
+  sem diferença entre maiúsculas e acentos, e, se nenhum tem, o app diz "Nenhum item
+  corresponde a …".
+  Depois de uma busca, **Localizar o próximo** (e F3) vai para o seguinte e Shift+F3
+  para o anterior, voltando ao começo no fim da lista. Nos arquivos da biblioteca, nos
+  itens de uma playlist, na fila e nas playlists inteligentes, o detalhe da linha diz
+  "Tocando" na mídia que está tocando e os marcadores dela ("Tocando. Favorito, 5
+  estrelas. MP3"), e muda no lugar, sem tirar o foco, quando a faixa ou os marcadores
+  mudam.
 - **Rádios:** as pastas do Windows: favoritas, recentes, mais ouvidas do país e do
   mundo, países (com o top, os estados e a lista em ordem alfabética), gêneros e
   idiomas. Busca com **Onde buscar**, endereço de stream colado na busca, rádios
