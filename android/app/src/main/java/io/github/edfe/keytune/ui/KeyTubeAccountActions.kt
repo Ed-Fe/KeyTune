@@ -38,6 +38,7 @@ object KeyTubeAccountActions {
         val videoId = videoIdOf(item) ?: return emptyList()
         return buildList {
             add(RowAction(window.getString(R.string.yt_radio_start)) { startRadio(window, item) })
+            addAll(YouTubeVideoActions.rowActions(window, videoId, nameOf(window, item)))
             if (account(window).isSignedIn) {
                 add(RowAction(window.getString(R.string.yt_rate)) { chooseRating(window, videoId, nameOf(window, item)) })
                 add(RowAction(window.getString(R.string.yt_add_to_playlist)) {

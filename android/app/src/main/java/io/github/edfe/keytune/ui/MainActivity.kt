@@ -101,6 +101,7 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             showTab(R.id.tab_library)
             if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
+            openLinkFrom(intent)
         } else {
             refreshTitle()
         }
@@ -136,10 +137,22 @@ class MainActivity : AppCompatActivity() {
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
         shortcuts.dispatch(event) || super.dispatchKeyEvent(event)
 
-    /** A notificação do player abre o app já no player. */
+    /** A notificação do player abre o app já no player; um link do YouTube de outro app abre no KeyTube. */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
+        openLinkFrom(intent)
+    }
+
+    /**
+     * Um link do YouTube tocado ou compartilhado em outro app, como no Windows: o vídeo toca,
+     * a playlist e o canal abrem no KeyTube. Reabrir o app pelos recentes não repete o link.
+     */
+    private fun openLinkFrom(intent: android.content.Intent?) {
+        intent ?: return
+        if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val link = KeyTubeLinks.linkOf(intent) ?: return
+        KeyTubeLinks.open(this, link, fromOtherApp = true)
     }
 
     /** Abre o equalizador por cima da tela atual, se ele ainda não está aberto. */

@@ -146,6 +146,18 @@ class YouTubeWeb(private val account: YouTubeMusicAccount) {
         return page(post("browse", body, needsAccount = false), needsAccount = false)
     }
 
+    // --- Detalhes ---------------------------------------------------------------
+
+    /**
+     * Os detalhes de um vídeo, como o "Ver detalhes" do Windows: a página do vídeo traz o
+     * texto de tudo; o player, a duração. Sem conta.
+     */
+    fun videoDetails(videoId: String): VideoDetails {
+        val watch = post("next", JSONObject().put("videoId", videoId), needsAccount = false)
+        val player = runCatching { player(videoId) }.getOrNull()
+        return VideoDetailsParser.details(watch, player) ?: throw KeyTubeException(KeyTubeException.Reason.UNAVAILABLE)
+    }
+
     // --- Comentários -----------------------------------------------------------
 
     /** De onde vêm os comentários: de um vídeo (pelo `next`) ou de um post (pelo `browse`). */

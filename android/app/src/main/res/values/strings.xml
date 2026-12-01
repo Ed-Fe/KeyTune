@@ -1015,4 +1015,37 @@
     <string name="yt_notification_hide">Ocultar esta notificação</string>
     <string name="yt_notification_hide_failed">Não foi possível ocultar a notificação.</string>
     <string name="yt_notification_hidden">Notificação ocultada.</string>
+
+    <!-- YouTube: links, detalhes, transcrição -->
+    <string name="yt_link_not_youtube">O link recebido não é do YouTube.</string>
+    <string name="yt_details_show">Ver detalhes</string>
+    <string name="yt_chapters_show">Ver capítulos</string>
+    <string name="yt_transcript_show">Ver transcrição</string>
+    <string name="yt_details_loading">Carregando os detalhes.</string>
+    <string name="yt_details_failed">Não foi possível carregar os detalhes agora.</string>
+    <string name="yt_details_title">Detalhes de %1$s</string>
+    <string name="yt_go_to_channel">Ir para o canal</string>
+    <string name="yt_details_channel">Canal: %1$s</string>
+    <string name="yt_details_live">Transmissão ao vivo</string>
+    <string name="yt_details_duration">Duração: %1$s</string>
+    <string name="yt_details_likes">%1$s curtidas</string>
+    <string name="yt_details_published">Publicado: %1$s</string>
+    <string name="yt_details_description">Descrição:</string>
+    <string name="yt_details_no_description">Sem descrição.</string>
+    <string name="yt_transcript_loading">Carregando a transcrição.</string>
+    <string name="yt_transcript_failed">Não foi possível carregar a transcrição agora.</string>
+    <string name="yt_transcript_no_track">Este vídeo não tem legenda no seu idioma, nem no idioma original, para transcrever.</string>
+    <string name="yt_transcript_empty">A legenda deste vídeo veio vazia.</string>
+    <string name="yt_transcript_automatic">legenda automática</string>
+    <string name="yt_transcript_author">legenda do autor</string>
+    <string name="yt_transcript_header">Transcrição (%1$s, %2$s).</string>
+    <string name="yt_transcript_title">Transcrição de %1$s</string>
+    <string name="yt_chapters_title">Capítulos de %1$s</string>
+    <string name="yt_chapters_none">Este vídeo não tem capítulos.</string>
+    <string name="yt_chapter_play">Tocar a partir daqui</string>
+    <string name="yt_audio_language">Áudio dos vídeos dublados</string>
+    <string name="yt_audio_language_help">Faixa tocada nos vídeos com mais de um áudio.</string>
+    <string name="yt_audio_language_default">A que o YouTube entregar</string>
+    <string name="yt_audio_language_original">Original do vídeo</string>
+    <string name="yt_audio_language_set">Áudio dos vídeos dublados: %1$s.</string>
 </resources>

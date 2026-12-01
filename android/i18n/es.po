@@ -3676,3 +3676,47 @@ msgstr "No se pudo ocultar la notificación."
 #. yt_notification_hidden
 msgid "Notificação ocultada."
 msgstr "Notificación ocultada."
+
+#. yt_link_not_youtube
+msgid "O link recebido não é do YouTube."
+msgstr "El enlace recibido no es de YouTube."
+
+#. yt_details_title
+msgid "Detalhes de %1$s"
+msgstr "Detalles de %1$s"
+
+#. yt_go_to_channel
+msgid "Ir para o canal"
+msgstr "Ir al canal"
+
+#. yt_details_channel
+msgid "Canal: %1$s"
+msgstr "Canal: %1$s"
+
+#. yt_details_likes
+msgid "%1$s curtidas"
+msgstr "%1$s me gusta"
+
+#. yt_details_published
+msgid "Publicado: %1$s"
+msgstr "Publicado: %1$s"
+
+#. yt_transcript_header
+msgid "Transcrição (%1$s, %2$s)."
+msgstr "Transcripción (%1$s, %2$s)."
+
+#. yt_transcript_title
+msgid "Transcrição de %1$s"
+msgstr "Transcripción de %1$s"
+
+#. yt_chapters_title
+msgid "Capítulos de %1$s"
+msgstr "Capítulos de %1$s"
+
+#. yt_audio_language
+msgid "Áudio dos vídeos dublados"
+msgstr "Audio de los vídeos doblados"
+
+#. yt_audio_language_set
+msgid "Áudio dos vídeos dublados: %1$s."
+msgstr "Audio de los vídeos doblados: %1$s."

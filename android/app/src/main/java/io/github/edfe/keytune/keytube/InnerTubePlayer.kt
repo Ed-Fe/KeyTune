@@ -1,6 +1,7 @@
 package io.github.edfe.keytune.keytube
 
 import io.github.edfe.keytune.core.AudioFormats
+import io.github.edfe.keytune.core.AudioLanguage
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -36,7 +37,7 @@ internal object InnerTubePlayer {
             val hls = streaming.optString("hlsManifestUrl").takeIf { it.startsWith("https://") } ?: return null
             return KeyTubeExtractor.ResolvedAudio(hls, StreamHeaders.forUrl(hls), StreamHeaders.expiresAtMs(hls, now), isLive = true)
         }
-        val format = AudioFormats.pick(candidates(streaming.optJSONArray("adaptiveFormats"))) ?: return null
+        val format = AudioFormats.pick(candidates(streaming.optJSONArray("adaptiveFormats")), AudioLanguage.preference) ?: return null
         val url = format.url ?: return null
         if (!url.startsWith("https://") || !StreamHeaders.isVideoServer(URL(url).host)) return null
         val headers = StreamHeaders.forUrl(url)
@@ -49,14 +50,19 @@ internal object InnerTubePlayer {
         return (0 until formats.length()).mapNotNull { index ->
             val format = formats.optJSONObject(index) ?: return@mapNotNull null
             val track = format.optJSONObject("audioTrack")
+            val url = format.optString("url").takeIf { it.isNotEmpty() }
+            val (xtagLanguage, xtagOriginal) = AudioLanguage.fromXtags(url)
             AudioFormats.Candidate(
                 itag = format.optInt("itag"),
                 mimeType = format.optString("mimeType"),
                 bitrate = format.optInt("bitrate"),
-                url = format.optString("url").takeIf { it.isNotEmpty() },
+                url = url,
                 isDefaultTrack = track?.let { if (it.has("audioIsDefault")) it.optBoolean("audioIsDefault") else null },
                 isDrc = format.optBoolean("isDrc"),
                 contentLength = format.optString("contentLength").toLongOrNull(),
+                language = track?.optString("id")?.substringBefore('.')?.takeIf { it.isNotEmpty() } ?: xtagLanguage,
+                isOriginal = xtagOriginal ?: track?.optString("displayName")?.takeIf { it.isNotEmpty() }
+                    ?.let { it.contains("original", ignoreCase = true) },
             )
         }
     }

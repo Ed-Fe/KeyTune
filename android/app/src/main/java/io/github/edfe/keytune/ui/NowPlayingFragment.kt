@@ -313,6 +313,8 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
             options += getString(R.string.ab_option, abStateText(state)) to { abOptions(state) }
             options += getString(R.string.chapters_title) to { main.push(ChaptersFragment()) }
         }
+        // Os detalhes e a transcrição de um vídeo do YouTube, como no Windows.
+        options += YouTubeVideoActions.playerOptions(main, player.currentMediaItem)
         player.currentMediaItem?.let(TrackActions::entryOf)?.let { entry ->
             options += getString(R.string.add_to_playlist) to { PlaylistPicker.add(this, listOf(entry)) }
         }

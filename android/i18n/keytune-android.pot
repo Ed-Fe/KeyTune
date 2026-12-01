@@ -131,7 +131,7 @@ msgstr ""
 msgid "Rádio: %1$s"
 msgstr ""
 
-#. info_duration
+#. info_duration, yt_details_duration
 msgid "Duração: %1$s"
 msgstr ""
 
@@ -211,7 +211,7 @@ msgstr ""
 msgid "Tocar em ordem aleatória"
 msgstr ""
 
-#. play_from_here
+#. play_from_here, yt_chapter_play
 msgid "Tocar a partir daqui"
 msgstr ""
 
@@ -891,7 +891,7 @@ msgstr ""
 msgid "Copiar o endereço do feed"
 msgstr ""
 
-#. podcast_details
+#. podcast_details, yt_details_show
 msgid "Ver detalhes"
 msgstr ""
 
@@ -967,7 +967,7 @@ msgstr ""
 msgid "Sobre o podcast"
 msgstr ""
 
-#. podcast_no_description
+#. podcast_no_description, yt_details_no_description
 msgid "Sem descrição."
 msgstr ""
 
@@ -3777,4 +3777,112 @@ msgstr ""
 
 #. yt_notification_hidden
 msgid "Notificação ocultada."
+msgstr ""
+
+#. yt_link_not_youtube
+msgid "O link recebido não é do YouTube."
+msgstr ""
+
+#. yt_chapters_show
+msgid "Ver capítulos"
+msgstr ""
+
+#. yt_transcript_show
+msgid "Ver transcrição"
+msgstr ""
+
+#. yt_details_loading
+msgid "Carregando os detalhes."
+msgstr ""
+
+#. yt_details_failed
+msgid "Não foi possível carregar os detalhes agora."
+msgstr ""
+
+#. yt_details_title
+msgid "Detalhes de %1$s"
+msgstr ""
+
+#. yt_go_to_channel
+msgid "Ir para o canal"
+msgstr ""
+
+#. yt_details_channel
+msgid "Canal: %1$s"
+msgstr ""
+
+#. yt_details_live
+msgid "Transmissão ao vivo"
+msgstr ""
+
+#. yt_details_likes
+msgid "%1$s curtidas"
+msgstr ""
+
+#. yt_details_published
+msgid "Publicado: %1$s"
+msgstr ""
+
+#. yt_details_description
+msgid "Descrição:"
+msgstr ""
+
+#. yt_transcript_loading
+msgid "Carregando a transcrição."
+msgstr ""
+
+#. yt_transcript_failed
+msgid "Não foi possível carregar a transcrição agora."
+msgstr ""
+
+#. yt_transcript_no_track
+msgid "Este vídeo não tem legenda no seu idioma, nem no idioma original, para transcrever."
+msgstr ""
+
+#. yt_transcript_empty
+msgid "A legenda deste vídeo veio vazia."
+msgstr ""
+
+#. yt_transcript_automatic
+msgid "legenda automática"
+msgstr ""
+
+#. yt_transcript_author
+msgid "legenda do autor"
+msgstr ""
+
+#. yt_transcript_header
+msgid "Transcrição (%1$s, %2$s)."
+msgstr ""
+
+#. yt_transcript_title
+msgid "Transcrição de %1$s"
+msgstr ""
+
+#. yt_chapters_title
+msgid "Capítulos de %1$s"
+msgstr ""
+
+#. yt_chapters_none
+msgid "Este vídeo não tem capítulos."
+msgstr ""
+
+#. yt_audio_language
+msgid "Áudio dos vídeos dublados"
+msgstr ""
+
+#. yt_audio_language_help
+msgid "Faixa tocada nos vídeos com mais de um áudio."
+msgstr ""
+
+#. yt_audio_language_default
+msgid "A que o YouTube entregar"
+msgstr ""
+
+#. yt_audio_language_original
+msgid "Original do vídeo"
+msgstr ""
+
+#. yt_audio_language_set
+msgid "Áudio dos vídeos dublados: %1$s."
 msgstr ""
