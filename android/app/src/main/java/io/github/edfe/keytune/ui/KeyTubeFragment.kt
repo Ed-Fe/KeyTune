@@ -315,25 +315,7 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
      * Um link colado na busca abre direto, como no Windows: a playlist ou o mix numa lista
      * por cima, o canal com os vídeos dele, e o vídeo começa a tocar.
      */
-    private fun openLink(link: String) {
-        when (val target = YouTubeLinks.target(link)) {
-            is YouTubeLinks.Target.Playlist -> main.push(
-                KeyTubeListFragment.create(
-                    KeyTubeItem(kind = KeyTubeItem.Kind.PLAYLIST, title = getString(R.string.keytube_link_playlist), openRef = target.url),
-                ),
-            )
-            is YouTubeLinks.Target.Channel -> main.push(
-                KeyTubeListFragment.create(
-                    KeyTubeItem(kind = KeyTubeItem.Kind.CHANNEL, title = getString(R.string.keytube_link_channel), openRef = target.url),
-                ),
-            )
-            is YouTubeLinks.Target.Video -> {
-                val title = getString(R.string.keytube_link_video, target.videoId)
-                play(listOf(KeyTubeItem(kind = KeyTubeItem.Kind.VIDEO, title = title, videoId = target.videoId)), 0, shuffled = false)
-            }
-            null -> announce(getString(R.string.keytube_link_invalid))
-        }
-    }
+    private fun openLink(link: String) = KeyTubeLinks.open(main, link)
 
     /**
      * O Voltar sobe um nível, com o foco na pasta de onde se saiu: de uma pasta de grupo

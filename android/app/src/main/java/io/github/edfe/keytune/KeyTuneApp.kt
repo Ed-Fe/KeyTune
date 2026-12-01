@@ -45,5 +45,7 @@ class KeyTuneApp : Application() {
         io.github.edfe.keytune.keytube.KeyTubeDownloader.authUser = { keyTubeAccount.authUser }
         // O idioma e a região do conteúdo do YouTube, das Preferências.
         io.github.edfe.keytune.keytube.ContentLocale.configure(settings.keyTubeContentLanguage, settings.keyTubeContentRegion)
+        // O áudio dos vídeos dublados vale também para o player, que roda no mesmo processo.
+        io.github.edfe.keytune.core.AudioLanguage.preference = settings.youTubeAudioLanguage
     }
 }

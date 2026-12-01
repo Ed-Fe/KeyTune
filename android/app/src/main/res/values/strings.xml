@@ -1091,7 +1091,7 @@
     <string name="live_chat_speech_enabled">As mensagens do chat serão faladas.</string>
     <string name="live_chat_speech_disabled">As mensagens do chat não serão mais faladas.</string>
     <!-- SponsorBlock e histórico do YouTube -->
-    <string name="prefs_keytube_detail">Rádio ao fim da fila, notificações, idioma, histórico e SponsorBlock</string>
+    <string name="prefs_keytube_detail">Rádio ao fim da fila, áudio dublado, notificações, idioma, histórico e SponsorBlock</string>
     <string name="prefs_youtube_account">Conta do YouTube</string>
     <string name="prefs_youtube_history">Salvar o que ouvi e assisti no histórico do YouTube</string>
     <string name="prefs_youtube_history_help">Com a conta conectada, marca as faixas e os vídeos no histórico da sua conta.</string>
@@ -1229,4 +1229,37 @@
     <string name="prefs_resume_minutes">Duração mínima para lembrar a posição</string>
     <string name="prefs_resume_minutes_value">%1$d min</string>
     <string name="prefs_resume_edge">Margem ignorada no início e no fim</string>
+
+    <!-- YouTube: links, detalhes, transcrição -->
+    <string name="yt_link_not_youtube">O link recebido não é do YouTube.</string>
+    <string name="yt_details_show">Ver detalhes</string>
+    <string name="yt_chapters_show">Ver capítulos</string>
+    <string name="yt_transcript_show">Ver transcrição</string>
+    <string name="yt_details_loading">Carregando os detalhes.</string>
+    <string name="yt_details_failed">Não foi possível carregar os detalhes agora.</string>
+    <string name="yt_details_title">Detalhes de %1$s</string>
+    <string name="yt_go_to_channel">Ir para o canal</string>
+    <string name="yt_details_channel">Canal: %1$s</string>
+    <string name="yt_details_live">Transmissão ao vivo</string>
+    <string name="yt_details_duration">Duração: %1$s</string>
+    <string name="yt_details_likes">%1$s curtidas</string>
+    <string name="yt_details_published">Publicado: %1$s</string>
+    <string name="yt_details_description">Descrição:</string>
+    <string name="yt_details_no_description">Sem descrição.</string>
+    <string name="yt_transcript_loading">Carregando a transcrição.</string>
+    <string name="yt_transcript_failed">Não foi possível carregar a transcrição agora.</string>
+    <string name="yt_transcript_no_track">Este vídeo não tem legenda no seu idioma, nem no idioma original, para transcrever.</string>
+    <string name="yt_transcript_empty">A legenda deste vídeo veio vazia.</string>
+    <string name="yt_transcript_automatic">legenda automática</string>
+    <string name="yt_transcript_author">legenda do autor</string>
+    <string name="yt_transcript_header">Transcrição (%1$s, %2$s).</string>
+    <string name="yt_transcript_title">Transcrição de %1$s</string>
+    <string name="yt_chapters_title">Capítulos de %1$s</string>
+    <string name="yt_chapters_none">Este vídeo não tem capítulos.</string>
+    <string name="yt_chapter_play">Tocar a partir daqui</string>
+    <string name="yt_audio_language">Áudio dos vídeos dublados</string>
+    <string name="yt_audio_language_help">Faixa tocada nos vídeos com mais de um áudio.</string>
+    <string name="yt_audio_language_default">A que o YouTube entregar</string>
+    <string name="yt_audio_language_original">Original do vídeo</string>
+    <string name="yt_audio_language_set">Áudio dos vídeos dublados: %1$s.</string>
 </resources>

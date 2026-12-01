@@ -3964,8 +3964,8 @@ msgstr "Chat messages will be spoken."
 msgid "As mensagens do chat não serão mais faladas."
 msgstr "Chat messages will no longer be spoken."
 #. prefs_keytube_detail
-msgid "Rádio ao fim da fila, notificações, idioma, histórico e SponsorBlock"
-msgstr "Radio at the end of the queue, notifications, language, history and SponsorBlock"
+msgid "Rádio ao fim da fila, áudio dublado, notificações, idioma, histórico e SponsorBlock"
+msgstr "Radio at the end of the queue, dubbed audio, notifications, language, history and SponsorBlock"
 
 #. prefs_youtube_account
 msgid "Conta do YouTube"
@@ -4478,3 +4478,43 @@ msgstr "%1$d min"
 #. prefs_resume_edge
 msgid "Margem ignorada no início e no fim"
 msgstr "Margin ignored at the start and end"
+
+#. yt_link_not_youtube
+msgid "O link recebido não é do YouTube."
+msgstr "The link you received is not from YouTube."
+
+#. yt_details_title
+msgid "Detalhes de %1$s"
+msgstr "Details of %1$s"
+
+#. yt_go_to_channel
+msgid "Ir para o canal"
+msgstr "Go to the channel"
+
+#. yt_details_channel
+msgid "Canal: %1$s"
+msgstr "Channel: %1$s"
+
+#. yt_details_published
+msgid "Publicado: %1$s"
+msgstr "Published: %1$s"
+
+#. yt_transcript_header
+msgid "Transcrição (%1$s, %2$s)."
+msgstr "Transcript (%1$s, %2$s)."
+
+#. yt_transcript_title
+msgid "Transcrição de %1$s"
+msgstr "Transcript of %1$s"
+
+#. yt_chapters_title
+msgid "Capítulos de %1$s"
+msgstr "Chapters of %1$s"
+
+#. yt_audio_language
+msgid "Áudio dos vídeos dublados"
+msgstr "Audio of dubbed videos"
+
+#. yt_audio_language_set
+msgid "Áudio dos vídeos dublados: %1$s."
+msgstr "Audio of dubbed videos: %1$s."

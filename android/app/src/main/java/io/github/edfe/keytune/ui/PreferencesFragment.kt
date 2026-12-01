@@ -5,6 +5,7 @@ import android.view.View
 import androidx.core.os.bundleOf
 import io.github.edfe.keytune.BuildConfig
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AudioLanguage
 import io.github.edfe.keytune.core.AutoDj
 import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.core.UpdateChannels
@@ -161,6 +162,31 @@ class PreferencesFragment : ListScreen() {
         }
     }
 
+    /** As escolhas do "Áudio dos vídeos dublados", na ordem do Windows. */
+    private fun audioLanguageChoices(): List<Pair<String, String>> =
+        listOf(
+            AudioLanguage.DEFAULT to getString(R.string.yt_audio_language_default),
+            AudioLanguage.ORIGINAL to getString(R.string.yt_audio_language_original),
+        ) + AudioLanguage.LANGUAGES
+
+    private fun audioLanguageLabel(value: String): String =
+        audioLanguageChoices().firstOrNull { it.first == value }?.second ?: getString(R.string.yt_audio_language_default)
+
+    private fun chooseAudioLanguage() {
+        val settings = app.settings
+        val choices = audioLanguageChoices()
+        Dialogs.choose(
+            requireContext(),
+            getString(R.string.yt_audio_language),
+            choices.map { it.second },
+            choices.indexOfFirst { it.first == settings.youTubeAudioLanguage },
+        ) { which ->
+            settings.youTubeAudioLanguage = choices[which].first
+            refresh()
+            announce(getString(R.string.yt_audio_language_set, choices[which].second))
+        }
+    }
+
     private fun crossfadeDetail(): String {
         val seconds = app.settings.crossfadeSeconds
         val help = getString(R.string.settings_crossfade_help)
@@ -280,6 +306,15 @@ class PreferencesFragment : ListScreen() {
                 switchRow("keytube_autoplay", getString(R.string.prefs_keytube_autoplay), getString(R.string.prefs_keytube_autoplay_help), settings.keyTubeAutoplayRelated) { checked ->
                     settings.keyTubeAutoplayRelated = checked
                 },
+            )
+            add(
+                Row(
+                    id = "youtube_audio_language",
+                    title = getString(R.string.yt_audio_language),
+                    detail = getString(R.string.prefs_value_help, audioLanguageLabel(settings.youTubeAudioLanguage), getString(R.string.yt_audio_language_help)),
+                    clickLabel = getString(R.string.prefs_change),
+                    onClick = ::chooseAudioLanguage,
+                ),
             )
             add(heading("youtube_heading", getString(R.string.prefs_youtube_account)))
             add(

@@ -43,6 +43,7 @@ object KeyTubeAccountActions {
             if (MediaItems.isLiveStream(item)) {
                 add(RowAction(window.getString(R.string.live_chat_open)) { LiveChatFragment.open(window, videoId, nameOf(window, item)) })
             }
+            addAll(YouTubeVideoActions.rowActions(window, videoId, nameOf(window, item)))
             if (account(window).isSignedIn) {
                 add(RowAction(window.getString(R.string.yt_rate)) { chooseRating(window, videoId, nameOf(window, item)) })
                 add(RowAction(window.getString(R.string.yt_add_to_playlist)) {

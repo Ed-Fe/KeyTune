@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import io.github.edfe.keytune.core.AudioDynamics
 import io.github.edfe.keytune.core.AudioEffects
+import io.github.edfe.keytune.core.AudioLanguage
 import io.github.edfe.keytune.core.AutoDj
 import io.github.edfe.keytune.core.CrossfadeCurve
 import io.github.edfe.keytune.core.EffectiveAutoDj
@@ -202,6 +203,19 @@ class Settings(context: Context) {
                 ?: SponsorBlockSegments.newUserId().also { id -> prefs.edit { putString(KEY_SPONSORBLOCK_USER, id) } }
         }
 
+    /**
+     * O "Áudio dos vídeos dublados", como `youtube_audio_language` no Windows: vazio (a faixa
+     * que o YouTube entregar), "original" ou o código de um idioma. Mudar já vale para o
+     * próximo vídeo buscado.
+     */
+    var youTubeAudioLanguage: String
+        get() = AudioLanguage.normalize(prefs.getString(KEY_YOUTUBE_AUDIO_LANGUAGE, null))
+        set(value) {
+            val clean = AudioLanguage.normalize(value)
+            prefs.edit { putString(KEY_YOUTUBE_AUDIO_LANGUAGE, clean) }
+            AudioLanguage.preference = clean
+        }
+
     companion object {
         const val MIN_SPEED = 0.25f
         const val MAX_SPEED = 4f
@@ -229,6 +243,7 @@ class Settings(context: Context) {
         private const val KEY_AUTODJ_SOUNDS = "autodj_transition_sounds_enabled"
         private const val KEY_KEYTUBE_KIND = "keytube_search_kind"
         private const val KEY_UPDATE_CHANNEL = "update_channel"
+        private const val KEY_YOUTUBE_AUDIO_LANGUAGE = "youtube_audio_language"
         private const val KEY_LYRICS_READ_LINE = "lyrics_read_current_line"
         private const val KEY_RESUME_MINUTES = "smart_library_resume_minimum_minutes"
         private const val KEY_RESUME_EDGE = "smart_library_resume_edge_seconds"
