@@ -24,6 +24,26 @@ internal object InnerTubeHttp {
         session: String?,
         authUser: Int,
         needsAccount: Boolean,
+    ): JSONObject = withPublicFallback(session, needsAccount) { send(url, body, client, it, authUser, needsAccount) }
+
+    /**
+     * Faz [request] com a sessão. Se o YouTube não a aceita mais e o pedido não precisa da
+     * conta, refaz sem ela, como o Windows: o conteúdo público não para porque a sessão venceu.
+     */
+    internal fun <T> withPublicFallback(session: String?, needsAccount: Boolean, request: (String?) -> T): T = try {
+        request(session)
+    } catch (exc: KeyTubeException) {
+        if (needsAccount || session == null || exc.reason != KeyTubeException.Reason.SIGNED_OUT) throw exc
+        request(null)
+    }
+
+    private fun send(
+        url: String,
+        body: JSONObject,
+        client: Client,
+        session: String?,
+        authUser: Int,
+        needsAccount: Boolean,
     ): JSONObject {
         val sapisid = session?.let(YouTubeMusicAccount::sapisid)
         if (needsAccount && (session == null || sapisid == null)) throw KeyTubeException(KeyTubeException.Reason.SIGNED_OUT)

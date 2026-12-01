@@ -28,6 +28,10 @@ abstract class KeyTubeScreen : ListScreen() {
     private var loadJob: Job? = null
     private var emptyText = ""
 
+    /** A conta cuja sessão não valeu e o que refaz a lista depois de entrar de novo. */
+    private var signedOutId: String? = null
+    private var retry: (() -> Unit)? = null
+
     /** Tocar uma linha toca a lista inteira a partir dela (playlists) ou só ela (busca). */
     protected open val playsWholeList: Boolean = true
 
@@ -63,10 +67,17 @@ abstract class KeyTubeScreen : ListScreen() {
         this.emptyText = emptyText
         items = emptyList()
         more = null
+        retry = null
         showWithLeading(getString(R.string.loading))
         loadJob = background(
             work = work,
-            onError = { exc -> showError(exc, notice) },
+            onError = { exc ->
+                showError(exc, notice)
+                if (KeyTubeException.reasonOf(exc) == KeyTubeException.Reason.SIGNED_OUT) {
+                    signedOutId = app.keyTubeAccount.activeId
+                    retry = { load(emptyText, work, onLoaded = onLoaded) }
+                }
+            },
         ) { page ->
             items = page.items
             more = page.more
@@ -102,17 +113,39 @@ abstract class KeyTubeScreen : ListScreen() {
 
     private fun showError(exc: Exception, notice: String? = null) {
         val message = KeyTubeException.message(requireContext(), exc)
-        showWithLeading(message)
+        val signedOut = KeyTubeException.reasonOf(exc) == KeyTubeException.Reason.SIGNED_OUT
+        showWithLeading(message, if (signedOut) listOf(signInAgainRow()) else emptyList())
         announce(listOfNotNull(notice, message).joinToString(" "))
         onLoadError(exc)
     }
 
     protected open fun onLoadError(exc: Exception) {}
 
-    /** Sem itens: as linhas de cima continuam, e [text] vem como uma linha depois delas. */
-    private fun showWithLeading(text: String) {
+    private fun signInAgainRow() = Row(
+        id = "sign-in-again",
+        title = getString(R.string.keytube_sign_in_again),
+        clickLabel = getString(R.string.keytube_open),
+        onClick = { main.push(KeyTubeLoginFragment()) },
+    )
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden && isViewReady && retry != null && app.keyTubeAccount.activeId != signedOutId) reloadAfterSignIn()
+    }
+
+    /** Voltou do login com outra sessão: refaz a lista que a sessão vencida não abriu. */
+    protected open fun reloadAfterSignIn() {
+        retry?.invoke()
+    }
+
+    /** Sem itens: as linhas de cima continuam, e [text] vem como uma linha depois delas, antes de [trailing]. */
+    private fun showWithLeading(text: String, trailing: List<Row> = emptyList()) {
         val leading = leadingRows()
-        if (leading.isEmpty()) showRows(emptyList(), text) else showRows(leading + Row(id = "status", title = text), text)
+        if (leading.isEmpty() && trailing.isEmpty()) {
+            showRows(emptyList(), text)
+        } else {
+            showRows(leading + Row(id = "status", title = text) + trailing, text)
+        }
     }
 
     private fun loadMore() {

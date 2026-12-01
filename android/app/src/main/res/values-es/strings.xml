@@ -582,7 +582,8 @@
     <string name="keytube_error_unavailable">Este video no está disponible: puede ser privado, tener restricción de edad o estar bloqueado en tu país.</string>
     <string name="keytube_error_live">YouTube no entregó el audio de esta transmisión en vivo.</string>
     <string name="keytube_error_no_audio">YouTube no entregó el audio de este video.</string>
-    <string name="keytube_error_signed_out">La sesión de YouTube Music terminó o ya no es válida. Cierra la sesión e iníciala de nuevo.</string>
+    <string name="keytube_error_signed_out">La sesión de YouTube Music terminó o ya no es válida. En KeyTube, toca el botón Cuenta y luego Iniciar sesión de nuevo.</string>
+    <string name="keytube_sign_in_again">Iniciar sesión de nuevo</string>
     <string name="keytube_error_failed">No se pudo abrir esto en KeyTube.</string>
     <string name="prefs_general">General</string>
     <string name="prefs_general_detail">Inicio, idioma, actualizaciones y versión</string>

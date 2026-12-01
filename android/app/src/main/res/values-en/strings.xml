@@ -582,7 +582,8 @@
     <string name="keytube_error_unavailable">This video is not available: it may be private, age-restricted or blocked in your country.</string>
     <string name="keytube_error_live">YouTube did not provide the audio of this live stream.</string>
     <string name="keytube_error_no_audio">YouTube did not provide the audio for this video.</string>
-    <string name="keytube_error_signed_out">The YouTube Music session ended or is no longer valid. Sign out and sign in again.</string>
+    <string name="keytube_error_signed_out">The YouTube Music session ended or is no longer valid. In KeyTube, tap the Account button and then Sign in again.</string>
+    <string name="keytube_sign_in_again">Sign in again</string>
     <string name="keytube_error_failed">Could not open this in KeyTube.</string>
     <string name="prefs_general">General</string>
     <string name="prefs_general_detail">Startup, language, updates and version</string>

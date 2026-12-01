@@ -63,8 +63,9 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
     }
 
     private var place: Place = Place.Root
-    /** Se a conta estava aberta da última vez que a tela foi montada. */
+    /** Se a conta estava aberta da última vez que a tela foi montada, e qual era. */
     private var shownSignedIn: Boolean? = null
+    private var shownAccountId: String? = null
     private var nameRequested = false
 
     override val playsWholeList: Boolean get() = place !is Place.Search
@@ -91,15 +92,21 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
-        // Volta da tela de login ou de uma lista: a conta pode ter mudado.
-        if (!hidden && isViewReady && shownSignedIn != app.keyTubeAccount.isSignedIn) refreshAccount()
+        // Volta da tela de login ou de uma lista: a conta pode ter mudado, ou entrado de novo.
+        val account = app.keyTubeAccount
+        if (!hidden && isViewReady && (shownSignedIn != account.isSignedIn || shownAccountId != account.activeId)) refreshAccount()
     }
+
+    /** O [refreshAccount] já refaz a lista, junto com o aviso de que a conta entrou. */
+    override fun reloadAfterSignIn() {}
 
     private fun refreshAccount() {
         val signedIn = app.keyTubeAccount.isSignedIn
-        val changed = shownSignedIn != null && shownSignedIn != signedIn
+        val accountId = app.keyTubeAccount.activeId
+        val changed = shownSignedIn != null && (shownSignedIn != signedIn || shownAccountId != accountId)
         shownSignedIn = signedIn
-        if (!signedIn) nameRequested = false
+        shownAccountId = accountId
+        if (!signedIn || changed) nameRequested = false
         main.refreshTitleNow()
         loadAccountName()
         // Acabou de entrar: o aviso sai junto com o resultado do que a tela carrega.
@@ -169,6 +176,7 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
     private fun useSessionAccount(found: List<Pair<Int, String>>, authUser: Int) {
         val before = app.keyTubeAccount.authUser
         app.keyTubeAccount.adoptSession(found, authUser)
+        shownAccountId = app.keyTubeAccount.activeId
         main.refreshTitleNow()
         if (authUser != before) accountChanged(getString(R.string.keytube_account_switched, app.keyTubeAccount.accountName.orEmpty()))
     }
@@ -177,6 +185,7 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
     private fun accountChanged(notice: String) {
         nameRequested = false
         shownSignedIn = app.keyTubeAccount.isSignedIn
+        shownAccountId = app.keyTubeAccount.activeId
         main.refreshTitleNow()
         loadAccountName()
         when (val current = place) {
@@ -420,7 +429,7 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
 
     /**
      * Sem conta, o botão abre o login. Com a conta, um menu: Trocar de conta (com mais de
-     * uma guardada), Adicionar outra conta e Desconectar conta.
+     * uma guardada), Entrar de novo (a sessão venceu), Adicionar outra conta e Desconectar conta.
      */
     override fun openAccount(anchor: View) {
         val account = app.keyTubeAccount
@@ -430,12 +439,13 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
         }
         val popup = PopupMenu(requireContext(), anchor)
         if (account.accounts.size > 1) popup.menu.add(0, MENU_SWITCH, 0, getString(R.string.keytube_switch_account))
-        popup.menu.add(0, MENU_ADD, 1, getString(R.string.keytube_add_account))
-        popup.menu.add(0, MENU_DISCONNECT, 2, getString(R.string.keytube_disconnect))
+        popup.menu.add(0, MENU_SIGN_IN_AGAIN, 1, getString(R.string.keytube_sign_in_again))
+        popup.menu.add(0, MENU_ADD, 2, getString(R.string.keytube_add_account))
+        popup.menu.add(0, MENU_DISCONNECT, 3, getString(R.string.keytube_disconnect))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 MENU_SWITCH -> chooseAccount()
-                MENU_ADD -> main.push(KeyTubeLoginFragment())
+                MENU_SIGN_IN_AGAIN, MENU_ADD -> main.push(KeyTubeLoginFragment())
                 MENU_DISCONNECT -> confirmSignOut()
             }
             true
@@ -486,6 +496,7 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
         private const val MENU_DISCONNECT = 1
         private const val MENU_SWITCH = 2
         private const val MENU_ADD = 3
+        private const val MENU_SIGN_IN_AGAIN = 4
 
         /** Os continentes e os países do Em alta, os mesmos do KeyTune para Windows. */
         val CHART_CONTINENTS = listOf(

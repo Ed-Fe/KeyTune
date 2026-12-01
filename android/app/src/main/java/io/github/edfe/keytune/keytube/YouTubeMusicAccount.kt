@@ -75,11 +75,11 @@ class YouTubeMusicAccount(context: Context) {
 
     /**
      * Guarda a sessão lida da página de login como uma conta nova, que passa a ser a usada.
-     * Devolve `false` se ela não tem a parte que autentica. O nome e as outras contas
+     * Devolve `false` se ela não está completa ([isCompleteSession]). O nome e as outras contas
      * Google da sessão chegam depois, por [discoverSession].
      */
     fun saveSession(cookieHeader: String): Boolean {
-        if (sapisid(cookieHeader) == null) return false
+        if (!isCompleteSession(cookieHeader)) return false
         return update { it.addSession(cookieHeader) }
     }
 
@@ -384,11 +384,20 @@ class YouTubeMusicAccount(context: Context) {
 
         /** O valor do cookie que assina os pedidos (`SAPISID`, ou o `__Secure-3PAPISID`). */
         fun sapisid(cookieHeader: String): String? {
-            val cookies = cookieHeader.split(';').associate { part ->
-                part.substringBefore('=').trim() to part.substringAfter('=', "").trim()
-            }
+            val cookies = cookieValues(cookieHeader)
             return cookies["SAPISID"]?.takeIf { it.isNotEmpty() }
                 ?: cookies["__Secure-3PAPISID"]?.takeIf { it.isNotEmpty() }
+        }
+
+        /**
+         * Se o login terminou: além do que assina os pedidos, o `LOGIN_INFO`, sem o qual o
+         * YouTube responde como a um visitante.
+         */
+        fun isCompleteSession(cookieHeader: String): Boolean =
+            sapisid(cookieHeader) != null && !cookieValues(cookieHeader)["LOGIN_INFO"].isNullOrEmpty()
+
+        private fun cookieValues(cookieHeader: String): Map<String, String> = cookieHeader.split(';').associate { part ->
+            part.substringBefore('=').trim() to part.substringAfter('=', "").trim()
         }
 
         /** Os endereços cujos cookies formam a sessão: o YouTube Music e o YouTube. */

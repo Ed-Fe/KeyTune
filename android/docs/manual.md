@@ -273,10 +273,11 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   Google dentro do app. A senha fica na página do Google; o KeyTune guarda só o cookie da
   sessão, cifrado com uma chave do Android Keystore e fora do backup, e apaga o que
   ficou no navegador interno. A tela de login fecha sozinha quando chega a qualquer página
-  do YouTube com a sessão gravada; se não fechar, **Concluir login** guarda a sessão (ou
+  do YouTube com a sessão completa; se não fechar, **Concluir login** guarda a sessão (ou
   avisa que ela ainda não existe). Com a conta aparecem **Para você** (as recomendações, em
   seções), **Suas playlists e mixes**, **Curtidas** e **Histórico**. **Desconectar conta**
-  apaga a sessão e a chave. O áudio é pedido sem a conta; só quando o YouTube pede para
+  apaga a sessão e a chave. Se a sessão vencer, o conteúdo público continua abrindo, e
+  **Entrar de novo** (na lista que não abriu ou no menu do botão Conta) refaz o login. O áudio é pedido sem a conta; só quando o YouTube pede para
   confirmar que não é um robô o pedido é refeito com a sessão, e ela vai só para o
   youtube.com.
 - **Mais do KeyTube:** nas ações de um vídeo e em **Mais opções** do player, **Ver

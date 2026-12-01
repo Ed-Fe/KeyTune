@@ -1153,8 +1153,12 @@ msgid "O YouTube não entregou o áudio deste vídeo."
 msgstr "YouTube no entregó el audio de este video."
 
 #. keytube_error_signed_out
-msgid "A sessão do YouTube Music acabou ou não vale mais. Saia da conta e entre de novo."
-msgstr "La sesión de YouTube Music terminó o ya no es válida. Cierra la sesión e iníciala de nuevo."
+msgid "A sessão do YouTube Music acabou ou não vale mais. No KeyTube, toque no botão Conta e em Entrar de novo."
+msgstr "La sesión de YouTube Music terminó o ya no es válida. En KeyTube, toca el botón Cuenta y luego Iniciar sesión de nuevo."
+
+#. keytube_sign_in_again
+msgid "Entrar de novo"
+msgstr "Iniciar sesión de nuevo"
 
 #. keytube_error_failed
 msgid "Não deu para abrir isto no KeyTube."
