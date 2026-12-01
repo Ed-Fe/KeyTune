@@ -83,7 +83,11 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
     private fun isSameScreen(old: List<Row>, new: List<Row>): Boolean {
         if (old.isEmpty() || new.isEmpty() || old.size > DIFF_LIMIT || new.size > DIFF_LIMIT) return false
         val oldIds = old.mapTo(HashSet()) { it.id }
-        return new.count { it.id in oldIds } * 2 >= maxOf(old.size, new.size)
+        val kept = new.count { it.id in oldIds }
+        // Só entraram ou só saíram linhas (uma chave mostrou ou escondeu as que dependem dela,
+        // como o AutoDJ ligado e desligado): é a mesma tela, por menor que seja a parte que fica.
+        if (kept == new.size || kept == old.size) return true
+        return kept * 2 >= maxOf(old.size, new.size)
     }
 
     private class RowDiff(private val old: List<Row>, private val new: List<Row>) : DiffUtil.Callback() {

@@ -4,11 +4,14 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.MediaItem
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.M3u
 import io.github.edfe.keytune.core.MediaTypes
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -17,7 +20,9 @@ import kotlinx.coroutines.withContext
 /**
  * Um arquivo de áudio, vídeo ou playlist M3U aberto por outro app (o gerenciador de arquivos,
  * um anexo, o "Abrir com"), como o KeyTune do Windows abre o que o Explorer manda: a mídia toca
- * na hora e a playlist toca o que dela estiver na biblioteca ou na internet.
+ * na hora e a playlist toca o que dela estiver na biblioteca ou na internet. Com algo já na
+ * fila, uma pergunta só escolhe entre tocar agora, tocar em seguida e adicionar à fila, para
+ * a fila não ser trocada sem aviso.
  */
 object ExternalFiles {
     /** Se o pedido é um arquivo do aparelho, e não um link do YouTube. */
@@ -36,8 +41,51 @@ object ExternalFiles {
             openPlaylist(window, uri, name)
             return
         }
-        window.hub.play(listOf(MediaItems.local(uri, name.ifEmpty { window.getString(R.string.untitled) })))
-        window.openPlayer()
+        val title = name.ifEmpty { window.getString(R.string.untitled) }
+        deliver(window, title, listOf(MediaItems.local(uri, title))) {
+            window.openPlayer()
+        }
+    }
+
+    /**
+     * Toca [items] direto com a fila vazia; com algo nela, pergunta uma vez, com o foco em
+     * Tocar agora: tocar agora (e [afterPlay]), tocar em seguida ou adicionar à fila.
+     */
+    private fun deliver(window: MainActivity, title: String, items: List<MediaItem>, note: String = "", afterPlay: () -> Unit) {
+        window.hub.run { player ->
+            if (player.mediaItemCount == 0) {
+                window.hub.play(items)
+                afterPlay()
+                return@run
+            }
+            val choices = listOf(
+                window.getString(R.string.play_now),
+                window.getString(R.string.play_next),
+                window.getString(R.string.add_to_queue),
+            )
+            Dialogs.choose(window, window.getString(R.string.external_open_title, title), choices, 0) { which ->
+                when (which) {
+                    0 -> {
+                        window.hub.play(items)
+                        afterPlay()
+                    }
+                    1 -> {
+                        window.hub.playNext(items)
+                        queued(window, if (items.size == 1) window.getString(R.string.added_next) else window.getString(R.string.added_count_next, items.size), note)
+                    }
+                    else -> {
+                        window.hub.enqueue(items)
+                        queued(window, if (items.size == 1) window.getString(R.string.added_to_queue) else window.getString(R.string.added_count_to_queue, items.size), note)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Como as ações de faixa: o som da fila e a confirmação falada, com o [note] dos itens que faltaram. */
+    private fun queued(window: MainActivity, message: String, note: String) {
+        Cues.play(Cue.QUEUE_ADDED)
+        window.announce(message + note, AnnounceKind.CONFIRMATIONS)
     }
 
     private fun openPlaylist(window: MainActivity, uri: Uri, name: String) {
@@ -70,8 +118,7 @@ object ExternalFiles {
                 return@launch
             }
             if (missing == HLS) {
-                window.hub.play(items)
-                window.openPlayer()
+                deliver(window, name, items) { window.openPlayer() }
                 return@launch
             }
             val note = if (missing == 0) "" else " " + window.getString(R.string.playlist_missing, missing)
@@ -79,8 +126,9 @@ object ExternalFiles {
                 window.announce(window.getString(R.string.playlist_nothing_to_play) + note)
                 return@launch
             }
-            window.hub.play(items)
-            window.announce(window.getString(R.string.playing_count, items.size) + note)
+            deliver(window, name.ifEmpty { window.getString(R.string.untitled) }, items, note) {
+                window.announce(window.getString(R.string.playing_count, items.size) + note)
+            }
         }
     }
 
