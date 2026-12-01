@@ -4,10 +4,12 @@ import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.KeyTubeItem
 import io.github.edfe.keytune.keytube.PostsPage
 import io.github.edfe.keytune.keytube.YouTubePost
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
 import kotlinx.coroutines.Job
 
@@ -55,6 +57,7 @@ class ChannelPostsFragment : ListScreen() {
         val token = nextToken ?: return
         val firstNew = posts.size
         nextToken = null
+        Cues.play(Cue.LOADING)
         render(focusIndex = null, loading = true)
         job = background(
             work = { app.youTubeWeb.morePosts(token) },

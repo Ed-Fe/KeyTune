@@ -31,6 +31,21 @@ python3 scripts/po_to_strings.py build   # gera values-en e values-es
 
 Textos sem marcadores que já existem no catálogo do Windows são aproveitados dele.
 
+## Manual e histórico de mudanças
+
+O app mostra em **Preferências**, **Geral**, **Sobre** o manual e o histórico de mudanças
+do Android, e não os do Windows. A tarefa `copyKeyTuneDocs` de `app/build.gradle.kts` põe
+no APK o `docs/manual.md` e o `docs/manual.en.md` (o espanhol usa o inglês enquanto não
+houver `manual.es.md`), a pasta `docs/changelog` inteira e os créditos do Windows
+(`../docs/credits*.md`).
+
+O histórico segue as regras do Windows (`.github/instructions/writing.instructions.md`):
+um arquivo por versão, `X.Y.Z.md` em português e `X.Y.Z.en.md` e `X.Y.Z.es.md` com os
+mesmos títulos e itens, na mesma ordem. O que ainda não saiu fica em `unreleased.md` (e
+`.en` e `.es`), que o app mostra primeiro, como **Não lançado**. Ao lançar uma versão,
+renomeie os três arquivos para o número dela e troque o título por
+`## [X.Y.Z] - AAAA-MM-DD`; a data aparece por extenso na lista das versões.
+
 ## Como testar com o TalkBack
 
 1. Instale o APK de teste (`adb install app-debug.apk`, ou abra o arquivo no celular).

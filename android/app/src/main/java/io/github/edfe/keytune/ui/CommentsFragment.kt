@@ -8,11 +8,13 @@ import android.view.View
 import androidx.core.content.getSystemService
 import androidx.core.os.bundleOf
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.keytube.CommentsPage
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.YouTubeComment
 import io.github.edfe.keytune.keytube.YouTubePost
 import io.github.edfe.keytune.keytube.YouTubeWeb
+import io.github.edfe.keytune.playback.Cues
 import kotlinx.coroutines.Job
 
 /**
@@ -268,6 +270,7 @@ class CommentsFragment : ListScreen() {
         val inReplies = parent
         val token = (if (inReplies != null) repliesNext else nextToken) ?: return
         loadingMore = true
+        Cues.play(Cue.LOADING)
         render()
         job = background(
             work = { web.comments(source, token) },

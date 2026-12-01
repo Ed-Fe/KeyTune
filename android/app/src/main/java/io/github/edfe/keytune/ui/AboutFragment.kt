@@ -11,10 +11,11 @@ import io.github.edfe.keytune.core.AboutDocs
 import java.io.IOException
 
 /**
- * O Histórico de mudanças e os Créditos, como em Ajuda no KeyTune para Windows, abertos de
- * Preferências, Geral, Sobre. O texto vem dos mesmos arquivos do Windows (`docs`), que o build
- * põe no APK; aqui ele vira linhas de lista, só para ler. Um link só abre o navegador quando a
- * pessoa toca na linha dele.
+ * O Sobre, com o Manual, o Histórico de mudanças, o Diagnóstico e os Créditos, como em Ajuda no
+ * KeyTune para Windows. O manual e o histórico vêm de `android/docs`, e os créditos dos
+ * `credits.md` do Windows (`docs`); o build põe todos no APK, e aqui eles viram linhas de lista,
+ * só para ler: cada título do Markdown é um cabeçalho do TalkBack. Um link dos créditos só abre
+ * o navegador quando a pessoa toca na linha dele.
  */
 class AboutFragment : ListScreen() {
     private val page: String get() = arguments?.getString(ARG_PAGE) ?: CHANGELOG
@@ -22,8 +23,10 @@ class AboutFragment : ListScreen() {
 
     override val screenTitle: String
         get() = when (page) {
+            ABOUT -> getString(R.string.settings_about)
+            MANUAL -> getString(R.string.about_manual)
             CREDITS -> getString(R.string.about_credits)
-            VERSION -> getString(R.string.about_version_title, AboutDocs.parseChangelogName(file)?.version.orEmpty())
+            VERSION -> versionTitle(AboutDocs.parseChangelogName(file))
             else -> getString(R.string.about_changelog)
         }
 
@@ -35,10 +38,15 @@ class AboutFragment : ListScreen() {
         val file = file
         // O nome da tela no alto, como nas outras listas: sem ele, ficava uma faixa vazia ali.
         setHeading(screenTitle)
+        if (page == ABOUT) {
+            showRows(aboutRows(), "")
+            return
+        }
         showRows(emptyList(), getString(R.string.loading))
         background(
             work = {
                 when (page) {
+                    MANUAL -> manualDoc(context.assets, language)
                     CREDITS -> creditsDoc(context.assets, language)
                     VERSION -> readAsset(context.assets, "$CHANGELOG_DIR/$file")
                     else -> versionsDoc(context.assets, language)
@@ -53,11 +61,47 @@ class AboutFragment : ListScreen() {
         val rows = when (doc) {
             is VersionsDoc -> versionRows(doc)
             is CreditsDoc -> creditRows(doc)
+            is ManualDoc -> manualRows(doc)
             is String -> noteRows(doc)
             else -> emptyList()
         }
         showRows(rows, getString(R.string.about_unavailable))
     }
+
+    // --- Sobre -------------------------------------------------------------------
+
+    /** As páginas da Ajuda do Windows, com o Manual primeiro, e a versão no fim. */
+    private fun aboutRows(): List<Row> = listOf(
+        pageRow("manual", R.string.about_manual, R.string.about_manual_help) { manual() },
+        pageRow("changelog", R.string.about_changelog, R.string.about_changelog_help) { changelog() },
+        pageRow("diagnostics", R.string.about_diagnostics, R.string.about_diagnostics_help) { DiagnosticsFragment() },
+        pageRow("credits", R.string.about_credits, R.string.about_credits_help) { credits() },
+        Row(id = "version", title = getString(R.string.settings_version, io.github.edfe.keytune.BuildConfig.VERSION_NAME)),
+    )
+
+    private fun pageRow(id: String, title: Int, detail: Int, screen: () -> androidx.fragment.app.Fragment) = Row(
+        id = id,
+        title = getString(title),
+        detail = getString(detail),
+        clickLabel = getString(R.string.open),
+        onClick = { main.push(screen()) },
+    )
+
+    // --- Manual -------------------------------------------------------------------
+
+    private class ManualDoc(val markdown: String)
+
+    private fun manualDoc(assets: android.content.res.AssetManager, language: String): ManualDoc {
+        val names = assets.list(MANUAL_DIR)?.toList().orEmpty()
+        val name = AboutDocs.manualFile(names, language) ?: return ManualDoc("")
+        return ManualDoc(readAsset(assets, "$MANUAL_DIR/$name"))
+    }
+
+    /** Cada título do manual é um cabeçalho; cada parágrafo ou item de lista, uma linha. */
+    private fun manualRows(doc: ManualDoc): List<Row> =
+        AboutDocs.manualLines(doc.markdown).mapIndexed { index, line ->
+            Row(id = "manual_$index", title = line.text, heading = line.heading)
+        }
 
     // --- Histórico de mudanças -------------------------------------------------
 
@@ -69,11 +113,17 @@ class AboutFragment : ListScreen() {
         return VersionsDoc(files.map { it to AboutDocs.releaseDate(readAsset(assets, "$CHANGELOG_DIR/${it.name}")) })
     }
 
+    /** "Versão 2.7.0", ou "Não lançado" para as notas da próxima versão, como no Windows. */
+    private fun versionTitle(entry: AboutDocs.ChangelogFile?): String = when {
+        entry?.unreleased == true -> getString(R.string.about_unreleased)
+        else -> getString(R.string.about_version_title, entry?.version.orEmpty())
+    }
+
     /** Uma linha por versão, da mais nova para a mais antiga, com a data no detalhe. */
     private fun versionRows(doc: VersionsDoc): List<Row> = doc.files.map { (entry, date) ->
         Row(
             id = "version_${entry.version}",
-            title = getString(R.string.about_version_title, entry.version),
+            title = versionTitle(entry),
             detail = longDate(date),
             clickLabel = getString(R.string.open),
             onClick = { main.push(newVersion(entry.name)) },
@@ -81,7 +131,7 @@ class AboutFragment : ListScreen() {
     }
 
     /** A data do título (2026-11-27) por extenso, no idioma do app. */
-    private fun longDate(date: String): String = try {
+    private fun longDate(date: String): String = if (date.isEmpty()) "" else try {
         java.time.LocalDate.parse(date)
             .format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG).withLocale(resources.configuration.locales[0]))
     } catch (exc: java.time.format.DateTimeParseException) {
@@ -152,11 +202,14 @@ class AboutFragment : ListScreen() {
     companion object {
         private const val ARG_PAGE = "page"
         private const val ARG_FILE = "file"
+        private const val ABOUT = "about"
+        private const val MANUAL = "manual"
         private const val CHANGELOG = "changelog"
         private const val VERSION = "version"
         private const val CREDITS = "credits"
 
         /** As pastas em que o build põe os arquivos de `docs` (veja `app/build.gradle.kts`). */
+        private const val MANUAL_DIR = "manual"
         private const val CHANGELOG_DIR = "changelog"
         private const val CREDITS_DIR = "credits"
 
@@ -173,6 +226,11 @@ class AboutFragment : ListScreen() {
             Library("jaudiotagger", "LGPL-2.1", "https://bitbucket.org/ijabz/jaudiotagger"),
             Library("desugar_jdk_libs", "GPL-2.0 with Classpath Exception", "https://github.com/google/desugar_jdk_libs"),
         )
+
+        /** O Sobre: Manual, Histórico de mudanças, Diagnóstico e Créditos. */
+        fun about() = AboutFragment().apply { arguments = bundleOf(ARG_PAGE to ABOUT) }
+
+        fun manual() = AboutFragment().apply { arguments = bundleOf(ARG_PAGE to MANUAL) }
 
         fun changelog() = AboutFragment().apply { arguments = bundleOf(ARG_PAGE to CHANGELOG) }
 

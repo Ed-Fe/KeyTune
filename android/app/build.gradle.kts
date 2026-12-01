@@ -88,9 +88,10 @@ android {
 }
 
 /**
- * Põe no APK o histórico de mudanças e os créditos do KeyTune para Windows (a pasta docs da
- * raiz), que Preferências, Geral, Sobre mostram como na Ajuda do Windows. Só as versões
- * lançadas: as notas da próxima versão (unreleased) ficam de fora.
+ * Põe no APK o manual e o histórico de mudanças do Android (android/docs) e os créditos do
+ * KeyTune para Windows (a pasta docs da raiz), que Preferências, Geral, Sobre mostram como na
+ * Ajuda do Windows. O histórico vai inteiro, com as notas da próxima versão (unreleased), que
+ * aparecem primeiro, como no Windows.
  */
 abstract class CopyKeyTuneDocs : DefaultTask() {
     @get:InputFiles
@@ -101,6 +102,10 @@ abstract class CopyKeyTuneDocs : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
     abstract val credits: ConfigurableFileCollection
 
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val manual: ConfigurableFileCollection
+
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
@@ -108,7 +113,7 @@ abstract class CopyKeyTuneDocs : DefaultTask() {
     fun copy() {
         val out = outputDir.get().asFile
         out.deleteRecursively()
-        for ((folder, files) in listOf("changelog" to changelog, "credits" to credits)) {
+        for ((folder, files) in listOf("changelog" to changelog, "credits" to credits, "manual" to manual)) {
             val dir = java.io.File(out, folder).apply { mkdirs() }
             for (file in files.files) file.copyTo(java.io.File(dir, file.name), overwrite = true)
         }
@@ -116,13 +121,9 @@ abstract class CopyKeyTuneDocs : DefaultTask() {
 }
 
 val copyKeyTuneDocs = tasks.register<CopyKeyTuneDocs>("copyKeyTuneDocs") {
-    changelog.from(
-        fileTree(rootProject.file("../docs/changelog")) {
-            include("*.md")
-            exclude("unreleased*")
-        },
-    )
+    changelog.from(fileTree(rootProject.file("docs/changelog")) { include("*.md") })
     credits.from(fileTree(rootProject.file("../docs")) { include("credits*.md") })
+    manual.from(fileTree(rootProject.file("docs")) { include("manual.md", "manual.*.md") })
 }
 
 androidComponents {

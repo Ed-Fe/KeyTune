@@ -5,6 +5,8 @@ import android.text.InputType
 import android.view.LayoutInflater
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.Cue
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.databinding.DialogTextInputBinding
 
 /** Caixas de diálogo comuns, com os componentes do sistema que o TalkBack já conhece. */
@@ -46,6 +48,8 @@ object Dialogs {
             .setPositiveButton(confirmLabel) { _, _ -> onConfirm() }
             .setNegativeButton(R.string.cancel, null)
             .show()
+        // O som da pergunta de confirmação, como no Windows.
+        Cues.play(context, Cue.QUESTION)
     }
 
     fun choose(context: Context, title: String, options: List<String>, checked: Int = -1, onChoose: (Int) -> Unit) {

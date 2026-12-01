@@ -232,6 +232,7 @@ class AccessibilityPreferencesFragment : ListScreen() {
 
     private fun cueLabel(cue: Cue): String = getString(
         when (cue) {
+            Cue.APP_OPENED -> R.string.cue_app_opened
             Cue.CHAT_MESSAGE -> R.string.cue_chat_message
             Cue.CHAT_MENTION -> R.string.cue_chat_mention
             Cue.CHAT_PAID -> R.string.cue_chat_paid
@@ -243,11 +244,14 @@ class AccessibilityPreferencesFragment : ListScreen() {
             Cue.SUCCESS -> R.string.cue_success
             Cue.FAILURE -> R.string.cue_failure
             Cue.LIST_EDGE -> R.string.cue_list_edge
+            Cue.LOADING -> R.string.cue_loading
             Cue.QUEUE_ADDED -> R.string.cue_queue_added
             Cue.QUEUE_REMOVED -> R.string.cue_queue_removed
             Cue.SEGMENT_SKIPPED -> R.string.cue_segment_skipped
             Cue.DOWNLOAD_DONE -> R.string.cue_download_done
             Cue.TIMER_WARNING -> R.string.cue_timer_warning
+            Cue.QUESTION -> R.string.cue_question
+            Cue.UPDATE_AVAILABLE -> R.string.cue_update_available
         },
     )
 
