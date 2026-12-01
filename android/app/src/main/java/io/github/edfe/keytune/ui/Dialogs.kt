@@ -9,6 +9,8 @@ import io.github.edfe.keytune.databinding.DialogTextInputBinding
 
 /** Caixas de diálogo comuns, com os componentes do sistema que o TalkBack já conhece. */
 object Dialogs {
+    private const val MULTI_LINE_ROWS = 6
+
     fun askText(
         context: Context,
         title: String,
@@ -21,6 +23,8 @@ object Dialogs {
         val binding = DialogTextInputBinding.inflate(LayoutInflater.from(context))
         binding.inputLayout.hint = label
         binding.input.inputType = inputType
+        // Um texto de várias linhas (um comentário) mostra algumas delas, não só a primeira.
+        if ((inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0) binding.input.maxLines = MULTI_LINE_ROWS
         binding.input.setText(initial)
         binding.input.setSelection(initial.length)
         MaterialAlertDialogBuilder(context)

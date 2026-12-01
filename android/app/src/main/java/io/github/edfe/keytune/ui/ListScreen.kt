@@ -159,6 +159,18 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
         if (focusIndex != null && rows.isNotEmpty()) focusRow(focusIndex.coerceIn(0, rows.lastIndex))
     }
 
+    /**
+     * Acrescenta linhas no fim (e tira [dropCount] a partir de [dropFrom]) sem refazer a
+     * lista nem mexer no foco: as mensagens novas do chat ao vivo entram assim.
+     */
+    protected fun appendRows(more: List<Row>, emptyText: String, dropFrom: Int = 0, dropCount: Int = 0) {
+        adapter.appendAndDrop(more, dropFrom, dropCount)
+        val empty = adapter.rows.isEmpty()
+        binding.empty.text = emptyText
+        binding.empty.isVisible = empty
+        binding.list.isVisible = !empty
+    }
+
     /** Troca uma linha (pelo id) sem refazer a lista: é o que as chaves e as barras usam. */
     protected fun replaceRow(row: Row) = adapter.replace(row)
 

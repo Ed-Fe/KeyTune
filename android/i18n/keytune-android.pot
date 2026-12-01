@@ -87,7 +87,7 @@ msgstr ""
 msgid "Renomear"
 msgstr ""
 
-#. delete, settings_clear_resume_confirm, prefs_marks_clear_confirm
+#. delete, settings_clear_resume_confirm, prefs_marks_clear_confirm, comments_delete_confirm
 msgid "Apagar"
 msgstr ""
 
@@ -3521,4 +3521,292 @@ msgstr ""
 
 #. download_not_available
 msgid "Só dá para baixar músicas e vídeos do KeyTube e episódios de podcast."
+msgstr ""
+
+#. comments_open
+msgid "Comentários"
+msgstr ""
+
+#. comments_title
+msgid "Comentários: %1$s"
+msgstr ""
+
+#. comments_heading_count
+msgid "%1$s, %2$s"
+msgstr ""
+
+#. comments_loaded
+msgid "%1$d comentários."
+msgstr ""
+
+#. comments_empty
+msgid "Este item não tem comentários para mostrar."
+msgstr ""
+
+#. comments_no_replies
+msgid "Este comentário não tem respostas para mostrar."
+msgstr ""
+
+#. comments_sign_in_to_write
+msgid "Conecte uma conta do YouTube no KeyTube para comentar."
+msgstr ""
+
+#. comments_write_row
+msgid "Escrever um comentário..."
+msgstr ""
+
+#. comments_write
+msgid "Escrever um comentário"
+msgstr ""
+
+#. comments_write_label
+msgid "Comentário, publicado com a sua conta do YouTube"
+msgstr ""
+
+#. comments_published
+msgid "Comentário publicado."
+msgstr ""
+
+#. comments_publish_failed
+msgid "Não foi possível publicar o comentário."
+msgstr ""
+
+#. comments_sort_newest
+msgid "Ordenar pelos mais recentes"
+msgstr ""
+
+#. comments_sort_top
+msgid "Ordenar pelos principais"
+msgstr ""
+
+#. comments_sorted_newest
+msgid "Os mais recentes primeiro."
+msgstr ""
+
+#. comments_sorted_top
+msgid "Os principais primeiro."
+msgstr ""
+
+#. comments_row, live_chat_message
+msgid "%1$s: %2$s"
+msgstr ""
+
+#. comments_pinned
+msgid "Fixado"
+msgstr ""
+
+#. comments_likes
+msgid "%1$s curtidas"
+msgstr ""
+
+#. comments_liked_by_you
+msgid "Você curtiu"
+msgstr ""
+
+#. comments_replies_count
+msgid "%1$s respostas"
+msgstr ""
+
+#. comments_see_replies
+msgid "Ver respostas"
+msgstr ""
+
+#. comments_read_whole
+msgid "Ler o comentário inteiro"
+msgstr ""
+
+#. comments_by
+msgid "Comentário de %1$s"
+msgstr ""
+
+#. comments_replies_title
+msgid "Respostas a %1$s"
+msgstr ""
+
+#. comments_replies_loaded
+msgid "%1$d respostas."
+msgstr ""
+
+#. comments_reply
+msgid "Responder..."
+msgstr ""
+
+#. comments_reply_row
+msgid "Responder a %1$s..."
+msgstr ""
+
+#. comments_reply_title
+msgid "Responder a %1$s"
+msgstr ""
+
+#. comments_reply_label
+msgid "Resposta, publicada com a sua conta do YouTube"
+msgstr ""
+
+#. comments_reply_published
+msgid "Resposta publicada."
+msgstr ""
+
+#. comments_reply_failed
+msgid "Não foi possível publicar a resposta."
+msgstr ""
+
+#. comments_like
+msgid "Curtir o comentário"
+msgstr ""
+
+#. comments_unlike
+msgid "Remover a curtida"
+msgstr ""
+
+#. comments_liked
+msgid "Você curtiu o comentário de %1$s."
+msgstr ""
+
+#. comments_unliked
+msgid "Curtida removida do comentário de %1$s."
+msgstr ""
+
+#. comments_rate_failed
+msgid "Não foi possível avaliar o comentário."
+msgstr ""
+
+#. comments_edit
+msgid "Editar o meu comentário..."
+msgstr ""
+
+#. comments_edit_title
+msgid "Editar o meu comentário"
+msgstr ""
+
+#. comments_edit_label
+msgid "Novo texto do comentário"
+msgstr ""
+
+#. comments_edited
+msgid "Comentário editado."
+msgstr ""
+
+#. comments_edit_failed
+msgid "Não foi possível editar o comentário."
+msgstr ""
+
+#. comments_delete
+msgid "Apagar o meu comentário..."
+msgstr ""
+
+#. comments_delete_title
+msgid "Apagar o meu comentário"
+msgstr ""
+
+#. comments_delete_message
+msgid "Apagar este comentário da sua conta do YouTube? Isto não pode ser desfeito."
+msgstr ""
+
+#. comments_deleted
+msgid "Comentário apagado."
+msgstr ""
+
+#. comments_delete_failed
+msgid "Não foi possível apagar o comentário."
+msgstr ""
+
+#. comments_copy, live_chat_copy
+msgid "Copiar o texto"
+msgstr ""
+
+#. comments_copied
+msgid "Texto do comentário copiado."
+msgstr ""
+
+#. live_chat_open
+msgid "Ver o chat ao vivo"
+msgstr ""
+
+#. live_chat_title
+msgid "Chat ao vivo: %1$s"
+msgstr ""
+
+#. live_chat_opened
+msgid "Chat ao vivo de %1$s."
+msgstr ""
+
+#. live_chat_none
+msgid "Este item não tem chat ao vivo."
+msgstr ""
+
+#. live_chat_empty
+msgid "Nenhuma mensagem ainda."
+msgstr ""
+
+#. live_chat_ended
+msgid "O chat ao vivo terminou."
+msgstr ""
+
+#. live_chat_open_failed
+msgid "Não foi possível abrir o chat ao vivo."
+msgstr ""
+
+#. live_chat_send_row
+msgid "Enviar uma mensagem..."
+msgstr ""
+
+#. live_chat_send
+msgid "Enviar uma mensagem"
+msgstr ""
+
+#. live_chat_send_label
+msgid "Mensagem, enviada ao chat com a sua conta do YouTube"
+msgstr ""
+
+#. live_chat_sent
+msgid "Mensagem enviada."
+msgstr ""
+
+#. live_chat_send_failed
+msgid "Não foi possível enviar a mensagem."
+msgstr ""
+
+#. live_chat_cannot_write
+msgid "Você não pode escrever neste chat: %1$s"
+msgstr ""
+
+#. live_chat_cannot_write_generic
+msgid "Você não pode escrever neste chat."
+msgstr ""
+
+#. live_chat_sign_in
+msgid "Conecte uma conta do YouTube no KeyTube para escrever no chat."
+msgstr ""
+
+#. live_chat_message_paid
+msgid "%1$s (%2$s): %3$s"
+msgstr ""
+
+#. live_chat_message_by
+msgid "Mensagem de %1$s"
+msgstr ""
+
+#. live_chat_read_whole
+msgid "Ler a mensagem inteira"
+msgstr ""
+
+#. live_chat_copied
+msgid "Texto da mensagem copiado."
+msgstr ""
+
+#. live_chat_speech_on
+msgid "Falar as mensagens do chat"
+msgstr ""
+
+#. live_chat_speech_off
+msgid "Parar de falar as mensagens do chat"
+msgstr ""
+
+#. live_chat_speech_enabled
+msgid "As mensagens do chat serão faladas."
+msgstr ""
+
+#. live_chat_speech_disabled
+msgid "As mensagens do chat não serão mais faladas."
 msgstr ""
