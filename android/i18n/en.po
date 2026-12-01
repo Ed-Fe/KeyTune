@@ -4898,3 +4898,27 @@ msgstr "Mark the end and submit the segment…"
 #. Reticências
 msgid "Nova playlist inteligente…"
 msgstr "New smart playlist…"
+
+#. download_channel
+msgid "Downloads"
+msgstr "Downloads"
+
+#. download_cancel_all
+msgid "Cancelar downloads"
+msgstr "Cancel downloads"
+
+#. download_progress_percent
+msgid "%1$d%% baixado"
+msgstr "%1$d%% downloaded"
+
+#. download_progress_unknown
+msgid "Baixando…"
+msgstr "Downloading…"
+
+#. download_progress_waiting
+msgid "%1$d na fila."
+msgstr "%1$d in the queue."
+
+#. download_cancelled_all
+msgid "Downloads cancelados."
+msgstr "Downloads cancelled."

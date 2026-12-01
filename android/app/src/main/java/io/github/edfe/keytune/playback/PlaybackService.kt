@@ -165,12 +165,12 @@ class PlaybackService : MediaSessionService() {
             notice = ::notice,
             changed = ::publishState,
         )
-        autoDjSession = AutoDjSessionController(this, player, autoDj, app.playlists, changed = ::publishState)
+        autoDjSession = AutoDjSessionController(this, player, autoDj, app.playlists, changed = ::publishState, prepare = ::withSubtitles)
         relatedAutoplay = RelatedAutoplay(player, handler, settings, app.keyTubeAccount, notice = ::notice, text = ::getString, busy = { autoDjSession.isActive })
         youTubeNotifications = YouTubeNotificationWatcher(this, handler, settings, app.keyTubeAccount, app.youTubeWeb, notice = { notice(it, AnnounceKind.YT_NOTIFICATIONS) })
         youTubeNotifications.refresh()
         // A última fila volta pausada, como a sessão que o Windows restaura ao iniciar.
-        queueRestorer = QueueRestorer(this, player, handler, settings)
+        queueRestorer = QueueRestorer(this, player, handler, settings, prepare = ::withSubtitles)
         queueRestorer.start()
 
         val openApp = PendingIntent.getActivity(
@@ -455,6 +455,13 @@ class PlaybackService : MediaSessionService() {
 
     /** As tags de ReplayGain da faixa de áudio que está tocando, como o MPV as lê no Windows. */
     private fun inAutoDjSession(): Boolean = ::autoDjSession.isInitialized && autoDjSession.isActive
+
+    /**
+     * O item com a legenda que estiver ao lado do vídeo, para "Ler legendas", nas filas que
+     * não passam pela sessão (a restaurada ao abrir e a da sessão AutoDJ).
+     */
+    private fun withSubtitles(item: MediaItem): MediaItem =
+        if (app.settings.readSubtitles) SidecarSubtitles.attach(this, item) else item
 
     private fun replayGainOf(tracks: Tracks): AudioDynamics.ReplayGainTags? {
         val pairs = mutableListOf<Pair<String, String>>()

@@ -4898,3 +4898,27 @@ msgstr "Marcar el final y enviar el fragmento…"
 #. Reticências
 msgid "Nova playlist inteligente…"
 msgstr "Nueva lista inteligente…"
+
+#. download_channel
+msgid "Downloads"
+msgstr "Descargas"
+
+#. download_cancel_all
+msgid "Cancelar downloads"
+msgstr "Cancelar descargas"
+
+#. download_progress_percent
+msgid "%1$d%% baixado"
+msgstr "%1$d%% descargado"
+
+#. download_progress_unknown
+msgid "Baixando…"
+msgstr "Descargando…"
+
+#. download_progress_waiting
+msgid "%1$d na fila."
+msgstr "%1$d en la cola."
+
+#. download_cancelled_all
+msgid "Downloads cancelados."
+msgstr "Descargas canceladas."

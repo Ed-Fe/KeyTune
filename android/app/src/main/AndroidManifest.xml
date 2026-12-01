@@ -6,6 +6,8 @@
     <!-- O serviço de mídia fica em primeiro plano enquanto toca (exigido no Android 14+). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Os downloads seguem com o app fechado, num serviço em primeiro plano. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- A notificação de mídia; o Android 13+ não pede permissão para os controles de mídia. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -89,6 +91,12 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+
+        <!-- A fila de downloads, em primeiro plano enquanto baixa. -->
+        <service
+            android:name=".download.DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- A resposta do instalador de pacotes; só o sistema, pela PendingIntent do app, chega aqui. -->
         <receiver

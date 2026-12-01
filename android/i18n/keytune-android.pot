@@ -5150,3 +5150,27 @@ msgstr ""
 #. prefs_resume_heading
 msgid "Retomar de onde parou"
 msgstr ""
+
+#. download_channel
+msgid "Downloads"
+msgstr ""
+
+#. download_cancel_all
+msgid "Cancelar downloads"
+msgstr ""
+
+#. download_progress_percent
+msgid "%1$d%% baixado"
+msgstr ""
+
+#. download_progress_unknown
+msgid "Baixando…"
+msgstr ""
+
+#. download_progress_waiting
+msgid "%1$d na fila."
+msgstr ""
+
+#. download_cancelled_all
+msgid "Downloads cancelados."
+msgstr ""

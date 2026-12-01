@@ -1395,4 +1395,12 @@
     <string name="prefs_resume_heading">Retomar de onde parou</string>
     <string name="prefs_off">Desligado</string>
     <string name="one_second">1 segundo</string>
+
+    <!-- Downloads em segundo plano -->
+    <string name="download_channel">Downloads</string>
+    <string name="download_cancel_all">Cancelar downloads</string>
+    <string name="download_progress_percent">%1$d%% baixado</string>
+    <string name="download_progress_unknown">Baixando…</string>
+    <string name="download_progress_waiting">%1$d na fila.</string>
+    <string name="download_cancelled_all">Downloads cancelados.</string>
 </resources>

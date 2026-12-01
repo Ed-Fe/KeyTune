@@ -38,6 +38,8 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
     private var utterances = 0
     private var variant = 0
     private var scheduled: Runnable? = null
+    /** As vozes da síntese aberta, lidas uma vez: cada faixa só procura a escolhida nesta lista. */
+    private var voiceCache: List<Voice>? = null
 
     /**
      * Uma faixa começou: com o modo locutor ligado, a voz fala o nome dela um pouco depois
@@ -80,10 +82,13 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
         tts?.shutdown()
         tts = null
         ready = false
+        voiceCache = null
     }
 
     /** As vozes do sistema, por nome, para a escolha das Preferências; [onReady] vem depois que a síntese abre. */
     fun loadVoices(onReady: (List<Voice>) -> Unit) {
+        // A tela das Preferências lê de novo, para mostrar vozes instaladas há pouco.
+        voiceCache = null
         if (ready) {
             onReady(voices())
         } else {
@@ -93,14 +98,18 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
     }
 
     private fun voices(): List<Voice> {
+        voiceCache?.let { return it }
         val all = try {
             tts?.voices.orEmpty()
         } catch (exc: Exception) {
             Log.w(TAG, "Could not list the voices", exc)
             emptySet()
         }
-        return all.filter { !it.isNetworkConnectionRequired && it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true }
+        val usable = all.filter { !it.isNetworkConnectionRequired && it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true }
             .sortedWith(compareBy<Voice>({ it.locale.displayName }, { it.name }))
+        // Uma lista vazia pode ser a síntese ainda carregando as vozes: tenta de novo na próxima.
+        if (usable.isNotEmpty()) voiceCache = usable
+        return usable
     }
 
     private fun engine(): TextToSpeech = tts ?: TextToSpeech(context) { status -> handler.post { onInit(status) } }.also {
@@ -122,6 +131,8 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
             return
         }
         ready = true
+        // Síntese nova (a primeira, ou outra depois de o sistema trocar o motor): vozes novas.
+        voiceCache = null
         engine.setAudioAttributes(SPEECH_ATTRIBUTES)
         engine.setOnUtteranceProgressListener(progress)
         val waiting = whenReady

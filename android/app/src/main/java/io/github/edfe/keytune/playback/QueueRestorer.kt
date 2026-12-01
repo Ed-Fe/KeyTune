@@ -30,6 +30,8 @@ internal class QueueRestorer(
     private val player: Player,
     private val handler: Handler,
     private val settings: Settings,
+    /** O que cada item ganha antes de voltar (a legenda ao lado do vídeo, para "Ler legendas"). */
+    private val prepare: (MediaItem) -> MediaItem = { it },
 ) {
     private val store = QueueStore(context.filesDir)
     private val resolver = context.contentResolver
@@ -94,8 +96,13 @@ internal class QueueRestorer(
         // Um arquivo aberto por outro app só vale enquanto aquele app deixa; depois, ele fica de fora.
         val kept = saved.items.indices.filter { canOpen(saved.items[it].location) }
         if (kept.isEmpty()) return false
-        val items = kept.map { toMediaItem(saved.items[it]) }
         val index = kept.indexOf(saved.index)
+        // Como ao tocar uma pasta: só os primeiros itens a partir da atual são olhados, para abrir rápido.
+        val near = index.coerceAtLeast(0) until index.coerceAtLeast(0) + SidecarSubtitles.MAX_ITEMS
+        val items = kept.mapIndexed { at, original ->
+            val item = toMediaItem(saved.items[original])
+            if (at in near) prepare(item) else item
+        }
         val position = if (index >= 0 && saved.positionMs > 0) saved.positionMs else C.TIME_UNSET
         player.setMediaItems(items, index.coerceAtLeast(0), position)
         player.playWhenReady = false

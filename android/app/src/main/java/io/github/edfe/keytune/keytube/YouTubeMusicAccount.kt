@@ -53,6 +53,14 @@ class YouTubeMusicAccount(context: Context) {
         }
     }
 
+    /**
+     * Lê, muda e grava a lista de uma vez só, sob a mesma trava: duas mudanças ao mesmo tempo
+     * (o nome que chega pela rede e a troca de conta, por exemplo) não apagam uma à outra.
+     */
+    private fun update(change: (KeyTubeAccounts) -> KeyTubeAccounts): Boolean = synchronized(this) {
+        store(change(load()))
+    }
+
     /** Grava a lista nova; devolve se o cofre aceitou. */
     private fun store(next: KeyTubeAccounts): Boolean = synchronized(this) {
         val saved = if (next.accounts.isEmpty()) {
@@ -72,7 +80,7 @@ class YouTubeMusicAccount(context: Context) {
      */
     fun saveSession(cookieHeader: String): Boolean {
         if (sapisid(cookieHeader) == null) return false
-        return store(load().addSession(cookieHeader))
+        return update { it.addSession(cookieHeader) }
     }
 
     /**
@@ -99,7 +107,7 @@ class YouTubeMusicAccount(context: Context) {
         }
         val found = KeyTubeAccounts.sessionAccounts(names, fallbackName)
         if (found.size <= 1) {
-            store(load().adoptSession(account.id, found, found.firstOrNull()?.first ?: account.authUser))
+            update { it.adoptSession(account.id, found, found.firstOrNull()?.first ?: account.authUser) }
             return emptyList()
         }
         return found
@@ -108,11 +116,11 @@ class YouTubeMusicAccount(context: Context) {
     /** Fica com [chosenAuthUser] entre as contas [found] da sessão em uso; as outras ficam guardadas para trocar. */
     fun adoptSession(found: List<Pair<Int, String>>, chosenAuthUser: Int) {
         val account = active() ?: return
-        store(load().adoptSession(account.id, found, chosenAuthUser))
+        update { it.adoptSession(account.id, found, chosenAuthUser) }
     }
 
     /** Passa a usar outra conta guardada. */
-    fun switchTo(id: String): Boolean = store(load().switchTo(id))
+    fun switchTo(id: String): Boolean = update { it.switchTo(id) }
 
     /**
      * Sai da conta em uso: apaga a sessão dela. Se havia outras, passa para a primeira que
@@ -120,7 +128,7 @@ class YouTubeMusicAccount(context: Context) {
      */
     fun signOut(): KeyTubeAccounts.Account? {
         val account = active() ?: return null
-        store(load().remove(account.id))
+        update { it.remove(account.id) }
         return active()
     }
 
@@ -129,7 +137,7 @@ class YouTubeMusicAccount(context: Context) {
         val account = active() ?: return null
         val response = post(ACCOUNT_MENU_URL, JSONObject().put("context", context()))
         val name = InnerTubeParser.accountName(response).ifEmpty { null }
-        if (name != null && name != account.name) store(load().rename(account.id, name))
+        if (name != null && name != account.name) update { it.rename(account.id, name) }
         return name
     }
 

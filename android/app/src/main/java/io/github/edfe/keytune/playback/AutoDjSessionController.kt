@@ -25,6 +25,8 @@ internal class AutoDjSessionController(
     private val engine: AutoDjEngine,
     private val playlists: PlaylistStore,
     private val changed: () -> Unit,
+    /** O que cada item ganha antes de entrar na fila (a legenda ao lado do vídeo, para "Ler legendas"). */
+    private val prepare: (MediaItem) -> MediaItem = { it },
 ) {
     private var pool: AutoDjSessionPool<MediaItem>? = null
     private var sourceTitle = ""
@@ -73,7 +75,7 @@ internal class AutoDjSessionController(
         if (savedModes == null) savedModes = player.shuffleModeEnabled to player.repeatMode
         player.shuffleModeEnabled = false
         player.repeatMode = Player.REPEAT_MODE_OFF
-        player.setMediaItems(first, 0, C.TIME_UNSET)
+        player.setMediaItems(first.map(prepare), 0, C.TIME_UNSET)
         player.prepare()
         player.play()
         changed()
@@ -186,7 +188,7 @@ internal class AutoDjSessionController(
         val more = current.topUp(ahead)
         if (more.isEmpty()) return
         more.forEach { members += it.mediaId }
-        player.addMediaItems(more)
+        player.addMediaItems(more.map(prepare))
     }
 
     private companion object {

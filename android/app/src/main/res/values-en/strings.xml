@@ -1341,4 +1341,10 @@
     <string name="prefs_resume_heading">Resume where you left off</string>
     <string name="prefs_off">Off</string>
     <string name="one_second">1 second</string>
+    <string name="download_channel">Downloads</string>
+    <string name="download_cancel_all">Cancel downloads</string>
+    <string name="download_progress_percent">%1$d%% downloaded</string>
+    <string name="download_progress_unknown">Downloading…</string>
+    <string name="download_progress_waiting">%1$d in the queue.</string>
+    <string name="download_cancelled_all">Downloads cancelled.</string>
 </resources>
