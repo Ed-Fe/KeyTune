@@ -41,6 +41,8 @@ import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AbLoopState
 import io.github.edfe.keytune.core.AbRange
 import io.github.edfe.keytune.core.AbRepeat
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.AnnouncerPhrases
 import io.github.edfe.keytune.core.AudioDynamics
 import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.core.ResumePolicy
@@ -72,6 +74,7 @@ class PlaybackService : MediaSessionService() {
 
     private var noticeText = ""
     private var noticeSequence = 0
+    private var noticeKind = AnnounceKind.GENERAL
     private val durations = mutableMapOf<String, Long>()
     private lateinit var sleepTimer: SleepTimer
     private lateinit var chapters: ChapterTracker
@@ -86,6 +89,8 @@ class PlaybackService : MediaSessionService() {
     private lateinit var autoDjSession: AutoDjSessionController
     private lateinit var queueRestorer: QueueRestorer
     private lateinit var shortFade: ShortFade
+    private lateinit var announcer: TrackAnnouncer
+    private var announcedMediaId: String? = null
     private lateinit var dataSources: ResolvingDataSource.Factory
     /** O vídeo do KeyTube que já ganhou um link novo depois de um erro, para não tentar sem parar. */
     private var retriedVideoId: String? = null
@@ -118,8 +123,10 @@ class PlaybackService : MediaSessionService() {
         getSystemService(AudioManager::class.java)?.generateAudioSessionId()
             ?.takeIf { it > 0 }
             ?.let { player.audioSessionId = it }
-        sleepTimer = SleepTimer(this, player, handler, notice = ::notice, changed = ::publishState)
-        chapters = ChapterTracker(this, player, handler, session = { app.keyTubeAccount.sessionCookie() }, notice = ::notice, changed = ::publishState)
+        Cues.attach(this)
+        announcer = TrackAnnouncer(this, settings)
+        sleepTimer = SleepTimer(this, player, handler, notice = { notice(it, AnnounceKind.TIMER) }, changed = ::publishState)
+        chapters = ChapterTracker(this, player, handler, session = { app.keyTubeAccount.sessionCookie() }, notice = { notice(it, AnnounceKind.CHAPTER) }, changed = ::publishState)
         history = HistoryTracker(player, handler, settings, app.libraryMarks)
         youTubeHistory = YouTubeHistoryReporter(player, handler, settings, app.keyTubeAccount) { app.youTubeWeb }
         equalizer = PlayerEqualizer(settings, app.equalizerPresets)
@@ -151,7 +158,7 @@ class PlaybackService : MediaSessionService() {
         )
         autoDjSession = AutoDjSessionController(this, player, autoDj, app.playlists, changed = ::publishState)
         relatedAutoplay = RelatedAutoplay(player, handler, settings, app.keyTubeAccount, notice = ::notice, text = ::getString, busy = { autoDjSession.isActive })
-        youTubeNotifications = YouTubeNotificationWatcher(this, handler, settings, app.keyTubeAccount, app.youTubeWeb, notice = ::notice)
+        youTubeNotifications = YouTubeNotificationWatcher(this, handler, settings, app.keyTubeAccount, app.youTubeWeb, notice = { notice(it, AnnounceKind.YT_NOTIFICATIONS) })
         youTubeNotifications.refresh()
         // A última fila volta pausada, como a sessão que o Windows restaura ao iniciar.
         queueRestorer = QueueRestorer(this, player, handler, settings)
@@ -199,6 +206,7 @@ class PlaybackService : MediaSessionService() {
         autoDj.release()
         queueRestorer.release()
         shortFade.release()
+        announcer.release()
         equalizer.release()
         rememberCurrentPosition()
         session?.run {
@@ -324,13 +332,14 @@ class PlaybackService : MediaSessionService() {
             relatedAutoplay.onItemChanged()
             clearAb(announce = false)
             applySkipSilence()
+            announceTrack(mediaItem, reason)
             if (mediaItem == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
             if (!app.settings.resumeLongMedia) return
             val saved = app.resume.get(mediaItem.mediaId) ?: return
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && player.currentPosition > 1_000) return
             val target = ResumePolicy.resumePosition(saved)
             player.seekTo(target)
-            notice(getString(R.string.notice_resumed, PositionText.format(target)))
+            notice(getString(R.string.notice_resumed, PositionText.format(target)), AnnounceKind.PLAYBACK)
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -359,11 +368,12 @@ class PlaybackService : MediaSessionService() {
             } else {
                 getString(R.string.playback_error, title)
             }
-            notice(message)
+            notice(message, AnnounceKind.ERRORS)
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             sleepTimer.onPlayWhenReadyChanged(playWhenReady, reason)
+            if (!playWhenReady) announcer.stop()
         }
 
         override fun onTracksChanged(tracks: Tracks) {
@@ -576,10 +586,29 @@ class PlaybackService : MediaSessionService() {
         abMessage = null
     }
 
+    // --- Modo locutor ----------------------------------------------------------
+
+    /**
+     * O nome da faixa que começou, falado pelo locutor por cima do começo. Repetir a mesma
+     * faixa, ou trocar a mesma de lugar na fila (uma reconexão ao vivo), não fala de novo.
+     */
+    private fun announceTrack(item: MediaItem?, reason: Int) {
+        announcer.stop()
+        if (item == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
+        val repeated = reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && item.mediaId == announcedMediaId
+        announcedMediaId = item.mediaId
+        if (repeated || !app.settings.announcerEnabled) return
+        val metadata = item.mediaMetadata
+        val track = AnnouncerPhrases.trackOf(metadata.title?.toString(), metadata.artist?.toString(), MediaItems.label(metadata)) ?: return
+        announcer.announce(track) { player.playWhenReady && player.currentMediaItem?.mediaId == item.mediaId }
+    }
+
     // --- Estado para as telas ------------------------------------------------
 
-    private fun notice(text: String) {
+    /** Um aviso para a tela falar; [kind] diz em que categoria das Preferências, Acessibilidade ele entra. */
+    private fun notice(text: String, kind: AnnounceKind = AnnounceKind.GENERAL) {
         noticeText = text
+        noticeKind = kind
         noticeSequence++
         publishState()
     }
@@ -594,6 +623,7 @@ class PlaybackService : MediaSessionService() {
             putBoolean(PlaybackCommands.EXTRA_SKIP_SILENCE, app.settings.skipSilence)
             putString(PlaybackCommands.EXTRA_NOTICE, noticeText)
             putInt(PlaybackCommands.EXTRA_NOTICE_SEQUENCE, noticeSequence)
+            putString(PlaybackCommands.EXTRA_NOTICE_KIND, noticeKind.key)
             sleepTimer.putState(this)
             chapters.putState(this)
             equalizer.putState(this)

@@ -61,6 +61,8 @@ object PlaybackCommands {
     const val EXTRA_SKIP_SILENCE = "skip_silence"
     const val EXTRA_NOTICE = "notice"
     const val EXTRA_NOTICE_SEQUENCE = "notice_sequence"
+    /** De que tipo é o aviso: a chave de um [io.github.edfe.keytune.core.AnnounceKind]. */
+    const val EXTRA_NOTICE_KIND = "notice_kind"
     /** Quando o temporizador termina, no relógio de [android.os.SystemClock.elapsedRealtime]. */
     const val EXTRA_SLEEP_AT = "sleep_at_elapsed_ms"
     const val EXTRA_SLEEP_END_OF_ITEM = "sleep_end_of_item"

@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.data.Settings
 import io.github.edfe.keytune.keytube.YouTubeMusicAccount
 import io.github.edfe.keytune.keytube.YouTubeNotification
@@ -93,6 +94,7 @@ internal class YouTubeNotificationWatcher(
         } else {
             context.getString(R.string.yt_notify_new_many, fresh.size, fresh[0].message)
         }
+        Cues.play(Cue.NOTIFICATION)
         notice(message)
         post(message)
     }

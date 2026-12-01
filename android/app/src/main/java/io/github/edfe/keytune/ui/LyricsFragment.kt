@@ -12,6 +12,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Lrc
 import io.github.edfe.keytune.core.LyricsMatch
 import io.github.edfe.keytune.lyrics.LyricsService
@@ -272,7 +273,7 @@ class LyricsFragment : ListScreen() {
         val text = found.lines.joinToString("\n") { it.text }
         val clipboard = requireContext().getSystemService<ClipboardManager>() ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.lyrics_title), text))
-        announce(getString(R.string.lyrics_copied))
+        announce(getString(R.string.lyrics_copied), AnnounceKind.CONFIRMATIONS)
     }
 
     companion object {

@@ -10,6 +10,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Bookmarks
 import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.core.Shortcuts
@@ -142,7 +143,7 @@ class KeyboardShortcuts(private val window: MainActivity) {
                     else -> Player.REPEAT_MODE_OFF
                 }
                 player.repeatMode = next
-                announce(window.getString(R.string.repeat_button, repeatText(next)))
+                announce(window.getString(R.string.repeat_button, repeatText(next)), AnnounceKind.MODES)
             }
             Action.SPEED_UP -> withPlayer { setSpeed(it, Shortcuts.stepSpeed(it.playbackParameters.speed, up = true)) }
             Action.SPEED_DOWN -> withPlayer { setSpeed(it, Shortcuts.stepSpeed(it.playbackParameters.speed, up = false)) }
@@ -197,6 +198,8 @@ class KeyboardShortcuts(private val window: MainActivity) {
     // --- Ajudantes ---------------------------------------------------------------
 
     private fun announce(text: String) = window.announce(text)
+
+    private fun announce(text: String, kind: AnnounceKind) = window.announce(text, kind)
     private fun say(id: Int) = announce(window.getString(id))
 
     private fun withPlayer(block: (Player) -> Unit) = window.hub.run(block)
@@ -262,7 +265,7 @@ class KeyboardShortcuts(private val window: MainActivity) {
 
     private fun setSpeed(player: Player, speed: Float) {
         player.playbackParameters = PlaybackParameters(speed, player.playbackParameters.pitch)
-        announce(window.getString(R.string.speed_button, speedText(speed)))
+        announce(window.getString(R.string.speed_button, speedText(speed)), AnnounceKind.SPEED)
     }
 
     private fun semitones(player: Player): Int = Shortcuts.semitones(player.playbackParameters.pitch)
@@ -273,7 +276,7 @@ class KeyboardShortcuts(private val window: MainActivity) {
 
     private fun setPitch(player: Player, semitones: Int) {
         player.playbackParameters = PlaybackParameters(player.playbackParameters.speed, Shortcuts.pitchScale(semitones))
-        announce(window.getString(R.string.pitch_announcement, pitchText(semitones)))
+        announce(window.getString(R.string.pitch_announcement, pitchText(semitones)), AnnounceKind.SPEED)
     }
 
     private fun timeText(player: Player): String {

@@ -12,7 +12,10 @@ import androidx.fragment.app.FragmentManager
 import androidx.media3.session.MediaController
 import androidx.media3.common.Player
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Announcements
 import io.github.edfe.keytune.databinding.ActivityMainBinding
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
 import io.github.edfe.keytune.update.UpdateInstaller
 
@@ -55,6 +58,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        Cues.attach(this)
         hub = PlayerHub(this)
         hub.onNotice = ::announce
 
@@ -235,8 +239,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Fala uma frase pelo TalkBack (e a mostra na linha de avisos) sem tirar o foco de onde está. */
-    fun announce(text: String) {
+    fun announce(text: String) = announce(text, AnnounceKind.GENERAL)
+
+    /**
+     * O mesmo, para um aviso de uma categoria ([kind]) que a pessoa pode calar em
+     * Preferências, Acessibilidade; com os anúncios desligados, nada fala.
+     */
+    fun announce(text: String, kind: AnnounceKind) {
         if (text.isEmpty()) return
+        val settings = (application as io.github.edfe.keytune.KeyTuneApp).settings
+        if (!Announcements.shouldSpeak(kind, settings.announcementsEnabled, settings.disabledAnnouncements)) return
         val status = binding.status
         if (status.text == text) status.text = ""
         status.text = text

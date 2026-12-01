@@ -8,6 +8,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.data.Settings
 import io.github.edfe.keytune.keytube.SponsorBlockClient
@@ -189,6 +190,7 @@ internal class SponsorBlockTracker(
         val duration = player.duration
         val target = if (duration != C.TIME_UNSET) segment.endMs.coerceAtMost(duration) else segment.endMs
         player.seekTo(target)
+        Cues.play(Cue.SEGMENT_SKIPPED)
         notice(context.getString(R.string.sb_skipped, SponsorBlockLabels.category(context, segment.category)))
         reportSkip(segment)
         changed()

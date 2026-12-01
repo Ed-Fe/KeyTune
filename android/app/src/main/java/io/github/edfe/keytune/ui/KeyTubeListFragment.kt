@@ -4,9 +4,12 @@ import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.keytube.ChannelState
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.KeyTubeItem
+import io.github.edfe.keytune.playback.Cues
 
 /**
  * Um álbum, uma playlist, um artista, um canal, uma seção ou uma pasta (um país do Em
@@ -75,7 +78,8 @@ class KeyTubeListFragment : KeyTubeScreen() {
                 onError = { exc -> announce(getString(R.string.yt_remove_from_playlist_failed) + " " + KeyTubeException.message(requireContext(), exc)) },
             ) {
                 removeItem(item)
-                announce(getString(R.string.yt_removed_from_playlist, item.title))
+                Cues.play(Cue.SUCCESS)
+                announce(getString(R.string.yt_removed_from_playlist, item.title), AnnounceKind.CONFIRMATIONS)
             }
         })
     }

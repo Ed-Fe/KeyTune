@@ -10,9 +10,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.LiveChatBatch
 import io.github.edfe.keytune.keytube.LiveChatMessage
+import io.github.edfe.keytune.playback.Cues
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -151,7 +154,8 @@ class LiveChatFragment : ListScreen() {
         if (!started) {
             showRows(emptyList(), getString(R.string.live_chat_ended))
         }
-        announce(getString(R.string.live_chat_ended))
+        Cues.play(requireContext(), Cue.CHAT_ENDED)
+        announce(getString(R.string.live_chat_ended), AnnounceKind.CHAT_STATUS)
     }
 
     // --- Linhas ----------------------------------------------------------------
@@ -183,7 +187,8 @@ class LiveChatFragment : ListScreen() {
         // As mais antigas saem logo depois da linha de enviar, que fica sempre no alto.
         appendRows(added.map(::messageRow), getString(R.string.live_chat_empty), dropFrom = 1, dropCount = overflow)
         messageCount = messageCount + added.size - overflow
-        if (speaks && !isHidden) announce(added.joinToString("\n") { spoken(it) })
+        if (!isHidden) Cues.play(requireContext(), if (added.any { it.amount.isNotEmpty() }) Cue.CHAT_PAID else Cue.CHAT_MESSAGE)
+        if (speaks && !isHidden) announce(added.joinToString("\n") { spoken(it) }, AnnounceKind.CHAT_MESSAGES)
     }
 
     private fun trimSeen() {
@@ -248,7 +253,10 @@ class LiveChatFragment : ListScreen() {
             background(
                 work = { app.youTubeWeb.sendChatMessage(params, text) },
                 onError = { exc -> announce(getString(R.string.live_chat_send_failed) + " " + KeyTubeException.message(requireContext(), exc)) },
-            ) { announce(getString(R.string.live_chat_sent)) }
+            ) {
+                Cues.play(requireContext(), Cue.CHAT_SENT)
+                announce(getString(R.string.live_chat_sent), AnnounceKind.CHAT_STATUS)
+            }
         }
     }
 

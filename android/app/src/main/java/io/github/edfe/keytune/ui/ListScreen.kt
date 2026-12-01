@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.SimpleItemAnimator
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.databinding.FragmentListBinding
 
 /** Uma ação da tela: com uma só, ela vira o botão ao lado do nome da lista; com mais, o menu Ações. */
@@ -187,6 +188,9 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
     }
 
     protected fun announce(text: String) = main.announce(text)
+
+    /** Um aviso de uma categoria que a pessoa pode calar em Preferências, Acessibilidade. */
+    protected fun announce(text: String, kind: AnnounceKind) = main.announce(text, kind)
 }
 
 /** Uma tela que tem nome: vai na barra do alto e é o que o TalkBack anuncia ao abri-la. */

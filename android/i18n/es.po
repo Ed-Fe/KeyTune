@@ -4606,3 +4606,95 @@ msgstr "Restaurar la sesión al iniciar"
 #. settings_restore_queue_help
 msgid "Ao abrir o app, a última fila volta pausada, na faixa e no ponto em que parou."
 msgstr "Al abrir la app, la última cola vuelve en pausa, en la misma pista y el mismo punto."
+
+#. prefs_accessibility_detail
+msgid "Avisos falados e sons de aviso"
+msgstr "Avisos hablados y sonidos de aviso"
+
+#. a11y_announcements_enabled
+msgid "Ativar anúncios de acessibilidade"
+msgstr "Activar anuncios de accesibilidad"
+
+#. a11y_announcements_list
+msgid "Avisos que falam"
+msgstr "Avisos que hablan"
+
+#. a11y_kind_playback
+msgid "Reprodução: posição retomada ao voltar a uma faixa"
+msgstr "Reproducción: posición reanudada al volver a una pista"
+
+#. a11y_volume_value
+msgid "%1$d de 100"
+msgstr "%1$d de 100"
+
+#. cues_enabled
+msgid "Tocar sons de aviso"
+msgstr "Reproducir sonidos de aviso"
+
+#. cues_volume
+msgid "Volume dos sons de aviso"
+msgstr "Volumen de los sonidos de aviso"
+
+#. cues_volume_help
+msgid "De 10 a 100. Os sons tocam no volume de mídia do aparelho, sem abaixar a música."
+msgstr "De 10 a 100. Los sonidos suenan al volumen multimedia del dispositivo, sin bajar la música."
+
+#. cues_list
+msgid "Sons que tocam"
+msgstr "Sonidos que suenan"
+
+#. cues_play
+msgid "Ouvir o som"
+msgstr "Escuchar el sonido"
+
+#. announcer_group_detail
+msgid "O nome de cada música falado por cima do começo, como numa rádio"
+msgstr "El nombre de cada canción dicho sobre el comienzo, como en la radio"
+
+#. announcer_enabled
+msgid "Modo locutor: anunciar cada música por cima do começo"
+msgstr "Modo locutor: anunciar cada canción sobre el comienzo"
+
+#. announcer_voice
+msgid "Voz do locutor"
+msgstr "Voz del locutor"
+
+#. announcer_voice_item
+msgid "%1$s (%2$s)"
+msgstr "%1$s (%2$s)"
+
+#. announcer_preview
+msgid "Ouvir um exemplo agora"
+msgstr "Escuchar un ejemplo ahora"
+
+#. announcer_with_artist_1
+msgid "Você está ouvindo %1$s, de %2$s, na KeyTune FM."
+msgstr "Estás escuchando %1$s, de %2$s, en KeyTune FM."
+
+#. announcer_with_artist_2
+msgid "Na KeyTune FM: %1$s, de %2$s."
+msgstr "En KeyTune FM: %1$s, de %2$s."
+
+#. announcer_with_artist_3
+msgid "É %1$s, de %2$s, aqui na KeyTune FM."
+msgstr "Es %1$s, de %2$s, aquí en KeyTune FM."
+
+#. announcer_with_artist_4
+msgid "%2$s apresenta %1$s, na KeyTune FM."
+msgstr "%2$s presenta %1$s, en KeyTune FM."
+
+#. announcer_title_only_1
+msgid "Você está ouvindo %1$s, na KeyTune FM."
+msgstr "Estás escuchando %1$s, en KeyTune FM."
+
+#. announcer_title_only_2
+msgid "Na KeyTune FM: %1$s."
+msgstr "En KeyTune FM: %1$s."
+
+#. announcer_title_only_3
+msgid "É %1$s, aqui na KeyTune FM."
+msgstr "Es %1$s, aquí en KeyTune FM."
+
+#. announcer_title_only_4
+msgid "Agora, %1$s, na KeyTune FM."
+msgstr "Ahora, %1$s, en KeyTune FM."

@@ -6,6 +6,9 @@ import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.media3.common.MediaItem
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
+import io.github.edfe.keytune.playback.Cues
 import kotlinx.coroutines.Job
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.M3u
@@ -221,7 +224,7 @@ class LibraryFragment : ListScreen() {
     private enum class Mode { PLAY, ENQUEUE, NEXT }
 
     private fun playEntries(folder: LibraryEntry, recursive: Boolean, mode: Mode) {
-        announce(getString(R.string.loading))
+        announce(getString(R.string.loading), AnnounceKind.PROGRESS)
         background(
             work = {
                 if (recursive) app.library.mediaRecursively(folder) else app.library.children(folder).filter { it.isPlayable }
@@ -240,11 +243,13 @@ class LibraryFragment : ListScreen() {
                 }
                 Mode.ENQUEUE -> {
                     main.hub.enqueue(items)
-                    announce(getString(R.string.added_count_to_queue, items.size))
+                    Cues.play(Cue.QUEUE_ADDED)
+                    announce(getString(R.string.added_count_to_queue, items.size), AnnounceKind.CONFIRMATIONS)
                 }
                 Mode.NEXT -> {
                     main.hub.playNext(items)
-                    announce(getString(R.string.added_count_next, items.size))
+                    Cues.play(Cue.QUEUE_ADDED)
+                    announce(getString(R.string.added_count_next, items.size), AnnounceKind.CONFIRMATIONS)
                 }
             }
         }
@@ -255,7 +260,7 @@ class LibraryFragment : ListScreen() {
      * como `D:\Música\faixa.mp3`) são procurados entre os arquivos da pasta escolhida.
      */
     private fun openPlaylistFile(file: LibraryEntry, import: Boolean) {
-        announce(getString(R.string.loading))
+        announce(getString(R.string.loading), AnnounceKind.PROGRESS)
         val directory = file.relativePath.substringBeforeLast('/', "")
         background(
             work = {

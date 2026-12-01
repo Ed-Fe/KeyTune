@@ -4,6 +4,7 @@ import android.os.Handler
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.data.Settings
 import io.github.edfe.keytune.keytube.YouTubeLinks
 import io.github.edfe.keytune.keytube.YouTubeMusicAccount
@@ -62,6 +63,7 @@ internal class RelatedAutoplay(
                 val fresh = found.filter { item -> videoIdOf(item)?.let { it !in queued } == true }.take(MAX_ITEMS)
                 if (fresh.isEmpty()) return@post
                 player.addMediaItems(fresh)
+                Cues.play(Cue.QUEUE_ADDED)
                 notice(text(R.string.yt_autoplay_added))
             }
         }

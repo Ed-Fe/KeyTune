@@ -10,6 +10,7 @@ import android.text.InputType
 import android.view.View
 import androidx.core.content.getSystemService
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.playback.MediaItems
 import io.github.edfe.keytune.radio.RadioBrowserClient
@@ -487,7 +488,7 @@ class RadiosFragment : ListScreen() {
     private fun copyStream(station: RadioStation) {
         val clipboard = requireContext().getSystemService<ClipboardManager>() ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText(station.name, station.streamUrl))
-        announce(getString(R.string.radio_stream_copied))
+        announce(getString(R.string.radio_stream_copied), AnnounceKind.CONFIRMATIONS)
     }
 
     private fun vote(station: RadioStation) {

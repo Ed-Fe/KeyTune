@@ -9,6 +9,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.Cue
 
 /**
  * O temporizador, como no KeyTune para Windows: pausa depois de um tempo combinado ou ao
@@ -48,10 +49,12 @@ class SleepTimer(
                 left <= ONE_MINUTE_MS && !warnedOne -> {
                     warnedOne = true
                     warnedFive = true
+                    Cues.play(Cue.TIMER_WARNING)
                     notice(context.getString(R.string.sleep_left_one))
                 }
                 left <= 5 * ONE_MINUTE_MS && !warnedFive -> {
                     warnedFive = true
+                    Cues.play(Cue.TIMER_WARNING)
                     notice(context.getString(R.string.sleep_left_many, 5))
                 }
             }

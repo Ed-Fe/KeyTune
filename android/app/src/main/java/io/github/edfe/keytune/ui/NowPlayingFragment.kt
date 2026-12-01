@@ -18,6 +18,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Bookmarks
 import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.databinding.FragmentNowPlayingBinding
@@ -352,7 +353,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
 
     private fun setShuffle(player: Player, enabled: Boolean) {
         player.shuffleModeEnabled = enabled
-        announce(getString(if (enabled) R.string.shuffle_option_on else R.string.shuffle_option_off))
+        announce(getString(if (enabled) R.string.shuffle_option_on else R.string.shuffle_option_off), AnnounceKind.MODES)
     }
 
     private fun speedText(speed: Float): String {
@@ -368,7 +369,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         Dialogs.choose(requireContext(), getString(R.string.speed_title), labels, checked.coerceAtLeast(0)) { which ->
             val speed = SPEEDS[which]
             withPlayer { it.playbackParameters = it.playbackParameters.withSpeed(speed) }
-            announce(getString(R.string.speed_button, speedText(speed)))
+            announce(getString(R.string.speed_button, speedText(speed)), AnnounceKind.SPEED)
         }
     }
 
@@ -385,7 +386,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         Dialogs.choose(requireContext(), getString(R.string.repeat_title), labels, REPEAT_MODES.indexOf(player.repeatMode)) { which ->
             val mode = REPEAT_MODES[which]
             withPlayer { it.repeatMode = mode }
-            announce(getString(R.string.repeat_button, repeatText(mode)))
+            announce(getString(R.string.repeat_button, repeatText(mode)), AnnounceKind.MODES)
         }
     }
 
@@ -533,6 +534,8 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
     }
 
     private fun announce(text: String) = main.announce(text)
+
+    private fun announce(text: String, kind: AnnounceKind) = main.announce(text, kind)
 
     private companion object {
         const val TICK_MS = 1_000L

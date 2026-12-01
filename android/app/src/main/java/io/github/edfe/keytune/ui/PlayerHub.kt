@@ -10,6 +10,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.playback.PlaybackCommands
 import io.github.edfe.keytune.playback.PlaybackService
 
@@ -30,7 +31,7 @@ class PlayerHub(private val context: Context) {
     private var lastNoticeSequence = 0
 
     /** Avisos do serviço (por exemplo, "Retomado em 12:30"), para anunciar. */
-    var onNotice: ((String) -> Unit)? = null
+    var onNotice: ((String, AnnounceKind) -> Unit)? = null
 
     val state: Bundle get() = controller?.sessionExtras ?: Bundle.EMPTY
 
@@ -77,7 +78,8 @@ class PlayerHub(private val context: Context) {
         val sequence = extras.getInt(PlaybackCommands.EXTRA_NOTICE_SEQUENCE, 0)
         if (sequence != lastNoticeSequence) {
             lastNoticeSequence = sequence
-            extras.getString(PlaybackCommands.EXTRA_NOTICE)?.takeIf { it.isNotEmpty() }?.let { onNotice?.invoke(it) }
+            val kind = AnnounceKind.fromKey(extras.getString(PlaybackCommands.EXTRA_NOTICE_KIND))
+            extras.getString(PlaybackCommands.EXTRA_NOTICE)?.takeIf { it.isNotEmpty() }?.let { onNotice?.invoke(it, kind) }
         }
         stateListeners.toList().forEach { it(extras) }
     }

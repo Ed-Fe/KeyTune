@@ -4,8 +4,11 @@ import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.M3uEntry
 import io.github.edfe.keytune.data.Playlist
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
 
 /** Os itens de uma playlist: tocar, mudar de lugar e tirar. */
@@ -86,7 +89,8 @@ class PlaylistDetailFragment : ListScreen() {
         val items = playlist?.entries.orEmpty().map(::item)
         if (items.isEmpty()) return
         main.hub.enqueue(items)
-        announce(getString(R.string.added_count_to_queue, items.size))
+        Cues.play(Cue.QUEUE_ADDED)
+        announce(getString(R.string.added_count_to_queue, items.size), AnnounceKind.CONFIRMATIONS)
     }
 
     private fun move(from: Int, to: Int) {
