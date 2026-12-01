@@ -837,8 +837,8 @@ msgid "%1$s dB"
 msgstr "%1$s dB"
 
 #. equalizer_help
-msgid "Os presets, as bandas e os efeitos são os do KeyTune para Windows. No Android 9 ou mais novo, a curva de cada preset vale como no Windows; antes dele, ela é levada às bandas que o aparelho tem. Ainda não existem aqui a normalização de volume, o Áudio 8D, o Salão de show e o preset 8 bits."
-msgstr "Los presets, las bandas y los efectos son los de KeyTune para Windows. En Android 9 o posterior, la curva de cada preset funciona como en Windows; antes, se adapta a las bandas que tiene el dispositivo. La normalización de volumen, el Audio 8D, Sala de concierto y el preset 8 bits todavía no existen aquí."
+msgid "Os presets, as bandas e os efeitos são os do KeyTune para Windows. No Android 9 ou mais novo, a curva de cada preset vale como no Windows; antes dele, ela é levada às bandas que o aparelho tem. Só o preset 8 bits ainda não existe aqui."
+msgstr "Los presets, las bandas y los efectos son los de KeyTune para Windows. En Android 9 o posterior, la curva de cada preset funciona como en Windows; antes, se adapta a las bandas que tiene el dispositivo. Solo el preset 8 bits todavía no existe aquí."
 
 #. equalizer_unavailable
 msgid "Este aparelho não oferece equalizador para o KeyTune. Se você usa um app de efeitos de som, ele pode estar com o equalizador."
@@ -2267,3 +2267,99 @@ msgstr "Efecto especial"
 #. effect_changed
 msgid "Efeito especial: %1$s. %2$s"
 msgstr "Efecto especial: %1$s. %2$s"
+
+#. update_permission_denied
+msgid "Sem essa liberação, o KeyTune não consegue instalar a atualização. Tente de novo em Preferências, Geral, Verificar atualizações."
+msgstr "Sin este permiso, KeyTune no puede instalar la actualización. Inténtalo de nuevo en Preferencias, General, Buscar actualizaciones."
+
+#. prefs_general_detail
+msgid "Atualizações e versão do app"
+msgstr "Actualizaciones y versión de la app"
+
+#. prefs_playback_detail
+msgid "Pular silêncio, retomada, passo de busca e crossfade"
+msgstr "Saltar silencio, reanudación, paso de búsqueda y crossfade"
+
+#. prefs_audio
+msgid "Equalizador e efeitos"
+msgstr "Ecualizador y efectos"
+
+#. prefs_audio_detail
+msgid "Presets, bandas, compressor e ReplayGain"
+msgstr "Presets, bandas, compresor y ReplayGain"
+
+#. prefs_change
+msgid "Alterar"
+msgstr "Cambiar"
+
+#. prefs_switch
+msgid "Ligar ou desligar"
+msgstr "Activar o desactivar"
+
+#. prefs_crossfade_off
+msgid "Desativado. %1$s"
+msgstr "Desactivado. %1$s"
+
+#. prefs_seconds_help
+msgid "%1$d segundos. %2$s"
+msgstr "%1$d segundos. %2$s"
+
+#. prefs_playback_open
+msgid "Preferências de reprodução"
+msgstr "Preferencias de reproducción"
+
+#. prefs_autodj_detail
+msgid "Transições no ritmo das músicas, perfil e efeitos de DJ"
+msgstr "Transiciones al ritmo de la música, perfil y efectos de DJ"
+
+#. autodj_enabled_help
+msgid "Escolhe a próxima música da fila e faz a transição no ritmo dela. Músicas da internet só são analisadas fora da rede móvel."
+msgstr "Elige la siguiente canción de la cola y hace la transición a su ritmo. Las canciones de internet solo se analizan fuera de los datos móviles."
+
+#. autodj_profile
+msgid "Perfil do AutoDJ"
+msgstr "Perfil del AutoDJ"
+
+#. autodj_beats
+msgid "Duração da transição do AutoDJ"
+msgstr "Duración de la transición del AutoDJ"
+
+#. autodj_beats_count
+msgid "%1$d batidas"
+msgstr "%1$d tiempos"
+
+#. autodj_sounds
+msgid "Tocar efeitos de DJ nas transições"
+msgstr "Reproducir efectos de DJ en las transiciones"
+
+#. autodj_playlist_action
+msgid "AutoDJ desta playlist"
+msgstr "AutoDJ de esta playlist"
+
+#. autodj_playlist_title
+msgid "AutoDJ da playlist %1$s"
+msgstr "AutoDJ de la playlist %1$s"
+
+#. autodj_playlist_profile
+msgid "Perfil"
+msgstr "Perfil"
+
+#. autodj_playlist_beats
+msgid "Duração da transição"
+msgstr "Duración de la transición"
+
+#. autodj_playlist_sounds
+msgid "Efeitos de DJ"
+msgstr "Efectos de DJ"
+
+#. autodj_playlist_crossfade
+msgid "Crossfade"
+msgstr "Crossfade"
+
+#. autodj_follow_preferences
+msgid "Seguir as preferências: %1$s"
+msgstr "Seguir las preferencias: %1$s"
+
+#. autodj_one_second
+msgid "1 segundo"
+msgstr "1 segundo"

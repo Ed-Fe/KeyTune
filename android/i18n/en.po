@@ -837,8 +837,8 @@ msgid "%1$s dB"
 msgstr "%1$s dB"
 
 #. equalizer_help
-msgid "Os presets, as bandas e os efeitos são os do KeyTune para Windows. No Android 9 ou mais novo, a curva de cada preset vale como no Windows; antes dele, ela é levada às bandas que o aparelho tem. Ainda não existem aqui a normalização de volume, o Áudio 8D, o Salão de show e o preset 8 bits."
-msgstr "The presets, bands and effects are the ones from KeyTune for Windows. On Android 9 or newer, each preset's curve works as on Windows; before that, it's fitted to the bands the device has. Volume normalization, 8D audio, Concert hall and the 8-bit preset don't exist here yet."
+msgid "Os presets, as bandas e os efeitos são os do KeyTune para Windows. No Android 9 ou mais novo, a curva de cada preset vale como no Windows; antes dele, ela é levada às bandas que o aparelho tem. Só o preset 8 bits ainda não existe aqui."
+msgstr "The presets, bands and effects are the ones from KeyTune for Windows. On Android 9 or newer, each preset's curve works as on Windows; before that, it's fitted to the bands the device has. Only the 8-bit preset doesn't exist here yet."
 
 #. equalizer_unavailable
 msgid "Este aparelho não oferece equalizador para o KeyTune. Se você usa um app de efeitos de som, ele pode estar com o equalizador."
@@ -2267,3 +2267,99 @@ msgstr "Special effect"
 #. effect_changed
 msgid "Efeito especial: %1$s. %2$s"
 msgstr "Special effect: %1$s. %2$s"
+
+#. update_permission_denied
+msgid "Sem essa liberação, o KeyTune não consegue instalar a atualização. Tente de novo em Preferências, Geral, Verificar atualizações."
+msgstr "Without this permission, KeyTune can't install the update. Try again in Preferences, General, Check for updates."
+
+#. prefs_general_detail
+msgid "Atualizações e versão do app"
+msgstr "Updates and app version"
+
+#. prefs_playback_detail
+msgid "Pular silêncio, retomada, passo de busca e crossfade"
+msgstr "Skip silence, resume, seek step and crossfade"
+
+#. prefs_audio
+msgid "Equalizador e efeitos"
+msgstr "Equalizer and effects"
+
+#. prefs_audio_detail
+msgid "Presets, bandas, compressor e ReplayGain"
+msgstr "Presets, bands, compressor and ReplayGain"
+
+#. prefs_change
+msgid "Alterar"
+msgstr "Change"
+
+#. prefs_switch
+msgid "Ligar ou desligar"
+msgstr "Turn on or off"
+
+#. prefs_crossfade_off
+msgid "Desativado. %1$s"
+msgstr "Off. %1$s"
+
+#. prefs_seconds_help
+msgid "%1$d segundos. %2$s"
+msgstr "%1$d seconds. %2$s"
+
+#. prefs_playback_open
+msgid "Preferências de reprodução"
+msgstr "Playback preferences"
+
+#. prefs_autodj_detail
+msgid "Transições no ritmo das músicas, perfil e efeitos de DJ"
+msgstr "Beat-matched transitions, profile and DJ effects"
+
+#. autodj_enabled_help
+msgid "Escolhe a próxima música da fila e faz a transição no ritmo dela. Músicas da internet só são analisadas fora da rede móvel."
+msgstr "Picks the next song in the queue and mixes into it on the beat. Online songs are only analyzed off mobile data."
+
+#. autodj_profile
+msgid "Perfil do AutoDJ"
+msgstr "AutoDJ profile"
+
+#. autodj_beats
+msgid "Duração da transição do AutoDJ"
+msgstr "AutoDJ transition length"
+
+#. autodj_beats_count
+msgid "%1$d batidas"
+msgstr "%1$d beats"
+
+#. autodj_sounds
+msgid "Tocar efeitos de DJ nas transições"
+msgstr "Play DJ effects on transitions"
+
+#. autodj_playlist_action
+msgid "AutoDJ desta playlist"
+msgstr "This playlist's AutoDJ"
+
+#. autodj_playlist_title
+msgid "AutoDJ da playlist %1$s"
+msgstr "AutoDJ for playlist %1$s"
+
+#. autodj_playlist_profile
+msgid "Perfil"
+msgstr "Profile"
+
+#. autodj_playlist_beats
+msgid "Duração da transição"
+msgstr "Transition length"
+
+#. autodj_playlist_sounds
+msgid "Efeitos de DJ"
+msgstr "DJ effects"
+
+#. autodj_playlist_crossfade
+msgid "Crossfade"
+msgstr "Crossfade"
+
+#. autodj_follow_preferences
+msgid "Seguir as preferências: %1$s"
+msgstr "Follow preferences: %1$s"
+
+#. autodj_one_second
+msgid "1 segundo"
+msgstr "1 second"

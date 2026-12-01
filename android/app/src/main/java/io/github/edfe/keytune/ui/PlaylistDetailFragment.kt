@@ -24,6 +24,7 @@ class PlaylistDetailFragment : ListScreen() {
                 ScreenAction(getString(R.string.play_shuffled)) { playFrom(0, shuffled = true) },
                 ScreenAction(getString(R.string.add_to_queue)) { enqueueAll() },
                 ScreenAction(getString(R.string.rename)) { rename() },
+                ScreenAction(getString(R.string.autodj_playlist_action)) { main.push(PlaylistAutoDjFragment.create(playlistId)) },
             ),
         )
         refresh()

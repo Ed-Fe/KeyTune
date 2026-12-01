@@ -24,7 +24,7 @@ msgid "Tocando"
 msgstr ""
 
 #. settings_title
-msgid "Ajustes"
+msgid "Preferências"
 msgstr ""
 
 #. queue_title
@@ -1035,7 +1035,7 @@ msgstr ""
 msgid "Repetir"
 msgstr ""
 
-#. repeat_off, sleep_button_off, equalizer_button_off
+#. repeat_off, sleep_button_off, equalizer_button_off, autodj_state_off
 msgid "desligado"
 msgstr ""
 
@@ -1408,7 +1408,7 @@ msgid "Abrir ajustes"
 msgstr ""
 
 #. update_permission_denied
-msgid "Sem essa liberação, o KeyTune não consegue instalar a atualização. Tente de novo em Ajustes, Verificar atualizações."
+msgid "Sem essa liberação, o KeyTune não consegue instalar a atualização. Tente de novo em Preferências, Geral, Verificar atualizações."
 msgstr ""
 
 #. update_installing
@@ -1591,10 +1591,6 @@ msgstr ""
 msgid "O que você muda nas barras fica salvo neste preset na hora."
 msgstr ""
 
-#. equalizer_android_lacks
-msgid "No Android, o som mono e o eco deste preset ficam de fora."
-msgstr ""
-
 #. equalizer_compressor
 msgid "Compressor"
 msgstr ""
@@ -1619,11 +1615,11 @@ msgstr ""
 msgid "ReplayGain: %1$s. %2$s"
 msgstr ""
 
-#. equalizer_option_with_description
+#. equalizer_option_with_description, prefs_value_help
 msgid "%1$s. %2$s"
 msgstr ""
 
-#. audio_mode_off
+#. audio_mode_off, autodj_off
 msgid "Desligado"
 msgstr ""
 
@@ -1764,7 +1760,7 @@ msgid "%1$s dB"
 msgstr ""
 
 #. equalizer_help
-msgid "Os presets, as bandas e os efeitos são os do KeyTune para Windows. No Android 9 ou mais novo, a curva de cada preset vale como no Windows; antes dele, ela é levada às bandas que o aparelho tem. Ainda não existem aqui a normalização de volume, o Áudio 8D, o Salão de show e o preset 8 bits."
+msgid "Os presets, as bandas e os efeitos são os do KeyTune para Windows. No Android 9 ou mais novo, a curva de cada preset vale como no Windows; antes dele, ela é levada às bandas que o aparelho tem. Só o preset 8 bits ainda não existe aqui."
 msgstr ""
 
 #. equalizer_unavailable
@@ -1863,7 +1859,7 @@ msgstr ""
 msgid "Tenta trazer presença de palco e mais ambiência."
 msgstr ""
 
-#. eq_preset_party
+#. eq_preset_party, autodj_profile_party
 msgid "Festa"
 msgstr ""
 
@@ -1903,7 +1899,7 @@ msgstr ""
 msgid "Mantém baixo firme com médios e agudos vivos."
 msgstr ""
 
-#. eq_preset_soft
+#. eq_preset_soft, autodj_profile_smooth
 msgid "Suave"
 msgstr ""
 
@@ -1989,6 +1985,58 @@ msgstr ""
 
 #. equalizer_effects_group
 msgid "Efeitos"
+msgstr ""
+
+#. effect_title
+msgid "Efeito especial"
+msgstr ""
+
+#. effect_changed
+msgid "Efeito especial: %1$s. %2$s"
+msgstr ""
+
+#. effect_none
+msgid "Nenhum"
+msgstr ""
+
+#. effect_8d
+msgid "Áudio 8D"
+msgstr ""
+
+#. effect_hall
+msgid "Salão de show"
+msgstr ""
+
+#. effect_cinema
+msgid "Cinema imersivo"
+msgstr ""
+
+#. effect_none_desc
+msgid "Sem efeito especial."
+msgstr ""
+
+#. effect_8d_desc
+msgid "O som dá a volta na cabeça: frente, direita, trás e esquerda. Use fone de ouvido."
+msgstr ""
+
+#. effect_hall_desc
+msgid "Eco de salão grande, como num show ao vivo."
+msgstr ""
+
+#. effect_cinema_desc
+msgid "Simula uma sala de cinema nos fones, com diálogo à frente e som ao redor."
+msgstr ""
+
+#. normalization_title
+msgid "Normalizar volume"
+msgstr ""
+
+#. normalization_on_desc
+msgid "Mídias gravadas baixo e alto tocam com volume parecido."
+msgstr ""
+
+#. normalization_off_desc
+msgid "Cada mídia toca com o volume original."
 msgstr ""
 
 #. playback_error
@@ -2257,4 +2305,152 @@ msgstr ""
 
 #. keytube_error_failed
 msgid "Não deu para abrir isto no KeyTube."
+msgstr ""
+
+#. prefs_general
+msgid "Geral"
+msgstr ""
+
+#. prefs_general_detail
+msgid "Atualizações e versão do app"
+msgstr ""
+
+#. prefs_playback_detail
+msgid "Pular silêncio, retomada, passo de busca e crossfade"
+msgstr ""
+
+#. prefs_audio
+msgid "Equalizador e efeitos"
+msgstr ""
+
+#. prefs_audio_detail
+msgid "Presets, bandas, compressor e ReplayGain"
+msgstr ""
+
+#. prefs_change
+msgid "Alterar"
+msgstr ""
+
+#. prefs_switch
+msgid "Ligar ou desligar"
+msgstr ""
+
+#. prefs_crossfade_off
+msgid "Desativado. %1$s"
+msgstr ""
+
+#. prefs_seconds_help
+msgid "%1$d segundos. %2$s"
+msgstr ""
+
+#. prefs_playback_open
+msgid "Preferências de reprodução"
+msgstr ""
+
+#. prefs_autodj, autodj_enabled, autodj_playlist_enabled
+msgid "AutoDJ"
+msgstr ""
+
+#. prefs_autodj_detail
+msgid "Transições no ritmo das músicas, perfil e efeitos de DJ"
+msgstr ""
+
+#. autodj_enabled_help
+msgid "Escolhe a próxima música da fila e faz a transição no ritmo dela. Músicas da internet só são analisadas fora da rede móvel."
+msgstr ""
+
+#. autodj_profile
+msgid "Perfil do AutoDJ"
+msgstr ""
+
+#. autodj_profile_help
+msgid "Estilo da sequência e das transições."
+msgstr ""
+
+#. autodj_beats
+msgid "Duração da transição do AutoDJ"
+msgstr ""
+
+#. autodj_beats_help
+msgid "Batidas de sobreposição entre duas faixas."
+msgstr ""
+
+#. autodj_beats_count
+msgid "%1$d batidas"
+msgstr ""
+
+#. autodj_sounds
+msgid "Tocar efeitos de DJ nas transições"
+msgstr ""
+
+#. autodj_sounds_help
+msgid "Um efeito curto no início de cada transição."
+msgstr ""
+
+#. autodj_profile_electronic
+msgid "Eletrônica"
+msgstr ""
+
+#. autodj_playlist_action
+msgid "AutoDJ desta playlist"
+msgstr ""
+
+#. autodj_playlist_title
+msgid "AutoDJ da playlist %1$s"
+msgstr ""
+
+#. autodj_playlist_enabled_help
+msgid "Liga ou desliga o AutoDJ só nesta playlist."
+msgstr ""
+
+#. autodj_playlist_profile
+msgid "Perfil"
+msgstr ""
+
+#. autodj_playlist_beats
+msgid "Duração da transição"
+msgstr ""
+
+#. autodj_playlist_sounds
+msgid "Efeitos de DJ"
+msgstr ""
+
+#. autodj_playlist_crossfade
+msgid "Crossfade"
+msgstr ""
+
+#. autodj_playlist_crossfade_help
+msgid "Sobreposição entre duas faixas quando o AutoDJ não prepara a transição."
+msgstr ""
+
+#. autodj_follow_preferences
+msgid "Seguir as preferências: %1$s"
+msgstr ""
+
+#. autodj_on
+msgid "Ligado"
+msgstr ""
+
+#. autodj_state_on
+msgid "ligado"
+msgstr ""
+
+#. autodj_sounds_on
+msgid "Ligados"
+msgstr ""
+
+#. autodj_sounds_off
+msgid "Desligados"
+msgstr ""
+
+#. autodj_sounds_state_on
+msgid "ligados"
+msgstr ""
+
+#. autodj_sounds_state_off
+msgid "desligados"
+msgstr ""
+
+#. autodj_one_second
+msgid "1 segundo"
 msgstr ""
