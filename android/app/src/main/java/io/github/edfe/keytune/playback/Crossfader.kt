@@ -105,6 +105,8 @@ internal class Crossfader(
     private var fadeGain = 1f
     /** Quando uma pausa segurou o crossfade em andamento ([hold]); 0 quando ele não está parado. */
     private var heldAt = 0L
+    /** Se o crossfade está trocando a faixa do player principal ([ownChange]). */
+    private var changing = false
 
     /** Se a transição do AutoDJ está mexendo na velocidade do player principal. */
     var drivesSpeed = false
@@ -149,9 +151,11 @@ internal class Crossfader(
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // Pausado no meio do crossfade, a pessoa escolheu outra coisa: a faixa que saía
-            // não volta junto com ela.
-            if (dropHeld()) return
+            // A troca feita pelo próprio crossfade ([handOff], [startMix]) é a dele.
+            if (changing) return
+            // A pessoa escolheu outra coisa no meio do crossfade (pausado ou não): a faixa
+            // que saía não segue nem volta junto com ela.
+            if (dropForeign(reason)) return
             if (state != State.PREPARING && state != State.STARTING && state != State.SWAPPING) return
             when {
                 // A fila foi trocada: a troca pedida valia para a fila antiga e é deixada.
@@ -221,13 +225,21 @@ internal class Crossfader(
     val outgoingSounding: Boolean get() = state == State.RUNNING && heldAt == 0L && helper?.isPlaying == true
 
     /**
-     * A faixa mudou com o crossfade segurado por uma pausa (a pessoa escolheu outra coisa):
-     * ele termina, e a faixa que saía não volta. O serviço chama isto antes de tratar a faixa
-     * nova, para ela já ser vista sem crossfade (o ponto onde parou, o locutor); devolve se
-     * havia um crossfade segurado.
+     * Se a troca de faixa de agora é a do próprio crossfade (a próxima entrando no ponto
+     * planejado): o serviço não leva essa faixa ao ponto onde ela tinha parado.
      */
-    fun dropHeld(): Boolean {
-        if (state != State.RUNNING || heldAt == 0L) return false
+    val isOwnChange: Boolean get() = changing
+
+    /**
+     * A faixa mudou por fora do crossfade em andamento (outra lista ou faixa escolhida, com
+     * ele pausado ou tocando): ele termina, e a faixa que saía não segue nem volta. Uma
+     * passagem automática no meio dele (a que entra era curta e acabou) não o interrompe.
+     * O serviço chama isto antes de tratar a faixa nova, para ela já ser vista sem crossfade
+     * (o ponto onde parou, o locutor); devolve se havia um crossfade a terminar.
+     */
+    fun dropForeign(reason: Int): Boolean {
+        if (changing || state != State.RUNNING) return false
+        if (heldAt == 0L && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) return false
         finish()
         return true
     }
@@ -426,7 +438,7 @@ internal class Crossfader(
         lastRampAt = rampStart
         stuck = false
         state = State.RUNNING
-        if (action != null) action() else main.seekToNextMediaItem()
+        ownChange { if (action != null) action() else main.seekToNextMediaItem() }
         if (action == null && item != null) finished(item)
     }
 
@@ -445,7 +457,7 @@ internal class Crossfader(
         setMainLevel(0f)
         rampStart = SystemClock.elapsedRealtime()
         state = State.RUNNING
-        main.seekTo(main.nextMediaItemIndex, plan.incomingStartMs ?: 0L)
+        ownChange { main.seekTo(main.nextMediaItemIndex, plan.incomingStartMs ?: 0L) }
         main.setPlaybackSpeed(baseSpeed * plan.tempoRatio.toFloat())
         mixChanged()
         if (ready.sounds) autoDj?.playSound(ready.profile)
@@ -611,6 +623,16 @@ internal class Crossfader(
         heldAt = 0L
         helper?.play()
         schedule()
+    }
+
+    /** A troca de faixa que o próprio crossfade faz: os ouvintes a reconhecem por [isOwnChange]. */
+    private inline fun ownChange(change: () -> Unit) {
+        changing = true
+        try {
+            change()
+        } finally {
+            changing = false
+        }
     }
 
     private fun Player.isSuppressed(): Boolean = playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE

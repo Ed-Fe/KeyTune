@@ -448,9 +448,9 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // Este ouvinte vem antes do do crossfade: um crossfade segurado por uma pausa
-            // termina já, para a faixa nova voltar ao ponto onde parou e o locutor não esperar.
-            if (::crossfader.isInitialized) crossfader.dropHeld()
+            // Este ouvinte vem antes do do crossfade: uma faixa escolhida no meio dele (pausado
+            // ou não) o termina já, para ela voltar ao ponto onde parou e o locutor não esperar.
+            crossfader.dropForeign(reason)
             retriedVideoId = null
             liveReconnect.cancel()
             pendingRestoreNotice = null
@@ -470,7 +470,7 @@ class PlaybackService : MediaSessionService() {
             if (mediaItem == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
             if (!app.settings.resumeLongMedia) return
             // Na mistura do crossfade ou do AutoDJ, a próxima já entra no ponto planejado.
-            if (crossfader.isActive) return
+            if (crossfader.isOwnChange) return
             val saved = app.resume.get(mediaItem.mediaId) ?: return
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && player.currentPosition > 1_000) return
             val target = ResumePolicy.resumePosition(saved)

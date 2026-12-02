@@ -188,8 +188,9 @@ class KeyTubeNotificationsFragment : ListScreen() {
             val index = notifications.indexOf(notification)
             notifications = notifications - notification
             // Sem a última notificação, o foco vai para o aviso de lista vazia, depois da Pasta acima.
+            // (Se ela já tinha saído da lista, numa atualização, o foco fica onde está.)
             val focus = index.coerceAtMost(notifications.lastIndex).takeIf { it >= 0 }?.plus(leadingCount)
-            render(focusIndex = focus ?: leadingCount.takeIf { it > 0 })
+            render(focusIndex = if (index < 0) null else focus ?: leadingCount)
             Cues.play(requireContext(), Cue.SUCCESS)
             announce(getString(R.string.yt_notification_hidden), AnnounceKind.CONFIRMATIONS)
         }
