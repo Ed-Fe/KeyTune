@@ -233,15 +233,28 @@ internal class Crossfader(
     /**
      * A faixa mudou por fora do crossfade em andamento (outra lista ou faixa escolhida, com
      * ele pausado ou tocando): ele termina, e a faixa que saía não segue nem volta. Uma
-     * passagem automática no meio dele (a que entra era curta e acabou) não o interrompe.
-     * O serviço chama isto antes de tratar a faixa nova, para ela já ser vista sem crossfade
-     * (o ponto onde parou, o locutor); devolve se havia um crossfade a terminar.
+     * passagem automática no meio dele (a que entra era curta e acabou, ou se repetiu) não o
+     * interrompe, a não ser numa mixagem do AutoDJ, que acerta o compasso pela faixa que
+     * entrava e não vale para a seguinte. O serviço chama isto antes de tratar a faixa nova,
+     * para ela já ser vista sem crossfade (o ponto onde parou, o locutor); devolve se havia
+     * um crossfade a terminar.
      */
     fun dropForeign(reason: Int): Boolean {
         if (changing || state != State.RUNNING) return false
-        if (heldAt == 0L && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) return false
+        val automatic = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+            reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+        if (heldAt == 0L && automatic && mix == null) return false
         finish()
         return true
+    }
+
+    /**
+     * O serviço troca a faixa atual por outra versão dela mesma (um vídeo que se revelou ao
+     * vivo): com o crossfade em andamento, isso não conta como faixa nova, e a que sai segue
+     * descendo como antes.
+     */
+    fun replacingCurrent(change: () -> Unit) {
+        if (state == State.RUNNING) ownChange(change) else change()
     }
 
     /** Antes de parar: o crossfade em andamento termina, e o que só carregava é deixado. */

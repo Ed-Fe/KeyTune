@@ -485,7 +485,7 @@ class PlaybackService : MediaSessionService() {
             if (item != null && videoId != null && KeyTubeStreams.isLive(videoId) &&
                 item.localConfiguration?.mimeType != MimeTypes.APPLICATION_M3U8
             ) {
-                player.replaceMediaItem(player.currentMediaItemIndex, MediaItems.asLive(item))
+                crossfader.replacingCurrent { player.replaceMediaItem(player.currentMediaItemIndex, MediaItems.asLive(item)) }
                 player.prepare()
                 return
             }

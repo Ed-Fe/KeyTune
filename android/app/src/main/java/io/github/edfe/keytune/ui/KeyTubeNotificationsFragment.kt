@@ -185,8 +185,9 @@ class KeyTubeNotificationsFragment : ListScreen() {
                 announce(getString(R.string.yt_notification_hide_failed) + " " + KeyTubeException.message(requireContext(), exc), AnnounceKind.ERRORS)
             },
         ) {
-            val index = notifications.indexOf(notification)
-            notifications = notifications - notification
+            // Pelo id: marcada como lida enquanto isto corria, ela já é outra cópia na lista.
+            val index = notifications.indexOfFirst { it.id == notification.id }
+            notifications = notifications.filterNot { it.id == notification.id }
             // Sem a última notificação, o foco vai para o aviso de lista vazia, depois da Pasta acima.
             // (Se ela já tinha saído da lista, numa atualização, o foco fica onde está.)
             val focus = index.coerceAtMost(notifications.lastIndex).takeIf { it >= 0 }?.plus(leadingCount)
@@ -197,7 +198,7 @@ class KeyTubeNotificationsFragment : ListScreen() {
     }
 
     private fun replace(old: YouTubeNotification, new: YouTubeNotification) {
-        val index = notifications.indexOf(old)
+        val index = notifications.indexOfFirst { it.id == old.id }
         if (index < 0 || !isViewReady) return
         notifications = notifications.toMutableList().also { it[index] = new }
         replaceRow(rowFor(new))
