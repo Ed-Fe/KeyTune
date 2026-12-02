@@ -119,12 +119,17 @@ class EffectsAudioProcessor : BaseAudioProcessor() {
     private fun followDuck(sampleRate: Int) {
         val order = MusicDuck.command
         if (order.serial == duckSerial) return
+        val now = System.nanoTime()
         if (duckSerial < 0) {
-            val now = System.nanoTime()
             duck.jumpTo(order.levelAt(now))
             duck.retarget(order.target, order.remainingMs(now), sampleRate)
         } else {
-            duck.retarget(order.target, order.durationMs, sampleRate)
+            // A rampa vai até onde o relógio diz que ela termina: um player que estava parado
+            // (uma pausa no meio da fala) não refaz a volta inteira ao tocar de novo. Uma volta
+            // curta ainda passa por [MIN_DUCK_RAMP_MS], sem degrau.
+            val remaining = order.remainingMs(now)
+            val length = if (order.durationMs == 0L) 0L else remaining.coerceAtLeast(MIN_DUCK_RAMP_MS)
+            duck.retarget(order.target, length, sampleRate)
         }
         duckSerial = order.serial
     }
@@ -144,6 +149,7 @@ class EffectsAudioProcessor : BaseAudioProcessor() {
 
     private companion object {
         const val MAX_CHANNELS = 8
+        const val MIN_DUCK_RAMP_MS = 150L
     }
 }
 

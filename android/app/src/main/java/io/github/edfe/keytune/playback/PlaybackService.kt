@@ -900,7 +900,7 @@ class PlaybackService : MediaSessionService() {
     private fun announceTrack(item: MediaItem?, reason: Int) {
         // A faixa nova começa no volume cheio; no crossfade, a que sai ainda toca e a música
         // volta aos poucos, como no Windows.
-        announcer.stop(immediate = !crossfader.isActive)
+        announcer.stop(immediate = !crossfader.isMixing)
         if (item == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
         val repeated = reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && item.mediaId == announcedMediaId
         announcedMediaId = item.mediaId

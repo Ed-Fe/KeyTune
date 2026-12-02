@@ -235,16 +235,29 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
     private fun lowerMusic() {
         ducked = true
         MusicDuck.lower(this)
+        handler.removeCallbacks(watchdog)
+        handler.postDelayed(watchdog, MAX_DUCK_MS)
     }
 
     private fun restoreMusic(immediate: Boolean = false) {
         if (!ducked) return
         ducked = false
+        handler.removeCallbacks(watchdog)
         MusicDuck.restore(this, immediate)
+    }
+
+    /** Se a síntese travar e nunca avisar o fim da fala, a música não fica abaixada para sempre. */
+    private val watchdog = Runnable {
+        Log.w(TAG, "The announcer never finished speaking; restoring the music")
+        currentUtterance = null
+        restoreMusic()
     }
 
     private companion object {
         const val TAG = "KeyTuneAnnouncer"
+
+        /** O máximo que a música fica abaixada por uma fala: o nome de uma faixa cabe com folga. */
+        const val MAX_DUCK_MS = 30_000L
 
         /** Uma voz que fala por cima da música, como as instruções de um GPS. */
         val SPEECH_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()

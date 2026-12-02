@@ -33,7 +33,8 @@ import kotlin.math.abs
  * Windows.
  *
  * A passagem não tem buraco: o segundo player começa a tocar em silêncio, alinhado com o
- * principal, e só quando o som dele já está saindo os volumes trocam de mão ([handOff]).
+ * principal, e só quando o som dele já está saindo o som passa para ele, aos poucos, em
+ * [SWAP_MS] ([swap]); aí o principal vai para a próxima faixa ([handOff]).
  *
  * Com o AutoDJ ([AutoDjEngine]), a transição segue o plano dele, como no Windows: começa na
  * batida marcada da faixa que sai, a que entra começa na fronteira de frase dela, no tempo da
@@ -58,9 +59,10 @@ internal class Crossfader(
 ) {
     /**
      * IDLE: nada. PREPARING: o segundo player carrega. STARTING: ele toca em silêncio, à espera
-     * do som sair. RUNNING: as duas faixas tocam juntas, uma subindo e a outra descendo.
+     * do som sair. SWAPPING: os dois tocam a mesma faixa e o som passa de um para o outro em
+     * [SWAP_MS]. RUNNING: as duas faixas tocam juntas, uma subindo e a outra descendo.
      */
-    private enum class State { IDLE, PREPARING, STARTING, RUNNING }
+    private enum class State { IDLE, PREPARING, STARTING, SWAPPING, RUNNING }
 
     private var state = State.IDLE
     private var helper: ExoPlayer? = null
@@ -70,8 +72,14 @@ internal class Crossfader(
     private var lengthMs = 0L
     private var deadline = 0L
     private var rampStart = 0L
-    /** Desde quando a faixa que entra toca no crossfade comum (null enquanto ela carrega). */
-    private var incomingStartedAt: Long? = null
+    /**
+     * No crossfade comum, quanto a faixa que entra já tocou de fato (null enquanto ela não
+     * saiu): o relógio dela para se ela trava para carregar no meio.
+     */
+    private var incomingPlayedMs: Long? = null
+    private var lastRampAt = 0L
+    /** Quando a passagem do segundo player começou (SWAPPING). */
+    private var swapStart = 0L
     /** Em STARTING: onde o segundo player estava ao começar a tocar, e até quando esperar. */
     private var helperStartMs = 0L
     private var startDeadline = 0L
@@ -90,6 +98,9 @@ internal class Crossfader(
         private set
 
     val isActive: Boolean get() = state != State.IDLE
+
+    /** Se as duas faixas já tocam juntas, com a próxima no player principal. */
+    val isMixing: Boolean get() = state == State.RUNNING
 
     private val tick = object : Runnable {
         override fun run() {
@@ -110,7 +121,7 @@ internal class Crossfader(
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            if (state != State.PREPARING && state != State.STARTING) return
+            if (state != State.PREPARING && state != State.STARTING && state != State.SWAPPING) return
             when {
                 // A fila foi trocada: a troca pedida valia para a fila antiga e é deixada.
                 reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED -> cancel()
@@ -160,7 +171,7 @@ internal class Crossfader(
     fun settle() {
         when (state) {
             State.RUNNING -> finish()
-            State.PREPARING, State.STARTING -> {
+            State.PREPARING, State.STARTING, State.SWAPPING -> {
                 val pending = deferred
                 cancel()
                 pending?.invoke()
@@ -192,6 +203,7 @@ internal class Crossfader(
             State.IDLE -> watch()
             State.PREPARING -> waitForHelper()
             State.STARTING -> waitForSound()
+            State.SWAPPING -> swap()
             State.RUNNING -> ramp()
         }
     }
@@ -223,10 +235,13 @@ internal class Crossfader(
         val crossfadeMs = crossfadeMs()
         if (crossfadeMs <= 0) return
         val duration = main.duration
-        if (!CrossfadeCurve.shouldPrepare(position, duration, crossfadeMs, leadFor(item))) return
+        // As posições são da faixa; o crossfade, em tempo real: fora de 1x, eles se convertem.
+        val speed = main.playbackParameters.speed.takeIf { it > 0f } ?: 1f
+        val mediaCrossfadeMs = (crossfadeMs * speed).toLong()
+        if (!CrossfadeCurve.shouldPrepare(position, duration, mediaCrossfadeMs, (leadFor(item) * speed).toLong())) return
         // Começa com a folga do Windows, para a faixa que sai terminar de descer antes de acabar.
-        val startAt = CrossfadeCurve.startPosition(duration, crossfadeMs).coerceAtLeast(position)
-        prepare(item, startAt, minOf(crossfadeMs, duration - startAt))
+        val startAt = CrossfadeCurve.startPosition(duration, mediaCrossfadeMs).coerceAtLeast(position)
+        prepare(item, startAt, minOf(crossfadeMs, ((duration - startAt) / speed).toLong()))
         startAtMs = startAt
     }
 
@@ -295,10 +310,35 @@ internal class Crossfader(
             helperStartMs = main.currentPosition
             return
         }
-        if (sounding) return handOff(second)
+        if (sounding) return beginSwap()
         if (SystemClock.elapsedRealtime() > startDeadline) {
-            if (second.playbackState == Player.STATE_READY) handOff(second) else giveUp()
+            if (second.playbackState == Player.STATE_READY) beginSwap() else giveUp()
         }
+    }
+
+    /**
+     * O som passa do principal para o segundo player, que tocam a mesma faixa, em [SWAP_MS]:
+     * um sobe enquanto o outro desce, na mesma medida. Trocar de uma vez deixava ouvir
+     * qualquer diferença de posição entre os dois (um pulo ou uma repetição de alguns
+     * milissegundos), o corte na passagem de faixa.
+     */
+    private fun beginSwap() {
+        swapStart = SystemClock.elapsedRealtime()
+        state = State.SWAPPING
+    }
+
+    private fun swap() {
+        val second = helper ?: return giveUp()
+        if (!main.playWhenReady) return giveUp()
+        if (main.currentMediaItem !== outgoing) return cancel()
+        val progress = CrossfadeCurve.progress(SystemClock.elapsedRealtime() - swapStart, SWAP_MS)
+        val ready = mix
+        // O segundo player chega ao volume com que a transição começa.
+        val full = if (ready != null && deferred == null) AutoDjMix.values(0.0, ready.profile).outgoing else FULL_VOLUME
+        // A mesma música nos dois: as amplitudes somam 1, sem subir no meio.
+        second.volume = (full * progress).toFloat()
+        main.volume = (FULL_VOLUME * (1.0 - progress)).toFloat()
+        if (progress >= 1.0) handOff(second)
     }
 
     /** Os volumes trocam de mão: o principal vai para a próxima, e a que sai segue no segundo. */
@@ -313,7 +353,8 @@ internal class Crossfader(
         val item = outgoing
         // O estado muda antes da troca: a passagem de faixa que ela causa não cancela nada.
         rampStart = SystemClock.elapsedRealtime()
-        incomingStartedAt = null
+        incomingPlayedMs = null
+        lastRampAt = rampStart
         state = State.RUNNING
         if (action != null) action() else main.seekToNextMediaItem()
         if (action == null && item != null) finished(item)
@@ -404,10 +445,16 @@ internal class Crossfader(
         mix?.let { return rampMix(it) }
         val now = SystemClock.elapsedRealtime()
         if (helper?.playbackState == Player.STATE_ENDED) releaseHelper()
-        if (incomingStartedAt == null && main.isPlaying) incomingStartedAt = now
+        // O relógio da que entra só anda enquanto ela toca de fato.
+        if (main.isPlaying) incomingPlayedMs = (incomingPlayedMs ?: 0L) + (now - lastRampAt)
+        lastRampAt = now
+        // A próxima não saiu (erro, link que não abre): o crossfade não fica preso esperando.
+        val stuck = incomingPlayedMs == null &&
+            (main.playbackState == Player.STATE_IDLE || now - rampStart > incomingTimeoutMs())
+        if (stuck) return finish()
         val second = helper
         val volumes = CrossfadeCurve.volumes(
-            incomingElapsedMs = incomingStartedAt?.let { now - it },
+            incomingElapsedMs = incomingPlayedMs,
             outgoingRemainingMs = second?.let(::remainingMs),
             lengthMs = lengthMs,
         )
@@ -415,6 +462,9 @@ internal class Crossfader(
         second?.volume = volumes.outgoing
         if (volumes.done) finish()
     }
+
+    /** Quanto o crossfade espera a próxima faixa sair antes de deixá-la no volume cheio e terminar. */
+    private fun incomingTimeoutMs(): Long = main.currentMediaItem?.let(::timeoutFor) ?: CrossfadeCurve.LOCAL_TIMEOUT_MS
 
     /** Quanto falta da faixa no segundo player, em tempo real (na velocidade dele), ou null se não se sabe. */
     private fun remainingMs(player: ExoPlayer): Long? {
@@ -442,7 +492,7 @@ internal class Crossfader(
     private fun cancel() {
         releaseHelper()
         deferred = null
-        if (state == State.RUNNING) main.volume = FULL_VOLUME
+        if (state == State.RUNNING || state == State.SWAPPING) main.volume = FULL_VOLUME
         endMix()
         state = State.IDLE
     }
@@ -471,9 +521,11 @@ internal class Crossfader(
         /** Quanto a faixa pode passar do ponto do crossfade antes de ele ser deixado. */
         const val LATE_MS = 500L
         /** A diferença entre os dois players a partir da qual o segundo é acertado. */
-        const val ALIGN_MS = 60L
+        const val ALIGN_MS = 30L
         /** Quantas vezes o segundo player é acertado em silêncio antes de seguir assim mesmo. */
-        const val MAX_ALIGNMENTS = 2
+        const val MAX_ALIGNMENTS = 3
+        /** Quanto dura a passagem do som do principal para o segundo player, na mesma faixa. */
+        const val SWAP_MS = 150L
         /** Quanto o segundo player tem para o som sair depois de começar a tocar. */
         const val START_TIMEOUT_MS = 1_500L
         /** Na troca manual, o mínimo que precisa sobrar da faixa para o crossfade valer a pena. */
