@@ -47,6 +47,7 @@
 
 ### Corregido
 
+- **Saltar una pista de YouTube Music con crossfade**: con el crossfade en el cambio manual activado, saltar a una pista aún no cargada podía dejar a KeyTune varios segundos sin cambiar el título ni anunciar nada, y había que pulsar `Inicio` y `Espacio` para destrabarlo. Ahora la pista entra directo cuando todavía hay que cargarla; mientras un crossfade espera, `Espacio` o `Inicio` devuelven la selección a la pista que sigue sonando.
 - **Descripción del editor de ajustes del ecualizador**: al abrirse, el lector de pantalla ahora lee solo la introducción, sin las ayudas ni las etiquetas de las bandas.
 - **Letras sin internet**: el panel decía que la letra no existía cuando el problema era la falta de conexión. Ahora avisa que no pudo buscarla y lo intenta de nuevo cuando vuelves a abrir el panel.
 - **Panel de letras**: `Esc` cierra el panel también con el foco en el botón **Copiar letra completa**, y no solo en el campo de la letra.

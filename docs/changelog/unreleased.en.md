@@ -47,6 +47,7 @@
 
 ### Fixed
 
+- **Skipping a YouTube Music track with crossfade**: with crossfade on manual track changes turned on, skipping to a track not yet loaded could leave KeyTune for several seconds without changing the title or announcing anything, and you had to press `Home` and `Space` to get it going. Now the track starts right away when it still has to be loaded; while a crossfade is waiting, `Space` or `Home` move the selection back to the track that keeps playing.
 - **Equalizer preset editor description**: when it opens, the screen reader now reads only the introduction, without the help texts and band labels.
 - **Lyrics without internet**: the panel said the lyrics did not exist when the problem was the missing connection. It now says it could not look them up and tries again when you reopen the panel.
 - **Lyrics panel**: `Esc` closes the panel with focus on the **Copy full lyrics** button too, not only on the lyrics field.

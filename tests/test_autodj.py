@@ -1747,6 +1747,51 @@ class AutoDJTests(unittest.TestCase):
         self.assertFalse(frame.play_request["allow_crossfade"])
         self.assertIsNone(frame.play_request["autodj_transition"])
 
+    def _manual_next_frame(self, *, unresolved_paths=(), start_pending_crossfade=False):
+        class Player:
+            def get_media(self): return object()
+
+        class Frame(PlaylistPlaybackMixin):
+            def __init__(self):
+                self._crossfade_state = None
+                self.settings = SimpleNamespace(crossfade_on_manual_track_change=True)
+                self.state = PlaylistState(title="Playlist")
+                self.state.set_items(["a.mp3", "b.mp3"])
+                self.state.select_index(0)
+                self.player = Player()
+                self.play_request = None
+
+            def _block_sensitive_action_during_youtube_music(self, _action, **_kwargs): return False
+            def _get_playlist_state(self, _index=None): return self.state
+            def _get_active_playlist_state(self): return self.state
+            def _prepared_autodj_transition(self, _state): return None
+            def _get_active_playlist_index(self): return 0
+            def _youtube_music_media_requires_prefetched_stream(self, media_path):
+                return media_path in unresolved_paths
+
+            def _play_media(self, **kwargs):
+                self.play_request = kwargs
+                if start_pending_crossfade and kwargs["allow_crossfade"]:
+                    self._crossfade_state = {"phase": "pending"}
+
+        return Frame()
+
+    def test_manual_next_skips_crossfade_while_the_stream_is_unresolved(self):
+        frame = self._manual_next_frame(unresolved_paths=("b.mp3",))
+        frame._play_adjacent_item(1)
+
+        self.assertEqual(frame.state.current_media_path, "b.mp3")
+        self.assertFalse(frame.play_request["allow_crossfade"])
+        self.assertIsNone(frame.play_request["autodj_transition"])
+
+    def test_manual_next_pending_crossfade_can_restore_the_playing_track(self):
+        frame = self._manual_next_frame(start_pending_crossfade=True)
+        frame._play_adjacent_item(1)
+
+        self.assertTrue(frame.play_request["allow_crossfade"])
+        snapshot = frame._crossfade_state["playlist_before_transition"]
+        self.assertEqual(snapshot["current_media_path"], "a.mp3")
+
     def test_fallback_autodj_transition_starts_before_the_end(self):
         plan = AutoDJPlanner().plan(
             AudioAnalysis(120, tuple(range(0, 20000, 500)), .1, .5),
