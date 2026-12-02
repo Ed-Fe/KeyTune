@@ -316,7 +316,9 @@ class MainActivity : AppCompatActivity() {
 
     private val speakPending = Runnable {
         if (pendingAnnouncements.isEmpty()) return@Runnable
-        val text = pendingAnnouncements.joinToString(" ")
+        // Um ponto entre os avisos, para o TalkBack fazer a pausa entre eles.
+        val text = pendingAnnouncements.singleOrNull()
+            ?: pendingAnnouncements.joinToString(". ") { it.trimEnd().removeSuffix(".") }
         pendingAnnouncements.clear()
         val status = binding.status
         if (status.text == text) status.text = ""

@@ -240,7 +240,8 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
     }
 
     private fun restoreMusic(immediate: Boolean = false) {
-        if (!ducked) return
+        // Uma troca de faixa no meio da volta gradual também a termina de uma vez.
+        if (!ducked && !immediate) return
         ducked = false
         handler.removeCallbacks(watchdog)
         MusicDuck.restore(this, immediate)
