@@ -305,12 +305,13 @@ class MainActivity : AppCompatActivity() {
         val settings = (application as io.github.edfe.keytune.KeyTuneApp).settings
         if (!Announcements.shouldSpeak(kind, settings.announcementsEnabled, settings.disabledAnnouncements)) return
         // A linha de avisos é uma região viva educada: dois textos no mesmo quadro, e o
-        // TalkBack só leria o último. Os avisos do quadro são juntados e falados de uma vez.
-        if (pendingAnnouncements.isEmpty()) binding.status.postOnAnimation(speakPending)
+        // TalkBack só leria o último. Os avisos que chegam juntos (na mesma volta da linha
+        // principal) são juntados e falados de uma vez, logo depois dela.
+        if (pendingAnnouncements.isEmpty()) binding.status.post(speakPending)
         if (text !in pendingAnnouncements) pendingAnnouncements += text
     }
 
-    /** Os avisos que chegaram neste quadro, à espera de [speakPending]. */
+    /** Os avisos que chegaram juntos, à espera de [speakPending]. */
     private val pendingAnnouncements = mutableListOf<String>()
 
     private val speakPending = Runnable {
