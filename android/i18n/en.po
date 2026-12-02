@@ -5655,3 +5655,23 @@ msgstr "Back 1 second"
 #. forward_one_second
 msgid "Avançar 1 segundo"
 msgstr "Forward 1 second"
+
+#. equalizer_edit
+msgid "Editar preset"
+msgstr "Edit preset"
+
+#. equalizer_edit_custom_detail
+msgid "A pré-amplificação e as bandas deste preset."
+msgstr "This preset's preamp and bands."
+
+#. equalizer_edit_builtin_detail
+msgid "Os presets embutidos não mudam: cria uma cópia para você ajustar as bandas."
+msgstr "Built-in presets don't change: this makes a copy so you can adjust the bands."
+
+#. equalizer_editor_title
+msgid "Editar preset: %1$s"
+msgstr "Edit preset: %1$s"
+
+#. equalizer_preset_missing
+msgid "Este preset não existe mais."
+msgstr "This preset no longer exists."

@@ -396,13 +396,13 @@
     <string name="sleep_done">Sleep timer finished. Playback paused.</string>
     <string name="sleep_done_end_of_item">Sleep timer: end of track. Playback paused.</string>
     <string name="equalizer_title">Equalizer</string>
+    <string name="navigate_back">Back</string>
     <string name="equalizer_button_off">Off</string>
     <string name="equalizer_enable">Enable equalizer</string>
     <string name="equalizer_preset_button">Preset: %1$s</string>
     <string name="equalizer_preset_title">Preset</string>
     <string name="equalizer_custom_description">Custom preset with no additional description.</string>
     <string name="equalizer_builtin_suffix">%1$s (built-in)</string>
-    <string name="equalizer_bands_builtin_hint">Built-in presets don\'t change. To adjust the preamp and the bands, use Duplicate.</string>
     <string name="equalizer_bands_custom_hint">What you change on the bars is saved to this preset right away.</string>
     <string name="equalizer_compressor">Compressor</string>
     <string name="equalizer_compressor_button">Compressor: %1$s</string>
@@ -426,6 +426,11 @@
     <string name="replaygain_album_desc">The whole album goes up or down together, without changing the difference between tracks.</string>
     <string name="equalizer_needs_android9">On this device, the compressor and ReplayGain need Android 9 or newer.</string>
     <string name="equalizer_bands_heading">Equalizer bands</string>
+    <string name="equalizer_edit">Edit preset</string>
+    <string name="equalizer_edit_custom_detail">This preset\'s preamp and bands.</string>
+    <string name="equalizer_edit_builtin_detail">Built-in presets don\'t change: this makes a copy so you can adjust the bands.</string>
+    <string name="equalizer_editor_title">Edit preset: %1$s</string>
+    <string name="equalizer_preset_missing">This preset no longer exists.</string>
     <string name="equalizer_preamp">Preamp</string>
     <string name="equalizer_new">New…</string>
     <string name="equalizer_duplicate">Duplicate…</string>

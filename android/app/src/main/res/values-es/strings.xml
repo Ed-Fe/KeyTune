@@ -396,13 +396,13 @@
     <string name="sleep_done">Temporizador finalizado. Reproducción pausada.</string>
     <string name="sleep_done_end_of_item">Temporizador: fin de la pista. Reproducción en pausa.</string>
     <string name="equalizer_title">Ecualizador</string>
+    <string name="navigate_back">Atrás</string>
     <string name="equalizer_button_off">Desactivado</string>
     <string name="equalizer_enable">Activar ecualizador</string>
     <string name="equalizer_preset_button">Preset: %1$s</string>
     <string name="equalizer_preset_title">Preset</string>
     <string name="equalizer_custom_description">Preset personalizado sin descripción adicional.</string>
     <string name="equalizer_builtin_suffix">%1$s (integrado)</string>
-    <string name="equalizer_bands_builtin_hint">Los presets integrados no cambian. Para ajustar el preamplificador y las bandas, usa Duplicar.</string>
     <string name="equalizer_bands_custom_hint">Lo que cambias en las barras se guarda en este preset al momento.</string>
     <string name="equalizer_compressor">Compresor</string>
     <string name="equalizer_compressor_button">Compresor: %1$s</string>
@@ -426,6 +426,11 @@
     <string name="replaygain_album_desc">Todo el álbum sube o baja a la vez, sin cambiar la diferencia entre las pistas.</string>
     <string name="equalizer_needs_android9">En este dispositivo, el compresor y ReplayGain necesitan Android 9 o posterior.</string>
     <string name="equalizer_bands_heading">Bandas del ecualizador</string>
+    <string name="equalizer_edit">Editar preset</string>
+    <string name="equalizer_edit_custom_detail">La preamplificación y las bandas de este preset.</string>
+    <string name="equalizer_edit_builtin_detail">Los presets integrados no cambian: crea una copia para que ajustes las bandas.</string>
+    <string name="equalizer_editor_title">Editar preset: %1$s</string>
+    <string name="equalizer_preset_missing">Este preset ya no existe.</string>
     <string name="equalizer_preamp">Preamplificación</string>
     <string name="equalizer_new">Nuevo…</string>
     <string name="equalizer_duplicate">Duplicar…</string>
