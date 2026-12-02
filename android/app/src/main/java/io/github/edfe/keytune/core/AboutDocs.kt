@@ -90,29 +90,36 @@ object AboutDocs {
     /**
      * As notas de uma versão em linhas: cada "### Grupo" vira um cabeçalho, cada item da lista
      * uma linha (com as linhas de continuação juntadas), e cada parágrafo uma linha. O título da
-     * versão fica de fora, porque já é o nome da tela.
+     * versão fica de fora, porque já é o nome da tela. Com [keepLinks], cada link fica como
+     * `[nome](endereço)`, para a tela que o abre ([LinkText]); sem ele, sobra só o nome.
      */
-    fun changelogLines(markdown: String): List<Line> = markdownLines(markdown) { level, _ -> level >= 3 }
+    fun changelogLines(markdown: String, keepLinks: Boolean = false): List<Line> =
+        markdownLines(markdown, { if (keepLinks) plainKeepingLinks(it) else plain(it) }) { level, _ -> level >= 3 }
 
     /**
      * O manual em linhas, como o leitor do manual do Windows: cada título vira um cabeçalho
      * (menos o primeiro "# ", o nome do manual, que já é o nome da tela), cada item de lista ou
      * parágrafo uma linha, e cada linha de tabela "item: descrição".
      */
-    fun manualLines(markdown: String): List<Line> = markdownLines(markdown) { level, first -> !(level == 1 && first) }
+    fun manualLines(markdown: String): List<Line> = markdownLines(markdown, { plain(it) }) { level, first -> !(level == 1 && first) }
 
     /**
-     * O Markdown em linhas. [keepHeading] recebe o nível do título e se ele é o primeiro do
-     * texto, e diz se ele vira um cabeçalho; os que ficam de fora só encerram o parágrafo.
+     * O Markdown em linhas, com cada texto limpo por [clean]. [keepHeading] recebe o nível do
+     * título e se ele é o primeiro do texto, e diz se ele vira um cabeçalho; os que ficam de fora
+     * só encerram o parágrafo.
      */
-    private fun markdownLines(markdown: String, keepHeading: (level: Int, first: Boolean) -> Boolean): List<Line> {
+    private fun markdownLines(
+        markdown: String,
+        clean: (String) -> String,
+        keepHeading: (level: Int, first: Boolean) -> Boolean,
+    ): List<Line> {
         val lines = mutableListOf<Line>()
         val current = StringBuilder()
         var firstHeading = true
         var tableHeader: List<String>? = null
         var inCode = false
         fun flush() {
-            val text = plain(current.toString())
+            val text = clean(current.toString())
             if (text.isNotEmpty()) lines += Line(text)
             current.setLength(0)
         }
@@ -130,7 +137,7 @@ object AboutDocs {
             }
             if (TABLE_ROW.matches(trimmed)) {
                 flush()
-                val cells = trimmed.trim('|').split('|').map { plain(it) }
+                val cells = trimmed.trim('|').split('|').map { clean(it) }
                 val header = tableHeader
                 when {
                     header == null -> tableHeader = cells
@@ -146,7 +153,7 @@ object AboutDocs {
                 HEADING.matches(line) -> {
                     flush()
                     val match = HEADING.matchEntire(line)!!
-                    val text = plain(match.groupValues[2])
+                    val text = clean(match.groupValues[2])
                     if (keepHeading(match.groupValues[1].length, firstHeading) && text.isNotEmpty()) lines += Line(text, heading = true)
                     firstHeading = false
                 }
@@ -196,7 +203,16 @@ object AboutDocs {
     }
 
     /** O texto sem a marcação: negrito, código e links (fica o nome do link). */
-    fun plain(markdown: String): String = LINK.replace(markdown) { it.groupValues[1] }
+    fun plain(markdown: String): String = stripMarks(LINK.replace(markdown) { it.groupValues[1] })
+
+    /**
+     * O texto sem negrito nem código, com os links da web como estão (`[nome](https://...)`);
+     * um link para outro arquivo do repositório (`docs/manual.md`) fica só com o nome.
+     */
+    fun plainKeepingLinks(markdown: String): String =
+        stripMarks(LINK.replace(markdown) { if (LinkText.isWebAddress(it.groupValues[2])) it.value else it.groupValues[1] })
+
+    private fun stripMarks(markdown: String): String = markdown
         .replace("**", "")
         .replace("`", "")
         .replace(Regex("""\s+"""), " ")

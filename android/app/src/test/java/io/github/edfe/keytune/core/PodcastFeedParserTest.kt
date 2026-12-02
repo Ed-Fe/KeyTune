@@ -90,4 +90,19 @@ class PodcastFeedParserTest {
         assertEquals(90_000L, PodcastText.parseDuration("1:30"))
         assertEquals("a & b", PodcastText.htmlToText("a &#38; b"))
     }
+
+    @Test
+    fun descriptionKeepsParagraphsAndLinks() {
+        val html = "<p>Ouça no <a href=\"https://exemplo.com/ep?a=1&amp;b=2\">site</a>.<p>Siga: " +
+            "<a href='https://exemplo.com/x'>https://exemplo.com/x</a><br>Contato: <a href=\"mailto:a@b.com\">e-mail</a>" +
+            "<ul><li>Um</li><li>Dois</ul>"
+        assertEquals(
+            "Ouça no [site](https://exemplo.com/ep?a=1&b=2).\nSiga: https://exemplo.com/x\nContato: e-mail\nUm\nDois",
+            PodcastText.htmlToText(html),
+        )
+        // Sem HTML, as linhas ficam e as vazias saem.
+        assertEquals("Linha um\nLinha dois", PodcastText.htmlToText("Linha um\n\n  Linha dois  "))
+        // Um "$" no nome do link fica como está.
+        assertEquals("[R$ 10](https://a.com)", PodcastText.htmlToText("<a href=\"https://a.com\">R$ 10</a>"))
+    }
 }

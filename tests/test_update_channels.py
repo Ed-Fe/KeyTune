@@ -259,6 +259,41 @@ class AlphaReleaseScriptTests(unittest.TestCase):
         # Sem o arquivo em espanhol, fica só o aviso.
         self.assertEqual(notes["es"].strip(), alpha_release.NOTES_HEADERS["es"].format(version="2.6.1-alpha.3", commit="0123456"))
 
+    def test_notes_command_writes_android_notes_beside_windows_notes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            windows_dir = root / "windows"
+            android_dir = root / "android"
+            output_dir = root / "out"
+            windows_dir.mkdir()
+            android_dir.mkdir()
+            (windows_dir / "unreleased.md").write_text("- Do Windows.\n", encoding="utf-8")
+            (android_dir / "unreleased.md").write_text("- Do celular.\n", encoding="utf-8")
+            (android_dir / "unreleased.en.md").write_text("- From the phone.\n", encoding="utf-8")
+            with patch.object(alpha_release, "CHANGELOG_DIR", windows_dir), patch.object(
+                alpha_release, "ANDROID_CHANGELOG_DIR", android_dir
+            ):
+                alpha_release.main(["notes", "--version", "2.6.1-alpha.3", "--output-dir", str(output_dir)])
+            written = sorted(path.name for path in output_dir.iterdir())
+            body = (output_dir / "release-body.md").read_text(encoding="utf-8")
+            android = (output_dir / "release-notes.android.md").read_text(encoding="utf-8")
+            android_en = (output_dir / "release-notes.android.en.md").read_text(encoding="utf-8")
+
+        self.assertEqual(
+            written,
+            [
+                "release-body.md",
+                "release-notes.android.en.md",
+                "release-notes.android.md",
+                "release-notes.en.md",
+                "release-notes.es.md",
+            ],
+        )
+        self.assertIn("- Do Windows.", body)
+        self.assertNotIn("celular", body)
+        self.assertIn("- Do celular.", android)
+        self.assertIn("- From the phone.", android_en)
+
     def test_version_command_writes_github_outputs(self):
         with tempfile.TemporaryDirectory() as directory:
             output_path = pathlib.Path(directory) / "outputs.txt"

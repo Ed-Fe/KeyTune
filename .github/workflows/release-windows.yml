@@ -435,6 +435,16 @@ jobs:
             $text = [System.IO.File]::ReadAllText((Resolve-Path $translated), $utf8)
             [System.IO.File]::WriteAllText((Join-Path $artifacts "release-notes.$language.md"), $text.Trim(), $utf8)
           }
+          # The Android app prefers its own notes (android/docs/changelog), published as
+          # release-notes.android[.<language>].md; the Windows app never reads those names.
+          foreach ($language in @("", "en", "es")) {
+            $suffix = if ($language) { ".$language" } else { "" }
+            $android = "android/docs/changelog/$version$suffix.md"
+            if (Test-Path $android) {
+              $text = [System.IO.File]::ReadAllText((Resolve-Path $android), $utf8)
+              [System.IO.File]::WriteAllText((Join-Path $artifacts "release-notes.android$suffix.md"), $text.Trim(), $utf8)
+            }
+          }
 
       - name: Publish installer to GitHub Release
         if: needs.build-release.outputs.channel == 'stable'

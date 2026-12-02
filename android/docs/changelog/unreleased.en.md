@@ -43,5 +43,6 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 
 #### Updates and help
 
-- **Updates**: the app looks for a new version by itself when it opens, on the Stable or Alpha channel, downloads the APK from the GitHub releases and checks its SHA-256 before installing.
+- **Updates**: the app looks for a new version by itself when it opens, on the Stable or Alpha channel, downloads the APK from the GitHub releases and checks its SHA-256 before installing. The new version box shows each detail on its own line, and the **Change history** button opens the Android notes for that version.
+- **Text to read**: the description of a podcast, an episode or a video, the details of a track and the other read-only texts open with one paragraph per line, so TalkBack reads one at a time. A link in the text opens in the browser: double-tap its paragraph.
 - **Manual, Change history, Diagnostics and Credits**: they are in **Preferences > General > About**, as in the Windows Help menu. **Diagnostics** checks the internet, YouTube, radio, podcasts and lyrics, and **Copy report** or **Share report** takes the result to whoever is helping you.

@@ -239,8 +239,9 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   **Canal de atualização** (Estável ou Alfa, com confirmação; sem escolha, uma versão
   alfa fica no Alfa e as outras no Estável, como no Windows) e **Verificar
   atualizações**. O app também verifica sozinho 2 segundos depois de abrir e só fala
-  quando há versão nova. A caixa mostra as duas versões, o arquivo, o tamanho, o aviso
-  de alfa e o que mudou; **Baixar e instalar** baixa o `KeyTune-Android.apk` da release
+  quando há versão nova. A caixa mostra, cada um numa linha, a versão nova, a instalada,
+  o arquivo, o tamanho e o aviso de alfa; o botão **Histórico de mudanças** abre o que
+  mudou naquela versão, com os grupos como cabeçalhos; **Baixar e instalar** baixa o `KeyTune-Android.apk` da release
   do GitHub, confere o SHA-256 do `.sha256` ao lado e entrega ao instalador do Android.
 - **KeyTube (YouTube Music):** abre pelo botão KeyTube da barra do alto. A tela segue o
   Windows: a busca (**Buscar ou colar link**), os botões **Onde buscar** (YouTube Music

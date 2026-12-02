@@ -5675,3 +5675,28 @@ msgstr "Editar preset: %1$s"
 #. equalizer_preset_missing
 msgid "Este preset não existe mais."
 msgstr "Este preset ya no existe."
+
+#. update_latest_version
+msgid "Nova versão: %1$s."
+msgstr "Nueva versión: %1$s."
+
+#. update_installed_version
+msgid "Versão instalada: %1$s."
+msgstr "Versión instalada: %1$s."
+
+
+#. update_notes_title
+msgid "O que mudou na versão %1$s"
+msgstr "Qué cambió en la versión %1$s"
+
+#. reading_open_link
+msgid "abrir o link"
+msgstr "abrir el enlace"
+
+#. reading_choose_link
+msgid "escolher um dos links"
+msgstr "elegir uno de los enlaces"
+
+#. reading_links_title
+msgid "Abrir qual link?"
+msgstr "¿Qué enlace abrir?"

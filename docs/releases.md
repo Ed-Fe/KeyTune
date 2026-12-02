@@ -76,6 +76,8 @@ O caminho é o mesmo de antes:
 
 O job `build-android` do mesmo workflow compila o app da pasta `android/` e põe o `KeyTune-Android.apk` e o `KeyTune-Android.apk.sha256` na release estável e na alfa. O APK leva a mesma versão do Windows (a da tag, ou a da alfa) e, como `versionCode`, o número da execução do workflow, que só cresce. O Android só instala uma versão por cima de outra com `versionCode` maior e assinada com a mesma chave.
 
+As notas que o app do celular mostra na atualização são as do Android, de `android/docs/changelog`, e não as do Windows: a alfa publica as de `unreleased*.md`, e a versão estável as de `<versão>.md` (com `.en` e `.es`), quando existem, como `release-notes.android.md`, `release-notes.android.en.md` e `release-notes.android.es.md`. Sem elas, o app mostra as notas do Windows.
+
 ### A chave de release
 
 O APK publicado é assinado com uma chave que é sua e não fica no repositório. Ela precisa existir antes da primeira versão com APK. **Sem os quatro secrets, o job para e a publicação inteira não sai, a do Windows inclusive.** O job nunca assina com a chave de testes de `android/signing/`.

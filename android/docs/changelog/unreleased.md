@@ -43,5 +43,6 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 
 #### Atualizações e ajuda
 
-- **Atualizações**: o app procura sozinho uma versão nova ao abrir, no canal Estável ou Alfa, baixa o APK das releases do GitHub e confere o SHA-256 antes de instalar.
+- **Atualizações**: o app procura sozinho uma versão nova ao abrir, no canal Estável ou Alfa, baixa o APK das releases do GitHub e confere o SHA-256 antes de instalar. A caixa da versão nova mostra cada informação numa linha, e o botão **Histórico de mudanças** abre as notas do Android daquela versão.
+- **Textos para ler**: a descrição de um podcast, de um episódio ou de um vídeo, as informações de uma faixa e os outros textos só de leitura abrem com um parágrafo por linha, para o TalkBack ler um de cada vez. Um link no texto abre no navegador: toque duas vezes no parágrafo dele.
 - **Manual, Histórico de mudanças, Diagnóstico e Créditos**: ficam em **Preferências > Geral > Sobre**, como na Ajuda do Windows. O **Diagnóstico** confere a internet, o YouTube, as rádios, os podcasts e as letras, e **Copiar relatório** ou **Compartilhar relatório** leva o resultado para quem está ajudando você.

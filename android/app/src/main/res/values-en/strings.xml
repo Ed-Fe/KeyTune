@@ -333,13 +333,15 @@
     <string name="update_latest">You are already on the latest version.</string>
     <string name="update_no_apk">Version %1$s is out, but without the Android file yet. Try again later.</string>
     <string name="update_available">Update available</string>
-    <string name="update_new_version">New version available: %1$s → %2$s.</string>
+    <string name="update_latest_version">New version: %1$s.</string>
+    <string name="update_installed_version">Installed version: %1$s.</string>
     <string name="update_file">File: %1$s.</string>
     <string name="update_size">Download size: %1$s.</string>
     <string name="update_size_unknown">size not reported</string>
     <string name="update_alpha_warning">This is an alpha test build, and it may have bugs.</string>
     <string name="update_test_build_warning">This KeyTune is the GitHub test APK, which has a different signature from the published versions. To move to this version, uninstall this KeyTune once and install the KeyTune-Android.apk file from the version page. The settings and lists on this device are erased. After that, the next versions install over it.</string>
-    <string name="update_notes_heading">What changed in this version</string>
+    <string name="update_notes_button">Change history</string>
+    <string name="update_notes_title">What changed in version %1$s</string>
     <string name="update_notes_missing">The notes for this version have not yet been published in the GitHub release.</string>
     <string name="update_download_install">Download and install</string>
     <string name="update_not_now">Not now</string>
@@ -1452,6 +1454,9 @@
     <string name="about_open_link">Open in the browser</string>
     <string name="about_opening">Opening %1$s in the browser.</string>
     <string name="about_open_failed">The browser could not be opened.</string>
+    <string name="reading_open_link">open the link</string>
+    <string name="reading_choose_link">choose one of the links</string>
+    <string name="reading_links_title">Open which link?</string>
     <string name="about_manual">Manual</string>
     <string name="about_manual_help">What KeyTune for Android does and where each thing is.</string>
     <string name="about_unreleased">Unreleased</string>
