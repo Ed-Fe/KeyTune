@@ -3,15 +3,17 @@ package io.github.edfe.keytune.ui
 import android.content.Context
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.EqualizerCurves.Preset
 
 /**
- * O que a tela do equalizador e o editor de preset fazem igual: a lista de presets, os
- * nomes (pedir um que nenhum outro use, sugerir "Preset personalizado 2") e excluir um
- * preset personalizado, devolvendo ao padrão quem o usava, como no Windows.
+ * O que a tela do equalizador e o editor de preset usam: a lista de presets, os
+ * nomes (pedir um que nenhum outro use, sugerir "Preset personalizado 2") e, na tela do
+ * equalizador, excluir um preset personalizado, devolvendo ao padrão quem o usava, como no
+ * Windows.
  */
-class EqualizerPresetNames(private val context: Context, private val announce: (String) -> Unit) {
+class EqualizerPresetNames(private val context: Context, private val announce: (String, AnnounceKind) -> Unit) {
     private val app: KeyTuneApp get() = context.applicationContext as KeyTuneApp
 
     fun all(): List<Preset> = EqualizerCurves.BUILTIN + app.equalizerPresets.all()
@@ -23,7 +25,7 @@ class EqualizerPresetNames(private val context: Context, private val announce: (
         Dialogs.askText(context, title, context.getString(R.string.equalizer_preset_name), initial) { name ->
             val taken = all().any { it.id != except && name(it).equals(name, ignoreCase = true) }
             if (taken) {
-                announce(context.getString(R.string.equalizer_name_taken))
+                announce(context.getString(R.string.equalizer_name_taken), AnnounceKind.ERRORS)
                 ask(title, name, except, onName)
             } else {
                 onName(name)
@@ -56,7 +58,7 @@ class EqualizerPresetNames(private val context: Context, private val announce: (
             }
             settings.resetPlaylistEqualizers({ EqualizerCurves.normalizeId(it) == deleted }, EqualizerCurves.DEFAULT_PRESET_ID)
             onDeleted()
-            announce(context.getString(R.string.equalizer_deleted, name))
+            announce(context.getString(R.string.equalizer_deleted, name), AnnounceKind.CONFIRMATIONS)
         }
     }
 }

@@ -337,7 +337,7 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **Rádios e podcasts:** o **Meu país** das rádios e o **País do catálogo** dos
   podcasts, as guias Rádios online e Podcasts do Windows.
 - **AutoDJ:** os padrões do AutoDJ (no Windows, ficam em Recursos adicionais).
-- **Equalizador:** o mesmo do botão no canto da barra do alto.
+- **Equalizador:** o mesmo do botão **Equalizador** da barra do alto.
 - **Teclado físico:** a lista das teclas, as mesmas do Windows. O S fala o status na
   ordem do Windows: o nome e se toca ou está pausado, a música da rádio, o tempo (ou
   "Transmissão ao vivo."), o item na fila, a repetição A-B, o volume, o que não está no

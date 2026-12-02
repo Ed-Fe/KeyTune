@@ -47,7 +47,7 @@ This manual describes what KeyTune for Android does and where each thing is. Ins
 - **KeyTube:** playback, YouTube account, language and region and SponsorBlock.
 - **Radios and podcasts:** the radio **My country** and the podcast **Catalog country**, the Windows Online radio and Podcasts tabs.
 - **AutoDJ:** the AutoDJ defaults (on Windows they are under Additional resources).
-- **Equalizer:** the same as the button at the corner of the top bar.
+- **Equalizer:** the same as the **Equalizer** button on the top bar.
 - **Physical keyboard:** the list of keys, the same as on Windows. S speaks the status in the Windows order: the name and whether it is playing or paused, the radio's song, the time (or "Live broadcast."), the item in the queue, A-B repeat, the volume, what is not at its default (speed, pitch, shuffle and the repeat mode, **Play this track only** included) and the sleep timer.
 
 ## What Android doesn't have

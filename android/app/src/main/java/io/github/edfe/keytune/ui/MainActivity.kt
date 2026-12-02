@@ -80,14 +80,17 @@ class MainActivity : AppCompatActivity() {
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_equalizer -> {
+                    rememberReturnAnchor(item.itemId)
                     openEqualizer()
                     true
                 }
                 R.id.action_keytube -> {
+                    rememberReturnAnchor(item.itemId)
                     if (visibleFragment() !is KeyTubeFragment) push(KeyTubeFragment())
                     true
                 }
                 R.id.action_settings -> {
+                    rememberReturnAnchor(item.itemId)
                     if (!isPreferencesRoot(visibleFragment())) push(PreferencesFragment.newInstance())
                     true
                 }
@@ -105,10 +108,16 @@ class MainActivity : AppCompatActivity() {
             true
         }
         binding.bottomNav.setOnItemReselectedListener { showTab(it.itemId) }
-        supportFragmentManager.addOnBackStackChangedListener { refreshTitle() }
+        supportFragmentManager.addOnBackStackChangedListener {
+            refreshTitle()
+            if (supportFragmentManager.backStackEntryCount == 0) focusReturnAnchor()
+        }
 
         // O mini player é o caminho para o player; na tela do player, ele some.
-        binding.miniTitle.setOnClickListener { openPlayer() }
+        binding.miniTitle.setOnClickListener {
+            rememberReturnAnchor(R.id.miniTitle)
+            openPlayer()
+        }
         binding.miniPlayPause.setOnClickListener {
             hub.run { player -> if (player.mediaItemCount > 0) togglePlayPause(player) }
         }
@@ -217,8 +226,37 @@ class MainActivity : AppCompatActivity() {
         if (visibleFragment() !is NowPlayingFragment) push(NowPlayingFragment())
     }
 
+    /**
+     * O botão da aba (da barra do alto ou o mini player) que abriu a tela de cima. Ao voltar
+     * à aba, o foco volta a ele: o Voltar some com o foco do TalkBack em cima, e sem isso o
+     * TalkBack ficava sem lugar na tela. Uma tela aberta por uma linha já devolve o foco a
+     * ela ([ListScreen]).
+     */
+    private var returnAnchor: Int? = null
+
+    private fun rememberReturnAnchor(viewId: Int) {
+        if (supportFragmentManager.backStackEntryCount == 0) returnAnchor = viewId
+    }
+
+    private fun focusReturnAnchor() {
+        val anchor = returnAnchor ?: return
+        returnAnchor = null
+        binding.root.postDelayed({
+            if (isFinishing || supportFragmentManager.backStackEntryCount != 0) return@postDelayed
+            val view = findViewById<android.view.View>(anchor)?.takeIf { it.isShown } ?: return@postDelayed
+            val talkBack = getSystemService(android.view.accessibility.AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
+            if (talkBack) {
+                view.performAccessibilityAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS, null)
+            } else if (!view.isInTouchMode) {
+                view.requestFocus()
+            }
+        }, RETURN_FOCUS_DELAY_MS)
+    }
+
     /** Mostra uma aba. Telas de detalhe abertas por cima de outra aba são fechadas. */
     fun showTab(menuId: Int) {
+        // Trocar de aba não é voltar: o foco fica onde o toque levou.
+        returnAnchor = null
         val manager = supportFragmentManager
         if (manager.backStackEntryCount > 0) manager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         val transaction = manager.beginTransaction().setReorderingAllowed(true)
@@ -360,6 +398,9 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_OPEN_PLAYER = "io.github.edfe.keytune.OPEN_PLAYER"
         const val EXTRA_OPEN_YOUTUBE_NOTIFICATIONS = "io.github.edfe.keytune.OPEN_YOUTUBE_NOTIFICATIONS"
+
+        /** A espera para a aba aparecer de volta antes de o foco voltar ao botão que abriu a tela. */
+        private const val RETURN_FOCUS_DELAY_MS = 250L
 
         /** Quanto tempo a linha de avisos fica à vista depois do último aviso. */
         private const val STATUS_SECONDS = 8

@@ -49,7 +49,7 @@ class EqualizerFragment : ListScreen() {
 
     private val stateListener: (Bundle) -> Unit = { showState(it) }
 
-    private val names by lazy { EqualizerPresetNames(requireContext()) { announce(it) } }
+    private val names by lazy { EqualizerPresetNames(requireContext()) { text, kind -> announce(text, kind) } }
 
     /** A playlist que a tela mira: a pedida ao abrir, ou a do item que toca (se ela ainda existe). */
     private fun target(state: Bundle = main.hub.state): Playlist? {
@@ -116,7 +116,9 @@ class EqualizerFragment : ListScreen() {
         // A lista só se refaz quando algo dela mudou: o serviço publica o estado várias
         // vezes, e refazer a lista no meio de um arrasto da barra a atrapalharia.
         val target = target(state)
-        val signature = listOf(connected, available, dynamics, skipSilence(state), target?.id, ownChoice(target) != null)
+        // O preset e a chave entram também: as teclas do preset (Ctrl+Alt+vírgula e ponto)
+        // os trocam com a tela aberta, e as Ações dependem do preset ativo.
+        val signature = listOf(connected, available, dynamics, skipSilence(state), target?.id, ownChoice(target) != null, choice())
         if (signature == shownState) return
         shownState = signature
         showSettings(state)
@@ -188,9 +190,10 @@ class EqualizerFragment : ListScreen() {
         if (preset.isBuiltin) return listOf(new, ScreenAction(getString(R.string.equalizer_save_copy)) { duplicatePreset() })
         return listOf(
             new,
-            ScreenAction(getString(R.string.equalizer_edit_action)) { openEditor(preset) },
+            // Cada ação lê o preset ativo na hora, como o Duplicar: o menu nunca age num preset antigo.
+            ScreenAction(getString(R.string.equalizer_edit_action)) { current().takeUnless { it.isBuiltin }?.let(::openEditor) },
             ScreenAction(getString(R.string.equalizer_duplicate)) { duplicatePreset() },
-            ScreenAction(getString(R.string.equalizer_delete)) { deletePreset(preset) },
+            ScreenAction(getString(R.string.equalizer_delete)) { deletePreset(current()) },
         )
     }
 
@@ -342,7 +345,12 @@ class EqualizerFragment : ListScreen() {
         saveChoice(EqualizerChoice(enabled = true, presetId = preset.id))
         apply()
         val name = EqualizerLabels.presetName(requireContext(), preset)
-        announce(message ?: if (wasOn) getString(R.string.equalizer_preset_applied, name) else getString(R.string.equalizer_on, name))
+        // Criar um preset é uma confirmação; trocar de preset, uma mudança de estado, como ligar.
+        if (message != null) {
+            announce(message, AnnounceKind.CONFIRMATIONS)
+        } else {
+            announce(if (wasOn) getString(R.string.equalizer_preset_applied, name) else getString(R.string.equalizer_on, name), AnnounceKind.MODES)
+        }
     }
 
     /** Cria um preset plano e abre o editor nele, como a janela "Novo preset" do Windows. */
@@ -354,19 +362,26 @@ class EqualizerFragment : ListScreen() {
         }
     }
 
-    /** Excluir, como o botão do Windows: o geral e as playlists que usavam o preset voltam ao padrão. */
+    /**
+     * Excluir, como o botão do Windows: o geral e as playlists que usavam o preset voltam ao
+     * padrão. O foco vai ao Preset, que agora mostra o padrão, depois de a caixa fechar, para
+     * o TalkBack não o devolver ao botão Ações por cima.
+     */
     private fun deletePreset(preset: Preset) {
         names.confirmDelete(preset) {
             sendCommand(PlaybackCommands.EQ_APPLY)
-            showSettings(focusId = "preset")
+            showSettings()
+            view?.postDelayed({ if (isViewReady) showSettings(focusId = "preset") }, DIALOG_CLOSE_DELAY_MS)
         }
     }
 
+    /** Duplicar, ou Salvar cópia num embutido: cria o preset com as bandas do ativo e abre o editor. */
     private fun duplicatePreset() {
         val preset = current()
         val base = EqualizerLabels.presetName(requireContext(), preset)
         val suggestion = names.suggest(if (preset.isBuiltin) getString(R.string.equalizer_custom_copy, base) else base)
-        names.ask(getString(R.string.equalizer_duplicate_title, base), suggestion) { name ->
+        val title = getString(if (preset.isBuiltin) R.string.equalizer_save_copy_title else R.string.equalizer_duplicate_title, base)
+        names.ask(title, suggestion) { name ->
             val created = app.equalizerPresets.create(name, preset.preampDb, preset.bandGainsDb)
             usePreset(created, getString(R.string.equalizer_created, name))
             openEditor(created)
@@ -380,7 +395,7 @@ class EqualizerFragment : ListScreen() {
             val effect = effects[which]
             app.settings.audioEffect = effect
             apply()
-            announce(getString(R.string.effect_changed, EqualizerLabels.effectLabel(requireContext(), effect), EqualizerLabels.effectDescription(requireContext(), effect)))
+            announce(getString(R.string.effect_changed, EqualizerLabels.effectLabel(requireContext(), effect), EqualizerLabels.effectDescription(requireContext(), effect)), AnnounceKind.MODES)
         }
     }
 
@@ -391,7 +406,7 @@ class EqualizerFragment : ListScreen() {
             val mode = modes[which]
             app.settings.audioCompressorMode = mode
             apply()
-            announce(getString(R.string.equalizer_compressor_changed, EqualizerLabels.compressorLabel(requireContext(), mode), EqualizerLabels.compressorDescription(requireContext(), mode)))
+            announce(getString(R.string.equalizer_compressor_changed, EqualizerLabels.compressorLabel(requireContext(), mode), EqualizerLabels.compressorDescription(requireContext(), mode)), AnnounceKind.MODES)
         }
     }
 
@@ -402,7 +417,7 @@ class EqualizerFragment : ListScreen() {
             val mode = modes[which]
             app.settings.audioReplayGainMode = mode
             apply()
-            announce(getString(R.string.equalizer_replaygain_changed, EqualizerLabels.replayGainLabel(requireContext(), mode), EqualizerLabels.replayGainDescription(requireContext(), mode)))
+            announce(getString(R.string.equalizer_replaygain_changed, EqualizerLabels.replayGainLabel(requireContext(), mode), EqualizerLabels.replayGainDescription(requireContext(), mode)), AnnounceKind.MODES)
         }
     }
 
@@ -414,6 +429,9 @@ class EqualizerFragment : ListScreen() {
 
     companion object {
         private const val ARG_PLAYLIST = "playlist_id"
+
+        /** O tempo da caixa de confirmação fechar, como o do Localizar nas telas de lista. */
+        private const val DIALOG_CLOSE_DELAY_MS = 250L
 
         /** A tela mirando a playlist [playlistId], para dar a ela um equalizador só dela. */
         fun forPlaylist(playlistId: String) = EqualizerFragment().apply { arguments = bundleOf(ARG_PLAYLIST to playlistId) }

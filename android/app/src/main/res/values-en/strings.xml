@@ -399,16 +399,13 @@
     <string name="navigate_back">Back</string>
     <string name="equalizer_button_off">Off</string>
     <string name="equalizer_enable">Enable equalizer</string>
-    <string name="equalizer_preset_button">Preset: %1$s</string>
     <string name="equalizer_preset_title">Preset</string>
     <string name="equalizer_custom_description">Custom preset with no additional description.</string>
     <string name="equalizer_builtin_suffix">%1$s (built-in)</string>
     <string name="equalizer_bands_custom_hint">What you change on the bars is saved to this preset right away.</string>
     <string name="equalizer_compressor">Compressor</string>
-    <string name="equalizer_compressor_button">Compressor: %1$s</string>
     <string name="equalizer_compressor_changed">Compressor: %1$s. %2$s</string>
     <string name="equalizer_replaygain">ReplayGain</string>
-    <string name="equalizer_replaygain_button">ReplayGain: %1$s</string>
     <string name="equalizer_replaygain_changed">ReplayGain: %1$s. %2$s</string>
     <string name="equalizer_option_with_description">%1$s. %2$s</string>
     <string name="audio_mode_off">Off</string>
@@ -428,6 +425,7 @@
     <string name="equalizer_bands_heading">Equalizer bands</string>
     <string name="equalizer_edit">Edit preset</string>
     <string name="equalizer_edit_action">Edit…</string>
+    <string name="equalizer_save_copy_title">Save a copy of: %1$s</string>
     <string name="equalizer_save_copy">Save copy…</string>
     <string name="equalizer_editor_title">Edit preset: %1$s</string>
     <string name="equalizer_preset_missing">This preset no longer exists.</string>
