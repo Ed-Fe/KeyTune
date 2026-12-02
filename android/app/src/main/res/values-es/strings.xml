@@ -427,8 +427,8 @@
     <string name="equalizer_needs_android9">En este dispositivo, el compresor y ReplayGain necesitan Android 9 o posterior.</string>
     <string name="equalizer_bands_heading">Bandas del ecualizador</string>
     <string name="equalizer_edit">Editar preset</string>
-    <string name="equalizer_edit_custom_detail">La preamplificación y las bandas de este preset.</string>
-    <string name="equalizer_edit_builtin_detail">Los presets integrados no cambian: crea una copia para que ajustes las bandas.</string>
+    <string name="equalizer_edit_action">Editar…</string>
+    <string name="equalizer_save_copy">Guardar copia…</string>
     <string name="equalizer_editor_title">Editar preset: %1$s</string>
     <string name="equalizer_preset_missing">Este preset ya no existe.</string>
     <string name="equalizer_preamp">Preamplificación</string>

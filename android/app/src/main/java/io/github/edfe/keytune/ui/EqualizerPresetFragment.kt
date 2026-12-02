@@ -14,10 +14,11 @@ import kotlin.math.roundToInt
 /**
  * O editor de um preset personalizado, como a janela "Editar preset" do Windows: o nome, a
  * pré-amplificação e as 10 bandas, cada uma uma barra. O que muda fica salvo no preset na
- * hora e já soa, se ele é o que está tocando. Excluir fica no botão Ações.
+ * hora e já soa, se ele é o que está tocando.
  *
- * A tela do equalizador abre este editor pelo Editar preset; os presets embutidos não
- * mudam, então lá o Editar cria uma cópia antes.
+ * A tela do equalizador abre este editor pelo Editar das Ações dela (ou pelo Novo,
+ * Duplicar e Salvar cópia, que criam o preset antes); Excluir também fica lá, como no
+ * Windows, para cada ação do preset ter um lugar só.
  */
 class EqualizerPresetFragment : ListScreen() {
     private val presetId: String get() = requireArguments().getString(ARG_PRESET).orEmpty()
@@ -45,7 +46,7 @@ class EqualizerPresetFragment : ListScreen() {
             return
         }
         setHeading("")
-        setActions(listOf(ScreenAction(getString(R.string.equalizer_delete)) { delete(preset) }))
+        setActions(emptyList())
         val rows = mutableListOf(
             Row(
                 id = "name",
@@ -100,14 +101,6 @@ class EqualizerPresetFragment : ListScreen() {
             main.refreshTitleNow()
             view?.let { ViewCompat.setAccessibilityPaneTitle(it, screenTitle) }
             announce(getString(R.string.equalizer_updated, name))
-        }
-    }
-
-    private fun delete(preset: Preset) {
-        names.confirmDelete(preset) {
-            sendCommand(PlaybackCommands.EQ_APPLY)
-            // O preset não existe mais: volta à tela do equalizador, que já mostra o padrão.
-            if (isAdded) parentFragmentManager.popBackStack()
         }
     }
 

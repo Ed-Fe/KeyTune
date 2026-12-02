@@ -14,12 +14,15 @@ import io.github.edfe.keytune.playback.PlaybackCommands
 
 /**
  * O equalizador, com os grupos e os nomes do Windows, na mesma lista das outras telas: o
- * preset ativo (ligar, escolher e Editar preset; criar e duplicar ficam no botão Ações ao
- * lado do nome da tela) e os efeitos (compressor, ReplayGain e pular silêncio).
+ * preset ativo (ligar e escolher) e os efeitos (compressor, ReplayGain e pular silêncio).
+ *
+ * O que se faz com os presets fica num lugar só, o botão Ações ao lado de "Preset ativo",
+ * com os botões do Windows na mesma ordem: Novo, Editar, Duplicar e Excluir. Os presets
+ * embutidos não mudam, então para eles o menu tem só Novo e Salvar cópia, que cria uma
+ * cópia e abre o editor nela, como o Editar do Windows num embutido.
  *
  * As bandas ficam no editor do preset ([EqualizerPresetFragment]), como a janela "Editar
- * preset" do Windows, para esta tela ficar curta. Os presets embutidos não mudam: o Editar
- * de um deles cria uma cópia e abre o editor nela.
+ * preset" do Windows, para esta tela ficar curta.
  *
  * Como a aba alvo do Windows, a tela mira uma playlist: a do argumento, ou a do item que
  * está tocando. Uma playlist pode ter um equalizador só dela (ligado e preset); sem ele,
@@ -143,12 +146,7 @@ class EqualizerFragment : ListScreen() {
         }
         setHeading(getString(R.string.equalizer_active_group))
         val preset = current()
-        setActions(
-            listOf(
-                ScreenAction(getString(R.string.equalizer_new)) { newPreset() },
-                ScreenAction(getString(R.string.equalizer_duplicate)) { duplicatePreset() },
-            ),
-        )
+        setActions(presetActions(preset))
         showFocused(presetRows(preset) + effectRows(state), focusId)
     }
 
@@ -178,21 +176,23 @@ class EqualizerFragment : ListScreen() {
             clickLabel = getString(R.string.prefs_change),
             onClick = ::choosePreset,
         )
-        rows += editRow(preset)
         return rows
     }
 
     /**
-     * Editar preset: abre as bandas do preset ativo. Um embutido não muda, então o Editar
-     * pede o nome de uma cópia e abre o editor nela, como o Duplicar.
+     * As ações do preset ativo, na ordem dos botões do Windows. Um embutido não muda: no
+     * lugar de Editar fica Salvar cópia, e Duplicar e Excluir não aparecem.
      */
-    private fun editRow(preset: Preset): Row = Row(
-        id = "edit",
-        title = getString(R.string.equalizer_edit),
-        detail = getString(if (preset.isBuiltin) R.string.equalizer_edit_builtin_detail else R.string.equalizer_edit_custom_detail),
-        clickLabel = getString(R.string.equalizer_edit),
-        onClick = { if (preset.isBuiltin) duplicatePreset() else openEditor(preset) },
-    )
+    private fun presetActions(preset: Preset): List<ScreenAction> {
+        val new = ScreenAction(getString(R.string.equalizer_new)) { newPreset() }
+        if (preset.isBuiltin) return listOf(new, ScreenAction(getString(R.string.equalizer_save_copy)) { duplicatePreset() })
+        return listOf(
+            new,
+            ScreenAction(getString(R.string.equalizer_edit_action)) { openEditor(preset) },
+            ScreenAction(getString(R.string.equalizer_duplicate)) { duplicatePreset() },
+            ScreenAction(getString(R.string.equalizer_delete)) { deletePreset(preset) },
+        )
+    }
 
     private fun openEditor(preset: Preset) {
         returnFocusId = "preset"
@@ -351,6 +351,14 @@ class EqualizerFragment : ListScreen() {
             val created = app.equalizerPresets.create(name, 0.0, emptyList())
             usePreset(created, getString(R.string.equalizer_created, name))
             openEditor(created)
+        }
+    }
+
+    /** Excluir, como o botão do Windows: o geral e as playlists que usavam o preset voltam ao padrão. */
+    private fun deletePreset(preset: Preset) {
+        names.confirmDelete(preset) {
+            sendCommand(PlaybackCommands.EQ_APPLY)
+            showSettings(focusId = "preset")
         }
     }
 
