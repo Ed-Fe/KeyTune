@@ -1571,10 +1571,6 @@ msgstr ""
 msgid "Ativar equalizador"
 msgstr ""
 
-#. equalizer_preset_button
-msgid "Preset: %1$s"
-msgstr ""
-
 #. equalizer_preset_title
 msgid "Preset"
 msgstr ""
@@ -1595,20 +1591,12 @@ msgstr ""
 msgid "Compressor"
 msgstr ""
 
-#. equalizer_compressor_button
-msgid "Compressor: %1$s"
-msgstr ""
-
 #. equalizer_compressor_changed
 msgid "Compressor: %1$s. %2$s"
 msgstr ""
 
 #. equalizer_replaygain
 msgid "ReplayGain"
-msgstr ""
-
-#. equalizer_replaygain_button
-msgid "ReplayGain: %1$s"
 msgstr ""
 
 #. equalizer_replaygain_changed
@@ -1679,12 +1667,16 @@ msgstr ""
 msgid "Editar preset"
 msgstr ""
 
-#. equalizer_edit_custom_detail
-msgid "A pré-amplificação e as bandas deste preset."
+#. equalizer_edit_action
+msgid "Editar…"
 msgstr ""
 
-#. equalizer_edit_builtin_detail
-msgid "Os presets embutidos não mudam: cria uma cópia para você ajustar as bandas."
+#. equalizer_save_copy_title
+msgid "Salvar cópia de: %1$s"
+msgstr ""
+
+#. equalizer_save_copy
+msgid "Salvar cópia…"
 msgstr ""
 
 #. equalizer_editor_title

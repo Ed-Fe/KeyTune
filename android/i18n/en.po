@@ -5675,3 +5675,15 @@ msgstr "Edit preset: %1$s"
 #. equalizer_preset_missing
 msgid "Este preset não existe mais."
 msgstr "This preset no longer exists."
+
+#. equalizer_edit_action
+msgid "Editar…"
+msgstr "Edit…"
+
+#. equalizer_save_copy_title
+msgid "Salvar cópia de: %1$s"
+msgstr "Save a copy of: %1$s"
+
+#. equalizer_save_copy
+msgid "Salvar cópia…"
+msgstr "Save copy…"
