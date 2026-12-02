@@ -1,0 +1,43 @@
+name: Tests
+
+# Testes do app Windows (Python) em todo pull request e em todo push em main e alpha.
+# Roda sem filtro de caminho para poder ser uma verificação obrigatória das regras
+# dos branches: uma verificação obrigatória que não roda deixa o pull request parado.
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - main
+      - alpha
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python tests
+    # Windows, porque parte dos testes (como a auditoria de telas, que lê o MSAA) só roda nele.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup uv and Python
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14"
+          enable-cache: true
+
+      - name: Install Python dependencies
+        run: uv sync --frozen
+
+      - name: Syntax check
+        run: uv run python -m compileall -q src
+
+      - name: Unit tests
+        run: uv run python -m unittest discover -s tests
