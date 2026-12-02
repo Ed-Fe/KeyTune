@@ -296,7 +296,11 @@ object AutoDjMix {
     fun values(progress: Double, profile: String): MixValues {
         val fade = FADES[profile] ?: FADES.getValue(AutoDj.SMOOTH)
         val volume = smoothstep(progress.coerceIn(0.0, 1.0), fade.start, fade.end)
-        return MixValues(sin(PI / 2 * volume).toFloat(), cos(PI / 2 * volume).toFloat())
+        // Como no Windows, o seno e o cosseno vão para o volume cúbico do MPV.
+        return MixValues(
+            CrossfadeCurve.mpvGain(sin(PI / 2 * volume)).toFloat(),
+            CrossfadeCurve.mpvGain(cos(PI / 2 * volume)).toFloat(),
+        )
     }
 
     /** O andamento da transição pela posição da faixa que sai. */

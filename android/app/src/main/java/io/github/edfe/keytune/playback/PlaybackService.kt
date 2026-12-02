@@ -20,7 +20,6 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
@@ -202,6 +201,7 @@ class PlaybackService : MediaSessionService() {
             settings,
             newPlayer = ::newCrossfadePlayer,
             allowed = { !isLive() && !abLoop.isActive },
+            showsVideo = { item -> YouTubeLinks.videoId(item.mediaId)?.let(KeyTubeStreams.wantsVideo) == true },
             finished = { item ->
                 app.resume.remove(item.mediaId)
                 markEpisodeFinished(item)
@@ -211,7 +211,7 @@ class PlaybackService : MediaSessionService() {
         )
         shortFade = ShortFade(
             handler,
-            sounding = { player.isPlaying || crossfader.outgoingSounding },
+            sounding = { player.isPlaying || crossfader.helperSounding },
             setGain = crossfader::setFadeGain,
         )
         sponsorBlock = SponsorBlockTracker(
@@ -219,7 +219,7 @@ class PlaybackService : MediaSessionService() {
             player,
             handler,
             settings,
-            crossfading = { crossfader.isActive },
+            setMuted = crossfader::setSegmentMuted,
             notice = ::notice,
             changed = ::publishState,
         )
@@ -448,9 +448,9 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // Este ouvinte vem antes do do crossfade: uma faixa escolhida no meio dele (pausado
-            // ou não) o termina já, para ela voltar ao ponto onde parou e o locutor não esperar.
-            crossfader.dropForeign(reason)
+            // O crossfade vê a troca primeiro: uma faixa escolhida no meio dele (pausado ou não)
+            // o termina já, para ela voltar ao ponto onde parou e o locutor não esperar.
+            crossfader.itemChanged(reason)
             retriedVideoId = null
             liveReconnect.cancel()
             pendingRestoreNotice = null
@@ -681,18 +681,8 @@ class PlaybackService : MediaSessionService() {
     private fun newCrossfadePlayer(): ExoPlayer = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
         .setMediaSourceFactory(DefaultMediaSourceFactory(audioDataSources))
         .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ false)
+        // A faixa que entra fica nele até acabar: o buffer é o de sempre.
         .setWakeMode(C.WAKE_MODE_NETWORK)
-        // Ele só toca o fim da faixa por alguns segundos: fica pronto com pouco buffer.
-        .setLoadControl(
-            DefaultLoadControl.Builder()
-                .setBufferDurationsMs(
-                    CROSSFADE_MIN_BUFFER_MS,
-                    CROSSFADE_MAX_BUFFER_MS,
-                    CROSSFADE_START_BUFFER_MS,
-                    CROSSFADE_START_BUFFER_MS,
-                )
-                .build(),
-        )
         .build()
         .also { it.audioSessionId = player.audioSessionId }
 
@@ -926,9 +916,6 @@ class PlaybackService : MediaSessionService() {
         /** Quanto da próxima faixa fica carregado antes de ela começar (em microssegundos). */
         const val NEXT_ITEM_PRELOAD_US = 5_000_000L
         /** O buffer do segundo player do crossfade: pronto com meio segundo, no máximo 15. */
-        const val CROSSFADE_MIN_BUFFER_MS = 2_000
-        const val CROSSFADE_MAX_BUFFER_MS = 15_000
-        const val CROSSFADE_START_BUFFER_MS = 500
         val AUDIO_ATTRIBUTES: AudioAttributes =
             AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
     }

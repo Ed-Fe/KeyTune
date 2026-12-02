@@ -83,29 +83,35 @@ internal class SeekStepPlayer(
     }
 
     override fun seekToNext() {
-        if (exo.hasNextMediaItem()) crossfader.change { exo.seekToNextMediaItem() } else super.seekToNext()
+        if (exo.hasNextMediaItem()) changeToNext() else super.seekToNext()
     }
 
     override fun seekToNextMediaItem() {
-        if (exo.hasNextMediaItem()) crossfader.change { exo.seekToNextMediaItem() } else super.seekToNextMediaItem()
+        if (exo.hasNextMediaItem()) changeToNext() else super.seekToNextMediaItem()
     }
+
+    private fun changeToNext() =
+        crossfader.change({ Crossfader.Target(exo.nextMediaItemIndex) }) { exo.seekToNextMediaItem() }
+
+    private fun changeToPrevious() =
+        crossfader.change({ Crossfader.Target(exo.previousMediaItemIndex) }) { exo.seekToPreviousMediaItem() }
 
     override fun seekToPrevious() {
         // Depois dos primeiros segundos, "anterior" volta ao começo da mesma faixa: não é troca.
         if (exo.hasPreviousMediaItem() && exo.currentPosition <= exo.maxSeekToPreviousPosition) {
-            crossfader.change { exo.seekToPreviousMediaItem() }
+            changeToPrevious()
         } else {
             super.seekToPrevious()
         }
     }
 
     override fun seekToPreviousMediaItem() {
-        if (exo.hasPreviousMediaItem()) crossfader.change { exo.seekToPreviousMediaItem() } else super.seekToPreviousMediaItem()
+        if (exo.hasPreviousMediaItem()) changeToPrevious() else super.seekToPreviousMediaItem()
     }
 
     override fun seekToDefaultPosition(mediaItemIndex: Int) {
         if (mediaItemIndex != exo.currentMediaItemIndex) {
-            crossfader.change { exo.seekToDefaultPosition(mediaItemIndex) }
+            crossfader.change({ Crossfader.Target(mediaItemIndex) }) { exo.seekToDefaultPosition(mediaItemIndex) }
         } else {
             super.seekToDefaultPosition(mediaItemIndex)
         }
@@ -113,7 +119,7 @@ internal class SeekStepPlayer(
 
     override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
         if (mediaItemIndex != exo.currentMediaItemIndex) {
-            crossfader.change { exo.seekTo(mediaItemIndex, positionMs) }
+            crossfader.change({ Crossfader.Target(mediaItemIndex, positionMs) }) { exo.seekTo(mediaItemIndex, positionMs) }
         } else {
             super.seekTo(mediaItemIndex, positionMs)
         }

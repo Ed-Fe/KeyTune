@@ -93,9 +93,11 @@ class AutoDjTest {
     }
 
     @Test
-    fun `mix curves keep the power steady and follow the profile`() {
+    fun `mix curves follow the Windows volume and the profile`() {
+        // O seno e o cosseno no volume cúbico do MPV, como no Windows: no meio, -9 dB cada.
         val middle = AutoDjMix.values(0.5, AutoDj.SMOOTH)
-        assertEquals(1.0, (middle.incoming * middle.incoming + middle.outgoing * middle.outgoing).toDouble(), 1e-6)
+        assertEquals(middle.incoming, middle.outgoing, 1e-6f)
+        assertEquals(0.3536, middle.incoming.toDouble(), 1e-4)
         val earlyParty = AutoDjMix.values(0.1, AutoDj.PARTY)
         assertEquals(0f, earlyParty.incoming, 0f)
         val lateElectronic = AutoDjMix.values(0.8, AutoDj.ELECTRONIC)

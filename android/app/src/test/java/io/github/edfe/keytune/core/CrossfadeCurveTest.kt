@@ -4,19 +4,42 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.log10
 
 class CrossfadeCurveTest {
     @Test
-    fun equalPowerCurve() {
+    fun windowsCurve() {
         assertEquals(0f, CrossfadeCurve.incoming(0.0), 1e-6f)
         assertEquals(1f, CrossfadeCurve.outgoing(0.0), 1e-6f)
         assertEquals(1f, CrossfadeCurve.incoming(1.0), 1e-6f)
         assertEquals(0f, CrossfadeCurve.outgoing(1.0), 1e-6f)
+        // O seno e o cosseno no volume cúbico do MPV: no meio, as duas em cerca de -9 dB.
         val inMid = CrossfadeCurve.incoming(0.5)
         val outMid = CrossfadeCurve.outgoing(0.5)
-        // A potência somada fica igual no meio: nada de buraco no volume.
-        assertEquals(1f, inMid * inMid + outMid * outMid, 1e-5f)
+        assertEquals(inMid, outMid, 1e-6f)
+        assertEquals(-9.03, 20 * log10(inMid.toDouble()), 0.01)
+        // No primeiro terço, a que entra ainda quase não se ouve; no último, a que sai.
+        assertTrue(CrossfadeCurve.incoming(1.0 / 3) < 0.13f)
+        assertTrue(CrossfadeCurve.outgoing(2.0 / 3) < 0.13f)
+        // Mesmo volume que o Windows com o volume do MPV em 50: a amplitude é 0,5 ao cubo.
+        assertEquals(0.125, CrossfadeCurve.mpvGain(0.5), 1e-9)
         assertEquals(0.5f, CrossfadeCurve.incoming(1.0, volume = 0.5f), 1e-6f)
+    }
+
+    @Test
+    fun curvesNeverGoBackwards() {
+        var lastIn = 0f
+        var lastOut = 1f
+        for (step in 0..100) {
+            val progress = step / 100.0
+            val incoming = CrossfadeCurve.incoming(progress)
+            val outgoing = CrossfadeCurve.outgoing(progress)
+            assertTrue(incoming >= lastIn && outgoing <= lastOut)
+            lastIn = incoming
+            lastOut = outgoing
+        }
     }
 
     @Test
@@ -62,9 +85,9 @@ class CrossfadeCurveTest {
     private data class Tick(val atMs: Long, val outgoingRemainingMs: Long, val volumes: CrossfadeCurve.Volumes)
 
     /**
-     * Simula um crossfade automático de [crossfadeMs] numa faixa de [durationMs]: as duas
-     * começam juntas no ponto com folga, o segundo player assume depois de [handOffMs], e o
-     * som da próxima só sai [incomingDelayMs] depois disso (o tempo de ela carregar).
+     * Simula um crossfade automático de [crossfadeMs] numa faixa de [durationMs]: o crossfade
+     * começa [handOffMs] depois do ponto com folga (o passo do relógio), e o som da próxima só
+     * sai [incomingDelayMs] depois disso (o tempo de ela sair no alto-falante, ou de carregar).
      */
     private fun simulate(durationMs: Long, crossfadeMs: Long, handOffMs: Long, incomingDelayMs: Long): List<Tick> {
         val startAt = CrossfadeCurve.startPosition(durationMs, crossfadeMs)
@@ -102,12 +125,12 @@ class CrossfadeCurveTest {
 
     @Test
     fun threeSecondCrossfadeOverlapsAndEndsWithoutACut() {
-        // O caso do Eduardo: 3 s, com a troca de player e o começo da próxima levando um pouco.
-        val ticks = simulate(durationMs = 180_000, crossfadeMs = 3_000, handOffMs = 300, incomingDelayMs = 250)
+        // O caso do Eduardo: 3 s, com o começo da próxima levando um pouco para sair.
+        val ticks = simulate(durationMs = 180_000, crossfadeMs = 3_000, handOffMs = 20, incomingDelayMs = 250)
         assertNoCut(ticks)
-        // As duas tocam juntas, audíveis, por boa parte do crossfade.
-        val together = ticks.count { it.volumes.incoming > 0.2f && it.volumes.outgoing > 0.2f } * 20
-        assertTrue("juntas por só $together ms", together >= 1_500)
+        // As duas tocam juntas, audíveis (acima de -26 dB), por metade do crossfade, como no Windows.
+        val together = ticks.count { it.volumes.incoming > 0.05f && it.volumes.outgoing > 0.05f } * 20
+        assertTrue("juntas por só $together ms", together >= 1_400)
         // Com a folga, a faixa que sai termina de descer antes de acabar.
         val silentAt = ticks.first { it.volumes.outgoing < 1e-6f }
         assertTrue(silentAt.outgoingRemainingMs > 0)
@@ -125,12 +148,13 @@ class CrossfadeCurveTest {
 
     @Test
     fun theOldTimingEndedTheTrackStillLoud() {
-        // A causa do corte: sem folga, as duas começavam a 3 s do fim e o relógio do
-        // crossfade só andava quando a próxima saía. Com 300 ms de troca e 250 ms para a
-        // próxima sair, a faixa que sai acabava a mais de um terço do volume, de uma vez.
+        // Uma das causas do corte antigo: sem folga, as duas começavam a 3 s do fim e o
+        // relógio do crossfade só andava quando a próxima saía. Com 300 ms de troca e 250 ms
+        // para a próxima sair, a faixa que sai acabava (na curva linear de antes) a mais de
+        // um quarto do volume, de uma vez.
         val endsAfterMs = 3_000L - 300 - 250
-        val oldOutgoingAtEnd = CrossfadeCurve.outgoing(CrossfadeCurve.progress(endsAfterMs, 3_000))
-        assertTrue(oldOutgoingAtEnd > 0.2f)
+        val oldOutgoingAtEnd = cos(PI / 2 * CrossfadeCurve.progress(endsAfterMs, 3_000))
+        assertTrue(oldOutgoingAtEnd > 0.25)
         // Agora, nas mesmas condições, ela chega a zero antes de acabar.
         assertNoCut(simulate(durationMs = 180_000, crossfadeMs = 3_000, handOffMs = 300, incomingDelayMs = 250))
     }
