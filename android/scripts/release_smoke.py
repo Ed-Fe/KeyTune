@@ -19,7 +19,8 @@ import time
 import xml.etree.ElementTree as ET
 
 PACKAGE = "io.github.edfe.keytune"
-SCREENS = ["tab_library", "tab_playlists", "tab_radios", "tab_podcasts", "action_keytube", "action_settings"]
+# "back" é o Voltar do aparelho: o KeyTube e as Preferências só ficam na barra das abas.
+SCREENS = ["tab_library", "tab_playlists", "tab_radios", "tab_podcasts", "action_keytube", "back", "action_settings"]
 ADB = os.path.join(os.environ.get("ANDROID_HOME", ""), "platform-tools", "adb")
 
 
@@ -77,7 +78,10 @@ def main() -> int:
     time.sleep(8)
     ensure_running("abrir o app")
     for resource in SCREENS:
-        tap(resource)
+        if resource == "back":
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        else:
+            tap(resource)
         time.sleep(4)
         ensure_running(resource)
         print(f"ok: {resource}")

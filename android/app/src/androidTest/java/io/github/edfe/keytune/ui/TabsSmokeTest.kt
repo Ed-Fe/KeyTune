@@ -43,7 +43,8 @@ class TabsSmokeTest {
             }
 
             // Tocar de novo na aba atual, abrir as Preferências pela barra do alto e voltar
-            // para outra aba. O equalizador fica fixo no canto esquerdo da barra.
+            // para outra aba. Nas abas, o equalizador fica no canto esquerdo da barra; numa
+            // tela aberta por cima, ali fica o Voltar, e o KeyTube e as Preferências somem.
             scenario.onActivity { activity ->
                 activity.findViewById<View>(R.id.tab_podcasts).performClick()
                 val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
@@ -53,6 +54,10 @@ class TabsSmokeTest {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 assertTrue(activity.visibleFragment() is PreferencesFragment)
+                val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+                assertEquals(activity.getString(R.string.navigate_back), toolbar.navigationContentDescription?.toString())
+                assertTrue(!toolbar.menu.findItem(R.id.action_settings).isVisible)
+                assertTrue(!toolbar.menu.findItem(R.id.action_keytube).isVisible)
                 // As categorias na ordem das abas do Windows: Geral, Reprodução, Acessibilidade,
                 // Biblioteca, KeyTube, Rádios e podcasts, AutoDJ (Recursos adicionais), Equalizador e Teclado físico.
                 val list = activity.visibleFragment()!!.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
@@ -141,9 +146,16 @@ class TabsSmokeTest {
                 assertEquals(NowPlayingFragment::class.java, activity.visibleFragment()?.javaClass)
             }
 
-            // O KeyTube abre pela barra do alto; o login (a página do Google) abre por cima
-            // dele, e os dois saem com o Voltar.
+            // O KeyTube abre pela barra do alto, que só o oferece nas abas; o login (a página
+            // do Google) abre por cima dele, e os dois saem com o Voltar do alto da tela.
             scenario.onActivity { activity ->
+                val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+                assertTrue(!toolbar.menu.findItem(R.id.action_keytube).isVisible)
+                activity.onBackPressedDispatcher.onBackPressed()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertEquals(PlaylistsFragment::class.java, activity.visibleFragment()?.javaClass)
                 activity.findViewById<View>(R.id.action_keytube).performClick()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -187,11 +199,18 @@ class TabsSmokeTest {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 assertTrue(activity.visibleFragment() is KeyTubeFragment)
-                activity.onBackPressedDispatcher.onBackPressed()
+                // O Voltar do canto esquerdo da barra fecha o KeyTube, como o do aparelho.
+                val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+                assertEquals(activity.getString(R.string.navigate_back), toolbar.navigationContentDescription?.toString())
+                val up = (0 until toolbar.childCount).map(toolbar::getChildAt)
+                    .first { it is android.widget.ImageButton && it.contentDescription?.toString() == activity.getString(R.string.navigate_back) }
+                up.performClick()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
-                assertEquals(NowPlayingFragment::class.java, activity.visibleFragment()?.javaClass)
+                assertEquals(PlaylistsFragment::class.java, activity.visibleFragment()?.javaClass)
+                val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+                assertEquals(activity.getString(R.string.equalizer_title), toolbar.navigationContentDescription?.toString())
             }
 
             // Girar a tela ou trocar o tema recria a janela com as abas guardadas.

@@ -1328,6 +1328,8 @@
     <string name="cue_success">Acción de la cuenta que salió bien</string>
     <string name="cue_failure">Acción que falló</string>
     <string name="cue_list_edge">Fin o comienzo de la lista</string>
+    <string name="cue_open">Carpeta o lista abierta</string>
+    <string name="cue_back">Vuelta a la carpeta o lista anterior</string>
     <string name="cue_queue_added">Elemento puesto en la cola</string>
     <string name="cue_queue_removed">Elemento sacado de la cola</string>
     <string name="cue_segment_skipped">Fragmento de SponsorBlock saltado</string>

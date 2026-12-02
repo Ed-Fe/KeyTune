@@ -124,6 +124,8 @@ object Cues {
         Cue.SUCCESS -> R.raw.cue_success
         Cue.FAILURE -> R.raw.cue_failure
         Cue.LIST_EDGE -> R.raw.cue_list_edge
+        Cue.OPEN -> R.raw.cue_open
+        Cue.BACK -> R.raw.cue_back
         Cue.LOADING -> R.raw.cue_loading
         Cue.QUEUE_ADDED -> R.raw.cue_queue_added
         Cue.QUEUE_REMOVED -> R.raw.cue_queue_removed

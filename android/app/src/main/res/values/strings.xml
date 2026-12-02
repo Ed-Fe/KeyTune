@@ -422,6 +422,7 @@
     <string name="sleep_done">Temporizador concluído. Reprodução pausada.</string>
     <string name="sleep_done_end_of_item">Temporizador: fim da faixa. Reprodução pausada.</string>
     <string name="equalizer_title">Equalizador</string>
+    <string name="navigate_back">Voltar</string>
     <string name="equalizer_button_off">Desligado</string>
     <string name="equalizer_enable">Ativar equalizador</string>
     <string name="equalizer_preset_button">Preset: %1$s</string>
@@ -1379,6 +1380,8 @@
     <string name="cue_success">Ação da conta que deu certo</string>
     <string name="cue_failure">Ação que falhou</string>
     <string name="cue_list_edge">Fim ou começo da lista</string>
+    <string name="cue_open">Pasta ou lista aberta</string>
+    <string name="cue_back">Volta à pasta ou lista anterior</string>
     <string name="cue_queue_added">Item posto na fila</string>
     <string name="cue_queue_removed">Item tirado da fila</string>
     <string name="cue_segment_skipped">Trecho do SponsorBlock pulado</string>

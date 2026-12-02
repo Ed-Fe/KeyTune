@@ -93,6 +93,8 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
 
     private fun updateBack() {
         backCallback.isEnabled = canGoBack && !isHidden
+        // O Voltar do alto da tela aparece enquanto há uma pasta para onde voltar.
+        (activity as? MainActivity)?.refreshNavigation()
     }
 
     protected fun setHeading(text: String) {

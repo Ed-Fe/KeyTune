@@ -1328,6 +1328,8 @@
     <string name="cue_success">Account action that worked</string>
     <string name="cue_failure">Action that failed</string>
     <string name="cue_list_edge">End or start of the list</string>
+    <string name="cue_open">Folder or list opened</string>
+    <string name="cue_back">Back to the previous folder or list</string>
     <string name="cue_queue_added">Item put in the queue</string>
     <string name="cue_queue_removed">Item taken out of the queue</string>
     <string name="cue_segment_skipped">SponsorBlock segment skipped</string>

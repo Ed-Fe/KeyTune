@@ -86,6 +86,8 @@ class LibraryFragment : ListScreen() {
 
     private fun updateBack() {
         backCallback.isEnabled = !isHidden && (folders.size > 1 || searchQuery != null)
+        // O Voltar do alto da tela aparece enquanto há uma pasta para onde voltar.
+        (activity as? MainActivity)?.refreshNavigation()
     }
 
     private fun openRoot() {

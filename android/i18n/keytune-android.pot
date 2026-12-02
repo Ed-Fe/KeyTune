@@ -5111,6 +5111,14 @@ msgstr ""
 msgid "Fim ou começo da lista"
 msgstr ""
 
+#. cue_open
+msgid "Pasta ou lista aberta"
+msgstr ""
+
+#. cue_back
+msgid "Volta à pasta ou lista anterior"
+msgstr ""
+
 #. cue_queue_added
 msgid "Item posto na fila"
 msgstr ""
