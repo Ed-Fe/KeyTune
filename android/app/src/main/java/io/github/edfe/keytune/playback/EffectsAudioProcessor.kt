@@ -11,6 +11,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import io.github.edfe.keytune.core.EffectChain
 import io.github.edfe.keytune.core.EffectsSetup
+import io.github.edfe.keytune.core.GainRamp
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -24,8 +25,9 @@ object AudioEffectsState {
 }
 
 /**
- * Passa o som do player pelos efeitos especiais, pelo som mono e eco dos presets e pela
- * normalização ([EffectChain]). Fica antes do pulo de silêncio e da velocidade, e o
+ * Passa o som do player pelos efeitos especiais, pelo som mono e eco dos presets, pela
+ * normalização ([EffectChain]) e pelo abaixamento da música enquanto o locutor fala
+ * ([MusicDuck]). Fica antes do pulo de silêncio e da velocidade, e o
  * equalizador e o compressor do sistema vêm depois, na sessão de áudio.
  *
  * Sai sempre em estéreo, com ou sem efeito, para que ligar ou desligar um efeito não mude o
@@ -38,6 +40,9 @@ class EffectsAudioProcessor : BaseAudioProcessor() {
     private var chainChannels = 0
     private var inputBuffer = FloatArray(0)
     private var outputBuffer = FloatArray(0)
+    /** O abaixamento do locutor neste player, e a última ordem dele já seguida (-1: nenhuma). */
+    private val duck = GainRamp()
+    private var duckSerial = -1L
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         val encoding = inputAudioFormat.encoding
@@ -55,8 +60,10 @@ class EffectsAudioProcessor : BaseAudioProcessor() {
         val frames = inputBuffer.remaining() / (bytesPerSample * channels)
         if (frames == 0) return
         val setup = AudioEffectsState.setup
-        if (setup.isIdentity && channels == 2 && chain == null) {
-            // Nada ligado: copia como está.
+        followDuck(format.sampleRate)
+        val passThrough = setup.isIdentity && channels == 2 && chain == null
+        if (passThrough && duck.isUnity) {
+            // Nada ligado e a música no volume cheio: copia como está.
             val out = replaceOutputBuffer(frames * 2 * bytesPerSample)
             val limit = inputBuffer.limit()
             inputBuffer.limit(inputBuffer.position() + frames * 2 * bytesPerSample)
@@ -65,14 +72,6 @@ class EffectsAudioProcessor : BaseAudioProcessor() {
             out.flip()
             return
         }
-        // Um formato novo (outra faixa, outra taxa) pede uma cadeia nova.
-        if (chainRate != format.sampleRate || chainChannels != channels) chain = null
-        val current = chain?.also { if (it.setup != setup) it.configure(setup) }
-            ?: EffectChain(format.sampleRate, channels, setup).also {
-                chain = it
-                chainRate = format.sampleRate
-                chainChannels = channels
-            }
         val samples = frames * channels
         if (this.inputBuffer.size < samples) this.inputBuffer = FloatArray(samples)
         if (outputBuffer.size < frames * 2) outputBuffer = FloatArray(frames * 2)
@@ -83,7 +82,21 @@ class EffectsAudioProcessor : BaseAudioProcessor() {
         } else {
             for (i in 0 until samples) input[i] = source.getShort() / 32768f
         }
-        current.process(input, frames, outputBuffer)
+        if (passThrough) {
+            // Só o locutor abaixando a música: o estéreo passa sem a cadeia dos efeitos.
+            System.arraycopy(input, 0, outputBuffer, 0, samples)
+        } else {
+            // Um formato novo (outra faixa, outra taxa) pede uma cadeia nova.
+            if (chainRate != format.sampleRate || chainChannels != channels) chain = null
+            val current = chain?.also { if (it.setup != setup) it.configure(setup) }
+                ?: EffectChain(format.sampleRate, channels, setup).also {
+                    chain = it
+                    chainRate = format.sampleRate
+                    chainChannels = channels
+                }
+            current.process(input, frames, outputBuffer)
+        }
+        if (!duck.isUnity) duck.apply(outputBuffer, frames, 2)
         val out = replaceOutputBuffer(frames * 2 * bytesPerSample).order(ByteOrder.nativeOrder())
         if (float) {
             for (i in 0 until frames * 2) out.putFloat(outputBuffer[i])
@@ -97,6 +110,25 @@ class EffectsAudioProcessor : BaseAudioProcessor() {
         if (setup.isIdentity && channels == 2) chain = null
     }
 
+    /**
+     * Segue a ordem do locutor ([MusicDuck]) no tempo do próprio som: a rampa anda quadro a
+     * quadro, então a descida e a volta saem lisas mesmo com o player enchendo o buffer aos
+     * saltos. Um player que começa no meio de uma rampa (o do crossfade) entra no ponto
+     * em que ela está, para os dois soarem no mesmo nível.
+     */
+    private fun followDuck(sampleRate: Int) {
+        val order = MusicDuck.command
+        if (order.serial == duckSerial) return
+        if (duckSerial < 0) {
+            val now = System.nanoTime()
+            duck.jumpTo(order.levelAt(now))
+            duck.retarget(order.target, order.remainingMs(now), sampleRate)
+        } else {
+            duck.retarget(order.target, order.durationMs, sampleRate)
+        }
+        duckSerial = order.serial
+    }
+
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onFlush() {
         chain?.reset()
@@ -104,6 +136,8 @@ class EffectsAudioProcessor : BaseAudioProcessor() {
 
     override fun onReset() {
         chain = null
+        // Um player que volta a tocar retoma o abaixamento pelo relógio, no ponto em que ele está.
+        duckSerial = -1L
         inputBuffer = FloatArray(0)
         outputBuffer = FloatArray(0)
     }
