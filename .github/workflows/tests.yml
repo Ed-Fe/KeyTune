@@ -40,4 +40,8 @@ jobs:
         run: uv run python -m compileall -q src
 
       - name: Unit tests
+        # Windows PowerShell, não o pwsh padrão: o pwsh põe os módulos dele no PSModulePath,
+        # e o powershell.exe que os testes chamam (package_portable_zip.ps1) deixa de achar
+        # comandos como o Get-FileHash.
+        shell: powershell
         run: uv run python -m unittest discover -s tests
