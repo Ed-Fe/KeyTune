@@ -1,9 +1,6 @@
 package io.github.edfe.keytune.ui
 
 import android.media.AudioManager
-import android.os.Bundle
-import android.os.SystemClock
-import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
 import android.widget.EditText
@@ -21,17 +18,12 @@ import io.github.edfe.keytune.core.Bookmarks
 import io.github.edfe.keytune.core.EqualizerChoice
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.PositionText
-import io.github.edfe.keytune.core.RepeatModes
 import io.github.edfe.keytune.core.Shortcuts
 import io.github.edfe.keytune.core.Shortcuts.Action
 import io.github.edfe.keytune.core.Shortcuts.Key
 import io.github.edfe.keytune.keytube.YouTubeMusicAccount
 import io.github.edfe.keytune.playback.MediaItems
 import io.github.edfe.keytune.playback.PlaybackCommands
-import io.github.edfe.keytune.playback.SleepTimer
-import io.github.edfe.keytune.playback.repeatLabel
-import java.text.NumberFormat
-import kotlin.math.abs
 
 /**
  * O teclado físico (Bluetooth, USB ou o da capa do tablet), com as teclas do KeyTune para
@@ -182,9 +174,9 @@ class KeyboardShortcuts(private val window: MainActivity) {
             Action.PITCH_UP -> withPlayer { setPitch(it, Shortcuts.stepPitch(semitones(it), up = true)) }
             Action.PITCH_DOWN -> withPlayer { setPitch(it, Shortcuts.stepPitch(semitones(it), up = false)) }
             Action.PITCH_RESET -> withPlayer { setPitch(it, 0) }
-            Action.ANNOUNCE_TIME -> withMedia { announce(timeText(it)) }
+            Action.ANNOUNCE_TIME -> withMedia { announce(PlayerStateText.timeText(window, it)) }
             Action.ANNOUNCE_VOLUME -> announce(volumeText())
-            Action.ANNOUNCE_STATUS -> withPlayer { announce(statusText(it)) }
+            Action.ANNOUNCE_STATUS -> withPlayer { announce(PlayerStateText.statusText(window, it, window.hub.state, volumeText())) }
             Action.QUEUE -> open<QueueFragment> { QueueFragment() }
             Action.SLEEP_TIMER -> chooseSleepTimer()
             Action.EQUALIZER -> window.openEqualizer()
@@ -280,7 +272,7 @@ class KeyboardShortcuts(private val window: MainActivity) {
         if (isLive(player)) say(R.string.shortcut_seek_live) else block(player)
     }
 
-    private fun isLive(player: Player): Boolean = player.isCurrentMediaItemLive || MediaItems.isLiveRadio(player.mediaMetadata)
+    private fun isLive(player: Player): Boolean = PlayerStateText.isLive(player)
 
     private inline fun <reified T> open(create: () -> androidx.fragment.app.Fragment) {
         if (window.visibleFragment() !is T) window.push(create())
@@ -315,99 +307,18 @@ class KeyboardShortcuts(private val window: MainActivity) {
         return window.getString(R.string.shortcut_volume, percent)
     }
 
-    private fun speedText(speed: Float): String {
-        val format = NumberFormat.getNumberInstance()
-        format.maximumFractionDigits = 2
-        return format.format(speed.toDouble()) + "x"
-    }
-
     private fun setSpeed(player: Player, speed: Float) {
         player.playbackParameters = PlaybackParameters(speed, player.playbackParameters.pitch)
-        announce(window.getString(R.string.speed_button, speedText(speed)), AnnounceKind.SPEED)
+        announce(window.getString(R.string.speed_button, PlayerStateText.speedText(speed)), AnnounceKind.SPEED)
     }
 
     private fun semitones(player: Player): Int = Shortcuts.semitones(player.playbackParameters.pitch)
 
-    private fun pitchText(semitones: Int): String =
-        if (semitones == 0) window.getString(R.string.pitch_original)
-        else window.getString(R.string.pitch_semitones, (if (semitones > 0) "+" else "") + semitones)
-
     private fun setPitch(player: Player, semitones: Int) {
         player.playbackParameters = PlaybackParameters(player.playbackParameters.speed, Shortcuts.pitchScale(semitones))
         // No tom original, a frase é só "Tom original."; com semitons, "Tom: +2 semitons."
-        val text = if (semitones == 0) window.getString(R.string.pitch_original) + "." else window.getString(R.string.pitch_announcement, pitchText(semitones))
+        val text = if (semitones == 0) window.getString(R.string.pitch_original) + "." else window.getString(R.string.pitch_announcement, PlayerStateText.pitchText(window, semitones))
         announce(text, AnnounceKind.SPEED)
-    }
-
-    private fun timeText(player: Player): String {
-        if (isLive(player)) return window.getString(R.string.live)
-        val position = player.currentPosition
-        val duration = player.duration
-        if (duration == C.TIME_UNSET || duration <= 0) return PositionText.format(position)
-        val percent = (position * 100 / duration).toInt().coerceIn(0, 100)
-        return window.getString(R.string.shortcut_time, PositionText.format(position), PositionText.format(duration), percent)
-    }
-
-    /**
-     * O anúncio de status (S), na ordem do Windows: o que toca, a música da rádio, onde está
-     * (ou que é ao vivo), o item na fila, a repetição A-B, o volume, o que não está no padrão
-     * (velocidade, tom, aleatório e repetição) e o temporizador.
-     */
-    private fun statusText(player: Player): String {
-        val item = player.currentMediaItem ?: return window.getString(R.string.shortcut_status_nothing)
-        val state = window.hub.state
-        val name = MediaItems.label(player.mediaMetadata).ifEmpty { item.mediaId }
-        val parts = mutableListOf(
-            window.getString(if (player.wantsToPlay) R.string.shortcut_status_playing else R.string.shortcut_status_paused, name),
-        )
-        state.getString(PlaybackCommands.EXTRA_RADIO_TITLE)?.takeIf { it.isNotEmpty() }?.let {
-            parts += window.getString(R.string.shortcut_status_radio, it)
-        }
-        parts += if (isLive(player)) {
-            window.getString(R.string.shortcut_status_live)
-        } else {
-            timeText(player).let { if (it.endsWith(".")) it else "$it." }
-        }
-        if (player.mediaItemCount > 1) {
-            parts += window.getString(R.string.shortcut_status_item, player.currentMediaItemIndex + 1, player.mediaItemCount)
-        }
-        abStatusText(state)?.let { parts += it }
-        volumeText().takeIf { it.isNotEmpty() }?.let { parts += it }
-        val speed = player.playbackParameters.speed
-        if (abs(speed - 1f) > 0.01f) parts += window.getString(R.string.speed_button, speedText(speed)) + "."
-        val pitch = semitones(player)
-        if (pitch != 0) parts += window.getString(R.string.pitch_announcement, pitchText(pitch))
-        if (player.shuffleModeEnabled) parts += window.getString(R.string.shuffle_option_on) + "."
-        val repeat = RepeatModes.of(player.repeatMode, state.getBoolean(PlaybackCommands.EXTRA_REPEAT_STOP))
-        if (repeat != RepeatModes.OFF) parts += window.getString(repeatLabel(repeat)) + "."
-        sleepStatusText(state)?.let { parts += it }
-        return parts.joinToString(" ")
-    }
-
-    /** A repetição A-B no status, como no Windows; null sem ela. */
-    private fun abStatusText(state: Bundle): String? {
-        val start = state.getLong(PlaybackCommands.EXTRA_AB_START, -1L)
-        val end = state.getLong(PlaybackCommands.EXTRA_AB_END, -1L)
-        if (start >= 0 && end > start) {
-            return window.getString(R.string.ab_looping, PositionText.format(start), PositionText.format(end))
-        }
-        if (state.containsKey(PlaybackCommands.EXTRA_AB_PENDING)) {
-            return window.getString(R.string.shortcut_status_ab_pending, PositionText.format(state.getLong(PlaybackCommands.EXTRA_AB_PENDING)))
-        }
-        return null
-    }
-
-    /** O temporizador no status; null desligado. */
-    private fun sleepStatusText(state: Bundle): String? {
-        if (state.getBoolean(PlaybackCommands.EXTRA_SLEEP_END_OF_ITEM, false)) {
-            return window.getString(R.string.shortcut_status_sleep_end_of_item)
-        }
-        val endAt = state.getLong(PlaybackCommands.EXTRA_SLEEP_AT, -1L)
-        if (endAt <= 0) return null
-        // Arredonda para cima, como a tela do player: com 4 minutos e meio, ainda "faltam 5 minutos".
-        val leftMs = (endAt - SystemClock.elapsedRealtime()).coerceAtLeast(0)
-        val minutes = ((leftMs + SleepTimer.ONE_MINUTE_MS - 1) / SleepTimer.ONE_MINUTE_MS).toInt().coerceAtLeast(1)
-        return if (minutes == 1) window.getString(R.string.sleep_left_one) else window.getString(R.string.sleep_left_many, minutes)
     }
 
     // --- Marcadores, como no player ---------------------------------------------
@@ -488,7 +399,7 @@ class KeyboardShortcuts(private val window: MainActivity) {
             settings.equalizerPresetId = preset.id
         }
         window.hub.send(PlaybackCommands.EQ_APPLY) {}
-        val name = EqualizerFragment.presetName(window, preset)
+        val name = EqualizerLabels.presetName(window, preset)
         announce(window.getString(R.string.equalizer_dial, name, index + 1, presets.size), AnnounceKind.MODES)
     }
 
@@ -509,35 +420,8 @@ class KeyboardShortcuts(private val window: MainActivity) {
 
     // --- Temporizador, como no player ------------------------------------------
 
-    private fun chooseSleepTimer() {
-        val state = window.hub.state
-        val active = state.getLong(PlaybackCommands.EXTRA_SLEEP_AT, -1) > 0 ||
-            state.getBoolean(PlaybackCommands.EXTRA_SLEEP_END_OF_ITEM, false)
-        val labels = SLEEP_MINUTES.map { window.getString(R.string.sleep_minutes, it) }.toMutableList()
-        labels += window.getString(R.string.sleep_option_end_of_item)
-        labels += window.getString(R.string.sleep_option_custom)
-        if (active) labels += window.getString(R.string.sleep_option_cancel)
-        Dialogs.choose(window, window.getString(R.string.sleep_title), labels) { which ->
-            when {
-                which < SLEEP_MINUTES.size -> setSleepTimer(SLEEP_MINUTES[which])
-                which == SLEEP_MINUTES.size -> setSleepTimer(0)
-                which == SLEEP_MINUTES.size + 1 -> askSleepMinutes()
-                else -> command(PlaybackCommands.SLEEP_CANCEL)
-            }
-        }
-    }
-
-    private fun askSleepMinutes() {
-        Dialogs.askText(
-            window,
-            window.getString(R.string.sleep_title),
-            window.getString(R.string.sleep_custom_label),
-            inputType = InputType.TYPE_CLASS_NUMBER,
-        ) { text ->
-            val minutes = text.toIntOrNull()
-            if (minutes == null || minutes !in 1..SleepTimer.MAX_MINUTES) say(R.string.sleep_custom_invalid) else setSleepTimer(minutes)
-        }
-    }
+    private fun chooseSleepTimer() =
+        SleepTimerFlow.choose(window, window.hub.state, ::announce, cancel = { command(PlaybackCommands.SLEEP_CANCEL) }, set = ::setSleepTimer)
 
     private fun setSleepTimer(minutes: Int) =
         window.hub.send(PlaybackCommands.SLEEP_SET, bundleOf(PlaybackCommands.ARG_MINUTES to minutes)) { announce(it) }
@@ -545,7 +429,6 @@ class KeyboardShortcuts(private val window: MainActivity) {
     private companion object {
         const val STOP_SEEK_MARGIN_MS = 60L
         const val ONE_MINUTE_MS = 60_000L
-        val SLEEP_MINUTES = listOf(5, 10, 15, 30, 45, 60, 90, 120)
         val REPEATABLE = setOf(
             Action.SEEK_BACK, Action.SEEK_FORWARD, Action.SEEK_BACK_MINUTE, Action.SEEK_FORWARD_MINUTE,
             Action.VOLUME_UP, Action.VOLUME_DOWN,
