@@ -8,6 +8,7 @@ import android.view.View
 import androidx.core.content.getSystemService
 import androidx.core.os.bundleOf
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.keytube.CommentsPage
 import io.github.edfe.keytune.keytube.KeyTubeException
@@ -307,12 +308,21 @@ class CommentsFragment : ListScreen() {
         )
     }
 
-    /** Roda uma ação da conta; o erro sai com a frase de [failure] e o motivo. */
-    private fun runAction(work: () -> Unit, failure: Int, onDone: () -> Unit) {
+    /**
+     * Roda uma ação da conta, como no Windows: ao terminar toca [doneCue] (o sucesso, ou a
+     * curtida); o erro toca o som de falha e sai com a frase de [failure] e o motivo.
+     */
+    private fun runAction(work: () -> Unit, failure: Int, doneCue: Cue = Cue.SUCCESS, onDone: () -> Unit) {
         background(
             work = work,
-            onError = { exc -> announce(getString(failure) + " " + KeyTubeException.message(requireContext(), exc)) },
-        ) { onDone() }
+            onError = { exc ->
+                Cues.play(requireContext(), Cue.FAILURE)
+                announce(getString(failure) + " " + KeyTubeException.message(requireContext(), exc), AnnounceKind.ERRORS)
+            },
+        ) {
+            Cues.play(requireContext(), doneCue)
+            onDone()
+        }
     }
 
     private fun write() {
@@ -327,7 +337,7 @@ class CommentsFragment : ListScreen() {
     private fun reply(comment: YouTubeComment) {
         askComment(getString(R.string.comments_reply_title, comment.author), getString(R.string.comments_reply_label)) { text ->
             runAction({ web.reply(comment, text) }, R.string.comments_reply_failed) {
-                announce(getString(R.string.comments_reply_published))
+                announce(getString(R.string.comments_reply_published), AnnounceKind.CONFIRMATIONS)
                 // Dentro das respostas desse comentário, a lista volta com a nova.
                 val current = parent
                 if (current != null && (current.id == comment.id || replies.any { it.id == comment.id })) openReplies(current)
@@ -336,9 +346,9 @@ class CommentsFragment : ListScreen() {
     }
 
     private fun rate(comment: YouTubeComment, like: Boolean) {
-        runAction({ web.rate(comment, like) }, R.string.comments_rate_failed) {
+        runAction({ web.rate(comment, like) }, R.string.comments_rate_failed, doneCue = if (like) Cue.LIKE else Cue.UNLIKE) {
             replaceComment(comment.copy(isLiked = like))
-            announce(getString(if (like) R.string.comments_liked else R.string.comments_unliked, comment.author))
+            announce(getString(if (like) R.string.comments_liked else R.string.comments_unliked, comment.author), AnnounceKind.CONFIRMATIONS)
         }
     }
 
@@ -346,7 +356,7 @@ class CommentsFragment : ListScreen() {
         askComment(getString(R.string.comments_edit_title), getString(R.string.comments_edit_label), initial = comment.text) { text ->
             runAction({ web.edit(comment, text) }, R.string.comments_edit_failed) {
                 replaceComment(comment.copy(text = text))
-                announce(getString(R.string.comments_edited))
+                announce(getString(R.string.comments_edited), AnnounceKind.CONFIRMATIONS)
             }
         }
     }
@@ -365,7 +375,7 @@ class CommentsFragment : ListScreen() {
                 if (inReplies) replies = replies.filter { it.id != comment.id } else comments = comments.filter { it.id != comment.id }
                 val remaining = if (inReplies) replies else comments
                 render(focusId = remaining.getOrNull(index.coerceAtMost(remaining.lastIndex).coerceAtLeast(0))?.let(::rowId))
-                announce(getString(R.string.comments_deleted))
+                announce(getString(R.string.comments_deleted), AnnounceKind.CONFIRMATIONS)
             }
         }
     }

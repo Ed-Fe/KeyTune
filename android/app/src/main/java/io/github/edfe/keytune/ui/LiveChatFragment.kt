@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.ChatCueRule
 import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.LiveChatBatch
@@ -187,9 +188,15 @@ class LiveChatFragment : ListScreen() {
         // As mais antigas saem logo depois da linha de enviar, que fica sempre no alto.
         appendRows(added.map(::messageRow), getString(R.string.live_chat_empty), dropFrom = 1, dropCount = overflow)
         messageCount = messageCount + added.size - overflow
-        if (!isHidden) Cues.play(requireContext(), if (added.any { it.amount.isNotEmpty() }) Cue.CHAT_PAID else Cue.CHAT_MESSAGE)
+        if (!isHidden) Cues.play(requireContext(), chatCue(added))
         if (speaks && !isHidden) announce(added.joinToString("\n") { spoken(it) }, AnnounceKind.CHAT_MESSAGES)
     }
+
+    /** O som das mensagens que chegaram: menção ao nome da conta > paga > comum, como no Windows. */
+    private fun chatCue(messages: List<LiveChatMessage>): Cue = ChatCueRule.cueFor(
+        messages.map { ChatCueRule.Message(it.author, it.text, it.amount.isNotEmpty()) },
+        app.keyTubeAccount.accountName,
+    )
 
     private fun trimSeen() {
         if (seen.size <= MAX_SEEN) return
@@ -246,13 +253,17 @@ class LiveChatFragment : ListScreen() {
         val params = sendParams
         if (params == null) {
             val reason = restriction
-            announce(if (reason != null) getString(R.string.live_chat_cannot_write, reason) else getString(R.string.live_chat_cannot_write_generic))
+            Cues.play(requireContext(), Cue.FAILURE)
+            announce(if (reason != null) getString(R.string.live_chat_cannot_write, reason) else getString(R.string.live_chat_cannot_write_generic), AnnounceKind.ERRORS)
             return
         }
         Dialogs.askText(requireContext(), getString(R.string.live_chat_send), getString(R.string.live_chat_send_label)) { text ->
             background(
                 work = { app.youTubeWeb.sendChatMessage(params, text) },
-                onError = { exc -> announce(getString(R.string.live_chat_send_failed) + " " + KeyTubeException.message(requireContext(), exc)) },
+                onError = { exc ->
+                    Cues.play(requireContext(), Cue.FAILURE)
+                    announce(getString(R.string.live_chat_send_failed) + " " + KeyTubeException.message(requireContext(), exc), AnnounceKind.ERRORS)
+                },
             ) {
                 Cues.play(requireContext(), Cue.CHAT_SENT)
                 announce(getString(R.string.live_chat_sent), AnnounceKind.CHAT_STATUS)

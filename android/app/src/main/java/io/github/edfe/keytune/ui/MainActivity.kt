@@ -304,6 +304,19 @@ class MainActivity : AppCompatActivity() {
         if (text.isEmpty()) return
         val settings = (application as io.github.edfe.keytune.KeyTuneApp).settings
         if (!Announcements.shouldSpeak(kind, settings.announcementsEnabled, settings.disabledAnnouncements)) return
+        // A linha de avisos é uma região viva educada: dois textos no mesmo quadro, e o
+        // TalkBack só leria o último. Os avisos do quadro são juntados e falados de uma vez.
+        if (pendingAnnouncements.isEmpty()) binding.status.postOnAnimation(speakPending)
+        if (text !in pendingAnnouncements) pendingAnnouncements += text
+    }
+
+    /** Os avisos que chegaram neste quadro, à espera de [speakPending]. */
+    private val pendingAnnouncements = mutableListOf<String>()
+
+    private val speakPending = Runnable {
+        if (pendingAnnouncements.isEmpty()) return@Runnable
+        val text = pendingAnnouncements.joinToString(" ")
+        pendingAnnouncements.clear()
         val status = binding.status
         if (status.text == text) status.text = ""
         status.text = text
@@ -338,7 +351,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        if (::binding.isInitialized) binding.status.removeCallbacks(hideStatus)
+        if (::binding.isInitialized) {
+            binding.status.removeCallbacks(hideStatus)
+            binding.status.removeCallbacks(speakPending)
+        }
         hub.removePlayerListener(miniListener)
         hub.removeConnectionListener(connectionListener)
         super.onDestroy()

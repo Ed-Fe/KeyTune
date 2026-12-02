@@ -36,6 +36,12 @@ class SmartListFragment : ListScreen() {
 
     private val changed: () -> Unit = { refresh() }
 
+    /** Os ids das linhas à vista, para achar onde estava uma linha que sai. */
+    private var shownIds: List<String> = emptyList()
+
+    /** Onde pôr o foco na próxima vez que a lista for refeita: na vizinha da linha que saiu. */
+    private var pendingFocus: Int? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         app.libraryMarks.addListener(changed)
@@ -70,6 +76,8 @@ class SmartListFragment : ListScreen() {
 
     private fun refresh(focusIndex: Int? = null) {
         if (!isViewReady) return
+        val focus = focusIndex ?: pendingFocus
+        pendingFocus = null
         val entries = when (kind) {
             CONTINUE -> continueEntries()
             FAVORITES -> marks.favorites().map { recordEntry(it) }
@@ -93,7 +101,17 @@ class SmartListFragment : ListScreen() {
                 },
             )
         }
-        showRows(rows, emptyText(), focusIndex)
+        shownIds = rows.map { it.id }
+        showRows(rows, emptyText(), focus)
+    }
+
+    /**
+     * Antes de tirar a linha [id]: o foco do TalkBack vai para a que tomar o lugar dela (ou a
+     * anterior, se era a última), e não para o topo da lista.
+     */
+    private fun keepFocusAfterRemoving(id: String) {
+        val index = shownIds.indexOf(id)
+        if (index >= 0) pendingFocus = index.coerceAtMost(shownIds.size - 2).coerceAtLeast(0)
     }
 
     private fun item(entry: Entry): MediaItem = MediaItems.fromLocation(entry.location, entry.label.ifEmpty { null })
@@ -133,6 +151,7 @@ class SmartListFragment : ListScreen() {
                 detail = stopped,
                 extraActions = listOf(
                     RowAction(getString(R.string.smart_forget_position)) {
+                        keepFocusAfterRemoving("resume_$location")
                         resume.remove(location)
                         announce(getString(R.string.smart_position_forgotten))
                         refresh()
@@ -168,6 +187,7 @@ class SmartListFragment : ListScreen() {
                 detail = listOfNotNull(entry.artist.ifEmpty { null }, playedAt(entry.playedAt)).joinToString(", "),
                 extraActions = listOf(
                     RowAction(getString(R.string.history_remove)) {
+                        keepFocusAfterRemoving("history_${entry.id}")
                         app.libraryMarks.change { it.removeEntry(entry.id) }
                         announce(getString(R.string.history_removed))
                     },
@@ -186,6 +206,7 @@ class SmartListFragment : ListScreen() {
         ).joinToString(", "),
         extraActions = listOf(
             RowAction(getString(R.string.history_remove_all)) {
+                keepFocusAfterRemoving("summary_${summary.location}")
                 app.libraryMarks.change { it.removeMedia(summary.location) }
                 announce(getString(R.string.history_removed))
             },
