@@ -233,6 +233,8 @@ class MainActivity : AppCompatActivity() {
      * ela ([ListScreen]).
      */
     private var returnAnchor: Int? = null
+    /** O foco ainda por voltar ao botão; trocar de aba antes dele o cancela. */
+    private var pendingReturnFocus: Runnable? = null
 
     private fun rememberReturnAnchor(viewId: Int) {
         if (supportFragmentManager.backStackEntryCount == 0) returnAnchor = viewId
@@ -241,22 +243,28 @@ class MainActivity : AppCompatActivity() {
     private fun focusReturnAnchor() {
         val anchor = returnAnchor ?: return
         returnAnchor = null
-        binding.root.postDelayed({
-            if (isFinishing || supportFragmentManager.backStackEntryCount != 0) return@postDelayed
-            val view = findViewById<android.view.View>(anchor)?.takeIf { it.isShown } ?: return@postDelayed
+        pendingReturnFocus?.let(binding.root::removeCallbacks)
+        val task = Runnable {
+            pendingReturnFocus = null
+            if (isFinishing || supportFragmentManager.backStackEntryCount != 0) return@Runnable
+            val view = findViewById<android.view.View>(anchor)?.takeIf { it.isShown } ?: return@Runnable
             val talkBack = getSystemService(android.view.accessibility.AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
             if (talkBack) {
                 view.performAccessibilityAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS, null)
             } else if (!view.isInTouchMode) {
                 view.requestFocus()
             }
-        }, RETURN_FOCUS_DELAY_MS)
+        }
+        pendingReturnFocus = task
+        binding.root.postDelayed(task, RETURN_FOCUS_DELAY_MS)
     }
 
     /** Mostra uma aba. Telas de detalhe abertas por cima de outra aba são fechadas. */
     fun showTab(menuId: Int) {
         // Trocar de aba não é voltar: o foco fica onde o toque levou.
         returnAnchor = null
+        pendingReturnFocus?.let(binding.root::removeCallbacks)
+        pendingReturnFocus = null
         val manager = supportFragmentManager
         if (manager.backStackEntryCount > 0) manager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         val transaction = manager.beginTransaction().setReorderingAllowed(true)
