@@ -16,7 +16,10 @@ import kotlinx.coroutines.Job
 /**
  * As notificações da conta do YouTube (as do sino do site), como no Windows: as não lidas
  * dizem "não lida". Tocar numa notificação toca o vídeo dela e a marca como lida; as
- * ações abrem os comentários, marcam como lida e ocultam.
+ * ações abrem os comentários, marcam como lida e ocultam. Aberta do KeyTube, é uma pasta
+ * como as da biblioteca: a Pasta acima no topo, o caminho no nome da lista, o som de pasta
+ * aberta quando as notificações chegam e o de volta ao sair. Pelo aviso de notificações
+ * novas, ela abre sozinha, como uma tela comum.
  */
 class KeyTubeNotificationsFragment : ListScreen() {
     override val screenTitle: String get() = getString(R.string.keytube_yt_notifications)
@@ -25,32 +28,59 @@ class KeyTubeNotificationsFragment : ListScreen() {
     private var nextToken: String? = null
     private var job: Job? = null
 
+    /** Se o som de entrar na pasta ainda vai tocar, quando as notificações chegarem (uma vez só). */
+    private var openCuePending = false
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        setHeading(screenTitle)
+        // Aberta como pasta, o Voltar (e a Pasta acima) a fecha com o som de volta.
+        val nested = parentList != null
+        setCanGoBack(nested)
+        openCuePending = nested && savedInstanceState == null
+        setHeading(nestedHeading(screenTitle))
         setActions(listOf(ScreenAction(getString(R.string.refresh)) { load() }))
         load()
     }
+
+    override fun onBack() = closeNested()
 
     private fun load() {
         job?.cancel()
         notifications = emptyList()
         nextToken = null
-        showRows(emptyList(), getString(R.string.loading))
+        showStatus(getString(R.string.loading))
         job = background(
             work = { app.youTubeWeb.notifications() },
             onError = { exc ->
                 val message = getString(R.string.yt_notifications_failed) + " " + KeyTubeException.message(requireContext(), exc)
-                showRows(emptyList(), message)
+                showStatus(message)
+                // Mesmo sem notificações, a pasta abriu: o som de entrar toca, e o Voltar sai com o de volta.
+                playOpenCue()
                 announce(message)
             },
         ) { page ->
             notifications = page.notifications
             nextToken = page.nextToken
             render(focusIndex = 0)
+            playOpenCue()
             announce(getString(R.string.keytube_count, notifications.size))
         }
     }
+
+    private fun playOpenCue() {
+        if (!openCuePending) return
+        openCuePending = false
+        Cues.play(Cue.OPEN)
+    }
+
+    /** Só um aviso ([text]), depois da Pasta acima quando a lista foi aberta como pasta. */
+    private fun showStatus(text: String) {
+        val rows = nestedUpRow()?.let { up -> listOf(up, Row(id = "status", title = text)) }.orEmpty()
+        showRows(rows, text)
+    }
+
+    /** Quantas linhas vêm antes das notificações: a Pasta acima, quando a lista foi aberta como pasta. */
+    private val leadingCount: Int get() = if (parentList != null) 1 else 0
 
     private fun loadMore() {
         val token = nextToken ?: return
@@ -68,13 +98,16 @@ class KeyTubeNotificationsFragment : ListScreen() {
         ) { page: NotificationsPage ->
             notifications = notifications + page.notifications
             nextToken = page.nextToken
-            render(focusIndex = firstNew)
+            render(focusIndex = leadingCount + firstNew)
             announce(getString(R.string.keytube_more_loaded, page.notifications.size))
         }
     }
 
     private fun render(focusIndex: Int?, loading: Boolean = false) {
-        val rows = notifications.map(::rowFor).toMutableList()
+        val rows = (listOfNotNull(nestedUpRow()) + notifications.map(::rowFor)).toMutableList()
+        val empty = getString(R.string.yt_notifications_none)
+        // Na pasta sem notificações, o aviso fica depois da Pasta acima, como na biblioteca.
+        if (notifications.isEmpty() && rows.isNotEmpty()) rows += Row(id = "status", title = empty)
         if (loading) {
             rows += Row(id = "more", title = getString(R.string.loading))
         } else if (nextToken != null) {
@@ -85,7 +118,7 @@ class KeyTubeNotificationsFragment : ListScreen() {
                 onClick = { loadMore() },
             )
         }
-        showRows(rows, getString(R.string.yt_notifications_none), focusIndex)
+        showRows(rows, empty, focusIndex)
     }
 
     private fun rowFor(notification: YouTubeNotification): Row {
@@ -153,7 +186,7 @@ class KeyTubeNotificationsFragment : ListScreen() {
         ) {
             val index = notifications.indexOf(notification)
             notifications = notifications - notification
-            render(focusIndex = index.coerceAtMost(notifications.lastIndex).takeIf { it >= 0 })
+            render(focusIndex = index.coerceAtMost(notifications.lastIndex).takeIf { it >= 0 }?.plus(leadingCount))
             Cues.play(requireContext(), Cue.SUCCESS)
             announce(getString(R.string.yt_notification_hidden), AnnounceKind.CONFIRMATIONS)
         }
@@ -164,5 +197,12 @@ class KeyTubeNotificationsFragment : ListScreen() {
         if (index < 0 || !isViewReady) return
         notifications = notifications.toMutableList().also { it[index] = new }
         replaceRow(rowFor(new))
+    }
+
+    companion object {
+        /** [parent] é a lista do KeyTube de onde as notificações foram abertas como pasta; sem ela (o aviso de notificações novas), é uma tela só. */
+        fun create(parent: ParentList? = null) = KeyTubeNotificationsFragment().apply {
+            arguments = parent?.putInto(Bundle())
+        }
     }
 }

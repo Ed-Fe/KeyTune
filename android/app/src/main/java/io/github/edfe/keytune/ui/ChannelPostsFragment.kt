@@ -16,7 +16,9 @@ import kotlinx.coroutines.Job
 /**
  * A pasta Posts de um canal, como no Windows: cada post com o autor, a data e as
  * curtidas. Tocar no post abre os comentários dele; as ações leem o post inteiro e
- * tocam o vídeo que ele mostra, quando há.
+ * tocam o vídeo que ele mostra, quando há. Aberta do canal, é uma pasta como as da
+ * biblioteca: a Pasta acima no topo, o caminho no nome da lista, o som de pasta aberta
+ * quando os posts chegam e o de volta ao sair.
  */
 class ChannelPostsFragment : ListScreen() {
     private val args: Bundle get() = requireArguments()
@@ -28,11 +30,18 @@ class ChannelPostsFragment : ListScreen() {
     private var nextToken: String? = null
     private var job: Job? = null
 
+    /** Se o som de entrar na pasta ainda vai tocar, quando os posts chegarem (uma vez só). */
+    private var openCuePending = false
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        setHeading(screenTitle)
+        // Aberta como pasta, o Voltar (e a Pasta acima) a fecha com o som de volta.
+        val nested = parentList != null
+        setCanGoBack(nested)
+        openCuePending = nested && savedInstanceState == null
+        setHeading(if (nested) nestedHeading(getString(R.string.yt_channel_posts)) else screenTitle)
         val url = args.getString(ARG_URL).orEmpty()
-        showRows(emptyList(), getString(R.string.loading))
+        showStatus(getString(R.string.loading))
         job = background(
             work = {
                 val id = app.youTubeWeb.channelId(url) ?: throw KeyTubeException(KeyTubeException.Reason.UNAVAILABLE)
@@ -43,13 +52,30 @@ class ChannelPostsFragment : ListScreen() {
             posts = page.posts
             nextToken = page.nextToken
             render(focusIndex = 0)
+            playOpenCue()
             announce(getString(R.string.keytube_count, posts.size))
         }
     }
 
+    override fun onBack() = closeNested()
+
+    private fun playOpenCue() {
+        if (!openCuePending) return
+        openCuePending = false
+        Cues.play(Cue.OPEN)
+    }
+
+    /** Só um aviso ([text]), depois da Pasta acima quando a lista foi aberta como pasta. */
+    private fun showStatus(text: String) {
+        val rows = nestedUpRow()?.let { up -> listOf(up, Row(id = "status", title = text)) }.orEmpty()
+        showRows(rows, text)
+    }
+
     private fun showError(exc: Exception) {
         val message = KeyTubeException.message(requireContext(), exc)
-        showRows(emptyList(), message)
+        showStatus(message)
+        // Mesmo sem posts, a pasta abriu: o som de entrar toca, e o Voltar sai com o de volta.
+        playOpenCue()
         announce(message)
     }
 
@@ -69,13 +95,19 @@ class ChannelPostsFragment : ListScreen() {
         ) { page: PostsPage ->
             posts = posts + page.posts
             nextToken = page.nextToken
-            render(focusIndex = firstNew)
+            render(focusIndex = leadingCount + firstNew)
             announce(getString(R.string.keytube_more_loaded, page.posts.size))
         }
     }
 
+    /** Quantas linhas vêm antes dos posts: a Pasta acima, quando a lista foi aberta como pasta. */
+    private val leadingCount: Int get() = if (parentList != null) 1 else 0
+
     private fun render(focusIndex: Int?, loading: Boolean = false) {
-        val rows = posts.mapIndexed { index, post -> rowFor(post, index) }.toMutableList()
+        val rows = (listOfNotNull(nestedUpRow()) + posts.mapIndexed { index, post -> rowFor(post, index) }).toMutableList()
+        val empty = getString(R.string.yt_channel_no_posts)
+        // Na pasta sem posts, o aviso fica depois da Pasta acima, como na biblioteca.
+        if (posts.isEmpty() && rows.isNotEmpty()) rows += Row(id = "status", title = empty)
         if (loading) {
             rows += Row(id = "more", title = getString(R.string.loading))
         } else if (nextToken != null) {
@@ -86,7 +118,7 @@ class ChannelPostsFragment : ListScreen() {
                 onClick = { loadMore() },
             )
         }
-        showRows(rows, getString(R.string.yt_channel_no_posts), focusIndex)
+        showRows(rows, empty, focusIndex)
     }
 
     private fun rowFor(post: YouTubePost, index: Int): Row {
@@ -140,8 +172,9 @@ class ChannelPostsFragment : ListScreen() {
         private const val ARG_URL = "url"
         private const val ARG_CHANNEL = "channel"
 
-        fun create(channelUrl: String, channel: String) = ChannelPostsFragment().apply {
-            arguments = bundleOf(ARG_URL to channelUrl, ARG_CHANNEL to channel)
+        /** [parent] é o canal de onde os posts foram abertos como pasta. */
+        fun create(channelUrl: String, channel: String, parent: ParentList? = null) = ChannelPostsFragment().apply {
+            arguments = bundleOf(ARG_URL to channelUrl, ARG_CHANNEL to channel).also { bundle -> parent?.putInto(bundle) }
         }
     }
 }

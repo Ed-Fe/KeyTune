@@ -209,7 +209,11 @@ class PlaybackService : MediaSessionService() {
             autoDj = autoDj,
             mixChanged = ::applySkipSilence,
         )
-        shortFade = ShortFade(player, handler)
+        shortFade = ShortFade(
+            handler,
+            sounding = { player.isPlaying || crossfader.outgoingSounding },
+            apply = crossfader::setFadeGain,
+        )
         sponsorBlock = SponsorBlockTracker(
             this,
             player,
