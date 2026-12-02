@@ -26,22 +26,15 @@ Para o Windows, nenhum segredo é necessário: o workflow usa o token que o pró
 
 ## Proteção dos branches
 
-`main` e `alpha` têm regras no GitHub (**Settings > Rules > Rulesets**), porque cada push em `alpha` vira uma versão que quem está no canal alfa instala:
+`main` e `alpha` têm a regra **Proteger main e alpha** no GitHub (**Settings > Rules > Rulesets**): ninguém, nem o administrador, pode apagar esses branches ou reescrever o histórico deles (force push). Enviar commits normalmente (`git push`) continua liberado para quem tem acesso de escrita, então cada push em `alpha` ainda vira uma versão que quem está no canal alfa instala.
 
-| Regra | O que faz | Quem passa por cima |
-| --- | --- | --- |
-| **Proteger main e alpha** | não deixa apagar o branch nem reescrever o histórico (force push) | ninguém |
-| **Pull request e testes em main e alpha** | toda mudança entra por pull request, com a verificação **Python tests** (workflow [`tests.yml`](../.github/workflows/tests.yml)) passando | os administradores do repositório |
+O workflow [`tests.yml`](../.github/workflows/tests.yml) roda os testes em todo pull request e em todo push em `main` e `alpha`. Ele não bloqueia nada hoje; se um dia quiser exigir pull request com os testes verdes, crie outro ruleset com a verificação **Python tests**.
 
-Na prática:
-
-- Quem colabora abre um pull request para `main` (ou para `alpha`, para testar uma funcionalidade antes). O botão de mesclar só libera com os testes verdes; não é preciso aprovação.
-- O dono do repositório, como administrador, ainda pode enviar direto para `main` e `alpha` (`git push`), como antes; o GitHub registra que a regra foi ignorada. Force push e apagar o branch continuam bloqueados para todos.
-- Se precisar mesmo reescrever o histórico de um desses branches, desative a regra **Proteger main e alpha** por um momento e ative de novo em seguida.
+Se precisar mesmo reescrever o histórico de um desses branches, desative a regra por um momento e ative de novo em seguida.
 
 ## Publicar uma alfa
 
-1. Leve as mudanças para o branch `alpha`. O mais comum é trazer o que já está em `main`. Como administrador, direto:
+1. Leve as mudanças para o branch `alpha`. O mais comum é trazer o que já está em `main`, direto:
 
    ```
    git switch alpha
@@ -49,7 +42,7 @@ Na prática:
    git push
    ```
 
-   Ou por pull request, sem administrador: `gh pr create --base alpha --head main --title "Alfa: trazer main"`, e mescle quando os testes passarem.
+   Ou por pull request: `gh pr create --base alpha --head main --title "Alfa: trazer main"`, e mescle quando os testes passarem.
 
    Também dá para mesclar o branch de uma funcionalidade que ainda não entrou em `main`, para testar antes (um pull request com base `alpha`).
 2. O workflow calcula o número da alfa: a versão de `APP_VERSION` em `src/player/constants.py`, seguida de `-alpha.` e do número da execução do workflow, que só cresce. Se essa versão já saiu como estável, a alfa fica logo acima da última estável. Por exemplo, com `APP_VERSION = "2.6.0"` e a `v2.6.0` publicada, sai `2.6.1-alpha.12`. Para que as alfas já tenham o número da próxima versão grande, suba `APP_VERSION` no branch `alpha` (por exemplo para `2.7.0`); elas passam a sair `2.7.0-alpha.N`.
