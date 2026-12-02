@@ -18,8 +18,10 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.ListFind
 import io.github.edfe.keytune.databinding.FragmentListBinding
+import io.github.edfe.keytune.playback.Cues
 
 /** Uma ação da tela: com uma só, ela vira o botão ao lado do nome da lista; com mais, o menu Ações. */
 data class ScreenAction(val label: String, val run: () -> Unit)
@@ -198,15 +200,85 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
     /** Troca uma linha (pelo id) sem refazer a lista: é o que as chaves e as barras usam. */
     protected fun replaceRow(row: Row) = adapter.replace(row)
 
+    // --- Pastas (a mesma forma em todas as telas, como na biblioteca) ---------------
+
+    /**
+     * A linha "Pasta acima", a primeira de uma pasta que está dentro de outra: o detalhe é o
+     * nome da pasta de cima ([parentName]), e tocar nela volta para lá com [goUp].
+     */
+    protected fun upRow(parentName: String, goUp: () -> Unit) = Row(
+        id = UP_ROW_ID,
+        title = getString(R.string.library_up),
+        detail = parentName,
+        clickLabel = getString(R.string.library_up_action),
+        onClick = goUp,
+    )
+
+    /**
+     * A linha de uma pasta: o detalhe diz "Pasta" (e [detail], como o número de itens), e
+     * tocar nela a abre ([open]).
+     */
+    protected fun folderRow(
+        id: String,
+        title: String,
+        detail: String = "",
+        actions: List<RowAction> = emptyList(),
+        open: () -> Unit,
+    ) = Row(
+        id = id,
+        title = title,
+        detail = listOf(getString(R.string.library_kind_folder), detail).filter { it.isNotEmpty() }.joinToString(". "),
+        clickLabel = getString(R.string.open),
+        onClick = open,
+        actions = actions,
+    )
+
+    /** Onde está a linha [id] em [rows], ou null sem ela. */
+    protected fun indexOfRow(rows: List<Row>, id: String?): Int? =
+        id?.let { wanted -> rows.indexOfFirst { it.id == wanted }.takeIf { it >= 0 } }
+
+    // --- Listas abertas por cima de outra como pastas (um álbum, um podcast) ----------
+
+    /** O nome da lista à vista: é o que a Pasta acima de uma lista aberta por cima dela mostra. */
+    protected open val listName: String get() = screenTitle
+
+    /** Esta lista como a de baixo de uma lista que ela abre por cima, como uma pasta. */
+    protected fun asParent(): ParentList {
+        val path = if (isViewReady) binding.heading.text.toString() else ""
+        return ParentList(listName, path.ifEmpty { listName })
+    }
+
+    /** A lista de baixo, quando esta foi aberta por cima de outra como uma pasta; null quando não. */
+    protected val parentList: ParentList? get() = ParentList.from(arguments)
+
+    /** O nome desta lista no alto: com o caminho até ela, quando foi aberta como uma pasta. */
+    protected fun nestedHeading(name: String): String = parentList?.let { "${it.path} / $name" } ?: name
+
+    /** A Pasta acima de uma lista aberta como pasta, que a fecha com [closeNested]; null nas outras. */
+    protected fun nestedUpRow(): Row? = parentList?.let { parent -> upRow(parent.name) { closeNested() } }
+
+    /** Fecha esta lista, aberta por cima de outra, com o som de volta, como ao sair de uma pasta. */
+    protected fun closeNested() {
+        Cues.play(Cue.BACK)
+        parentFragmentManager.popBackStack()
+    }
+
     private fun focusRow(index: Int) {
         val manager = requireContext().getSystemService<AccessibilityManager>()
-        if (manager?.isTouchExplorationEnabled != true) return
+        val talkBack = manager?.isTouchExplorationEnabled == true
         val list = binding.list
+        // Com teclado e sem TalkBack, o foco também vai à linha: o próximo Tab ou seta parte dela.
+        val keyboard = !talkBack && list.hasFocus()
+        if (!talkBack && !keyboard) return
         list.scrollToPosition(index)
         list.post {
             if (!isViewReady) return@post
-            list.findViewHolderForAdapterPosition(index)?.itemView
-                ?.performAccessibilityAction(AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS, null)
+            val row = list.findViewHolderForAdapterPosition(index)?.itemView ?: return@post
+            if (talkBack) {
+                row.performAccessibilityAction(AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS, null)
+            } else {
+                row.requestFocus()
+            }
         }
     }
 
@@ -358,6 +430,9 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
 }
 
 private const val FIND_FOCUS_DELAY_MS = 250L
+
+/** O id da linha "Pasta acima" ([ListScreen.upRow]). */
+const val UP_ROW_ID = "up"
 
 /** Uma tela que tem nome: vai na barra do alto e é o que o TalkBack anuncia ao abri-la. */
 interface Titled {

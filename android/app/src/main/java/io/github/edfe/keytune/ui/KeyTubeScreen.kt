@@ -87,13 +87,13 @@ abstract class KeyTubeScreen : ListScreen() {
         }
     }
 
-    /** Mostra itens que já estão na memória (uma seção da página inicial). */
-    protected fun showLoaded(found: List<KeyTubeItem>, emptyText: String) {
+    /** Mostra itens que já estão na memória (uma seção da página inicial); [focusIndex] é a linha que recebe o foco. */
+    protected fun showLoaded(found: List<KeyTubeItem>, emptyText: String, focusIndex: Int? = null) {
         loadJob?.cancel()
         this.emptyText = emptyText
         items = found
         more = null
-        render(focusIndex = null)
+        render(focusIndex = focusIndex)
     }
 
     /** Mostra linhas que não são itens do YouTube (as pastas do início do KeyTube). */
@@ -288,8 +288,9 @@ abstract class KeyTubeScreen : ListScreen() {
         ) { found -> then(found) }
     }
 
+    /** Abre o item por cima desta lista, como uma pasta: com a Pasta acima e o caminho até ele. */
     private fun open(item: KeyTubeItem) {
-        main.push(KeyTubeListFragment.create(item))
+        main.push(KeyTubeListFragment.create(item, asParent()))
     }
 
     private fun kindLabel(kind: KeyTubeItem.Kind): String = getString(

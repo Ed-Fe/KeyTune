@@ -27,9 +27,11 @@ import io.github.edfe.keytune.tags.TagEditing
 class LibraryFragment : ListScreen() {
     override val screenTitle: String get() = getString(R.string.tab_library)
 
-    private val folders = mutableListOf<LibraryEntry>()
-    /** Em que linha cada pasta estava, para voltar ao mesmo lugar ao sair de uma subpasta. */
-    private val focusStack = mutableListOf<Int>()
+    /**
+     * As pastas abertas, da escolhida até a atual, com a linha de onde se entrou em cada
+     * subpasta, para voltar ao mesmo lugar ao sair dela. Null sem pasta escolhida.
+     */
+    private var trail: FolderTrail<LibraryEntry>? = null
     private var children: List<LibraryEntry> = emptyList()
     private var searchQuery: String? = null
     /** Tudo o que a busca achou, na classificação escolhida; a lista mostra os primeiros. */
@@ -45,15 +47,20 @@ class LibraryFragment : ListScreen() {
             announce(getString(R.string.library_folder_denied))
             return@registerForActivityResult
         }
-        folders.clear()
-        focusStack.clear()
+        trail = null
         searchQuery = null
         openRoot()
     }
 
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
-            if (searchQuery != null) clearSearch() else goUp()
+            if (searchQuery != null) {
+                // Sair da busca é voltar à pasta de antes, com o mesmo som.
+                Cues.play(Cue.BACK)
+                clearSearch()
+            } else {
+                goUp()
+            }
         }
     }
 
@@ -65,7 +72,7 @@ class LibraryFragment : ListScreen() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         enableSearch(getString(R.string.library_search_hint)) { query -> search(query) }
-        if (folders.isEmpty()) openRoot() else load(focusIndex = null)
+        if (trail == null) openRoot() else load(focusIndex = null)
         // O que toca e os marcadores mudam as linhas no lugar, sem ler a pasta de novo.
         watchRowState { refreshRowState() }
     }
@@ -75,7 +82,7 @@ class LibraryFragment : ListScreen() {
         if (loadJob?.isActive == true) return
         when {
             searchQuery != null -> showSearchResults(focusIndex = null)
-            folders.isNotEmpty() && children.isNotEmpty() -> showFolder(focusIndex = null)
+            trail != null && children.isNotEmpty() -> showFolder(focusIndex = null)
         }
     }
 
@@ -85,7 +92,7 @@ class LibraryFragment : ListScreen() {
     }
 
     private fun updateBack() {
-        backCallback.isEnabled = !isHidden && (folders.size > 1 || searchQuery != null)
+        backCallback.isEnabled = !isHidden && (trail?.canGoUp == true || searchQuery != null)
         // O Voltar do alto da tela aparece enquanto há uma pasta para onde voltar.
         (activity as? MainActivity)?.refreshNavigation()
     }
@@ -101,9 +108,7 @@ class LibraryFragment : ListScreen() {
             showNoFolder()
             return
         }
-        folders.clear()
-        folders += root
-        focusStack.clear()
+        trail = FolderTrail(root)
         load(focusIndex = null)
     }
 
@@ -116,8 +121,9 @@ class LibraryFragment : ListScreen() {
         updateBack()
     }
 
-    private fun load(focusIndex: Int?) {
-        val folder = folders.lastOrNull() ?: return showNoFolder()
+    /** Lê a pasta aberta; o foco vai para a linha [focusId] ou, sem ela, para [focusIndex]. */
+    private fun load(focusIndex: Int?, focusId: String? = null) {
+        val folder = trail?.current ?: return showNoFolder()
         binding.searchRow.visibility = View.VISIBLE
         setHeading(folderTitle())
         setActions(folderActions())
@@ -127,7 +133,7 @@ class LibraryFragment : ListScreen() {
         updateBack()
         loadJob?.cancel()
         // Um provedor lento pode responder fora de ordem; só vale a resposta da pasta que está aberta.
-        fun stillWanted() = folders.lastOrNull() === folder && searchQuery == null
+        fun stillWanted() = trail?.current === folder && searchQuery == null
         loadJob = background(
             work = { app.library.children(folder) },
             onError = {
@@ -136,14 +142,12 @@ class LibraryFragment : ListScreen() {
         ) { entries ->
             if (!stillWanted()) return@background
             children = sorted(entries)
-            showFolder(focusIndex)
+            showFolder(focusIndex, focusId)
         }
     }
 
-    private fun folderTitle(): String {
-        val names = folders.map { it.name }
-        return if (names.size <= 1) names.firstOrNull().orEmpty() else names.joinToString(" / ")
-    }
+    /** O caminho da pasta aberta, como "Música / Rock / Beatles". */
+    private fun folderTitle(): String = trail?.path { it.name }.orEmpty()
 
     /**
      * Tocar a pasta, pô-la numa playlist (como o "Adicionar a pasta atual inteira à playlist" e
@@ -219,39 +223,30 @@ class LibraryFragment : ListScreen() {
             announce(getString(R.string.library_search_sorted, sortLabel(settings.librarySortBy), direction), AnnounceKind.CONFIRMATIONS)
             return
         }
-        if (folders.isEmpty()) return
+        if (trail == null) return
         children = sorted(children)
         setActions(folderActions())
         showFolder(focusIndex = null)
         announce(getString(R.string.library_sorted, sortLabel(settings.librarySortBy), direction), AnnounceKind.CONFIRMATIONS)
     }
 
-    private fun showFolder(focusIndex: Int?) {
+    private fun showFolder(focusIndex: Int?, focusId: String? = null) {
         val rows = mutableListOf<Row>()
-        if (folders.size > 1) {
-            rows += Row(
-                id = "up",
-                title = getString(R.string.library_up),
-                detail = folders[folders.size - 2].name,
-                clickLabel = getString(R.string.library_up_action),
-                onClick = { goUp() },
-            )
-        }
-        val offset = rows.size
+        trail?.parent?.let { parent -> rows += upRow(parent.name) { goUp() } }
         val playing = currentMediaId
-        children.forEachIndexed { index, entry -> rows += rowFor(entry, offset + index, playing) }
+        children.forEach { entry -> rows += rowFor(entry, playing) }
         val empty = getString(R.string.library_folder_empty)
-        showRows(rows, empty, focusIndex)
+        // Uma subpasta vazia: o aviso vem depois da Pasta acima, em vez de sumir.
+        if (children.isEmpty() && rows.isNotEmpty()) rows += Row(id = "status", title = empty)
+        showRows(rows, empty, indexOfRow(rows, focusId) ?: focusIndex)
     }
 
     /** A linha de um item da pasta; [playing] é o endereço do que toca, para a linha dele dizer "Tocando". */
-    private fun rowFor(entry: LibraryEntry, rowIndex: Int, playing: String?): Row = when {
-        entry.isFolder -> Row(
+    private fun rowFor(entry: LibraryEntry, playing: String?): Row = when {
+        entry.isFolder -> folderRow(
             id = entry.documentId,
             title = entry.name,
-            detail = getString(R.string.library_kind_folder),
-            clickLabel = getString(R.string.open),
-            onClick = { enter(entry, rowIndex) },
+            open = { enter(entry) },
             actions = listOf(
                 RowAction(getString(R.string.library_play_folder)) { playEntries(entry, recursive = true, mode = Mode.PLAY) },
                 RowAction(getString(R.string.add_to_queue)) { playEntries(entry, recursive = true, mode = Mode.ENQUEUE) },
@@ -291,17 +286,20 @@ class LibraryFragment : ListScreen() {
     }
 
 
-    private fun enter(folder: LibraryEntry, rowIndex: Int) {
-        focusStack += rowIndex
-        folders += folder
+    /** Entra na subpasta [folder], com o foco na primeira linha (a Pasta acima), como no Windows, com o som de pasta aberta. */
+    private fun enter(folder: LibraryEntry) {
+        val path = trail ?: return
+        path.enter(folder, fromRowId = folder.documentId)
+        Cues.play(Cue.OPEN)
         load(focusIndex = 0)
     }
 
+    /** Volta à pasta de cima, com o foco na subpasta de onde se saiu e o som de volta. */
     private fun goUp() {
-        if (folders.size <= 1) return
-        folders.removeAt(folders.lastIndex)
-        val focus = focusStack.removeLastOrNull() ?: 0
-        load(focusIndex = focus)
+        val path = trail ?: return
+        if (!path.goUp()) return
+        Cues.play(Cue.BACK)
+        load(focusIndex = 0, focusId = path.returnRowId)
     }
 
     /** Toca as mídias da pasta aberta, começando pela escolhida; o resto da pasta vira a fila. */
@@ -312,7 +310,7 @@ class LibraryFragment : ListScreen() {
     }
 
     private fun playFolder(recursive: Boolean) {
-        val folder = folders.lastOrNull() ?: return
+        val folder = trail?.current ?: return
         playEntries(folder, recursive, Mode.PLAY)
     }
 
@@ -323,7 +321,7 @@ class LibraryFragment : ListScreen() {
      * formas de tocar a pasta; sem elas, vai direto.
      */
     private fun currentFolderTo(mode: Mode) {
-        val folder = folders.lastOrNull() ?: return
+        val folder = trail?.current ?: return
         if (children.none { it.isFolder }) {
             playEntries(folder, recursive = false, mode = mode)
             return
@@ -473,7 +471,7 @@ class LibraryFragment : ListScreen() {
         val found = searchMatches.take(MAX_RESULTS)
         val playing = currentMediaId
         val rows = found.map { entry ->
-            val base = rowFor(entry, 0, playing)
+            val base = rowFor(entry, playing)
             val folderPath = entry.relativePath.substringBeforeLast('/', "")
             val detail = listOf(base.detail, folderPath).filter { it.isNotEmpty() }.joinToString(", ")
             if (entry.isPlayable) {
@@ -495,7 +493,7 @@ class LibraryFragment : ListScreen() {
         searchQuery = null
         searchMatches = emptyList()
         clearSearchText()
-        if (folders.isEmpty()) openRoot() else load(focusIndex = null)
+        if (trail == null) openRoot() else load(focusIndex = null)
     }
 
     private companion object {

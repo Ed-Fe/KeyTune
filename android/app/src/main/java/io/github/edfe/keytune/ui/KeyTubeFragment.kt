@@ -23,7 +23,9 @@ import java.util.Locale
  * o grupo YouTube (com a conta: recomendados, Assistir mais tarde, vídeos curtidos,
  * histórico, inscrições, canais, Shorts e notificações), o grupo YouTube Music (Para
  * você e, com a conta, playlists, curtidas e histórico), Em alta e Moods e gêneros. A
- * busca, os grupos e as pastas abrem na mesma lista, e o Voltar sobe um nível. A conta fica no botão Conta, no canto direito da barra do alto.
+ * busca, os grupos e as pastas abrem na mesma lista, como as pastas da biblioteca: a Pasta
+ * acima no topo, o caminho no nome da lista e o som de pasta aberta; o Voltar sobe um
+ * nível. A conta fica no botão Conta, no canto direito da barra do alto.
  */
 class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
     override val screenTitle: String get() = getString(R.string.keytube_title)
@@ -62,7 +64,9 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
         data class Search(val query: String) : Place
     }
 
-    private var place: Place = Place.Root
+    /** Do início até o lugar aberto, com a linha de cada um de onde se entrou no de dentro. */
+    private val trail = FolderTrail<Place>(Place.Root)
+    private val place: Place get() = trail.current
     /** Se a conta estava aberta da última vez que a tela foi montada, e qual era. */
     private var shownSignedIn: Boolean? = null
     private var shownAccountId: String? = null
@@ -206,18 +210,36 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
 
     // --- Lugares --------------------------------------------------------------
 
-    private fun showRoot(focusIndex: Int? = null) {
-        place = Place.Root
+    /** O nome de um lugar no caminho e na Pasta acima. */
+    private fun placeName(target: Place): String = when (target) {
+        Place.Root -> getString(R.string.list_root)
+        is Place.InGroup -> getString(target.group.label)
+        is Place.InFolder -> getString(target.folder.label)
+        is Place.Search -> getString(R.string.keytube_results_for, kindLabel(searchKind), target.query)
+    }
+
+    /** O nome do lugar aberto, para a Pasta acima de um álbum ou playlist aberto daqui. */
+    override val listName: String get() = placeName(place)
+
+    /** Dentro de um grupo, de uma pasta ou da busca, a primeira linha é a Pasta acima, como na biblioteca. */
+    override fun leadingRows(): List<Row> {
+        val parent = trail.parent ?: return emptyList()
+        return listOf(upRow(placeName(parent)) { onBack() })
+    }
+
+    /** O início; o foco vai para a linha [focusId] ou, sem ela, para [focusIndex]. */
+    private fun showRoot(focusId: String? = null, focusIndex: Int? = null) {
+        trail.reset(Place.Root)
         setCanGoBack(false)
-        setHeading(getString(R.string.list_root))
+        setHeading(trail.path(::placeName))
         val rows = rootEntries().map { entry ->
             when (entry) {
-                is Group -> folderRow(entry.name, getString(entry.label)) { showGroup(entry) }
-                is Folder -> folderRow(entry.name, getString(entry.label)) { openFolder(entry) }
+                is Group -> folderRow(entry.name, getString(entry.label)) { enterGroup(entry) }
+                is Folder -> folderRow(entry.name, getString(entry.label)) { enterFolder(entry) }
                 else -> error("Entrada desconhecida")
             }
         }
-        showFolders(rows, getString(R.string.keytube_start), focusIndex)
+        showFolders(rows, getString(R.string.keytube_start), indexOfRow(rows, focusId) ?: focusIndex)
     }
 
     /** O que o início mostra: o grupo do YouTube (só com a conta), o do YouTube Music, Em alta e Moods. */
@@ -231,36 +253,49 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
         return Folder.entries.filter { it.group == group && (signedIn || !it.needsAccount) }
     }
 
-    private fun folderRow(id: String, title: String, onClick: () -> Unit) = Row(
-        id = id,
-        title = title,
-        detail = getString(R.string.library_kind_folder),
-        clickLabel = getString(R.string.keytube_open),
-        onClick = onClick,
-    )
-
-    private fun showGroup(group: Group, focusIndex: Int? = null) {
-        place = Place.InGroup(group)
-        setCanGoBack(true)
-        setHeading(getString(group.label))
-        val rows = groupFolders(group).map { folder -> folderRow(folder.name, getString(folder.label)) { openFolder(folder) } }
-        val empty = if (app.keyTubeAccount.isSignedIn) getString(R.string.keytube_empty_list) else getString(R.string.keytube_start)
-        showFolders(rows, empty, focusIndex ?: 0)
+    /** Entra no grupo [group], com o foco na primeira linha (a Pasta acima) e o som de pasta aberta. */
+    private fun enterGroup(group: Group) {
+        trail.enter(Place.InGroup(group), fromRowId = group.name)
+        showGroup(group)
+        Cues.play(Cue.OPEN)
     }
 
-    private fun openFolder(folder: Folder, notice: String? = null) {
+    /**
+     * Entra na pasta [folder]; o som de pasta aberta toca quando ela chega. As notificações
+     * abrem numa tela por cima, como no Windows.
+     */
+    private fun enterFolder(folder: Folder) {
+        if (folder == Folder.YT_NOTIFICATIONS) {
+            main.push(KeyTubeNotificationsFragment())
+            return
+        }
+        trail.enter(Place.InFolder(folder), fromRowId = folder.name)
+        openFolder(folder, entering = true)
+    }
+
+    /** Mostra o grupo aberto; o foco vai para a linha [focusId] ou, sem ela, para a primeira. */
+    private fun showGroup(group: Group, focusId: String? = null) {
+        setCanGoBack(true)
+        setHeading(trail.path(::placeName))
+        val rows = leadingRows() + groupFolders(group).map { folder -> folderRow(folder.name, getString(folder.label)) { enterFolder(folder) } }
+        val empty = if (app.keyTubeAccount.isSignedIn) getString(R.string.keytube_empty_list) else getString(R.string.keytube_start)
+        showFolders(rows, empty, indexOfRow(rows, focusId) ?: 0)
+    }
+
+    /** Carrega a pasta aberta; com [entering], toca o som de pasta aberta quando ela chega. */
+    private fun openFolder(folder: Folder, notice: String? = null, entering: Boolean = false) {
         if (folder == Folder.YT_NOTIFICATIONS) {
             main.push(KeyTubeNotificationsFragment())
             if (notice != null) announce(notice)
             return
         }
-        place = Place.InFolder(folder)
         setCanGoBack(true)
-        setHeading(getString(folder.label))
+        setHeading(trail.path(::placeName))
         val account = app.keyTubeAccount
         val web = app.youTubeWeb
         if (folder == Folder.CHARTS) {
-            showLoaded(chartCountries(), getString(R.string.keytube_empty_list))
+            showLoaded(chartCountries(), getString(R.string.keytube_empty_list), focusIndex = if (entering) 0 else null)
+            if (entering) Cues.play(Cue.OPEN)
             if (notice != null) announce(notice)
             return
         }
@@ -279,7 +314,9 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
             Folder.YT_SHORTS -> web::shorts
             Folder.CHARTS, Folder.YT_NOTIFICATIONS -> error("Esta pasta não carrega aqui")
         }
-        load(getString(R.string.keytube_empty_list), work, notice)
+        load(getString(R.string.keytube_empty_list), work, notice) {
+            if (entering) Cues.play(Cue.OPEN)
+        }
     }
 
     /**
@@ -316,10 +353,12 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
             openLink(trimmed)
             return
         }
-        place = Place.Search(trimmed)
+        // A busca abre sobre o início, como no Windows: o Voltar volta direto para ele.
+        trail.reset(Place.Root)
+        trail.enter(Place.Search(trimmed), fromRowId = null)
         setCanGoBack(true)
         val kind = searchKind
-        setHeading(getString(R.string.keytube_results_for, kindLabel(kind), trimmed))
+        setHeading(trail.path(::placeName))
         load(getString(R.string.search_nothing_found), { KeyTubeExtractor.search(trimmed, kind) }, notice)
     }
 
@@ -330,21 +369,22 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
     private fun openLink(link: String) = KeyTubeLinks.open(main, link)
 
     /**
-     * O Voltar sobe um nível, com o foco na pasta de onde se saiu: de uma pasta de grupo
-     * para o grupo, do grupo (ou de Em alta, Moods e da busca) para o início.
+     * O Voltar e a Pasta acima sobem um nível, com o foco na pasta de onde se saiu e o som
+     * de volta: de uma pasta de grupo para o grupo, do grupo (ou de Em alta, Moods e da
+     * busca) para o início.
      */
     override fun onBack() {
+        if (!trail.goUp()) return
+        Cues.play(Cue.BACK)
+        val focusId = trail.returnRowId
         when (val current = place) {
-            is Place.InFolder -> {
-                val group = current.folder.group
-                if (group != null && (app.keyTubeAccount.isSignedIn || !group.needsAccount)) {
-                    showGroup(group, groupFolders(group).indexOf(current.folder).coerceAtLeast(0))
-                } else {
-                    showRoot(focusIndex = rootEntries().indexOf(current.folder).coerceAtLeast(0))
-                }
+            Place.Root -> showRoot(focusId, focusIndex = 0)
+            is Place.InGroup -> {
+                val group = current.group
+                if (app.keyTubeAccount.isSignedIn || !group.needsAccount) showGroup(group, focusId) else showRoot(focusIndex = 0)
             }
-            is Place.InGroup -> showRoot(focusIndex = rootEntries().indexOf(current.group).coerceAtLeast(0))
-            else -> showRoot(focusIndex = 0)
+            is Place.InFolder -> openFolder(current.folder)
+            is Place.Search -> search(current.query)
         }
     }
 
