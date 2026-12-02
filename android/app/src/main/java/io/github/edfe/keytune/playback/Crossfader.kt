@@ -78,6 +78,8 @@ internal class Crossfader(
      */
     private var incomingPlayedMs: Long? = null
     private var lastRampAt = 0L
+    /** A próxima falhou ou não saiu a tempo: o crossfade segue pelo relógio até o fim. */
+    private var stuck = false
     /** Quando a passagem do segundo player começou (SWAPPING). */
     private var swapStart = 0L
     /** Em STARTING: onde o segundo player estava ao começar a tocar, e até quando esperar. */
@@ -355,6 +357,7 @@ internal class Crossfader(
         rampStart = SystemClock.elapsedRealtime()
         incomingPlayedMs = null
         lastRampAt = rampStart
+        stuck = false
         state = State.RUNNING
         if (action != null) action() else main.seekToNextMediaItem()
         if (action == null && item != null) finished(item)
@@ -445,13 +448,14 @@ internal class Crossfader(
         mix?.let { return rampMix(it) }
         val now = SystemClock.elapsedRealtime()
         if (helper?.playbackState == Player.STATE_ENDED) releaseHelper()
-        // O relógio da que entra só anda enquanto ela toca de fato.
-        if (main.isPlaying) incomingPlayedMs = (incomingPlayedMs ?: 0L) + (now - lastRampAt)
+        // A próxima falhou ou não sai (erro, link que não abre): o crossfade não fica preso
+        // esperando; o relógio anda assim mesmo, e a que sai desce até o fim, sem corte.
+        if (main.playbackState == Player.STATE_IDLE || (incomingPlayedMs == null && now - rampStart > incomingTimeoutMs())) {
+            stuck = true
+        }
+        // Fora disso, o relógio da que entra só anda enquanto ela toca de fato.
+        if (main.isPlaying || stuck) incomingPlayedMs = (incomingPlayedMs ?: 0L) + (now - lastRampAt)
         lastRampAt = now
-        // A próxima não saiu (erro, link que não abre): o crossfade não fica preso esperando.
-        val stuck = incomingPlayedMs == null &&
-            (main.playbackState == Player.STATE_IDLE || now - rampStart > incomingTimeoutMs())
-        if (stuck) return finish()
         val second = helper
         val volumes = CrossfadeCurve.volumes(
             incomingElapsedMs = incomingPlayedMs,
