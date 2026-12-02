@@ -173,8 +173,7 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
 
         binding.toggle.isVisible = row.checked != null
         binding.toggle.isChecked = row.checked == true
-        bindSlider(binding.slider, row.slider)
-        ViewCompat.setStateDescription(view, row.slider?.state)
+        bindSlider(binding.slider, row.title, row.slider)
 
         view.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) focusedRowId = row.id }
         view.setOnClickListener(row.onClick?.let { action -> View.OnClickListener { action() } })
@@ -206,10 +205,21 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
         ViewCompat.setAccessibilityDelegate(view, RowDelegate(row) { focusedRowId = row.id })
     }
 
-    private fun bindSlider(bar: SeekBar, slider: RowSlider?) {
+    /**
+     * A barra de uma linha de ajuste é um controle à parte, depois do nome e da ajuda, como
+     * no Windows: o TalkBack lê a linha ("Volume dos sons de aviso", e a explicação) e, no
+     * próximo gesto, a barra, com o nome dela antes do valor que ele diz ao mexer.
+     */
+    private fun bindSlider(bar: SeekBar, title: String, slider: RowSlider?) {
         bar.setOnSeekBarChangeListener(null)
         bar.isVisible = slider != null
-        if (slider == null) return
+        if (slider == null) {
+            ViewCompat.setAccessibilityDelegate(bar, null)
+            return
+        }
+        bar.contentDescription = title
+        ViewCompat.setStateDescription(bar, slider.state)
+        ViewCompat.setAccessibilityDelegate(bar, SliderDelegate(slider))
         bar.max = slider.steps
         bar.keyProgressIncrement = 1
         if (bar.progress != slider.value) bar.progress = slider.value
@@ -253,27 +263,38 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
                 info.isCheckable = true
                 info.isChecked = checked
             }
-            row.slider?.let { slider ->
-                info.className = SeekBar::class.java.name
-                info.rangeInfo = AccessibilityNodeInfoCompat.RangeInfoCompat.obtain(
-                    AccessibilityNodeInfoCompat.RangeInfoCompat.RANGE_TYPE_INT,
-                    0f,
-                    slider.steps.toFloat(),
-                    slider.value.toFloat(),
-                )
-                // Uma barra travada (as bandas de um preset embutido) é lida como desativada.
-                info.isEnabled = slider.enabled
-                if (slider.enabled) {
-                    if (slider.value < slider.steps) info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_FORWARD)
-                    if (slider.value > 0) info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_BACKWARD)
-                    info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SET_PROGRESS)
-                }
+        }
+    }
+
+    /**
+     * O que o TalkBack ouve da barra de uma linha de ajuste: o nome (a descrição da barra), o
+     * valor ([RowSlider.state]) e "controle deslizante"; anda um passo por gesto.
+     */
+    private class SliderDelegate(private val slider: RowSlider) : AccessibilityDelegateCompat() {
+        override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+            super.onInitializeAccessibilityNodeInfo(host, info)
+            info.className = SeekBar::class.java.name
+            info.rangeInfo = AccessibilityNodeInfoCompat.RangeInfoCompat.obtain(
+                AccessibilityNodeInfoCompat.RangeInfoCompat.RANGE_TYPE_INT,
+                0f,
+                slider.steps.toFloat(),
+                slider.value.toFloat(),
+            )
+            // Tira os passos da própria SeekBar (um vigésimo da barra); ficam só os de baixo.
+            info.removeAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_FORWARD)
+            info.removeAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_BACKWARD)
+            info.removeAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SET_PROGRESS)
+            // Uma barra travada (as bandas de um preset embutido) é lida como desativada.
+            info.isEnabled = slider.enabled
+            if (slider.enabled) {
+                if (slider.value < slider.steps) info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_FORWARD)
+                if (slider.value > 0) info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_BACKWARD)
+                info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SET_PROGRESS)
             }
         }
 
         override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
-            val slider = row.slider
-            if (slider == null || !slider.enabled) return super.performAccessibilityAction(host, action, args)
+            if (!slider.enabled) return super.performAccessibilityAction(host, action, args)
             // Um passo por gesto: sem isso o TalkBack andaria um vigésimo da barra.
             val target = when (action) {
                 AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD -> slider.value + 1

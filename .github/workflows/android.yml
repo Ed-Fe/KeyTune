@@ -53,7 +53,7 @@ jobs:
           git diff --exit-code -- app/src/main/res
 
       - name: Unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+        run: scripts/gradle_retry.sh testDebugUnitTest
 
       - name: Lint
         # O lint levava uns 4 minutos; se passar muito disso, travou, e o job não fica preso.
@@ -66,7 +66,7 @@ jobs:
           exit $status
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug
+        run: scripts/gradle_retry.sh assembleDebug
 
       # Todo APK de teste tem que sair com a chave do repositório, para instalar por cima.
       - name: Check APK signature
@@ -81,7 +81,7 @@ jobs:
         run: scripts/ci_throwaway_release_key.sh
 
       - name: Build release APK (R8)
-        run: ./gradlew --no-daemon assembleRelease
+        run: scripts/gradle_retry.sh assembleRelease
 
       - name: Check release APK signature
         run: |
@@ -149,7 +149,8 @@ jobs:
         run: scripts/ci_throwaway_release_key.sh
 
       - name: Build app and tests
-        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest assembleRelease
+        # Também baixa o que os testes no emulador usam; tenta de novo se o Maven Central falhar.
+        run: scripts/gradle_retry.sh assembleDebug assembleDebugAndroidTest assembleRelease
 
       - name: Start emulator
         timeout-minutes: 15
