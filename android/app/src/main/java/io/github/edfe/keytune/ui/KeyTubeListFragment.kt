@@ -15,7 +15,9 @@ import io.github.edfe.keytune.playback.MediaItems
 /**
  * Um álbum, uma playlist, um artista, um canal, uma seção ou uma pasta (um país do Em
  * alta, uma categoria de Moods e gêneros) do KeyTube, aberto por cima da tela anterior.
- * Tocar uma música toca a lista a partir dela.
+ * Tocar uma música toca a lista a partir dela. Aberto de outra lista do KeyTube, é uma
+ * pasta como as da biblioteca: a Pasta acima no topo, o caminho no nome da lista, o som
+ * de pasta aberta quando chega e o de volta ao sair.
  */
 class KeyTubeListFragment : KeyTubeScreen() {
     private val args: Bundle get() = requireArguments()
@@ -35,9 +37,10 @@ class KeyTubeListFragment : KeyTubeScreen() {
     private var channelId: String? = null
 
     override fun leadingRows(): List<Row> {
-        if (channelUrl == null) return emptyList()
+        val up = listOfNotNull(nestedUpRow())
+        if (channelUrl == null) return up
         val channel = screenTitle
-        return buildList {
+        return up + buildList {
             add(Row(
                 id = "channel-search",
                 title = getString(R.string.yt_channel_search),
@@ -76,7 +79,10 @@ class KeyTubeListFragment : KeyTubeScreen() {
         return listOf(RowAction(getString(R.string.yt_remove_from_playlist)) {
             background(
                 work = { app.keyTubeAccount.removeFromPlaylist(ref, item) },
-                onError = { exc -> announce(getString(R.string.yt_remove_from_playlist_failed) + " " + KeyTubeException.message(requireContext(), exc)) },
+                onError = { exc ->
+                    Cues.play(requireContext(), Cue.FAILURE)
+                    announce(getString(R.string.yt_remove_from_playlist_failed) + " " + KeyTubeException.message(requireContext(), exc), AnnounceKind.ERRORS)
+                },
             ) {
                 removeItem(item)
                 Cues.play(Cue.SUCCESS)
@@ -109,6 +115,7 @@ class KeyTubeListFragment : KeyTubeScreen() {
                         title = getString(R.string.yt_channel_results, query, channel),
                         openRef = KeyTubeItem.CHANNEL_SEARCH_PREFIX + url + "\n" + query,
                     ),
+                    asParent(),
                 ),
             )
         }
@@ -120,10 +127,13 @@ class KeyTubeListFragment : KeyTubeScreen() {
      */
     private fun manageSubscription(channel: String) {
         withChannelId { id ->
-            announce(getString(R.string.yt_subscription_checking, channel))
+            announce(getString(R.string.yt_subscription_checking, channel), AnnounceKind.PROGRESS)
             background(
                 work = { app.youTubeWeb.channelState(id) },
-                onError = { exc -> announce(getString(R.string.yt_subscription_check_failed) + " " + KeyTubeException.message(requireContext(), exc)) },
+                onError = { exc ->
+                    Cues.play(requireContext(), Cue.FAILURE)
+                    announce(getString(R.string.yt_subscription_check_failed) + " " + KeyTubeException.message(requireContext(), exc), AnnounceKind.ERRORS)
+                },
             ) { state ->
                 if (!state.subscribed) {
                     Dialogs.confirm(
@@ -165,8 +175,15 @@ class KeyTubeListFragment : KeyTubeScreen() {
     private fun channelChange(channel: String, work: () -> Unit, done: String) {
         background(
             work = work,
-            onError = { exc -> announce(getString(R.string.yt_channel_change_failed, channel) + " " + KeyTubeException.message(requireContext(), exc)) },
-        ) { announce(done) }
+            onError = { exc ->
+                Cues.play(requireContext(), Cue.FAILURE)
+                announce(getString(R.string.yt_channel_change_failed, channel) + " " + KeyTubeException.message(requireContext(), exc), AnnounceKind.ERRORS)
+            },
+        ) {
+            // Como no Windows: o som de sucesso e o aviso das confirmações.
+            Cues.play(requireContext(), Cue.SUCCESS)
+            announce(done, AnnounceKind.CONFIRMATIONS)
+        }
     }
 
     /** O "Sobre" do canal numa janela que o TalkBack lê inteira, como a caixa de leitura do Windows. */
@@ -175,7 +192,10 @@ class KeyTubeListFragment : KeyTubeScreen() {
             announce(getString(R.string.yt_channel_about_loading))
             background(
                 work = { app.youTubeWeb.channelAbout(id) },
-                onError = { exc -> announce(getString(R.string.yt_channel_about_failed) + " " + KeyTubeException.message(requireContext(), exc)) },
+                onError = { exc ->
+                    Cues.play(requireContext(), Cue.FAILURE)
+                    announce(getString(R.string.yt_channel_about_failed) + " " + KeyTubeException.message(requireContext(), exc), AnnounceKind.ERRORS)
+                },
             ) { about ->
                 val lines = buildList {
                     add(channel)
@@ -194,7 +214,12 @@ class KeyTubeListFragment : KeyTubeScreen() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        setHeading(screenTitle)
+        // Aberta como pasta, o Voltar (e a Pasta acima) a fecha com o som de volta.
+        val nested = parentList != null
+        setCanGoBack(nested)
+        // O som de entrar na pasta toca uma vez só: não ao girar a tela nem depois de entrar na conta.
+        openCuePending = nested && savedInstanceState == null
+        setHeading(nestedHeading(screenTitle))
         val shelfKey = args.getString(ARG_SHELF)
         val shown = KeyTubeItem(
             kind = kind,
@@ -221,7 +246,12 @@ class KeyTubeListFragment : KeyTubeScreen() {
         )
         if (shelfKey != null) {
             val children = KeyTubeShelves.get(shelfKey)
-            if (children == null) showMessage(getString(R.string.keytube_shelf_gone)) else showLoaded(children, getString(R.string.keytube_empty_list))
+            if (children == null) {
+                showMessage(getString(R.string.keytube_shelf_gone))
+            } else {
+                showLoaded(children, getString(R.string.keytube_empty_list), focusIndex = if (nested) 0 else null)
+                playOpenCue()
+            }
             return
         }
         val loader = contentsLoader(shown)
@@ -229,8 +259,18 @@ class KeyTubeListFragment : KeyTubeScreen() {
             showMessage(getString(R.string.keytube_empty_list))
             return
         }
-        load(getString(R.string.keytube_empty_list), loader)
+        load(getString(R.string.keytube_empty_list), loader) { playOpenCue() }
     }
+
+    private var openCuePending = false
+
+    private fun playOpenCue() {
+        if (!openCuePending) return
+        openCuePending = false
+        Cues.play(Cue.OPEN)
+    }
+
+    override fun onBack() = closeNested()
 
     override fun onDestroy() {
         if (isRemoving) args.getString(ARG_SHELF)?.let(KeyTubeShelves::remove)
@@ -243,13 +283,14 @@ class KeyTubeListFragment : KeyTubeScreen() {
         private const val ARG_REF = "ref"
         private const val ARG_SHELF = "shelf"
 
-        fun create(item: KeyTubeItem) = KeyTubeListFragment().apply {
+        /** [parent] é a lista de onde ele foi aberto como pasta; sem ela (um link, o canal do player), é uma tela só. */
+        fun create(item: KeyTubeItem, parent: ParentList? = null) = KeyTubeListFragment().apply {
             arguments = bundleOf(
                 ARG_TITLE to item.title,
                 ARG_KIND to item.kind.name,
                 ARG_REF to item.openRef,
                 ARG_SHELF to if (item.kind == KeyTubeItem.Kind.SHELF) KeyTubeShelves.put(item.children) else null,
-            )
+            ).also { bundle -> parent?.putInto(bundle) }
         }
     }
 }

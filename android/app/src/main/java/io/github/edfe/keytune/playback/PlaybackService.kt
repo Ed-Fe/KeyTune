@@ -9,8 +9,6 @@ import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.FlagSet
-import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Metadata
@@ -26,13 +24,11 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
-import androidx.media3.exoplayer.PlayerMessage
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.extractor.metadata.id3.InternalFrame
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
-import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
@@ -43,18 +39,13 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
-import io.github.edfe.keytune.core.AbLoopState
-import io.github.edfe.keytune.core.AbRange
-import io.github.edfe.keytune.core.AbRepeat
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.AnnouncerPhrases
 import io.github.edfe.keytune.core.AudioDynamics
-import io.github.edfe.keytune.core.LiveReconnect
 import io.github.edfe.keytune.core.PlaybackModes
 import io.github.edfe.keytune.core.PlaylistResume
 import io.github.edfe.keytune.core.PlaylistResumePoint
 import io.github.edfe.keytune.core.PositionText
-import io.github.edfe.keytune.core.RadioStreamTitle
 import io.github.edfe.keytune.core.RepeatModes
 import io.github.edfe.keytune.core.ResumePolicy
 import io.github.edfe.keytune.core.Shortcuts
@@ -83,8 +74,7 @@ class PlaybackService : MediaSessionService() {
     private val app: KeyTuneApp get() = application as KeyTuneApp
     private val handler = Handler(Looper.getMainLooper())
 
-    private val abLoop = AbLoopState()
-    private var abMessage: PlayerMessage? = null
+    private lateinit var abLoop: AbLoopController
 
     private var noticeText = ""
     private var noticeSequence = 0
@@ -109,12 +99,10 @@ class PlaybackService : MediaSessionService() {
     private var stopAtEnd = false
     /** Se a próxima faixa é carregada antes da hora; não, quando o player vai parar ao fim desta. */
     private var preloadingNext = true
-    /** A música que a rádio atual diz que está tocando (o título ICY, já limpo), ou vazio. */
-    private var radioTitle = ""
+    /** A música que a rádio atual diz que está tocando (o título ICY, já limpo). */
+    private lateinit var radioTitle: RadioTitleTracker
     /** As tentativas de reconectar a transmissão ao vivo que caiu, como no Windows. */
-    private var reconnectAttempts = 0
-    private var reconnectMediaId: String? = null
-    private val reconnect = Runnable { reconnectLive() }
+    private lateinit var liveReconnect: LiveReconnector
     /** O aviso de sessão restaurada, que espera a tela do KeyTune se ligar ao player. */
     private var pendingRestoreNotice: String? = null
     private val restoreNotice = Runnable {
@@ -179,6 +167,18 @@ class PlaybackService : MediaSessionService() {
             ?.let { player.audioSessionId = it }
         Cues.attach(this)
         announcer = TrackAnnouncer(this, settings)
+        // Antes de ouvir o player: a troca de faixa e os erros já passam por eles.
+        abLoop = AbLoopController(this, player, bookmarksFor = { app.bookmarks.bookmarksFor(it) }, changed = ::publishState)
+        radioTitle = RadioTitleTracker(
+            this,
+            player,
+            settings,
+            announcer,
+            notice = { notice(it, AnnounceKind.TRACK) },
+            changed = ::publishState,
+            metadataChanged = ::postSessionMetadata,
+        )
+        liveReconnect = LiveReconnector(this, player, handler, notice = { notice(it, AnnounceKind.PLAYBACK) })
         sleepTimer = SleepTimer(
             this,
             player,
@@ -201,7 +201,7 @@ class PlaybackService : MediaSessionService() {
             handler,
             settings,
             newPlayer = ::newCrossfadePlayer,
-            allowed = { !isLive() && !abLoop.isLooping && abLoop.pendingStartMs == null },
+            allowed = { !isLive() && !abLoop.isActive },
             finished = { item ->
                 app.resume.remove(item.mediaId)
                 markEpisodeFinished(item)
@@ -243,7 +243,7 @@ class PlaybackService : MediaSessionService() {
                 .putExtra(MainActivity.EXTRA_OPEN_PLAYER, true),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        sessionPlayer = SeekStepPlayer(player)
+        sessionPlayer = SeekStepPlayer(player, settings, shortFade, crossfader, radioTitle = { radioTitle.title })
         session = MediaSession.Builder(this, sessionPlayer)
             .setCallback(sessionCallback)
             .setSessionActivity(openApp)
@@ -353,9 +353,9 @@ class PlaybackService : MediaSessionService() {
                 return Futures.immediateFuture(SessionResult(SessionError.ERROR_PERMISSION_DENIED))
             }
             val message = when (customCommand.customAction) {
-                PlaybackCommands.AB_PRESS -> pressAb()
-                PlaybackCommands.AB_BOOKMARKS -> loopBetweenBookmarks()
-                PlaybackCommands.AB_CLEAR -> clearAb(announce = true)
+                PlaybackCommands.AB_PRESS -> abLoop.press()
+                PlaybackCommands.AB_BOOKMARKS -> abLoop.loopBetweenBookmarks()
+                PlaybackCommands.AB_CLEAR -> abLoop.clear(announce = true)
                 PlaybackCommands.SET_SKIP_SILENCE -> setSkipSilence(args.getBoolean(PlaybackCommands.ARG_ENABLED))
                 PlaybackCommands.SET_REPEAT -> setRepeat(args.getInt(PlaybackCommands.ARG_MODE, RepeatModes.OFF))
                 PlaybackCommands.CYCLE_REPEAT -> setRepeat(RepeatModes.next(currentRepeatMode()))
@@ -445,9 +445,9 @@ class PlaybackService : MediaSessionService() {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             retriedVideoId = null
-            cancelReconnect()
+            liveReconnect.cancel()
             pendingRestoreNotice = null
-            clearRadioTitle()
+            radioTitle.clear()
             chapters.onItemChanged(mediaItem)
             history.onItemChanged()
             youTubeHistory.onItemChanged(mediaItem)
@@ -457,7 +457,7 @@ class PlaybackService : MediaSessionService() {
             onPlaylistMaybeChanged()
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && !inAutoDjSession()) applyNewListModes()
             rememberPlaylistPoint(mediaItem, player.currentMediaItemIndex, player.currentPosition, force = true)
-            clearAb(announce = false)
+            abLoop.clear(announce = false)
             applySkipSilence()
             announceTrack(mediaItem, reason)
             if (mediaItem == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
@@ -492,7 +492,7 @@ class PlaybackService : MediaSessionService() {
                 return
             }
             // Uma rádio ou live que caiu por erro de rede volta sozinha, três vezes, como no Windows.
-            if (item != null && isLiveItem(item) && LiveReconnect.isRecoverable(error.errorCode) && scheduleReconnect(item)) return
+            if (item != null && liveReconnect.onError(item, error.errorCode)) return
             val title = item?.let { MediaItems.label(it.mediaMetadata) }.orEmpty().ifEmpty { getString(R.string.untitled) }
             val message = if (videoId != null) {
                 KeyTubeException.message(this@PlaybackService, error)
@@ -540,7 +540,7 @@ class PlaybackService : MediaSessionService() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             // Voltou a tocar: a próxima queda tem as três tentativas de novo.
-            if (isPlaying) reconnectAttempts = 0
+            liveReconnect.onIsPlayingChanged(isPlaying)
             chapters.onIsPlayingChanged(isPlaying)
             history.onIsPlayingChanged(isPlaying)
             youTubeHistory.onIsPlayingChanged(isPlaying)
@@ -552,13 +552,13 @@ class PlaybackService : MediaSessionService() {
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
             applySkipSilence()
             // A mudança chega às telas e à notificação sem a música da rádio; ela volta logo depois.
-            if (radioTitle.isNotEmpty()) postSessionMetadata()
+            if (radioTitle.title.isNotEmpty()) postSessionMetadata()
         }
 
         override fun onMetadata(metadata: Metadata) {
             for (index in 0 until metadata.length()) {
                 val icy = metadata.get(index) as? IcyInfo ?: continue
-                onRadioTitle(icy.title)
+                radioTitle.onTitle(icy.title)
             }
         }
 
@@ -830,67 +830,6 @@ class PlaybackService : MediaSessionService() {
         return getString(if (enabled) R.string.autoplay_next_on else R.string.autoplay_next_off)
     }
 
-    // --- Repetição A-B --------------------------------------------------------
-
-    private fun pressAb(): String {
-        if (player.currentMediaItem == null || player.isCurrentMediaItemLive) return getString(R.string.ab_unavailable)
-        val message = when (val result = abLoop.press(player.currentPosition)) {
-            is AbLoopState.Result.StartMarked ->
-                getString(R.string.ab_start_marked, PositionText.format(result.positionMs))
-            is AbLoopState.Result.LoopOn -> {
-                armLoop(result.range)
-                getString(R.string.ab_looping, PositionText.format(result.range.startMs), PositionText.format(result.range.endMs))
-            }
-            AbLoopState.Result.TooShort -> getString(R.string.ab_too_short)
-            AbLoopState.Result.Off -> {
-                disarmLoop()
-                getString(R.string.ab_off)
-            }
-        }
-        publishState()
-        return message
-    }
-
-    private fun loopBetweenBookmarks(): String {
-        val item = player.currentMediaItem ?: return getString(R.string.ab_unavailable)
-        val range = AbRepeat.betweenBookmarks(app.bookmarks.bookmarksFor(item.mediaId), player.currentPosition)
-            ?: return getString(R.string.ab_no_bookmark_after)
-        abLoop.set(range)
-        armLoop(range)
-        publishState()
-        return getString(R.string.ab_looping, PositionText.format(range.startMs), PositionText.format(range.endMs))
-    }
-
-    private fun clearAb(announce: Boolean): String {
-        val wasActive = abLoop.isLooping || abLoop.pendingStartMs != null
-        abLoop.clear()
-        disarmLoop()
-        publishState()
-        return getString(if (wasActive || announce) R.string.ab_off else R.string.ab_none)
-    }
-
-    /** Uma mensagem do player no ponto B volta ao ponto A; ela fica valendo a cada passagem. */
-    private fun armLoop(range: AbRange) {
-        disarmLoop()
-        // A mensagem segue a faixa mesmo se a fila for reorganizada; por isso a conferência
-        // é pela própria faixa, não pela posição dela na fila.
-        val index = player.currentMediaItemIndex
-        val item = player.currentMediaItem
-        abMessage = player.createMessage { _, _ ->
-            if (abLoop.range == range && player.currentMediaItem === item) player.seekTo(player.currentMediaItemIndex, range.startMs)
-        }
-            .setLooper(Looper.getMainLooper())
-            .setPosition(index, range.endMs)
-            .setDeleteAfterDelivery(false)
-            .send()
-        if (player.currentPosition !in range.startMs until range.endMs) player.seekTo(index, range.startMs)
-    }
-
-    private fun disarmLoop() {
-        abMessage?.cancel()
-        abMessage = null
-    }
-
     // --- Modo locutor ----------------------------------------------------------
 
     /**
@@ -898,7 +837,9 @@ class PlaybackService : MediaSessionService() {
      * faixa, ou trocar a mesma de lugar na fila (uma reconexão ao vivo), não fala de novo.
      */
     private fun announceTrack(item: MediaItem?, reason: Int) {
-        announcer.stop()
+        // A faixa nova começa no volume cheio; no crossfade, a que sai ainda toca e a música
+        // volta aos poucos, como no Windows.
+        announcer.stop(immediate = !crossfader.isMixing)
         if (item == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
         val repeated = reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && item.mediaId == announcedMediaId
         announcedMediaId = item.mediaId
@@ -918,78 +859,10 @@ class PlaybackService : MediaSessionService() {
 
     // --- Rádio: a música de agora --------------------------------------------
 
-    /**
-     * O stream da rádio mudou de título (ICY): como no Windows, o nome da estação continua o
-     * mesmo e a música aparece ao lado dele, na notificação e no anúncio de status (S).
-     */
-    private fun onRadioTitle(raw: String?) {
-        val item = player.currentMediaItem ?: return
-        if (!MediaItems.isLiveRadio(item.mediaMetadata)) return
-        val station = stationName(item)
-        val title = RadioStreamTitle.clean(raw, item.localConfiguration?.uri?.toString() ?: item.mediaId, station)
-        if (title == radioTitle) return
-        radioTitle = title
-        postSessionMetadata()
-        if (title.isEmpty()) {
-            publishState()
-            return
-        }
-        if (app.settings.announcerEnabled) {
-            // Com o locutor, a música da rádio é falada por ele, como a troca de faixa.
-            AnnouncerPhrases.trackOf(null, null, title)?.let { track ->
-                announcer.announce(track) { player.playWhenReady && player.currentMediaItem?.mediaId == item.mediaId }
-            }
-            publishState()
-        } else {
-            notice(getString(R.string.radio_now_playing, station, title), AnnounceKind.TRACK)
-        }
-    }
-
-    private fun stationName(item: MediaItem): String =
-        (item.mediaMetadata.station ?: item.mediaMetadata.title ?: item.mediaMetadata.displayTitle)?.toString().orEmpty()
-
-    private fun clearRadioTitle() {
-        if (radioTitle.isEmpty()) return
-        radioTitle = ""
-        postSessionMetadata()
-    }
-
     /** Depois dos avisos do player, a sessão (telas, notificação, relógio) recebe o que ela mostra agora. */
     private fun postSessionMetadata() {
         handler.removeCallbacks(refreshSessionMetadata)
         handler.post(refreshSessionMetadata)
-    }
-
-    // --- Reconexão ao vivo ----------------------------------------------------
-
-    private fun isLiveItem(item: MediaItem): Boolean =
-        MediaItems.isLiveRadio(item.mediaMetadata) || MediaItems.isLiveStream(item) || player.isCurrentMediaItemLive
-
-    /** Marca a próxima tentativa; `false` quando as três já foram (o erro é anunciado como sempre). */
-    private fun scheduleReconnect(item: MediaItem): Boolean {
-        val delay = LiveReconnect.delayFor(reconnectAttempts) ?: return false
-        if (reconnectAttempts == 0) notice(getString(R.string.live_reconnecting), AnnounceKind.PLAYBACK)
-        reconnectAttempts++
-        reconnectMediaId = item.mediaId
-        handler.removeCallbacks(reconnect)
-        handler.postDelayed(reconnect, delay)
-        return true
-    }
-
-    private fun reconnectLive() {
-        val item = player.currentMediaItem ?: return
-        // Outra mídia, ou a pessoa já tocou de novo: a tentativa não vale mais.
-        if (item.mediaId != reconnectMediaId || player.playerError == null) return
-        // A lista de uma live do YouTube vence: pede uma nova, como o Windows resolve a transmissão de novo.
-        YouTubeLinks.videoId(item.mediaId)?.let(KeyTubeStreams::invalidate)
-        if (MediaItems.isLiveStream(item) || player.isCurrentMediaItemLive) player.seekToDefaultPosition()
-        player.prepare()
-    }
-
-    private fun cancelReconnect() {
-        handler.removeCallbacks(reconnect)
-        reconnectAttempts = 0
-        reconnectMediaId = null
     }
 
     // --- Sessão restaurada -----------------------------------------------------
@@ -1022,14 +895,10 @@ class PlaybackService : MediaSessionService() {
         // parada ao fim da faixa acompanha todos.
         syncStopAtEnd()
         val extras = Bundle().apply {
-            abLoop.range?.let {
-                putLong(PlaybackCommands.EXTRA_AB_START, it.startMs)
-                putLong(PlaybackCommands.EXTRA_AB_END, it.endMs)
-            }
-            abLoop.pendingStartMs?.let { putLong(PlaybackCommands.EXTRA_AB_PENDING, it) }
+            abLoop.putState(this)
             putBoolean(PlaybackCommands.EXTRA_SKIP_SILENCE, app.settings.skipSilence)
             putBoolean(PlaybackCommands.EXTRA_REPEAT_STOP, stopAtEnd)
-            if (radioTitle.isNotEmpty()) putString(PlaybackCommands.EXTRA_RADIO_TITLE, radioTitle)
+            if (radioTitle.title.isNotEmpty()) putString(PlaybackCommands.EXTRA_RADIO_TITLE, radioTitle.title)
             putBoolean(PlaybackCommands.EXTRA_AUTOPLAY_NEXT, app.settings.autoplayNext)
             putString(PlaybackCommands.EXTRA_NOTICE, noticeText)
             putInt(PlaybackCommands.EXTRA_NOTICE_SEQUENCE, noticeSequence)
@@ -1041,127 +910,6 @@ class PlaybackService : MediaSessionService() {
             if (::autoDjSession.isInitialized) autoDjSession.putState(this)
         }
         session?.setSessionExtras(extras)
-    }
-
-    /**
-     * Na notificação, o nome do arquivo entra quando a mídia não tem título nas tags;
-     * sem isso, uma faixa sem tags apareceria sem nome.
-     */
-    private class TitleFallbackNotificationProvider(service: MediaSessionService) : DefaultMediaNotificationProvider(service) {
-        override fun getNotificationContentTitle(metadata: MediaMetadata): CharSequence? =
-            metadata.title ?: metadata.displayTitle ?: metadata.station
-    }
-
-    /**
-     * O player que a sessão mostra às telas, fones, relógio, carro e tela de bloqueio: avançar
-     * e voltar usam o passo das configurações na hora, mesmo depois que ele muda; pausar e
-     * parar passam pelo fade curto; e trocar de faixa pelos controles passa pelo crossfade,
-     * quando ele vale também para a troca manual.
-     */
-    private inner class SeekStepPlayer(private val exo: ExoPlayer) : ForwardingPlayer(exo) {
-        private val stepMs: Long get() = app.settings.seekStepSeconds * 1000L
-        /** Quem ouve este player (a sessão), para receber a música da rádio quando ela muda. */
-        private val metadataListeners = mutableListOf<Player.Listener>()
-
-        override fun addListener(listener: Player.Listener) {
-            super.addListener(listener)
-            metadataListeners += listener
-        }
-
-        override fun removeListener(listener: Player.Listener) {
-            super.removeListener(listener)
-            metadataListeners -= listener
-        }
-
-        /** Numa rádio, a música que o stream anuncia entra na linha do artista; o título continua a estação. */
-        override fun getMediaMetadata(): MediaMetadata {
-            val metadata = super.getMediaMetadata()
-            if (radioTitle.isEmpty()) return metadata
-            val radio = MediaItems.isLiveRadio(metadata) || (exo.currentMediaItem?.mediaMetadata?.let(MediaItems::isLiveRadio) ?: false)
-            return if (radio) metadata.buildUpon().setArtist(radioTitle).build() else metadata
-        }
-
-        /** Avisa a sessão de que [getMediaMetadata] mudou sem o player perceber (a música da rádio). */
-        fun refreshMetadata() {
-            val metadata = mediaMetadata
-            val events = Player.Events(FlagSet.Builder().add(Player.EVENT_MEDIA_METADATA_CHANGED).build())
-            metadataListeners.toList().forEach { listener ->
-                listener.onMediaMetadataChanged(metadata)
-                listener.onEvents(this, events)
-            }
-        }
-
-        override fun play() {
-            shortFade.cancel()
-            super.play()
-        }
-
-        override fun pause() {
-            crossfader.settle()
-            shortFade.run { exo.pause() }
-        }
-
-        override fun setPlayWhenReady(playWhenReady: Boolean) {
-            if (playWhenReady) play() else pause()
-        }
-
-        override fun stop() {
-            crossfader.settle()
-            shortFade.run { exo.stop() }
-        }
-
-        override fun seekToNext() {
-            if (exo.hasNextMediaItem()) crossfader.change { exo.seekToNextMediaItem() } else super.seekToNext()
-        }
-
-        override fun seekToNextMediaItem() {
-            if (exo.hasNextMediaItem()) crossfader.change { exo.seekToNextMediaItem() } else super.seekToNextMediaItem()
-        }
-
-        override fun seekToPrevious() {
-            // Depois dos primeiros segundos, "anterior" volta ao começo da mesma faixa: não é troca.
-            if (exo.hasPreviousMediaItem() && exo.currentPosition <= exo.maxSeekToPreviousPosition) {
-                crossfader.change { exo.seekToPreviousMediaItem() }
-            } else {
-                super.seekToPrevious()
-            }
-        }
-
-        override fun seekToPreviousMediaItem() {
-            if (exo.hasPreviousMediaItem()) crossfader.change { exo.seekToPreviousMediaItem() } else super.seekToPreviousMediaItem()
-        }
-
-        override fun seekToDefaultPosition(mediaItemIndex: Int) {
-            if (mediaItemIndex != exo.currentMediaItemIndex) {
-                crossfader.change { exo.seekToDefaultPosition(mediaItemIndex) }
-            } else {
-                super.seekToDefaultPosition(mediaItemIndex)
-            }
-        }
-
-        override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
-            if (mediaItemIndex != exo.currentMediaItemIndex) {
-                crossfader.change { exo.seekTo(mediaItemIndex, positionMs) }
-            } else {
-                super.seekTo(mediaItemIndex, positionMs)
-            }
-        }
-
-        override fun getSeekBackIncrement(): Long = stepMs
-
-        override fun getSeekForwardIncrement(): Long = stepMs
-
-        override fun seekBack() = seekByStep(-stepMs)
-
-        override fun seekForward() = seekByStep(stepMs)
-
-        private fun seekByStep(deltaMs: Long) {
-            if (!isCurrentMediaItemSeekable) return
-            var target = (currentPosition + deltaMs).coerceAtLeast(0)
-            val length = duration
-            if (length != C.TIME_UNSET) target = target.coerceAtMost(length)
-            seekTo(target)
-        }
     }
 
     private companion object {

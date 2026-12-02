@@ -1563,6 +1563,10 @@ msgstr ""
 msgid "Equalizador"
 msgstr ""
 
+#. navigate_back
+msgid "Voltar"
+msgstr ""
+
 #. equalizer_enable
 msgid "Ativar equalizador"
 msgstr ""
@@ -1581,10 +1585,6 @@ msgstr ""
 
 #. equalizer_builtin_suffix
 msgid "%1$s (embutido)"
-msgstr ""
-
-#. equalizer_bands_builtin_hint
-msgid "Os presets embutidos não mudam. Para ajustar a pré-amplificação e as bandas, use Duplicar."
 msgstr ""
 
 #. equalizer_bands_custom_hint
@@ -1673,6 +1673,26 @@ msgstr ""
 
 #. equalizer_bands_heading
 msgid "Bandas do equalizador"
+msgstr ""
+
+#. equalizer_edit
+msgid "Editar preset"
+msgstr ""
+
+#. equalizer_edit_custom_detail
+msgid "A pré-amplificação e as bandas deste preset."
+msgstr ""
+
+#. equalizer_edit_builtin_detail
+msgid "Os presets embutidos não mudam: cria uma cópia para você ajustar as bandas."
+msgstr ""
+
+#. equalizer_editor_title
+msgid "Editar preset: %1$s"
+msgstr ""
+
+#. equalizer_preset_missing
+msgid "Este preset não existe mais."
 msgstr ""
 
 #. equalizer_preamp
@@ -5109,6 +5129,14 @@ msgstr ""
 
 #. cue_list_edge
 msgid "Fim ou começo da lista"
+msgstr ""
+
+#. cue_open
+msgid "Pasta ou lista aberta"
+msgstr ""
+
+#. cue_back
+msgid "Volta à pasta ou lista anterior"
 msgstr ""
 
 #. cue_queue_added

@@ -2,8 +2,6 @@ package io.github.edfe.keytune.playback
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,6 +12,7 @@ import android.util.Log
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnouncedTrack
 import io.github.edfe.keytune.core.AnnouncerPhrases
+import io.github.edfe.keytune.core.DuckCurve
 import io.github.edfe.keytune.data.Settings
 import java.util.Locale
 
@@ -21,19 +20,22 @@ import java.util.Locale
  * O modo locutor, como o do KeyTune para Windows: no começo de cada faixa, uma voz diz o
  * nome dela por cima da música, como numa rádio ("Você está ouvindo..., na KeyTune FM").
  *
- * A voz é a síntese de fala do sistema. Enquanto ela fala, o app pede o foco do áudio "com
- * abaixamento", e o player abaixa a música até a fala acabar. Tudo roda na linha principal.
- * As Preferências usam outro objeto destes só para listar as vozes e tocar o exemplo.
+ * A voz é a síntese de fala do sistema. Como no Windows, a música desce aos poucos
+ * ([DuckCurve.LOWER_MS]), a voz fala por cima e, quando ela acaba, a música volta aos poucos
+ * ([DuckCurve.RESTORE_MS]). O abaixamento é do próprio app ([MusicDuck]) e vale para os dois
+ * players do crossfade; o foco de áudio não é pedido, porque com ele o sistema baixava só o
+ * player principal, de uma vez. Tudo roda na linha principal. As Preferências usam outro
+ * objeto destes só para listar as vozes e tocar o exemplo.
  */
 class TrackAnnouncer(context: Context, private val settings: Settings) {
     private val context = context.applicationContext
     private val handler = Handler(Looper.getMainLooper())
-    private val audio = this.context.getSystemService(AudioManager::class.java)
     private var tts: TextToSpeech? = null
     private var ready = false
     private var queued: String? = null
     private var whenReady: (() -> Unit)? = null
-    private var focus: AudioFocusRequest? = null
+    /** Se este locutor está com a música abaixada. */
+    private var ducked = false
     private var currentUtterance: String? = null
     private var utterances = 0
     private var variant = 0
@@ -43,37 +45,46 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
 
     /**
      * Uma faixa começou: com o modo locutor ligado, a voz fala o nome dela um pouco depois
-     * do começo, se [stillPlaying] ainda disser que ela está tocando.
+     * do começo, se [stillPlaying] ainda disser que ela está tocando. Como no Windows, a
+     * música desce primeiro e a voz entra quando ela já está baixa.
      */
     fun announce(track: AnnouncedTrack, stillPlaying: () -> Boolean) {
         stop()
         if (!settings.announcerEnabled) return
-        val start = Runnable {
-            scheduled = null
-            if (!settings.announcerEnabled || !stillPlaying()) return@Runnable
+        later(AnnouncerPhrases.START_DELAY_MS) {
+            if (!settings.announcerEnabled || !stillPlaying()) return@later
             val text = AnnouncerPhrases.text(track, variant, templates(WITH_ARTIST), templates(TITLE_ONLY))
-            if (text.isEmpty()) return@Runnable
+            if (text.isEmpty()) return@later
             variant++
-            speak(text)
+            lowerMusic()
+            later(DuckCurve.LOWER_MS) {
+                if (settings.announcerEnabled && stillPlaying()) speak(text) else restoreMusic()
+            }
         }
-        scheduled = start
-        handler.postDelayed(start, AnnouncerPhrases.START_DELAY_MS)
     }
 
-    /** "Ouvir um exemplo agora": a frase de exemplo, com a voz, a velocidade e o volume de agora. */
+    /**
+     * "Ouvir um exemplo agora": a frase de exemplo, com a voz, a velocidade e o volume de
+     * agora. Ela começa na hora; uma música tocando desce junto.
+     */
     fun preview() {
         stop()
+        lowerMusic()
         speak(context.getString(R.string.announcer_preview_text))
     }
 
-    /** Cala a voz (pausa, faixa nova) e devolve o volume da música. */
-    fun stop() {
+    /**
+     * Cala a voz e devolve o volume da música: aos poucos (uma pausa, a troca no crossfade,
+     * em que a faixa que sai ainda toca) ou, com [immediate], de uma vez (uma faixa nova que
+     * já começa no volume cheio, como no Windows).
+     */
+    fun stop(immediate: Boolean = false) {
         scheduled?.let { handler.removeCallbacks(it) }
         scheduled = null
         queued = null
         currentUtterance = null
         if (ready) tts?.stop()
-        abandonFocus()
+        restoreMusic(immediate)
     }
 
     fun release() {
@@ -124,6 +135,8 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
             engine.shutdown()
             tts = null
             queued = null
+            // Sem voz, a música não fica abaixada à espera dela.
+            restoreMusic()
             // Sem síntese, a lista das vozes chega vazia: fica só a automática.
             val waiting = whenReady
             whenReady = null
@@ -161,10 +174,9 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
         }
         val id = "keytune-announcer-${++utterances}"
         currentUtterance = id
-        requestFocus()
         if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, params, id) != TextToSpeech.SUCCESS) {
             currentUtterance = null
-            abandonFocus()
+            restoreMusic()
         }
     }
 
@@ -199,35 +211,54 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
         override fun onStop(utteranceId: String?, interrupted: Boolean) = finished(utteranceId)
     }
 
-    /** Vem da linha da síntese: a música volta ao volume cheio quando a fala de agora termina. */
+    /** Vem da linha da síntese: a música volta aos poucos quando a fala de agora termina. */
     private fun finished(utteranceId: String?) {
         handler.post {
             if (utteranceId != null && utteranceId == currentUtterance) {
                 currentUtterance = null
-                abandonFocus()
+                restoreMusic()
             }
         }
     }
 
-    private fun requestFocus() {
-        if (focus != null) return
-        val manager = audio ?: return
-        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-            .setAudioAttributes(SPEECH_ATTRIBUTES)
-            .setOnAudioFocusChangeListener({ }, handler)
-            .build()
-        manager.requestAudioFocus(request)
-        focus = request
+    /** Faz [action] daqui a [delayMs], no lugar do que estava agendado. */
+    private fun later(delayMs: Long, action: () -> Unit) {
+        scheduled?.let { handler.removeCallbacks(it) }
+        val step = Runnable {
+            scheduled = null
+            action()
+        }
+        scheduled = step
+        handler.postDelayed(step, delayMs)
     }
 
-    private fun abandonFocus() {
-        val request = focus ?: return
-        focus = null
-        audio?.abandonAudioFocusRequest(request)
+    private fun lowerMusic() {
+        ducked = true
+        MusicDuck.lower(this)
+        handler.removeCallbacks(watchdog)
+        handler.postDelayed(watchdog, MAX_DUCK_MS)
+    }
+
+    private fun restoreMusic(immediate: Boolean = false) {
+        // Uma troca de faixa no meio da volta gradual também a termina de uma vez.
+        if (!ducked && !immediate) return
+        ducked = false
+        handler.removeCallbacks(watchdog)
+        MusicDuck.restore(this, immediate)
+    }
+
+    /** Se a síntese travar e nunca avisar o fim da fala, a música não fica abaixada para sempre. */
+    private val watchdog = Runnable {
+        Log.w(TAG, "The announcer never finished speaking; restoring the music")
+        currentUtterance = null
+        restoreMusic()
     }
 
     private companion object {
         const val TAG = "KeyTuneAnnouncer"
+
+        /** O máximo que a música fica abaixada por uma fala: o nome de uma faixa cabe com folga. */
+        const val MAX_DUCK_MS = 30_000L
 
         /** Uma voz que fala por cima da música, como as instruções de um GPS. */
         val SPEECH_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()

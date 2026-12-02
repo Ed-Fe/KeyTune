@@ -7,8 +7,10 @@ import androidx.media3.common.MediaItem
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.DownloadNames
 import io.github.edfe.keytune.download.MediaDownloads
+import io.github.edfe.keytune.playback.Cues
 
 /**
  * Os pedidos de download das telas: o Baixar de uma faixa (o menu dela e o `Ctrl+Shift+B`)
@@ -50,6 +52,8 @@ object DownloadActions {
             .setPositiveButton(R.string.download_cancel_one) { _, _ -> app(window).downloads.cancel(request) }
             .setNegativeButton(R.string.download_keep, null)
             .show()
+        // O som da pergunta de confirmação, como no Windows (o Dialogs.confirm toca o mesmo).
+        Cues.play(window, Cue.QUESTION)
     }
 
     /**

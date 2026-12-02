@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.text.InputType
 import android.view.View
 import androidx.core.os.bundleOf
 import androidx.media3.common.C
@@ -22,7 +21,6 @@ import io.github.edfe.keytune.playback.MediaItems
 import io.github.edfe.keytune.playback.PlaybackCommands
 import io.github.edfe.keytune.playback.SleepTimer
 import io.github.edfe.keytune.playback.repeatLabel
-import java.text.NumberFormat
 
 /**
  * Mais opções do player, em duas partes:
@@ -118,7 +116,7 @@ class PlayerOptionsFragment : ListScreen() {
             Row(
                 id = "speed",
                 title = getString(R.string.speed_title),
-                detail = speedText(player.playbackParameters.speed),
+                detail = PlayerStateText.speedText(player.playbackParameters.speed),
                 clickLabel = getString(R.string.prefs_change),
                 onClick = { withPlayer(::chooseSpeed) },
             ),
@@ -204,28 +202,18 @@ class PlayerOptionsFragment : ListScreen() {
         }
     }
 
-    private fun speedText(speed: Float): String {
-        val format = NumberFormat.getNumberInstance()
-        format.maximumFractionDigits = 2
-        return format.format(speed.toDouble()) + "x"
-    }
-
     /** De 0,25x a 3x, de 0,25 em 0,25, como no Windows; uma velocidade fora da lista não marca nenhuma. */
     private fun chooseSpeed(player: Player) {
-        val labels = Shortcuts.SPEED_CHOICES.map(::speedText)
+        val labels = Shortcuts.SPEED_CHOICES.map(PlayerStateText::speedText)
         val checked = Shortcuts.speedChoiceIndex(player.playbackParameters.speed)
         Dialogs.choose(requireContext(), getString(R.string.speed_title), labels, checked) { which ->
             val speed = Shortcuts.SPEED_CHOICES[which]
             withPlayer { it.playbackParameters = it.playbackParameters.withSpeed(speed) }
-            announce(getString(R.string.speed_button, speedText(speed)), AnnounceKind.SPEED)
+            announce(getString(R.string.speed_button, PlayerStateText.speedText(speed)), AnnounceKind.SPEED)
         }
     }
 
     // --- Tom -----------------------------------------------------------------------
-
-    private fun pitchText(semitones: Int): String =
-        if (semitones == 0) getString(R.string.pitch_original)
-        else getString(R.string.pitch_semitones, (if (semitones > 0) "+" else "") + semitones)
 
     /** A barra vai de -12 a +12 semitons; o meio é o tom original. */
     private fun pitchRow(semitones: Int): Row = Row(
@@ -234,7 +222,7 @@ class PlayerOptionsFragment : ListScreen() {
         slider = RowSlider(
             steps = Shortcuts.PITCH_MAX - Shortcuts.PITCH_MIN,
             value = semitones.coerceIn(Shortcuts.PITCH_MIN, Shortcuts.PITCH_MAX) - Shortcuts.PITCH_MIN,
-            state = pitchText(semitones),
+            state = PlayerStateText.pitchText(requireContext(), semitones),
         ) { progress -> setPitch(progress + Shortcuts.PITCH_MIN) },
         actions = listOf(RowAction(getString(R.string.shortcut_pitch_reset)) { setPitch(0) }),
     )
@@ -248,16 +236,12 @@ class PlayerOptionsFragment : ListScreen() {
     // --- Temporizador ----------------------------------------------------------------
 
     private fun sleepText(state: Bundle): String {
-        val endAt = state.getLong(PlaybackCommands.EXTRA_SLEEP_AT, -1)
         val endOfItem = state.getBoolean(PlaybackCommands.EXTRA_SLEEP_END_OF_ITEM, false)
+        // Arredondados para cima: com 4 minutos e meio, ainda "faltam 5 minutos".
+        val minutes = PlayerStateText.sleepMinutesLeft(state)
         return when {
             endOfItem -> getString(R.string.sleep_button_end_of_item)
-            endAt > 0 -> {
-                // Arredonda para cima: com 4 minutos e meio, ainda "faltam 5 minutos".
-                val leftMs = (endAt - SystemClock.elapsedRealtime()).coerceAtLeast(0)
-                val minutes = ((leftMs + SleepTimer.ONE_MINUTE_MS - 1) / SleepTimer.ONE_MINUTE_MS).toInt().coerceAtLeast(1)
-                if (minutes == 1) getString(R.string.sleep_button_left_one) else getString(R.string.sleep_button_left_many, minutes)
-            }
+            minutes != null -> if (minutes == 1) getString(R.string.sleep_button_left_one) else getString(R.string.sleep_button_left_many, minutes)
             else -> getString(R.string.sleep_button_off)
         }
     }
@@ -274,37 +258,13 @@ class PlayerOptionsFragment : ListScreen() {
     }
 
     private fun chooseSleepTimer() {
-        val state = main.hub.state
-        val active = state.getLong(PlaybackCommands.EXTRA_SLEEP_AT, -1) > 0 ||
-            state.getBoolean(PlaybackCommands.EXTRA_SLEEP_END_OF_ITEM, false)
-        val labels = SLEEP_MINUTES.map { getString(R.string.sleep_minutes, it) }.toMutableList()
-        labels += getString(R.string.sleep_option_end_of_item)
-        labels += getString(R.string.sleep_option_custom)
-        if (active) labels += getString(R.string.sleep_option_cancel)
-        Dialogs.choose(requireContext(), getString(R.string.sleep_title), labels) { which ->
-            when {
-                which < SLEEP_MINUTES.size -> setSleepTimer(SLEEP_MINUTES[which])
-                which == SLEEP_MINUTES.size -> setSleepTimer(0)
-                which == SLEEP_MINUTES.size + 1 -> askSleepMinutes()
-                else -> sendCommand(PlaybackCommands.SLEEP_CANCEL, onMessage = ::announce)
-            }
-        }
-    }
-
-    private fun askSleepMinutes() {
-        Dialogs.askText(
+        SleepTimerFlow.choose(
             requireContext(),
-            getString(R.string.sleep_title),
-            getString(R.string.sleep_custom_label),
-            inputType = InputType.TYPE_CLASS_NUMBER,
-        ) { text ->
-            val minutes = text.toIntOrNull()
-            if (minutes == null || minutes !in 1..SleepTimer.MAX_MINUTES) {
-                announce(getString(R.string.sleep_custom_invalid))
-            } else {
-                setSleepTimer(minutes)
-            }
-        }
+            main.hub.state,
+            ::announce,
+            cancel = { sendCommand(PlaybackCommands.SLEEP_CANCEL, onMessage = ::announce) },
+            set = ::setSleepTimer,
+        )
     }
 
     /** [minutes] igual a 0 pausa ao fim da faixa atual. */
@@ -315,7 +275,7 @@ class PlayerOptionsFragment : ListScreen() {
     /** O equalizador que vale agora: o próprio da playlist que toca, se ela tem um, ou o geral. */
     private fun equalizerText(): String {
         val choice = app.settings.effectiveEqualizer(main.hub.state.getString(PlaybackCommands.EXTRA_EQ_PLAYLIST))
-        return if (choice.enabled) EqualizerFragment.presetName(requireContext(), app.equalizerPresets.resolve(choice.presetId))
+        return if (choice.enabled) EqualizerLabels.presetName(requireContext(), app.equalizerPresets.resolve(choice.presetId))
         else getString(R.string.equalizer_button_off)
     }
 
@@ -323,7 +283,7 @@ class PlayerOptionsFragment : ListScreen() {
 
     private fun mediaRows(player: Player, state: Bundle): List<Row> {
         val item = player.currentMediaItem ?: return emptyList()
-        val live = player.isCurrentMediaItemLive || MediaItems.isLiveRadio(player.mediaMetadata)
+        val live = PlayerStateText.isLive(player)
         val rows = mutableListOf(Row(id = "media_heading", title = getString(R.string.player_options_media), heading = true))
         fun action(id: String, title: String, detail: String = "", open: Boolean = false, run: () -> Unit) {
             rows += Row(id = id, title = title, detail = detail, clickLabel = if (open) getString(R.string.open) else null, onClick = run)
@@ -411,32 +371,27 @@ class PlayerOptionsFragment : ListScreen() {
             )
         }
         if (KeyTubeAccountActions.videoIdOf(item) != null) {
-            add(Row(id = "yt_radio", title = getString(R.string.yt_radio_start), onClick = { withCurrent { KeyTubeAccountActions.startRadio(main, it) } }))
+            add(actionRow("yt_radio", getString(R.string.yt_radio_start)) { withCurrent { KeyTubeAccountActions.startRadio(main, it) } })
             if (app.keyTubeAccount.isSignedIn) {
-                add(Row(id = "yt_rate", title = getString(R.string.yt_rate), onClick = { withCurrent { KeyTubeAccountActions.chooseRatingCurrent(main, it) } }))
-                add(
-                    Row(
-                        id = "yt_add_to_playlist",
-                        title = getString(R.string.yt_add_to_playlist),
-                        onClick = { withCurrent { KeyTubeAccountActions.addCurrentToPlaylist(main, it) } },
-                    ),
-                )
+                add(actionRow("yt_rate", getString(R.string.yt_rate)) { withCurrent { KeyTubeAccountActions.chooseRatingCurrent(main, it) } })
+                add(actionRow("yt_add_to_playlist", getString(R.string.yt_add_to_playlist)) { withCurrent { KeyTubeAccountActions.addCurrentToPlaylist(main, it) } })
             }
         }
         if (MediaDownloads.requestOf(item) != null) {
             add(
-                Row(
-                    id = "download",
-                    title = getString(R.string.media_download),
-                    onClick = { withCurrent { current -> MediaDownloads.requestOf(current)?.let { DownloadActions.request(main, it) } } },
-                ),
+                actionRow("download", getString(R.string.media_download)) {
+                    withCurrent { current -> MediaDownloads.requestOf(current)?.let { DownloadActions.request(main, it) } }
+                },
             )
         }
         if (TrackActions.webLinkOf(item) != null) {
-            add(Row(id = "copy_link", title = getString(R.string.link_copy), onClick = { withCurrent { TrackActions.copyLink(main, it, current = true) } }))
-            add(Row(id = "share_link", title = getString(R.string.link_share), onClick = { withCurrent { TrackActions.shareLink(main, it) } }))
+            add(actionRow("copy_link", getString(R.string.link_copy)) { withCurrent { TrackActions.copyLink(main, it, current = true) } })
+            add(actionRow("share_link", getString(R.string.link_share)) { withCurrent { TrackActions.shareLink(main, it) } })
         }
     }
+
+    /** Uma linha cujo título já é a ação: o toque duplo do TalkBack diz o mesmo nome. */
+    private fun actionRow(id: String, title: String, run: () -> Unit): Row = Row(id = id, title = title, clickLabel = title, onClick = run)
 
     /** Roda [block] com o item que está tocando agora; sem nada, avisa. */
     private fun withCurrent(block: (MediaItem) -> Unit) {
@@ -521,7 +476,6 @@ class PlayerOptionsFragment : ListScreen() {
     }
 
     private companion object {
-        val SLEEP_MINUTES = listOf(5, 10, 15, 30, 45, 60, 90, 120)
         /** Um pouco depois da virada do minuto, para o número já ter mudado. */
         const val SLEEP_TICK_MARGIN_MS = 200L
     }

@@ -62,9 +62,11 @@ class ChaptersFragment : ListScreen() {
             return
         }
         val current = starts.indexOfLast { it <= player.currentPosition }.coerceAtLeast(0)
+        // O TalkBack diz o que o toque duplo faz, como nas linhas dos capítulos.
+        val go = getString(R.string.chapter_go)
         val rows = mutableListOf(
-            Row(id = "previous", title = getString(R.string.chapter_previous), onClick = { send(PlaybackCommands.CHAPTER_PREVIOUS) }),
-            Row(id = "next", title = getString(R.string.chapter_next), onClick = { send(PlaybackCommands.CHAPTER_NEXT) }),
+            Row(id = "previous", title = getString(R.string.chapter_previous), clickLabel = go, onClick = { send(PlaybackCommands.CHAPTER_PREVIOUS) }),
+            Row(id = "next", title = getString(R.string.chapter_next), clickLabel = go, onClick = { send(PlaybackCommands.CHAPTER_NEXT) }),
             Row(id = "list", title = getString(R.string.chapters_count, titles.size), heading = true),
         )
         titles.forEachIndexed { index, title ->

@@ -1,6 +1,5 @@
 package io.github.edfe.keytune.ui
 
-import android.content.Context
 import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
@@ -9,22 +8,18 @@ import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.AudioDynamics
 import io.github.edfe.keytune.core.AudioEffects
 import io.github.edfe.keytune.core.EqualizerChoice
-import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.EqualizerCurves.Preset
 import io.github.edfe.keytune.data.Playlist
 import io.github.edfe.keytune.playback.PlaybackCommands
-import java.text.NumberFormat
-import kotlin.math.roundToInt
 
 /**
  * O equalizador, com os grupos e os nomes do Windows, na mesma lista das outras telas: o
- * preset ativo (ligar e escolher; criar, duplicar, renomear e excluir ficam no botão Ações
- * ao lado do nome da tela), os efeitos (compressor, ReplayGain e pular silêncio) e as
- * bandas, com a pré-amplificação e as 10 bandas do Windows.
+ * preset ativo (ligar, escolher e Editar preset; criar e duplicar ficam no botão Ações ao
+ * lado do nome da tela) e os efeitos (compressor, ReplayGain e pular silêncio).
  *
- * Os presets embutidos não mudam; as barras só mexem num preset personalizado, e o que
- * muda fica salvo nele na hora. Cada barra anda meio decibel por gesto do TalkBack
- * (deslizar para cima ou para baixo) e diz o nome e o ganho.
+ * As bandas ficam no editor do preset ([EqualizerPresetFragment]), como a janela "Editar
+ * preset" do Windows, para esta tela ficar curta. Os presets embutidos não mudam: o Editar
+ * de um deles cria uma cópia e abre o editor nela.
  *
  * Como a aba alvo do Windows, a tela mira uma playlist: a do argumento, ou a do item que
  * está tocando. Uma playlist pode ter um equalizador só dela (ligado e preset); sem ele,
@@ -50,6 +45,8 @@ class EqualizerFragment : ListScreen() {
         }
 
     private val stateListener: (Bundle) -> Unit = { showState(it) }
+
+    private val names by lazy { EqualizerPresetNames(requireContext()) { announce(it) } }
 
     /** A playlist que a tela mira: a pedida ao abrir, ou a do item que toca (se ela ainda existe). */
     private fun target(state: Bundle = main.hub.state): Playlist? {
@@ -94,7 +91,15 @@ class EqualizerFragment : ListScreen() {
         // De volta à tela: a playlist pode ter mudado de nome ou deixado de existir.
         cachedTarget = null
         shownState = emptyList()
-        showState(main.hub.state)
+        val focus = returnFocusId
+        returnFocusId = null
+        if (focus != null) {
+            // De volta do editor: o foco fica no preset, que pode ter mudado (excluído, renomeado).
+            showState(main.hub.state)
+            showSettings(main.hub.state, focusId = focus)
+        } else {
+            showState(main.hub.state)
+        }
         main.refreshTitleNow()
     }
 
@@ -138,16 +143,13 @@ class EqualizerFragment : ListScreen() {
         }
         setHeading(getString(R.string.equalizer_active_group))
         val preset = current()
-        val actions = mutableListOf(
-            ScreenAction(getString(R.string.equalizer_new)) { newPreset() },
-            ScreenAction(getString(R.string.equalizer_duplicate)) { duplicatePreset() },
+        setActions(
+            listOf(
+                ScreenAction(getString(R.string.equalizer_new)) { newPreset() },
+                ScreenAction(getString(R.string.equalizer_duplicate)) { duplicatePreset() },
+            ),
         )
-        if (!preset.isBuiltin) {
-            actions += ScreenAction(getString(R.string.equalizer_rename)) { renamePreset() }
-            actions += ScreenAction(getString(R.string.equalizer_delete)) { deletePreset() }
-        }
-        setActions(actions)
-        showFocused(presetRows(preset) + effectRows(state) + bandRows(preset), focusId)
+        showFocused(presetRows(preset) + effectRows(state), focusId)
     }
 
     private fun showFocused(rows: List<Row>, focusId: String?) {
@@ -172,12 +174,33 @@ class EqualizerFragment : ListScreen() {
         rows += Row(
             id = "preset",
             title = getString(R.string.equalizer_preset_title),
-            detail = getString(R.string.equalizer_option_with_description, presetName(requireContext(), preset), presetDescription(requireContext(), preset)),
+            detail = getString(R.string.equalizer_option_with_description, EqualizerLabels.presetName(requireContext(), preset), EqualizerLabels.presetDescription(requireContext(), preset)),
             clickLabel = getString(R.string.prefs_change),
             onClick = ::choosePreset,
         )
+        rows += editRow(preset)
         return rows
     }
+
+    /**
+     * Editar preset: abre as bandas do preset ativo. Um embutido não muda, então o Editar
+     * pede o nome de uma cópia e abre o editor nela, como o Duplicar.
+     */
+    private fun editRow(preset: Preset): Row = Row(
+        id = "edit",
+        title = getString(R.string.equalizer_edit),
+        detail = getString(if (preset.isBuiltin) R.string.equalizer_edit_builtin_detail else R.string.equalizer_edit_custom_detail),
+        clickLabel = getString(R.string.equalizer_edit),
+        onClick = { if (preset.isBuiltin) duplicatePreset() else openEditor(preset) },
+    )
+
+    private fun openEditor(preset: Preset) {
+        returnFocusId = "preset"
+        main.push(EqualizerPresetFragment.newInstance(preset.id))
+    }
+
+    /** A linha que recebe o foco quando a tela volta do editor de preset. */
+    private var returnFocusId: String? = null
 
     /**
      * "Usar um equalizador só para esta playlist", como a caixa da aba no Windows: ligar
@@ -213,7 +236,7 @@ class EqualizerFragment : ListScreen() {
         val general = app.settings.globalEqualizer
         val text = when {
             own -> getString(R.string.equalizer_playlist_own_detail)
-            general.enabled -> getString(R.string.equalizer_playlist_follows, presetName(requireContext(), app.equalizerPresets.resolve(general.presetId)))
+            general.enabled -> getString(R.string.equalizer_playlist_follows, EqualizerLabels.presetName(requireContext(), app.equalizerPresets.resolve(general.presetId)))
             else -> getString(R.string.equalizer_playlist_follows_off)
         }
         return if (forPlaylist) text else getString(R.string.equalizer_option_with_description, playlist.name, text)
@@ -231,7 +254,7 @@ class EqualizerFragment : ListScreen() {
                 saveChoice(choice().copy(enabled = now))
                 sendCommand(PlaybackCommands.EQ_APPLY)
                 replaceRow(enableRow())
-                announce(if (now) getString(R.string.equalizer_on, presetName(requireContext(), current())) else getString(R.string.equalizer_disabled), AnnounceKind.MODES)
+                announce(if (now) getString(R.string.equalizer_on, EqualizerLabels.presetName(requireContext(), current())) else getString(R.string.equalizer_disabled), AnnounceKind.MODES)
             },
         )
     }
@@ -244,7 +267,7 @@ class EqualizerFragment : ListScreen() {
             Row(
                 id = "effect",
                 title = getString(R.string.effect_title),
-                detail = getString(R.string.equalizer_option_with_description, effectLabel(settings.audioEffect), effectDescription(settings.audioEffect)),
+                detail = getString(R.string.equalizer_option_with_description, EqualizerLabels.effectLabel(requireContext(), settings.audioEffect), EqualizerLabels.effectDescription(requireContext(), settings.audioEffect)),
                 clickLabel = getString(R.string.prefs_change),
                 onClick = ::chooseEffect,
             ),
@@ -253,7 +276,7 @@ class EqualizerFragment : ListScreen() {
             rows += Row(
                 id = "compressor",
                 title = getString(R.string.equalizer_compressor),
-                detail = getString(R.string.equalizer_option_with_description, compressorLabel(settings.audioCompressorMode), compressorDescription(settings.audioCompressorMode)),
+                detail = getString(R.string.equalizer_option_with_description, EqualizerLabels.compressorLabel(requireContext(), settings.audioCompressorMode), EqualizerLabels.compressorDescription(requireContext(), settings.audioCompressorMode)),
                 clickLabel = getString(R.string.prefs_change),
                 onClick = ::chooseCompressor,
             )
@@ -263,7 +286,7 @@ class EqualizerFragment : ListScreen() {
             rows += Row(
                 id = "replaygain",
                 title = getString(R.string.equalizer_replaygain),
-                detail = getString(R.string.equalizer_option_with_description, replayGainLabel(settings.audioReplayGainMode), replayGainDescription(settings.audioReplayGainMode)),
+                detail = getString(R.string.equalizer_option_with_description, EqualizerLabels.replayGainLabel(requireContext(), settings.audioReplayGainMode), EqualizerLabels.replayGainDescription(requireContext(), settings.audioReplayGainMode)),
                 clickLabel = getString(R.string.prefs_change),
                 onClick = ::chooseReplayGain,
             )
@@ -301,59 +324,10 @@ class EqualizerFragment : ListScreen() {
         },
     )
 
-    /** A pré-amplificação e as bandas, cada uma uma barra, como no Windows. */
-    private fun bandRows(preset: Preset): List<Row> {
-        val rows = mutableListOf(
-            Row(id = "bands_heading", title = getString(R.string.equalizer_bands_heading), heading = true),
-            // A dica fica numa linha comum: no cabeçalho, o TalkBack a leria a cada salto entre grupos.
-            Row(
-                id = "bands_hint",
-                title = getString(if (preset.isBuiltin) R.string.equalizer_bands_builtin_hint else R.string.equalizer_bands_custom_hint),
-            ),
-        )
-        val values = listOf(preset.preampDb) + EqualizerCurves.normalizeGains(preset.bandGainsDb)
-        values.forEachIndexed { index, db -> rows += bandRow(index, db, !preset.isBuiltin) }
-        return rows
-    }
-
-    private fun bandName(index: Int): String =
-        if (index == 0) getString(R.string.equalizer_preamp) else frequencyText(EqualizerCurves.BANDS_HZ[index - 1])
-
-    private fun bandRow(index: Int, db: Double, editable: Boolean): Row = Row(
-        id = "band_$index",
-        title = bandName(index),
-        slider = RowSlider(
-            steps = STEPS,
-            value = ((db - EqualizerCurves.GAIN_MIN_DB) / STEP_DB).roundToInt().coerceIn(0, STEPS),
-            state = gainText(db),
-            enabled = editable,
-        ) { progress -> changeValue(index, progressToDb(progress)) },
-    )
-
-    private fun progressToDb(progress: Int): Double = EqualizerCurves.GAIN_MIN_DB + progress * STEP_DB
-
-    /** [index] 0 é a pré-amplificação; os outros, as bandas. Fica salvo no preset personalizado. */
-    private fun changeValue(index: Int, db: Double) {
-        val preset = current()
-        if (preset.isBuiltin) return
-        val gains = EqualizerCurves.normalizeGains(preset.bandGainsDb).toMutableList()
-        val changed = if (index == 0) {
-            preset.copy(preampDb = db)
-        } else {
-            gains[index - 1] = db
-            preset.copy(bandGainsDb = gains)
-        }
-        app.equalizerPresets.update(changed)
-        sendCommand(PlaybackCommands.EQ_APPLY)
-        replaceRow(bandRow(index, db, editable = true))
-    }
-
-    private fun allPresets(): List<Preset> = EqualizerCurves.BUILTIN + app.equalizerPresets.all()
-
     private fun choosePreset() {
-        val presets = allPresets()
+        val presets = names.all()
         val labels = presets.map { preset ->
-            val name = presetName(requireContext(), preset)
+            val name = EqualizerLabels.presetName(requireContext(), preset)
             if (preset.isBuiltin) getString(R.string.equalizer_builtin_suffix, name) else name
         }
         val checked = presets.indexOfFirst { it.id == current().id }
@@ -367,164 +341,62 @@ class EqualizerFragment : ListScreen() {
         val wasOn = choice().enabled
         saveChoice(EqualizerChoice(enabled = true, presetId = preset.id))
         apply()
-        val name = presetName(requireContext(), preset)
+        val name = EqualizerLabels.presetName(requireContext(), preset)
         announce(message ?: if (wasOn) getString(R.string.equalizer_preset_applied, name) else getString(R.string.equalizer_on, name))
     }
 
+    /** Cria um preset plano e abre o editor nele, como a janela "Novo preset" do Windows. */
     private fun newPreset() {
-        askName(getString(R.string.equalizer_new_title), suggestName(getString(R.string.equalizer_custom_name))) { name ->
+        names.ask(getString(R.string.equalizer_new_title), names.suggest(getString(R.string.equalizer_custom_name))) { name ->
             val created = app.equalizerPresets.create(name, 0.0, emptyList())
             usePreset(created, getString(R.string.equalizer_created, name))
+            openEditor(created)
         }
     }
 
     private fun duplicatePreset() {
         val preset = current()
-        val base = presetName(requireContext(), preset)
-        val suggestion = suggestName(if (preset.isBuiltin) getString(R.string.equalizer_custom_copy, base) else base)
-        askName(getString(R.string.equalizer_duplicate_title, base), suggestion) { name ->
+        val base = EqualizerLabels.presetName(requireContext(), preset)
+        val suggestion = names.suggest(if (preset.isBuiltin) getString(R.string.equalizer_custom_copy, base) else base)
+        names.ask(getString(R.string.equalizer_duplicate_title, base), suggestion) { name ->
             val created = app.equalizerPresets.create(name, preset.preampDb, preset.bandGainsDb)
             usePreset(created, getString(R.string.equalizer_created, name))
+            openEditor(created)
         }
-    }
-
-    private fun renamePreset() {
-        val preset = current()
-        if (preset.isBuiltin) return
-        askName(getString(R.string.equalizer_rename_title), preset.name.orEmpty(), except = preset.id) { name ->
-            app.equalizerPresets.update(preset.copy(name = name))
-            showSettings()
-            announce(getString(R.string.equalizer_updated, name))
-        }
-    }
-
-    private fun deletePreset() {
-        val preset = current()
-        if (preset.isBuiltin) return
-        val name = presetName(requireContext(), preset)
-        Dialogs.confirm(
-            requireContext(),
-            getString(R.string.equalizer_delete_title),
-            getString(R.string.equalizer_delete_question, name),
-            getString(R.string.equalizer_delete),
-        ) {
-            app.equalizerPresets.remove(preset.id)
-            // Quem usava o preset (o geral e as playlists) volta ao padrão, como no Windows.
-            val settings = app.settings
-            val deleted = EqualizerCurves.normalizeId(preset.id)
-            if (EqualizerCurves.normalizeId(settings.equalizerPresetId) == deleted) {
-                settings.equalizerPresetId = EqualizerCurves.DEFAULT_PRESET_ID
-            }
-            settings.resetPlaylistEqualizers({ EqualizerCurves.normalizeId(it) == deleted }, EqualizerCurves.DEFAULT_PRESET_ID)
-            apply()
-            announce(getString(R.string.equalizer_deleted, name))
-        }
-    }
-
-    /** Pede um nome que nenhum outro preset use, como no Windows. */
-    private fun askName(title: String, initial: String, except: String? = null, onName: (String) -> Unit) {
-        Dialogs.askText(requireContext(), title, getString(R.string.equalizer_preset_name), initial) { name ->
-            val taken = allPresets().any { it.id != except && presetName(requireContext(), it).equals(name, ignoreCase = true) }
-            if (taken) {
-                announce(getString(R.string.equalizer_name_taken))
-                askName(title, name, except, onName)
-            } else {
-                onName(name)
-            }
-        }
-    }
-
-    /** "Preset personalizado", ou "Preset personalizado 2" se já existir. */
-    private fun suggestName(base: String): String {
-        val names = allPresets().map { presetName(requireContext(), it).lowercase() }.toSet()
-        if (base.lowercase() !in names) return base
-        return (2..999).map { "$base $it" }.firstOrNull { it.lowercase() !in names } ?: base
     }
 
     private fun chooseEffect() {
         val effects = AudioEffects.EFFECTS
-        val labels = effects.map { getString(R.string.equalizer_option_with_description, effectLabel(it), effectDescription(it)) }
+        val labels = effects.map { getString(R.string.equalizer_option_with_description, EqualizerLabels.effectLabel(requireContext(), it), EqualizerLabels.effectDescription(requireContext(), it)) }
         Dialogs.choose(requireContext(), getString(R.string.effect_title), labels, effects.indexOf(app.settings.audioEffect)) { which ->
             val effect = effects[which]
             app.settings.audioEffect = effect
             apply()
-            announce(getString(R.string.effect_changed, effectLabel(effect), effectDescription(effect)))
+            announce(getString(R.string.effect_changed, EqualizerLabels.effectLabel(requireContext(), effect), EqualizerLabels.effectDescription(requireContext(), effect)))
         }
     }
 
-    private fun effectLabel(effect: String) = getString(
-        when (effect) {
-            AudioEffects.EIGHT_D -> R.string.effect_8d
-            AudioEffects.CONCERT_HALL -> R.string.effect_hall
-            AudioEffects.CINEMA -> R.string.effect_cinema
-            else -> R.string.effect_none
-        },
-    )
-
-    private fun effectDescription(effect: String) = getString(
-        when (effect) {
-            AudioEffects.EIGHT_D -> R.string.effect_8d_desc
-            AudioEffects.CONCERT_HALL -> R.string.effect_hall_desc
-            AudioEffects.CINEMA -> R.string.effect_cinema_desc
-            else -> R.string.effect_none_desc
-        },
-    )
-
     private fun chooseCompressor() {
         val modes = AudioDynamics.COMPRESSOR_MODES
-        val labels = modes.map { getString(R.string.equalizer_option_with_description, compressorLabel(it), compressorDescription(it)) }
+        val labels = modes.map { getString(R.string.equalizer_option_with_description, EqualizerLabels.compressorLabel(requireContext(), it), EqualizerLabels.compressorDescription(requireContext(), it)) }
         Dialogs.choose(requireContext(), getString(R.string.equalizer_compressor), labels, modes.indexOf(app.settings.audioCompressorMode)) { which ->
             val mode = modes[which]
             app.settings.audioCompressorMode = mode
             apply()
-            announce(getString(R.string.equalizer_compressor_changed, compressorLabel(mode), compressorDescription(mode)))
+            announce(getString(R.string.equalizer_compressor_changed, EqualizerLabels.compressorLabel(requireContext(), mode), EqualizerLabels.compressorDescription(requireContext(), mode)))
         }
     }
 
     private fun chooseReplayGain() {
         val modes = AudioDynamics.REPLAYGAIN_MODES
-        val labels = modes.map { getString(R.string.equalizer_option_with_description, replayGainLabel(it), replayGainDescription(it)) }
+        val labels = modes.map { getString(R.string.equalizer_option_with_description, EqualizerLabels.replayGainLabel(requireContext(), it), EqualizerLabels.replayGainDescription(requireContext(), it)) }
         Dialogs.choose(requireContext(), getString(R.string.equalizer_replaygain), labels, modes.indexOf(app.settings.audioReplayGainMode)) { which ->
             val mode = modes[which]
             app.settings.audioReplayGainMode = mode
             apply()
-            announce(getString(R.string.equalizer_replaygain_changed, replayGainLabel(mode), replayGainDescription(mode)))
+            announce(getString(R.string.equalizer_replaygain_changed, EqualizerLabels.replayGainLabel(requireContext(), mode), EqualizerLabels.replayGainDescription(requireContext(), mode)))
         }
     }
-
-    private fun compressorLabel(mode: String) = getString(
-        when (mode) {
-            AudioDynamics.COMPRESSOR_LIGHT -> R.string.compressor_light
-            AudioDynamics.COMPRESSOR_STRONG -> R.string.compressor_strong
-            AudioDynamics.COMPRESSOR_NIGHT -> R.string.compressor_night
-            else -> R.string.audio_mode_off
-        },
-    )
-
-    private fun compressorDescription(mode: String) = getString(
-        when (mode) {
-            AudioDynamics.COMPRESSOR_LIGHT -> R.string.compressor_light_desc
-            AudioDynamics.COMPRESSOR_STRONG -> R.string.compressor_strong_desc
-            AudioDynamics.COMPRESSOR_NIGHT -> R.string.compressor_night_desc
-            else -> R.string.compressor_off_desc
-        },
-    )
-
-    private fun replayGainLabel(mode: String) = getString(
-        when (mode) {
-            AudioDynamics.REPLAYGAIN_TRACK -> R.string.replaygain_track
-            AudioDynamics.REPLAYGAIN_ALBUM -> R.string.replaygain_album
-            else -> R.string.audio_mode_off
-        },
-    )
-
-    private fun replayGainDescription(mode: String) = getString(
-        when (mode) {
-            AudioDynamics.REPLAYGAIN_TRACK -> R.string.replaygain_track_desc
-            AudioDynamics.REPLAYGAIN_ALBUM -> R.string.replaygain_album_desc
-            else -> R.string.replaygain_off_desc
-        },
-    )
 
     /** Manda o serviço reler os ajustes; a tela se refaz com o estado que ele publica. */
     private fun apply() {
@@ -532,99 +404,10 @@ class EqualizerFragment : ListScreen() {
         showSettings()
     }
 
-    private fun frequencyText(hz: Double): String {
-        val format = NumberFormat.getNumberInstance()
-        return if (hz < 1000) {
-            format.maximumFractionDigits = 0
-            getString(R.string.equalizer_hz, format.format(hz))
-        } else {
-            format.maximumFractionDigits = 1
-            getString(R.string.equalizer_khz, format.format(hz / 1000))
-        }
-    }
-
-    private fun gainText(db: Double): String {
-        val format = NumberFormat.getNumberInstance()
-        format.maximumFractionDigits = 1
-        val number = format.format(db)
-        return getString(R.string.equalizer_db, if (db > 0) "+$number" else number)
-    }
-
     companion object {
         private const val ARG_PLAYLIST = "playlist_id"
 
         /** A tela mirando a playlist [playlistId], para dar a ela um equalizador só dela. */
         fun forPlaylist(playlistId: String) = EqualizerFragment().apply { arguments = bundleOf(ARG_PLAYLIST to playlistId) }
-
-        /** Meio decibel por passo da barra, de −12 a +12 dB. */
-        private const val STEP_DB = 0.5
-        private val STEPS = ((EqualizerCurves.GAIN_MAX_DB - EqualizerCurves.GAIN_MIN_DB) / STEP_DB).toInt()
-
-        /** O nome que a lista mostra: o do Windows para um embutido, o que a pessoa deu para um personalizado. */
-        fun presetName(context: Context, preset: Preset): String {
-            val key = preset.key ?: return preset.name ?: context.getString(R.string.equalizer_custom_name)
-            return context.getString(
-                when (key) {
-                    "classical" -> R.string.eq_preset_classical
-                    "club" -> R.string.eq_preset_club
-                    "dance" -> R.string.eq_preset_dance
-                    "fullbass" -> R.string.eq_preset_fullbass
-                    "fullbasstreble" -> R.string.eq_preset_fullbasstreble
-                    "fulltreble" -> R.string.eq_preset_fulltreble
-                    "headphones" -> R.string.eq_preset_headphones
-                    "largehall" -> R.string.eq_preset_largehall
-                    "live" -> R.string.eq_preset_live
-                    "party" -> R.string.eq_preset_party
-                    "pop" -> R.string.eq_preset_pop
-                    "reggae" -> R.string.eq_preset_reggae
-                    "rock" -> R.string.eq_preset_rock
-                    "ska" -> R.string.eq_preset_ska
-                    "soft" -> R.string.eq_preset_soft
-                    "softrock" -> R.string.eq_preset_softrock
-                    "techno" -> R.string.eq_preset_techno
-                    "fmradio" -> R.string.eq_preset_fmradio
-                    "fmradiowarm" -> R.string.eq_preset_fmradiowarm
-                    "amradio" -> R.string.eq_preset_amradio
-                    "telephone" -> R.string.eq_preset_telephone
-                    "vinyl" -> R.string.eq_preset_vinyl
-                    "neighborparty" -> R.string.eq_preset_neighborparty
-                    "carsound" -> R.string.eq_preset_carsound
-                    else -> R.string.eq_preset_flat
-                },
-            )
-        }
-
-        fun presetDescription(context: Context, preset: Preset): String {
-            val key = preset.key ?: return context.getString(R.string.equalizer_custom_description)
-            return context.getString(
-                when (key) {
-                    "classical" -> R.string.eq_desc_classical
-                    "club" -> R.string.eq_desc_club
-                    "dance" -> R.string.eq_desc_dance
-                    "fullbass" -> R.string.eq_desc_fullbass
-                    "fullbasstreble" -> R.string.eq_desc_fullbasstreble
-                    "fulltreble" -> R.string.eq_desc_fulltreble
-                    "headphones" -> R.string.eq_desc_headphones
-                    "largehall" -> R.string.eq_desc_largehall
-                    "live" -> R.string.eq_desc_live
-                    "party" -> R.string.eq_desc_party
-                    "pop" -> R.string.eq_desc_pop
-                    "reggae" -> R.string.eq_desc_reggae
-                    "rock" -> R.string.eq_desc_rock
-                    "ska" -> R.string.eq_desc_ska
-                    "soft" -> R.string.eq_desc_soft
-                    "softrock" -> R.string.eq_desc_softrock
-                    "techno" -> R.string.eq_desc_techno
-                    "fmradio" -> R.string.eq_desc_fmradio
-                    "fmradiowarm" -> R.string.eq_desc_fmradiowarm
-                    "amradio" -> R.string.eq_desc_amradio
-                    "telephone" -> R.string.eq_desc_telephone
-                    "vinyl" -> R.string.eq_desc_vinyl
-                    "neighborparty" -> R.string.eq_desc_neighborparty
-                    "carsound" -> R.string.eq_desc_carsound
-                    else -> R.string.eq_desc_flat
-                },
-            )
-        }
     }
 }

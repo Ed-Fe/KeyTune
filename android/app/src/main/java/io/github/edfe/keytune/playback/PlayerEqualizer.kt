@@ -85,8 +85,11 @@ class PlayerEqualizer(
 
     /** As tags de ReplayGain da faixa que começou a tocar (nulas quando ela não tem). */
     fun setReplayGain(tags: AudioDynamics.ReplayGainTags?) {
-        val changed = tags != replayGain
+        val mode = settings.audioReplayGainMode
+        val changed = AudioDynamics.replayGainDb(tags, mode) != AudioDynamics.replayGainDb(replayGain, mode)
         replayGain = tags
+        // Só mexe nos efeitos se o ganho muda de fato: reaplicar o equalizador da sessão a cada
+        // faixa, no meio de um crossfade, mexia também na faixa que sai.
         if (changed) apply()
     }
 

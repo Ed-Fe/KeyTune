@@ -244,6 +244,8 @@ class AccessibilityPreferencesFragment : ListScreen() {
             Cue.SUCCESS -> R.string.cue_success
             Cue.FAILURE -> R.string.cue_failure
             Cue.LIST_EDGE -> R.string.cue_list_edge
+            Cue.OPEN -> R.string.cue_open
+            Cue.BACK -> R.string.cue_back
             Cue.LOADING -> R.string.cue_loading
             Cue.QUEUE_ADDED -> R.string.cue_queue_added
             Cue.QUEUE_REMOVED -> R.string.cue_queue_removed

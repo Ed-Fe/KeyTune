@@ -17,6 +17,8 @@ enum class Cue(val key: String) {
     SUCCESS("success"),
     FAILURE("failure"),
     LIST_EDGE("list_edge"),
+    OPEN("open"),
+    BACK("back"),
     LOADING("loading"),
     QUEUE_ADDED("queue_added"),
     QUEUE_REMOVED("queue_removed"),

@@ -3,6 +3,7 @@ package io.github.edfe.keytune.ui
 import android.os.Bundle
 import android.view.View
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.KeyTubeItem
@@ -126,22 +127,35 @@ class KeyTubeNotificationsFragment : ListScreen() {
     private fun markRead(notification: YouTubeNotification, announceIt: Boolean) {
         background(
             work = { app.youTubeWeb.markNotificationRead(notification) },
-            onError = { if (announceIt) announce(getString(R.string.yt_notification_mark_read_failed)) },
+            onError = {
+                // Ao abrir a notificação, marcar como lida é um detalhe: só o pedido da pessoa tem som e aviso.
+                if (announceIt) {
+                    Cues.play(requireContext(), Cue.FAILURE)
+                    announce(getString(R.string.yt_notification_mark_read_failed), AnnounceKind.ERRORS)
+                }
+            },
         ) {
             replace(notification, notification.copy(read = true))
-            if (announceIt) announce(getString(R.string.yt_notification_marked_read))
+            if (announceIt) {
+                Cues.play(requireContext(), Cue.SUCCESS)
+                announce(getString(R.string.yt_notification_marked_read), AnnounceKind.CONFIRMATIONS)
+            }
         }
     }
 
     private fun hide(notification: YouTubeNotification) {
         background(
             work = { app.youTubeWeb.hideNotification(notification) },
-            onError = { exc -> announce(getString(R.string.yt_notification_hide_failed) + " " + KeyTubeException.message(requireContext(), exc)) },
+            onError = { exc ->
+                Cues.play(requireContext(), Cue.FAILURE)
+                announce(getString(R.string.yt_notification_hide_failed) + " " + KeyTubeException.message(requireContext(), exc), AnnounceKind.ERRORS)
+            },
         ) {
             val index = notifications.indexOf(notification)
             notifications = notifications - notification
             render(focusIndex = index.coerceAtMost(notifications.lastIndex).takeIf { it >= 0 })
-            announce(getString(R.string.yt_notification_hidden))
+            Cues.play(requireContext(), Cue.SUCCESS)
+            announce(getString(R.string.yt_notification_hidden), AnnounceKind.CONFIRMATIONS)
         }
     }
 

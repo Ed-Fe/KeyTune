@@ -72,7 +72,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.toolbar.inflateMenu(R.menu.main)
-        binding.toolbar.setNavigationOnClickListener { openEqualizer() }
+        // O botão do canto esquerdo: Voltar quando há para onde voltar, e o equalizador nas abas.
+        binding.toolbar.setNavigationOnClickListener {
+            if (canGoBack()) onBackPressedDispatcher.onBackPressed() else openEqualizer()
+        }
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_keytube -> {
@@ -246,6 +249,25 @@ class MainActivity : AppCompatActivity() {
 
     fun refreshTitleNow() = refreshTitle()
 
+    /** Se o Voltar tem para onde ir: uma tela aberta por cima ou uma pasta dentro da aba. */
+    private fun canGoBack(): Boolean =
+        supportFragmentManager.backStackEntryCount > 0 || (visibleFragment() as? ListScreen)?.handlesBack == true
+
+    /**
+     * O botão do canto esquerdo da barra do alto: Voltar, como no topo de toda tela do
+     * Android, quando há para onde voltar (uma tela aberta por cima, uma pasta dentro da
+     * aba); nas abas, o equalizador. As telas de lista chamam ao entrar e sair de pastas.
+     */
+    fun refreshNavigation() {
+        if (!::binding.isInitialized) return
+        val toolbar = binding.toolbar
+        val (icon, label) = if (canGoBack()) R.drawable.ic_back to R.string.navigate_back else R.drawable.ic_equalizer to R.string.equalizer_title
+        val description = getString(label)
+        if (toolbar.navigationContentDescription?.toString() == description) return
+        toolbar.setNavigationIcon(icon)
+        toolbar.navigationContentDescription = description
+    }
+
     private fun refreshTitle() {
         val visible = visibleFragment()
         val title = (visible as? Titled)?.screenTitle ?: getString(R.string.app_name)
@@ -254,15 +276,12 @@ class MainActivity : AppCompatActivity() {
         // A barra do alto não oferece a tela em que já se está; a conta só aparece no
         // KeyTube, no canto direito, com o nome dela no rótulo que o TalkBack lê.
         val menu = binding.toolbar.menu
-        menu.findItem(R.id.action_keytube)?.isVisible = visible !is KeyTubeFragment
-        menu.findItem(R.id.action_settings)?.isVisible = !isPreferencesRoot(visible)
-        // O equalizador, no canto esquerdo: some só na própria tela dele.
-        if (visible is EqualizerFragment) {
-            binding.toolbar.navigationIcon = null
-        } else if (binding.toolbar.navigationIcon == null) {
-            binding.toolbar.setNavigationIcon(R.drawable.ic_equalizer)
-            binding.toolbar.setNavigationContentDescription(R.string.equalizer_title)
-        }
+        // O KeyTube e as Preferências ficam só nas abas: numa tela aberta por cima (as
+        // Preferências, o player, o KeyTube), a barra tem o Voltar e o que é da própria tela.
+        val onTab = supportFragmentManager.backStackEntryCount == 0
+        menu.findItem(R.id.action_keytube)?.isVisible = onTab && visible !is KeyTubeFragment
+        menu.findItem(R.id.action_settings)?.isVisible = onTab && !isPreferencesRoot(visible)
+        refreshNavigation()
         hub.controller?.let(::updateMiniPlayer)
         menu.findItem(R.id.action_account)?.let { item ->
             val account = visible as? AccountScreen
@@ -285,6 +304,22 @@ class MainActivity : AppCompatActivity() {
         if (text.isEmpty()) return
         val settings = (application as io.github.edfe.keytune.KeyTuneApp).settings
         if (!Announcements.shouldSpeak(kind, settings.announcementsEnabled, settings.disabledAnnouncements)) return
+        // A linha de avisos é uma região viva educada: dois textos no mesmo quadro, e o
+        // TalkBack só leria o último. Os avisos que chegam juntos (na mesma volta da linha
+        // principal) são juntados e falados de uma vez, logo depois dela.
+        if (pendingAnnouncements.isEmpty()) binding.status.post(speakPending)
+        if (text !in pendingAnnouncements) pendingAnnouncements += text
+    }
+
+    /** Os avisos que chegaram juntos, à espera de [speakPending]. */
+    private val pendingAnnouncements = mutableListOf<String>()
+
+    private val speakPending = Runnable {
+        if (pendingAnnouncements.isEmpty()) return@Runnable
+        // Um ponto entre os avisos, para o TalkBack fazer a pausa entre eles.
+        val text = pendingAnnouncements.singleOrNull()
+            ?: pendingAnnouncements.joinToString(". ") { it.trimEnd().removeSuffix(".") }
+        pendingAnnouncements.clear()
         val status = binding.status
         if (status.text == text) status.text = ""
         status.text = text
@@ -319,7 +354,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        if (::binding.isInitialized) binding.status.removeCallbacks(hideStatus)
+        if (::binding.isInitialized) {
+            binding.status.removeCallbacks(hideStatus)
+            binding.status.removeCallbacks(speakPending)
+        }
         hub.removePlayerListener(miniListener)
         hub.removeConnectionListener(connectionListener)
         super.onDestroy()

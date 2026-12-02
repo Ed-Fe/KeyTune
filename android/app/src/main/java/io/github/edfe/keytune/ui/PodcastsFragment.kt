@@ -9,10 +9,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.getSystemService
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.core.Opml
 import io.github.edfe.keytune.core.PodcastEpisode
 import io.github.edfe.keytune.core.PodcastShow
+import io.github.edfe.keytune.playback.Cues
 import java.io.IOException
 import java.util.Locale
 
@@ -22,8 +24,10 @@ import java.util.Locale
  * ou Episódios), e no início as pastas Minhas assinaturas, Episódios novos das assinaturas,
  * Continuar ouvindo, Ouvidos recentemente, Mais populares no país e Países (os mais
  * populares de cada país da lista do Windows). O país é o "País do catálogo" das
- * Preferências ou, sem ele, o das rádios. Um endereço de feed colado abre o podcast. As pastas e a busca abrem na mesma lista, e o Voltar volta. O
- * botão Ações importa e exporta as assinaturas em OPML.
+ * Preferências ou, sem ele, o das rádios. Um endereço de feed colado abre o podcast. As
+ * pastas e a busca abrem na mesma lista, como as pastas da biblioteca: a Pasta acima no
+ * topo, o caminho no nome da lista e o som de pasta aberta; o Voltar volta, com o foco no
+ * item de onde se saiu. O botão Ações importa e exporta as assinaturas em OPML.
  */
 class PodcastsFragment : ListScreen() {
     override val screenTitle: String get() = getString(R.string.tab_podcasts)
@@ -39,8 +43,9 @@ class PodcastsFragment : ListScreen() {
     private data class ShowEntry(val show: PodcastShow) : Entry
     private data class EpisodeEntry(val show: PodcastShow, val episode: PodcastEpisode) : Entry
 
-    private val stack = ArrayList<Pair<Folder, String>>()
-    private var current = Folder(Kind.HOME, "")
+    /** As listas abertas, do início até a atual, com o item de cada uma onde o foco volta. */
+    private val trail = FolderTrail(Folder(Kind.HOME, ""))
+    private val current: Folder get() = trail.current
     private var entries: List<Entry> = emptyList()
     private var loading = false
     private var request = 0
@@ -59,7 +64,7 @@ class PodcastsFragment : ListScreen() {
         )
         enableSearch(getString(R.string.podcast_search_hint)) { text -> search(text) }
         updateSearchScope()
-        open(current, focusId = null, focusIndex = null)
+        open(focusId = null, focusIndex = null)
     }
 
     /** Ao voltar de um podcast ou do player, as assinaturas e os episódios podem ter mudado. */
@@ -102,28 +107,46 @@ class PodcastsFragment : ListScreen() {
 
     // Navegação ------------------------------------------------------------------------------
 
+    /**
+     * Abre [folder] na lista, com o foco na primeira linha (a Pasta acima); [focusId] é o
+     * item da lista atual onde o foco volta ao sair dela.
+     */
     private fun enter(folder: Folder, focusId: String) {
-        stack += current to focusId
-        open(folder, focusId = null, focusIndex = 0)
+        trail.enter(folder, focusId)
+        open(focusId = null, focusIndex = 0, entering = true)
     }
 
+    /** O Voltar e a Pasta acima: a lista anterior, com o foco no item de onde se saiu. */
     override fun onBack() {
-        val (previous, focusId) = stack.removeLastOrNull() ?: return
-        open(previous, focusId = focusId, focusIndex = null)
+        if (!trail.goUp()) return
+        Cues.play(Cue.BACK)
+        open(focusId = trail.returnRowId, focusIndex = 0)
     }
 
-    private fun open(folder: Folder, focusId: String?, focusIndex: Int?) {
-        current = folder
+    /** O nome de uma lista no caminho e na Pasta acima. */
+    private fun folderName(folder: Folder): String =
+        if (folder.kind == Kind.HOME) getString(R.string.list_root) else folder.title
+
+    /** O nome da lista aberta, para a Pasta acima de um podcast aberto daqui. */
+    override val listName: String get() = folderName(current)
+
+    /**
+     * Mostra a lista aberta, com o foco na linha [focusId] ou, sem ela, em [focusIndex].
+     * [entering] toca o som de pasta aberta quando a lista chega, como no Windows.
+     */
+    private fun open(focusId: String?, focusIndex: Int?, entering: Boolean = false) {
+        val folder = current
         request++
         loading = false
-        setCanGoBack(stack.isNotEmpty())
-        setHeading(if (folder.kind == Kind.HOME) getString(R.string.list_root) else folder.title)
+        setCanGoBack(trail.canGoUp)
+        setHeading(trail.path(::folderName))
         when (folder.kind) {
             in LOCAL -> {
                 entries = localEntries(folder.kind)
                 render(focusId, focusIndex)
+                if (entering) Cues.play(Cue.OPEN)
             }
-            else -> load(folder, focusId)
+            else -> load(folder, focusId, entering)
         }
     }
 
@@ -159,7 +182,7 @@ class PodcastsFragment : ListScreen() {
 
     private fun countText(template: Int, count: Int): String = if (count > 0) getString(template, count) else ""
 
-    private fun load(folder: Folder, focusId: String?) {
+    private fun load(folder: Folder, focusId: String?, entering: Boolean) {
         val id = request
         entries = emptyList()
         loading = true
@@ -194,7 +217,8 @@ class PodcastsFragment : ListScreen() {
             if (id != request) return@background
             loading = false
             entries = found
-            render(focusId, if (focusId == null) 0 else null)
+            render(focusId, 0)
+            if (entering) Cues.play(Cue.OPEN)
             val episodes = found.count { it is EpisodeEntry }
             announce(if (episodes > 0) getString(R.string.episodes_count, episodes) else getString(R.string.podcast_count, found.size))
         }
@@ -212,23 +236,29 @@ class PodcastsFragment : ListScreen() {
             main.push(EpisodesFragment.create(PodcastShow(title = query, feedUrl = query)))
             return
         }
-        val focusId = adapter.rows.firstOrNull()?.id.orEmpty()
-        if (current.kind != Kind.SEARCH_SHOWS && current.kind != Kind.SEARCH_EPISODES) stack += current to focusId
+        // Ao sair da busca, o foco volta à linha em que estava (não à Pasta acima).
+        val focusId = adapter.focusedRowId?.takeIf { id -> id != UP_ROW_ID && adapter.rows.any { it.id == id } }
+            ?: adapter.rows.firstOrNull { it.id != UP_ROW_ID }?.id
         val folder = if (searchEpisodes) {
             Folder(Kind.SEARCH_EPISODES, getString(R.string.podcast_episodes_with, query), query)
         } else {
             Folder(Kind.SEARCH_SHOWS, getString(R.string.search_results_for, query), query)
         }
-        open(folder, focusId = null, focusIndex = 0)
+        // Uma busca depois de outra fica no lugar dela, para o Voltar não passar pelas duas.
+        if (current.kind != Kind.SEARCH_SHOWS && current.kind != Kind.SEARCH_EPISODES) trail.enter(folder, focusId) else trail.replace(folder)
+        open(focusId = null, focusIndex = 0)
     }
 
     // Linhas ---------------------------------------------------------------------------------
 
     private fun render(focusId: String?, focusIndex: Int? = null) {
         if (!isViewReady) return
-        val rows = if (loading) emptyList() else entries.map(::rowFor)
-        val index = focusId?.let { wanted -> rows.indexOfFirst { it.id == wanted }.takeIf { it >= 0 } } ?: focusIndex
-        showRows(rows, emptyText(), index)
+        val rows = mutableListOf<Row>()
+        trail.parent?.let { parent -> rows += upRow(folderName(parent)) { onBack() } }
+        if (!loading) rows += entries.map(::rowFor)
+        // Dentro de uma lista, o "Carregando" e a lista vazia vêm depois da Pasta acima.
+        if (rows.isNotEmpty() && (loading || entries.isEmpty())) rows += Row(id = "status", title = emptyText())
+        showRows(rows, emptyText(), indexOfRow(rows, focusId) ?: focusIndex)
     }
 
     private fun emptyText(): String = when {
@@ -241,13 +271,7 @@ class PodcastsFragment : ListScreen() {
     }
 
     private fun rowFor(entry: Entry): Row = when (entry) {
-        is FolderEntry -> Row(
-            id = entry.folder.id,
-            title = entry.folder.title,
-            detail = listOf(getString(R.string.library_kind_folder), entry.detail).filter { it.isNotEmpty() }.joinToString(". "),
-            clickLabel = getString(R.string.open),
-            onClick = { enter(entry.folder, entry.folder.id) },
-        )
+        is FolderEntry -> folderRow(id = entry.folder.id, title = entry.folder.title, detail = entry.detail) { enter(entry.folder, entry.folder.id) }
         is ShowEntry -> showRow(entry.show)
         is EpisodeEntry -> PodcastRows.episodeRow(this, entry.show, entry.episode, withShow = true) {
             val id = "episode|${entry.episode.mediaUrl}"
@@ -267,7 +291,8 @@ class PodcastsFragment : ListScreen() {
             title = show.title,
             detail = detail,
             clickLabel = getString(R.string.podcast_open_episodes),
-            onClick = { main.push(EpisodesFragment.create(show)) },
+            // O podcast abre por cima desta lista como uma pasta, com a Pasta acima e o caminho.
+            onClick = { main.push(EpisodesFragment.create(show, asParent())) },
             actions = listOf(
                 RowAction(getString(if (subscribed) R.string.podcast_unsubscribe else R.string.podcast_subscribe)) { toggle(show) },
                 RowAction(getString(R.string.podcast_details)) { showDetails(show, subscribed) },

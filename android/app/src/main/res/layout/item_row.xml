@@ -2,8 +2,8 @@
 <!--
   Uma linha de lista, a mesma em todas as telas: o TalkBack lê título e detalhe juntos,
   como um item só. Numa linha de chave, a chave à direita é só para quem enxerga (o
-  TalkBack ouve a linha como chave, Ligado ou Desligado); numa linha de ajuste, a barra
-  embaixo também, e a linha toda vira uma barra para os gestos do TalkBack.
+  TalkBack ouve a linha como chave, Ligado ou Desligado). Numa linha de ajuste, a barra
+  embaixo é um controle à parte, depois do nome e da ajuda, com o nome antes do valor.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -42,7 +42,6 @@
             android:id="@+id/slider"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:importantForAccessibility="no"
             android:minHeight="40dp"
             android:paddingTop="4dp"
             android:visibility="gone" />

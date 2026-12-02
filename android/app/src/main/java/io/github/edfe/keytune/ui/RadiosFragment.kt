@@ -32,9 +32,10 @@ import java.util.Locale
  * país das rádios); um endereço de stream colado toca direto. No início, as pastas Rádios
  * favoritas, Ouvidas recentemente, Rádios do seu país, Mais ouvidas no mundo, Países,
  * Gêneros e Idiomas. Cada país abre Mais ouvidas, Por estado ou região e Todas, em ordem
- * alfabética. Pastas e resultados abrem na mesma lista; o Voltar volta à lista anterior,
- * com o foco no item de onde se saiu. Adicionar rádio manualmente e Adicionar rádio ao
- * diretório ficam no botão Ações.
+ * alfabética. Pastas e resultados abrem na mesma lista, como as pastas da biblioteca: a
+ * Pasta acima no topo, o caminho no nome da lista e o som de pasta aberta; o Voltar volta
+ * à lista anterior, com o foco no item de onde se saiu. Adicionar rádio manualmente e
+ * Adicionar rádio ao diretório ficam no botão Ações.
  */
 class RadiosFragment : ListScreen() {
     override val screenTitle: String get() = getString(R.string.tab_radios)
@@ -63,9 +64,9 @@ class RadiosFragment : ListScreen() {
     private data class StationEntry(val station: RadioStation) : Entry
     private data class FolderEntry(val folder: Folder, val detail: String) : Entry
 
-    /** As listas abertas antes da atual, com o item de cada uma onde o foco volta. */
-    private val stack = ArrayList<Pair<Folder, String>>()
-    private var current = Folder(Kind.HOME, "")
+    /** As listas abertas, do início até a atual, com o item de cada uma onde o foco volta. */
+    private val trail = FolderTrail(Folder(Kind.HOME, ""))
+    private val current: Folder get() = trail.current
     private var entries: List<Entry> = emptyList()
     private var offset = 0
     private var hasMore = false
@@ -84,7 +85,7 @@ class RadiosFragment : ListScreen() {
         )
         enableSearch(getString(R.string.radio_search_hint)) { text -> search(text) }
         updateSearchSource()
-        open(current, focus = null)
+        open()
     }
 
     /** O "Meu país" pode ter mudado nas Preferências: o Onde buscar e o início seguem o novo. */
@@ -143,39 +144,53 @@ class RadiosFragment : ListScreen() {
 
     // Navegação ------------------------------------------------------------------------------
 
-    /** Abre [folder] na lista; com [focus], o item da lista atual vai para a pilha do Voltar. */
+    /**
+     * Abre [folder] na lista, com o foco na primeira linha (a Pasta acima); [focus] é o item
+     * da lista atual onde o foco volta ao sair dela.
+     */
     private fun enter(folder: Folder, focus: String) {
-        stack += current to focus
-        open(folder, focus = 0)
+        trail.enter(folder, focus)
+        open(focus = 0, entering = true)
     }
 
+    /** O Voltar e a Pasta acima: a lista anterior, com o foco no item de onde se saiu. */
     override fun onBack() {
-        val (previous, focusId) = stack.removeLastOrNull() ?: return
-        open(previous, focusId = focusId)
+        if (!trail.goUp()) return
+        Cues.play(Cue.BACK)
+        open(focus = 0, focusId = trail.returnRowId)
     }
 
-    private fun open(folder: Folder, focus: Int? = null, focusId: String? = null) {
-        current = folder
+    /** O nome de uma lista no caminho e na Pasta acima. */
+    private fun folderName(folder: Folder): String =
+        if (folder.kind == Kind.HOME) getString(R.string.list_root) else folder.title
+
+    /**
+     * Mostra a lista aberta. O foco vai para a linha [focusId] ou, sem ela, para [focus].
+     * [entering] toca o som de pasta aberta quando a lista chega, como no Windows.
+     */
+    private fun open(focus: Int? = null, focusId: String? = null, entering: Boolean = false) {
+        val folder = current
         request++
         entries = emptyList()
         offset = 0
         hasMore = false
         loading = false
-        setCanGoBack(stack.isNotEmpty())
-        setHeading(if (folder.kind == Kind.HOME) getString(R.string.list_root) else folder.title)
+        setCanGoBack(trail.canGoUp)
+        setHeading(trail.path(::folderName))
         when (folder.kind) {
-            Kind.HOME -> show(homeEntries(), focus, focusId)
-            Kind.FAVORITES -> show(app.radioFavorites.all().map(::StationEntry), focus, focusId)
-            Kind.RECENTS -> show(app.radioRecents.all().map(::StationEntry), focus, focusId)
-            Kind.COUNTRY -> show(countryEntries(folder), focus, focusId)
-            Kind.COUNTRIES, Kind.COUNTRY_STATES, Kind.LANGUAGES -> loadAll(focusId)
-            else -> loadPage(focusId)
+            Kind.HOME -> show(homeEntries(), focus, focusId, entering)
+            Kind.FAVORITES -> show(app.radioFavorites.all().map(::StationEntry), focus, focusId, entering)
+            Kind.RECENTS -> show(app.radioRecents.all().map(::StationEntry), focus, focusId, entering)
+            Kind.COUNTRY -> show(countryEntries(folder), focus, focusId, entering)
+            Kind.COUNTRIES, Kind.COUNTRY_STATES, Kind.LANGUAGES -> loadAll(focusId, entering)
+            else -> loadPage(focusId, entering)
         }
     }
 
-    private fun show(list: List<Entry>, focus: Int?, focusId: String?) {
+    private fun show(list: List<Entry>, focus: Int?, focusId: String?, entering: Boolean) {
         entries = list
         render(focusId = focusId, focusIndex = focus)
+        if (entering) Cues.play(Cue.OPEN)
     }
 
     private fun folderEntry(kind: Kind, title: String, detail: String = "", code: String = "", name: String = "", variants: List<String> = emptyList()) =
@@ -216,7 +231,7 @@ class RadiosFragment : ListScreen() {
     // Carregar -------------------------------------------------------------------------------
 
     /** As listas que o diretório devolve inteiras: países, estados e idiomas. */
-    private fun loadAll(focusId: String?) {
+    private fun loadAll(focusId: String?, entering: Boolean) {
         val folder = current
         val id = request
         loading = true
@@ -254,7 +269,8 @@ class RadiosFragment : ListScreen() {
             if (id != request) return@background
             loading = false
             entries = found
-            render(focusId = focusId, focusIndex = if (focusId == null) 0 else null)
+            render(focusId = focusId, focusIndex = 0)
+            if (entering) Cues.play(Cue.OPEN)
             announce(getString(R.string.radio_items_count, found.size))
         }
     }
@@ -264,7 +280,7 @@ class RadiosFragment : ListScreen() {
         app.radioBrowser.countries().firstOrNull { it.code == code }?.name.orEmpty()
 
     /** Uma página das listas de rádios (e dos gêneros, que vêm aos poucos). */
-    private fun loadPage(focusId: String? = null) {
+    private fun loadPage(focusId: String? = null, entering: Boolean = false) {
         val folder = current
         val id = request
         val start = offset
@@ -284,10 +300,12 @@ class RadiosFragment : ListScreen() {
             val known = entries.mapNotNull { (it as? StationEntry)?.station?.key }.toHashSet()
             entries = entries + found.filterNot { it is StationEntry && it.station.key in known }
             when {
-                focusId != null -> render(focusId = focusId)
+                focusId != null -> render(focusId = focusId, focusIndex = 0)
                 start == 0 -> render(focusId = null, focusIndex = 0)
-                else -> render(focusId = null, focusIndex = firstNew)
+                // O primeiro item novo; a Pasta acima, quando há, vem antes dos itens.
+                else -> render(focusId = null, focusIndex = firstNew + rowOffset)
             }
+            if (entering && start == 0) Cues.play(Cue.OPEN)
             val stations = found.count { it is StationEntry }
             announce(if (stations > 0 || found.isEmpty()) getString(R.string.radio_count, stations) else getString(R.string.radio_items_count, found.size))
         }
@@ -345,17 +363,25 @@ class RadiosFragment : ListScreen() {
             return
         }
         val code = scopeCountry()
-        val focusId = adapter.rows.firstOrNull()?.id.orEmpty()
+        // Ao sair da busca, o foco volta à linha em que estava (não à Pasta acima).
+        val focusId = adapter.focusedRowId?.takeIf { id -> id != UP_ROW_ID && adapter.rows.any { it.id == id } }
+            ?: adapter.rows.firstOrNull { it.id != UP_ROW_ID }?.id
+        val results = Folder(Kind.SEARCH, getString(R.string.search_results_for, query), code, query)
         // Uma busca depois de outra fica no lugar dela, para o Voltar não passar pelas duas.
-        if (current.kind != Kind.SEARCH) stack += current to focusId
-        open(Folder(Kind.SEARCH, getString(R.string.search_results_for, query), code, query), focus = 0)
+        if (current.kind != Kind.SEARCH) trail.enter(results, focusId) else trail.replace(results)
+        open(focus = 0)
     }
 
     // Linhas ---------------------------------------------------------------------------------
 
+    /** Quantas linhas vêm antes dos itens: a Pasta acima, dentro de uma lista. */
+    private val rowOffset: Int get() = if (trail.canGoUp) 1 else 0
+
     private fun render(focusId: String?, focusIndex: Int? = null) {
         if (!isViewReady) return
-        val rows = entries.map(::rowFor).toMutableList()
+        val rows = mutableListOf<Row>()
+        trail.parent?.let { parent -> rows += upRow(folderName(parent)) { onBack() } }
+        rows += entries.map(::rowFor)
         if (loading) {
             rows += Row(id = "more", title = getString(R.string.loading))
         } else if (hasMore) {
@@ -365,9 +391,11 @@ class RadiosFragment : ListScreen() {
                 clickLabel = getString(R.string.keytube_load_more),
                 onClick = { loadPage() },
             )
+        } else if (entries.isEmpty() && rows.isNotEmpty()) {
+            // Uma lista vazia dentro de outra: o aviso vem depois da Pasta acima.
+            rows += Row(id = "status", title = emptyText())
         }
-        val index = focusId?.let { wanted -> rows.indexOfFirst { it.id == wanted }.takeIf { it >= 0 } } ?: focusIndex
-        showRows(rows, emptyText(), index)
+        showRows(rows, emptyText(), indexOfRow(rows, focusId) ?: focusIndex)
     }
 
     private fun emptyText(): String = when {
@@ -379,10 +407,10 @@ class RadiosFragment : ListScreen() {
 
     private fun rowFor(entry: Entry): Row = when (entry) {
         is StationEntry -> stationRow(entry.station)
-        is FolderEntry -> folderRow(entry)
+        is FolderEntry -> folderEntryRow(entry)
     }
 
-    private fun folderRow(entry: FolderEntry): Row {
+    private fun folderEntryRow(entry: FolderEntry): Row {
         val folder = entry.folder
         val title = when (folder.kind) {
             // Na lista, o país, o estado, o gênero e o idioma aparecem só pelo nome; o título
@@ -394,21 +422,13 @@ class RadiosFragment : ListScreen() {
             Kind.COUNTRY_ALL -> getString(R.string.radio_country_all)
             else -> folder.title
         }
-        val detail = listOf(getString(R.string.library_kind_folder), entry.detail).filter { it.isNotEmpty() }.joinToString(". ")
         val actions = buildList {
             if (folder.kind == Kind.COUNTRY && current.kind == Kind.COUNTRIES && folder.code != country()) {
                 val name = countryName(folder.code)
                 add(RowAction(getString(R.string.radio_set_country, name)) { setCountry(folder.code, name) })
             }
         }
-        return Row(
-            id = folder.id,
-            title = title,
-            detail = detail,
-            clickLabel = getString(R.string.open),
-            onClick = { enter(folder, folder.id) },
-            actions = actions,
-        )
+        return folderRow(id = folder.id, title = title, detail = entry.detail, actions = actions) { enter(folder, folder.id) }
     }
 
     private fun stationRow(station: RadioStation): Row {
@@ -469,7 +489,8 @@ class RadiosFragment : ListScreen() {
         app.radioRecents.remember(station)
         if (current.kind == Kind.RECENTS) {
             entries = app.radioRecents.all().map(::StationEntry)
-            render(focusId = null, focusIndex = 0)
+            // A rádio tocada sobe para o topo das recentes; o foco vai junto com ela.
+            render(focusId = "station|${station.key}", focusIndex = rowOffset)
         }
         background(work = { app.radioBrowser.countClick(station) }) { }
     }
@@ -478,10 +499,12 @@ class RadiosFragment : ListScreen() {
         val rowId = "station|${station.key}"
         if (app.radioFavorites.contains(station)) {
             app.radioFavorites.remove(station)
-            announce(getString(R.string.radio_favorite_removed, station.name))
+            Cues.play(Cue.UNLIKE)
+            announce(getString(R.string.radio_favorite_removed, station.name), AnnounceKind.CONFIRMATIONS)
         } else {
             app.radioFavorites.add(station)
-            announce(getString(R.string.radio_favorite_added, station.name))
+            Cues.play(Cue.LIKE)
+            announce(getString(R.string.radio_favorite_added, station.name), AnnounceKind.CONFIRMATIONS)
         }
         if (current.kind == Kind.FAVORITES) {
             val index = adapter.rows.indexOfFirst { it.id == rowId }.coerceAtLeast(0)
@@ -512,14 +535,19 @@ class RadiosFragment : ListScreen() {
     private fun vote(station: RadioStation) {
         background(
             work = { app.radioBrowser.vote(station) },
-            onError = { announce(getString(R.string.radio_vote_failed)) },
+            onError = {
+                Cues.play(Cue.FAILURE)
+                announce(getString(R.string.radio_vote_failed), AnnounceKind.ERRORS)
+            },
         ) { (accepted, detail) ->
+            Cues.play(if (accepted) Cue.SUCCESS else Cue.FAILURE)
             announce(
                 when {
                     accepted -> getString(R.string.radio_voted, station.name)
                     detail.isNotEmpty() -> getString(R.string.radio_vote_rejected, detail)
                     else -> getString(R.string.radio_vote_failed)
                 },
+                if (accepted) AnnounceKind.CONFIRMATIONS else AnnounceKind.ERRORS,
             )
         }
     }
@@ -546,7 +574,7 @@ class RadiosFragment : ListScreen() {
                     val station = RadioStation(name = name, streamUrl = url)
                     app.radioFavorites.add(station)
                     announce(getString(R.string.radio_manual_added, name))
-                    if (current.kind == Kind.FAVORITES || current.kind == Kind.HOME) open(current, focusId = "station|${station.key}")
+                    if (current.kind == Kind.FAVORITES || current.kind == Kind.HOME) open(focusId = "station|${station.key}")
                     null
                 }
             }
@@ -622,6 +650,7 @@ class RadiosFragment : ListScreen() {
             .setNeutralButton(R.string.radio_dir_edit) { _, _ -> addToDirectory(values) }
             .setNegativeButton(R.string.cancel, null)
             .show()
+        Cues.play(Cue.QUESTION)
     }
 
     private fun submit(submission: RadioSubmission) {

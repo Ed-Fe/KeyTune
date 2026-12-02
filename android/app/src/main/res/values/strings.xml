@@ -422,13 +422,13 @@
     <string name="sleep_done">Temporizador concluído. Reprodução pausada.</string>
     <string name="sleep_done_end_of_item">Temporizador: fim da faixa. Reprodução pausada.</string>
     <string name="equalizer_title">Equalizador</string>
+    <string name="navigate_back">Voltar</string>
     <string name="equalizer_button_off">Desligado</string>
     <string name="equalizer_enable">Ativar equalizador</string>
     <string name="equalizer_preset_button">Preset: %1$s</string>
     <string name="equalizer_preset_title">Preset</string>
     <string name="equalizer_custom_description">Preset personalizado sem descrição adicional.</string>
     <string name="equalizer_builtin_suffix">%1$s (embutido)</string>
-    <string name="equalizer_bands_builtin_hint">Os presets embutidos não mudam. Para ajustar a pré-amplificação e as bandas, use Duplicar.</string>
     <string name="equalizer_bands_custom_hint">O que você muda nas barras fica salvo neste preset na hora.</string>
     <string name="equalizer_compressor">Compressor</string>
     <string name="equalizer_compressor_button">Compressor: %1$s</string>
@@ -452,6 +452,11 @@
     <string name="replaygain_album_desc">O álbum inteiro sobe ou desce junto, sem mudar a diferença entre as faixas.</string>
     <string name="equalizer_needs_android9">Neste aparelho, o compressor e o ReplayGain precisam do Android 9 ou mais novo.</string>
     <string name="equalizer_bands_heading">Bandas do equalizador</string>
+    <string name="equalizer_edit">Editar preset</string>
+    <string name="equalizer_edit_custom_detail">A pré-amplificação e as bandas deste preset.</string>
+    <string name="equalizer_edit_builtin_detail">Os presets embutidos não mudam: cria uma cópia para você ajustar as bandas.</string>
+    <string name="equalizer_editor_title">Editar preset: %1$s</string>
+    <string name="equalizer_preset_missing">Este preset não existe mais.</string>
     <string name="equalizer_preamp">Pré-amplificação</string>
     <string name="equalizer_new">Novo…</string>
     <string name="equalizer_duplicate">Duplicar…</string>
@@ -1379,6 +1384,8 @@
     <string name="cue_success">Ação da conta que deu certo</string>
     <string name="cue_failure">Ação que falhou</string>
     <string name="cue_list_edge">Fim ou começo da lista</string>
+    <string name="cue_open">Pasta ou lista aberta</string>
+    <string name="cue_back">Volta à pasta ou lista anterior</string>
     <string name="cue_queue_added">Item posto na fila</string>
     <string name="cue_queue_removed">Item tirado da fila</string>
     <string name="cue_segment_skipped">Trecho do SponsorBlock pulado</string>
