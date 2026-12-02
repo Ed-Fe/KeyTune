@@ -236,7 +236,9 @@ class PodcastsFragment : ListScreen() {
             main.push(EpisodesFragment.create(PodcastShow(title = query, feedUrl = query)))
             return
         }
-        val focusId = adapter.rows.firstOrNull()?.id
+        // Ao sair da busca, o foco volta à linha em que estava (não à Pasta acima).
+        val focusId = adapter.focusedRowId?.takeIf { id -> id != UP_ROW_ID && adapter.rows.any { it.id == id } }
+            ?: adapter.rows.firstOrNull { it.id != UP_ROW_ID }?.id
         val folder = if (searchEpisodes) {
             Folder(Kind.SEARCH_EPISODES, getString(R.string.podcast_episodes_with, query), query)
         } else {

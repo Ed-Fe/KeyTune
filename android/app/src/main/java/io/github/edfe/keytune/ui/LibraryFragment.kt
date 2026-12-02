@@ -55,8 +55,6 @@ class LibraryFragment : ListScreen() {
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             if (searchQuery != null) {
-                // Sair da busca é voltar à pasta de antes, com o mesmo som.
-                Cues.play(Cue.BACK)
                 clearSearch()
             } else {
                 goUp()
@@ -90,6 +88,8 @@ class LibraryFragment : ListScreen() {
         super.onHiddenChanged(hidden)
         updateBack()
     }
+
+    override val handlesBack: Boolean get() = backCallback.isEnabled
 
     private fun updateBack() {
         backCallback.isEnabled = !isHidden && (trail?.canGoUp == true || searchQuery != null)
@@ -490,6 +490,8 @@ class LibraryFragment : ListScreen() {
     }
 
     private fun clearSearch() {
+        // Sair da busca (Voltar ou Limpar busca) é voltar à pasta de antes, com o mesmo som.
+        if (searchQuery != null) Cues.play(Cue.BACK)
         searchQuery = null
         searchMatches = emptyList()
         clearSearchText()

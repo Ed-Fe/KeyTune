@@ -60,7 +60,7 @@ jobs:
         timeout-minutes: 20
         run: |
           status=0
-          ./gradlew --no-daemon lintDebug || status=$?
+          scripts/gradle_retry.sh lintDebug || status=$?
           # O relatório em texto vai para o log, para ler os avisos sem baixar o artefato.
           cat app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt 2>/dev/null || true
           exit $status

@@ -251,7 +251,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Se o Voltar tem para onde ir: uma tela aberta por cima ou uma pasta dentro da aba. */
     private fun canGoBack(): Boolean =
-        supportFragmentManager.backStackEntryCount > 0 || onBackPressedDispatcher.hasEnabledCallbacks()
+        supportFragmentManager.backStackEntryCount > 0 || (visibleFragment() as? ListScreen)?.handlesBack == true
 
     /**
      * O botão do canto esquerdo da barra do alto: Voltar, como no topo de toda tela do

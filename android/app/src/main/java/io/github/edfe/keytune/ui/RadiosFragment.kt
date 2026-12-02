@@ -363,7 +363,9 @@ class RadiosFragment : ListScreen() {
             return
         }
         val code = scopeCountry()
-        val focusId = adapter.rows.firstOrNull()?.id
+        // Ao sair da busca, o foco volta à linha em que estava (não à Pasta acima).
+        val focusId = adapter.focusedRowId?.takeIf { id -> id != UP_ROW_ID && adapter.rows.any { it.id == id } }
+            ?: adapter.rows.firstOrNull { it.id != UP_ROW_ID }?.id
         val results = Folder(Kind.SEARCH, getString(R.string.search_results_for, query), code, query)
         // Uma busca depois de outra fica no lugar dela, para o Voltar não passar pelas duas.
         if (current.kind != Kind.SEARCH) trail.enter(results, focusId) else trail.replace(results)

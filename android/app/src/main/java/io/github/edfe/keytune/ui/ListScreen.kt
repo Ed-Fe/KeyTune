@@ -77,6 +77,12 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         updateBack()
+        // De volta de uma lista aberta por cima: o foco vai à linha que a abriu.
+        if (!hidden) {
+            val returning = returnFocusId
+            returnFocusId = null
+            indexOfRow(adapter.rows, returning)?.let { focusRow(it, returning = true) }
+        }
         // O que tocou ou o marcador que mudou enquanto a tela estava escondida aparece ao voltar a ela.
         if (!hidden && rowStateDirty) {
             rowStateDirty = false
@@ -89,6 +95,13 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
         canGoBack = value
         updateBack()
     }
+
+    /**
+     * Se o Voltar desta tela volta a uma pasta em vez de fechar a tela. A barra do alto
+     * pergunta aqui, e não ao despachante do Voltar: no meio de um popBackStack ele ainda
+     * conta o Voltar do FragmentManager.
+     */
+    open val handlesBack: Boolean get() = canGoBack && !isHidden
 
     /** O que o Voltar faz quando [setCanGoBack] está ligado. */
     protected open fun onBack() {}
@@ -178,6 +191,7 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
      * voltar dela, para o usuário não ficar perdido no topo da tela.
      */
     protected fun showRows(rows: List<Row>, emptyText: String, focusIndex: Int? = null) {
+        if (rows.isEmpty() && binding.list.hasFocus()) keyboardWasInList = true
         adapter.submit(rows)
         binding.empty.text = emptyText
         binding.empty.isVisible = rows.isEmpty()
@@ -245,6 +259,7 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
     /** Esta lista como a de baixo de uma lista que ela abre por cima, como uma pasta. */
     protected fun asParent(): ParentList {
         val path = if (isViewReady) binding.heading.text.toString() else ""
+        returnFocusId = adapter.focusedRowId
         return ParentList(listName, path.ifEmpty { listName })
     }
 
@@ -259,16 +274,28 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
 
     /** Fecha esta lista, aberta por cima de outra, com o som de volta, como ao sair de uma pasta. */
     protected fun closeNested() {
+        val manager = parentFragmentManager
+        // Um segundo Voltar antes de a tela sair fecharia também a de baixo.
+        if (isRemoving || manager.isStateSaved) return
         Cues.play(Cue.BACK)
-        parentFragmentManager.popBackStack()
+        manager.popBackStackImmediate()
     }
 
-    private fun focusRow(index: Int) {
+    /** A linha que abriu a lista de cima (com [asParent]), para o foco voltar a ela. */
+    private var returnFocusId: String? = null
+
+    /** Se o foco do teclado estava na lista quando ela se esvaziou para carregar. */
+    private var keyboardWasInList = false
+
+    private fun focusRow(index: Int, returning: Boolean = false) {
         val manager = requireContext().getSystemService<AccessibilityManager>()
         val talkBack = manager?.isTouchExplorationEnabled == true
         val list = binding.list
         // Com teclado e sem TalkBack, o foco também vai à linha: o próximo Tab ou seta parte dela.
-        val keyboard = !talkBack && list.hasFocus()
+        // (Ao voltar de outra tela, ou depois de a lista se esvaziar para carregar, ela perdeu o
+        // foco; fora do modo de toque, o teclado continua sendo o caminho.)
+        val keyboard = !talkBack && (list.hasFocus() || keyboardWasInList || (returning && !list.isInTouchMode))
+        keyboardWasInList = false
         if (!talkBack && !keyboard) return
         list.scrollToPosition(index)
         list.post {

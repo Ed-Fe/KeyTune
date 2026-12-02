@@ -196,7 +196,7 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
         return when (keyCode) {
             KeyEvent.KEYCODE_DPAD_UP -> !fromBar && (0 until position).none { !rows[it].heading }
             KeyEvent.KEYCODE_DPAD_DOWN ->
-                (fromBar || row.slider == null) && (position + 1 until rows.size).none { !rows[it].heading }
+                (fromBar || row.slider == null || !row.slider.enabled) && (position + 1 until rows.size).none { !rows[it].heading }
             else -> false
         }
     }

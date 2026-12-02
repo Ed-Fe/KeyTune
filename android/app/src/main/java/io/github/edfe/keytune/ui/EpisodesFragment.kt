@@ -19,6 +19,7 @@ class EpisodesFragment : ListScreen() {
     private lateinit var show: PodcastShow
     private var episodes: List<PodcastEpisode> = emptyList()
     private var loaded = false
+    private var openCuePending = false
 
     override val screenTitle: String get() = show.title
 
@@ -37,6 +38,8 @@ class EpisodesFragment : ListScreen() {
         super.onViewCreated(view, savedInstanceState)
         // Aberta como pasta, o Voltar (e a Pasta acima) a fecha com o som de volta.
         setCanGoBack(parentList != null)
+        // O som de entrar na pasta toca uma vez só: não ao girar a tela nem ao recarregar.
+        openCuePending = parentList != null && savedInstanceState == null && !loaded
         setHeading(nestedHeading(show.title))
         updateActions()
         if (loaded) showEpisodes(focusIndex = null) else load(refresh = false)
@@ -94,7 +97,10 @@ class EpisodesFragment : ListScreen() {
             loaded = true
             setHeading(nestedHeading(show.title))
             showEpisodes(focusIndex = if (refresh) null else 0)
-            if (!refresh && parentList != null) Cues.play(Cue.OPEN)
+            if (openCuePending) {
+                openCuePending = false
+                Cues.play(Cue.OPEN)
+            }
             announce(getString(R.string.episodes_count, episodes.size))
         }
     }

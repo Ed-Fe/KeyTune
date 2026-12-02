@@ -189,6 +189,8 @@ class SmartListFragment : ListScreen() {
                     RowAction(getString(R.string.history_remove)) {
                         keepFocusAfterRemoving("history_${entry.id}")
                         app.libraryMarks.change { it.removeEntry(entry.id) }
+                        // Sem mudança (já não estava lá), nada refaz a lista: o foco guardado não fica para depois.
+                        pendingFocus = null
                         announce(getString(R.string.history_removed))
                     },
                 ),
@@ -208,6 +210,8 @@ class SmartListFragment : ListScreen() {
             RowAction(getString(R.string.history_remove_all)) {
                 keepFocusAfterRemoving("summary_${summary.location}")
                 app.libraryMarks.change { it.removeMedia(summary.location) }
+                // Sem mudança (já não estava lá), nada refaz a lista: o foco guardado não fica para depois.
+                pendingFocus = null
                 announce(getString(R.string.history_removed))
             },
         ),

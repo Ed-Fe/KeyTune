@@ -217,6 +217,8 @@ class KeyTubeListFragment : KeyTubeScreen() {
         // Aberta como pasta, o Voltar (e a Pasta acima) a fecha com o som de volta.
         val nested = parentList != null
         setCanGoBack(nested)
+        // O som de entrar na pasta toca uma vez só: não ao girar a tela nem depois de entrar na conta.
+        openCuePending = nested && savedInstanceState == null
         setHeading(nestedHeading(screenTitle))
         val shelfKey = args.getString(ARG_SHELF)
         val shown = KeyTubeItem(
@@ -248,7 +250,7 @@ class KeyTubeListFragment : KeyTubeScreen() {
                 showMessage(getString(R.string.keytube_shelf_gone))
             } else {
                 showLoaded(children, getString(R.string.keytube_empty_list), focusIndex = if (nested) 0 else null)
-                if (nested) Cues.play(Cue.OPEN)
+                playOpenCue()
             }
             return
         }
@@ -257,9 +259,15 @@ class KeyTubeListFragment : KeyTubeScreen() {
             showMessage(getString(R.string.keytube_empty_list))
             return
         }
-        load(getString(R.string.keytube_empty_list), loader) {
-            if (nested) Cues.play(Cue.OPEN)
-        }
+        load(getString(R.string.keytube_empty_list), loader) { playOpenCue() }
+    }
+
+    private var openCuePending = false
+
+    private fun playOpenCue() {
+        if (!openCuePending) return
+        openCuePending = false
+        Cues.play(Cue.OPEN)
     }
 
     override fun onBack() = closeNested()
