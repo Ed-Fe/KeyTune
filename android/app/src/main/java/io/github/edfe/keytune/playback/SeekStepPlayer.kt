@@ -13,8 +13,9 @@ import io.github.edfe.keytune.data.Settings
 /**
  * O player que a sessão mostra às telas, fones, relógio, carro e tela de bloqueio: avançar
  * e voltar usam o passo das configurações na hora, mesmo depois que ele muda; pausar e
- * parar passam pelo fade curto; e trocar de faixa pelos controles passa pelo crossfade,
- * quando ele vale também para a troca manual.
+ * parar passam pelo fade curto (no meio de um crossfade, com as duas faixas juntas); e
+ * trocar de faixa pelos controles passa pelo crossfade, quando ele vale também para a troca
+ * manual.
  */
 @OptIn(UnstableApi::class)
 internal class SeekStepPlayer(
@@ -64,7 +65,8 @@ internal class SeekStepPlayer(
     }
 
     override fun pause() {
-        crossfader.settle()
+        // No meio de um crossfade, as duas faixas descem juntas e esperam a volta, sem corte.
+        crossfader.beforeFade()
         shortFade.run { exo.pause() }
     }
 
@@ -73,8 +75,11 @@ internal class SeekStepPlayer(
     }
 
     override fun stop() {
-        crossfader.settle()
-        shortFade.run { exo.stop() }
+        crossfader.beforeFade()
+        shortFade.run {
+            crossfader.settle()
+            exo.stop()
+        }
     }
 
     override fun seekToNext() {

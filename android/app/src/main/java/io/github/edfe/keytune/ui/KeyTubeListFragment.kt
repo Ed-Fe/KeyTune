@@ -66,7 +66,7 @@ class KeyTubeListFragment : KeyTubeScreen() {
                 title = getString(R.string.yt_channel_posts),
                 detail = getString(R.string.library_kind_folder),
                 clickLabel = getString(R.string.keytube_open),
-                onClick = { channelUrl?.let { main.push(ChannelPostsFragment.create(it, channel)) } },
+                onClick = { channelUrl?.let { main.push(ChannelPostsFragment.create(it, channel, asParent())) } },
             ))
         }
     }

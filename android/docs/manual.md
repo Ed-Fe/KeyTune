@@ -104,7 +104,9 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   preset com o nome, **Excluir**, a pré-amplificação e as 10 bandas do Windows, que andam
   meio decibel por gesto. Os presets embutidos não mudam: lá, **Editar preset** cria uma
   cópia e abre a cópia. O equalizador
-  abre pelo botão no canto esquerdo da barra do alto. Como a aba do Windows, cada
+  abre pelo botão no canto esquerdo da barra do alto; dentro de uma pasta de uma aba, onde
+  esse canto é o **Voltar**, o botão **Equalizador** fica à direita, antes do KeyTube e das
+  Preferências. Como a aba do Windows, cada
   playlist pode ter um equalizador só dela (**Usar um equalizador só para esta playlist**,
   na tela do equalizador aberta enquanto ela toca ou por **Equalizador desta playlist**),
   que vale enquanto toca um item dela; desligado, ela segue o equalizador geral. Aberta
@@ -181,7 +183,9 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   a do Windows (uma faixa sobe enquanto a outra desce, sem buraco no volume), e não vale
   para transmissões ao vivo, rádios, repetição de uma faixa, repetição A-B nem o
   temporizador ao fim da faixa. Pausar e parar sempre baixam o volume em 180 ms antes;
-  retomar não tem fade, igual ao Windows.
+  retomar não tem fade, igual ao Windows. No meio de um crossfade, as duas faixas descem
+  juntas, sem cortar a que está saindo, e o crossfade espera: ao retomar, as duas seguem
+  juntas de onde pararam.
 - **AutoDJ:** como no Windows. Analisa as músicas da fila (batidas, frases, tom, energia e
   volume), escolhe a próxima entre as seis seguintes e faz a transição no ritmo: a que
   entra começa numa frase dela, no andamento da que sai e acertando o compasso, com 8, 16
@@ -250,11 +254,13 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   Music** (**Para você no YouTube Music** e, com a conta, **Suas playlists e mixes**,
   **Curtidas** e **Histórico do YouTube Music**), **Em alta** (Global e os países, por
   continente) e **Moods e gêneros**. O Voltar sobe um nível, com o foco na pasta de onde
-  se saiu. As notificações dizem "não lida", tocam o vídeo e têm **Marcar como lida** e
-  **Ocultar esta notificação**.
+  se saiu. **Notificações** é uma pasta como as outras, com a **Pasta acima** e os sons de
+  entrar e sair; as notificações dizem "não lida", tocam o vídeo e têm **Marcar como lida**
+  e **Ocultar esta notificação**.
 - **Canais, comentários e chat ao vivo:** um canal começa com **Buscar neste canal...**,
   **Inscrição e notificações do canal...** (com a conta: inscrever-se, cancelar e o que o
-  sino avisa), **Sobre o canal** e a pasta **Posts**; depois vêm os vídeos. Um post abre
+  sino avisa), **Sobre o canal** e a pasta **Posts** (com a **Pasta acima** e os sons de
+  entrar e sair, como as outras); depois vêm os vídeos. Um post abre
   os comentários dele e tem **Ler o post inteiro** e **Tocar o vídeo do post**.
   **Comentários**, nas ações de qualquer vídeo e em **Mais opções** do player, abre os
   comentários com as respostas, a ordem pelos principais ou pelos mais recentes e, com a

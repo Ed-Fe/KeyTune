@@ -26,8 +26,10 @@ import io.github.edfe.keytune.update.UpdateInstaller
  * abas de baixo. Cada aba é uma tela que fica guardada; as telas de detalhe (uma
  * playlist, os episódios de um podcast) entram por cima e saem com o Voltar. O KeyTube
  * (YouTube Music) e as Preferências abrem pela barra do alto, porque as abas de baixo vão
- * até cinco; o equalizador fica fixo no canto esquerdo dela, o primeiro item que o TalkBack
- * encontra na tela.
+ * até cinco; o equalizador fica no canto esquerdo dela, o primeiro item que o TalkBack
+ * encontra na tela. Dentro de uma pasta de uma aba, onde esse canto é o Voltar, o
+ * equalizador passa para o lado do KeyTube e das Preferências: os três ficam juntos em
+ * toda a aba, e só nela.
  */
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
@@ -78,6 +80,10 @@ class MainActivity : AppCompatActivity() {
         }
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_equalizer -> {
+                    openEqualizer()
+                    true
+                }
                 R.id.action_keytube -> {
                     if (visibleFragment() !is KeyTubeFragment) push(KeyTubeFragment())
                     true
@@ -117,7 +123,7 @@ class MainActivity : AppCompatActivity() {
             }
             openStartScreen()
             if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
-            if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment())
+            if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment.create())
             openLinkFrom(intent)
         } else {
             refreshTitle()
@@ -163,7 +169,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
         // O aviso de notificações novas do YouTube abre a tela delas.
-        if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment())
+        if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment.create())
         openLinkFrom(intent)
     }
 
@@ -257,11 +263,16 @@ class MainActivity : AppCompatActivity() {
      * O botão do canto esquerdo da barra do alto: Voltar, como no topo de toda tela do
      * Android, quando há para onde voltar (uma tela aberta por cima, uma pasta dentro da
      * aba); nas abas, o equalizador. As telas de lista chamam ao entrar e sair de pastas.
+     * Numa pasta da aba, o equalizador continua na barra, à direita ([R.id.action_equalizer]).
      */
     fun refreshNavigation() {
         if (!::binding.isInitialized) return
         val toolbar = binding.toolbar
-        val (icon, label) = if (canGoBack()) R.drawable.ic_back to R.string.navigate_back else R.drawable.ic_equalizer to R.string.equalizer_title
+        val back = canGoBack()
+        // Numa pasta da aba, o Voltar toma o canto esquerdo e o equalizador vai para a direita,
+        // junto do KeyTube e das Preferências; numa tela aberta por cima, nenhum dos três aparece.
+        toolbar.menu.findItem(R.id.action_equalizer)?.isVisible = back && supportFragmentManager.backStackEntryCount == 0
+        val (icon, label) = if (back) R.drawable.ic_back to R.string.navigate_back else R.drawable.ic_equalizer to R.string.equalizer_title
         val description = getString(label)
         if (toolbar.navigationContentDescription?.toString() == description) return
         toolbar.setNavigationIcon(icon)

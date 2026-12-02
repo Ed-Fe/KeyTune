@@ -49,6 +49,7 @@ class TabsSmokeTest {
                 activity.findViewById<View>(R.id.tab_podcasts).performClick()
                 val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
                 assertEquals(activity.getString(R.string.equalizer_title), toolbar.navigationContentDescription?.toString())
+                assertTrue(!toolbar.menu.findItem(R.id.action_equalizer).isVisible)
                 activity.findViewById<View>(R.id.action_settings).performClick()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -58,6 +59,7 @@ class TabsSmokeTest {
                 assertEquals(activity.getString(R.string.navigate_back), toolbar.navigationContentDescription?.toString())
                 assertTrue(!toolbar.menu.findItem(R.id.action_settings).isVisible)
                 assertTrue(!toolbar.menu.findItem(R.id.action_keytube).isVisible)
+                assertTrue(!toolbar.menu.findItem(R.id.action_equalizer).isVisible)
                 // As categorias na ordem das abas do Windows: Geral, Reprodução, Acessibilidade,
                 // Biblioteca, KeyTube, Rádios e podcasts, AutoDJ (Recursos adicionais), Equalizador e Teclado físico.
                 val list = activity.visibleFragment()!!.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
@@ -90,7 +92,44 @@ class TabsSmokeTest {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 assertEquals(PlaylistsFragment::class.java, activity.visibleFragment()?.javaClass)
+                activity.findViewById<View>(R.id.tab_radios).performClick()
             }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            // Dentro de uma pasta da aba, o Voltar fica no canto esquerdo e o equalizador passa
+            // para a direita, junto do KeyTube e das Preferências; ao subir, volta ao canto.
+            scenario.onActivity { activity ->
+                val list = activity.visibleFragment()!!.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
+                (list.adapter as RowAdapter).rows.first { it.id.startsWith("FAVORITES|") }.onClick!!.invoke()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+                assertEquals(activity.getString(R.string.navigate_back), toolbar.navigationContentDescription?.toString())
+                assertTrue(toolbar.menu.findItem(R.id.action_equalizer).isVisible)
+                assertTrue(toolbar.menu.findItem(R.id.action_keytube).isVisible)
+                activity.findViewById<View>(R.id.action_equalizer).performClick()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is EqualizerFragment)
+                activity.onBackPressedDispatcher.onBackPressed()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertEquals(RadiosFragment::class.java, activity.visibleFragment()?.javaClass)
+                val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+                assertTrue(toolbar.menu.findItem(R.id.action_equalizer).isVisible)
+                activity.onBackPressedDispatcher.onBackPressed()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+                assertEquals(activity.getString(R.string.equalizer_title), toolbar.navigationContentDescription?.toString())
+                assertTrue(!toolbar.menu.findItem(R.id.action_equalizer).isVisible)
+                activity.findViewById<View>(R.id.tab_playlists).performClick()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 
             // O player abre por cima da aba (é o mini player que o abre), só com os controles,
             // a fila e Mais opções; a barra de baixo tem só as quatro abas.

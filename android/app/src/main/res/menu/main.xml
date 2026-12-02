@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A barra do alto: KeyTube, Preferências e, no KeyTube, a conta no canto direito.
-     O equalizador fica no canto esquerdo, como botão de navegação da barra. -->
+     O equalizador fica no canto esquerdo, como botão de navegação da barra; dentro de uma
+     pasta de uma aba, onde esse canto é o Voltar, ele passa para cá, antes do KeyTube. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_equalizer"
+        android:icon="@drawable/ic_equalizer"
+        android:title="@string/equalizer_title"
+        android:visible="false"
+        app:showAsAction="always" />
     <item
         android:id="@+id/action_keytube"
         android:icon="@drawable/ic_keytube"

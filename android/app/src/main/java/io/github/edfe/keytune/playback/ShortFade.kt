@@ -1,19 +1,25 @@
 package io.github.edfe.keytune.playback
 
 import android.os.Handler
-import androidx.annotation.OptIn
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import io.github.edfe.keytune.core.CrossfadeCurve
 
 /**
- * O fade curto antes de pausar ou parar, como no KeyTune para Windows: o volume cai até o
+ * O fade curto antes de pausar ou parar, como no KeyTune para Windows: o som cai até o
  * silêncio em [CrossfadeCurve.SHORT_FADE_MS], em [CrossfadeCurve.SHORT_FADE_STEPS] passos,
  * e só então o player pausa; o volume volta ao normal logo depois, pronto para o play. Ao
  * retomar não há fade, igual ao Windows.
+ *
+ * O fade não mexe direto no volume de um player: ele passa um ganho ([setGain]) que o
+ * [Crossfader] aplica aos dois players. Assim, no meio de um crossfade, a faixa que sai e a
+ * que entra descem juntas, cada uma do volume em que estava, em vez de a que sai ser cortada.
  */
-@OptIn(UnstableApi::class)
-internal class ShortFade(private val player: ExoPlayer, private val handler: Handler) {
+internal class ShortFade(
+    private val handler: Handler,
+    /** Se há som saindo agora: a faixa tocando ou, no meio de um crossfade, a que sai. */
+    private val sounding: () -> Boolean,
+    /** Aplica o ganho do fade (1 é o volume normal, 0 o silêncio) a todos os players que tocam. */
+    private val setGain: (Float) -> Unit,
+) {
     private var step = 0
     private var then: (() -> Unit)? = null
 
@@ -21,25 +27,25 @@ internal class ShortFade(private val player: ExoPlayer, private val handler: Han
         override fun run() {
             step++
             if (step < CrossfadeCurve.SHORT_FADE_STEPS) {
-                player.volume = CrossfadeCurve.shortFadeVolume(step)
+                setGain(CrossfadeCurve.shortFadeVolume(step))
                 handler.postDelayed(this, INTERVAL_MS)
                 return
             }
             val action = then
             then = null
-            player.volume = 0f
+            setGain(0f)
             action?.invoke()
-            player.volume = FULL_VOLUME
+            setGain(FULL_GAIN)
         }
     }
 
-    /** Baixa o volume e então faz [action]; parado, faz na hora. Um pedido no meio do fade troca o que vem depois. */
+    /** Baixa o som e então faz [action]; sem som saindo, faz na hora. Um pedido no meio do fade troca o que vem depois. */
     fun run(action: () -> Unit) {
         if (then != null) {
             then = action
             return
         }
-        if (!player.isPlaying) {
+        if (!sounding()) {
             action()
             return
         }
@@ -53,7 +59,7 @@ internal class ShortFade(private val player: ExoPlayer, private val handler: Han
         if (then == null) return
         handler.removeCallbacks(tick)
         then = null
-        player.volume = FULL_VOLUME
+        setGain(FULL_GAIN)
     }
 
     fun release() {
@@ -62,7 +68,7 @@ internal class ShortFade(private val player: ExoPlayer, private val handler: Han
     }
 
     private companion object {
-        const val FULL_VOLUME = 1f
+        const val FULL_GAIN = 1f
         val INTERVAL_MS = CrossfadeCurve.SHORT_FADE_MS / CrossfadeCurve.SHORT_FADE_STEPS
     }
 }

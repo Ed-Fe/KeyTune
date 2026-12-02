@@ -266,11 +266,16 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
      */
     private fun enterFolder(folder: Folder) {
         if (folder == Folder.YT_NOTIFICATIONS) {
-            main.push(KeyTubeNotificationsFragment())
+            openNotifications()
             return
         }
         trail.enter(Place.InFolder(folder), fromRowId = folder.name)
         openFolder(folder, entering = true)
+    }
+
+    /** As notificações, por cima, como uma pasta do grupo aberto: a Pasta acima volta a ele. */
+    private fun openNotifications() {
+        main.push(KeyTubeNotificationsFragment.create(asParent()))
     }
 
     /** Mostra o grupo aberto; o foco vai para a linha [focusId] ou, sem ela, para a primeira. */
@@ -285,7 +290,7 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
     /** Carrega a pasta aberta; com [entering], toca o som de pasta aberta quando ela chega. */
     private fun openFolder(folder: Folder, notice: String? = null, entering: Boolean = false) {
         if (folder == Folder.YT_NOTIFICATIONS) {
-            main.push(KeyTubeNotificationsFragment())
+            openNotifications()
             if (notice != null) announce(notice)
             return
         }
