@@ -55,7 +55,48 @@ object CrossfadeCurve {
     fun fits(durationMs: Long, crossfadeMs: Long): Boolean =
         crossfadeMs > 0 && durationMs > 0 && durationMs >= crossfadeMs * 2
 
+    /**
+     * A folga do crossfade automático, como `_crossfade_startup_headroom_ms` no Windows: ele
+     * começa este tanto antes do ponto exato, metade do crossfade entre 0,3 s e 1,2 s, para
+     * que a faixa que sai termine de descer antes de acabar, mesmo que a próxima demore um
+     * pouco a sair no alto-falante.
+     */
+    fun startupHeadroomMs(crossfadeMs: Long): Long =
+        if (crossfadeMs <= 0) 0L else (crossfadeMs / 2).coerceIn(MIN_HEADROOM_MS, MAX_HEADROOM_MS)
+
+    /** No crossfade automático, o ponto da faixa que sai onde as duas começam a tocar juntas. */
+    fun startPosition(durationMs: Long, crossfadeMs: Long): Long =
+        (durationMs - crossfadeMs - startupHeadroomMs(crossfadeMs)).coerceAtLeast(0L)
+
     /** Se já é hora de carregar o fim da faixa no segundo player. */
     fun shouldPrepare(positionMs: Long, durationMs: Long, crossfadeMs: Long, leadMs: Long): Boolean =
-        fits(durationMs, crossfadeMs) && durationMs - positionMs <= crossfadeMs + leadMs
+        fits(durationMs, crossfadeMs) &&
+            durationMs - positionMs <= crossfadeMs + startupHeadroomMs(crossfadeMs) + leadMs
+
+    /** Os volumes das duas faixas num instante do crossfade, e se ele já terminou. */
+    data class Volumes(val incoming: Float, val outgoing: Float, val done: Boolean)
+
+    /**
+     * Os volumes num instante de um crossfade de [lengthMs].
+     *
+     * [incomingElapsedMs] é quanto a faixa que entra já tocou desde que o som dela saiu, ou
+     * null enquanto ela ainda carrega: aí ela fica em silêncio e a que sai segue inteira.
+     *
+     * [outgoingRemainingMs] é quanto falta da faixa que sai, em tempo real, ou null se não se
+     * sabe. Ela desce pelo relógio, mas nunca mais devagar do que o que sobra dela: chega ao
+     * silêncio exatamente quando acaba, em vez de acabar ainda alta (o corte).
+     */
+    fun volumes(incomingElapsedMs: Long?, outgoingRemainingMs: Long?, lengthMs: Long): Volumes {
+        val incoming = if (incomingElapsedMs == null) 0.0 else progress(incomingElapsedMs, lengthMs)
+        val byEnd = when {
+            outgoingRemainingMs == null -> 0.0
+            lengthMs <= 0 -> 1.0
+            else -> 1.0 - outgoingRemainingMs.toDouble() / lengthMs
+        }
+        val outgoing = maxOf(incoming, byEnd).coerceIn(0.0, 1.0)
+        return Volumes(incoming(incoming), outgoing(outgoing), done = incoming >= 1.0)
+    }
+
+    private const val MIN_HEADROOM_MS = 300L
+    private const val MAX_HEADROOM_MS = 1_200L
 }
