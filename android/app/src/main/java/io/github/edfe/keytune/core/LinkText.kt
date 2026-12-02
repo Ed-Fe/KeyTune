@@ -35,23 +35,30 @@ object LinkText {
         return merged(segments)
     }
 
-    /** Os links de [text], na ordem em que aparecem. */
-    fun links(text: String): List<Segment> = segments(text).filter { it.url != null }
-
-    /** O texto que se lê: o nome de cada link no lugar da marcação. */
-    fun plain(text: String): String = segments(text).joinToString("") { it.text }
-
     /**
      * Um link para pôr num texto que [segments] lê depois: `[nome](endereço)`, ou só o endereço
      * quando o nome é ele mesmo ou não há nome. Um endereço que não é `http`/`https` fica fora,
-     * e sobra o nome.
+     * e sobra o nome. Os parênteses do endereço viram `%28` e `%29`, que abrem a mesma página.
      */
     fun markdown(label: String, url: String): String {
         val cleanLabel = label.replace('[', '(').replace(']', ')').replace(Regex("""\s+"""), " ").trim()
-        val cleanUrl = url.trim()
-        if (!isWebAddress(cleanUrl) || cleanUrl.any { it.isWhitespace() || it == '(' || it == ')' }) return cleanLabel
+        val cleanUrl = escapeParentheses(url.trim())
+        if (!isWebAddress(cleanUrl) || cleanUrl.any { it.isWhitespace() }) return cleanLabel
         return if (cleanLabel.isEmpty() || cleanLabel == cleanUrl) cleanUrl else "[$cleanLabel]($cleanUrl)"
     }
+
+    /**
+     * Um endereço que pode vir sem `https://` ("instagram.com/canal", como nos links de um canal
+     * do YouTube) como link: o nome é o endereço como veio, e o link leva `https://` na frente.
+     */
+    fun siteLink(address: String): String {
+        val shown = address.trim()
+        if (shown.isEmpty()) return ""
+        return markdown(shown, if (isWebAddress(shown)) shown else "https://$shown")
+    }
+
+    /** `(` e `)` como `%28` e `%29`, para o endereço caber em `[nome](endereço)`. */
+    fun escapeParentheses(url: String): String = url.replace("(", "%28").replace(")", "%29")
 
     fun isWebAddress(url: String): Boolean =
         url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)

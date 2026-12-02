@@ -33,7 +33,7 @@ object PodcastText {
     private val BREAK_TAGS = Regex("(?i)<\\s*(/?(p|div|li|ul|ol|h[1-6]|tr|blockquote)|br|hr)\\b[^>]*>")
     private val TAGS = Regex("<[^>]*>")
     private val ANCHOR = Regex(
-        "(?is)<a\\b[^>]*?\\bhref\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')[^>]*>(.*?)</a\\s*>",
+        "(?is)<a\\b[^>]*?(?<![\\w-])href\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')[^>]*>(.*?)</a\\s*>",
     )
     private val NUMERIC_ENTITY = Regex("&#(x?)([0-9A-Fa-f]+);")
     private val NAMED_ENTITIES = mapOf(

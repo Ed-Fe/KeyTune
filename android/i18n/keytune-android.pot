@@ -5599,6 +5599,14 @@ msgstr ""
 msgid "Abrir qual link?"
 msgstr ""
 
+#. reading_empty
+msgid "Não há texto para ler."
+msgstr ""
+
+#. update_release_page
+msgid "a página da versão"
+msgstr ""
+
 #. about_manual
 msgid "Manual"
 msgstr ""

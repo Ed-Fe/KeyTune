@@ -1,7 +1,7 @@
 package io.github.edfe.keytune.ui
 
-import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
@@ -19,15 +19,26 @@ object ExternalLinks {
     /** Abre [url]; [name] é o que o aviso diz que está abrindo (o nome do link ou o endereço). */
     fun open(context: Context, url: String, name: String = url): Boolean {
         if (!LinkText.isWebAddress(url)) return false
-        val main = context as? MainActivity
+        val main = mainActivity(context)
         return try {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
             main?.announce(context.getString(R.string.about_opening, name))
             true
-        } catch (exc: ActivityNotFoundException) {
+        } catch (exc: Exception) {
+            // Sem navegador (ActivityNotFoundException) ou um app que recusa abrir (SecurityException).
             Log.w(TAG, "No app opens $url", exc)
             main?.announce(context.getString(R.string.about_open_failed))
             false
         }
+    }
+
+    /** A tela do KeyTune por trás de [context], que pode ser o tema de uma caixa de diálogo. */
+    private fun mainActivity(context: Context): MainActivity? {
+        var current: Context? = context
+        while (current != null) {
+            if (current is MainActivity) return current
+            current = (current as? ContextWrapper)?.baseContext
+        }
+        return null
     }
 }

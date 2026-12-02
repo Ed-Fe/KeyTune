@@ -26,8 +26,7 @@ class LinkTextTest {
             LinkText.segments("(https://w.org/A_(b))"),
         )
         assertEquals(listOf(Segment("[e-mail](mailto:a@b.com)")), LinkText.segments("[e-mail](mailto:a@b.com)"))
-        assertEquals(emptyList<Segment>(), LinkText.links("sem links aqui"))
-        assertEquals("Veja o site.", LinkText.plain("Veja o [site](https://a.com)."))
+        assertEquals(listOf(Segment("sem links aqui")), LinkText.segments("sem links aqui"))
     }
 
     @Test
@@ -42,5 +41,19 @@ class LinkTextTest {
         assertEquals("https://a.com", LinkText.markdown("", "https://a.com"))
         assertEquals("e-mail", LinkText.markdown("e-mail", "mailto:a@b.com"))
         assertEquals("[a (b)](https://a.com)", LinkText.markdown("a [b]", "https://a.com"))
+        // Os parênteses do endereço não quebram o link.
+        assertEquals("[Verbete](https://w.org/A_%28b%29)", LinkText.markdown("Verbete", "https://w.org/A_(b)"))
+        assertEquals(
+            listOf(Segment("Verbete", "https://w.org/A_%28b%29")),
+            LinkText.segments(LinkText.markdown("Verbete", "https://w.org/A_(b)")),
+        )
+    }
+
+    @Test
+    fun siteLinkAddsTheScheme() {
+        // Os links de um canal do YouTube vêm sem "https://".
+        assertEquals("[instagram.com/canal](https://instagram.com/canal)", LinkText.siteLink(" instagram.com/canal "))
+        assertEquals("https://a.com/x", LinkText.siteLink("https://a.com/x"))
+        assertEquals("", LinkText.siteLink("  "))
     }
 }

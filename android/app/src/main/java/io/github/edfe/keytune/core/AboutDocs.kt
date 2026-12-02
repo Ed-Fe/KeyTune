@@ -210,7 +210,12 @@ object AboutDocs {
      * um link para outro arquivo do repositório (`docs/manual.md`) fica só com o nome.
      */
     fun plainKeepingLinks(markdown: String): String =
-        stripMarks(LINK.replace(markdown) { if (LinkText.isWebAddress(it.groupValues[2])) it.value else it.groupValues[1] })
+        stripMarks(
+            LINK.replace(markdown) {
+                val url = it.groupValues[2]
+                if (LinkText.isWebAddress(url)) "[${it.groupValues[1]}](${LinkText.escapeParentheses(url)})" else it.groupValues[1]
+            },
+        )
 
     private fun stripMarks(markdown: String): String = markdown
         .replace("**", "")

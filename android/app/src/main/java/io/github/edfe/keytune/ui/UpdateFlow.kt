@@ -145,7 +145,7 @@ class UpdateFlow(private val activity: MainActivity) {
             .setView(binding.root)
             .setNegativeButton(R.string.update_not_now, null)
         if (testBuild) {
-            builder.setPositiveButton(R.string.update_open_page) { _, _ -> ExternalLinks.open(activity, info.pageUrl) }
+            builder.setPositiveButton(R.string.update_open_page) { _, _ -> ExternalLinks.open(activity, info.pageUrl, activity.getString(R.string.update_release_page)) }
         } else {
             builder.setPositiveButton(R.string.update_download_install) { _, _ -> download(info) }
         }
@@ -231,7 +231,7 @@ class UpdateFlow(private val activity: MainActivity) {
                 .setMessage(R.string.update_other_key)
                 .setNegativeButton(R.string.close, null)
             if (info.pageUrl.startsWith("https://")) {
-                builder.setPositiveButton(R.string.update_open_page) { _, _ -> ExternalLinks.open(activity, info.pageUrl) }
+                builder.setPositiveButton(R.string.update_open_page) { _, _ -> ExternalLinks.open(activity, info.pageUrl, activity.getString(R.string.update_release_page)) }
             }
             builder.show()
             return

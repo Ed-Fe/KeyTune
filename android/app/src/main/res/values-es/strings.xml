@@ -1457,6 +1457,8 @@
     <string name="reading_open_link">abrir el enlace</string>
     <string name="reading_choose_link">elegir uno de los enlaces</string>
     <string name="reading_links_title">¿Qué enlace abrir?</string>
+    <string name="reading_empty">No hay texto para leer.</string>
+    <string name="update_release_page">la página de la versión</string>
     <string name="about_manual">Manual</string>
     <string name="about_manual_help">Qué hace KeyTune para Android y dónde está cada cosa.</string>
     <string name="about_unreleased">Sin publicar</string>

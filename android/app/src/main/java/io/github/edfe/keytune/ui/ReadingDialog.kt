@@ -6,7 +6,7 @@ import android.text.Spanned
 import android.text.style.ClickableSpan
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
+import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
@@ -27,25 +27,54 @@ object ReadingDialog {
     /** Uma linha da caixa: um parágrafo, ou um título com [heading]. */
     data class Line(val text: String, val heading: Boolean = false)
 
-    /** [text] com um parágrafo por linha (as linhas vazias ficam de fora). */
-    fun show(context: Context, title: String, text: String) =
-        show(context, title, LinkText.paragraphs(text).map { Line(it) })
+    /** Um botão a mais na caixa, ao lado do Fechar (o "Ir para o canal" de um vídeo, por exemplo). */
+    data class Extra(val label: String, val action: () -> Unit)
 
-    fun show(context: Context, title: String, lines: List<Line>) {
+    /** [text] com um parágrafo por linha (as linhas vazias ficam de fora). */
+    fun show(context: Context, title: String, text: String, extra: Extra? = null) =
+        show(context, title, LinkText.paragraphs(text).map { Line(it) }, extra)
+
+    fun show(context: Context, title: String, lines: List<Line>, extra: Extra? = null) {
         val builder = MaterialAlertDialogBuilder(context)
         val themed = builder.context
         val padding = (themed.resources.displayMetrics.density * 24).toInt()
+        // Sem texto nenhum, a caixa diz isso, em vez de abrir vazia.
+        val shown = lines.ifEmpty { listOf(Line(context.getString(R.string.reading_empty))) }
         // Uma lista que recicla as linhas: uma transcrição do YouTube tem milhares delas.
         val list = RecyclerView(themed).apply {
             layoutManager = LinearLayoutManager(themed)
-            adapter = LineAdapter(context, lines, padding / 3)
+            adapter = LineAdapter(context, shown, padding / 3)
             setPadding(padding, padding / 3, padding, 0)
             clipToPadding = false
         }
         builder.setTitle(title)
             .setView(list)
             .setPositiveButton(R.string.close, null)
-            .show()
+        if (extra != null) builder.setNeutralButton(extra.label) { _, _ -> extra.action() }
+        builder.show()
+    }
+
+    /**
+     * A linha da caixa. O rótulo do toque duplo ([clickLabel]) fica nela, e o TalkBack só o
+     * ouve quando a linha tem link: uma linha reciclada sem link não fala "abrir o link".
+     */
+    private class LineView(context: Context) : AppCompatTextView(context) {
+        var clickLabel: String? = null
+
+        init {
+            layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            ViewCompat.setAccessibilityDelegate(
+                this,
+                object : AccessibilityDelegateCompat() {
+                    override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        val label = clickLabel ?: return
+                        // "Toque duas vezes para abrir o link", e não só "para ativar".
+                        info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_CLICK, label))
+                    }
+                },
+            )
+        }
     }
 
     private class LineAdapter(
@@ -56,17 +85,13 @@ object ReadingDialog {
         override fun getItemCount() = lines.size
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder =
-            object : RecyclerView.ViewHolder(
-                TextView(parent.context).apply {
-                    layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                },
-            ) {}
+            object : RecyclerView.ViewHolder(LineView(parent.context)) {}
 
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-            bind(holder.itemView as TextView, lines[position])
+            bind(holder.itemView as LineView, lines[position])
         }
 
-        private fun bind(view: TextView, line: Line) {
+        private fun bind(view: LineView, line: Line) {
             val segments = LinkText.segments(line.text)
             val links = segments.filter { it.url != null }
             val text = SpannableStringBuilder()
@@ -85,21 +110,11 @@ object ReadingDialog {
             if (links.isEmpty()) {
                 view.setOnClickListener(null)
                 view.isClickable = false
-                ViewCompat.setAccessibilityDelegate(view, null)
-                return
+                view.clickLabel = null
+            } else {
+                view.setOnClickListener { openLinks(opener, links) }
+                view.clickLabel = opener.getString(if (links.size == 1) R.string.reading_open_link else R.string.reading_choose_link)
             }
-            view.setOnClickListener { openLinks(opener, links) }
-            // "Toque duas vezes para abrir o link", e não só "para ativar".
-            val label = opener.getString(if (links.size == 1) R.string.reading_open_link else R.string.reading_choose_link)
-            ViewCompat.setAccessibilityDelegate(
-                view,
-                object : AccessibilityDelegateCompat() {
-                    override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
-                        super.onInitializeAccessibilityNodeInfo(host, info)
-                        info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_CLICK, label))
-                    }
-                },
-            )
         }
     }
 
