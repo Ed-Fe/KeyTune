@@ -212,7 +212,7 @@ class PlaybackService : MediaSessionService() {
         shortFade = ShortFade(
             handler,
             sounding = { player.isPlaying || crossfader.outgoingSounding },
-            apply = crossfader::setFadeGain,
+            setGain = crossfader::setFadeGain,
         )
         sponsorBlock = SponsorBlockTracker(
             this,
@@ -448,6 +448,9 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // Este ouvinte vem antes do do crossfade: um crossfade segurado por uma pausa
+            // termina já, para a faixa nova voltar ao ponto onde parou e o locutor não esperar.
+            if (::crossfader.isInitialized) crossfader.dropHeld()
             retriedVideoId = null
             liveReconnect.cancel()
             pendingRestoreNotice = null

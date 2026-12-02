@@ -123,7 +123,7 @@ class MainActivity : AppCompatActivity() {
             }
             openStartScreen()
             if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
-            if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment())
+            if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment.create())
             openLinkFrom(intent)
         } else {
             refreshTitle()
@@ -169,7 +169,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
         // O aviso de notificações novas do YouTube abre a tela delas.
-        if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment())
+        if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment.create())
         openLinkFrom(intent)
     }
 

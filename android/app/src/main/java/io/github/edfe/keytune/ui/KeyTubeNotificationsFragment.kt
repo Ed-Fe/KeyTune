@@ -38,13 +38,14 @@ class KeyTubeNotificationsFragment : ListScreen() {
         setCanGoBack(nested)
         openCuePending = nested && savedInstanceState == null
         setHeading(nestedHeading(screenTitle))
-        setActions(listOf(ScreenAction(getString(R.string.refresh)) { load() }))
-        load()
+        setActions(listOf(ScreenAction(getString(R.string.refresh)) { load(refresh = true) }))
+        load(refresh = false)
     }
 
     override fun onBack() = closeNested()
 
-    private fun load() {
+    /** Carrega a primeira página; no Atualizar ([refresh]), o foco fica onde está, como nos episódios. */
+    private fun load(refresh: Boolean) {
         job?.cancel()
         notifications = emptyList()
         nextToken = null
@@ -61,7 +62,7 @@ class KeyTubeNotificationsFragment : ListScreen() {
         ) { page ->
             notifications = page.notifications
             nextToken = page.nextToken
-            render(focusIndex = 0)
+            render(focusIndex = if (refresh) null else 0)
             playOpenCue()
             announce(getString(R.string.keytube_count, notifications.size))
         }
@@ -186,7 +187,9 @@ class KeyTubeNotificationsFragment : ListScreen() {
         ) {
             val index = notifications.indexOf(notification)
             notifications = notifications - notification
-            render(focusIndex = index.coerceAtMost(notifications.lastIndex).takeIf { it >= 0 }?.plus(leadingCount))
+            // Sem a última notificação, o foco vai para o aviso de lista vazia, depois da Pasta acima.
+            val focus = index.coerceAtMost(notifications.lastIndex).takeIf { it >= 0 }?.plus(leadingCount)
+            render(focusIndex = focus ?: leadingCount.takeIf { it > 0 })
             Cues.play(requireContext(), Cue.SUCCESS)
             announce(getString(R.string.yt_notification_hidden), AnnounceKind.CONFIRMATIONS)
         }

@@ -151,7 +151,7 @@ internal class Crossfader(
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             // Pausado no meio do crossfade, a pessoa escolheu outra coisa: a faixa que saía
             // não volta junto com ela.
-            if (state == State.RUNNING && heldAt != 0L) return finish()
+            if (dropHeld()) return
             if (state != State.PREPARING && state != State.STARTING && state != State.SWAPPING) return
             when {
                 // A fila foi trocada: a troca pedida valia para a fila antiga e é deixada.
@@ -220,7 +220,19 @@ internal class Crossfader(
     /** Se a faixa que sai ainda soa no segundo player: o fade de pausar tem o que descer mesmo com a próxima carregando. */
     val outgoingSounding: Boolean get() = state == State.RUNNING && heldAt == 0L && helper?.isPlaying == true
 
-    /** Antes de parar ou de trocar a fila: o crossfade em andamento termina, e o que só carregava é deixado. */
+    /**
+     * A faixa mudou com o crossfade segurado por uma pausa (a pessoa escolheu outra coisa):
+     * ele termina, e a faixa que saía não volta. O serviço chama isto antes de tratar a faixa
+     * nova, para ela já ser vista sem crossfade (o ponto onde parou, o locutor); devolve se
+     * havia um crossfade segurado.
+     */
+    fun dropHeld(): Boolean {
+        if (state != State.RUNNING || heldAt == 0L) return false
+        finish()
+        return true
+    }
+
+    /** Antes de parar: o crossfade em andamento termina, e o que só carregava é deixado. */
     fun settle() {
         when (state) {
             State.RUNNING -> finish()

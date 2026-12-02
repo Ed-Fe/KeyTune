@@ -9,7 +9,7 @@ import io.github.edfe.keytune.core.CrossfadeCurve
  * e só então o player pausa; o volume volta ao normal logo depois, pronto para o play. Ao
  * retomar não há fade, igual ao Windows.
  *
- * O fade não mexe direto no volume de um player: ele passa um ganho ([apply]) que o
+ * O fade não mexe direto no volume de um player: ele passa um ganho ([setGain]) que o
  * [Crossfader] aplica aos dois players. Assim, no meio de um crossfade, a faixa que sai e a
  * que entra descem juntas, cada uma do volume em que estava, em vez de a que sai ser cortada.
  */
@@ -18,7 +18,7 @@ internal class ShortFade(
     /** Se há som saindo agora: a faixa tocando ou, no meio de um crossfade, a que sai. */
     private val sounding: () -> Boolean,
     /** Aplica o ganho do fade (1 é o volume normal, 0 o silêncio) a todos os players que tocam. */
-    private val apply: (Float) -> Unit,
+    private val setGain: (Float) -> Unit,
 ) {
     private var step = 0
     private var then: (() -> Unit)? = null
@@ -27,15 +27,15 @@ internal class ShortFade(
         override fun run() {
             step++
             if (step < CrossfadeCurve.SHORT_FADE_STEPS) {
-                apply(CrossfadeCurve.shortFadeVolume(step))
+                setGain(CrossfadeCurve.shortFadeVolume(step))
                 handler.postDelayed(this, INTERVAL_MS)
                 return
             }
             val action = then
             then = null
-            apply(0f)
+            setGain(0f)
             action?.invoke()
-            apply(FULL_GAIN)
+            setGain(FULL_GAIN)
         }
     }
 
@@ -59,7 +59,7 @@ internal class ShortFade(
         if (then == null) return
         handler.removeCallbacks(tick)
         then = null
-        apply(FULL_GAIN)
+        setGain(FULL_GAIN)
     }
 
     fun release() {
