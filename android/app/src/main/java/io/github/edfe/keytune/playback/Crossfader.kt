@@ -107,6 +107,9 @@ internal class Crossfader(
     private var heldAt = 0L
     /** Se o crossfade está trocando a faixa do player principal ([ownChange]). */
     private var changing = false
+    // O serviço trocou a faixa atual por outra versão dela ([replacingCurrent]). Como isso
+    // acontece dentro de um aviso do player, a troca só é avisada depois; vale até lá.
+    private var sameItem = false
 
     /** Se a transição do AutoDJ está mexendo na velocidade do player principal. */
     var drivesSpeed = false
@@ -151,8 +154,12 @@ internal class Crossfader(
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // A troca feita pelo próprio crossfade ([handOff], [startMix]) é a dele.
-            if (changing) return
+            // A troca feita pelo próprio crossfade ([handOff], [startMix]), ou a mesma faixa em
+            // outra versão ([replacingCurrent]), é a dele.
+            if (changing || sameItem) {
+                sameItem = false
+                return
+            }
             // A pessoa escolheu outra coisa no meio do crossfade (pausado ou não): a faixa
             // que saía não segue nem volta junto com ela.
             if (dropForeign(reason)) return
@@ -228,7 +235,7 @@ internal class Crossfader(
      * Se a troca de faixa de agora é a do próprio crossfade (a próxima entrando no ponto
      * planejado): o serviço não leva essa faixa ao ponto onde ela tinha parado.
      */
-    val isOwnChange: Boolean get() = changing
+    val isOwnChange: Boolean get() = changing || sameItem
 
     /**
      * A faixa mudou por fora do crossfade em andamento (outra lista ou faixa escolhida, com
@@ -240,7 +247,7 @@ internal class Crossfader(
      * um crossfade a terminar.
      */
     fun dropForeign(reason: Int): Boolean {
-        if (changing || state != State.RUNNING) return false
+        if (changing || sameItem || state != State.RUNNING) return false
         val automatic = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
             reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
         if (heldAt == 0L && automatic && mix == null) return false
@@ -254,7 +261,12 @@ internal class Crossfader(
      * descendo como antes.
      */
     fun replacingCurrent(change: () -> Unit) {
-        if (state == State.RUNNING) ownChange(change) else change()
+        if (state != State.RUNNING) return change()
+        // Chamado de dentro de um aviso do player (um erro), a troca de faixa chega depois
+        // dele; a marca vale até ela, e cai no próximo ciclo se nenhuma troca vier.
+        sameItem = true
+        change()
+        handler.post { sameItem = false }
     }
 
     /** Antes de parar: o crossfade em andamento termina, e o que só carregava é deixado. */
