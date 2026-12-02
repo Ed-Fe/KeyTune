@@ -3,6 +3,7 @@ package io.github.edfe.keytune.ui
 import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
+import androidx.core.view.ViewCompat
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.EqualizerCurves.Preset
@@ -43,7 +44,7 @@ class EqualizerPresetFragment : ListScreen() {
             showRows(emptyList(), getString(R.string.equalizer_preset_missing))
             return
         }
-        setHeading(getString(R.string.equalizer_bands_heading))
+        setHeading("")
         setActions(listOf(ScreenAction(getString(R.string.equalizer_delete)) { delete(preset) }))
         val rows = mutableListOf(
             Row(
@@ -53,6 +54,7 @@ class EqualizerPresetFragment : ListScreen() {
                 clickLabel = getString(R.string.equalizer_rename),
                 onClick = ::rename,
             ),
+            Row(id = "bands_heading", title = getString(R.string.equalizer_bands_heading), heading = true),
             // A dica fica numa linha comum: no cabeçalho, o TalkBack a leria a cada salto entre grupos.
             Row(id = "bands_hint", title = getString(R.string.equalizer_bands_custom_hint)),
         )
@@ -96,6 +98,7 @@ class EqualizerPresetFragment : ListScreen() {
             app.equalizerPresets.update(preset.copy(name = name))
             show(focusId = "name")
             main.refreshTitleNow()
+            view?.let { ViewCompat.setAccessibilityPaneTitle(it, screenTitle) }
             announce(getString(R.string.equalizer_updated, name))
         }
     }

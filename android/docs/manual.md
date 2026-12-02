@@ -100,8 +100,10 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   quando falta 1. Pausa em vez de parar, como no Windows.
 - **Equalizador:** os presets do Windows, com as mesmas curvas e filtros (rádios FM e AM,
   telefone, vinil, festa no vizinho e som automotivo incluídos), e presets próprios:
-  novo, duplicar, renomear e excluir. A pré-amplificação e as 10 bandas do Windows andam
-  meio decibel por gesto; os presets embutidos não mudam (use Duplicar). O equalizador
+  novo e duplicar na tela do equalizador, e **Editar preset**, que abre uma tela só do
+  preset com o nome, **Excluir**, a pré-amplificação e as 10 bandas do Windows, que andam
+  meio decibel por gesto. Os presets embutidos não mudam: lá, **Editar preset** cria uma
+  cópia e abre a cópia. O equalizador
   abre pelo botão no canto esquerdo da barra do alto. Como a aba do Windows, cada
   playlist pode ter um equalizador só dela (**Usar um equalizador só para esta playlist**,
   na tela do equalizador aberta enquanto ela toca ou por **Equalizador desta playlist**),

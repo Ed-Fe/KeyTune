@@ -3,6 +3,8 @@ package io.github.edfe.keytune.playback
 import android.content.Context
 import android.os.Bundle
 import android.os.Looper
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.PlayerMessage
 import io.github.edfe.keytune.R
@@ -17,6 +19,7 @@ import io.github.edfe.keytune.core.PositionText
  * fim e liga a repetição, o terceiro desliga. Também repete o trecho entre dois marcadores.
  * Cada comando devolve a frase que a tela fala.
  */
+@OptIn(UnstableApi::class)
 internal class AbLoopController(
     private val context: Context,
     private val player: ExoPlayer,

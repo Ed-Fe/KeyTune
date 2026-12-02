@@ -320,8 +320,12 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
                 exc is IOException -> context.getString(R.string.download_error_network)
                 else -> context.getString(R.string.download_error_storage)
             }
-            if (alone) say(context.getString(R.string.download_failed, request.title, reason), AnnounceKind.ERRORS)
-            else batches[request.batch]?.reason = reason
+            if (alone) {
+                Cues.play(context, Cue.FAILURE)
+                say(context.getString(R.string.download_failed, request.title, reason), AnnounceKind.ERRORS)
+            } else {
+                batches[request.batch]?.reason = reason
+            }
             Outcome.FAILED
         }
     }

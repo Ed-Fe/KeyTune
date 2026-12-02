@@ -91,7 +91,15 @@ class EqualizerFragment : ListScreen() {
         // De volta à tela: a playlist pode ter mudado de nome ou deixado de existir.
         cachedTarget = null
         shownState = emptyList()
-        showState(main.hub.state)
+        val focus = returnFocusId
+        returnFocusId = null
+        if (focus != null) {
+            // De volta do editor: o foco fica no preset, que pode ter mudado (excluído, renomeado).
+            showState(main.hub.state)
+            showSettings(main.hub.state, focusId = focus)
+        } else {
+            showState(main.hub.state)
+        }
         main.refreshTitleNow()
     }
 
@@ -186,7 +194,13 @@ class EqualizerFragment : ListScreen() {
         onClick = { if (preset.isBuiltin) duplicatePreset() else openEditor(preset) },
     )
 
-    private fun openEditor(preset: Preset) = main.push(EqualizerPresetFragment.newInstance(preset.id))
+    private fun openEditor(preset: Preset) {
+        returnFocusId = "preset"
+        main.push(EqualizerPresetFragment.newInstance(preset.id))
+    }
+
+    /** A linha que recebe o foco quando a tela volta do editor de preset. */
+    private var returnFocusId: String? = null
 
     /**
      * "Usar um equalizador só para esta playlist", como a caixa da aba no Windows: ligar
