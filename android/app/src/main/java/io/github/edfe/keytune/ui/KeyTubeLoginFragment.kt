@@ -10,6 +10,8 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.view.ViewCompat
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
 import androidx.fragment.app.Fragment
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
@@ -55,6 +57,11 @@ class KeyTubeLoginFragment : Fragment(R.layout.fragment_keytube_login), Titled {
         web.settings.domStorageEnabled = true
         // O Google recusa logins em navegadores embutidos que se apresentam como tal ("; wv").
         web.settings.userAgentString = web.settings.userAgentString.replace("; wv", "")
+        // Nem pelo cabeçalho X-Requested-With, que leva o nome do app: sem ele, o Google para
+        // de dizer às vezes que "este navegador ou app pode não ser seguro".
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+            WebSettingsCompat.setRequestedWithHeaderOriginAllowList(web.settings, emptySet())
+        }
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 // Só as páginas do Google e do YouTube abrem aqui; o resto não carrega.

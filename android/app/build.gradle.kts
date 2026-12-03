@@ -166,6 +166,8 @@ dependencies {
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    // O login do YouTube: tira o cabeçalho que denuncia o navegador embutido ao Google.
+    implementation(libs.androidx.webkit)
     implementation(libs.material)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)

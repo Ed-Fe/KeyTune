@@ -19,6 +19,10 @@ import java.util.Locale
  * Qualquer coisa fora do esperado devolve `null`, e quem chamou segue pela NewPipeExtractor,
  * que dá os erros certos (vídeo privado, com restrição de idade, pedido de confirmar que não é
  * um robô...).
+ *
+ * Cada pedido leva o visitante da resposta anterior ([KeyTubeVisitor]), como o app do YouTube.
+ * Se mesmo assim o YouTube pedir para confirmar que não é robô, o pedido é refeito uma vez com
+ * o visitante novo que veio na resposta.
  */
 internal object InnerTubePlayer {
     private const val ENDPOINT = "https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false"
@@ -28,9 +32,21 @@ internal object InnerTubePlayer {
     private const val TIMEOUT_MS = 8_000
     private const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 
+    /** O status do aviso "confirme que você não é um robô" (também o da restrição de idade). */
+    private const val LOGIN_REQUIRED = "LOGIN_REQUIRED"
+
+    private val visitor = KeyTubeVisitor()
+
     fun resolve(videoId: String): KeyTubeExtractor.ResolvedAudio? {
-        val response = request(videoId) ?: return null
-        if (response.optJSONObject("playabilityStatus")?.optString("status") != "OK") return null
+        val sent = visitor.current()
+        var response = request(videoId, sent) ?: return null
+        if (status(response) == LOGIN_REQUIRED) {
+            val retry = visitor.replace(sent, visitorOf(response)) ?: return null
+            response = request(videoId, retry) ?: return null
+            if (status(response) == LOGIN_REQUIRED) visitor.replace(retry, null)
+        }
+        if (status(response) != "OK") return null
+        visitor.remember(visitorOf(response))
         val streaming = response.optJSONObject("streamingData") ?: return null
         val now = System.currentTimeMillis()
         if (response.optJSONObject("videoDetails")?.optBoolean("isLive") == true) {
@@ -44,6 +60,12 @@ internal object InnerTubePlayer {
         if (!plays(url, headers, format.contentLength)) return null
         return KeyTubeExtractor.ResolvedAudio(url, headers, StreamHeaders.expiresAtMs(url, now))
     }
+
+    private fun status(response: JSONObject): String? =
+        response.optJSONObject("playabilityStatus")?.optString("status")
+
+    private fun visitorOf(response: JSONObject): String? =
+        response.optJSONObject("responseContext")?.optString("visitorData")?.takeIf { it.isNotEmpty() }
 
     private fun candidates(formats: JSONArray?): List<AudioFormats.Candidate> {
         if (formats == null) return emptyList()
@@ -67,7 +89,7 @@ internal object InnerTubePlayer {
         }
     }
 
-    private fun request(videoId: String): JSONObject? {
+    private fun request(videoId: String, visitorData: String?): JSONObject? {
         val locale = Locale.getDefault()
         val client = JSONObject()
             .put("clientName", CLIENT_NAME)
@@ -79,6 +101,7 @@ internal object InnerTubePlayer {
             .put("osVersion", "12L")
             .put("hl", locale.language.ifEmpty { "en" })
             .put("gl", locale.country.takeIf { it.length == 2 } ?: "US")
+        if (visitorData != null) client.put("visitorData", visitorData)
         val body = JSONObject()
             .put("context", JSONObject().put("client", client))
             .put("videoId", videoId)
@@ -95,6 +118,7 @@ internal object InnerTubePlayer {
             connection.setRequestProperty("Content-Type", "application/json")
             connection.setRequestProperty("X-YouTube-Client-Name", CLIENT_ID)
             connection.setRequestProperty("X-YouTube-Client-Version", CLIENT_VERSION)
+            if (visitorData != null) connection.setRequestProperty("X-Goog-Visitor-Id", visitorData)
             connection.doOutput = true
             connection.setFixedLengthStreamingMode(body.size)
             connection.outputStream.use { it.write(body) }
