@@ -303,7 +303,11 @@ class AppCommandsMixin:
                 self.plugin_service.stop_all()
 
         step(stop_timers)
-        for name in ("_stop_youtube_notification_checks", "_stop_youtube_live_chat_updates"):
+        for name in (
+            "_stop_youtube_notification_checks",
+            "_stop_youtube_live_chat_updates",
+            "_cancel_youtube_music_browser_login",
+        ):
             stopper = getattr(self, name, None)
             if stopper is not None:
                 step(stopper)

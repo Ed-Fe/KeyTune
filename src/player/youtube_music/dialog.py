@@ -3,14 +3,27 @@ import os
 import wx
 
 from ..i18n import _, ngettext
-from ..reading_dialog import show_reading_dialog
+from ..reading_dialog import add_reading_field, show_reading_dialog
 from .auth import SUPPORTED_BROWSERS
 
 # Constantes de modo para o diálogo de autenticação
 AUTH_MODE_BROWSER = "browser"
 AUTH_MODE_MANUAL = "manual"
+AUTH_MODE_KEYTUNE_LOGIN = "keytune_login"
 # A ordem das opções do RadioBox: o modo manual vem primeiro por ser o que dura.
-_AUTH_MODES = (AUTH_MODE_MANUAL, AUTH_MODE_BROWSER)
+_AUTH_MODES = (AUTH_MODE_MANUAL, AUTH_MODE_KEYTUNE_LOGIN, AUTH_MODE_BROWSER)
+
+
+def keytune_login_steps_text():
+    """Os passos do login pelo navegador do KeyTune, um por linha no campo de leitura."""
+    return _(
+        "1. Ative Conectar. O KeyTune abre o Chrome, o Brave ou o Edge num perfil separado, já em "
+        "music.youtube.com.\n"
+        "2. Entre na sua conta do YouTube nessa janela.\n"
+        "3. Feche a janela do navegador para concluir, com Alt+F4, por exemplo.\n"
+        "4. O KeyTune guarda só os cookies do YouTube, apaga o perfil e volta para a frente.\n"
+        "Se você fechar a janela sem entrar na conta, a conexão é cancelada."
+    )
 
 
 def cookie_export_help_text():
@@ -46,12 +59,22 @@ def cookie_export_help_text():
                 "Quando o navegador recebe os cookies novos, os que o KeyTune guardou deixam de valer e a conta "
                 "aparece como desconectada. Não é defeito do KeyTune nem da sua conta."
             ),
+            _("Entrar pelo navegador do KeyTune"),
+            _(
+                "Não precisa de extensão nem de arquivo. O KeyTune abre o Chrome, o Brave ou o Edge num perfil "
+                "separado, em music.youtube.com. Entre na sua conta e feche a janela do navegador para concluir. "
+                "O KeyTune guarda só os cookies do YouTube e apaga o perfil; como nenhum navegador volta a usar essa "
+                "sessão, a conexão dura como a de uma janela anônima, mas ainda pode cair quando o YouTube trocar "
+                "os cookies. Fechar a janela sem entrar na conta cancela a conexão. Funciona no Windows, onde a "
+                "exportação direta do Chrome, do Edge e do Brave costuma falhar."
+            ),
             _("Exportar do navegador instalado"),
             _(
                 "É mais rápido, mas copia a sessão normal do navegador. A conexão dura enquanto você não usar o "
                 "YouTube nesse navegador; depois os cookies são trocados e é preciso conectar de novo. Funciona "
                 "melhor com um navegador em que você não assiste YouTube. No Windows, Chrome, Edge e Brave "
-                "protegem os cookies e a exportação costuma falhar; prefira o Firefox."
+                "protegem os cookies e a exportação costuma falhar; prefira o Firefox ou use Entrar pelo "
+                "navegador do KeyTune."
             ),
             _("Mais de uma conta Google"),
             _("Se a sessão tiver mais de uma conta Google, o KeyTune pergunta qual usar logo depois de conectar."),
@@ -61,9 +84,12 @@ def cookie_export_help_text():
 
 
 class YouTubeMusicBrowserAuthDialog(wx.Dialog):
-    """Diálogo de conexão do YouTube Music com dois modos:
+    """Diálogo de conexão do YouTube Music com três modos:
 
     - **Manual** (padrão): cola texto ou seleciona um arquivo exportado.
+    - **Navegador do KeyTune**: o KeyTune abre um navegador num perfil
+      temporário para a pessoa entrar na conta e lê os cookies quando ela
+      fecha a janela.
     - **Navegador**: seleciona na ListBox e exporta direto do perfil instalado.
     """
 
@@ -102,6 +128,7 @@ class YouTubeMusicBrowserAuthDialog(wx.Dialog):
             label=_("Modo de conexão"),
             choices=[
                 _("&Informar manualmente (arquivo ou texto)"),
+                _("Entrar pelo navegador do &KeyTune"),
                 _("&Exportar do navegador instalado"),
             ],
             majorDimension=1,
@@ -110,8 +137,8 @@ class YouTubeMusicBrowserAuthDialog(wx.Dialog):
         self.mode_radio.SetSelection(0)
         self.mode_radio.SetName(_("Modo de conexão com o YouTube Music"))
         self.mode_radio.SetToolTip(
-            _("Escolha se deseja exportar os cookies diretamente de um navegador instalado "
-              "ou informar os dados manualmente por arquivo ou texto.")
+            _("Como entregar os cookies da conta ao KeyTune: por arquivo ou texto, entrando na conta "
+              "pelo navegador do KeyTune ou exportando de um navegador instalado.")
         )
         root_sizer.Add(self.mode_radio, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 12)
 
@@ -195,8 +222,23 @@ class YouTubeMusicBrowserAuthDialog(wx.Dialog):
         manual_sizer.Add(rotation_warning, 0, wx.EXPAND)
         self._manual_panel.SetSizer(manual_sizer)
 
+        # ── Painel do modo "Navegador do KeyTune" ───────────────────────
+        # Só os passos, num campo de leitura: lidos linha a linha com as setas,
+        # sem virar um parágrafo falado inteiro ao trocar de modo.
+        self._keytune_login_panel = wx.Panel(self)
+        keytune_login_sizer = wx.BoxSizer(wx.VERTICAL)
+        add_reading_field(
+            self._keytune_login_panel,
+            keytune_login_sizer,
+            _("Como &funciona"),
+            keytune_login_steps_text(),
+            border=0,
+        )
+        self._keytune_login_panel.SetSizer(keytune_login_sizer)
+
         root_sizer.Add(self._browser_panel, 1, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 12)
         root_sizer.Add(self._manual_panel, 1, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 12)
+        root_sizer.Add(self._keytune_login_panel, 1, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 12)
 
         help_button = wx.Button(self, label=_("Co&mo exportar os cookies..."))
         help_button.Bind(wx.EVT_BUTTON, self._on_show_export_help)
@@ -210,8 +252,7 @@ class YouTubeMusicBrowserAuthDialog(wx.Dialog):
             ok_button.SetLabel(_("&Conectar"))
             ok_button.SetName(_("Conectar ao YouTube"))
             ok_button.SetToolTip(
-                _("Exporta os cookies do navegador selecionado ou valida o arquivo/texto informado "
-                  "e conecta sua conta do YouTube.")
+                _("Conecta a conta do YouTube pelo modo escolhido.")
             )
         cancel_button = self.FindWindow(wx.ID_CANCEL)
         if cancel_button is not None:
@@ -268,10 +309,9 @@ class YouTubeMusicBrowserAuthDialog(wx.Dialog):
 
     def _apply_mode(self, mode: str):
         self._auth_mode = mode
-        is_browser = mode == AUTH_MODE_BROWSER
-
-        self._browser_panel.Show(is_browser)
-        self._manual_panel.Show(not is_browser)
+        self._browser_panel.Show(mode == AUTH_MODE_BROWSER)
+        self._manual_panel.Show(mode == AUTH_MODE_MANUAL)
+        self._keytune_login_panel.Show(mode == AUTH_MODE_KEYTUNE_LOGIN)
         self.Layout()
 
     # ------------------------------------------------------------------
@@ -279,7 +319,7 @@ class YouTubeMusicBrowserAuthDialog(wx.Dialog):
     # ------------------------------------------------------------------
 
     def get_auth_mode(self) -> str:
-        """Retorna ``AUTH_MODE_BROWSER`` ou ``AUTH_MODE_MANUAL``."""
+        """Retorna ``AUTH_MODE_MANUAL``, ``AUTH_MODE_KEYTUNE_LOGIN`` ou ``AUTH_MODE_BROWSER``."""
         selection = self.mode_radio.GetSelection()
         if 0 <= selection < len(_AUTH_MODES):
             return _AUTH_MODES[selection]

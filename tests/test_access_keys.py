@@ -98,6 +98,20 @@ SCREENS = [
     ),
     ("Editor de preset", ["&Pré-amplificação:"], ["&Salvar", "&Cancelar"]),
     (
+        "Conectar ao YouTube",
+        ["Entrar pelo navegador do &KeyTune", "Como &funciona"],
+        [
+            "&Informar manualmente (arquivo ou texto)",
+            "&Exportar do navegador instalado",
+            "&Navegador:",
+            "&Dados copiados do navegador (opcional):",
+            "&Arquivo de conexão:",
+            "&Procurar...",
+            "Co&mo exportar os cookies...",
+            "&Conectar",
+        ],
+    ),
+    (
         "Editor de tags",
         [
             "&Título",

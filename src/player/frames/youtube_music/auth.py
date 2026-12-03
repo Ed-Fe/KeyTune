@@ -2,7 +2,13 @@ from ... import interface_sounds
 from ...i18n import _
 import wx
 
-from player.youtube_music.dialog import YouTubeMusicBrowserAuthDialog
+from player.youtube_music.browser_login import BrowserLoginCancelledError
+from player.youtube_music.dialog import (
+    AUTH_MODE_BROWSER,
+    AUTH_MODE_KEYTUNE_LOGIN,
+    AUTH_MODE_MANUAL,
+    YouTubeMusicBrowserAuthDialog,
+)
 from ...announcements import ANNOUNCE_CONFIRMATIONS, ANNOUNCE_ERRORS, ANNOUNCE_PROGRESS
 
 
@@ -66,6 +72,13 @@ class AuthMixin:
 
     def on_connect_youtube_music(self, _event):
         service = self._get_youtube_music_service()
+        if self._is_youtube_music_browser_login_pending():
+            # O navegador do login anterior ainda está aberto.
+            self._announce_youtube_music_browser_login_pending()
+            return False
+        # Guardado antes do diálogo: no login pelo navegador do KeyTune, o foco
+        # volta para cá quando a pessoa fecha a janela do navegador.
+        focus_before_connect = wx.Window.FindFocus()
         dialog = YouTubeMusicBrowserAuthDialog(self)
         try:
             if dialog.ShowModal() != wx.ID_OK:
@@ -79,7 +92,9 @@ class AuthMixin:
         finally:
             dialog.Destroy()
 
-        if auth_mode == "browser" and not selected_browser:
+        is_keytune_login = auth_mode == AUTH_MODE_KEYTUNE_LOGIN
+
+        if auth_mode == AUTH_MODE_BROWSER and not selected_browser:
             wx.MessageBox(
                 _("Selecione um navegador na lista antes de conectar."),
                 "KeyTube",
@@ -87,7 +102,7 @@ class AuthMixin:
                 self,
             )
             return False
-        if auth_mode != "browser" and not headers_raw and not browser_json_path:
+        if auth_mode == AUTH_MODE_MANUAL and not headers_raw and not browser_json_path:
             wx.MessageBox(
                 _("Cole os dados de conexão do navegador ou selecione um arquivo válido de browser.json, JSON de cookies ou cookies.txt."),
                 "KeyTube",
@@ -96,19 +111,22 @@ class AuthMixin:
             )
             return False
 
+        def with_session_accounts(saved_path):
+            try:
+                accounts = service.list_session_accounts()
+            except Exception:
+                accounts = []
+            return saved_path, service.get_connected_account_name(), accounts
+
         def worker():
-            if auth_mode == "browser":
+            if auth_mode == AUTH_MODE_BROWSER:
                 saved_path = service.save_browser_auth_from_browser(selected_browser)
             else:
                 saved_path = service.save_browser_auth(
                     headers_raw=headers_raw,
                     source_file_path=browser_json_path,
                 )
-            try:
-                accounts = service.list_session_accounts()
-            except Exception:
-                accounts = []
-            return saved_path, service.get_connected_account_name(), accounts
+            return with_session_accounts(saved_path)
 
         def on_success(connection_result):
             saved_path, account_name, accounts = connection_result
@@ -126,6 +144,15 @@ class AuthMixin:
         def on_error(exc):
             if not service.has_saved_browser_auth():
                 self._set_youtube_music_account_name("")
+            if isinstance(exc, BrowserLoginCancelledError):
+                # A pessoa fechou a janela sem entrar na conta: é um cancelamento,
+                # não um erro, então não há caixa de detalhes.
+                cancelled_message = _("Conexão com o YouTube Music cancelada.")
+                self._announce(cancelled_message, ANNOUNCE_ERRORS)
+                if hasattr(self, "_set_status_message"):
+                    self._set_status_message(cancelled_message)
+                self._refresh_youtube_music_menu_state()
+                return
             error_message = _("Não foi possível conectar a conta do YouTube.")
             wx.MessageBox(
                 error_message
@@ -139,6 +166,17 @@ class AuthMixin:
                 self._set_status_message(error_message)
             self._sync_youtube_group_views()
             self._refresh_youtube_music_menu_state()
+
+        if is_keytune_login:
+            # A janela volta para a frente quando o navegador fecha, antes da
+            # escolha de conta e da mensagem de conectado.
+            return self._start_youtube_music_keytune_browser_login(
+                service,
+                lambda session: with_session_accounts(service.save_browser_auth_from_keytune_login(session)),
+                on_success,
+                on_error,
+                focus_before_connect,
+            )
 
         connecting_message = _("Conectando a conta do YouTube...")
         self._announce(connecting_message, ANNOUNCE_PROGRESS)
