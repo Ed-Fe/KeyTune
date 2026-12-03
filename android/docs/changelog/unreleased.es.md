@@ -39,7 +39,7 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 
 - **Avisos hablados**: lo que hace el reproductor se dice por TalkBack, y cada categoría se puede silenciar en **Preferencias > Accesibilidad**.
 - **Sonidos de aviso**: los sonidos de Windows para el chat, las notificaciones, los me gusta, la cola, las descargas, el temporizador, más elementos cargándose, las preguntas de confirmación, una actualización nueva y la apertura de la app. Cada uno tiene su interruptor y se puede cambiar por un audio tuyo.
-- **Locutor**: **Anunciar cada canción** dice el nombre de la pista al empezar, bajando la música mientras habla.
+- **Locutor**: **Anunciar cada canción** dice el nombre de la pista al empezar, bajando la música mientras habla. La voz sale por donde sale la música (los auriculares Bluetooth, un altavoz), y con crossfade espera a que termine la transición.
 
 #### Actualizaciones y ayuda
 

@@ -122,6 +122,10 @@ class PlaybackService : MediaSessionService() {
     private val subtitleSearch = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
     private lateinit var announcer: TrackAnnouncer
     private var announcedMediaId: String? = null
+    /** O nome da faixa que entrou no crossfade, à espera do fim dele para ser falado. */
+    private var pendingAnnouncement: (() -> Unit)? = null
+    /** Conta as faixas que começaram: uma fala atrasada de uma faixa que já saiu não entra. */
+    private var announceSerial = 0
     private lateinit var dataSources: DataSource.Factory
     /** O vídeo do KeyTube que já ganhou um link novo depois de um erro, para não tentar sem parar. */
     private var retriedVideoId: String? = null
@@ -202,6 +206,7 @@ class PlaybackService : MediaSessionService() {
             showsVideo = { item -> YouTubeLinks.videoId(item.mediaId)?.let(KeyTubeStreams.wantsVideo) == true },
             autoDj = autoDj,
             mixChanged = ::applySkipSilence,
+            fadeEnded = ::announceAfterCrossfade,
         )
         shortFade = ShortFade(
             handler,
@@ -829,6 +834,8 @@ class PlaybackService : MediaSessionService() {
      * faixa, ou trocar a mesma de lugar na fila (uma reconexão ao vivo), não fala de novo.
      */
     private fun announceTrack(item: MediaItem?, reason: Int) {
+        pendingAnnouncement = null
+        announceSerial++
         // A faixa nova começa no volume cheio; no crossfade, a que sai ainda toca e a música
         // volta aos poucos, como no Windows.
         announcer.stop(immediate = !crossfader.isMixing)
@@ -846,7 +853,21 @@ class PlaybackService : MediaSessionService() {
         }
         val metadata = item.mediaMetadata
         val track = AnnouncerPhrases.trackOf(metadata.title?.toString(), metadata.artist?.toString(), MediaItems.label(metadata)) ?: return
-        announcer.announce(track) { player.playWhenReady && player.currentMediaItem?.mediaId == item.mediaId }
+        val stillPlaying = { player.playWhenReady && player.currentMediaItem?.mediaId == item.mediaId }
+        val speak = { announcer.announce(track, stillPlaying) }
+        // No meio do crossfade, o locutor espera ele acabar: a música abaixava duas vezes, uma
+        // pela subida do crossfade e outra pela voz, por cima uma da outra.
+        if (crossfader.isFadingIn) pendingAnnouncement = speak else speak()
+    }
+
+    /** O crossfade acabou: o nome da faixa que entrou é falado agora, com a música já cheia. */
+    private fun announceAfterCrossfade() {
+        val speak = pendingAnnouncement ?: return
+        pendingAnnouncement = null
+        val serial = announceSerial
+        // O fim do crossfade pode vir no meio de um aviso do player (de outra troca de faixa):
+        // o locutor entra depois, e só se ela ainda é a faixa que começou.
+        handler.post { if (serial == announceSerial) speak() }
     }
 
     // --- Rádio: a música de agora --------------------------------------------

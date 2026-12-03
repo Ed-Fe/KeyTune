@@ -39,7 +39,7 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 
 - **Spoken announcements**: what the player does is spoken through TalkBack, and each category can be muted in **Preferences > Accessibility**.
 - **Alert sounds**: the Windows sounds for the chat, notifications, likes, the queue, downloads, the sleep timer, more items loading, confirmation questions, a new update and the app opening. Each one has its own switch and can be replaced with an audio file of yours.
-- **Announcer**: **Announce each song** says the track name as it starts, lowering the music while it speaks.
+- **Announcer**: **Announce each song** says the track name as it starts, lowering the music while it speaks. The voice comes out where the music does (Bluetooth headphones, a speaker), and with crossfade it waits for the transition to end.
 
 #### Updates and help
 
