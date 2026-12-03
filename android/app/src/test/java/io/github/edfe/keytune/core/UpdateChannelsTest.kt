@@ -85,13 +85,11 @@ class UpdateChannelsTest {
     }
 
     @Test
-    fun notesBecomePlainText() {
-        val notes = "## Novidades\n\n- **Rádios** com [favoritos](https://example.invalid)\n- `Ctrl+I` edita as tags\n> citação"
-        assertEquals(
-            "Novidades\n\n- Rádios com favoritos (https://example.invalid)\n- Ctrl+I edita as tags\ncitação",
-            UpdateChannels.notesToPlainText(notes),
-        )
-        assertEquals("", UpdateChannels.notesToPlainText(null))
+    fun androidNotesComeFirst() {
+        assertEquals(listOf("release-notes.android.md"), UpdateChannels.notesAssetNames("pt"))
+        assertEquals(listOf("release-notes.android.md"), UpdateChannels.notesAssetNames(""))
+        assertEquals(listOf("release-notes.android.en.md", "release-notes.en.md"), UpdateChannels.notesAssetNames("en"))
+        assertEquals(listOf("release-notes.android.es.md", "release-notes.es.md"), UpdateChannels.notesAssetNames("es-ES"))
     }
 
     @Test

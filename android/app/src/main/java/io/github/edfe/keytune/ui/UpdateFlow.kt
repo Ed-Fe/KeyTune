@@ -1,18 +1,17 @@
 package io.github.edfe.keytune.ui
 
 import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import android.text.format.Formatter
 import android.util.Log
 import android.view.LayoutInflater
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
-import androidx.core.view.ViewCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.edfe.keytune.BuildConfig
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AboutDocs
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.databinding.DialogUpdateAvailableBinding
@@ -115,8 +114,11 @@ class UpdateFlow(private val activity: MainActivity) {
         } else {
             activity.getString(R.string.update_size_unknown)
         }
+        // Cada informação numa linha própria, para o TalkBack ler uma por vez, e não tudo
+        // junto da esquerda para a direita.
         val lines = mutableListOf(
-            activity.getString(R.string.update_new_version, info.currentVersion, info.latestVersion),
+            activity.getString(R.string.update_latest_version, info.latestVersion),
+            activity.getString(R.string.update_installed_version, info.currentVersion),
             activity.getString(R.string.update_file, info.apkName),
             activity.getString(R.string.update_size, size),
         )
@@ -125,19 +127,37 @@ class UpdateFlow(private val activity: MainActivity) {
         // não instala um por cima do outro: avisa antes de baixar, e não depois.
         val testBuild = BuildConfig.DEBUG && info.pageUrl.startsWith("https://")
         if (testBuild) lines += activity.getString(R.string.update_test_build_warning)
-        binding.details.text = lines.joinToString("\n")
-        ViewCompat.setAccessibilityHeading(binding.notesHeading, true)
-        binding.notes.text = info.notes.ifBlank { activity.getString(R.string.update_notes_missing) }
+        for (line in lines) {
+            binding.details.addView(
+                TextView(binding.root.context).apply {
+                    text = line
+                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
+                    val gap = (resources.displayMetrics.density * 4).toInt()
+                    setPadding(0, gap, 0, gap)
+                },
+            )
+        }
+        // O histórico fica atrás do botão, como pede a caixa enxuta; a caixa de atualização
+        // continua aberta embaixo e volta quando o histórico fecha.
+        binding.notesButton.setOnClickListener { showNotes(info) }
         val builder = MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.update_available)
             .setView(binding.root)
             .setNegativeButton(R.string.update_not_now, null)
         if (testBuild) {
-            builder.setPositiveButton(R.string.update_open_page) { _, _ -> openPage(info.pageUrl) }
+            builder.setPositiveButton(R.string.update_open_page) { _, _ -> ExternalLinks.open(activity, info.pageUrl, activity.getString(R.string.update_release_page)) }
         } else {
             builder.setPositiveButton(R.string.update_download_install) { _, _ -> download(info) }
         }
         builder.show()
+    }
+
+    /** O que mudou na versão nova: os grupos são cabeçalhos, cada item uma linha, e os links abrem. */
+    private fun showNotes(info: UpdateInfo) {
+        val lines = AboutDocs.changelogLines(info.notes, keepLinks = true)
+            .map { ReadingDialog.Line(it.text, it.heading) }
+            .ifEmpty { listOf(ReadingDialog.Line(activity.getString(R.string.update_notes_missing))) }
+        ReadingDialog.show(activity, activity.getString(R.string.update_notes_title, info.latestVersion), lines)
     }
 
     private fun download(info: UpdateInfo) {
@@ -211,7 +231,7 @@ class UpdateFlow(private val activity: MainActivity) {
                 .setMessage(R.string.update_other_key)
                 .setNegativeButton(R.string.close, null)
             if (info.pageUrl.startsWith("https://")) {
-                builder.setPositiveButton(R.string.update_open_page) { _, _ -> openPage(info.pageUrl) }
+                builder.setPositiveButton(R.string.update_open_page) { _, _ -> ExternalLinks.open(activity, info.pageUrl, activity.getString(R.string.update_release_page)) }
             }
             builder.show()
             return
@@ -247,14 +267,6 @@ class UpdateFlow(private val activity: MainActivity) {
                 Log.w(TAG, "Could not start the installation", exc)
                 message(activity.getString(R.string.update_install_failed))
             }
-        }
-    }
-
-    private fun openPage(url: String) {
-        try {
-            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (exc: ActivityNotFoundException) {
-            Log.w(TAG, "No browser", exc)
         }
     }
 

@@ -2115,10 +2115,6 @@ msgstr "Version %1$s is out, but without the Android file yet. Try again later."
 msgid "Atualização disponível"
 msgstr "Update available"
 
-#. update_new_version
-msgid "Nova versão disponível: %1$s → %2$s."
-msgstr "New version available: %1$s → %2$s."
-
 #. update_file
 msgid "Arquivo: %1$s."
 msgstr "File: %1$s."
@@ -2138,10 +2134,6 @@ msgstr "This is an alpha test build, and it may have bugs."
 #. update_test_build_warning
 msgid "Este KeyTune é o APK de testes do GitHub, com outra assinatura que a das versões publicadas. Para passar a esta versão, desinstale este KeyTune uma vez e instale o arquivo KeyTune-Android.apk da página da versão. Os ajustes e as listas deste aparelho são apagados. Depois disso, as próximas versões se instalam por cima."
 msgstr "This KeyTune is the GitHub test APK, which has a different signature from the published versions. To move to this version, uninstall this KeyTune once and install the KeyTune-Android.apk file from the version page. The settings and lists on this device are erased. After that, the next versions install over it."
-
-#. update_notes_heading
-msgid "O que mudou nesta versão"
-msgstr "What changed in this version"
 
 #. update_notes_missing
 msgid "As notas desta versão ainda não foram publicadas na release do GitHub."
@@ -5678,3 +5670,35 @@ msgstr "Save a copy of: %1$s"
 #. equalizer_save_copy
 msgid "Salvar cópia…"
 msgstr "Save copy…"
+
+#. update_latest_version
+msgid "Nova versão: %1$s."
+msgstr "New version: %1$s."
+
+#. update_installed_version
+msgid "Versão instalada: %1$s."
+msgstr "Installed version: %1$s."
+
+#. update_notes_title
+msgid "O que mudou na versão %1$s"
+msgstr "What changed in version %1$s"
+
+#. reading_open_link
+msgid "abrir o link"
+msgstr "open the link"
+
+#. reading_choose_link
+msgid "escolher um dos links"
+msgstr "choose one of the links"
+
+#. reading_links_title
+msgid "Abrir qual link?"
+msgstr "Open which link?"
+
+#. reading_empty
+msgid "Não há texto para ler."
+msgstr "There is no text to read."
+
+#. update_release_page
+msgid "a página da versão"
+msgstr "the version page"

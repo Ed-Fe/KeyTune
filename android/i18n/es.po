@@ -2115,10 +2115,6 @@ msgstr "La versión %1$s ya salió, pero todavía sin el archivo de Android. Vue
 msgid "Atualização disponível"
 msgstr "Actualización disponible"
 
-#. update_new_version
-msgid "Nova versão disponível: %1$s → %2$s."
-msgstr "Nueva versión disponible: %1$s → %2$s."
-
 #. update_file
 msgid "Arquivo: %1$s."
 msgstr "Archivo: %1$s."
@@ -2138,10 +2134,6 @@ msgstr "Esta es una versión alfa, de pruebas, y puede tener errores."
 #. update_test_build_warning
 msgid "Este KeyTune é o APK de testes do GitHub, com outra assinatura que a das versões publicadas. Para passar a esta versão, desinstale este KeyTune uma vez e instale o arquivo KeyTune-Android.apk da página da versão. Os ajustes e as listas deste aparelho são apagados. Depois disso, as próximas versões se instalam por cima."
 msgstr "Este KeyTune es el APK de pruebas de GitHub, con otra firma que la de las versiones publicadas. Para pasar a esta versión, desinstala este KeyTune una vez e instala el archivo KeyTune-Android.apk de la página de la versión. Los ajustes y las listas de este dispositivo se borran. Después de eso, las próximas versiones se instalan encima."
-
-#. update_notes_heading
-msgid "O que mudou nesta versão"
-msgstr "Qué cambió en esta versión"
 
 #. update_notes_missing
 msgid "As notas desta versão ainda não foram publicadas na release do GitHub."
@@ -5678,3 +5670,35 @@ msgstr "Guardar copia de: %1$s"
 #. equalizer_save_copy
 msgid "Salvar cópia…"
 msgstr "Guardar copia…"
+
+#. update_latest_version
+msgid "Nova versão: %1$s."
+msgstr "Nueva versión: %1$s."
+
+#. update_installed_version
+msgid "Versão instalada: %1$s."
+msgstr "Versión instalada: %1$s."
+
+#. update_notes_title
+msgid "O que mudou na versão %1$s"
+msgstr "Qué cambió en la versión %1$s"
+
+#. reading_open_link
+msgid "abrir o link"
+msgstr "abrir el enlace"
+
+#. reading_choose_link
+msgid "escolher um dos links"
+msgstr "elegir uno de los enlaces"
+
+#. reading_links_title
+msgid "Abrir qual link?"
+msgstr "¿Qué enlace abrir?"
+
+#. reading_empty
+msgid "Não há texto para ler."
+msgstr "No hay texto para leer."
+
+#. update_release_page
+msgid "a página da versão"
+msgstr "la página de la versión"

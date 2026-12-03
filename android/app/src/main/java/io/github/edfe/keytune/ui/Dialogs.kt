@@ -131,11 +131,9 @@ object Dialogs {
         }
     }
 
-    fun showText(context: Context, title: String, text: String) {
-        MaterialAlertDialogBuilder(context)
-            .setTitle(title)
-            .setMessage(text)
-            .setPositiveButton(R.string.close, null)
-            .show()
-    }
+    /**
+     * Um texto só para ler (uma descrição, as informações de uma faixa): cada linha de [text]
+     * fica separada para o TalkBack, e os links abrem no navegador ([ReadingDialog]).
+     */
+    fun showText(context: Context, title: String, text: String) = ReadingDialog.show(context, title, text)
 }

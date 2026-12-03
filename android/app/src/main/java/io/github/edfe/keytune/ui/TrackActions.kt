@@ -141,7 +141,7 @@ object TrackActions {
     private fun labelOf(context: Context, item: MediaItem): String =
         MediaItems.label(item.mediaMetadata).ifEmpty { context.getString(R.string.untitled) }
 
-    /** Título, artista, álbum, duração, tipo e endereço, numa janela que o TalkBack lê inteira. */
+    /** Título, artista, álbum, duração, tipo e endereço, uma informação por linha na caixa de leitura. */
     fun showInfo(screen: Fragment, item: MediaItem, duration: Long? = null, extraInfo: List<String> = emptyList()) {
         val context = screen.requireContext()
         val metadata = item.mediaMetadata

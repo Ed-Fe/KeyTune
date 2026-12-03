@@ -118,6 +118,14 @@ class AboutDocsTest {
             ),
             AboutDocs.changelogLines(markdown),
         )
+        // Na caixa de atualização, os links ficam, para abrir no navegador.
+        assertEquals(
+            listOf(
+                AboutDocs.Line("Versão portátil: extraia o KeyTune-Portable.zip e abra o manual."),
+                AboutDocs.Line("Veja o [site](https://keytune.example)."),
+            ),
+            AboutDocs.changelogLines("- **Versão portátil**: extraia o `KeyTune-Portable.zip` e abra o [manual](docs/manual.md).\n- Veja o [site](https://keytune.example).", keepLinks = true),
+        )
     }
 
     @Test

@@ -1319,8 +1319,12 @@ msgstr ""
 msgid "Atualização disponível"
 msgstr ""
 
-#. update_new_version
-msgid "Nova versão disponível: %1$s → %2$s."
+#. update_latest_version
+msgid "Nova versão: %1$s."
+msgstr ""
+
+#. update_installed_version
+msgid "Versão instalada: %1$s."
 msgstr ""
 
 #. update_file
@@ -1343,8 +1347,12 @@ msgstr ""
 msgid "Este KeyTune é o APK de testes do GitHub, com outra assinatura que a das versões publicadas. Para passar a esta versão, desinstale este KeyTune uma vez e instale o arquivo KeyTune-Android.apk da página da versão. Os ajustes e as listas deste aparelho são apagados. Depois disso, as próximas versões se instalam por cima."
 msgstr ""
 
-#. update_notes_heading
-msgid "O que mudou nesta versão"
+#. update_notes_button, about_changelog
+msgid "Histórico de mudanças"
+msgstr ""
+
+#. update_notes_title
+msgid "O que mudou na versão %1$s"
 msgstr ""
 
 #. update_notes_missing
@@ -5491,10 +5499,6 @@ msgstr ""
 msgid "Mostra no player a imagem dos vídeos da biblioteca e do KeyTube. Desligado, toca só o áudio."
 msgstr ""
 
-#. about_changelog
-msgid "Histórico de mudanças"
-msgstr ""
-
 #. about_changelog_help
 msgid "O que mudou em cada versão, da mais nova para a mais antiga."
 msgstr ""
@@ -5573,6 +5577,26 @@ msgstr ""
 
 #. about_open_failed
 msgid "Não foi possível abrir o navegador."
+msgstr ""
+
+#. reading_open_link
+msgid "abrir o link"
+msgstr ""
+
+#. reading_choose_link
+msgid "escolher um dos links"
+msgstr ""
+
+#. reading_links_title
+msgid "Abrir qual link?"
+msgstr ""
+
+#. reading_empty
+msgid "Não há texto para ler."
+msgstr ""
+
+#. update_release_page
+msgid "a página da versão"
 msgstr ""
 
 #. about_manual
