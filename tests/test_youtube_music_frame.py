@@ -15,6 +15,7 @@ if str(SRC_ROOT) not in sys.path:
 from player.frames.youtube_music import FrameYouTubeMusicMixin
 import player.frames.youtube_music as youtube_music_frame_module
 import player.frames.youtube_music.auth as youtube_music_auth_module
+import player.frames.youtube_music.browser_login as youtube_music_browser_login_frame_module
 from player.frames.youtube_music.auth import AuthMixin
 from player.playlists import PlaylistState, ScreenTabState
 from player.youtube_music.service import (
@@ -235,11 +236,12 @@ class YouTubeMusicFrameTests(unittest.TestCase):
         service.save_browser_auth_from_browser.assert_not_called()
 
     def _start_keytune_browser_login(self, service, frame):
-        captured_task = {}
+        """Abre o login pelo navegador do KeyTune com a thread e o CallAfter capturados."""
+        captured = {"tasks": [], "threads": [], "dialogs": 0}
 
         class _FakeDialog:
             def __init__(self, _parent):
-                pass
+                captured["dialogs"] += 1
 
             def ShowModal(self):
                 return youtube_music_frame_module.wx.ID_OK
@@ -259,59 +261,154 @@ class YouTubeMusicFrameTests(unittest.TestCase):
             def Destroy(self):
                 return None
 
+        class _FakeThread:
+            def __init__(self, target, name=None, daemon=None):
+                captured["threads"].append(target)
+
+            def start(self):
+                return None
+
         def capture_background_task(worker, on_success, *, on_error=None, timeout_ms=None):
-            captured_task.update(worker=worker, on_success=on_success, on_error=on_error, timeout_ms=timeout_ms)
+            captured["tasks"].append(dict(worker=worker, on_success=on_success, on_error=on_error, timeout_ms=timeout_ms))
             return True
 
         frame._run_youtube_music_background_task = capture_background_task
         frame._bring_keytune_to_front_after_browser_login = Mock()
-        with patch("player.frames.youtube_music.auth.YouTubeMusicBrowserAuthDialog", _FakeDialog):
-            started = AuthMixin.on_connect_youtube_music(frame, None)
-        self.assertTrue(started)
-        return captured_task
+        for active_patch in (
+            patch("player.frames.youtube_music.auth.YouTubeMusicBrowserAuthDialog", _FakeDialog),
+            patch.object(youtube_music_browser_login_frame_module.threading, "Thread", _FakeThread),
+            patch.object(youtube_music_browser_login_frame_module.wx, "CallAfter", lambda fn, *a: fn(*a)),
+            patch.object(youtube_music_auth_module.wx.Window, "FindFocus", return_value=None),
+        ):
+            active_patch.start()
+            self.addCleanup(active_patch.stop)
+        captured["start"] = lambda: AuthMixin.on_connect_youtube_music(frame, None)
+        return captured
 
-    def test_keytune_browser_login_waits_for_the_person_to_close_the_browser(self):
-        from player.youtube_music.browser_login import LOGIN_TIMEOUT_SECONDS
-
+    def test_keytune_browser_login_waits_outside_the_youtube_music_queue(self):
+        session = Mock()
         service = Mock()
+        service.start_keytune_login.return_value = session
         service.save_browser_auth_from_keytune_login.return_value = "C:/KeyTune/ytmusic_browser.json"
         service.get_connected_account_name.return_value = "Conta teste"
         service.list_session_accounts.return_value = [(0, "Conta teste")]
         frame = _DummyFrame(service)
+        captured = self._start_keytune_browser_login(service, frame)
 
-        captured_task = self._start_keytune_browser_login(service, frame)
+        self.assertTrue(captured["start"]())
 
-        self.assertEqual(captured_task["timeout_ms"], (LOGIN_TIMEOUT_SECONDS + 90) * 1000)
+        # Enquanto a pessoa está no navegador, nada ocupa a fila do YouTube Music.
+        self.assertEqual(captured["tasks"], [])
+        self.assertEqual(len(captured["threads"]), 1)
         self.assertEqual(
             frame.announcements[-1],
             "Abrindo o navegador. Entre na sua conta e feche a janela para concluir.",
         )
+
+        # Um segundo Conectar não abre outro navegador nem o diálogo.
+        self.assertFalse(captured["start"]())
+        self.assertEqual(captured["dialogs"], 1)
+        self.assertEqual(len(captured["threads"]), 1)
+        self.assertIn("já está aberto", frame.announcements[-1])
+
+        # A pessoa fecha o navegador: o KeyTune volta e lê os cookies na fila.
+        captured["threads"][0]()
+        session.wait_for_sign_in.assert_called_once_with()
+        frame._bring_keytune_to_front_after_browser_login.assert_called_once()
+        self.assertFalse(frame._is_youtube_music_browser_login_pending())
+        self.assertEqual(len(captured["tasks"]), 1)
+        task = captured["tasks"][0]
+        self.assertEqual(task["timeout_ms"], 120000)
         service.save_browser_auth_from_keytune_login.assert_not_called()
 
-        result = captured_task["worker"]()
+        result = task["worker"]()
 
         self.assertEqual(result, ("C:/KeyTune/ytmusic_browser.json", "Conta teste", [(0, "Conta teste")]))
-        service.save_browser_auth_from_keytune_login.assert_called_once_with()
+        service.save_browser_auth_from_keytune_login.assert_called_once_with(session)
         service.save_browser_auth_from_browser.assert_not_called()
         service.save_browser_auth.assert_not_called()
 
     def test_closing_the_keytune_browser_without_signing_in_cancels_quietly(self):
         from player.youtube_music.browser_login import BrowserLoginCancelledError
 
+        session = Mock()
         service = Mock()
+        service.start_keytune_login.return_value = session
         service.has_saved_browser_auth.return_value = False
         frame = _DummyFrame(service)
         frame._set_youtube_music_account_name = Mock()
-        captured_task = self._start_keytune_browser_login(service, frame)
+        captured = self._start_keytune_browser_login(service, frame)
+        captured["start"]()
+        captured["threads"][0]()
+        task = captured["tasks"][0]
 
         with patch.object(youtube_music_auth_module.wx, "MessageBox") as message_box:
-            captured_task["on_error"](BrowserLoginCancelledError("cancelado"))
+            task["on_error"](BrowserLoginCancelledError("cancelado"))
 
         message_box.assert_not_called()
         frame._bring_keytune_to_front_after_browser_login.assert_called_once()
         self.assertEqual(frame.announcements[-1], "Conexão com o YouTube Music cancelada.")
         self.assertEqual(frame.status_updates[-1], "Conexão com o YouTube Music cancelada.")
         self.assertGreater(frame.menu_refresh_calls, 0)
+
+    def test_a_browser_that_fails_to_open_brings_keytune_back_with_the_error(self):
+        session = Mock()
+        session.wait_for_sign_in.side_effect = RuntimeError("O Google Chrome fechou logo ao abrir.")
+        service = Mock()
+        service.start_keytune_login.return_value = session
+        service.has_saved_browser_auth.return_value = False
+        frame = _DummyFrame(service)
+        frame._set_youtube_music_account_name = Mock()
+        frame._format_youtube_music_error_detail = lambda exc: str(exc)
+        frame._sync_youtube_group_views = Mock()
+        captured = self._start_keytune_browser_login(service, frame)
+        captured["start"]()
+
+        with patch.object(youtube_music_auth_module.wx, "MessageBox") as message_box:
+            captured["threads"][0]()
+
+        session.close.assert_called_once_with()
+        self.assertEqual(captured["tasks"], [])
+        frame._bring_keytune_to_front_after_browser_login.assert_called_once()
+        message_box.assert_called_once()
+        self.assertIn("fechou logo ao abrir", message_box.call_args.args[0])
+        self.assertFalse(frame._is_youtube_music_browser_login_pending())
+
+    def test_keytune_browser_login_waits_for_a_running_youtube_music_task(self):
+        session = Mock()
+        service = Mock()
+        service.start_keytune_login.return_value = session
+        frame = _DummyFrame(service)
+        captured = self._start_keytune_browser_login(service, frame)
+        captured["start"]()
+        frame._youtube_music_operation_in_progress = True
+
+        captured["threads"][0]()
+
+        # A leitura espera o outro trabalho; o login segue "em andamento".
+        self.assertEqual(captured["tasks"], [])
+        self.assertTrue(frame._is_youtube_music_browser_login_pending())
+        frame._youtube_music_operation_in_progress = False
+        frame._drain_youtube_music_pending_callbacks()
+        self.assertEqual(len(captured["tasks"]), 1)
+        self.assertFalse(frame._is_youtube_music_browser_login_pending())
+        session.close.assert_not_called()
+
+    def test_bringing_keytune_back_keeps_the_focus_the_person_already_chose(self):
+        frame = _DummyFrame(Mock())
+        frame.IsIconized = Mock(return_value=False)
+        frame.Show = Mock()
+        frame.Raise = Mock()
+        frame._restore_focus_after_browser_login = Mock()
+        with patch.object(youtube_music_browser_login_frame_module.wx, "CallLater"):
+            frame._focus_is_inside_keytune = Mock(return_value=True)
+            frame._bring_keytune_to_front_after_browser_login("controle antigo")
+            frame._restore_focus_after_browser_login.assert_not_called()
+
+            frame._focus_is_inside_keytune = Mock(return_value=False)
+            frame._bring_keytune_to_front_after_browser_login("controle antigo")
+            frame._restore_focus_after_browser_login.assert_called_once_with("controle antigo")
+        self.assertEqual(frame.Raise.call_count, 2)
 
     def test_dislike_does_not_skip_another_track_if_playback_already_advanced(self):
         service = Mock()

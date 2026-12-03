@@ -1,13 +1,13 @@
 """Cliente mínimo do Chrome DevTools Protocol (CDP), sem dependências externas.
 
 O app instalado não traz Playwright nem uma biblioteca de WebSocket, então aqui vai
-só o necessário para ler os cookies de um navegador Chromium headless: descobrir a
-URL do WebSocket pelo endpoint HTTP ``/json/version``, abrir o WebSocket na mão
-(handshake + frames mascarados), chamar ``Storage.getCookies`` e fechar com
-``Browser.close``. Serve para Chrome, Brave e Edge; quem usa é ``browser_login``.
+só o necessário para ler os cookies de um navegador Chromium headless: abrir o
+WebSocket na mão (handshake + frames mascarados) no endereço que o próprio navegador
+anunciou, chamar ``Storage.getCookies`` e fechar com ``Browser.close``. Quem descobre o
+endereço (pelo arquivo ``DevToolsActivePort`` do perfil) é ``browser_login``.
 
-Nada aqui registra valores de cookie; só nomes/contagens cabem em log, e isso fica a
-cargo de quem chama.
+Nada aqui registra valores de cookie. As mensagens de erro são em inglês porque só
+vão para o log.
 """
 import base64
 import json
@@ -15,35 +15,10 @@ import os
 import socket
 import struct
 import time
-import urllib.request
 
 
 class CDPError(RuntimeError):
     pass
-
-
-def _ws_debugger_url(port, deadline):
-    """Pergunta ao navegador (endpoint HTTP) a URL do WebSocket do navegador."""
-    url = f"http://127.0.0.1:{int(port)}/json/version"
-    last_error = None
-    while time.monotonic() < deadline:
-        try:
-            with urllib.request.urlopen(url, timeout=2) as response:
-                data = json.loads(response.read().decode("utf-8", "replace"))
-            ws_url = str(data.get("webSocketDebuggerUrl") or "").strip()
-            if ws_url:
-                return ws_url
-        except Exception as exc:  # o navegador ainda está subindo
-            last_error = exc
-        time.sleep(0.3)
-    raise CDPError(f"O navegador não abriu a porta de depuração a tempo. {last_error or ''}".strip())
-
-
-def _parse_ws_url(ws_url):
-    rest = ws_url.split("://", 1)[-1]
-    host_port, _slash, path = rest.partition("/")
-    host, _colon, port = host_port.partition(":")
-    return host or "127.0.0.1", int(port or 80), "/" + path
 
 
 class _WebSocket:
@@ -65,13 +40,13 @@ class _WebSocket:
         self._sock.sendall(handshake.encode("ascii"))
         response = self._read_until(b"\r\n\r\n")
         if b" 101 " not in response.split(b"\r\n", 1)[0]:
-            raise CDPError("O navegador recusou a conexão de depuração (sem upgrade para WebSocket).")
+            raise CDPError("The browser refused the DevTools connection (no WebSocket upgrade).")
 
     def _read_until(self, marker):
         while marker not in self._buffer:
             chunk = self._sock.recv(4096)
             if not chunk:
-                raise CDPError("A conexão de depuração caiu durante o handshake.")
+                raise CDPError("The DevTools connection dropped during the handshake.")
             self._buffer += chunk
         head, _sep, rest = self._buffer.partition(marker)
         self._buffer = rest
@@ -81,7 +56,7 @@ class _WebSocket:
         while len(self._buffer) < n:
             chunk = self._sock.recv(65536)
             if not chunk:
-                raise CDPError("A conexão de depuração caiu durante a leitura.")
+                raise CDPError("The DevTools connection dropped while reading.")
             self._buffer += chunk
         data, self._buffer = self._buffer[:n], self._buffer[n:]
         return data
@@ -118,7 +93,7 @@ class _WebSocket:
             if masked and payload:
                 payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
             if opcode == 0x8:  # close
-                raise CDPError("O navegador fechou a conexão de depuração.")
+                raise CDPError("The browser closed the DevTools connection.")
             if opcode in (0x9, 0xA):  # ping/pong: ignora
                 continue
             return payload.decode("utf-8", "replace")
@@ -130,45 +105,46 @@ class _WebSocket:
             pass
 
 
-def read_youtube_cookies(port, *, timeout_seconds=30, close_after=True):
-    """Conecta no navegador e devolve a lista de cookies (dicts do CDP).
+def read_cookies_and_close(port, path, *, timeout_seconds=30, is_alive=None):
+    """Lê todos os cookies do navegador em ``ws://127.0.0.1:{port}{path}`` e o fecha.
 
-    Cada cookie tem name, value, domain, path, secure, httpOnly, expires. Com
-    ``close_after`` (padrão), fecha o navegador com ``Browser.close`` ao final;
-    passe ``close_after=False`` para só ler, deixando o navegador aberto (útil
-    para consultar repetidamente enquanto a pessoa faz o login). Levanta
-    ``CDPError`` em caso de falha.
+    Devolve a lista de cookies do CDP (name, value, domain, path, secure, httpOnly,
+    expires); filtrar é com quem chama. Depois da leitura, pede ``Browser.close``.
+    ``is_alive``, se dado, é consultado enquanto espera: se o navegador morrer, a
+    leitura falha na hora em vez de esperar o prazo. Levanta ``CDPError``.
     """
-    deadline = time.monotonic() + max(5, int(timeout_seconds))
-    ws_url = _ws_debugger_url(port, deadline)
-    host, ws_port, path = _parse_ws_url(ws_url)
-    ws = _WebSocket(host, ws_port, path, timeout=max(2, int(timeout_seconds)))
+    deadline = time.monotonic() + max(2, float(timeout_seconds))
+    try:
+        ws = _WebSocket("127.0.0.1", int(port), str(path), timeout=max(2, min(10, float(timeout_seconds))))
+    except CDPError:
+        raise
+    except OSError as exc:
+        raise CDPError(f"Could not connect to DevTools: {exc}") from exc
     try:
         try:
             ws.send_text(json.dumps({"id": 1, "method": "Storage.getCookies"}))
             cookies = None
             while time.monotonic() < deadline:
+                if is_alive is not None and not is_alive():
+                    raise CDPError("The browser exited before answering Storage.getCookies.")
                 message = json.loads(ws.recv_text())
                 if message.get("id") == 1:
                     if "error" in message:
-                        raise CDPError("O navegador recusou o Storage.getCookies.")
+                        raise CDPError("The browser refused Storage.getCookies.")
                     cookies = (message.get("result") or {}).get("cookies") or []
                     break
             if cookies is None:
                 # Sem resposta a tempo não é o mesmo que "nenhum cookie".
-                raise CDPError("O navegador não respondeu ao Storage.getCookies a tempo.")
+                raise CDPError("The browser did not answer Storage.getCookies in time.")
         except CDPError:
             raise
         except (OSError, ValueError) as exc:
-            # socket.timeout (OSError) ou JSON inválido/truncado viram CDPError, para quem
-            # chama só precisar tratar CDPError (como promete a docstring).
-            raise CDPError(f"Falha lendo os cookies pelo DevTools: {exc}") from exc
-        if close_after:
-            try:
-                ws.send_text(json.dumps({"id": 2, "method": "Browser.close"}))
-            except Exception:
-                pass
+            # socket.timeout (OSError) ou JSON inválido/truncado viram CDPError.
+            raise CDPError(f"Reading cookies over DevTools failed: {exc}") from exc
+        try:
+            ws.send_text(json.dumps({"id": 2, "method": "Browser.close"}))
+        except Exception:
+            pass
         return cookies
     finally:
         ws.close()
-

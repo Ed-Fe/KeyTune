@@ -1,6 +1,7 @@
 import json
 import os
 import tempfile
+import threading
 
 from .auth import (
     YTMUSIC_BROWSER_AUTH_FILE_NAME,
@@ -17,7 +18,7 @@ from .auth import (
     write_browser_auth_cookie_file,
 )
 from .audio_tracks import yt_dlp_selector_for_playback
-from .browser_login import cleanup_leftover_login_profiles, export_cookies_via_browser_login
+from .browser_login import BrowserLoginSession, cleanup_leftover_login_profiles
 from .client_provider import YouTubeMusicClientProvider
 from .content_locale import content_region
 from .dependencies import import_ytmusicapi_module
@@ -390,8 +391,13 @@ class YouTubeMusicService:
             pass
         _logger.info("YouTube Music disconnected (auth files removed=%s)", removed)
         # Um login pelo navegador do KeyTune interrompido pode ter deixado um perfil
-        # com a sessão do Google; ao desconectar, nada disso deve sobrar.
-        cleanup_leftover_login_profiles()
+        # com a sessão do Google; ao desconectar, nada disso deve sobrar. Apagar
+        # pode levar alguns segundos (novas tentativas), então vai numa thread.
+        threading.Thread(
+            target=cleanup_leftover_login_profiles,
+            name="ytmusic-login-cleanup",
+            daemon=True,
+        ).start()
         return removed
 
     def save_browser_auth(self, headers_raw=None, source_file_path=None):
@@ -599,18 +605,33 @@ class YouTubeMusicService:
         )
         return saved_path
 
-    def save_browser_auth_from_keytune_login(self) -> str:
-        """Conecta pelo navegador do KeyTune: login numa janela e leitura headless dos cookies.
+    def start_keytune_login(self) -> BrowserLoginSession:
+        """Prepara o login pelo navegador do KeyTune (perfil temporário).
+
+        Quem chama roda ``session.wait_for_sign_in()`` (a pessoa entra na conta e
+        fecha a janela, fora da fila do YouTube Music) e depois
+        :meth:`save_browser_auth_from_keytune_login`, que apaga o perfil.
+
+        Raises:
+            RuntimeError: Nenhum navegador compatível foi encontrado.
+        """
+        _logger.info("YouTube Music sign-in through KeyTune's browser requested")
+        return BrowserLoginSession()
+
+    def save_browser_auth_from_keytune_login(self, session: BrowserLoginSession) -> str:
+        """Lê os cookies do perfil do login (headless), salva-os e apaga o perfil.
 
         Raises:
             BrowserLoginCancelledError: A janela foi fechada sem entrar na conta.
-            RuntimeError: O navegador não foi encontrado ou a leitura falhou.
+            RuntimeError: A leitura falhou.
         """
-        _logger.info("YouTube Music sign-in through KeyTune's browser requested")
-        saved_path = self._save_browser_auth_from_exported_cookies(
-            export_cookies_via_browser_login,
-            source="keytune-browser-login",
-        )
+        try:
+            saved_path = self._save_browser_auth_from_exported_cookies(
+                session.export_cookies,
+                source="keytune-browser-login",
+            )
+        finally:
+            session.close()
         _logger.info("YouTube Music browser auth from KeyTune's browser saved (path=%s)", saved_path)
         return saved_path
 

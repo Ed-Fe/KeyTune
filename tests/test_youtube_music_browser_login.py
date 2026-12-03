@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -69,13 +70,15 @@ def _recv_exact(connection, count):
 class _FakeCDPServer:
     """Servidor WebSocket mínimo que responde ao ``Storage.getCookies`` com cookies fixos."""
 
-    def __init__(self, cookies):
+    def __init__(self, cookies, *, error=False):
         self._cookies = cookies
+        self._error = error
+        self.received_methods = []
         self._listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self._listener.bind(("127.0.0.1", 0))
         self._listener.listen(1)
         self.port = self._listener.getsockname()[1]
-        self.ws_url = f"ws://127.0.0.1:{self.port}/devtools/browser/abc"
+        self.path = "/devtools/browser/abc"
         self._thread = threading.Thread(target=self._serve, daemon=True)
 
     def start(self):
@@ -109,13 +112,17 @@ class _FakeCDPServer:
                 ).encode("ascii")
             )
             # Lê o getCookies e responde.
-            request_text = _server_read_client_frame(connection)
-            message = json.loads(request_text)
-            response = {"id": message.get("id"), "result": {"cookies": self._cookies}}
+            message = json.loads(_server_read_client_frame(connection))
+            self.received_methods.append(message.get("method"))
+            # Um evento antes da resposta, como o navegador manda às vezes.
+            _server_send_text_frame(connection, json.dumps({"method": "Target.targetCreated", "params": {}}))
+            if self._error:
+                response = {"id": message.get("id"), "error": {"code": -32000, "message": "nope"}}
+            else:
+                response = {"id": message.get("id"), "result": {"cookies": self._cookies}}
             _server_send_text_frame(connection, json.dumps(response))
-            # Consome o Browser.close sem reclamar.
             try:
-                _server_read_client_frame(connection)
+                self.received_methods.append(json.loads(_server_read_client_frame(connection)).get("method"))
             except Exception:
                 pass
 
@@ -127,29 +134,37 @@ class _FakeCDPServer:
 
 
 class CDPClientTests(unittest.TestCase):
-    def test_parse_ws_url_splits_host_port_and_path(self):
-        host, port, path = cdp._parse_ws_url("ws://127.0.0.1:9222/devtools/browser/xyz")
-        self.assertEqual(host, "127.0.0.1")
-        self.assertEqual(port, 9222)
-        self.assertEqual(path, "/devtools/browser/xyz")
+    def _serve(self, cookies, **kwargs):
+        server = _FakeCDPServer(cookies, **kwargs)
+        server.start()
+        self.addCleanup(server.close)
+        return server
 
-    def test_read_youtube_cookies_speaks_the_devtools_protocol(self):
+    def test_reads_the_cookies_and_closes_the_browser(self):
         # O payload passa de 125 bytes, exercitando o comprimento estendido (126).
         cookies = [
             {"name": f"COOKIE_{index}", "value": "x" * 20, "domain": ".youtube.com"}
             for index in range(6)
         ]
-        server = _FakeCDPServer(cookies)
-        server.start()
-        self.addCleanup(server.close)
-        with patch.object(cdp, "_ws_debugger_url", return_value=server.ws_url):
-            result = cdp.read_youtube_cookies(server.port, timeout_seconds=10)
+        server = self._serve(cookies)
+        result = cdp.read_cookies_and_close(server.port, server.path, timeout_seconds=10)
         self.assertEqual([cookie["name"] for cookie in result], [c["name"] for c in cookies])
+        server._thread.join(5)
+        self.assertEqual(server.received_methods, ["Storage.getCookies", "Browser.close"])
 
-    def test_read_youtube_cookies_raises_cdp_error_when_browser_never_opens(self):
-        # Nenhum servidor escutando: _ws_debugger_url estoura rápido.
+    def test_an_error_reply_is_a_cdp_error_not_an_empty_session(self):
+        server = self._serve([], error=True)
         with self.assertRaises(cdp.CDPError):
-            cdp.read_youtube_cookies(_an_unused_port(), timeout_seconds=1)
+            cdp.read_cookies_and_close(server.port, server.path, timeout_seconds=10)
+
+    def test_a_dead_browser_fails_right_away(self):
+        server = self._serve([])
+        with self.assertRaises(cdp.CDPError):
+            cdp.read_cookies_and_close(server.port, server.path, timeout_seconds=10, is_alive=lambda: False)
+
+    def test_nothing_listening_is_a_cdp_error(self):
+        with self.assertRaises(cdp.CDPError):
+            cdp.read_cookies_and_close(_an_unused_port(), "/devtools/browser/abc", timeout_seconds=1)
 
 
 class CookiesToNetscapeTests(unittest.TestCase):
@@ -177,10 +192,10 @@ class CookiesToNetscapeTests(unittest.TestCase):
 class _FakeProcess:
     """Processo falso do navegador: ``wait`` termina na hora ou estoura o tempo."""
 
-    def __init__(self, *, never_exits=False):
+    def __init__(self, *, never_exits=False, dies=False):
         self.never_exits = never_exits
         self.terminated = False
-        self.returncode = None
+        self.returncode = 1 if dies else None
 
     def wait(self, timeout=None):
         if self.never_exits and not self.terminated:
@@ -215,12 +230,17 @@ class ExportCookiesViaBrowserLoginTests(unittest.TestCase):
         self.launched = []
         self.processes = []
         self.created_profiles = []
+        # O que o navegador headless escreve no DevToolsActivePort do perfil.
+        self.devtools_active_port = "54321\n/devtools/browser/abc\n"
         patches = [
             patch.object(browser_login, "find_login_browser", return_value=("C:/fake/chrome.exe", "Google Chrome")),
             patch.object(browser_login, "_launch_browser", side_effect=self._fake_launch),
             patch.object(browser_login, "_free_tcp_port", return_value=54321),
             patch.object(browser_login, "_EARLY_EXIT_SECONDS", 0.0),
             patch.object(browser_login, "_PROFILE_REMOVE_DELAY_SECONDS", 0.0),
+            patch.object(browser_login, "_POLL_INTERVAL_SECONDS", 0.01),
+            patch.object(browser_login, "_PROFILE_RELEASE_TIMEOUT_SECONDS", 0.2),
+            patch.object(browser_login, "_HEADLESS_READ_TIMEOUT_SECONDS", 0.5),
             patch.object(browser_login.tempfile, "gettempdir", return_value=self.temp_root),
             patch.object(browser_login.tempfile, "mkdtemp", side_effect=self._tracking_mkdtemp),
         ]
@@ -240,6 +260,9 @@ class ExportCookiesViaBrowserLoginTests(unittest.TestCase):
         self.launched.append(list(args))
         options = self.next_process_options.pop(0) if self.next_process_options else {}
         process = _FakeProcess(**options)
+        if "--headless=new" in args and self.devtools_active_port is not None and process.returncode is None:
+            profile = next(arg for arg in args if arg.startswith("--user-data-dir=")).split("=", 1)[1]
+            pathlib.Path(profile, "DevToolsActivePort").write_text(self.devtools_active_port, encoding="utf-8")
         self.processes.append(process)
         return process
 
@@ -250,10 +273,17 @@ class ExportCookiesViaBrowserLoginTests(unittest.TestCase):
         self.assertTrue(self.created_profiles)
         for profile in self.created_profiles:
             self.assertFalse(os.path.exists(profile))
+        self.assertFalse(browser_login._active_profile_dirs)
 
     def test_two_phases_keep_only_the_youtube_session_and_remove_the_profile(self):
         output_path = os.path.join(self.temp_root, "out", "cookies.txt")
-        with patch.object(cdp, "read_youtube_cookies", return_value=_SESSION_COOKIES) as read:
+        alive_during_read = []
+
+        def fake_read(port, path, **kwargs):
+            alive_during_read.append(kwargs["is_alive"]())
+            return _SESSION_COOKIES
+
+        with patch.object(cdp, "read_cookies_and_close", side_effect=fake_read) as read:
             saved_path = self._export(output_path)
 
         self.assertEqual(saved_path, os.path.abspath(output_path))
@@ -269,39 +299,116 @@ class ExportCookiesViaBrowserLoginTests(unittest.TestCase):
         self.assertFalse(any("remote-debugging" in arg for arg in login_args))
         self.assertFalse(any(arg.startswith("--headless") for arg in login_args))
         self.assertIn("https://music.youtube.com/", login_args)
+        self.assertIn("--disable-background-mode", login_args)
         # Fase 2: mesmo perfil, headless, porta livre, about:blank.
         profile_arg = next(arg for arg in login_args if arg.startswith("--user-data-dir="))
         self.assertIn(profile_arg, read_args)
         self.assertIn("--headless=new", read_args)
         self.assertIn("--remote-debugging-port=54321", read_args)
         self.assertEqual(read_args[-1], "about:blank")
+        # O endereço vem do DevToolsActivePort do próprio perfil.
         read.assert_called_once()
-        self.assertTrue(read.call_args.kwargs.get("close_after"))
+        self.assertEqual(read.call_args.args, (54321, "/devtools/browser/abc"))
+        self.assertEqual(alive_during_read, [True])
         self._assert_profiles_removed()
 
-    def test_closing_the_window_without_signing_in_cancels(self):
-        output_path = os.path.join(self.temp_root, "cookies.txt")
-        signed_out = [
-            {"name": "SAPISID", "value": "segredo", "domain": ".youtube.com"},
-            {"name": "LOGIN_INFO", "value": "a:b", "domain": ".google.com"},
-        ]
-        with patch.object(cdp, "read_youtube_cookies", return_value=signed_out):
-            with self.assertRaises(browser_login.BrowserLoginCancelledError):
-                self._export(output_path)
-        self.assertFalse(os.path.exists(output_path))
-        self._assert_profiles_removed()
+    def test_a_session_without_both_login_cookies_is_a_cancel(self):
+        cases = {
+            "sem SAPISID": [{"name": "LOGIN_INFO", "value": "a:b", "domain": ".youtube.com"}],
+            "sem LOGIN_INFO": [{"name": "SAPISID", "value": "segredo", "domain": ".youtube.com"}],
+            "LOGIN_INFO de outro domínio": [
+                {"name": "SAPISID", "value": "segredo", "domain": ".youtube.com"},
+                {"name": "LOGIN_INFO", "value": "a:b", "domain": ".google.com"},
+            ],
+        }
+        for label, cookies in cases.items():
+            with self.subTest(label):
+                output_path = os.path.join(self.temp_root, "cookies.txt")
+                with patch.object(cdp, "read_cookies_and_close", return_value=cookies):
+                    with self.assertRaises(browser_login.BrowserLoginCancelledError):
+                        self._export(output_path)
+                self.assertFalse(os.path.exists(output_path))
+                self._assert_profiles_removed()
 
     def test_devtools_failure_is_reported_and_the_profile_removed(self):
         output_path = os.path.join(self.temp_root, "cookies.txt")
-        with patch.object(cdp, "read_youtube_cookies", side_effect=cdp.CDPError("boom")):
+        with patch.object(cdp, "read_cookies_and_close", side_effect=cdp.CDPError("boom")):
             with self.assertRaisesRegex(RuntimeError, "Não consegui ler os cookies"):
                 self._export(output_path)
         self.assertFalse(os.path.exists(output_path))
         self._assert_profiles_removed()
 
+    def test_another_program_on_the_port_is_never_read(self):
+        # O DevToolsActivePort do perfil aponta outra porta: quem está na 54321 não é este navegador.
+        self.devtools_active_port = "60000\n/devtools/browser/abc\n"
+        with patch.object(cdp, "read_cookies_and_close") as read:
+            with self.assertRaisesRegex(RuntimeError, "Não consegui ler os cookies"):
+                self._export(os.path.join(self.temp_root, "cookies.txt"))
+        read.assert_not_called()
+        self._assert_profiles_removed()
+
+    def test_headless_browser_that_never_opens_devtools_times_out(self):
+        self.devtools_active_port = None
+        self.next_process_options = [{}, {"never_exits": True}]
+        with patch.object(cdp, "read_cookies_and_close") as read:
+            with self.assertRaisesRegex(RuntimeError, "Não consegui ler os cookies"):
+                self._export(os.path.join(self.temp_root, "cookies.txt"))
+        read.assert_not_called()
+        self.assertTrue(self.processes[1].terminated)
+        self._assert_profiles_removed()
+
+    def test_headless_browser_that_dies_fails_fast(self):
+        self.next_process_options = [{}, {"dies": True}]
+        with patch.object(browser_login, "_HEADLESS_READ_TIMEOUT_SECONDS", 60), patch.object(
+            cdp, "read_cookies_and_close"
+        ) as read:
+            started = time.monotonic()
+            with self.assertRaisesRegex(RuntimeError, "Não consegui ler os cookies"):
+                self._export(os.path.join(self.temp_root, "cookies.txt"))
+        self.assertLess(time.monotonic() - started, 10)
+        read.assert_not_called()
+        self._assert_profiles_removed()
+
+    def test_browser_still_holding_the_profile_is_reported(self):
+        # Um navegador que segue em segundo plano mantém a trava do perfil.
+        original_launch = self._fake_launch
+
+        def launch_and_keep_lock(args):
+            process = original_launch(args)
+            if "--headless=new" not in args:
+                profile = next(arg for arg in args if arg.startswith("--user-data-dir=")).split("=", 1)[1]
+                pathlib.Path(profile, "SingletonLock").write_text("", encoding="utf-8")
+            return process
+
+        with patch.object(browser_login, "_launch_browser", side_effect=launch_and_keep_lock), patch.object(
+            cdp, "read_cookies_and_close"
+        ) as read:
+            with self.assertRaisesRegex(RuntimeError, "segundo plano"):
+                self._export(os.path.join(self.temp_root, "cookies.txt"))
+        read.assert_not_called()
+        self.assertEqual(len(self.launched), 1)
+        self._assert_profiles_removed()
+
+    def test_a_released_windows_lockfile_does_not_block_the_read(self):
+        original_launch = self._fake_launch
+
+        def launch_and_leave_lockfile(args):
+            process = original_launch(args)
+            if "--headless=new" not in args:
+                profile = next(arg for arg in args if arg.startswith("--user-data-dir=")).split("=", 1)[1]
+                pathlib.Path(profile, "lockfile").write_text("", encoding="utf-8")
+            return process
+
+        with patch.object(browser_login, "_launch_browser", side_effect=launch_and_leave_lockfile), patch.object(
+            cdp, "read_cookies_and_close", return_value=_SESSION_COOKIES
+        ):
+            self._export(os.path.join(self.temp_root, "cookies.txt"))
+        self.assertEqual(len(self.launched), 2)
+        self._assert_profiles_removed()
+
     def test_login_timeout_closes_the_browser_and_skips_the_read(self):
         self.next_process_options = [{"never_exits": True}]
-        with patch.object(cdp, "read_youtube_cookies") as read:
+        with patch.object(cdp, "read_cookies_and_close") as read:
             with self.assertRaisesRegex(RuntimeError, "tempo para entrar"):
                 self._export(os.path.join(self.temp_root, "cookies.txt"))
         read.assert_not_called()
@@ -310,12 +417,30 @@ class ExportCookiesViaBrowserLoginTests(unittest.TestCase):
 
     def test_browser_that_exits_right_away_is_reported(self):
         with patch.object(browser_login, "_EARLY_EXIT_SECONDS", 60.0), patch.object(
-            cdp, "read_youtube_cookies"
+            cdp, "read_cookies_and_close"
         ) as read:
             with self.assertRaisesRegex(RuntimeError, "fechou logo ao abrir"):
                 self._export(os.path.join(self.temp_root, "cookies.txt"))
         read.assert_not_called()
         self._assert_profiles_removed()
+
+    def test_browser_that_cannot_start_gives_a_translated_error(self):
+        with patch.object(browser_login, "_launch_browser", side_effect=OSError("acesso negado")):
+            with self.assertRaisesRegex(RuntimeError, "Não consegui abrir o Google Chrome"):
+                self._export(os.path.join(self.temp_root, "cookies.txt"))
+        self._assert_profiles_removed()
+
+    def test_session_registers_its_profile_until_closed(self):
+        session = browser_login.BrowserLoginSession()
+        key = os.path.normcase(os.path.abspath(session.profile_dir))
+        self.assertIn(key, browser_login._active_profile_dirs)
+        # A limpeza de sobras, de outra thread, não toca num login em andamento.
+        browser_login.cleanup_leftover_login_profiles()
+        self.assertTrue(os.path.isdir(session.profile_dir))
+        session.close()
+        session.close()
+        self.assertNotIn(key, browser_login._active_profile_dirs)
+        self.assertFalse(os.path.exists(session.profile_dir))
 
 
 class ProfileCleanupTests(unittest.TestCase):

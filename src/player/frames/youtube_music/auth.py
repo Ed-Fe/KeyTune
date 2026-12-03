@@ -2,7 +2,7 @@ from ... import interface_sounds
 from ...i18n import _
 import wx
 
-from player.youtube_music.browser_login import LOGIN_TIMEOUT_SECONDS, BrowserLoginCancelledError
+from player.youtube_music.browser_login import BrowserLoginCancelledError
 from player.youtube_music.dialog import (
     AUTH_MODE_BROWSER,
     AUTH_MODE_KEYTUNE_LOGIN,
@@ -72,6 +72,10 @@ class AuthMixin:
 
     def on_connect_youtube_music(self, _event):
         service = self._get_youtube_music_service()
+        if self._is_youtube_music_browser_login_pending():
+            # O navegador do login anterior ainda está aberto.
+            self._announce_youtube_music_browser_login_pending()
+            return False
         # Guardado antes do diálogo: no login pelo navegador do KeyTune, o foco
         # volta para cá quando a pessoa fecha a janela do navegador.
         focus_before_connect = wx.Window.FindFocus()
@@ -107,27 +111,24 @@ class AuthMixin:
             )
             return False
 
-        def worker():
-            if is_keytune_login:
-                saved_path = service.save_browser_auth_from_keytune_login()
-            elif auth_mode == AUTH_MODE_BROWSER:
-                saved_path = service.save_browser_auth_from_browser(selected_browser)
-            else:
-                saved_path = service.save_browser_auth(
-                    headers_raw=headers_raw,
-                    source_file_path=browser_json_path,
-                )
+        def with_session_accounts(saved_path):
             try:
                 accounts = service.list_session_accounts()
             except Exception:
                 accounts = []
             return saved_path, service.get_connected_account_name(), accounts
 
+        def worker():
+            if auth_mode == AUTH_MODE_BROWSER:
+                saved_path = service.save_browser_auth_from_browser(selected_browser)
+            else:
+                saved_path = service.save_browser_auth(
+                    headers_raw=headers_raw,
+                    source_file_path=browser_json_path,
+                )
+            return with_session_accounts(saved_path)
+
         def on_success(connection_result):
-            if is_keytune_login:
-                # Antes da escolha de conta e da mensagem de conectado: a
-                # pessoa estava no navegador que acabou de fechar.
-                self._bring_keytune_to_front_after_browser_login(focus_before_connect)
             saved_path, account_name, accounts = connection_result
             chosen_index = self._choose_youtube_music_session_account(service, accounts)
             if chosen_index is None:
@@ -141,8 +142,6 @@ class AuthMixin:
             )
 
         def on_error(exc):
-            if is_keytune_login:
-                self._bring_keytune_to_front_after_browser_login(focus_before_connect)
             if not service.has_saved_browser_auth():
                 self._set_youtube_music_account_name("")
             if isinstance(exc, BrowserLoginCancelledError):
@@ -169,15 +168,17 @@ class AuthMixin:
             self._refresh_youtube_music_menu_state()
 
         if is_keytune_login:
-            # O painel do modo já explicou os passos; aqui só o lembrete do que
-            # fazer na janela que vai abrir.
-            connecting_message = _("Abrindo o navegador. Entre na sua conta e feche a janela para concluir.")
-            # A espera vai até a pessoa fechar o navegador (LOGIN_TIMEOUT_SECONDS),
-            # mais a leitura dos cookies e a validação da conta.
-            timeout_ms = (LOGIN_TIMEOUT_SECONDS + 90) * 1000
-        else:
-            connecting_message = _("Conectando a conta do YouTube...")
-            timeout_ms = 90000
+            # A janela volta para a frente quando o navegador fecha, antes da
+            # escolha de conta e da mensagem de conectado.
+            return self._start_youtube_music_keytune_browser_login(
+                service,
+                lambda session: with_session_accounts(service.save_browser_auth_from_keytune_login(session)),
+                on_success,
+                on_error,
+                focus_before_connect,
+            )
+
+        connecting_message = _("Conectando a conta do YouTube...")
         self._announce(connecting_message, ANNOUNCE_PROGRESS)
         if hasattr(self, "_set_status_message"):
             self._set_status_message(connecting_message)
@@ -185,67 +186,8 @@ class AuthMixin:
             worker,
             on_success,
             on_error=on_error,
-            timeout_ms=timeout_ms,
+            timeout_ms=90000,
         )
-
-    def _bring_keytune_to_front_after_browser_login(self, previous_focus):
-        """Traz o KeyTune de volta quando o login pelo navegador termina.
-
-        A pessoa acabou de fechar a janela do navegador, então o Windows deixa
-        o foco na área de trabalho ou em outro programa, e a escolha de conta,
-        a confirmação ou o erro ficariam escondidos. A janela volta (da bandeja
-        ou minimizada) e o foco volta ao controle em que estava ao conectar.
-        """
-        try:
-            if getattr(self, "_hidden_in_tray", False) and hasattr(self, "_restore_from_tray"):
-                self._restore_from_tray()
-            else:
-                if self.IsIconized():
-                    self.Iconize(False)
-                self.Show()
-                self.Raise()
-            self._restore_focus_after_browser_login(previous_focus)
-        except RuntimeError:
-            # A janela já foi destruída (o KeyTune está fechando).
-            return
-        # O Windows pode recusar trazer para a frente um programa em segundo
-        # plano; nesse caso o botão na barra de tarefas pisca.
-        wx.CallLater(400, self._request_attention_if_keytune_inactive)
-
-    def _restore_focus_after_browser_login(self, previous_focus):
-        target = previous_focus
-        is_descendant = getattr(self, "_window_is_descendant_of", None)
-        if not (
-            isinstance(target, wx.Window)
-            and bool(target)
-            and (not callable(is_descendant) or is_descendant(target, self))
-            and target.IsShownOnScreen()
-            and target.IsEnabled()
-        ):
-            if wx.Window.FindFocus() is None and hasattr(self, "_focus_player_surface"):
-                self._focus_player_surface()
-            return
-
-        # Na área do player, o foco vai para o painel, nunca para a superfície
-        # nativa em que o MPV desenha o vídeo.
-        window = target
-        while isinstance(window, wx.Window) and window != self:
-            parent = window.GetParent()
-            if parent is not None and getattr(parent, "video_panel", None) == window:
-                if hasattr(self, "_focus_player_surface"):
-                    self._focus_player_surface(window)
-                return
-            window = parent
-        target.SetFocus()
-
-    def _request_attention_if_keytune_inactive(self):
-        try:
-            app = wx.GetApp()
-            active = app.IsActive() if app is not None else self.IsActive()
-            if not active and hasattr(self, "RequestUserAttention"):
-                self.RequestUserAttention()
-        except RuntimeError:
-            return
 
     def _choose_youtube_music_session_account(self, service, accounts):
         """Com mais de uma conta Google na sessão, pergunta qual usar.

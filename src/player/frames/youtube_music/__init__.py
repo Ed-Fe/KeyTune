@@ -22,6 +22,7 @@ from .actions_menu import ActionsMenuMixin
 from .audio_tracks import AudioTrackMixin
 from .auth import AuthMixin
 from .browse import BrowseMixin
+from .browser_login import BrowserLoginMixin
 from .channel_actions import ChannelActionsMixin
 from .chapters_transcript import ChaptersTranscriptMixin
 from .comment_actions import CommentActionsMixin
@@ -46,6 +47,7 @@ class FrameYouTubeMusicMixin(
     BackgroundTaskMixin,
     LibraryStateMixin,
     AuthMixin,
+    BrowserLoginMixin,
     SearchMixin,
     ResumeHintsMixin,
     ActionsMenuMixin,

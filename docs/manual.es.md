@@ -748,7 +748,7 @@ Usa este modo si no quieres instalar la extensión, sobre todo si solo tienes Ch
 2. KeyTune abre Chrome o Brave, o Edge si no tienes ninguno de los dos, en un perfil nuevo y separado, ya en **music.youtube.com**. Inicia sesión en tu cuenta.
 3. Cierra la ventana del navegador para terminar, por ejemplo con `Alt+F4`.
 
-Entonces KeyTune lee solo las cookies de YouTube de ese perfil, sin abrir otra ventana, borra el perfil y vuelve al frente con la cuenta conectada. Si Windows no deja volver a la ventana, el botón de KeyTune parpadea en la barra de tareas. KeyTune espera hasta 10 minutos el inicio de sesión, y cerrar la ventana sin iniciar sesión cancela la conexión.
+Entonces KeyTune lee las cookies de ese perfil, sin abrir otra ventana, guarda solo las de YouTube, borra el perfil y vuelve al frente con la cuenta conectada. Si Windows no deja volver a la ventana, el botón de KeyTune parpadea en la barra de tareas. KeyTune espera hasta 10 minutos el inicio de sesión, y cerrar la ventana sin iniciar sesión cancela la conexión.
 
 Como ningún navegador vuelve a usar esa sesión, la conexión dura como un `cookies.txt` de una ventana privada. Aún puede caerse cuando YouTube cambie las cookies, como en [Por qué se cae la conexión](#por-que-se-cae-la-conexion-el-cambio-de-cookies). Si KeyTune avisa de que no pudo abrir el navegador, cierra todas las ventanas de ese navegador e inténtalo de nuevo.
 

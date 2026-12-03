@@ -21,7 +21,7 @@ def keytune_login_steps_text():
         "music.youtube.com.\n"
         "2. Entre na sua conta do YouTube nessa janela.\n"
         "3. Feche a janela do navegador para concluir, com Alt+F4, por exemplo.\n"
-        "4. O KeyTune lê só os cookies do YouTube, apaga o perfil e volta para a frente.\n"
+        "4. O KeyTune guarda só os cookies do YouTube, apaga o perfil e volta para a frente.\n"
         "Se você fechar a janela sem entrar na conta, a conexão é cancelada."
     )
 
@@ -63,7 +63,7 @@ def cookie_export_help_text():
             _(
                 "Não precisa de extensão nem de arquivo. O KeyTune abre o Chrome, o Brave ou o Edge num perfil "
                 "separado, em music.youtube.com. Entre na sua conta e feche a janela do navegador para concluir. "
-                "O KeyTune lê só os cookies do YouTube e apaga o perfil; como nenhum navegador volta a usar essa "
+                "O KeyTune guarda só os cookies do YouTube e apaga o perfil; como nenhum navegador volta a usar essa "
                 "sessão, a conexão dura como a de uma janela anônima, mas ainda pode cair quando o YouTube trocar "
                 "os cookies. Fechar a janela sem entrar na conta cancela a conexão. Funciona no Windows, onde a "
                 "exportação direta do Chrome, do Edge e do Brave costuma falhar."

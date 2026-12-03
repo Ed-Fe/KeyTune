@@ -50,6 +50,9 @@ _HEADLESS_READ_TIMEOUT_SECONDS = 30
 # Um navegador que "fecha" antes disso não abriu de verdade: costuma ser o Edge
 # entregando a janela a uma instância que já estava rodando.
 _EARLY_EXIT_SECONDS = 3.0
+# Quanto esperar o navegador da fase 1 soltar o perfil antes da fase 2.
+_PROFILE_RELEASE_TIMEOUT_SECONDS = 10
+_POLL_INTERVAL_SECONDS = 0.25
 _PROFILE_REMOVE_ATTEMPTS = 10
 _PROFILE_REMOVE_DELAY_SECONDS = 0.5
 
@@ -85,6 +88,9 @@ _COMMON_BROWSER_ARGS = (
     "--disable-sync",
     "--disable-background-networking",
     "--disable-features=Translate,MediaRouter",
+    # Sem apps em segundo plano: o processo tem de terminar quando a janela fecha.
+    "--disable-background-mode",
+    "--disable-extensions",
 )
 
 _active_profiles_lock = threading.Lock()
@@ -119,7 +125,11 @@ def find_login_browser():
 
 
 def _free_tcp_port() -> int:
-    """Uma porta TCP livre no localhost (não 0, que deixa ``navigator.webdriver`` como true)."""
+    """Uma porta TCP livre no localhost (não 0, que deixa ``navigator.webdriver`` como true).
+
+    Entre fechar este socket e o navegador abrir a porta, outro programa pode pegá-la;
+    por isso a leitura confere a porta e o caminho no ``DevToolsActivePort`` do perfil.
+    """
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as temp_socket:
         temp_socket.bind(("127.0.0.1", 0))
         return int(temp_socket.getsockname()[1])
@@ -260,91 +270,160 @@ def _youtube_session_cookies(cookies):
     return []
 
 
-def _run_login_phase(browser_exe, browser_label, profile_dir, timeout_seconds):
-    """Fase 1: janela visível, sem porta de depuração, até a pessoa fechá-la."""
-    started = time.monotonic()
-    process = _launch_browser(
-        [
-            browser_exe,
-            f"--user-data-dir={profile_dir}",
-            *_COMMON_BROWSER_ARGS,
-            "--new-window",
-            _LOGIN_URL,
-        ]
-    )
-    try:
-        if not _wait_for_exit(process, timeout_seconds):
-            raise RuntimeError(
-                _(
-                    "O tempo para entrar na conta acabou e o KeyTune fechou o navegador. "
-                    "Tente de novo e feche a janela do navegador quando terminar."
-                )
-            )
-        if time.monotonic() - started < _EARLY_EXIT_SECONDS:
-            raise RuntimeError(
-                _(
-                    "O {browser} fechou logo ao abrir, sem mostrar a janela do login. "
-                    "Feche todas as janelas do {browser} e tente de novo."
-                ).format(browser=browser_label)
-            )
-    finally:
-        _stop_browser_process(process)
+def _profile_lock_paths(profile_dir):
+    # Chromium marca o perfil em uso com "lockfile" no Windows e "SingletonLock" (link)
+    # nos outros sistemas.
+    return (os.path.join(profile_dir, "lockfile"), os.path.join(profile_dir, "SingletonLock"))
 
 
-def _run_read_phase(browser_exe, browser_label, profile_dir):
-    """Fase 2: reabre o perfil headless, com a porta de depuração, e lê os cookies."""
-    port = _free_tcp_port()
-    process = _launch_browser(
-        [
-            browser_exe,
-            f"--user-data-dir={profile_dir}",
-            *_COMMON_BROWSER_ARGS,
-            "--headless=new",
-            f"--remote-debugging-port={port}",
-            "about:blank",
-        ]
-    )
-    try:
+def _profile_is_free(profile_dir) -> bool:
+    """``True`` se nenhum navegador segura mais o perfil."""
+    lockfile, singleton = _profile_lock_paths(profile_dir)
+    if os.path.lexists(singleton):
+        return False
+    if os.path.exists(lockfile):
         try:
-            return cdp.read_youtube_cookies(
-                port,
-                timeout_seconds=_HEADLESS_READ_TIMEOUT_SECONDS,
-                close_after=True,
+            os.remove(lockfile)  # só sai se nenhum processo mantiver o arquivo aberto
+        except OSError:
+            return False
+    return True
+
+
+def _read_devtools_active_port(profile_dir):
+    """Lê ``DevToolsActivePort`` do perfil: (porta, caminho do WebSocket) ou ``None``."""
+    try:
+        with open(os.path.join(profile_dir, "DevToolsActivePort"), encoding="utf-8") as port_file:
+            lines = [line.strip() for line in port_file.read().splitlines() if line.strip()]
+    except OSError:
+        return None
+    if len(lines) < 2 or not lines[0].isdigit() or not lines[1].startswith("/devtools/browser/"):
+        return None
+    return int(lines[0]), lines[1]
+
+
+class BrowserLoginSession:
+    """Um login pelo navegador do KeyTune: perfil temporário, fase 1 e fase 2.
+
+    Use como gerenciador de contexto (ou chame :meth:`close`) para o perfil ser
+    apagado sempre. :meth:`wait_for_sign_in` é a fase 1 (pode levar minutos);
+    :meth:`export_cookies` é a fase 2 e grava o arquivo de cookies.
+    """
+
+    def __init__(self):
+        self.browser_exe, self.browser_label = find_login_browser()
+        cleanup_leftover_login_profiles()
+        # Cria e registra o perfil sob a trava, para a limpeza de sobras (que pode
+        # rodar em outra thread) nunca apagar um perfil recém-criado.
+        with _active_profiles_lock:
+            self.profile_dir = tempfile.mkdtemp(prefix=_LOGIN_PROFILE_PREFIX)
+            self._profile_key = os.path.normcase(os.path.abspath(self.profile_dir))
+            _active_profile_dirs.add(self._profile_key)
+        self._closed = False
+        _logger.info("Browser login started (browser=%s)", self.browser_label)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        self.close()
+
+    def _launch(self, extra_args):
+        try:
+            return _launch_browser(
+                [self.browser_exe, f"--user-data-dir={self.profile_dir}", *_COMMON_BROWSER_ARGS, *extra_args]
             )
-        except cdp.CDPError as exc:
-            _logger.warning("Browser login: reading cookies over DevTools failed: %s", exc)
+        except OSError as exc:
+            _logger.warning("Browser login: could not start the browser: %s", exc)
             raise RuntimeError(
-                _("Não consegui ler os cookies do {browser} depois do login. Tente de novo.").format(
-                    browser=browser_label
-                )
+                _("Não consegui abrir o {browser}. Tente de novo.").format(browser=self.browser_label)
             ) from exc
-    finally:
-        if not _wait_for_exit(process, 10):
+
+    def wait_for_sign_in(self, timeout_seconds=LOGIN_TIMEOUT_SECONDS):
+        """Fase 1: janela visível, sem porta de depuração, até a pessoa fechá-la."""
+        started = time.monotonic()
+        process = self._launch(["--new-window", _LOGIN_URL])
+        try:
+            if not _wait_for_exit(process, timeout_seconds):
+                raise RuntimeError(
+                    _(
+                        "O tempo para entrar na conta acabou e o KeyTune fechou o navegador. "
+                        "Tente de novo e feche a janela do navegador quando terminar."
+                    )
+                )
+            if time.monotonic() - started < _EARLY_EXIT_SECONDS:
+                raise RuntimeError(
+                    _(
+                        "O {browser} fechou logo ao abrir, sem mostrar a janela do login. "
+                        "Feche todas as janelas do {browser} e tente de novo."
+                    ).format(browser=self.browser_label)
+                )
+        finally:
             _stop_browser_process(process)
 
+    def _wait_until_profile_is_free(self):
+        deadline = time.monotonic() + _PROFILE_RELEASE_TIMEOUT_SECONDS
+        while not _profile_is_free(self.profile_dir):
+            if time.monotonic() >= deadline:
+                raise RuntimeError(
+                    _(
+                        "O {browser} continua aberto em segundo plano depois que a janela fechou. "
+                        "Feche o {browser} por completo, inclusive na área de notificação, e tente de novo."
+                    ).format(browser=self.browser_label)
+                )
+            time.sleep(_POLL_INTERVAL_SECONDS)
 
-def export_cookies_via_browser_login(output_path: str, *, timeout_seconds: int = LOGIN_TIMEOUT_SECONDS) -> str:
-    """Faz o login em duas fases e grava os cookies do YouTube em ``output_path``.
+    def _wait_for_devtools_endpoint(self, process, expected_port, deadline):
+        """Espera o navegador anunciar, no próprio perfil, a porta e o WebSocket."""
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                raise cdp.CDPError("The headless browser exited before opening DevTools.")
+            endpoint = _read_devtools_active_port(self.profile_dir)
+            if endpoint is not None:
+                if endpoint[0] != expected_port:
+                    raise cdp.CDPError("DevToolsActivePort names another port.")
+                return endpoint
+            time.sleep(_POLL_INTERVAL_SECONDS)
+        raise cdp.CDPError("The headless browser did not open DevTools in time.")
 
-    Levanta :class:`BrowserLoginCancelledError` se a janela for fechada sem login e
-    ``RuntimeError`` (com mensagem traduzida) nas outras falhas.
-    """
-    normalized_output_path = os.path.abspath(os.path.normpath(str(output_path or "").strip()))
-    if not str(output_path or "").strip():
-        raise RuntimeError(_("Caminho de saída inválido para o arquivo de cookies."))
-    os.makedirs(os.path.dirname(normalized_output_path), exist_ok=True)
+    def read_cookies(self):
+        """Fase 2: reabre o perfil headless, com a porta de depuração, e lê os cookies.
 
-    browser_exe, browser_label = find_login_browser()
-    cleanup_leftover_login_profiles()
-    profile_dir = tempfile.mkdtemp(prefix=_LOGIN_PROFILE_PREFIX)
-    profile_key = os.path.normcase(os.path.abspath(profile_dir))
-    with _active_profiles_lock:
-        _active_profile_dirs.add(profile_key)
-    _logger.info("Browser login started (browser=%s)", browser_label)
-    try:
-        _run_login_phase(browser_exe, browser_label, profile_dir, timeout_seconds)
-        cookies = _run_read_phase(browser_exe, browser_label, profile_dir)
-        youtube_cookies = _youtube_session_cookies(cookies)
+        O endereço vem do ``DevToolsActivePort`` deste perfil, com o identificador do
+        navegador; assim, se outro programa tiver pegado a porta, a leitura falha em
+        vez de falar com outro navegador.
+        """
+        self._wait_until_profile_is_free()
+        port = _free_tcp_port()
+        process = self._launch(["--headless=new", f"--remote-debugging-port={port}", "about:blank"])
+        try:
+            deadline = time.monotonic() + _HEADLESS_READ_TIMEOUT_SECONDS
+            try:
+                endpoint_port, endpoint_path = self._wait_for_devtools_endpoint(process, port, deadline)
+                return cdp.read_cookies_and_close(
+                    endpoint_port,
+                    endpoint_path,
+                    timeout_seconds=max(2.0, deadline - time.monotonic()),
+                    is_alive=lambda: process.poll() is None,
+                )
+            except cdp.CDPError as exc:
+                _logger.warning("Browser login: reading cookies over DevTools failed: %s", exc)
+                raise RuntimeError(
+                    _("Não consegui ler os cookies do {browser} depois do login. Tente de novo.").format(
+                        browser=self.browser_label
+                    )
+                ) from exc
+        finally:
+            if not _wait_for_exit(process, 10):
+                _stop_browser_process(process)
+
+    def export_cookies(self, output_path) -> str:
+        """Fase 2 completa: lê os cookies, filtra os do YouTube e grava ``output_path``."""
+        if not str(output_path or "").strip():
+            raise RuntimeError(_("Caminho de saída inválido para o arquivo de cookies."))
+        normalized_output_path = os.path.abspath(os.path.normpath(str(output_path).strip()))
+        os.makedirs(os.path.dirname(normalized_output_path), exist_ok=True)
+
+        youtube_cookies = _youtube_session_cookies(self.read_cookies())
         if not youtube_cookies:
             raise BrowserLoginCancelledError()
 
@@ -359,7 +438,23 @@ def export_cookies_via_browser_login(output_path: str, *, timeout_seconds: int =
         harden_sensitive_file_permissions(normalized_output_path)
         _logger.info("Browser login finished (cookies=%d)", len(youtube_cookies))
         return normalized_output_path
-    finally:
-        _remove_profile_dir(profile_dir)
+
+    def close(self):
+        """Apaga o perfil (com novas tentativas). Pode ser chamado mais de uma vez."""
+        if self._closed:
+            return
+        self._closed = True
+        _remove_profile_dir(self.profile_dir)
         with _active_profiles_lock:
-            _active_profile_dirs.discard(profile_key)
+            _active_profile_dirs.discard(self._profile_key)
+
+
+def export_cookies_via_browser_login(output_path: str, *, timeout_seconds: int = LOGIN_TIMEOUT_SECONDS) -> str:
+    """As duas fases de uma vez, para quem não precisa separá-las.
+
+    Levanta :class:`BrowserLoginCancelledError` se a janela for fechada sem login e
+    ``RuntimeError`` (com mensagem traduzida) nas outras falhas.
+    """
+    with BrowserLoginSession() as session:
+        session.wait_for_sign_in(timeout_seconds)
+        return session.export_cookies(output_path)
