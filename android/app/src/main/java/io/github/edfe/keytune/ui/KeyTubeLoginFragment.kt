@@ -57,11 +57,7 @@ class KeyTubeLoginFragment : Fragment(R.layout.fragment_keytube_login), Titled {
         web.settings.domStorageEnabled = true
         // O Google recusa logins em navegadores embutidos que se apresentam como tal ("; wv").
         web.settings.userAgentString = web.settings.userAgentString.replace("; wv", "")
-        // Nem pelo cabeçalho X-Requested-With, que leva o nome do app: sem ele, o Google para
-        // de dizer às vezes que "este navegador ou app pode não ser seguro".
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
-            WebSettingsCompat.setRequestedWithHeaderOriginAllowList(web.settings, emptySet())
-        }
+        hideRequestedWith(web)
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 // Só as páginas do Google e do YouTube abrem aqui; o resto não carrega.
@@ -81,6 +77,19 @@ class KeyTubeLoginFragment : Fragment(R.layout.fragment_keytube_login), Titled {
             web.loadUrl(YouTubeMusicAccount.SIGN_IN_URL)
         }
         view.postDelayed(poll, POLL_MS)
+    }
+
+    /**
+     * Nem pelo cabeçalho X-Requested-With, que leva o nome do app: sem ele, o Google para de
+     * dizer às vezes que "este navegador ou app pode não ser seguro". O WebView novo já não
+     * manda o cabeçalho; isto vale para os que ainda mandam. A androidx.webkit marca a
+     * constante do recurso como restrita, mas é ela que diz se o WebView sabe fazer isso.
+     */
+    @SuppressLint("RestrictedApi")
+    private fun hideRequestedWith(web: WebView) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+            WebSettingsCompat.setRequestedWithHeaderOriginAllowList(web.settings, emptySet())
+        }
     }
 
     private val poll: Runnable = object : Runnable {
