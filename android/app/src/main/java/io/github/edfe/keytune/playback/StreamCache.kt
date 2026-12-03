@@ -3,6 +3,7 @@ package io.github.edfe.keytune.playback
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
@@ -21,9 +22,10 @@ import java.io.File
  * As músicas do KeyTube guardadas no aparelho por um tempo, para cada uma ser baixada uma vez
  * só. Perto do fim de uma faixa, o player que toca já começa a baixar a próxima (para a troca
  * sem crossfade não esperar); no crossfade, é o outro player que a toca, e ele lê daqui o que
- * o primeiro já baixou. O que fica guardado aparece em pedaços pequenos ([FRAGMENT_BYTES]):
- * só o último pedaço, ainda incompleto, pode vir de novo da rede. As mais antigas saem quando
- * o espaço enche.
+ * o primeiro já baixou. O que fica guardado aparece em pedaços pequenos ([FRAGMENT_BYTES]), e
+ * a rede é lida em partes ([Chunked]): quando o player que toca para de baixar, fica no ar no
+ * máximo uma parte, que não chega a ser jogada fora inteira. As mais antigas saem quando o
+ * espaço enche.
  *
  * Fica de fora o que não se repete: as lives (a lista delas muda o tempo todo) e os vídeos
  * mostrados com a imagem (grandes, e fora do crossfade). Os arquivos do aparelho já são lidos
@@ -33,6 +35,8 @@ import java.io.File
 internal object StreamCache {
     private const val MAX_BYTES = 128L * 1024 * 1024
     private const val FRAGMENT_BYTES = 256L * 1024
+    /** O tamanho de cada pedido à rede, como os outros programas fazem com o YouTube. */
+    private const val CHUNK_BYTES = 512L * 1024
     private const val FOLDER = "keytube-audio"
     private const val KEY_PREFIX = "keytube-audio:"
 
@@ -57,7 +61,7 @@ internal object StreamCache {
         val cache = cacheFor(context)
         val cached = CacheDataSource.Factory()
             .setCache(cache)
-            .setUpstreamDataSourceFactory(network)
+            .setUpstreamDataSourceFactory { Chunked(network.createDataSource()) }
             .setCacheWriteDataSinkFactory(CacheDataSink.Factory().setCache(cache).setFragmentSize(FRAGMENT_BYTES))
             // Um problema no cache (o disco cheio) não impede a música de tocar: ela vem da rede.
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
@@ -79,13 +83,77 @@ internal object StreamCache {
         // O formato entra na chave: um endereço novo (o antigo venceu, ou veio pelo outro
         // caminho) pode ser de outro arquivo, e os pedaços de um não servem no outro.
         val stream = Uri.parse(audio.url)
+        // Sem o tamanho, duas versões do mesmo formato (outra dublagem) teriam a mesma chave.
         val format = stream.getQueryParameter("itag") ?: return null
-        val length = stream.getQueryParameter("clen").orEmpty()
+        val length = stream.getQueryParameter("clen")?.toLongOrNull() ?: return null
         return dataSpec.buildUpon()
             .setUri(stream)
             .setHttpRequestHeaders(dataSpec.httpRequestHeaders + audio.headers)
             .setKey("$KEY_PREFIX$videoId:$format:$length")
             .build()
+    }
+
+    /**
+     * Lê o arquivo do YouTube em partes de [CHUNK_BYTES], cada uma com o seu pedido. Um player
+     * que para de baixar (o buffer encheu) deixa no ar só o resto da parte, e não tudo o que o
+     * servidor mandaria até encher a conexão; e o servidor não segura a velocidade.
+     */
+    private class Chunked(private val upstream: DataSource) : DataSource {
+        private var spec: DataSpec? = null
+        private var position = 0L
+        private var end = 0L
+        private var chunkLeft = 0L
+
+        override fun addTransferListener(transferListener: TransferListener) = upstream.addTransferListener(transferListener)
+
+        override fun open(dataSpec: DataSpec): Long {
+            val total = dataSpec.uri.getQueryParameter("clen")?.toLongOrNull()
+            if (total == null) {
+                spec = null
+                return upstream.open(dataSpec)
+            }
+            spec = dataSpec
+            position = dataSpec.position
+            end = if (dataSpec.length != C.LENGTH_UNSET.toLong()) position + dataSpec.length else total
+            chunkLeft = 0L
+            if (position < end) openChunk(dataSpec)
+            return end - position
+        }
+
+        private fun openChunk(dataSpec: DataSpec) {
+            val length = minOf(CHUNK_BYTES, end - position)
+            upstream.open(dataSpec.subrange(position - dataSpec.position, length))
+            chunkLeft = length
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            val dataSpec = spec ?: return upstream.read(buffer, offset, length)
+            if (length == 0) return 0
+            if (position >= end) return C.RESULT_END_OF_INPUT
+            var read = C.RESULT_END_OF_INPUT
+            // Uma parte acabou (ou o servidor a mandou menor): a próxima começa onde esta parou.
+            for (attempt in 0..1) {
+                if (chunkLeft == 0L || attempt == 1) {
+                    upstream.close()
+                    openChunk(dataSpec)
+                }
+                read = upstream.read(buffer, offset, minOf(length.toLong(), chunkLeft).toInt())
+                if (read != C.RESULT_END_OF_INPUT) break
+            }
+            if (read == C.RESULT_END_OF_INPUT) return read
+            position += read
+            chunkLeft -= read
+            return read
+        }
+
+        override fun getUri(): Uri? = upstream.uri
+
+        override fun getResponseHeaders(): Map<String, List<String>> = upstream.responseHeaders
+
+        override fun close() {
+            spec = null
+            upstream.close()
+        }
     }
 
     /** Abre cada pedido pelo cache ou direto, conforme o endereço. */

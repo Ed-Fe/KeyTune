@@ -24,13 +24,14 @@ import kotlin.math.abs
  *
  * Como no Windows, cada faixa toca num player só, do começo ao fim, e é decodificada uma vez
  * só; a música do KeyTube que o player que toca já começou a baixar é lida do cache pelo outro
- * ([StreamCache]), sem baixar de novo. Há dois players ([SwitchingPlayer]): a faixa que entra carrega no que está livre,
- * com uma cópia da fila, no ponto em que entra, enquanto a que sai segue onde está, sem
- * nenhum salto. Quando a que entra começa a soar, ela passa a ser a do serviço (a fila, o
- * título, a notificação, os controles, o locutor), e a que sai continua sozinha no outro
- * player, descendo, até acabar. Antes, a faixa que saía passava de um player para o outro por
- * um salto até a mesma posição; o salto do Media3 não é exato (MP3 VBR, quadros de AAC e
- * FLAC), e a mesma música, alta, tocada nos dois por um instante, soava como uma picotada.
+ * ([StreamCache]), sem baixar de novo. Há dois players ([SwitchingPlayer]): a faixa que entra
+ * carrega no que está livre, com uma cópia da fila, no ponto em que entra, enquanto a que sai
+ * segue onde está, sem nenhum salto. Quando a que entra começa a soar, ela passa a ser a do
+ * serviço (a fila, o título, a notificação, os controles, o locutor), e a que sai continua
+ * sozinha no outro player, descendo, até acabar. Antes, a faixa que saía passava de um player
+ * para o outro por um salto até a mesma posição; o salto do Media3 não é exato (MP3 VBR,
+ * quadros de AAC e FLAC), e a mesma música, alta, tocada nos dois por um instante, soava como
+ * uma picotada.
  *
  * Com [Settings.crossfadeOnManualChange], avançar e voltar de faixa pelos controles também
  * passa por aqui ([change]): a faixa escolhida carrega no outro player, e o crossfade começa
@@ -401,9 +402,10 @@ internal class Crossfader(
         val mediaCrossfadeMs = (crossfadeMs * speed).toLong()
         if (!CrossfadeCurve.shouldPrepare(position, duration, mediaCrossfadeMs, (leadFor(next) * speed).toLong())) return
         // Começa com a folga do Windows, para a faixa que sai terminar de descer antes de acabar;
-        // se a faixa já passou desse ponto (um salto), começa depois do tempo de carregar.
+        // se a faixa chegou perto dele por um salto, começa depois do tempo de carregar.
         val planned = CrossfadeCurve.startPosition(duration, mediaCrossfadeMs)
-        val startAt = if (position <= planned) planned else position + (leadFor(next) * speed).toLong()
+        val lead = (leadFor(next) * speed).toLong()
+        val startAt = if (position + lead <= planned + (WATCH_TICK_MS * speed).toLong()) planned else position + lead
         if (duration - startAt < (MIN_REMAINING_MS * speed).toLong()) return
         prepare(nextIndex, next, 0L, minOf(crossfadeMs, ((duration - startAt) / speed).toLong()), automatic = true, startAt = startAt)
     }
@@ -478,13 +480,14 @@ internal class Crossfader(
      */
     private fun begin() {
         val incoming = players.standby
-        // Ao vivo não se mistura: fica a troca comum. Nem com a cópia da fila diferente, para a
-        // fila da sessão não mudar sozinha na troca.
-        if (incoming.isCurrentMediaItemLive || !sameQueue()) {
-            // Sem preparar de novo a cada passo: esta passagem fica com a troca comum.
+        // Ao vivo não se mistura: fica a troca comum, sem preparar de novo a cada passo.
+        if (incoming.isCurrentMediaItemLive) {
             if (automatic) decline()
             return giveUp()
         }
+        // Com a cópia da fila diferente, a fila da sessão mudaria sozinha na troca: ela é
+        // preparada de novo no próximo passo, com uma cópia nova.
+        if (!sameQueue()) return giveUp()
         val ready = mix
         // A fila, os modos e a velocidade de agora (podem ter mudado enquanto ela carregava).
         players.copyModesToStandby()
