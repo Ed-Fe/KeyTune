@@ -136,7 +136,10 @@ class YouTubeMusicFrameTests(unittest.TestCase):
             return True
 
         frame._run_youtube_music_background_task = capture_background_task
-        with patch("player.frames.youtube_music.auth.YouTubeMusicBrowserAuthDialog", _FakeDialog):
+        with (
+            patch("player.frames.youtube_music.auth.YouTubeMusicBrowserAuthDialog", _FakeDialog),
+            patch.object(youtube_music_auth_module.wx.Window, "FindFocus", return_value=None),
+        ):
             started = AuthMixin.on_connect_youtube_music(frame, None)
 
         self.assertTrue(started)
@@ -224,7 +227,10 @@ class YouTubeMusicFrameTests(unittest.TestCase):
             return True
 
         frame._run_youtube_music_background_task = capture_background_task
-        with patch("player.frames.youtube_music.auth.YouTubeMusicBrowserAuthDialog", _FakeDialog):
+        with (
+            patch("player.frames.youtube_music.auth.YouTubeMusicBrowserAuthDialog", _FakeDialog),
+            patch.object(youtube_music_auth_module.wx.Window, "FindFocus", return_value=None),
+        ):
             started = AuthMixin.on_connect_youtube_music(frame, None)
 
         self.assertTrue(started)
