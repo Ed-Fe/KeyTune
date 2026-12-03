@@ -325,6 +325,7 @@ class LifecycleMixin:
         # and updates the displayed account name). Restored YouTube Music
         # playlist tabs that need their item labels refreshed are still
         # handled here, since their refresh cannot wait for user action.
+        self._cleanup_leftover_browser_login_profiles()
         self._refresh_youtube_music_menu_state()
         self._schedule_youtube_notification_check(first=True)
         if (
@@ -355,6 +356,19 @@ class LifecycleMixin:
             return
 
         self._continue_youtube_music_startup_after_dependency_setup()
+
+    def _cleanup_leftover_browser_login_profiles(self):
+        # An interrupted sign-in through KeyTune's browser may have left a temporary
+        # browser profile holding a Google session; remove it off the UI thread.
+        from player.youtube_music.browser_login import cleanup_leftover_login_profiles
+
+        def cleanup():
+            try:
+                cleanup_leftover_login_profiles()
+            except Exception:
+                pass
+
+        threading.Thread(target=cleanup, daemon=True, name="ytmusic-login-cleanup").start()
 
     def _prewarm_youtube_music_client(self):
         if getattr(self, "_youtube_music_client_prewarm_started", False):

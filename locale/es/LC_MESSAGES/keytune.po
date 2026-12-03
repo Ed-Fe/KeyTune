@@ -1570,8 +1570,8 @@ msgstr "Elige la carpeta de la lista inteligente"
 msgid "Escolha quando o KeyTune deve pausar a reprodução automaticamente."
 msgstr "Elige cuándo KeyTune debe pausar la reproducción automáticamente."
 
-msgid "Escolha se deseja exportar os cookies diretamente de um navegador instalado ou informar os dados manualmente por arquivo ou texto."
-msgstr "Elige si quieres extraer las cookies directamente de un navegador instalado o proporcionar los datos manualmente mediante un archivo o texto."
+msgid "Como entregar os cookies da conta ao KeyTune: por arquivo ou texto, entrando na conta pelo navegador do KeyTune ou exportando de um navegador instalado."
+msgstr "Cómo entregar a KeyTune las cookies de la cuenta: con un archivo o texto, iniciando sesión con el navegador de KeyTune o extrayéndolas de un navegador instalado."
 
 msgid "Escolha um ou mais arquivos de mídia ou uma playlist"
 msgstr "Elige uno o más archivos de medios o una playlist"
@@ -1621,8 +1621,8 @@ msgstr "Ejecuta la acción: {label}."
 msgid "Explica como abrir a ajuda rápida de atalhos e o manual completo do KeyTune."
 msgstr "Explica cómo abrir la ayuda rápida de atajos y el manual completo de KeyTune."
 
-msgid "Exporta os cookies do navegador selecionado ou valida o arquivo/texto informado e conecta sua conta do YouTube."
-msgstr "Extrae las cookies del navegador seleccionado o valida el archivo o texto proporcionado y conecta tu cuenta de YouTube."
+msgid "Conecta a conta do YouTube pelo modo escolhido."
+msgstr "Conecta la cuenta de YouTube con el modo elegido."
 
 msgid "F&echar"
 msgstr "&Cerrar"
@@ -7128,8 +7128,8 @@ msgstr "Usa una sesión que el navegador no volverá a abrir:\n1. Instala en el 
 msgid "Isso costuma bastar. Se a conta cair mesmo assim, repita com um passo a mais, recomendado pelo yt-dlp: depois de entrar na conta e antes de exportar, pressione Ctrl+L, digite youtube.com/robots.txt e pressione Enter. Abre uma página só de texto; exporte os cookies com ela aberta."
 msgstr "Esto suele bastar. Si la cuenta se cae igualmente, repite con un paso más, recomendado por yt-dlp: después de iniciar sesión y antes de exportar, pulsa Ctrl+L, escribe youtube.com/robots.txt y pulsa Enter. Se abre una página solo de texto; exporta las cookies con ella abierta."
 
-msgid "É mais rápido, mas copia a sessão normal do navegador. A conexão dura enquanto você não usar o YouTube nesse navegador; depois os cookies são trocados e é preciso conectar de novo. Funciona melhor com um navegador em que você não assiste YouTube. No Windows, Chrome, Edge e Brave protegem os cookies e a exportação costuma falhar; prefira o Firefox."
-msgstr "Es más rápido, pero copia la sesión normal del navegador. La conexión dura mientras no uses YouTube en ese navegador; después las cookies se cambian y hay que conectar de nuevo. Funciona mejor con un navegador en el que no ves YouTube. En Windows, Chrome, Edge y Brave protegen las cookies y la exportación suele fallar; usa Firefox."
+msgid "É mais rápido, mas copia a sessão normal do navegador. A conexão dura enquanto você não usar o YouTube nesse navegador; depois os cookies são trocados e é preciso conectar de novo. Funciona melhor com um navegador em que você não assiste YouTube. No Windows, Chrome, Edge e Brave protegem os cookies e a exportação costuma falhar; prefira o Firefox ou use Entrar pelo navegador do KeyTune."
+msgstr "Es más rápido, pero copia la sesión normal del navegador. La conexión dura mientras no uses YouTube en ese navegador; después las cookies se cambian y hay que conectar de nuevo. Funciona mejor con un navegador en el que no ves YouTube. En Windows, Chrome, Edge y Brave protegen las cookies y la exportación suele fallar; usa Firefox o Iniciar sesión con el navegador de KeyTune."
 
 msgid "O que o KeyTune precisa"
 msgstr "Qué necesita KeyTune"
@@ -10511,3 +10511,51 @@ msgstr "Acciones de radio"
 
 msgid "Mostra os comandos da lista e do item selecionado."
 msgstr "Muestra los comandos de la lista y del elemento seleccionado."
+
+msgid "A janela do navegador foi fechada antes de você entrar na conta do YouTube. A conexão foi cancelada."
+msgstr "La ventana del navegador se cerró antes de que iniciaras sesión en tu cuenta de YouTube. La conexión se canceló."
+
+msgid "Não encontrei o Chrome, o Brave nem o Edge instalados para abrir o login."
+msgstr "No se encontró Chrome, Brave ni Edge instalados para abrir el inicio de sesión."
+
+msgid "O tempo para entrar na conta acabou e o KeyTune fechou o navegador. Tente de novo e feche a janela do navegador quando terminar."
+msgstr "Se acabó el tiempo para iniciar sesión y KeyTune cerró el navegador. Inténtalo de nuevo y cierra la ventana del navegador cuando termines."
+
+msgid "O {browser} fechou logo ao abrir, sem mostrar a janela do login. Feche todas as janelas do {browser} e tente de novo."
+msgstr "{browser} se cerró justo al abrirse, sin mostrar la ventana de inicio de sesión. Cierra todas las ventanas de {browser} e inténtalo de nuevo."
+
+msgid "Não consegui ler os cookies do {browser} depois do login. Tente de novo."
+msgstr "No se pudieron leer las cookies de {browser} después de iniciar sesión. Inténtalo de nuevo."
+
+msgid "Nenhum cookie válido do YouTube foi encontrado após o login."
+msgstr "No se encontraron cookies válidas de YouTube después de iniciar sesión."
+
+msgid "Abrindo o navegador. Entre na sua conta e feche a janela para concluir."
+msgstr "Abriendo el navegador. Inicia sesión en tu cuenta y cierra la ventana para terminar."
+
+msgid "Entrar pelo navegador do &KeyTune"
+msgstr "Iniciar sesión con el navegador de &KeyTune"
+
+msgid "Como &funciona"
+msgstr "Cómo &funciona"
+
+msgid "1. Ative Conectar. O KeyTune abre o Chrome, o Brave ou o Edge num perfil separado, já em music.youtube.com.\n2. Entre na sua conta do YouTube nessa janela.\n3. Feche a janela do navegador para concluir, com Alt+F4, por exemplo.\n4. O KeyTune guarda só os cookies do YouTube, apaga o perfil e volta para a frente.\nSe você fechar a janela sem entrar na conta, a conexão é cancelada."
+msgstr "1. Activa Conectar. KeyTune abre Chrome, Brave o Edge en un perfil aparte, ya en music.youtube.com.\n2. Inicia sesión en tu cuenta de YouTube en esa ventana.\n3. Cierra la ventana del navegador para terminar, por ejemplo con Alt+F4.\n4. KeyTune guarda solo las cookies de YouTube, borra el perfil y vuelve al frente.\nSi cierras la ventana sin iniciar sesión, la conexión se cancela."
+
+msgid "Entrar pelo navegador do KeyTune"
+msgstr "Iniciar sesión con el navegador de KeyTune"
+
+msgid "Não precisa de extensão nem de arquivo. O KeyTune abre o Chrome, o Brave ou o Edge num perfil separado, em music.youtube.com. Entre na sua conta e feche a janela do navegador para concluir. O KeyTune guarda só os cookies do YouTube e apaga o perfil; como nenhum navegador volta a usar essa sessão, a conexão dura como a de uma janela anônima, mas ainda pode cair quando o YouTube trocar os cookies. Fechar a janela sem entrar na conta cancela a conexão. Funciona no Windows, onde a exportação direta do Chrome, do Edge e do Brave costuma falhar."
+msgstr "No necesitas extensión ni archivo. KeyTune abre Chrome, Brave o Edge en un perfil aparte, en music.youtube.com. Inicia sesión en tu cuenta y cierra la ventana del navegador para terminar. KeyTune guarda solo las cookies de YouTube y borra el perfil; como ningún navegador vuelve a usar esa sesión, la conexión dura como la de una ventana privada, pero aún puede caerse cuando YouTube cambie las cookies. Cerrar la ventana sin iniciar sesión cancela la conexión. Funciona en Windows, donde la exportación directa de Chrome, Edge y Brave suele fallar."
+
+msgid "O {browser} continua aberto em segundo plano depois que a janela fechou. Feche o {browser} por completo, inclusive na área de notificação, e tente de novo."
+msgstr "{browser} sigue abierto en segundo plano después de cerrarse la ventana. Cierra {browser} por completo, también en el área de notificación, y vuelve a intentarlo."
+
+msgid "Não consegui abrir o {browser}. Tente de novo."
+msgstr "No pude abrir {browser}. Vuelve a intentarlo."
+
+msgid "O navegador do KeyTune já está aberto para você entrar na conta. Termine o login e feche a janela do navegador."
+msgstr "El navegador de KeyTune ya está abierto para que inicies sesión. Termina de iniciar sesión y cierra la ventana del navegador."
+
+msgid "Lendo a conta do navegador..."
+msgstr "Leyendo la cuenta del navegador..."

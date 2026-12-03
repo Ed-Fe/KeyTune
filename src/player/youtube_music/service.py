@@ -1,6 +1,7 @@
 import json
 import os
 import tempfile
+import threading
 
 from .auth import (
     YTMUSIC_BROWSER_AUTH_FILE_NAME,
@@ -17,6 +18,7 @@ from .auth import (
     write_browser_auth_cookie_file,
 )
 from .audio_tracks import yt_dlp_selector_for_playback
+from .browser_login import BrowserLoginSession, cleanup_leftover_login_profiles
 from .client_provider import YouTubeMusicClientProvider
 from .content_locale import content_region
 from .dependencies import import_ytmusicapi_module
@@ -388,6 +390,14 @@ class YouTubeMusicService:
         except FileNotFoundError:
             pass
         _logger.info("YouTube Music disconnected (auth files removed=%s)", removed)
+        # Um login pelo navegador do KeyTune interrompido pode ter deixado um perfil
+        # com a sessão do Google; ao desconectar, nada disso deve sobrar. Apagar
+        # pode levar alguns segundos (novas tentativas), então vai numa thread.
+        threading.Thread(
+            target=cleanup_leftover_login_profiles,
+            name="ytmusic-login-cleanup",
+            daemon=True,
+        ).start()
         return removed
 
     def save_browser_auth(self, headers_raw=None, source_file_path=None):
@@ -584,25 +594,62 @@ class YouTubeMusicService:
                           estiver disponível, ou a exportação falhar.
         """
         _logger.info("YouTube Music browser auth export requested (browser=%s)", browser_name)
-        with tempfile.TemporaryDirectory(prefix="keytune_browser_auth_") as temp_dir:
-            exported_cookie_path = os.path.join(temp_dir, "cookies.txt")
-            try:
-                export_cookies_from_browser(browser_name, exported_cookie_path)
-            except Exception as error:
-                _logger.warning(
-                    "YouTube Music cookie export failed (browser=%s): %s",
-                    browser_name,
-                    _describe_error_for_log(error),
-                )
-                raise
-            raw_cookie_content = read_auth_file_text(exported_cookie_path)
-            saved_path = self.save_browser_auth(headers_raw=raw_cookie_content)
+        saved_path = self._save_browser_auth_from_exported_cookies(
+            lambda exported_cookie_path: export_cookies_from_browser(browser_name, exported_cookie_path),
+            source=browser_name,
+        )
         _logger.info(
             "YouTube Music browser auth from browser saved (browser=%s, path=%s)",
             browser_name,
             saved_path,
         )
         return saved_path
+
+    def start_keytune_login(self) -> BrowserLoginSession:
+        """Prepara o login pelo navegador do KeyTune (perfil temporário).
+
+        Quem chama roda ``session.wait_for_sign_in()`` (a pessoa entra na conta e
+        fecha a janela, fora da fila do YouTube Music) e depois
+        :meth:`save_browser_auth_from_keytune_login`, que apaga o perfil.
+
+        Raises:
+            RuntimeError: Nenhum navegador compatível foi encontrado.
+        """
+        _logger.info("YouTube Music sign-in through KeyTune's browser requested")
+        return BrowserLoginSession()
+
+    def save_browser_auth_from_keytune_login(self, session: BrowserLoginSession) -> str:
+        """Lê os cookies do perfil do login (headless), salva-os e apaga o perfil.
+
+        Raises:
+            BrowserLoginCancelledError: A janela foi fechada sem entrar na conta.
+            RuntimeError: A leitura falhou.
+        """
+        try:
+            saved_path = self._save_browser_auth_from_exported_cookies(
+                session.export_cookies,
+                source="keytune-browser-login",
+            )
+        finally:
+            session.close()
+        _logger.info("YouTube Music browser auth from KeyTune's browser saved (path=%s)", saved_path)
+        return saved_path
+
+    def _save_browser_auth_from_exported_cookies(self, export, *, source):
+        """Roda ``export(caminho)`` numa pasta temporária e salva os cookies gerados."""
+        with tempfile.TemporaryDirectory(prefix="keytune_browser_auth_") as temp_dir:
+            exported_cookie_path = os.path.join(temp_dir, "cookies.txt")
+            try:
+                export(exported_cookie_path)
+            except Exception as error:
+                _logger.warning(
+                    "YouTube Music cookie export failed (source=%s): %s",
+                    source,
+                    _describe_error_for_log(error),
+                )
+                raise
+            raw_cookie_content = read_auth_file_text(exported_cookie_path)
+            return self.save_browser_auth(headers_raw=raw_cookie_content)
 
     # -- Account info ----------------------------------------------------------
 

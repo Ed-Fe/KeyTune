@@ -905,6 +905,10 @@ msgstr ""
 msgid "1 estrela"
 msgstr ""
 
+#: src/player/youtube_music/dialog.py
+msgid "1. Ative Conectar. O KeyTune abre o Chrome, o Brave ou o Edge num perfil separado, já em music.youtube.com.\n2. Entre na sua conta do YouTube nessa janela.\n3. Feche a janela do navegador para concluir, com Alt+F4, por exemplo.\n4. O KeyTune guarda só os cookies do YouTube, apaga o perfil e volta para a frente.\nSe você fechar a janela sem entrar na conta, a conexão é cancelada."
+msgstr ""
+
 #: src/player/frames/commands/browser_commands.py
 msgid "2 estrelas"
 msgstr ""
@@ -1088,6 +1092,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/state.py
 msgid "A integração com YouTube Music e YouTube está desativada. Ative essa opção em Preferências, na aba Recursos adicionais."
+msgstr ""
+
+#: src/player/youtube_music/browser_login.py
+msgid "A janela do navegador foi fechada antes de você entrar na conta do YouTube. A conexão foi cancelada."
 msgstr ""
 
 #: src/player/welcome/dialog.py
@@ -1569,6 +1577,10 @@ msgstr ""
 
 #: src/player/manual/dialog.py
 msgid "Abrindo o manual no navegador."
+msgstr ""
+
+#: src/player/frames/youtube_music/browser_login.py
+msgid "Abrindo o navegador. Entre na sua conta e feche a janela para concluir."
 msgstr ""
 
 #: src/player/frames/radio/actions.py
@@ -3198,6 +3210,7 @@ msgid "Caminho da mídia atual copiado."
 msgstr ""
 
 #: src/player/youtube_music/auth.py
+#: src/player/youtube_music/browser_login.py
 msgid "Caminho de saída inválido para o arquivo de cookies."
 msgstr ""
 
@@ -3584,8 +3597,16 @@ msgstr ""
 msgid "Começa com http:// ou https://."
 msgstr ""
 
+#: src/player/youtube_music/dialog.py
+msgid "Como &funciona"
+msgstr ""
+
 #: src/player/welcome/dialog.py
 msgid "Como a interface é organizada"
+msgstr ""
+
+#: src/player/youtube_music/dialog.py
+msgid "Como entregar os cookies da conta ao KeyTune: por arquivo ou texto, entrando na conta pelo navegador do KeyTune ou exportando de um navegador instalado."
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
@@ -3627,6 +3648,10 @@ msgstr ""
 
 #: src/player/welcome/dialog.py
 msgid "Concluir"
+msgstr ""
+
+#: src/player/youtube_music/dialog.py
+msgid "Conecta a conta do YouTube pelo modo escolhido."
 msgstr ""
 
 #: src/player/diagnostics/checks.py
@@ -4837,6 +4862,14 @@ msgstr ""
 msgid "Entrada incompleta no catálogo."
 msgstr ""
 
+#: src/player/youtube_music/dialog.py
+msgid "Entrar pelo navegador do &KeyTune"
+msgstr ""
+
+#: src/player/youtube_music/dialog.py
+msgid "Entrar pelo navegador do KeyTune"
+msgstr ""
+
 #: src/player/frames/playback/sponsorblock.py
 msgid "Enviando o trecho..."
 msgstr ""
@@ -4968,10 +5001,6 @@ msgstr ""
 
 #: src/player/sleep_timer/dialog.py
 msgid "Escolha quando o KeyTune deve pausar a reprodução automaticamente."
-msgstr ""
-
-#: src/player/youtube_music/dialog.py
-msgid "Escolha se deseja exportar os cookies diretamente de um navegador instalado ou informar os dados manualmente por arquivo ou texto."
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -5361,10 +5390,6 @@ msgstr ""
 
 #: src/player/frames/explorer.py
 msgid "Explorador de pastas fechado."
-msgstr ""
-
-#: src/player/youtube_music/dialog.py
-msgid "Exporta os cookies do navegador selecionado ou valida o arquivo/texto informado e conecta sua conta do YouTube."
 msgstr ""
 
 #: src/player/frames/podcasts/actions.py
@@ -6457,6 +6482,10 @@ msgstr ""
 msgid "Lembrar última &pasta usada"
 msgstr ""
 
+#: src/player/frames/youtube_music/browser_login.py
+msgid "Lendo a conta do navegador..."
+msgstr ""
+
 #: src/player/frames/commands/open_commands.py
 msgid "Lendo as pastas coladas..."
 msgstr ""
@@ -7273,6 +7302,10 @@ msgstr ""
 msgid "Nenhum conteúdo relacionado inédito encontrado."
 msgstr ""
 
+#: src/player/youtube_music/browser_login.py
+msgid "Nenhum cookie válido do YouTube foi encontrado após o login."
+msgstr ""
+
 #: src/player/youtube_music/auth.py
 msgid "Nenhum cookie válido do YouTube foi encontrado no {browser}. Verifique se você está logado em music.youtube.com."
 msgstr ""
@@ -7754,8 +7787,20 @@ msgstr ""
 msgid "Nunca"
 msgstr ""
 
+#: src/player/youtube_music/browser_login.py
+msgid "Não consegui abrir o {browser}. Tente de novo."
+msgstr ""
+
+#: src/player/youtube_music/browser_login.py
+msgid "Não consegui ler os cookies do {browser} depois do login. Tente de novo."
+msgstr ""
+
 #: src/player/frames/radio/directory.py
 msgid "Não dá para saber se o cadastro de {name} foi gravado. Procure a rádio antes de tentar de novo."
+msgstr ""
+
+#: src/player/youtube_music/browser_login.py
+msgid "Não encontrei o Chrome, o Brave nem o Edge instalados para abrir o login."
 msgstr ""
 
 #: src/player/update/service.py
@@ -8514,6 +8559,10 @@ msgstr ""
 msgid "Não listada"
 msgstr ""
 
+#: src/player/youtube_music/dialog.py
+msgid "Não precisa de extensão nem de arquivo. O KeyTune abre o Chrome, o Brave ou o Edge num perfil separado, em music.youtube.com. Entre na sua conta e feche a janela do navegador para concluir. O KeyTune guarda só os cookies do YouTube e apaga o perfil; como nenhum navegador volta a usar essa sessão, a conexão dura como a de uma janela anônima, mas ainda pode cair quando o YouTube trocar os cookies. Fechar a janela sem entrar na conta cancela a conexão. Funciona no Windows, onde a exportação direta do Chrome, do Edge e do Brave costuma falhar."
+msgstr ""
+
 #: src/player/frames/youtube_music/channel_actions.py
 msgid "Não receber notificações"
 msgstr ""
@@ -9063,6 +9112,10 @@ msgstr ""
 msgid "O modelo do nome do arquivo não pode conter pastas."
 msgstr ""
 
+#: src/player/frames/youtube_music/browser_login.py
+msgid "O navegador do KeyTune já está aberto para você entrar na conta. Termine o login e feche a janela do navegador."
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "O navegador padrão anterior"
 msgstr ""
@@ -9300,6 +9353,10 @@ msgstr ""
 msgid "O tempo acabou esperando o KeyTune fechar."
 msgstr ""
 
+#: src/player/youtube_music/browser_login.py
+msgid "O tempo para entrar na conta acabou e o KeyTune fechou o navegador. Tente de novo e feche a janela do navegador quando terminar."
+msgstr ""
+
 #: src/player/manual/dialog.py
 msgid "O trecho \"{text}\" não foi encontrado no manual."
 msgstr ""
@@ -9396,6 +9453,14 @@ msgstr ""
 
 #: src/player/youtube_music/streams.py
 msgid "O yt-dlp não retornou uma URL reproduzível para esta faixa do YouTube Music."
+msgstr ""
+
+#: src/player/youtube_music/browser_login.py
+msgid "O {browser} continua aberto em segundo plano depois que a janela fechou. Feche o {browser} por completo, inclusive na área de notificação, e tente de novo."
+msgstr ""
+
+#: src/player/youtube_music/browser_login.py
+msgid "O {browser} fechou logo ao abrir, sem mostrar a janela do login. Feche todas as janelas do {browser} e tente de novo."
 msgstr ""
 
 #: src/player/youtube_music/auth.py
@@ -14080,7 +14145,7 @@ msgid "Áustria"
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
-msgid "É mais rápido, mas copia a sessão normal do navegador. A conexão dura enquanto você não usar o YouTube nesse navegador; depois os cookies são trocados e é preciso conectar de novo. Funciona melhor com um navegador em que você não assiste YouTube. No Windows, Chrome, Edge e Brave protegem os cookies e a exportação costuma falhar; prefira o Firefox."
+msgid "É mais rápido, mas copia a sessão normal do navegador. A conexão dura enquanto você não usar o YouTube nesse navegador; depois os cookies são trocados e é preciso conectar de novo. Funciona melhor com um navegador em que você não assiste YouTube. No Windows, Chrome, Edge e Brave protegem os cookies e a exportação costuma falhar; prefira o Firefox ou use Entrar pelo navegador do KeyTune."
 msgstr ""
 
 #: src/player/announcer/phrases.py

@@ -66,6 +66,38 @@ class YouTubeMusicServiceTests(unittest.TestCase):
             self.assertEqual(auth_path.read_text(encoding="utf-8"), "autenticação anterior")
             self.assertEqual(cookie_path.read_text(encoding="utf-8"), "cookies anteriores")
 
+    def test_keytune_browser_login_saves_the_cookies_and_always_closes_the_session(self):
+        session = Mock()
+        session.export_cookies.side_effect = lambda path: pathlib.Path(path).write_text(
+            "cookies do login", encoding="utf-8"
+        )
+        service = YouTubeMusicService()
+        with patch.object(service, "save_browser_auth", return_value="C:/KeyTune/ytmusic_browser.json") as save:
+            saved_path = service.save_browser_auth_from_keytune_login(session)
+        self.assertEqual(saved_path, "C:/KeyTune/ytmusic_browser.json")
+        save.assert_called_once_with(headers_raw="cookies do login")
+        session.close.assert_called_once_with()
+
+        failing_session = Mock()
+        failing_session.export_cookies.side_effect = RuntimeError("leitura falhou")
+        with self.assertRaisesRegex(RuntimeError, "leitura falhou"):
+            service.save_browser_auth_from_keytune_login(failing_session)
+        failing_session.close.assert_called_once_with()
+
+    def test_disconnect_cleans_leftover_login_profiles_off_the_caller_thread(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with patch(
+                "player.youtube_music.service.get_browser_auth_file_path",
+                return_value=str(pathlib.Path(temp_dir) / "ytmusic_browser.json"),
+            ), patch(
+                "player.youtube_music.service.get_browser_auth_cookie_file_path",
+                return_value=str(pathlib.Path(temp_dir) / "ytmusic_cookies.txt"),
+            ), patch("player.youtube_music.service.threading.Thread") as thread_class:
+                YouTubeMusicService().disconnect()
+        thread_class.assert_called_once()
+        self.assertEqual(thread_class.call_args.kwargs["target"].__name__, "cleanup_leftover_login_profiles")
+        thread_class.return_value.start.assert_called_once_with()
+
     def _save_with_candidate_client(self, temp_dir, candidate_client, headers_raw):
         def fake_setup(*, filepath, headers_raw):
             pathlib.Path(filepath).write_text(headers_raw, encoding="utf-8")
