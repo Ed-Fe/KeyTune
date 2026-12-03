@@ -49,20 +49,20 @@ class AuthMixin:
 
     def _ensure_youtube_music_authenticated(self):
         service = self._get_youtube_music_service()
-        if service.has_saved_browser_auth():
-            try:
-                return service.validate_saved_authentication()
-            except Exception as exc:
-                return self._handle_youtube_music_auth_validation_failure(service, exc)
-
-        self.on_connect_youtube_music(None)
         if not service.has_saved_browser_auth():
-            return False
+            self.on_connect_youtube_music(None)
+            if not service.has_saved_browser_auth():
+                return False
 
         try:
-            return service.validate_saved_authentication()
+            valid = service.validate_saved_authentication()
         except Exception as exc:
             return self._handle_youtube_music_auth_validation_failure(service, exc)
+        if valid and getattr(self, "_youtube_music_auth_invalid", False):
+            # Os cookies voltaram a valer: os grupos mostram de novo as pastas da conta.
+            self._youtube_music_auth_invalid = False
+            self._sync_youtube_group_views()
+        return valid
 
     def on_connect_youtube_music(self, _event):
         service = self._get_youtube_music_service()

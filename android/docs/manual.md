@@ -182,7 +182,10 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   grupo **Avanço e transição entre faixas**, ficam o **Passo de busca** (de 1 a 120
   segundos, padrão 5), o **Crossfade**, de 0 a 12 segundos (padrão 0, que desliga), e
   **Aplicar crossfade ao trocar de faixa manualmente** (padrão desligado). A curva é
-  a do Windows (uma faixa sobe enquanto a outra desce, sem buraco no volume), e não vale
+  a do Windows: no primeiro terço quase não se ouve a faixa que entra, no último a que sai
+  já sumiu, e no meio as duas ficam em cerca de -9 dB. Cada faixa toca num só player do
+  começo ao fim, e as músicas do KeyTube ficam guardadas no aparelho, em até 128 MB que o
+  Android pode limpar, para cada uma ser baixada uma vez só. O crossfade não vale
   para transmissões ao vivo, rádios, repetição de uma faixa, repetição A-B nem o
   temporizador ao fim da faixa. Pausar e parar sempre baixam o volume em 180 ms antes;
   retomar não tem fade, igual ao Windows. No meio de um crossfade, as duas faixas descem
@@ -310,6 +313,12 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   autopromoção, interação, vinhetas e outros), desfazer o pulo, marcar e enviar um
   trecho e votar,
   com as teclas do Windows (Ctrl+J e as outras).
+- **Textos para ler:** a descrição de um podcast, de um episódio ou de um vídeo, o **Sobre
+  o canal**, as informações de uma faixa e os outros textos só de leitura abrem numa
+  caixa com um parágrafo por linha, que o TalkBack lê um de cada vez, como o campo de
+  leitura do Windows. Os links ficam sublinhados e aparecem nos links do TalkBack: tocar
+  duas vezes no parágrafo abre o link dele no navegador, ou pergunta qual, quando há mais
+  de um.
 - **Manual, histórico e diagnóstico:** como a Ajuda do Windows, em **Preferências**,
   **Geral**, **Sobre**. O **Manual** é este texto, no idioma do app (o espanhol usa o
   inglês enquanto não há tradução), com cada título como cabeçalho do TalkBack. O

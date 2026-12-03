@@ -34,6 +34,11 @@ import java.lang.reflect.Proxy
  * sessão) passa junto para o outro na troca e recebe os avisos dela, como numa passagem de
  * faixa comum. Enquanto o [standby] tem a cópia da fila ([standbyFollowsQueue]), as mudanças
  * na fila valem para os dois, para a cópia não ficar diferente.
+ *
+ * Só os [Player.Listener] passam para o outro player na troca. Os outros ouvintes (o
+ * `AnalyticsListener`, os de quadro de vídeo, imagem e câmera) ficam no player em que foram
+ * postos e param de ouvir depois do primeiro crossfade: quem precisar de um deles tem de
+ * passá-lo em [swap], como os [Player.Listener].
  */
 @OptIn(UnstableApi::class)
 internal class SwitchingPlayer private constructor(

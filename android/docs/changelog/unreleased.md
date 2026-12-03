@@ -18,7 +18,7 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 - **Reprodução em segundo plano**: a música continua com a tela desligada, com os controles na notificação, na tela de bloqueio, nos fones, no relógio e no carro.
 - **Player e Mais opções**: o player abre pelo mini player e reúne velocidade, tom, os quatro modos de repetição do Windows, aleatório, reprodução automática, temporizador, marcadores, repetição A-B, capítulos e letras sincronizadas.
 - **Equalizador e efeitos**: os presets e as 10 bandas do Windows, presets próprios, um equalizador para cada playlist, compressor, ReplayGain, normalizar volume, pular silêncio e os efeitos especiais (Áudio 8D, Salão de show e Cinema imersivo).
-- **Crossfade e AutoDJ**: o crossfade do Windows, de 0 a 12 segundos, e o AutoDJ, que analisa a fila e faz a transição no ritmo com os perfis **Suave**, **Festa** e **Eletrônica**. **Tocar com AutoDJ** abre uma sessão a partir de uma playlist.
+- **Crossfade e AutoDJ**: o crossfade do Windows, de 0 a 12 segundos, com cada faixa num só player e as músicas do KeyTube baixadas uma vez só (ficam guardadas no aparelho, em até 128 MB), e o AutoDJ, que analisa a fila e faz a transição no ritmo com os perfis **Suave**, **Festa** e **Eletrônica**. **Tocar com AutoDJ** abre uma sessão a partir de uma playlist.
 - **Tags e legendas**: edite título, artista, álbum, número e capa de arquivos MP3, FLAC, Ogg e M4A. As legendas dos vídeos da biblioteca são faladas.
 - **Teclado físico**: as mesmas teclas do Windows, e `F1` mostra a lista delas.
 

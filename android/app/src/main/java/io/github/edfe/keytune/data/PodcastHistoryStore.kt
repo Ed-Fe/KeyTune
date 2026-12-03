@@ -74,10 +74,25 @@ class PodcastHistoryStore(directory: File) {
                     .put("published", episode.publishedEpochSeconds)
                     .put("duration_ms", episode.durationMs)
                     // A descrição pode ser longa; para a lista, um começo dela basta.
-                    .put("description", episode.description.take(DESCRIPTION_LIMIT)),
+                    .put("description", shortDescription(episode.description)),
             )
         }
         return file.write(JSONObject().put("episodes", items))
+    }
+
+    /**
+     * O começo da descrição, cortado no fim de um parágrafo, ou antes de um link que o corte
+     * deixaria pela metade: um link cortado abriria outro endereço.
+     */
+    private fun shortDescription(text: String): String {
+        if (text.length <= DESCRIPTION_LIMIT) return text
+        val cut = text.take(DESCRIPTION_LIMIT)
+        val paragraph = cut.lastIndexOf('\n')
+        if (paragraph > 0) return cut.substring(0, paragraph).trimEnd()
+        val link = cut.lastIndexOf('[')
+        if (link >= 0 && cut.indexOf(')', link) < 0) return cut.substring(0, link).trimEnd()
+        val bare = cut.lastIndexOf("http")
+        return if (bare >= 0 && cut.indexOfAny(charArrayOf(' ', '\t'), bare) < 0) cut.substring(0, bare).trimEnd() else cut
     }
 
     private companion object {

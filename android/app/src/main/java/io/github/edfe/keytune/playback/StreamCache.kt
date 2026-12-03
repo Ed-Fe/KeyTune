@@ -1,6 +1,7 @@
 package io.github.edfe.keytune.playback
 
 import android.content.Context
+import android.media.MediaDataSource
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -10,6 +11,7 @@ import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.CacheDataSink
@@ -36,6 +38,11 @@ import java.io.File
 @OptIn(UnstableApi::class)
 internal object StreamCache {
     private const val MAX_BYTES = 128L * 1024 * 1024
+    /**
+     * Uma música maior que isto (um vídeo de horas) toca direto, sem passar pelo cache: ela
+     * sozinha tiraria dele todas as outras.
+     */
+    private const val MAX_ITEM_BYTES = MAX_BYTES / 4
     private const val FRAGMENT_BYTES = 256L * 1024
     /** O tamanho de cada parte pedida ao cache (e, se ela não está lá, à rede). */
     private const val CHUNK_BYTES = 512L * 1024
@@ -73,6 +80,58 @@ internal object StreamCache {
     }
 
     /**
+     * A música [mediaId] lida pelas mesmas fontes dos players ([factory]), para a análise do
+     * AutoDJ: o que ela baixa fica no cache e o player não baixa de novo ao tocar a faixa, e o
+     * que o player já baixou a análise lê do disco.
+     */
+    fun mediaDataSource(context: Context, mediaId: String): MediaDataSource =
+        Reader(factory(context, DefaultDataSource.Factory(context)).createDataSource(), Uri.parse(mediaId))
+
+    /**
+     * Lê para o MediaExtractor, que pede trechos por posição: em sequência, a mesma fonte
+     * continua aberta; só um salto para outro ponto abre de novo dali.
+     */
+    private class Reader(private val source: DataSource, private val uri: Uri) : MediaDataSource() {
+        private var position = -1L
+        private var total = C.LENGTH_UNSET.toLong()
+
+        @Synchronized
+        override fun getSize(): Long {
+            if (position < 0 && total == C.LENGTH_UNSET.toLong()) openAt(0)
+            return if (total == C.LENGTH_UNSET.toLong()) -1 else total
+        }
+
+        @Synchronized
+        override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+            if (total != C.LENGTH_UNSET.toLong() && position >= total) return -1
+            if (size == 0) return 0
+            if (position != this.position) openAt(position)
+            var read = 0
+            while (read < size) {
+                val count = source.read(buffer, offset + read, size - read)
+                if (count == C.RESULT_END_OF_INPUT) break
+                read += count
+                this.position += count
+            }
+            return if (read == 0) -1 else read
+        }
+
+        private fun openAt(at: Long) {
+            source.close()
+            position = -1
+            val length = source.open(DataSpec.Builder().setUri(uri).setPosition(at).build())
+            if (length != C.LENGTH_UNSET.toLong()) total = at + length
+            position = at
+        }
+
+        @Synchronized
+        override fun close() {
+            position = -1
+            source.close()
+        }
+    }
+
+    /**
      * O pedido de uma música do KeyTube já com o endereço do áudio e a chave dela no cache, ou
      * null se ela não passa por ele. O endereço é buscado uma vez só (e fica guardado em
      * [KeyTubeStreams]), e a mesma resposta dá a chave e os bytes: eles não podem vir de
@@ -89,6 +148,7 @@ internal object StreamCache {
         // Sem o tamanho, duas versões do mesmo formato (outra dublagem) teriam a mesma chave.
         val format = stream.getQueryParameter("itag") ?: return null
         val length = stream.getQueryParameter("clen")?.toLongOrNull() ?: return null
+        if (length > MAX_ITEM_BYTES) return null
         return dataSpec.buildUpon()
             .setUri(stream)
             .setHttpRequestHeaders(dataSpec.httpRequestHeaders + audio.headers)

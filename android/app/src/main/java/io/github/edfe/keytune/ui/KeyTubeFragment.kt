@@ -122,7 +122,7 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
         val notice = if (signedIn && changed) getString(R.string.keytube_signed_in) else null
         when (val current = place) {
             is Place.Search -> search(current.query, notice)
-            is Place.InFolder -> if (signedIn || !current.folder.needsAccount) openFolder(current.folder, notice) else showRoot()
+            is Place.InFolder -> if (signedIn || !current.folder.needsAccount) openFolder(current.folder, notice) else leaveAccountFolder(current.folder)
             is Place.InGroup -> {
                 // A conta entrou ou saiu com o grupo aberto: a linha de conectar vira as pastas
                 // da conta (ou o contrário), e o foco vai para a primeira delas.
@@ -201,7 +201,7 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
         loadAccountName()
         when (val current = place) {
             is Place.InFolder -> if (app.keyTubeAccount.isSignedIn || !current.folder.needsAccount) openFolder(current.folder, notice) else {
-                showRoot()
+                leaveAccountFolder(current.folder)
                 announce(notice)
             }
             is Place.InGroup -> {
@@ -292,6 +292,20 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
         val rows = leadingRows() + inside
         val empty = if (app.keyTubeAccount.isSignedIn) getString(R.string.keytube_empty_list) else getString(R.string.keytube_start)
         showFolders(rows, empty, indexOfRow(rows, focusId) ?: 0)
+    }
+
+    /**
+     * A conta saiu com uma pasta dela aberta: volta ao grupo dessa pasta, com o foco na linha
+     * de conectar, que ficou no lugar das pastas da conta. Sem grupo, volta ao início.
+     */
+    private fun leaveAccountFolder(folder: Folder) {
+        val group = folder.group
+        if (group == null || trail.parent != Place.InGroup(group)) {
+            showRoot()
+            return
+        }
+        trail.goUp()
+        showGroup(group, CONNECT_ROW_ID)
     }
 
     /** A primeira linha do grupo depois da Pasta acima: a primeira pasta, ou a de conectar. */

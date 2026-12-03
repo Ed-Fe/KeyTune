@@ -18,7 +18,7 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 - **Reproducción en segundo plano**: la música sigue con la pantalla apagada, con los controles en la notificación, en la pantalla de bloqueo, en los auriculares, en el reloj y en el coche.
 - **Reproductor y Más opciones**: el reproductor se abre desde el minirreproductor y reúne velocidad, tono, los cuatro modos de repetición de Windows, aleatorio, reproducción automática, temporizador, marcadores, repetición A-B, capítulos y letras sincronizadas.
 - **Ecualizador y efectos**: los presets y las 10 bandas de Windows, presets propios, un ecualizador para cada playlist, compresor, ReplayGain, normalizar volumen, saltar silencios y los efectos especiales (audio 8D, sala de conciertos y cine inmersivo).
-- **Crossfade y AutoDJ**: el crossfade de Windows, de 0 a 12 segundos, y el AutoDJ, que analiza la cola y hace la transición al ritmo con los perfiles **Suave**, **Fiesta** y **Electrónica**. **Reproducir con AutoDJ** abre una sesión a partir de una playlist.
+- **Crossfade y AutoDJ**: el crossfade de Windows, de 0 a 12 segundos, con cada pista en un solo reproductor y la música de KeyTube descargada una sola vez (se guarda en el teléfono, hasta 128 MB), y el AutoDJ, que analiza la cola y hace la transición al ritmo con los perfiles **Suave**, **Fiesta** y **Electrónica**. **Reproducir con AutoDJ** abre una sesión a partir de una playlist.
 - **Etiquetas y subtítulos**: edita el título, el artista, el álbum, el número y la portada de archivos MP3, FLAC, Ogg y M4A. Los subtítulos de los videos de la biblioteca se leen en voz alta.
 - **Teclado físico**: las mismas teclas que en Windows, y `F1` muestra su lista.
 

@@ -5651,14 +5651,6 @@ msgstr "Adelante 1 segundo"
 msgid "Editar preset"
 msgstr "Editar preset"
 
-#. equalizer_edit_custom_detail
-msgid "A pré-amplificação e as bandas deste preset."
-msgstr "La preamplificación y las bandas de este preset."
-
-#. equalizer_edit_builtin_detail
-msgid "Os presets embutidos não mudam: cria uma cópia para você ajustar as bandas."
-msgstr "Los presets integrados no cambian: crea una copia para que ajustes las bandas."
-
 #. equalizer_editor_title
 msgid "Editar preset: %1$s"
 msgstr "Editar preset: %1$s"
