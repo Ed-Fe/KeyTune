@@ -1,7 +1,10 @@
+import glob
 import hashlib
 import json
 import os
 import re
+import shutil
+import socket
 import stat
 import subprocess
 import tempfile
@@ -10,6 +13,7 @@ from dataclasses import dataclass
 from http.cookies import SimpleCookie
 
 from player.session import APP_STORAGE_DIR
+from . import cdp
 from ..i18n import _
 
 
@@ -36,14 +40,16 @@ _DIAGNOSTIC_COOKIE_NAMES = (
 
 # Pares (nome_yt_dlp, rótulo exibido) para navegadores suportados nativamente
 # pelo yt-dlp via --cookies-from-browser. A ordem determina a sequência na ListBox.
-# Sentinela: em vez de ler um navegador instalado, o KeyTune abre o próprio
-# navegador (Playwright) para a pessoa logar uma vez. Resolve Chrome/Brave/Edge
-# no Windows, onde o --cookies-from-browser falha pela criptografia app-bound.
+# Sentinela: em vez de só ler um navegador instalado, o KeyTune abre o Edge, o
+# Chrome ou o Brave num perfil temporário para a pessoa logar uma vez, depois reabre
+# esse perfil headless e lê os cookies pelo DevTools (CDP). Resolve Chrome/Brave/Edge
+# no Windows, onde o --cookies-from-browser falha pela criptografia app-bound, e sem
+# depender do Playwright (que não vem no app instalado).
 KEYTUNE_BROWSER_LOGIN = "__keytune_browser_login__"
 
 SUPPORTED_BROWSERS: tuple[tuple[str, str], ...] = (
-    (KEYTUNE_BROWSER_LOGIN, _("Entrar pelo navegador do KeyTune (resolve Chrome/Brave no Windows)")),
-    ("firefox", _("Firefox (recomendado)")),
+    (KEYTUNE_BROWSER_LOGIN, _("Entrar pelo navegador do KeyTune (recomendado)")),
+    ("firefox", _("Firefox")),
     ("edge", _("Microsoft Edge (pode falhar no Windows)")),
     ("chrome", _("Google Chrome (pode falhar no Windows)")),
     ("brave", _("Brave (pode falhar no Windows)")),
@@ -328,97 +334,174 @@ def _cookies_to_netscape_text(cookies) -> str:
     return "\n".join(lines) + "\n"
 
 
-def export_cookies_via_browser_login(output_path: str, *, timeout_seconds: int = 300) -> str:
-    """Captura os cookies do YouTube Music abrindo o próprio navegador do KeyTune.
+_LOGIN_PROFILE_PREFIX = "ytmusic_login_"
 
-    Diferente de ``export_cookies_from_browser`` (que lê o perfil de um navegador
-    instalado via ``yt-dlp --cookies-from-browser``), aqui o KeyTune abre o seu
-    próprio navegador com o Playwright. A pessoa faz login no YouTube Music uma
-    vez nessa janela e o KeyTune lê os cookies direto dela — o navegador
-    descriptografa os próprios cookies, então isso funciona no Chrome/Brave/Edge
-    do Windows, onde o ``--cookies-from-browser`` falha pela criptografia
-    app-bound. O login fica salvo num perfil próprio, então as próximas capturas
-    são imediatas, sem pedir login de novo.
+# Navegadores que o KeyTune pode abrir para o login (Chromium: Chrome, Brave, Edge).
+# Chrome e Brave vêm primeiro de propósito: o Edge, com a Inicialização rápida e os
+# processos em segundo plano (msedgewebview2), costuma ignorar o perfil separado e
+# reaproveitar a sessão já aberta — aí a janela logada não é a que tem a porta de
+# depuração. O Edge fica por último, só para quem não tem Chrome nem Brave.
+# Os caminhos usam variáveis de ambiente do Windows.
+_LOGIN_BROWSERS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("Google Chrome", "chrome", (
+        r"%ProgramFiles%\Google\Chrome\Application\chrome.exe",
+        r"%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe",
+        r"%LocalAppData%\Google\Chrome\Application\chrome.exe",
+    )),
+    ("Brave", "brave", (
+        r"%ProgramFiles%\BraveSoftware\Brave-Browser\Application\brave.exe",
+        r"%ProgramFiles(x86)%\BraveSoftware\Brave-Browser\Application\brave.exe",
+        r"%LocalAppData%\BraveSoftware\Brave-Browser\Application\brave.exe",
+    )),
+    ("Microsoft Edge", "msedge", (
+        r"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe",
+        r"%ProgramFiles%\Microsoft\Edge\Application\msedge.exe",
+    )),
+)
 
-    Requer o pacote opcional ``playwright`` (e ``python -m playwright install
-    chromium``). Se não estiver instalado, levanta ``RuntimeError`` explicando.
-    """
+
+def _find_login_browser():
+    """O caminho do primeiro Edge/Chrome/Brave instalado e o seu rótulo. Levanta se não achar."""
+    for label, which_name, paths in _LOGIN_BROWSERS:
+        for raw_path in paths:
+            expanded = os.path.expandvars(raw_path)
+            if os.path.isfile(expanded):
+                return expanded, label
+        found = shutil.which(which_name)
+        if found:
+            return found, label
+    raise RuntimeError(
+        _("Não encontrei o Edge, o Chrome nem o Brave instalados para abrir o login.")
+    )
+
+
+def _free_tcp_port() -> int:
+    """Uma porta TCP livre no localhost (não usamos 0, que deixa navigator.webdriver como true)."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as temp_socket:
+        temp_socket.bind(("127.0.0.1", 0))
+        return int(temp_socket.getsockname()[1])
+
+
+def _terminate_browser_process(process) -> None:
+    if process is None:
+        return
     try:
-        from playwright.sync_api import sync_playwright
-    except ImportError as exc:
-        raise RuntimeError(
-            _(
-                "Para entrar pelo navegador do KeyTune, instale o Playwright: "
-                "pip install playwright e depois python -m playwright install chromium."
-            )
-        ) from exc
+        process.terminate()
+        process.wait(timeout=10)
+    except Exception:
+        try:
+            process.kill()
+        except Exception:
+            pass
 
+
+def _cleanup_leftover_login_profiles() -> None:
+    """Apaga perfis de logins interrompidos que ficaram na pasta temporária."""
+    pattern = os.path.join(tempfile.gettempdir(), _LOGIN_PROFILE_PREFIX + "*")
+    for leftover in glob.glob(pattern):
+        if os.path.isdir(leftover):
+            shutil.rmtree(leftover, ignore_errors=True)
+
+
+def export_cookies_via_browser_login(output_path: str, *, timeout_seconds: int = 300) -> str:
+    """Captura os cookies do YouTube Music abrindo o navegador instalado, sem Playwright.
+
+    Numa **única** janela visível, num perfil **temporário** (apagado no fim, mesmo em
+    caso de erro): abre o Edge/Chrome/Brave em music.youtube.com já com a porta de
+    depuração (``--remote-debugging-port``) e, enquanto a pessoa entra na conta, lê os
+    cookies pelo DevTools (CDP ``Storage.getCookies``) de tempos em tempos. Assim que o
+    ``LOGIN_INFO`` e o ``SAPISID`` aparecem (a sessão realmente conectada), fecha o
+    navegador com ``Browser.close`` e grava o arquivo. A pessoa não precisa fechar a
+    janela — o KeyTune detecta o login sozinho.
+
+    O navegador descriptografa os próprios cookies, então funciona no Chrome/Brave/Edge do
+    Windows, onde o ``--cookies-from-browser`` falha pela criptografia app-bound. Só aceita
+    cookies do YouTube.
+    """
     normalized_output_path = os.path.abspath(os.path.normpath(str(output_path or "").strip()))
     if not normalized_output_path:
         raise RuntimeError(_("Caminho de saída inválido para o arquivo de cookies."))
     os.makedirs(os.path.dirname(normalized_output_path), exist_ok=True)
 
-    profile_dir = os.path.join(_get_storage_dir(), "ytmusic_browser_profile")
-    os.makedirs(profile_dir, exist_ok=True)
+    browser_exe, browser_label = _find_login_browser()
+    _cleanup_leftover_login_profiles()
+    profile_dir = tempfile.mkdtemp(prefix=_LOGIN_PROFILE_PREFIX)
     harden_sensitive_file_permissions(profile_dir)
+    port = _free_tcp_port()
+    # Perfil separado (--user-data-dir) para abrir uma instância nova, independente do
+    # navegador que a pessoa já tenha aberto, e com a porta de depuração desde o começo.
+    browser_args = [
+        browser_exe,
+        f"--user-data-dir={profile_dir}",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--no-service-autorun",
+        "--disable-sync",
+        "--disable-background-networking",
+        "--disable-features=Translate,MediaRouter",
+        "--new-window",
+        f"--remote-debugging-port={port}",
+        "https://music.youtube.com/",
+    ]
 
-    deadline = time.monotonic() + max(30, int(timeout_seconds))
-    session_cookie_names = {_LOGIN_INFO_COOKIE_NAME, "__Secure-3PSID", "SID"}
+    process = subprocess.Popen(browser_args)
+    connected_once = False
+    youtube_cookies: list = []
+    try:
+        deadline = time.monotonic() + max(20, int(timeout_seconds))
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                break  # a pessoa fechou a janela
+            try:
+                cdp_cookies = cdp.read_youtube_cookies(port, timeout_seconds=6, close_after=False)
+                connected_once = True
+            except cdp.CDPError:
+                time.sleep(1)
+                continue
 
-    with sync_playwright() as playwright:
-        context = playwright.chromium.launch_persistent_context(
-            profile_dir,
-            headless=False,
-            viewport={"width": 1000, "height": 800},
-        )
+            candidate = [cookie for cookie in cdp_cookies if _cookie_entry_matches_music_youtube(cookie)]
+            cookie_names = {str(cookie.get("name") or "") for cookie in candidate}
+            if _LOGIN_INFO_COOKIE_NAME in cookie_names and (cookie_names & set(_SAPISID_COOKIE_NAMES)):
+                youtube_cookies = candidate
+                break
+            time.sleep(2)
+
         try:
-            page = context.pages[0] if context.pages else context.new_page()
-            try:
-                page.goto("https://music.youtube.com/", wait_until="domcontentloaded", timeout=60000)
-            except Exception:
-                pass  # mesmo sem carregar na hora, a pessoa pode logar e a gente relê os cookies
+            cdp.close_browser(port, timeout_seconds=5)
+        except Exception:
+            pass
+        _terminate_browser_process(process)
 
-            logged_in = False
-            while time.monotonic() < deadline:
-                try:
-                    current_cookies = context.cookies()
-                except Exception as exc:
-                    raise RuntimeError(
-                        _("A janela do navegador foi fechada antes do login terminar.")
-                    ) from exc
-                names = {str(cookie.get("name", "")) for cookie in current_cookies}
-                if names & session_cookie_names:
-                    logged_in = True
-                    break
-                time.sleep(1.5)
-
-            if not logged_in:
+        if not youtube_cookies:
+            if not connected_once:
                 raise RuntimeError(
-                    _("Tempo esgotado esperando o login no YouTube Music. Tente de novo.")
+                    _(
+                        "Não consegui abrir a porta de depuração do {browser}. Feche todas as "
+                        "janelas do {browser} e tente de novo."
+                    ).format(browser=browser_label)
                 )
-
-            raw_cookie_content = _cookies_to_netscape_text(context.cookies())
-        finally:
-            try:
-                context.close()
-            except Exception:
-                pass
-
-    filtered_cookie_content = _normalize_netscape_cookie_text(raw_cookie_content)
-    if not filtered_cookie_content:
-        raise RuntimeError(
-            _(
-                "Nenhum cookie válido do YouTube foi encontrado. "
-                "Confirme que você entrou na conta em music.youtube.com."
+            raise RuntimeError(
+                _(
+                    "O login não trouxe os cookies de sessão do YouTube (LOGIN_INFO e SAPISID). "
+                    "Entre na sua conta em music.youtube.com e espere a página carregar."
+                )
             )
-        )
 
-    newline = "\r\n" if os.name == "nt" else "\n"
-    filtered_cookie_content = filtered_cookie_content.replace("\r\n", "\n").replace("\r", "\n")
-    with open(normalized_output_path, "w", encoding="utf-8", newline="") as cookie_file:
-        cookie_file.write(filtered_cookie_content.replace("\n", newline))
-    harden_sensitive_file_permissions(normalized_output_path)
-    return normalized_output_path
+        filtered_cookie_content = _normalize_netscape_cookie_text(_cookies_to_netscape_text(youtube_cookies))
+        if not filtered_cookie_content:
+            raise RuntimeError(
+                _("Nenhum cookie válido do YouTube foi encontrado após o login.")
+            )
+
+        newline = "\r\n" if os.name == "nt" else "\n"
+        filtered_cookie_content = filtered_cookie_content.replace("\r\n", "\n").replace("\r", "\n")
+        with open(normalized_output_path, "w", encoding="utf-8", newline="") as cookie_file:
+            cookie_file.write(filtered_cookie_content.replace("\n", newline))
+        harden_sensitive_file_permissions(normalized_output_path)
+        return normalized_output_path
+    finally:
+        _terminate_browser_process(process)
+        shutil.rmtree(profile_dir, ignore_errors=True)
 
 
 def read_auth_file_text(file_path):

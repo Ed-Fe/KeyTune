@@ -2,6 +2,7 @@ from ... import interface_sounds
 from ...i18n import _
 import wx
 
+from player.youtube_music.auth import KEYTUNE_BROWSER_LOGIN
 from player.youtube_music.dialog import YouTubeMusicBrowserAuthDialog
 from ...announcements import ANNOUNCE_CONFIRMATIONS, ANNOUNCE_ERRORS, ANNOUNCE_PROGRESS
 
@@ -136,6 +137,27 @@ class AuthMixin:
                 self._set_status_message(error_message)
             self._refresh_youtube_music_menu_state()
 
+        # O login pelo navegador do KeyTune abre uma janela e espera a pessoa
+        # entrar na conta (até 300 s); 90 s cancelaria antes disso. Os outros
+        # modos são colagem/arquivo, rápidos, então mantêm o limite curto.
+        is_browser_login = auth_mode == "browser" and selected_browser == KEYTUNE_BROWSER_LOGIN
+
+        if is_browser_login:
+            # Avisa, antes de abrir o navegador, o que a pessoa precisa fazer —
+            # senão quem usa leitor de tela só ouve "Conectando..." e não sabe
+            # que uma janela do navegador abriu para o login. O diálogo modal é
+            # lido pelo leitor de tela e espera a confirmação antes de abrir.
+            wx.MessageBox(
+                _(
+                    "O KeyTune vai abrir uma janela do navegador em music.youtube.com. "
+                    "Entre na sua conta e aguarde: assim que o login é detectado, o KeyTune "
+                    "conecta a conta e fecha a janela sozinho."
+                ),
+                "KeyTube",
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
+
         connecting_message = _("Conectando a conta do YouTube...")
         self._announce(connecting_message, ANNOUNCE_PROGRESS)
         if hasattr(self, "_set_status_message"):
@@ -144,7 +166,7 @@ class AuthMixin:
             worker,
             on_success,
             on_error=on_error,
-            timeout_ms=90000,
+            timeout_ms=330000 if is_browser_login else 90000,
         )
 
     def _choose_youtube_music_session_account(self, service, accounts):

@@ -4833,6 +4833,10 @@ msgstr ""
 msgid "Entrada incompleta no catálogo."
 msgstr ""
 
+#: src/player/youtube_music/auth.py
+msgid "Entrar pelo navegador do KeyTune (recomendado)"
+msgstr ""
+
 #: src/player/frames/playback/sponsorblock.py
 msgid "Enviando o trecho..."
 msgstr ""
@@ -5645,7 +5649,7 @@ msgid "Finlândia"
 msgstr ""
 
 #: src/player/youtube_music/auth.py
-msgid "Firefox (recomendado)"
+msgid "Firefox"
 msgstr ""
 
 #: src/player/youtube_music/streams.py
@@ -7270,6 +7274,10 @@ msgid "Nenhum conteúdo relacionado inédito encontrado."
 msgstr ""
 
 #: src/player/youtube_music/auth.py
+msgid "Nenhum cookie válido do YouTube foi encontrado após o login."
+msgstr ""
+
+#: src/player/youtube_music/auth.py
 msgid "Nenhum cookie válido do YouTube foi encontrado no {browser}. Verifique se você está logado em music.youtube.com."
 msgstr ""
 
@@ -7750,8 +7758,16 @@ msgstr ""
 msgid "Nunca"
 msgstr ""
 
+#: src/player/youtube_music/auth.py
+msgid "Não consegui abrir a porta de depuração do {browser}. Feche todas as janelas do {browser} e tente de novo."
+msgstr ""
+
 #: src/player/frames/radio/directory.py
 msgid "Não dá para saber se o cadastro de {name} foi gravado. Procure a rádio antes de tentar de novo."
+msgstr ""
+
+#: src/player/youtube_music/auth.py
+msgid "Não encontrei o Edge, o Chrome nem o Brave instalados para abrir o login."
 msgstr ""
 
 #: src/player/update/service.py
@@ -8641,6 +8657,10 @@ msgstr ""
 msgid "O KeyTune só abre links do YouTube e não encontrou um navegador para este link. Escolha outro navegador padrão nas configurações do Windows ou em Preferências do KeyTune."
 msgstr ""
 
+#: src/player/frames/youtube_music/auth.py
+msgid "O KeyTune vai abrir uma janela do navegador em music.youtube.com. Entre na sua conta e aguarde: assim que o login é detectado, o KeyTune conecta a conta e fecha a janela sozinho."
+msgstr ""
+
 #: src/player/welcome/dialog.py
 msgid "O KeyTune é um player de áudio e vídeo pensado para ser usado inteiramente pelo teclado e para funcionar bem com leitores de tela. Não é preciso usar o mouse em nenhum momento.\n\nVocê pode abrir arquivos de mídia, pastas e playlists, organizar tudo em abas e, opcionalmente, conectar sua conta do YouTube para tocar suas playlists e sua biblioteca.\n\nAs próximas páginas mostram como a interface é organizada, quais recursos estão disponíveis e onde encontrar ajuda sempre que precisar."
 msgstr ""
@@ -9041,6 +9061,10 @@ msgstr ""
 
 #: src/player/frames/commands/open_commands.py
 msgid "O item recente selecionado não está mais disponível."
+msgstr ""
+
+#: src/player/youtube_music/auth.py
+msgid "O login não trouxe os cookies de sessão do YouTube (LOGIN_INFO e SAPISID). Entre na sua conta em music.youtube.com e espere a página carregar."
 msgstr ""
 
 #: src/player/plugins/manifest.py

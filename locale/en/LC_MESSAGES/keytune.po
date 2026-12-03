@@ -10502,3 +10502,33 @@ msgstr "Radio actions"
 
 msgid "Mostra os comandos da lista e do item selecionado."
 msgstr "Shows commands for the list and the selected item."
+
+msgid "Entrar pelo navegador do KeyTune (resolve Chrome/Brave no Windows)"
+msgstr "Sign in through KeyTune's browser (fixes Chrome/Brave on Windows)"
+
+msgid "Entrar pelo navegador do KeyTune (recomendado)"
+msgstr "Sign in through KeyTune's browser (recommended)"
+
+msgid "Firefox"
+msgstr "Firefox"
+
+msgid "Não encontrei o Edge, o Chrome nem o Brave instalados para abrir o login."
+msgstr "Couldn't find Edge, Chrome, or Brave installed to open the sign-in."
+
+msgid "Tempo esgotado esperando o login no YouTube Music. Tente de novo."
+msgstr "Timed out waiting for the YouTube Music sign-in. Try again."
+
+msgid "Não consegui ler os cookies do {browser} depois do login."
+msgstr "Couldn't read the cookies from {browser} after sign-in."
+
+msgid "O login não trouxe os cookies de sessão do YouTube (LOGIN_INFO e SAPISID). Entre na sua conta em music.youtube.com e espere a página carregar."
+msgstr "The sign-in didn't bring the YouTube session cookies (LOGIN_INFO and SAPISID). Sign in to your account at music.youtube.com and wait for the page to load."
+
+msgid "Não consegui abrir a porta de depuração do {browser}. Feche todas as janelas do {browser} e tente de novo."
+msgstr "Couldn't open {browser}'s debugging port. Close all {browser} windows and try again."
+
+msgid "Nenhum cookie válido do YouTube foi encontrado após o login."
+msgstr "No valid YouTube cookies were found after sign-in."
+
+msgid "O KeyTune vai abrir uma janela do navegador em music.youtube.com. Entre na sua conta e aguarde: assim que o login é detectado, o KeyTune conecta a conta e fecha a janela sozinho."
+msgstr "KeyTune will open a browser window at music.youtube.com. Sign in to your account and wait: as soon as the sign-in is detected, KeyTune connects the account and closes the window on its own."

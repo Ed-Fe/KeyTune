@@ -747,7 +747,17 @@ Usa este modo si no quieres instalar la extensión. Copia la sesión normal del 
 2. En el diálogo **Conectar a YouTube**, elige **Extraer del navegador instalado**.
 3. Elige el navegador en la lista y activa **Conectar**.
 
-Firefox es el que mejor funciona. En Windows, Chrome, Edge y Brave protegen las cookies de una forma que `yt-dlp` no puede abrir, y la exportación suele fallar; en ese caso usa Firefox o el modo manual.
+Firefox es el que mejor funciona. En Windows, Chrome, Edge y Brave protegen las cookies de una forma que `yt-dlp` no puede abrir, y la exportación suele fallar; en ese caso usa Firefox, el modo manual o **Iniciar sesión con el navegador de KeyTune** (más abajo).
+
+#### Iniciar sesión con el navegador de KeyTune (Windows)
+
+La primera opción de la lista es **Iniciar sesión con el navegador de KeyTune**. Úsala cuando solo tienes Chrome, Edge o Brave: en esos navegadores la exportación directa suele fallar por la protección de las cookies, y este modo lo soluciona sin instalar nada.
+
+1. En el diálogo **Conectar a YouTube**, elige **Extraer del navegador instalado** y, en la lista, **Iniciar sesión con el navegador de KeyTune**. Activa **Conectar**.
+2. KeyTune abre una ventana de Chrome, Edge o Brave en un perfil nuevo y separado, ya en **music.youtube.com**. Inicia sesión en tu cuenta.
+3. En cuanto se detecta el inicio de sesión, KeyTune lee las cookies de la cuenta, cierra la ventana y borra el perfil solo. No necesitas cerrar la ventana. La cuenta queda conectada.
+
+Como es el propio navegador el que abre las cookies, este modo funciona donde la exportación directa falla. Si KeyTune avisa de que no pudo abrir el puerto de depuración, cierra todas las ventanas de ese navegador e inténtalo de nuevo. La conexión aún se cae cuando YouTube cambia las cookies de la sesión, como en [Por qué se cae la conexión](#por-que-se-cae-la-conexion-el-cambio-de-cookies); para la conexión que más dura, usa un `cookies.txt` de una ventana de incógnito.
 
 #### Más de una cuenta de Google
 

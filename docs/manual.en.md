@@ -747,7 +747,17 @@ Use this mode if you do not want to install the extension. It copies the browser
 2. In the **Connect to YouTube** dialog, choose **Export from installed browser**.
 3. Choose the browser in the list and activate **Connect**.
 
-Firefox works best. On Windows, Chrome, Edge and Brave protect the cookies in a way `yt-dlp` cannot open, and the export usually fails; in that case use Firefox or the manual mode.
+Firefox works best. On Windows, Chrome, Edge and Brave protect the cookies in a way `yt-dlp` cannot open, and the export usually fails; in that case use Firefox, the manual mode, or **Sign in through KeyTune's browser** (below).
+
+#### Sign in through KeyTune's browser (Windows)
+
+The first option in the list is **Sign in through KeyTune's browser**. Use it when you only have Chrome, Edge or Brave: on those browsers the direct export usually fails because the cookies are protected, and this mode works around that without installing anything.
+
+1. In the **Connect to YouTube** dialog, choose **Export from installed browser** and, in the list, **Sign in through KeyTune's browser**. Activate **Connect**.
+2. KeyTune opens a window of Chrome, Edge or Brave in a fresh, separate profile, already at **music.youtube.com**. Sign in to your account.
+3. As soon as the sign-in is detected, KeyTune reads the account cookies, closes the window and deletes the profile on its own. You do not need to close the window. The account is connected.
+
+Because the browser itself opens the cookies, this mode works where the direct export fails. If KeyTune says it could not open the debugging port, close all windows of that browser and try again. The connection still drops when YouTube rotates the session cookies, as in [Why the connection drops](#why-the-connection-drops-cookie-rotation); for the connection that lasts longest, use a `cookies.txt` from an incognito window.
 
 #### More than one Google account
 
