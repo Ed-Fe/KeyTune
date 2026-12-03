@@ -1,5 +1,6 @@
 package io.github.edfe.keytune.keytube
 
+import io.github.edfe.keytune.core.LinkText
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -182,7 +183,8 @@ object WebParser {
                 val link = list.optJSONObject(i)?.optJSONObject("channelExternalLinkViewModel") ?: continue
                 val title = text(link.optJSONObject("title"))
                 val address = text(link.optJSONObject("link"))
-                listOf(title, address).filter { it.isNotEmpty() }.joinToString(": ").takeIf { it.isNotEmpty() }?.let(links::add)
+                // O endereço vem sem "https://": como link, a caixa de leitura o abre no navegador.
+                listOf(title, LinkText.siteLink(address)).filter { it.isNotEmpty() }.joinToString(": ").takeIf { it.isNotEmpty() }?.let(links::add)
             }
         }
         fun field(name: String): String = when (val value = about.opt(name)) {

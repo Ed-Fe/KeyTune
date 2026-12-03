@@ -25,11 +25,10 @@ import io.github.edfe.keytune.update.UpdateInstaller
  * A janela do app: a barra do alto, a linha de avisos, o conteúdo, o mini player e as
  * abas de baixo. Cada aba é uma tela que fica guardada; as telas de detalhe (uma
  * playlist, os episódios de um podcast) entram por cima e saem com o Voltar. O KeyTube
- * (YouTube Music) e as Preferências abrem pela barra do alto, porque as abas de baixo vão
- * até cinco; o equalizador fica no canto esquerdo dela, o primeiro item que o TalkBack
- * encontra na tela. Dentro de uma pasta de uma aba, onde esse canto é o Voltar, o
- * equalizador passa para o lado do KeyTube e das Preferências: os três ficam juntos em
- * toda a aba, e só nela.
+ * (YouTube Music), as Preferências e o equalizador abrem pela barra do alto, porque as abas
+ * de baixo vão até cinco: os três ficam juntos, à direita, em toda a aba, e só nela. O canto
+ * esquerdo é só do Voltar, que aparece quando há para onde voltar: um botão que muda de
+ * função no mesmo lugar fazia o TalkBack dizer "Equalizador" logo depois do Voltar.
  */
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
@@ -74,21 +73,24 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.toolbar.inflateMenu(R.menu.main)
-        // O botão do canto esquerdo: Voltar quando há para onde voltar, e o equalizador nas abas.
+        // O botão do canto esquerdo: o Voltar, que só aparece quando há para onde voltar.
         binding.toolbar.setNavigationOnClickListener {
-            if (canGoBack()) onBackPressedDispatcher.onBackPressed() else openEqualizer()
+            if (canGoBack()) onBackPressedDispatcher.onBackPressed()
         }
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_equalizer -> {
+                    rememberReturnAnchor(item.itemId)
                     openEqualizer()
                     true
                 }
                 R.id.action_keytube -> {
+                    rememberReturnAnchor(item.itemId)
                     if (visibleFragment() !is KeyTubeFragment) push(KeyTubeFragment())
                     true
                 }
                 R.id.action_settings -> {
+                    rememberReturnAnchor(item.itemId)
                     if (!isPreferencesRoot(visibleFragment())) push(PreferencesFragment.newInstance())
                     true
                 }
@@ -106,10 +108,16 @@ class MainActivity : AppCompatActivity() {
             true
         }
         binding.bottomNav.setOnItemReselectedListener { showTab(it.itemId) }
-        supportFragmentManager.addOnBackStackChangedListener { refreshTitle() }
+        supportFragmentManager.addOnBackStackChangedListener {
+            refreshTitle()
+            if (supportFragmentManager.backStackEntryCount == 0) focusReturnAnchor()
+        }
 
         // O mini player é o caminho para o player; na tela do player, ele some.
-        binding.miniTitle.setOnClickListener { openPlayer() }
+        binding.miniTitle.setOnClickListener {
+            rememberReturnAnchor(R.id.miniTitle)
+            openPlayer()
+        }
         binding.miniPlayPause.setOnClickListener {
             hub.run { player -> if (player.mediaItemCount > 0) togglePlayPause(player) }
         }
@@ -218,8 +226,45 @@ class MainActivity : AppCompatActivity() {
         if (visibleFragment() !is NowPlayingFragment) push(NowPlayingFragment())
     }
 
+    /**
+     * O botão da aba (da barra do alto ou o mini player) que abriu a tela de cima. Ao voltar
+     * à aba, o foco volta a ele: o Voltar some com o foco do TalkBack em cima, e sem isso o
+     * TalkBack ficava sem lugar na tela. Uma tela aberta por uma linha já devolve o foco a
+     * ela ([ListScreen]).
+     */
+    private var returnAnchor: Int? = null
+    /** O foco ainda por voltar ao botão; trocar de aba antes dele o cancela. */
+    private var pendingReturnFocus: Runnable? = null
+
+    private fun rememberReturnAnchor(viewId: Int) {
+        if (supportFragmentManager.backStackEntryCount == 0) returnAnchor = viewId
+    }
+
+    private fun focusReturnAnchor() {
+        val anchor = returnAnchor ?: return
+        returnAnchor = null
+        pendingReturnFocus?.let(binding.root::removeCallbacks)
+        val task = Runnable {
+            pendingReturnFocus = null
+            if (isFinishing || supportFragmentManager.backStackEntryCount != 0) return@Runnable
+            val view = findViewById<android.view.View>(anchor)?.takeIf { it.isShown } ?: return@Runnable
+            val talkBack = getSystemService(android.view.accessibility.AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
+            if (talkBack) {
+                view.performAccessibilityAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS, null)
+            } else if (!view.isInTouchMode) {
+                view.requestFocus()
+            }
+        }
+        pendingReturnFocus = task
+        binding.root.postDelayed(task, RETURN_FOCUS_DELAY_MS)
+    }
+
     /** Mostra uma aba. Telas de detalhe abertas por cima de outra aba são fechadas. */
     fun showTab(menuId: Int) {
+        // Trocar de aba não é voltar: o foco fica onde o toque levou.
+        returnAnchor = null
+        pendingReturnFocus?.let(binding.root::removeCallbacks)
+        pendingReturnFocus = null
         val manager = supportFragmentManager
         if (manager.backStackEntryCount > 0) manager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         val transaction = manager.beginTransaction().setReorderingAllowed(true)
@@ -260,22 +305,25 @@ class MainActivity : AppCompatActivity() {
         supportFragmentManager.backStackEntryCount > 0 || (visibleFragment() as? ListScreen)?.handlesBack == true
 
     /**
-     * O botão do canto esquerdo da barra do alto: Voltar, como no topo de toda tela do
+     * O botão do canto esquerdo da barra do alto: o Voltar, como no topo de toda tela do
      * Android, quando há para onde voltar (uma tela aberta por cima, uma pasta dentro da
-     * aba); nas abas, o equalizador. As telas de lista chamam ao entrar e sair de pastas.
-     * Numa pasta da aba, o equalizador continua na barra, à direita ([R.id.action_equalizer]).
+     * aba); sem ele, o canto fica vazio. As telas de lista chamam ao entrar e sair de pastas.
+     *
+     * O botão nunca vira outra coisa: com o foco do TalkBack nele, trocar o rótulo (Voltar
+     * virando Equalizador ao chegar no começo da aba) fazia o TalkBack ler o rótulo novo, como
+     * se o toque tivesse aberto o equalizador.
      */
     fun refreshNavigation() {
         if (!::binding.isInitialized) return
         val toolbar = binding.toolbar
         val back = canGoBack()
-        // Numa pasta da aba, o Voltar toma o canto esquerdo e o equalizador vai para a direita,
-        // junto do KeyTube e das Preferências; numa tela aberta por cima, nenhum dos três aparece.
-        toolbar.menu.findItem(R.id.action_equalizer)?.isVisible = back && supportFragmentManager.backStackEntryCount == 0
-        val (icon, label) = if (back) R.drawable.ic_back to R.string.navigate_back else R.drawable.ic_equalizer to R.string.equalizer_title
-        val description = getString(label)
-        if (toolbar.navigationContentDescription?.toString() == description) return
-        toolbar.setNavigationIcon(icon)
+        val description = getString(R.string.navigate_back)
+        if (!back) {
+            if (toolbar.navigationIcon != null) toolbar.navigationIcon = null
+            return
+        }
+        if (toolbar.navigationIcon != null && toolbar.navigationContentDescription?.toString() == description) return
+        toolbar.setNavigationIcon(R.drawable.ic_back)
         toolbar.navigationContentDescription = description
     }
 
@@ -287,9 +335,11 @@ class MainActivity : AppCompatActivity() {
         // A barra do alto não oferece a tela em que já se está; a conta só aparece no
         // KeyTube, no canto direito, com o nome dela no rótulo que o TalkBack lê.
         val menu = binding.toolbar.menu
-        // O KeyTube e as Preferências ficam só nas abas: numa tela aberta por cima (as
-        // Preferências, o player, o KeyTube), a barra tem o Voltar e o que é da própria tela.
+        // O equalizador, o KeyTube e as Preferências ficam só nas abas (no começo delas e
+        // dentro das pastas): numa tela aberta por cima (as Preferências, o player, o
+        // KeyTube), a barra tem o Voltar e o que é da própria tela.
         val onTab = supportFragmentManager.backStackEntryCount == 0
+        menu.findItem(R.id.action_equalizer)?.isVisible = onTab
         menu.findItem(R.id.action_keytube)?.isVisible = onTab && visible !is KeyTubeFragment
         menu.findItem(R.id.action_settings)?.isVisible = onTab && !isPreferencesRoot(visible)
         refreshNavigation()
@@ -356,6 +406,9 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_OPEN_PLAYER = "io.github.edfe.keytune.OPEN_PLAYER"
         const val EXTRA_OPEN_YOUTUBE_NOTIFICATIONS = "io.github.edfe.keytune.OPEN_YOUTUBE_NOTIFICATIONS"
+
+        /** A espera para a aba aparecer de volta antes de o foco voltar ao botão que abriu a tela. */
+        private const val RETURN_FOCUS_DELAY_MS = 250L
 
         /** Quanto tempo a linha de avisos fica à vista depois do último aviso. */
         private const val STATUS_SECONDS = 8

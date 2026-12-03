@@ -18,14 +18,14 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 - **Reprodução em segundo plano**: a música continua com a tela desligada, com os controles na notificação, na tela de bloqueio, nos fones, no relógio e no carro.
 - **Player e Mais opções**: o player abre pelo mini player e reúne velocidade, tom, os quatro modos de repetição do Windows, aleatório, reprodução automática, temporizador, marcadores, repetição A-B, capítulos e letras sincronizadas.
 - **Equalizador e efeitos**: os presets e as 10 bandas do Windows, presets próprios, um equalizador para cada playlist, compressor, ReplayGain, normalizar volume, pular silêncio e os efeitos especiais (Áudio 8D, Salão de show e Cinema imersivo).
-- **Crossfade e AutoDJ**: o crossfade do Windows, de 0 a 12 segundos, e o AutoDJ, que analisa a fila e faz a transição no ritmo com os perfis **Suave**, **Festa** e **Eletrônica**. **Tocar com AutoDJ** abre uma sessão a partir de uma playlist.
+- **Crossfade e AutoDJ**: o crossfade do Windows, de 0 a 12 segundos, com cada faixa num só player e as músicas do KeyTube baixadas uma vez só (ficam guardadas no aparelho, em até 128 MB), e o AutoDJ, que analisa a fila e faz a transição no ritmo com os perfis **Suave**, **Festa** e **Eletrônica**. **Tocar com AutoDJ** abre uma sessão a partir de uma playlist.
 - **Tags e legendas**: edite título, artista, álbum, número e capa de arquivos MP3, FLAC, Ogg e M4A. As legendas dos vídeos da biblioteca são faladas.
 - **Teclado físico**: as mesmas teclas do Windows, e `F1` mostra a lista delas.
 
 #### KeyTube
 
 - **Busca e reprodução**: busca no YouTube Music e no YouTube, sem conta, e toca pelo player do app, inclusive transmissões ao vivo. Um link colado na busca abre direto, e `Ctrl+R` inicia o rádio de uma faixa.
-- **Conta do YouTube (opcional)**: com a conta aparecem as recomendações, as suas playlists, as curtidas, o histórico, as inscrições, o Assistir mais tarde e as notificações. Dá para guardar várias contas e trocar entre elas.
+- **Conta do YouTube (opcional)**: com a conta aparecem as recomendações, as suas playlists, as curtidas, o histórico, as inscrições, o Assistir mais tarde e as notificações. Sem ela, a linha **Conectar conta do YouTube** fica no lugar das pastas da conta, nas pastas **YouTube** e **YouTube Music**. Dá para guardar várias contas e trocar entre elas.
 - **Canais, comentários e chat ao vivo**: posts, inscrição, comentários com respostas e o chat ao vivo, que fala as mensagens novas. Com a conta, dá para comentar, curtir e escrever no chat.
 - **SponsorBlock, detalhes e transcrição**: pula ou só avisa os trechos marcados pela comunidade. Cada vídeo tem detalhes, transcrição e capítulos.
 - **Downloads**: `Ctrl+Shift+B` (ou **Baixar**, nas ações de uma faixa) salva o áudio do KeyTube e episódios de podcast em Music/KeyTune. O download continua com o app fechado.
@@ -43,5 +43,6 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 
 #### Atualizações e ajuda
 
-- **Atualizações**: o app procura sozinho uma versão nova ao abrir, no canal Estável ou Alfa, baixa o APK das releases do GitHub e confere o SHA-256 antes de instalar.
+- **Atualizações**: o app procura sozinho uma versão nova ao abrir, no canal Estável ou Alfa, baixa o APK das releases do GitHub e confere o SHA-256 antes de instalar. A caixa da versão nova mostra cada informação numa linha, e o botão **Histórico de mudanças** abre as notas do Android daquela versão.
+- **Textos para ler**: a descrição de um podcast, de um episódio ou de um vídeo, as informações de uma faixa e os outros textos só de leitura abrem com um parágrafo por linha, para o TalkBack ler um de cada vez. Um link no texto abre no navegador: toque duas vezes no parágrafo dele.
 - **Manual, Histórico de mudanças, Diagnóstico e Créditos**: ficam em **Preferências > Geral > Sobre**, como na Ajuda do Windows. O **Diagnóstico** confere a internet, o YouTube, as rádios, os podcasts e as letras, e **Copiar relatório** ou **Compartilhar relatório** leva o resultado para quem está ajudando você.

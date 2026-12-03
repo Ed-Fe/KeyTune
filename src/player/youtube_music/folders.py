@@ -40,6 +40,7 @@ ACTION_CHANNEL_SUBSCRIPTION = "channel_subscription"
 ACTION_CHANNEL_ABOUT = "channel_about"
 ACTION_CHANNEL_SEARCH = "channel_search"
 ACTION_SEND_CHAT_MESSAGE = "send_chat_message"
+ACTION_CONNECT_ACCOUNT = "connect_account"
 
 
 @dataclass(frozen=True)
@@ -125,6 +126,11 @@ def send_chat_message_item(restriction=""):
     return YouTubeActionItem(ACTION_SEND_CHAT_MESSAGE, _("Enviar uma mensagem..."))
 
 
+def connect_account_item():
+    """Sem a conta, toma o lugar das pastas dela nos grupos YouTube e YouTube Music."""
+    return YouTubeActionItem(ACTION_CONNECT_ACCOUNT, _("Conectar conta do YouTube..."))
+
+
 def channel_action_items(channel):
     """O que a conta faz com um canal, depois das listas dele."""
     return [
@@ -161,6 +167,8 @@ def music_folder_items():
 def home_folder_items():
     """O início da aba: uma pasta para cada serviço e o que vale para os dois."""
     return [
+        # As listas de dentro dos grupos dependem da conta e são montadas pela janela;
+        # estes payloads só servem para listar todas as pastas (flat_folder_items).
         YouTubeFolderItem(FOLDER_GROUP_YOUTUBE, _("YouTube"), payload=tuple(youtube_folder_items())),
         YouTubeFolderItem(FOLDER_GROUP_MUSIC, _("YouTube Music"), payload=tuple(music_folder_items())),
         YouTubeFolderItem(FOLDER_CHARTS, _("Em alta")),

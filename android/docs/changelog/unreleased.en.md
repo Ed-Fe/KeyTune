@@ -18,14 +18,14 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 - **Background playback**: music goes on with the screen off, with controls in the notification, on the lock screen, on headphones, on the watch and in the car.
 - **Player and More options**: the player opens from the mini player and brings together speed, pitch, the four Windows repeat modes, shuffle, autoplay, the sleep timer, bookmarks, A-B repeat, chapters and synced lyrics.
 - **Equalizer and effects**: the Windows presets and 10 bands, your own presets, an equalizer for each playlist, compressor, ReplayGain, normalize volume, skip silence and the special effects (8D audio, concert hall and immersive cinema).
-- **Crossfade and AutoDJ**: the Windows crossfade, from 0 to 12 seconds, and the AutoDJ, which analyzes the queue and makes the transition on the beat with the **Smooth**, **Party** and **Electronic** profiles. **Play with AutoDJ** starts a session from a playlist.
+- **Crossfade and AutoDJ**: the Windows crossfade, from 0 to 12 seconds, with each track on one player and KeyTube music downloaded only once (it is kept on the phone, in up to 128 MB), and the AutoDJ, which analyzes the queue and makes the transition on the beat with the **Smooth**, **Party** and **Electronic** profiles. **Play with AutoDJ** starts a session from a playlist.
 - **Tags and subtitles**: edit the title, artist, album, number and cover of MP3, FLAC, Ogg and M4A files. Subtitles of library videos are read aloud.
 - **Physical keyboard**: the same keys as on Windows, and `F1` shows their list.
 
 #### KeyTube
 
 - **Search and playback**: searches YouTube Music and YouTube without an account and plays in the app's player, live streams included. A link pasted in the search opens directly, and `Ctrl+R` starts a track's radio.
-- **YouTube account (optional)**: with an account you get recommendations, your playlists, likes, history, subscriptions, Watch later and notifications. You can keep several accounts and switch between them.
+- **YouTube account (optional)**: with an account you get recommendations, your playlists, likes, history, subscriptions, Watch later and notifications. Without one, the **Connect YouTube account** row takes the place of the account folders, in the **YouTube** and **YouTube Music** folders. You can keep several accounts and switch between them.
 - **Channels, comments and live chat**: posts, subscribing, comments with replies and the live chat, which reads new messages aloud. With an account you can comment, like and write in the chat.
 - **SponsorBlock, details and transcript**: skips or only announces the segments marked by the community. Each video has details, a transcript and chapters.
 - **Downloads**: `Ctrl+Shift+B` (or **Download**, in a track's actions) saves KeyTube audio and podcast episodes to Music/KeyTune. The download goes on with the app closed.
@@ -43,5 +43,6 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 
 #### Updates and help
 
-- **Updates**: the app looks for a new version by itself when it opens, on the Stable or Alpha channel, downloads the APK from the GitHub releases and checks its SHA-256 before installing.
+- **Updates**: the app looks for a new version by itself when it opens, on the Stable or Alpha channel, downloads the APK from the GitHub releases and checks its SHA-256 before installing. The new version box shows each detail on its own line, and the **Change history** button opens the Android notes for that version.
+- **Text to read**: the description of a podcast, an episode or a video, the details of a track and the other read-only texts open with one paragraph per line, so TalkBack reads one at a time. A link in the text opens in the browser: double-tap its paragraph.
 - **Manual, Change history, Diagnostics and Credits**: they are in **Preferences > General > About**, as in the Windows Help menu. **Diagnostics** checks the internet, YouTube, radio, podcasts and lyrics, and **Copy report** or **Share report** takes the result to whoever is helping you.

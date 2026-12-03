@@ -46,7 +46,7 @@ Se precisar mesmo reescrever o histórico de um desses branches, desative a regr
 
    Também dá para mesclar o branch de uma funcionalidade que ainda não entrou em `main`, para testar antes (um pull request com base `alpha`).
 2. O workflow calcula o número da alfa: a versão de `APP_VERSION` em `src/player/constants.py`, seguida de `-alpha.` e do número da execução do workflow, que só cresce. Se essa versão já saiu como estável, a alfa fica logo acima da última estável. Por exemplo, com `APP_VERSION = "2.6.0"` e a `v2.6.0` publicada, sai `2.6.1-alpha.12`. Para que as alfas já tenham o número da próxima versão grande, suba `APP_VERSION` no branch `alpha` (por exemplo para `2.7.0`); elas passam a sair `2.7.0-alpha.N`.
-3. O workflow grava esse número no código antes de gerar o executável, cria a tag `v<número>` no commit do push e publica a pré-release. As notas vêm de `docs/changelog/unreleased.md`, `unreleased.en.md` e `unreleased.es.md`, com uma linha no topo dizendo que é uma versão de testes e de qual commit ela saiu.
+3. O workflow grava esse número no código antes de gerar o executável, cria a tag `v<número>` no commit do push e publica a pré-release. As notas vêm de `docs/changelog/unreleased.md`, `unreleased.en.md` e `unreleased.es.md`, com uma linha no topo dizendo que é uma versão de testes e de qual commit ela saiu. As do app do celular vêm de `android/docs/changelog/unreleased*.md` (veja [App Android](#app-android)).
 4. Quem está no canal alfa recebe a versão na próxima verificação, ao abrir o KeyTune ou em **Ajuda > Verificar atualizações**.
 
 Observações:
@@ -61,7 +61,7 @@ Observações:
 O caminho é o mesmo de antes:
 
 1. Em `main`, suba `APP_VERSION` em `src/player/constants.py` e o `AppVersion` padrão de `installer/keytune.iss` (o workflow usa o número da tag, mas o build local usa esse).
-2. Renomeie `docs/changelog/unreleased.md`, `unreleased.en.md` e `unreleased.es.md` para `X.Y.Z.md`, `X.Y.Z.en.md` e `X.Y.Z.es.md`, e troque o título de cada um para `## [X.Y.Z] - AAAA-MM-DD`. Crie `unreleased*.md` novos para a próxima versão.
+2. Renomeie `docs/changelog/unreleased.md`, `unreleased.en.md` e `unreleased.es.md` para `X.Y.Z.md`, `X.Y.Z.en.md` e `X.Y.Z.es.md`, e troque o título de cada um para `## [X.Y.Z] - AAAA-MM-DD`. Crie `unreleased*.md` novos para a próxima versão. Faça o mesmo com os `unreleased*.md` de `android/docs/changelog`, que são as notas que o app do celular mostra.
 3. Faça o commit, crie a tag e envie a tag:
 
    ```
@@ -75,6 +75,8 @@ O caminho é o mesmo de antes:
 ## App Android
 
 O job `build-android` do mesmo workflow compila o app da pasta `android/` e põe o `KeyTune-Android.apk` e o `KeyTune-Android.apk.sha256` na release estável e na alfa. O APK leva a mesma versão do Windows (a da tag, ou a da alfa) e, como `versionCode`, o número da execução do workflow, que só cresce. O Android só instala uma versão por cima de outra com `versionCode` maior e assinada com a mesma chave.
+
+As notas que o app do celular mostra na atualização são as do Android, de `android/docs/changelog`, e não as do Windows: a alfa publica as de `unreleased*.md`, e a versão estável as de `<versão>.md` (com `.en` e `.es`), quando existem, como `release-notes.android.md`, `release-notes.android.en.md` e `release-notes.android.es.md`. Sem elas, o app mostra as notas do Windows.
 
 ### A chave de release
 

@@ -346,7 +346,8 @@ internal object AutoDjDecoder {
             if (videoId != null) {
                 val audio = KeyTubeStreams.resolve(videoId)
                 if (audio.isLive) return null
-                extractor.setDataSource(audio.url, audio.headers)
+                // Pelo cache do KeyTube: a faixa escolhida não é baixada de novo para tocar.
+                extractor.setDataSource(StreamCache.mediaDataSource(context, item.mediaId))
             } else if (MediaTypes.isWebUrl(item.mediaId)) {
                 extractor.setDataSource(item.mediaId, emptyMap())
             } else {

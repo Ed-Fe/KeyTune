@@ -5,6 +5,7 @@ import android.view.View
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.EqualizerCurves
 import io.github.edfe.keytune.core.EqualizerCurves.Preset
 import io.github.edfe.keytune.playback.PlaybackCommands
@@ -14,15 +15,16 @@ import kotlin.math.roundToInt
 /**
  * O editor de um preset personalizado, como a janela "Editar preset" do Windows: o nome, a
  * pré-amplificação e as 10 bandas, cada uma uma barra. O que muda fica salvo no preset na
- * hora e já soa, se ele é o que está tocando. Excluir fica no botão Ações.
+ * hora e já soa, se ele é o que está tocando.
  *
- * A tela do equalizador abre este editor pelo Editar preset; os presets embutidos não
- * mudam, então lá o Editar cria uma cópia antes.
+ * A tela do equalizador abre este editor pelo Editar das Ações dela (ou pelo Novo,
+ * Duplicar e Salvar cópia, que criam o preset antes); Excluir também fica lá, como no
+ * Windows, para cada ação do preset ter um lugar só.
  */
 class EqualizerPresetFragment : ListScreen() {
     private val presetId: String get() = requireArguments().getString(ARG_PRESET).orEmpty()
 
-    private val names by lazy { EqualizerPresetNames(requireContext(), ::announce) }
+    private val names by lazy { EqualizerPresetNames(requireContext()) { text, kind -> announce(text, kind) } }
 
     /** O preset em edição, ou null se ele deixou de existir (foi excluído). */
     private fun preset(): Preset? = app.equalizerPresets.get(presetId)?.takeUnless { it.isBuiltin }
@@ -38,14 +40,13 @@ class EqualizerPresetFragment : ListScreen() {
     private fun show(focusId: String? = null) {
         if (!isViewReady) return
         val preset = preset()
+        // Sem nome de lista nem Ações: as ações do preset ficam todas na tela do equalizador.
+        setHeading("")
+        setActions(emptyList())
         if (preset == null) {
-            setHeading("")
-            setActions(emptyList())
             showRows(emptyList(), getString(R.string.equalizer_preset_missing))
             return
         }
-        setHeading("")
-        setActions(listOf(ScreenAction(getString(R.string.equalizer_delete)) { delete(preset) }))
         val rows = mutableListOf(
             Row(
                 id = "name",
@@ -99,15 +100,7 @@ class EqualizerPresetFragment : ListScreen() {
             show(focusId = "name")
             main.refreshTitleNow()
             view?.let { ViewCompat.setAccessibilityPaneTitle(it, screenTitle) }
-            announce(getString(R.string.equalizer_updated, name))
-        }
-    }
-
-    private fun delete(preset: Preset) {
-        names.confirmDelete(preset) {
-            sendCommand(PlaybackCommands.EQ_APPLY)
-            // O preset não existe mais: volta à tela do equalizador, que já mostra o padrão.
-            if (isAdded) parentFragmentManager.popBackStack()
+            announce(getString(R.string.equalizer_updated, name), AnnounceKind.CONFIRMATIONS)
         }
     }
 

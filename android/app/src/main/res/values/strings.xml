@@ -357,13 +357,15 @@
     <string name="update_latest">Você já está na versão mais recente.</string>
     <string name="update_no_apk">A versão %1$s já saiu, mas ainda sem o arquivo do Android. Tente de novo mais tarde.</string>
     <string name="update_available">Atualização disponível</string>
-    <string name="update_new_version">Nova versão disponível: %1$s → %2$s.</string>
+    <string name="update_latest_version">Nova versão: %1$s.</string>
+    <string name="update_installed_version">Versão instalada: %1$s.</string>
     <string name="update_file">Arquivo: %1$s.</string>
     <string name="update_size">Tamanho do download: %1$s.</string>
     <string name="update_size_unknown">tamanho não informado</string>
     <string name="update_alpha_warning">Esta é uma versão alfa, de testes, e pode ter erros.</string>
     <string name="update_test_build_warning">Este KeyTune é o APK de testes do GitHub, com outra assinatura que a das versões publicadas. Para passar a esta versão, desinstale este KeyTune uma vez e instale o arquivo KeyTune-Android.apk da página da versão. Os ajustes e as listas deste aparelho são apagados. Depois disso, as próximas versões se instalam por cima.</string>
-    <string name="update_notes_heading">O que mudou nesta versão</string>
+    <string name="update_notes_button">Histórico de mudanças</string>
+    <string name="update_notes_title">O que mudou na versão %1$s</string>
     <string name="update_notes_missing">As notas desta versão ainda não foram publicadas na release do GitHub.</string>
     <string name="update_download_install">Baixar e instalar</string>
     <string name="update_not_now">Agora não</string>
@@ -425,16 +427,13 @@
     <string name="navigate_back">Voltar</string>
     <string name="equalizer_button_off">Desligado</string>
     <string name="equalizer_enable">Ativar equalizador</string>
-    <string name="equalizer_preset_button">Preset: %1$s</string>
     <string name="equalizer_preset_title">Preset</string>
     <string name="equalizer_custom_description">Preset personalizado sem descrição adicional.</string>
     <string name="equalizer_builtin_suffix">%1$s (embutido)</string>
     <string name="equalizer_bands_custom_hint">O que você muda nas barras fica salvo neste preset na hora.</string>
     <string name="equalizer_compressor">Compressor</string>
-    <string name="equalizer_compressor_button">Compressor: %1$s</string>
     <string name="equalizer_compressor_changed">Compressor: %1$s. %2$s</string>
     <string name="equalizer_replaygain">ReplayGain</string>
-    <string name="equalizer_replaygain_button">ReplayGain: %1$s</string>
     <string name="equalizer_replaygain_changed">ReplayGain: %1$s. %2$s</string>
     <string name="equalizer_option_with_description">%1$s. %2$s</string>
     <string name="audio_mode_off">Desligado</string>
@@ -453,8 +452,9 @@
     <string name="equalizer_needs_android9">Neste aparelho, o compressor e o ReplayGain precisam do Android 9 ou mais novo.</string>
     <string name="equalizer_bands_heading">Bandas do equalizador</string>
     <string name="equalizer_edit">Editar preset</string>
-    <string name="equalizer_edit_custom_detail">A pré-amplificação e as bandas deste preset.</string>
-    <string name="equalizer_edit_builtin_detail">Os presets embutidos não mudam: cria uma cópia para você ajustar as bandas.</string>
+    <string name="equalizer_edit_action">Editar…</string>
+    <string name="equalizer_save_copy_title">Salvar cópia de: %1$s</string>
+    <string name="equalizer_save_copy">Salvar cópia…</string>
     <string name="equalizer_editor_title">Editar preset: %1$s</string>
     <string name="equalizer_preset_missing">Este preset não existe mais.</string>
     <string name="equalizer_preamp">Pré-amplificação</string>
@@ -986,6 +986,8 @@
     <!-- YouTube: pastas da conta, canais, posts e notificações -->
     <string name="keytube_group_youtube">YouTube</string>
     <string name="keytube_group_music">YouTube Music</string>
+    <string name="keytube_connect_youtube">Conectar conta do YouTube</string>
+    <string name="keytube_connect_youtube_detail">As pastas da conta aparecem quando ela está conectada.</string>
     <string name="keytube_yt_home">Recomendados do YouTube</string>
     <string name="keytube_yt_watch_later">Assistir mais tarde</string>
     <string name="keytube_yt_liked">Vídeos curtidos do YouTube</string>
@@ -1517,6 +1519,11 @@
     <string name="about_open_link">Abrir no navegador</string>
     <string name="about_opening">Abrindo %1$s no navegador.</string>
     <string name="about_open_failed">Não foi possível abrir o navegador.</string>
+    <string name="reading_open_link">abrir o link</string>
+    <string name="reading_choose_link">escolher um dos links</string>
+    <string name="reading_links_title">Abrir qual link?</string>
+    <string name="reading_empty">Não há texto para ler.</string>
+    <string name="update_release_page">a página da versão</string>
     <string name="about_manual">Manual</string>
     <string name="about_manual_help">O que o KeyTune para Android faz e onde fica cada coisa.</string>
     <string name="about_unreleased">Não lançado</string>

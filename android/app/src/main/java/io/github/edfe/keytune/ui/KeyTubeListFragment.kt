@@ -6,6 +6,7 @@ import androidx.core.os.bundleOf
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Cue
+import io.github.edfe.keytune.core.LinkText
 import io.github.edfe.keytune.keytube.ChannelState
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.KeyTubeItem
@@ -186,7 +187,7 @@ class KeyTubeListFragment : KeyTubeScreen() {
         }
     }
 
-    /** O "Sobre" do canal numa janela que o TalkBack lê inteira, como a caixa de leitura do Windows. */
+    /** O "Sobre" do canal na caixa de leitura, uma informação por linha, como no Windows. */
     private fun showAbout(channel: String) {
         withChannelId { id ->
             announce(getString(R.string.yt_channel_about_loading))
@@ -197,17 +198,21 @@ class KeyTubeListFragment : KeyTubeScreen() {
                     announce(getString(R.string.yt_channel_about_failed) + " " + KeyTubeException.message(requireContext(), exc), AnnounceKind.ERRORS)
                 },
             ) { about ->
+                // Os links do canal ficam sob um cabeçalho, e cada um abre no navegador.
                 val lines = buildList {
-                    add(channel)
+                    add(ReadingDialog.Line(channel))
                     listOf(about.subscribers, about.videos, about.views).filter { it.isNotEmpty() }
-                        .takeIf { it.isNotEmpty() }?.let { add(it.joinToString(" · ")) }
-                    if (about.joined.isNotEmpty()) add(about.joined)
-                    if (about.country.isNotEmpty()) add(getString(R.string.yt_channel_country, about.country))
-                    if (about.description.isNotEmpty()) addAll(listOf("", about.description))
-                    if (about.links.isNotEmpty()) addAll(listOf("", getString(R.string.yt_channel_links)) + about.links)
-                    if (about.url.isNotEmpty()) addAll(listOf("", about.url))
+                        .takeIf { it.isNotEmpty() }?.let { add(ReadingDialog.Line(it.joinToString(" · "))) }
+                    if (about.joined.isNotEmpty()) add(ReadingDialog.Line(about.joined))
+                    if (about.country.isNotEmpty()) add(ReadingDialog.Line(getString(R.string.yt_channel_country, about.country)))
+                    addAll(LinkText.paragraphs(about.description).map { ReadingDialog.Line(it) })
+                    if (about.links.isNotEmpty()) {
+                        add(ReadingDialog.Line(getString(R.string.yt_channel_links), heading = true))
+                        addAll(about.links.map { ReadingDialog.Line(it) })
+                    }
+                    if (about.url.isNotEmpty()) add(ReadingDialog.Line(about.url))
                 }
-                Dialogs.showText(requireContext(), getString(R.string.yt_channel_about_title, channel), lines.joinToString("\n"))
+                ReadingDialog.show(requireContext(), getString(R.string.yt_channel_about_title, channel), lines)
             }
         }
     }

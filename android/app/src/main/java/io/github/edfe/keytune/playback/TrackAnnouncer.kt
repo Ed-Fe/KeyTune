@@ -24,7 +24,7 @@ import java.util.Locale
  * ([DuckCurve.LOWER_MS]), a voz fala por cima e, quando ela acaba, a música volta aos poucos
  * ([DuckCurve.RESTORE_MS]). O abaixamento é do próprio app ([MusicDuck]) e vale para os dois
  * players do crossfade; o foco de áudio não é pedido, porque com ele o sistema baixava só o
- * player principal, de uma vez. Tudo roda na linha principal. As Preferências usam outro
+ * player com o foco de áudio, de uma vez. Tudo roda na linha principal. As Preferências usam outro
  * objeto destes só para listar as vozes e tocar o exemplo.
  */
 class TrackAnnouncer(context: Context, private val settings: Settings) {

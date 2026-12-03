@@ -99,14 +99,16 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   tempo digitado (1 a 720) ou ao fim da faixa atual, e avisa quando faltam 5 minutos e
   quando falta 1. Pausa em vez de parar, como no Windows.
 - **Equalizador:** os presets do Windows, com as mesmas curvas e filtros (rádios FM e AM,
-  telefone, vinil, festa no vizinho e som automotivo incluídos), e presets próprios:
-  novo e duplicar na tela do equalizador, e **Editar preset**, que abre uma tela só do
-  preset com o nome, **Excluir**, a pré-amplificação e as 10 bandas do Windows, que andam
-  meio decibel por gesto. Os presets embutidos não mudam: lá, **Editar preset** cria uma
-  cópia e abre a cópia. O equalizador
-  abre pelo botão no canto esquerdo da barra do alto; dentro de uma pasta de uma aba, onde
-  esse canto é o **Voltar**, o botão **Equalizador** fica à direita, antes do KeyTube e das
-  Preferências. Como a aba do Windows, cada
+  telefone, vinil, festa no vizinho e som automotivo incluídos), e presets próprios. O
+  que se faz com os presets fica no botão **Ações**, ao lado de **Preset ativo**, na ordem
+  dos botões do Windows: **Novo…**, **Editar…**, **Duplicar…** e **Excluir**. **Editar…**
+  abre uma tela só do preset com o nome, a pré-amplificação e as 10 bandas do Windows, que
+  andam meio decibel por gesto; **Novo…** e **Duplicar…** criam o preset e já abrem essa
+  tela. Os presets embutidos não mudam: com um deles ativo, o menu tem só **Novo…** e
+  **Salvar cópia…**, que cria uma cópia e abre a cópia. O equalizador abre pelo botão
+  **Equalizador** da barra do alto, à direita, antes do KeyTube e das Preferências, em toda
+  aba, dentro das pastas também. O canto esquerdo da barra é só do **Voltar**, que aparece
+  quando há para onde voltar. Como a aba do Windows, cada
   playlist pode ter um equalizador só dela (**Usar um equalizador só para esta playlist**,
   na tela do equalizador aberta enquanto ela toca ou por **Equalizador desta playlist**),
   que vale enquanto toca um item dela; desligado, ela segue o equalizador geral. Aberta
@@ -180,7 +182,10 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   grupo **Avanço e transição entre faixas**, ficam o **Passo de busca** (de 1 a 120
   segundos, padrão 5), o **Crossfade**, de 0 a 12 segundos (padrão 0, que desliga), e
   **Aplicar crossfade ao trocar de faixa manualmente** (padrão desligado). A curva é
-  a do Windows (uma faixa sobe enquanto a outra desce, sem buraco no volume), e não vale
+  a do Windows: no primeiro terço quase não se ouve a faixa que entra, no último a que sai
+  já sumiu, e no meio as duas ficam em cerca de -9 dB. Cada faixa toca num só player do
+  começo ao fim, e as músicas do KeyTube ficam guardadas no aparelho, em até 128 MB que o
+  Android pode limpar, para cada uma ser baixada uma vez só. O crossfade não vale
   para transmissões ao vivo, rádios, repetição de uma faixa, repetição A-B nem o
   temporizador ao fim da faixa. Pausar e parar sempre baixam o volume em 180 ms antes;
   retomar não tem fade, igual ao Windows. No meio de um crossfade, as duas faixas descem
@@ -239,8 +244,9 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   **Canal de atualização** (Estável ou Alfa, com confirmação; sem escolha, uma versão
   alfa fica no Alfa e as outras no Estável, como no Windows) e **Verificar
   atualizações**. O app também verifica sozinho 2 segundos depois de abrir e só fala
-  quando há versão nova. A caixa mostra as duas versões, o arquivo, o tamanho, o aviso
-  de alfa e o que mudou; **Baixar e instalar** baixa o `KeyTune-Android.apk` da release
+  quando há versão nova. A caixa mostra, cada um numa linha, a versão nova, a instalada,
+  o arquivo, o tamanho e o aviso de alfa; o botão **Histórico de mudanças** abre o que
+  mudou naquela versão, com os grupos como cabeçalhos; **Baixar e instalar** baixa o `KeyTune-Android.apk` da release
   do GitHub, confere o SHA-256 do `.sha256` ao lado e entrega ao instalador do Android.
 - **KeyTube (YouTube Music):** abre pelo botão KeyTube da barra do alto. A tela segue o
   Windows: a busca (**Buscar ou colar link**), os botões **Onde buscar** (YouTube Music
@@ -250,9 +256,12 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   playlist vem antes do vídeo, como no Windows), vídeo ou canal. O início segue o
   Windows: o grupo **YouTube** (com a conta: **Recomendados do YouTube**, **Assistir mais
   tarde**, **Vídeos curtidos do YouTube**, **Histórico do YouTube**, **Vídeos das
-  inscrições**, **Canais inscritos**, **Shorts** e **Notificações**), o grupo **YouTube
+  inscrições**, **Canais inscritos**, **Shorts** e **Notificações**; sem ela, só
+  **Conectar conta do YouTube**, que abre o login, e ao voltar com a conta as pastas
+  aparecem no lugar dessa linha), o grupo **YouTube
   Music** (**Para você no YouTube Music** e, com a conta, **Suas playlists e mixes**,
-  **Curtidas** e **Histórico do YouTube Music**), **Em alta** (Global e os países, por
+  **Curtidas** e **Histórico do YouTube Music**; sem ela, a mesma linha **Conectar conta
+  do YouTube** no lugar delas), **Em alta** (Global e os países, por
   continente) e **Moods e gêneros**. O Voltar sobe um nível, com o foco na pasta de onde
   se saiu. **Notificações** é uma pasta como as outras, com a **Pasta acima** e os sons de
   entrar e sair; as notificações dizem "não lida", tocam o vídeo e têm **Marcar como lida**
@@ -304,6 +313,12 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   autopromoção, interação, vinhetas e outros), desfazer o pulo, marcar e enviar um
   trecho e votar,
   com as teclas do Windows (Ctrl+J e as outras).
+- **Textos para ler:** a descrição de um podcast, de um episódio ou de um vídeo, o **Sobre
+  o canal**, as informações de uma faixa e os outros textos só de leitura abrem numa
+  caixa com um parágrafo por linha, que o TalkBack lê um de cada vez, como o campo de
+  leitura do Windows. Os links ficam sublinhados e aparecem nos links do TalkBack: tocar
+  duas vezes no parágrafo abre o link dele no navegador, ou pergunta qual, quando há mais
+  de um.
 - **Manual, histórico e diagnóstico:** como a Ajuda do Windows, em **Preferências**,
   **Geral**, **Sobre**. O **Manual** é este texto, no idioma do app (o espanhol usa o
   inglês enquanto não há tradução), com cada título como cabeçalho do TalkBack. O
@@ -335,7 +350,7 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **Rádios e podcasts:** o **Meu país** das rádios e o **País do catálogo** dos
   podcasts, as guias Rádios online e Podcasts do Windows.
 - **AutoDJ:** os padrões do AutoDJ (no Windows, ficam em Recursos adicionais).
-- **Equalizador:** o mesmo do botão no canto da barra do alto.
+- **Equalizador:** o mesmo do botão **Equalizador** da barra do alto.
 - **Teclado físico:** a lista das teclas, as mesmas do Windows. O S fala o status na
   ordem do Windows: o nome e se toca ou está pausado, a música da rádio, o tempo (ou
   "Transmissão ao vivo."), o item na fila, a repetição A-B, o volume, o que não está no

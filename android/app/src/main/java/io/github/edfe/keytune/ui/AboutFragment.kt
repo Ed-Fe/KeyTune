@@ -1,8 +1,5 @@
 package io.github.edfe.keytune.ui
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
@@ -186,13 +183,7 @@ class AboutFragment : ListScreen() {
     )
 
     private fun openLink(name: String, url: String) {
-        if (!url.startsWith("https://")) return
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
-            announce(getString(R.string.about_opening, name))
-        } catch (exc: ActivityNotFoundException) {
-            announce(getString(R.string.about_open_failed))
-        }
+        ExternalLinks.open(requireActivity(), url, name)
     }
 
     private fun heading(id: String, title: String) = Row(id = id, title = title, heading = true)

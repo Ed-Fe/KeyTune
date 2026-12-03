@@ -346,10 +346,10 @@ class SmartListFragment : ListScreen() {
             val thisYear = LocalDate.now(zone).year
             val years = (Retrospective.years(entries, zone) + thisYear).distinct().sortedDescending()
             fun show(year: Int) {
-                Dialogs.showText(
+                ReadingDialog.show(
                     context,
                     context.getString(R.string.retrospective_of, year),
-                    retrospectiveText(context, Retrospective.build(entries, year, zone)),
+                    retrospectiveLines(context, Retrospective.build(entries, year, zone)),
                 )
             }
             if (years.size == 1) {
@@ -382,30 +382,34 @@ class SmartListFragment : ListScreen() {
             }
         }
 
-        fun retrospectiveText(context: Context, report: Retrospective.Report): String {
-            if (report.totalPlays == 0) return context.getString(R.string.retro_empty, report.year)
+        /** A Retrospectiva em linhas: o título e cada grupo (faixas, artistas, quando) são cabeçalhos. */
+        fun retrospectiveLines(context: Context, report: Retrospective.Report): List<ReadingDialog.Line> {
+            if (report.totalPlays == 0) return listOf(ReadingDialog.Line(context.getString(R.string.retro_empty, report.year)))
             val locale = locale(context)
-            fun ranking(title: String, list: List<Pair<String, Int>>) = (
-                listOf(title) + list.mapIndexed { index, (name, count) ->
-                    context.getString(R.string.retro_rank, index + 1, name, plays(context, count))
-                }
-                ).joinToString("\n")
-            val sections = mutableListOf(
-                context.getString(R.string.retro_heading, report.year),
-                context.getString(R.string.retro_plays, plays(context, report.totalPlays)),
-            )
-            report.durationMs?.let { sections += context.getString(R.string.retro_time, listeningTime(context, it)) }
-            sections += ranking(context.getString(R.string.retro_tracks), report.topTracks)
-            if (report.topArtists.isNotEmpty()) sections += ranking(context.getString(R.string.retro_artists), report.topArtists)
+            val lines = mutableListOf<ReadingDialog.Line>()
+            fun heading(text: String) { lines += ReadingDialog.Line(text, heading = true) }
+            fun line(text: String) { lines += ReadingDialog.Line(text) }
+            fun ranking(title: String, list: List<Pair<String, Int>>) {
+                heading(title)
+                list.forEachIndexed { index, (name, count) -> line(context.getString(R.string.retro_rank, index + 1, name, plays(context, count))) }
+            }
+            heading(context.getString(R.string.retro_heading, report.year))
+            line(context.getString(R.string.retro_plays, plays(context, report.totalPlays)))
+            report.durationMs?.let { line(context.getString(R.string.retro_time, listeningTime(context, it))) }
+            ranking(context.getString(R.string.retro_tracks), report.topTracks)
+            if (report.topArtists.isNotEmpty()) ranking(context.getString(R.string.retro_artists), report.topArtists)
             val month = report.favoriteMonth?.let { capitalized(Month.of(it).getDisplayName(TextStyle.FULL, locale), locale) }
             val weekday = report.favoriteWeekday?.let { capitalized(DayOfWeek.of(it).getDisplayName(TextStyle.FULL, locale), locale) }
-            sections += listOfNotNull(
-                context.getString(R.string.retro_when),
-                month?.let { context.getString(R.string.retro_month, it) },
-                weekday?.let { context.getString(R.string.retro_weekday, it) },
-            ).joinToString("\n")
-            report.firstTrack?.let { sections += listOf(context.getString(R.string.retro_first), it).joinToString("\n") }
-            return sections.joinToString("\n\n")
+            if (month != null || weekday != null) {
+                heading(context.getString(R.string.retro_when))
+                month?.let { line(context.getString(R.string.retro_month, it)) }
+                weekday?.let { line(context.getString(R.string.retro_weekday, it)) }
+            }
+            report.firstTrack?.let {
+                heading(context.getString(R.string.retro_first))
+                line(it)
+            }
+            return lines
         }
     }
 }

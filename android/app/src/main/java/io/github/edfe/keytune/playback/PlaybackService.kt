@@ -20,10 +20,9 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.extractor.metadata.id3.InternalFrame
@@ -71,6 +70,8 @@ import java.util.concurrent.Executors
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private lateinit var player: ExoPlayer
+    /** Os dois players por trás de [player], para o crossfade. */
+    private lateinit var players: SwitchingPlayer
     private val app: KeyTuneApp get() = application as KeyTuneApp
     private val handler = Handler(Looper.getMainLooper())
 
@@ -121,9 +122,7 @@ class PlaybackService : MediaSessionService() {
     private val subtitleSearch = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
     private lateinit var announcer: TrackAnnouncer
     private var announcedMediaId: String? = null
-    private lateinit var dataSources: ResolvingDataSource.Factory
-    /** As do segundo player do crossfade: os vídeos do KeyTube vêm só com o áudio. */
-    private lateinit var audioDataSources: ResolvingDataSource.Factory
+    private lateinit var dataSources: DataSource.Factory
     /** O vídeo do KeyTube que já ganhou um link novo depois de um erro, para não tentar sem parar. */
     private var retriedVideoId: String? = null
     /**
@@ -144,16 +143,15 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         val settings = app.settings
         stopAtEnd = settings.repeatStop
-        // Os links do YouTube viram o endereço do áudio só na hora de tocar (KeyTubeStreams).
-        dataSources = ResolvingDataSource.Factory(DefaultDataSource.Factory(this), KeyTubeStreams.resolver)
-        audioDataSources = ResolvingDataSource.Factory(DefaultDataSource.Factory(this), KeyTubeStreams.audioResolver)
+        // Os links do YouTube viram o endereço do áudio só na hora de tocar (KeyTubeStreams), e
+        // as músicas ficam guardadas um tempo (StreamCache): no crossfade, o player que toca a
+        // faixa que entra lê o que o outro já tinha baixado dela.
+        dataSources = StreamCache.factory(this, DefaultDataSource.Factory(this))
         KeyTubeStreams.wantsVideo = { videoId -> settings.showVideo && videoId in queuedVideos }
-        player = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
-            .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ true)
-            .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_NETWORK)
-            .build()
+        // Dois players iguais, e o serviço vê sempre o que toca: no crossfade, a faixa que entra
+        // toca no outro e passa a ser a do serviço, sem trocar de player no meio (Crossfader).
+        players = SwitchingPlayer(buildPlayer(handlesAudioFocus = true), buildPlayer(handlesAudioFocus = false))
+        player = players
         // A próxima faixa da fila já começa a carregar antes da hora, como o preload do Windows:
         // a troca (com ou sem crossfade) não espera o link do KeyTube nem o começo do arquivo.
         player.preloadConfiguration = ExoPlayer.PreloadConfiguration(NEXT_ITEM_PRELOAD_US)
@@ -197,15 +195,11 @@ class PlaybackService : MediaSessionService() {
         subtitleReader.applyTrackPreference()
         autoDj = AutoDjEngine(this, player, handler, settings, app.playlists)
         crossfader = Crossfader(
-            player,
+            players,
             handler,
             settings,
-            newPlayer = ::newCrossfadePlayer,
             allowed = { !isLive() && !abLoop.isActive },
-            finished = { item ->
-                app.resume.remove(item.mediaId)
-                markEpisodeFinished(item)
-            },
+            showsVideo = { item -> YouTubeLinks.videoId(item.mediaId)?.let(KeyTubeStreams.wantsVideo) == true },
             autoDj = autoDj,
             mixChanged = ::applySkipSilence,
         )
@@ -219,7 +213,7 @@ class PlaybackService : MediaSessionService() {
             player,
             handler,
             settings,
-            crossfading = { crossfader.isActive },
+            setMuted = crossfader::setSegmentMuted,
             notice = ::notice,
             changed = ::publishState,
         )
@@ -448,9 +442,10 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // Este ouvinte vem antes do do crossfade: uma faixa escolhida no meio dele (pausado
-            // ou não) o termina já, para ela voltar ao ponto onde parou e o locutor não esperar.
-            crossfader.dropForeign(reason)
+            // O crossfade vê a troca primeiro: uma faixa escolhida no meio dele o fecha (a que
+            // saía desce depressa, ou para já se estava pausada), para a faixa nova ser vista sem
+            // ele: ela volta ao ponto onde parou e o locutor não espera.
+            crossfader.itemChanged()
             retriedVideoId = null
             liveReconnect.cancel()
             pendingRestoreNotice = null
@@ -485,7 +480,7 @@ class PlaybackService : MediaSessionService() {
             if (item != null && videoId != null && KeyTubeStreams.isLive(videoId) &&
                 item.localConfiguration?.mimeType != MimeTypes.APPLICATION_M3U8
             ) {
-                crossfader.replacingCurrent { player.replaceMediaItem(player.currentMediaItemIndex, MediaItems.asLive(item)) }
+                player.replaceMediaItem(player.currentMediaItemIndex, MediaItems.asLive(item))
                 player.prepare()
                 return
             }
@@ -675,26 +670,16 @@ class PlaybackService : MediaSessionService() {
     // --- Crossfade -------------------------------------------------------------
 
     /**
-     * O segundo player do crossfade: o mesmo jeito de abrir as mídias (mas só o áudio dos vídeos), a mesma sessão de áudio
-     * (o equalizador vale para ele também) e sem foco de áudio próprio, para não pausar o principal.
+     * Um dos dois players: o mesmo jeito de abrir as mídias e o equalizador nos dois. Só o
+     * player que toca a faixa do serviço tem o foco de áudio e para com os fones desconectados
+     * ([SwitchingPlayer.swap] passa os dois de um para o outro).
      */
-    private fun newCrossfadePlayer(): ExoPlayer = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
-        .setMediaSourceFactory(DefaultMediaSourceFactory(audioDataSources))
-        .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ false)
+    private fun buildPlayer(handlesAudioFocus: Boolean): ExoPlayer = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
+        .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
+        .setAudioAttributes(AUDIO_ATTRIBUTES, handlesAudioFocus)
+        .setHandleAudioBecomingNoisy(handlesAudioFocus)
         .setWakeMode(C.WAKE_MODE_NETWORK)
-        // Ele só toca o fim da faixa por alguns segundos: fica pronto com pouco buffer.
-        .setLoadControl(
-            DefaultLoadControl.Builder()
-                .setBufferDurationsMs(
-                    CROSSFADE_MIN_BUFFER_MS,
-                    CROSSFADE_MAX_BUFFER_MS,
-                    CROSSFADE_START_BUFFER_MS,
-                    CROSSFADE_START_BUFFER_MS,
-                )
-                .build(),
-        )
         .build()
-        .also { it.audioSessionId = player.audioSessionId }
 
     // --- Retomada -------------------------------------------------------------
 
@@ -925,10 +910,6 @@ class PlaybackService : MediaSessionService() {
         const val RESTORE_NOTICE_DELAY_MS = 1_500L
         /** Quanto da próxima faixa fica carregado antes de ela começar (em microssegundos). */
         const val NEXT_ITEM_PRELOAD_US = 5_000_000L
-        /** O buffer do segundo player do crossfade: pronto com meio segundo, no máximo 15. */
-        const val CROSSFADE_MIN_BUFFER_MS = 2_000
-        const val CROSSFADE_MAX_BUFFER_MS = 15_000
-        const val CROSSFADE_START_BUFFER_MS = 500
         val AUDIO_ATTRIBUTES: AudioAttributes =
             AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
     }

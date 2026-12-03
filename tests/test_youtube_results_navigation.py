@@ -25,6 +25,8 @@ from player.frames.youtube_music.browse import BrowseMixin
 from player.frames.youtube_music.navigation import (
     VIEW_KIND_HOME,
     VIEW_KIND_LIBRARY,
+    VIEW_KIND_MUSIC_GROUP,
+    VIEW_KIND_YOUTUBE_GROUP,
     ResultsNavigationMixin,
     YouTubeResultsView,
     container_title,
@@ -35,13 +37,17 @@ from player.frames.youtube_music.state import LibraryStateMixin
 from player.youtube_music import catalog
 from player.youtube_music.browse import YouTubeMoodCategory
 from player.youtube_music.folders import (
+    ACTION_CONNECT_ACCOUNT,
     FOLDER_CHART_COUNTRY,
     FOLDER_CHART_GROUP,
     FOLDER_MOOD_CATEGORY,
     FOLDER_MOOD_SECTION,
+    FOLDER_MUSIC_HOME,
     chart_folder_items,
     home_folder_items,
     mood_folder_items,
+    music_folder_items,
+    youtube_folder_items,
 )
 from player.youtube_music.library_manager import YouTubeMusicLibraryManager
 from player.youtube_music.models import (
@@ -825,6 +831,125 @@ class HomeListTests(unittest.TestCase):
         frame._ensure_youtube_music_authenticated.return_value = True
         self.assertTrue(frame.on_browse_youtube_music_search_result(_folder(frame, "Curtidas")))
         self.assertEqual(frame._youtube_music_search_results(), [_video(3)])
+
+    def test_without_the_account_the_youtube_group_only_offers_to_connect(self):
+        frame, service = self._frame()
+        service.has_saved_browser_auth.return_value = False
+        frame.on_connect_youtube_music = Mock(return_value=True)
+
+        frame.on_browse_youtube_music_search_result(_folder(frame, "YouTube"))
+
+        view = frame._youtube_music_current_results_view()
+        self.assertEqual(view.kind, VIEW_KIND_YOUTUBE_GROUP)
+        self.assertEqual([(item.result_type, item.kind) for item in view.results], [("action", ACTION_CONNECT_ACCOUNT)])
+        self.assertEqual(frame.announcements[-1], "YouTube: conecte a conta do YouTube para ver as pastas dela.")
+        frame._ensure_youtube_music_authenticated.assert_not_called()
+
+        self.assertTrue(frame.on_browse_youtube_music_search_result(view.results[0]))
+        frame.on_connect_youtube_music.assert_called_once_with(None)
+        # A linha só pede a conexão: a lista não muda até a conta chegar.
+        self.assertIs(frame._youtube_music_current_results_view(), view)
+
+    def test_connecting_swaps_the_row_for_the_account_folders(self):
+        frame, service = self._frame()
+        service.has_saved_browser_auth.return_value = False
+        frame.on_browse_youtube_music_search_result(_folder(frame, "YouTube"))
+
+        service.has_saved_browser_auth.return_value = True
+        frame._sync_youtube_group_views()
+
+        view = frame._youtube_music_current_results_view()
+        self.assertEqual(view.results, youtube_folder_items())
+        self.assertEqual(view.summary, "")
+        self.assertEqual(frame._youtube_music_pending_result_selection, youtube_folder_items()[0].stable_id)
+
+        service.has_saved_browser_auth.return_value = False
+        frame._sync_youtube_group_views()
+        self.assertEqual([item.kind for item in view.results], [ACTION_CONNECT_ACCOUNT])
+
+    def test_cookies_the_youtube_refused_bring_back_the_connect_row(self):
+        frame, service = self._frame()
+        service.has_saved_browser_auth.return_value = True
+        frame.on_browse_youtube_music_search_result(_folder(frame, "YouTube"))
+
+        # O arquivo continua salvo, mas os cookies venceram.
+        frame._youtube_music_auth_invalid = True
+        frame._sync_youtube_group_views()
+        view = frame._youtube_music_current_results_view()
+        self.assertEqual([item.kind for item in view.results], [ACTION_CONNECT_ACCOUNT])
+
+        frame._youtube_music_auth_invalid = False
+        frame._sync_youtube_group_views()
+        self.assertEqual(view.results, youtube_folder_items())
+
+    def test_a_youtube_group_below_the_screen_follows_the_account_too(self):
+        frame, service = self._frame()
+        service.has_saved_browser_auth.return_value = False
+        frame.on_browse_youtube_music_search_result(_folder(frame, "YouTube"))
+        group = frame._youtube_music_current_results_view()
+        frame._youtube_music_results_views().append(YouTubeResultsView(title="Outra"))
+        frame._youtube_music_pending_result_selection = ""
+
+        service.has_saved_browser_auth.return_value = True
+        frame._sync_youtube_group_views()
+
+        self.assertEqual(group.results, youtube_folder_items())
+        self.assertEqual(group.selected_id, youtube_folder_items()[0].stable_id)
+        self.assertEqual(frame._youtube_music_pending_result_selection, "")
+
+    def test_without_the_account_the_music_group_keeps_its_home_and_offers_to_connect(self):
+        frame, service = self._frame()
+        service.has_saved_browser_auth.return_value = False
+        frame.on_connect_youtube_music = Mock(return_value=True)
+
+        frame.on_browse_youtube_music_search_result(_folder(frame, "YouTube Music"))
+
+        view = frame._youtube_music_current_results_view()
+        self.assertEqual(view.kind, VIEW_KIND_MUSIC_GROUP)
+        self.assertEqual([item.kind for item in view.results], [FOLDER_MUSIC_HOME, ACTION_CONNECT_ACCOUNT])
+        self.assertEqual(
+            frame.announcements[-1],
+            "YouTube Music: conecte a conta do YouTube para ver as suas playlists, as curtidas e o histórico.",
+        )
+
+        self.assertTrue(frame.on_browse_youtube_music_search_result(view.results[1]))
+        frame.on_connect_youtube_music.assert_called_once_with(None)
+
+    def test_connecting_in_the_music_group_brings_its_folders_with_focus_on_the_first_new_one(self):
+        frame, service = self._frame()
+        service.has_saved_browser_auth.return_value = False
+        frame.on_browse_youtube_music_search_result(_folder(frame, "YouTube Music"))
+
+        service.has_saved_browser_auth.return_value = True
+        frame._sync_youtube_group_views()
+
+        view = frame._youtube_music_current_results_view()
+        self.assertEqual(view.results, music_folder_items())
+        self.assertEqual(view.summary, "")
+        # O foco vai para a primeira pasta da conta, onde estava a linha de conectar.
+        self.assertEqual(frame._youtube_music_pending_result_selection, music_folder_items()[1].stable_id)
+
+        service.has_saved_browser_auth.return_value = False
+        frame._sync_youtube_group_views()
+        self.assertEqual([item.kind for item in view.results], [FOLDER_MUSIC_HOME, ACTION_CONNECT_ACCOUNT])
+        self.assertEqual(frame._youtube_music_pending_result_selection, view.results[1].stable_id)
+
+    def test_with_the_account_the_music_group_shows_its_folders(self):
+        frame, service = self._frame()
+        service.has_saved_browser_auth.return_value = True
+
+        frame.on_browse_youtube_music_search_result(_folder(frame, "YouTube Music"))
+
+        self.assertEqual(frame._youtube_music_search_results(), music_folder_items())
+
+    def test_with_the_account_the_youtube_group_shows_its_folders(self):
+        frame, service = self._frame()
+        service.has_saved_browser_auth.return_value = True
+
+        frame.on_browse_youtube_music_search_result(_folder(frame, "YouTube"))
+
+        self.assertEqual(frame._youtube_music_search_results(), youtube_folder_items())
+        self.assertEqual(frame.announcements[-1], "YouTube: 8 itens.")
 
     def test_the_library_is_a_list_that_follows_the_account(self):
         frame, _service = self._frame()
