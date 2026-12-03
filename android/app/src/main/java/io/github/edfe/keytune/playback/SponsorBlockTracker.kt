@@ -34,8 +34,8 @@ internal class SponsorBlockTracker(
     private val handler: Handler,
     private val settings: Settings,
     /**
-     * Silencia ou devolve o som de um trecho. Passa pelo crossfade, que cuida do volume de
-     * todos os players (o som pode estar noutro player que não o principal).
+     * Silencia ou devolve o som de um trecho. Passa pelo crossfade, que cuida do volume dos
+     * dois players: no meio dele, o silêncio vale só para a faixa que toca.
      */
     private val setMuted: (Boolean) -> Unit,
     /** Um aviso falado, com a categoria das Preferências, Acessibilidade em que ele entra. */

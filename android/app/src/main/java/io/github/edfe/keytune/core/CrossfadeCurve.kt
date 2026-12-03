@@ -23,11 +23,11 @@ object CrossfadeCurve {
     const val SHORT_FADE_MS = 180L
     const val SHORT_FADE_STEPS = 8
 
-    /** Quanto antes do crossfade a faixa que entra começa a carregar no segundo player. */
+    /** Quanto antes do crossfade a faixa que entra começa a carregar no outro player. */
     const val LOCAL_LEAD_MS = 1_200L
     const val STREAM_LEAD_MS = 3_000L
 
-    /** Quanto o crossfade espera o segundo player ficar pronto antes de desistir. */
+    /** Quanto o crossfade espera a faixa que entra ficar pronta antes de desistir. */
     const val LOCAL_TIMEOUT_MS = 5_000L
     const val STREAM_TIMEOUT_MS = 15_000L
 
@@ -76,7 +76,7 @@ object CrossfadeCurve {
     fun startPosition(durationMs: Long, crossfadeMs: Long): Long =
         (durationMs - crossfadeMs - startupHeadroomMs(crossfadeMs)).coerceAtLeast(0L)
 
-    /** Se já é hora de carregar a próxima faixa no segundo player. */
+    /** Se já é hora de carregar a próxima faixa no outro player. */
     fun shouldPrepare(positionMs: Long, durationMs: Long, crossfadeMs: Long, leadMs: Long): Boolean =
         fits(durationMs, crossfadeMs) &&
             durationMs - positionMs <= crossfadeMs + startupHeadroomMs(crossfadeMs) + leadMs

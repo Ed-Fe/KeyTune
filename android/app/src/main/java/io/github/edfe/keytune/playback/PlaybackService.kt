@@ -70,6 +70,8 @@ import java.util.concurrent.Executors
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private lateinit var player: ExoPlayer
+    /** Os dois players por trás de [player], para o crossfade. */
+    private lateinit var players: SwitchingPlayer
     private val app: KeyTuneApp get() = application as KeyTuneApp
     private val handler = Handler(Looper.getMainLooper())
 
@@ -121,8 +123,6 @@ class PlaybackService : MediaSessionService() {
     private lateinit var announcer: TrackAnnouncer
     private var announcedMediaId: String? = null
     private lateinit var dataSources: ResolvingDataSource.Factory
-    /** As do segundo player do crossfade: os vídeos do KeyTube vêm só com o áudio. */
-    private lateinit var audioDataSources: ResolvingDataSource.Factory
     /** O vídeo do KeyTube que já ganhou um link novo depois de um erro, para não tentar sem parar. */
     private var retriedVideoId: String? = null
     /**
@@ -145,14 +145,11 @@ class PlaybackService : MediaSessionService() {
         stopAtEnd = settings.repeatStop
         // Os links do YouTube viram o endereço do áudio só na hora de tocar (KeyTubeStreams).
         dataSources = ResolvingDataSource.Factory(DefaultDataSource.Factory(this), KeyTubeStreams.resolver)
-        audioDataSources = ResolvingDataSource.Factory(DefaultDataSource.Factory(this), KeyTubeStreams.audioResolver)
         KeyTubeStreams.wantsVideo = { videoId -> settings.showVideo && videoId in queuedVideos }
-        player = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
-            .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ true)
-            .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_NETWORK)
-            .build()
+        // Dois players iguais, e o serviço vê sempre o que toca: no crossfade, a faixa que entra
+        // toca no outro e passa a ser a do serviço, sem trocar de player no meio (Crossfader).
+        players = SwitchingPlayer(buildPlayer(handlesAudioFocus = true), buildPlayer(handlesAudioFocus = false))
+        player = players
         // A próxima faixa da fila já começa a carregar antes da hora, como o preload do Windows:
         // a troca (com ou sem crossfade) não espera o link do KeyTube nem o começo do arquivo.
         player.preloadConfiguration = ExoPlayer.PreloadConfiguration(NEXT_ITEM_PRELOAD_US)
@@ -196,21 +193,13 @@ class PlaybackService : MediaSessionService() {
         subtitleReader.applyTrackPreference()
         autoDj = AutoDjEngine(this, player, handler, settings, app.playlists)
         crossfader = Crossfader(
-            player,
+            players,
             handler,
             settings,
-            newPlayer = ::newCrossfadePlayer,
             allowed = { !isLive() && !abLoop.isActive },
             showsVideo = { item -> YouTubeLinks.videoId(item.mediaId)?.let(KeyTubeStreams.wantsVideo) == true },
-            finished = { item ->
-                app.resume.remove(item.mediaId)
-                markEpisodeFinished(item)
-            },
             autoDj = autoDj,
             mixChanged = ::applySkipSilence,
-            started = { item, automatic ->
-                announceTrack(item, if (automatic) Player.MEDIA_ITEM_TRANSITION_REASON_AUTO else Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
-            },
         )
         shortFade = ShortFade(
             handler,
@@ -453,7 +442,7 @@ class PlaybackService : MediaSessionService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             // O crossfade vê a troca primeiro: uma faixa escolhida no meio dele (pausado ou não)
             // o termina já, para ela voltar ao ponto onde parou e o locutor não esperar.
-            crossfader.itemChanged(reason)
+            crossfader.itemChanged()
             retriedVideoId = null
             liveReconnect.cancel()
             pendingRestoreNotice = null
@@ -469,10 +458,7 @@ class PlaybackService : MediaSessionService() {
             rememberPlaylistPoint(mediaItem, player.currentMediaItemIndex, player.currentPosition, force = true)
             abLoop.clear(announce = false)
             applySkipSilence()
-            // A faixa que entrou pelo crossfade já foi falada quando começou a soar.
-            val announced = crossfader.isOwnChange && mediaItem?.mediaId == announcedMediaId &&
-                reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
-            if (!announced) announceTrack(mediaItem, reason)
+            announceTrack(mediaItem, reason)
             if (mediaItem == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
             if (!app.settings.resumeLongMedia) return
             // Na mistura do crossfade ou do AutoDJ, a próxima já entra no ponto planejado.
@@ -491,7 +477,7 @@ class PlaybackService : MediaSessionService() {
             if (item != null && videoId != null && KeyTubeStreams.isLive(videoId) &&
                 item.localConfiguration?.mimeType != MimeTypes.APPLICATION_M3U8
             ) {
-                crossfader.replacingCurrent { player.replaceMediaItem(player.currentMediaItemIndex, MediaItems.asLive(item)) }
+                player.replaceMediaItem(player.currentMediaItemIndex, MediaItems.asLive(item))
                 player.prepare()
                 return
             }
@@ -681,16 +667,16 @@ class PlaybackService : MediaSessionService() {
     // --- Crossfade -------------------------------------------------------------
 
     /**
-     * O segundo player do crossfade: o mesmo jeito de abrir as mídias (mas só o áudio dos vídeos), a mesma sessão de áudio
-     * (o equalizador vale para ele também) e sem foco de áudio próprio, para não pausar o principal.
+     * Um dos dois players: o mesmo jeito de abrir as mídias e o equalizador nos dois. Só o
+     * player que toca a faixa do serviço tem o foco de áudio e para com os fones desconectados
+     * ([SwitchingPlayer.swap] passa os dois de um para o outro).
      */
-    private fun newCrossfadePlayer(): ExoPlayer = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
-        .setMediaSourceFactory(DefaultMediaSourceFactory(audioDataSources))
-        .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ false)
-        // A faixa que entra fica nele até acabar: o buffer é o de sempre.
+    private fun buildPlayer(handlesAudioFocus: Boolean): ExoPlayer = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
+        .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
+        .setAudioAttributes(AUDIO_ATTRIBUTES, handlesAudioFocus)
+        .setHandleAudioBecomingNoisy(handlesAudioFocus)
         .setWakeMode(C.WAKE_MODE_NETWORK)
         .build()
-        .also { it.audioSessionId = player.audioSessionId }
 
     // --- Retomada -------------------------------------------------------------
 
@@ -837,9 +823,7 @@ class PlaybackService : MediaSessionService() {
 
     /**
      * O nome da faixa que começou, falado pelo locutor por cima do começo. Repetir a mesma
-     * faixa, ou trocar a mesma de lugar na fila (uma reconexão ao vivo), não fala de novo. No
-     * crossfade em que o principal só passa para a faixa nova no fim, ela é falada quando
-     * começa a soar, no player dela ([Crossfader.isStarting]).
+     * faixa, ou trocar a mesma de lugar na fila (uma reconexão ao vivo), não fala de novo.
      */
     private fun announceTrack(item: MediaItem?, reason: Int) {
         // A faixa nova começa no volume cheio; no crossfade, a que sai ainda toca e a música
@@ -859,9 +843,7 @@ class PlaybackService : MediaSessionService() {
         }
         val metadata = item.mediaMetadata
         val track = AnnouncerPhrases.trackOf(metadata.title?.toString(), metadata.artist?.toString(), MediaItems.label(metadata)) ?: return
-        announcer.announce(track) {
-            player.playWhenReady && (player.currentMediaItem?.mediaId == item.mediaId || crossfader.isStarting(item.mediaId))
-        }
+        announcer.announce(track) { player.playWhenReady && player.currentMediaItem?.mediaId == item.mediaId }
     }
 
     // --- Rádio: a música de agora --------------------------------------------

@@ -125,19 +125,6 @@ internal class SeekStepPlayer(
         }
     }
 
-    /**
-     * A posição de onde sai o som: depois de um crossfade, o principal só espelha, calado, a
-     * faixa que outro player toca, e pode estar um pouco à frente ou atrás dele.
-     */
-    override fun getCurrentPosition(): Long = crossfader.soundingPositionMs ?: super.getCurrentPosition()
-
-    override fun getContentPosition(): Long =
-        if (isPlayingAd) super.getContentPosition() else crossfader.soundingPositionMs ?: super.getContentPosition()
-
-    override fun getBufferedPosition(): Long = super.getBufferedPosition().coerceAtLeast(currentPosition)
-
-    override fun getContentBufferedPosition(): Long = super.getContentBufferedPosition().coerceAtLeast(contentPosition)
-
     override fun getSeekBackIncrement(): Long = stepMs
 
     override fun getSeekForwardIncrement(): Long = stepMs
