@@ -13,7 +13,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultShuffleOrder
 import androidx.media3.exoplayer.source.ShuffleOrder
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
@@ -255,7 +254,7 @@ internal class SwitchingPlayer private constructor(
             index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true)
         }
         if (order.size != timeline.windowCount) return null
-        return DefaultShuffleOrder(order.toIntArray(), System.nanoTime())
+        return ShuffleOrder.DefaultShuffleOrder(order.toIntArray(), System.nanoTime())
     }
 
     /** Esvazia o [standby]: a cópia da fila deixa de valer. */
