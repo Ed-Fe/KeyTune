@@ -99,14 +99,16 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   tempo digitado (1 a 720) ou ao fim da faixa atual, e avisa quando faltam 5 minutos e
   quando falta 1. Pausa em vez de parar, como no Windows.
 - **Equalizador:** os presets do Windows, com as mesmas curvas e filtros (rádios FM e AM,
-  telefone, vinil, festa no vizinho e som automotivo incluídos), e presets próprios:
-  novo e duplicar na tela do equalizador, e **Editar preset**, que abre uma tela só do
-  preset com o nome, **Excluir**, a pré-amplificação e as 10 bandas do Windows, que andam
-  meio decibel por gesto. Os presets embutidos não mudam: lá, **Editar preset** cria uma
-  cópia e abre a cópia. O equalizador
-  abre pelo botão no canto esquerdo da barra do alto; dentro de uma pasta de uma aba, onde
-  esse canto é o **Voltar**, o botão **Equalizador** fica à direita, antes do KeyTube e das
-  Preferências. Como a aba do Windows, cada
+  telefone, vinil, festa no vizinho e som automotivo incluídos), e presets próprios. O
+  que se faz com os presets fica no botão **Ações**, ao lado de **Preset ativo**, na ordem
+  dos botões do Windows: **Novo…**, **Editar…**, **Duplicar…** e **Excluir**. **Editar…**
+  abre uma tela só do preset com o nome, a pré-amplificação e as 10 bandas do Windows, que
+  andam meio decibel por gesto; **Novo…** e **Duplicar…** criam o preset e já abrem essa
+  tela. Os presets embutidos não mudam: com um deles ativo, o menu tem só **Novo…** e
+  **Salvar cópia…**, que cria uma cópia e abre a cópia. O equalizador abre pelo botão
+  **Equalizador** da barra do alto, à direita, antes do KeyTube e das Preferências, em toda
+  aba, dentro das pastas também. O canto esquerdo da barra é só do **Voltar**, que aparece
+  quando há para onde voltar. Como a aba do Windows, cada
   playlist pode ter um equalizador só dela (**Usar um equalizador só para esta playlist**,
   na tela do equalizador aberta enquanto ela toca ou por **Equalizador desta playlist**),
   que vale enquanto toca um item dela; desligado, ela segue o equalizador geral. Aberta
@@ -335,7 +337,7 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **Rádios e podcasts:** o **Meu país** das rádios e o **País do catálogo** dos
   podcasts, as guias Rádios online e Podcasts do Windows.
 - **AutoDJ:** os padrões do AutoDJ (no Windows, ficam em Recursos adicionais).
-- **Equalizador:** o mesmo do botão no canto da barra do alto.
+- **Equalizador:** o mesmo do botão **Equalizador** da barra do alto.
 - **Teclado físico:** a lista das teclas, as mesmas do Windows. O S fala o status na
   ordem do Windows: o nome e se toca ou está pausado, a música da rádio, o tempo (ou
   "Transmissão ao vivo."), o item na fila, a repetição A-B, o volume, o que não está no

@@ -804,9 +804,6 @@ msgstr "Equalizer: %1$s"
 msgid "Ativar equalizador"
 msgstr "Enable equalizer"
 
-#. equalizer_preset_button
-msgid "Preset: %1$s"
-msgstr "Preset: %1$s"
 
 #. equalizer_preset_title
 msgid "Preset"
@@ -1984,9 +1981,6 @@ msgstr "What you change on the bars is saved to this preset right away."
 msgid "Compressor"
 msgstr "Compressor"
 
-#. equalizer_compressor_button
-msgid "Compressor: %1$s"
-msgstr "Compressor: %1$s"
 
 #. equalizer_compressor_changed
 msgid "Compressor: %1$s. %2$s"
@@ -1996,9 +1990,6 @@ msgstr "Compressor: %1$s. %2$s"
 msgid "ReplayGain"
 msgstr "ReplayGain"
 
-#. equalizer_replaygain_button
-msgid "ReplayGain: %1$s"
-msgstr "ReplayGain: %1$s"
 
 #. equalizer_replaygain_changed
 msgid "ReplayGain: %1$s. %2$s"
@@ -5675,3 +5666,15 @@ msgstr "Edit preset: %1$s"
 #. equalizer_preset_missing
 msgid "Este preset não existe mais."
 msgstr "This preset no longer exists."
+
+#. equalizer_edit_action
+msgid "Editar…"
+msgstr "Edit…"
+
+#. equalizer_save_copy_title
+msgid "Salvar cópia de: %1$s"
+msgstr "Save a copy of: %1$s"
+
+#. equalizer_save_copy
+msgid "Salvar cópia…"
+msgstr "Save copy…"

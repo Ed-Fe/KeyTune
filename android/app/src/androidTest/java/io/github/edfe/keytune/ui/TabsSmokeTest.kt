@@ -8,6 +8,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import io.github.edfe.keytune.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,13 +44,14 @@ class TabsSmokeTest {
             }
 
             // Tocar de novo na aba atual, abrir as Preferências pela barra do alto e voltar
-            // para outra aba. Nas abas, o equalizador fica no canto esquerdo da barra; numa
-            // tela aberta por cima, ali fica o Voltar, e o KeyTube e as Preferências somem.
+            // para outra aba. Nas abas, o equalizador fica à direita da barra, com o KeyTube e
+            // as Preferências, e o canto esquerdo fica vazio; numa tela aberta por cima, ali
+            // fica o Voltar, e os três somem.
             scenario.onActivity { activity ->
                 activity.findViewById<View>(R.id.tab_podcasts).performClick()
                 val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
-                assertEquals(activity.getString(R.string.equalizer_title), toolbar.navigationContentDescription?.toString())
-                assertTrue(!toolbar.menu.findItem(R.id.action_equalizer).isVisible)
+                assertNull(toolbar.navigationIcon)
+                assertTrue(toolbar.menu.findItem(R.id.action_equalizer).isVisible)
                 activity.findViewById<View>(R.id.action_settings).performClick()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -96,8 +98,9 @@ class TabsSmokeTest {
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 
-            // Dentro de uma pasta da aba, o Voltar fica no canto esquerdo e o equalizador passa
-            // para a direita, junto do KeyTube e das Preferências; ao subir, volta ao canto.
+            // Dentro de uma pasta da aba, o Voltar aparece no canto esquerdo e o equalizador
+            // continua à direita, junto do KeyTube e das Preferências; ao subir, o Voltar some
+            // e nada toma o lugar dele (o botão não muda de função sob o foco do TalkBack).
             scenario.onActivity { activity ->
                 val list = activity.visibleFragment()!!.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
                 (list.adapter as RowAdapter).rows.first { it.id.startsWith("FAVORITES|") }.onClick!!.invoke()
@@ -125,8 +128,8 @@ class TabsSmokeTest {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
-                assertEquals(activity.getString(R.string.equalizer_title), toolbar.navigationContentDescription?.toString())
-                assertTrue(!toolbar.menu.findItem(R.id.action_equalizer).isVisible)
+                assertNull(toolbar.navigationIcon)
+                assertTrue(toolbar.menu.findItem(R.id.action_equalizer).isVisible)
                 activity.findViewById<View>(R.id.tab_playlists).performClick()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -171,13 +174,22 @@ class TabsSmokeTest {
                 assertEquals(NowPlayingFragment::class.java, activity.visibleFragment()?.javaClass)
             }
 
-            // A tela do equalizador abre por cima do player e sai com o Voltar.
+            // A tela do equalizador abre por cima do player e sai com o Voltar. As ações do
+            // preset ficam todas no botão Ações; com o preset padrão (embutido), Novo e
+            // Salvar cópia, sem uma linha Editar à parte.
             scenario.onActivity { activity ->
                 activity.push(EqualizerFragment())
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 assertTrue(activity.visibleFragment() is EqualizerFragment)
+                val view = activity.visibleFragment()!!.requireView()
+                val rows = (view.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list).adapter as RowAdapter).rows
+                assertTrue(rows.none { it.id == "edit" })
+                assertTrue(rows.any { it.id == "preset" })
+                val actions = view.findViewById<android.widget.Button>(R.id.actionsButton)
+                assertEquals(View.VISIBLE, actions.visibility)
+                assertEquals(activity.getString(R.string.screen_actions), actions.text.toString())
                 activity.onBackPressedDispatcher.onBackPressed()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -249,7 +261,7 @@ class TabsSmokeTest {
             scenario.onActivity { activity ->
                 assertEquals(PlaylistsFragment::class.java, activity.visibleFragment()?.javaClass)
                 val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
-                assertEquals(activity.getString(R.string.equalizer_title), toolbar.navigationContentDescription?.toString())
+                assertNull(toolbar.navigationIcon)
             }
 
             // Girar a tela ou trocar o tema recria a janela com as abas guardadas.
