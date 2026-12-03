@@ -200,12 +200,15 @@ def cleanup_leftover_login_profiles() -> int:
     de um login em andamento são preservados.
     """
     pattern = os.path.join(tempfile.gettempdir(), _LOGIN_PROFILE_PREFIX + "*")
-    with _active_profiles_lock:
-        active = set(_active_profile_dirs)
     removed = 0
     for leftover in glob.glob(pattern):
-        if not os.path.isdir(leftover) or os.path.normcase(os.path.abspath(leftover)) in active:
+        if not os.path.isdir(leftover):
             continue
+        # Conferido sob a trava, depois do glob: um perfil criado agora já está
+        # registrado (ele é criado e registrado de uma vez, sob a mesma trava).
+        with _active_profiles_lock:
+            if os.path.normcase(os.path.abspath(leftover)) in _active_profile_dirs:
+                continue
         if _remove_profile_dir(leftover):
             removed += 1
     if removed:
@@ -319,6 +322,8 @@ class BrowserLoginSession:
             self._profile_key = os.path.normcase(os.path.abspath(self.profile_dir))
             _active_profile_dirs.add(self._profile_key)
         self._closed = False
+        self._cancelled = False
+        self._login_process = None
         _logger.info("Browser login started (browser=%s)", self.browser_label)
 
     def __enter__(self):
@@ -340,10 +345,16 @@ class BrowserLoginSession:
 
     def wait_for_sign_in(self, timeout_seconds=LOGIN_TIMEOUT_SECONDS):
         """Fase 1: janela visível, sem porta de depuração, até a pessoa fechá-la."""
+        if self._cancelled:
+            raise BrowserLoginCancelledError()
         started = time.monotonic()
         process = self._launch(["--new-window", _LOGIN_URL])
+        self._login_process = process
         try:
-            if not _wait_for_exit(process, timeout_seconds):
+            exited = _wait_for_exit(process, timeout_seconds)
+            if self._cancelled:
+                raise BrowserLoginCancelledError()
+            if not exited:
                 raise RuntimeError(
                     _(
                         "O tempo para entrar na conta acabou e o KeyTune fechou o navegador. "
@@ -358,7 +369,19 @@ class BrowserLoginSession:
                     ).format(browser=self.browser_label)
                 )
         finally:
+            self._login_process = None
             _stop_browser_process(process)
+
+    def cancel(self):
+        """Fecha a janela do login, se aberta (o KeyTune está fechando). Pode vir de outra thread."""
+        self._cancelled = True
+        process = self._login_process
+        if process is not None and process.poll() is None:
+            try:
+                process.kill()
+                process.wait(timeout=3)
+            except Exception:
+                pass
 
     def _wait_until_profile_is_free(self):
         deadline = time.monotonic() + _PROFILE_RELEASE_TIMEOUT_SECONDS
@@ -392,19 +415,24 @@ class BrowserLoginSession:
         navegador; assim, se outro programa tiver pegado a porta, a leitura falha em
         vez de falar com outro navegador.
         """
+        if self._closed or self._cancelled:
+            raise BrowserLoginCancelledError()
         self._wait_until_profile_is_free()
         port = _free_tcp_port()
         process = self._launch(["--headless=new", f"--remote-debugging-port={port}", "about:blank"])
+        read_ok = False
         try:
             deadline = time.monotonic() + _HEADLESS_READ_TIMEOUT_SECONDS
             try:
                 endpoint_port, endpoint_path = self._wait_for_devtools_endpoint(process, port, deadline)
-                return cdp.read_cookies_and_close(
+                cookies = cdp.read_cookies_and_close(
                     endpoint_port,
                     endpoint_path,
                     timeout_seconds=max(2.0, deadline - time.monotonic()),
                     is_alive=lambda: process.poll() is None,
                 )
+                read_ok = True
+                return cookies
             except cdp.CDPError as exc:
                 _logger.warning("Browser login: reading cookies over DevTools failed: %s", exc)
                 raise RuntimeError(
@@ -413,7 +441,8 @@ class BrowserLoginSession:
                     )
                 ) from exc
         finally:
-            if not _wait_for_exit(process, 10):
+            # Depois do Browser.close, o navegador sai sozinho; sem ele, é encerrado já.
+            if not (read_ok and _wait_for_exit(process, 10)):
                 _stop_browser_process(process)
 
     def export_cookies(self, output_path) -> str:

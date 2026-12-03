@@ -318,7 +318,7 @@ class YouTubeMusicFrameTests(unittest.TestCase):
         self.assertFalse(frame._is_youtube_music_browser_login_pending())
         self.assertEqual(len(captured["tasks"]), 1)
         task = captured["tasks"][0]
-        self.assertEqual(task["timeout_ms"], 120000)
+        self.assertEqual(task["timeout_ms"], 150000)
         service.save_browser_auth_from_keytune_login.assert_not_called()
 
         result = task["worker"]()
@@ -382,23 +382,52 @@ class YouTubeMusicFrameTests(unittest.TestCase):
         captured = self._start_keytune_browser_login(service, frame)
         captured["start"]()
         frame._youtube_music_operation_in_progress = True
+        retries = []
 
-        captured["threads"][0]()
+        with patch.object(
+            youtube_music_browser_login_frame_module.wx,
+            "CallLater",
+            side_effect=lambda _ms, fn, *args: retries.append((fn, args)),
+        ):
+            captured["threads"][0]()
 
-        # A leitura espera o outro trabalho; o login segue "em andamento".
+        # O KeyTune já voltou e avisou; a leitura espera o outro trabalho terminar,
+        # e o login segue "em andamento".
+        frame._bring_keytune_to_front_after_browser_login.assert_called_once()
+        self.assertEqual(frame.announcements[-1], "Lendo a conta do navegador...")
         self.assertEqual(captured["tasks"], [])
         self.assertTrue(frame._is_youtube_music_browser_login_pending())
+        self.assertEqual(len(retries), 1)
+
+        # A fila liberou (o trabalho terminou ou a aba foi fechada): a leitura começa.
         frame._youtube_music_operation_in_progress = False
-        frame._drain_youtube_music_pending_callbacks()
+        retry, args = retries[0]
+        retry(*args)
         self.assertEqual(len(captured["tasks"]), 1)
         self.assertFalse(frame._is_youtube_music_browser_login_pending())
         session.close.assert_not_called()
+
+    def test_closing_keytune_during_the_sign_in_closes_the_browser_and_the_profile(self):
+        session = Mock()
+        service = Mock()
+        service.start_keytune_login.return_value = session
+        frame = _DummyFrame(service)
+        session.wait_for_sign_in.side_effect = lambda: frame._cancel_youtube_music_browser_login()
+        captured = self._start_keytune_browser_login(service, frame)
+        captured["start"]()
+
+        captured["threads"][0]()
+
+        session.cancel.assert_called_once_with()
+        session.close.assert_called()
+        self.assertIsNone(frame._youtube_music_browser_login_session)
 
     def test_bringing_keytune_back_keeps_the_focus_the_person_already_chose(self):
         frame = _DummyFrame(Mock())
         frame.IsIconized = Mock(return_value=False)
         frame.Show = Mock()
         frame.Raise = Mock()
+        frame.IsEnabled = Mock(return_value=True)
         frame._restore_focus_after_browser_login = Mock()
         with patch.object(youtube_music_browser_login_frame_module.wx, "CallLater"):
             frame._focus_is_inside_keytune = Mock(return_value=True)
@@ -408,7 +437,12 @@ class YouTubeMusicFrameTests(unittest.TestCase):
             frame._focus_is_inside_keytune = Mock(return_value=False)
             frame._bring_keytune_to_front_after_browser_login("controle antigo")
             frame._restore_focus_after_browser_login.assert_called_once_with("controle antigo")
-        self.assertEqual(frame.Raise.call_count, 2)
+
+            # Com um diálogo modal aberto, a janela só vem para a frente; o foco fica no diálogo.
+            frame.IsEnabled.return_value = False
+            frame._bring_keytune_to_front_after_browser_login("controle antigo")
+            frame._restore_focus_after_browser_login.assert_called_once()
+        self.assertEqual(frame.Raise.call_count, 3)
 
     def test_dislike_does_not_skip_another_track_if_playback_already_advanced(self):
         service = Mock()

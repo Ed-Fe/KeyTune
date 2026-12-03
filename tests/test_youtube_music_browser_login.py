@@ -115,12 +115,18 @@ class _FakeCDPServer:
             message = json.loads(_server_read_client_frame(connection))
             self.received_methods.append(message.get("method"))
             # Um evento antes da resposta, como o navegador manda às vezes.
-            _server_send_text_frame(connection, json.dumps({"method": "Target.targetCreated", "params": {}}))
+            try:
+                _server_send_text_frame(connection, json.dumps({"method": "Target.targetCreated", "params": {}}))
+            except OSError:
+                return
             if self._error:
                 response = {"id": message.get("id"), "error": {"code": -32000, "message": "nope"}}
             else:
                 response = {"id": message.get("id"), "result": {"cookies": self._cookies}}
-            _server_send_text_frame(connection, json.dumps(response))
+            try:
+                _server_send_text_frame(connection, json.dumps(response))
+            except OSError:
+                return  # o cliente já desistiu (teste do navegador morto)
             try:
                 self.received_methods.append(json.loads(_server_read_client_frame(connection)).get("method"))
             except Exception:
@@ -405,6 +411,58 @@ class ExportCookiesViaBrowserLoginTests(unittest.TestCase):
             self._export(os.path.join(self.temp_root, "cookies.txt"))
         self.assertEqual(len(self.launched), 2)
         self._assert_profiles_removed()
+
+    def test_a_lockfile_still_held_by_windows_blocks_the_read(self):
+        original_launch = self._fake_launch
+        real_remove = browser_login.os.remove
+
+        def launch_and_leave_lockfile(args):
+            process = original_launch(args)
+            if "--headless=new" not in args:
+                profile = next(arg for arg in args if arg.startswith("--user-data-dir=")).split("=", 1)[1]
+                pathlib.Path(profile, "lockfile").write_text("", encoding="utf-8")
+            return process
+
+        def remove_held_lockfile(path):
+            # No Windows, o lockfile de um navegador vivo não pode ser apagado.
+            if os.path.basename(path) == "lockfile":
+                raise PermissionError("arquivo em uso")
+            real_remove(path)
+
+        with patch.object(browser_login, "_launch_browser", side_effect=launch_and_leave_lockfile), patch.object(
+            browser_login.os, "remove", side_effect=remove_held_lockfile
+        ), patch.object(cdp, "read_cookies_and_close") as read:
+            with self.assertRaisesRegex(RuntimeError, "segundo plano"):
+                self._export(os.path.join(self.temp_root, "cookies.txt"))
+        read.assert_not_called()
+        self.assertEqual(len(self.launched), 1)
+
+    def test_cancel_closes_the_login_window_and_reads_nothing(self):
+        session = browser_login.BrowserLoginSession()
+        self.addCleanup(session.close)
+        self.next_process_options = [{"never_exits": True}]
+
+        def launch_then_cancel(args):
+            process = self._fake_launch(args)
+            original_wait = process.wait
+
+            def wait(timeout=None):
+                if not process.terminated:
+                    session.cancel()  # o KeyTune fecha enquanto a pessoa está no navegador
+                return original_wait(timeout)
+
+            process.wait = wait
+            return process
+
+        with patch.object(browser_login, "_launch_browser", side_effect=launch_then_cancel):
+            with self.assertRaises(browser_login.BrowserLoginCancelledError):
+                session.wait_for_sign_in(1)
+        self.assertTrue(self.processes[0].terminated)
+        with patch.object(cdp, "read_cookies_and_close") as read:
+            with self.assertRaises(browser_login.BrowserLoginCancelledError):
+                session.export_cookies(os.path.join(self.temp_root, "cookies.txt"))
+        read.assert_not_called()
+        self.assertEqual(len(self.launched), 1)
 
     def test_login_timeout_closes_the_browser_and_skips_the_read(self):
         self.next_process_options = [{"never_exits": True}]

@@ -13,8 +13,10 @@ import wx
 from ...announcements import ANNOUNCE_ERRORS, ANNOUNCE_PROGRESS
 from ...i18n import _
 
-# Leitura headless dos cookies, espera do perfil e validação da conta.
-_BROWSER_LOGIN_READ_TIMEOUT_MS = 120000
+# Espera do perfil, leitura headless dos cookies, validação da conta e limpeza.
+_BROWSER_LOGIN_READ_TIMEOUT_MS = 150000
+# De quanto em quanto tempo a leitura tenta de novo enquanto outro trabalho ocupa a fila.
+_BUSY_RETRY_MS = 500
 
 
 class BrowserLoginMixin:
@@ -50,9 +52,12 @@ class BrowserLoginMixin:
             session = None
             try:
                 session = service.start_keytune_login()
+                # Guardado na janela para o KeyTune fechar o navegador se for encerrado agora.
+                self._youtube_music_browser_login_session = session
                 session.wait_for_sign_in()
             except Exception as exc:
                 if session is not None:
+                    self._youtube_music_browser_login_session = None
                     session.close()
                 self._post_youtube_music_browser_login_step(
                     self._finish_youtube_music_browser_login_early, exc, on_error, focus_before_connect
@@ -80,6 +85,14 @@ class BrowserLoginMixin:
             if session is not None:
                 session.close()
 
+    def _cancel_youtube_music_browser_login(self):
+        """No fechamento do KeyTune: fecha a janela do login e apaga o perfil."""
+        session = getattr(self, "_youtube_music_browser_login_session", None)
+        self._youtube_music_browser_login_session = None
+        if session is not None:
+            session.cancel()
+            session.close()
+
     def _finish_youtube_music_browser_login_early(self, error, on_error, focus_before_connect):
         """A janela do navegador fechou (ou nem abriu) e não há o que ler."""
         self._youtube_music_browser_login_pending = False
@@ -93,22 +106,33 @@ class BrowserLoginMixin:
         if not self:
             session.close()
             return
-        if getattr(self, "_youtube_music_operation_in_progress", False):
-            # Outro trabalho do YouTube Music está rodando; a leitura vem logo depois.
-            # Até lá, o login continua "em andamento" para ninguém abrir outro.
-            self._queue_youtube_music_post_operation_callback(
-                lambda: self._continue_youtube_music_browser_login(
-                    session, read_worker, on_success, on_error, focus_before_connect
-                )
-            )
-            return
-        self._youtube_music_browser_login_pending = False
         self._bring_keytune_to_front_after_browser_login(focus_before_connect)
-
         reading_message = _("Lendo a conta do navegador...")
         self._announce(reading_message, ANNOUNCE_PROGRESS)
         if hasattr(self, "_set_status_message"):
             self._set_status_message(reading_message)
+        self._read_youtube_music_browser_login(session, read_worker, on_success, on_error)
+
+    def _read_youtube_music_browser_login(self, session, read_worker, on_success, on_error):
+        if not self:
+            session.close()
+            return
+        if getattr(self, "_youtube_music_operation_in_progress", False):
+            # Outro trabalho do YouTube Music está rodando; a leitura vem logo depois.
+            # Até lá, o login continua "em andamento" para ninguém abrir outro. Tenta
+            # de novo em instantes (e não pela fila de depois do trabalho, que não é
+            # esvaziada quando a aba do YouTube é fechada no meio dele).
+            wx.CallLater(
+                _BUSY_RETRY_MS,
+                self._read_youtube_music_browser_login,
+                session,
+                read_worker,
+                on_success,
+                on_error,
+            )
+            return
+        self._youtube_music_browser_login_pending = False
+        self._youtube_music_browser_login_session = None
 
         def worker():
             # O serviço apaga o perfil no fim, dê certo ou não.
@@ -142,7 +166,8 @@ class BrowserLoginMixin:
                     self.Iconize(False)
                 self.Show()
                 self.Raise()
-                if not focus_inside_keytune:
+                # Com um diálogo modal aberto, a janela fica desativada: o foco é dele.
+                if not focus_inside_keytune and self.IsEnabled():
                     self._restore_focus_after_browser_login(previous_focus)
         except RuntimeError:
             # A janela já foi destruída (o KeyTune está fechando).
