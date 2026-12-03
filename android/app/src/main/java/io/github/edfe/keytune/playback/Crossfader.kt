@@ -185,7 +185,7 @@ internal class Crossfader(
     val isOwnChange: Boolean
         get() = changing || (ownTransition && main.currentMediaItem?.mediaId == ownItemId)
 
-    /** Se [mediaId] é a faixa que entra no crossfade de agora, já soando, com o principal ainda na que sai. */
+    /** Se [mediaId] é a faixa que entra no crossfade de agora, com o principal ainda na que sai. */
     fun isStarting(mediaId: String): Boolean = state == State.RUNNING && outgoingOnMain && incomingItem?.mediaId == mediaId
 
     /**
@@ -501,8 +501,9 @@ internal class Crossfader(
         stuck = false
         state = State.RUNNING
         if (outgoingOnMain) {
-            // O principal segue na que sai até o fim do crossfade: o locutor e o aviso já falam da nova.
-            incomingItem?.let { started(it, automatic) }
+            // O principal segue na que sai até o fim do crossfade: o locutor e o aviso já falam da
+            // nova (não a mesma faixa de novo, como na repetição de uma lista de uma faixa só).
+            incomingItem?.takeIf { it.mediaId != main.currentMediaItem?.mediaId }?.let { started(it, automatic) }
         } else {
             // O principal já está calado, espelhando a que sai: ele passa já para a que entra. O
             // silêncio do SponsorBlock da que sai fica com ela, no [lead].
@@ -535,6 +536,9 @@ internal class Crossfader(
             main.seekTo(index, positionMs)
             if (drivesSpeed && speed != null) main.setPlaybackSpeed(speed)
         }
+        // Os avisos da troca chegam dentro do salto; se um dia ele vier de dentro de um aviso do
+        // player, eles chegam depois, e a marca, só desta faixa, os reconhece.
+        markOwnTransition(incomingItem?.mediaId)
         val left = outgoingItem
         outgoingItem = null
         if (automatic && left != null) finished(left)
@@ -680,6 +684,13 @@ internal class Crossfader(
         if (outgoingOnMain) {
             outgoingOnMain = false
             if (!moveMainTo(position)) return
+        } else {
+            // O principal já estava nela, calado, desde o começo do crossfade: volta ao ponto
+            // em que ela parou, para não começar a soar já no meio.
+            own {
+                ownSeeks++
+                main.seekTo(position)
+            }
         }
         mainLevel = FULL_VOLUME
         endMix()
@@ -692,6 +703,8 @@ internal class Crossfader(
     private fun startMirror() {
         lastResyncAt = SystemClock.elapsedRealtime()
         resyncs = 0
+        // O atraso aprendido numa faixa (um link lento) não vale para a próxima (um arquivo).
+        lagMs = 0L
         measureLag = false
         endedAt = 0L
         stalledSince = 0L
@@ -813,6 +826,9 @@ internal class Crossfader(
             measureLag = false
             lagMs = MirrorSync.nextLag(lagMs, behind)
         }
+        val left = remainingMs(source)
+        // Perto do fim, um salto à frente faria o principal passar para a próxima antes da hora.
+        if (left != null && left < lagMs + END_GUARD_MS) return
         if (MirrorSync.needsResync(main.currentPosition, source.currentPosition, now - lastResyncAt, resyncs)) {
             lastResyncAt = now
             resyncs++
@@ -1029,5 +1045,7 @@ internal class Crossfader(
         const val PHASE_TICK_MS = 100L
         /** Quantos saltos a faixa que entra pode dar para voltar ao compasso numa transição. */
         const val MAX_SYNC_SEEKS = 2
+        /** Perto do fim da faixa, além do avanço, o principal calado não é mais acertado. */
+        const val END_GUARD_MS = 2_000L
     }
 }

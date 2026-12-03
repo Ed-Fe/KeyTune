@@ -134,6 +134,10 @@ internal class SeekStepPlayer(
     override fun getContentPosition(): Long =
         if (isPlayingAd) super.getContentPosition() else crossfader.soundingPositionMs ?: super.getContentPosition()
 
+    override fun getBufferedPosition(): Long = super.getBufferedPosition().coerceAtLeast(currentPosition)
+
+    override fun getContentBufferedPosition(): Long = super.getContentBufferedPosition().coerceAtLeast(contentPosition)
+
     override fun getSeekBackIncrement(): Long = stepMs
 
     override fun getSeekForwardIncrement(): Long = stepMs
