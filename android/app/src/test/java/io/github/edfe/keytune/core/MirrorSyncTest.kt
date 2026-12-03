@@ -10,14 +10,26 @@ class MirrorSyncTest {
     fun resyncsOnlyWhenFarApartAndNotTooOften() {
         val wait = MirrorSync.RESYNC_INTERVAL_MS
         // Perto um do outro: o principal, calado, fica onde está.
-        assertFalse(MirrorSync.needsResync(60_000, 60_300, wait, 0))
-        assertFalse(MirrorSync.needsResync(60_300, 60_000, wait, 0))
+        assertFalse(MirrorSync.needsResync(60_000, 60_000 + MirrorSync.DRIFT_MS, wait, 0))
+        assertFalse(MirrorSync.needsResync(60_000 + MirrorSync.DRIFT_MS, 60_000, wait, 0))
         // Longe, para qualquer lado: é levado ao ponto do outro.
         assertTrue(MirrorSync.needsResync(60_000, 61_000, wait, 0))
         assertTrue(MirrorSync.needsResync(61_000, 60_000, wait, 0))
         // Mas não logo depois de outro acerto, nem sem fim numa rede lenta.
         assertFalse(MirrorSync.needsResync(60_000, 61_000, wait - 1, 0))
         assertFalse(MirrorSync.needsResync(60_000, 61_000, wait, MirrorSync.MAX_RESYNCS))
+    }
+
+    @Test
+    fun theJumpAheadLearnsHowLongTheMainPlayerTakes() {
+        // Ficou 400 ms atrás depois do salto: o próximo vai 400 ms à frente.
+        assertEquals(400L, MirrorSync.nextLag(0, 400))
+        // Ainda 100 ms atrás: mais um pouco; 150 ms à frente: um pouco menos.
+        assertEquals(500L, MirrorSync.nextLag(400, 100))
+        assertEquals(350L, MirrorSync.nextLag(500, -150))
+        // Nunca para trás, nem longe demais.
+        assertEquals(0L, MirrorSync.nextLag(100, -500))
+        assertEquals(MirrorSync.MAX_LAG_MS, MirrorSync.nextLag(2_500, 4_000))
     }
 
     @Test

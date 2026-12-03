@@ -48,8 +48,8 @@ object KeyTubeStreams {
     val resolver: ResolvingDataSource.Resolver = resolverFor(allowVideo = true)
 
     /**
-     * O do segundo player do crossfade, que só toca o som por alguns segundos: sempre o
-     * áudio, sem baixar o arquivo com imagem.
+     * O dos players do crossfade, que tocam só o som da faixa (uma faixa mostrada com a imagem
+     * fica fora do crossfade): sempre o áudio, sem baixar o arquivo com imagem.
      */
     val audioResolver: ResolvingDataSource.Resolver = resolverFor(allowVideo = false)
 

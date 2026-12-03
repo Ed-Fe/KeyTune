@@ -208,6 +208,9 @@ class PlaybackService : MediaSessionService() {
             },
             autoDj = autoDj,
             mixChanged = ::applySkipSilence,
+            started = { item, automatic ->
+                announceTrack(item, if (automatic) Player.MEDIA_ITEM_TRANSITION_REASON_AUTO else Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
+            },
         )
         shortFade = ShortFade(
             handler,
@@ -466,7 +469,10 @@ class PlaybackService : MediaSessionService() {
             rememberPlaylistPoint(mediaItem, player.currentMediaItemIndex, player.currentPosition, force = true)
             abLoop.clear(announce = false)
             applySkipSilence()
-            announceTrack(mediaItem, reason)
+            // A faixa que entrou pelo crossfade já foi falada quando começou a soar.
+            val announced = crossfader.isOwnChange && mediaItem?.mediaId == announcedMediaId &&
+                reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
+            if (!announced) announceTrack(mediaItem, reason)
             if (mediaItem == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
             if (!app.settings.resumeLongMedia) return
             // Na mistura do crossfade ou do AutoDJ, a próxima já entra no ponto planejado.
@@ -831,7 +837,9 @@ class PlaybackService : MediaSessionService() {
 
     /**
      * O nome da faixa que começou, falado pelo locutor por cima do começo. Repetir a mesma
-     * faixa, ou trocar a mesma de lugar na fila (uma reconexão ao vivo), não fala de novo.
+     * faixa, ou trocar a mesma de lugar na fila (uma reconexão ao vivo), não fala de novo. No
+     * crossfade em que o principal só passa para a faixa nova no fim, ela é falada quando
+     * começa a soar, no player dela ([Crossfader.isStarting]).
      */
     private fun announceTrack(item: MediaItem?, reason: Int) {
         // A faixa nova começa no volume cheio; no crossfade, a que sai ainda toca e a música
@@ -851,7 +859,9 @@ class PlaybackService : MediaSessionService() {
         }
         val metadata = item.mediaMetadata
         val track = AnnouncerPhrases.trackOf(metadata.title?.toString(), metadata.artist?.toString(), MediaItems.label(metadata)) ?: return
-        announcer.announce(track) { player.playWhenReady && player.currentMediaItem?.mediaId == item.mediaId }
+        announcer.announce(track) {
+            player.playWhenReady && (player.currentMediaItem?.mediaId == item.mediaId || crossfader.isStarting(item.mediaId))
+        }
     }
 
     // --- Rádio: a música de agora --------------------------------------------
@@ -915,7 +925,6 @@ class PlaybackService : MediaSessionService() {
         const val RESTORE_NOTICE_DELAY_MS = 1_500L
         /** Quanto da próxima faixa fica carregado antes de ela começar (em microssegundos). */
         const val NEXT_ITEM_PRELOAD_US = 5_000_000L
-        /** O buffer do segundo player do crossfade: pronto com meio segundo, no máximo 15. */
         val AUDIO_ATTRIBUTES: AudioAttributes =
             AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
     }
