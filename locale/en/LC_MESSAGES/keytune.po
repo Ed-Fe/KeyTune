@@ -10512,29 +10512,20 @@ msgstr "Radio actions"
 msgid "Mostra os comandos da lista e do item selecionado."
 msgstr "Shows commands for the list and the selected item."
 
-msgid "Entrar pelo navegador do KeyTune (resolve Chrome/Brave no Windows)"
-msgstr "Sign in through KeyTune's browser (fixes Chrome/Brave on Windows)"
+msgid "A janela do navegador foi fechada antes de você entrar na conta do YouTube. A conexão foi cancelada."
+msgstr "The browser window was closed before you signed in to your YouTube account. The connection was cancelled."
 
-msgid "Entrar pelo navegador do KeyTune (recomendado)"
-msgstr "Sign in through KeyTune's browser (recommended)"
+msgid "Não encontrei o Chrome, o Brave nem o Edge instalados para abrir o login."
+msgstr "Couldn't find Chrome, Brave, or Edge installed to open the sign-in."
 
-msgid "Firefox"
-msgstr "Firefox"
+msgid "O tempo para entrar na conta acabou e o KeyTune fechou o navegador. Tente de novo e feche a janela do navegador quando terminar."
+msgstr "The time to sign in ran out and KeyTune closed the browser. Try again and close the browser window when you're done."
 
-msgid "Não encontrei o Edge, o Chrome nem o Brave instalados para abrir o login."
-msgstr "Couldn't find Edge, Chrome, or Brave installed to open the sign-in."
+msgid "O {browser} fechou logo ao abrir, sem mostrar a janela do login. Feche todas as janelas do {browser} e tente de novo."
+msgstr "{browser} closed right after opening, without showing the sign-in window. Close all {browser} windows and try again."
 
-msgid "Tempo esgotado esperando o login no YouTube Music. Tente de novo."
-msgstr "Timed out waiting for the YouTube Music sign-in. Try again."
-
-msgid "Não consegui ler os cookies do {browser} depois do login."
-msgstr "Couldn't read the cookies from {browser} after sign-in."
-
-msgid "O login não trouxe os cookies de sessão do YouTube (LOGIN_INFO e SAPISID). Entre na sua conta em music.youtube.com e espere a página carregar."
-msgstr "The sign-in didn't bring the YouTube session cookies (LOGIN_INFO and SAPISID). Sign in to your account at music.youtube.com and wait for the page to load."
-
-msgid "Não consegui abrir a porta de depuração do {browser}. Feche todas as janelas do {browser} e tente de novo."
-msgstr "Couldn't open {browser}'s debugging port. Close all {browser} windows and try again."
+msgid "Não consegui ler os cookies do {browser} depois do login. Tente de novo."
+msgstr "Couldn't read the cookies from {browser} after sign-in. Try again."
 
 msgid "Nenhum cookie válido do YouTube foi encontrado após o login."
 msgstr "No valid YouTube cookies were found after sign-in."

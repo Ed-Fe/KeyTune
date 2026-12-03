@@ -1094,6 +1094,10 @@ msgstr ""
 msgid "A integração com YouTube Music e YouTube está desativada. Ative essa opção em Preferências, na aba Recursos adicionais."
 msgstr ""
 
+#: src/player/youtube_music/browser_login.py
+msgid "A janela do navegador foi fechada antes de você entrar na conta do YouTube. A conexão foi cancelada."
+msgstr ""
+
 #: src/player/welcome/dialog.py
 msgid "A janela principal é dividida em algumas áreas:\n\nAbas, na parte de cima: cada aba é uma playlist aberta. Use Ctrl+Tab e Ctrl+Shift+Tab para alternar entre elas, e Ctrl+T para criar uma nova.\n\nLista de itens, à esquerda em cada aba: mostra os arquivos da playlist atual ou os itens de uma pasta. Use as setas para navegar, Enter para tocar ou abrir, e Tab para mover o foco entre a lista e o player.\n\nÁrea do player, à direita: mostra o vídeo quando houver, ou apenas indica que o áudio está tocando. O controle de reprodução é feito por teclado: Espaço para tocar ou pausar, setas esquerda/direita para avançar ou voltar, e setas para cima/baixo para o volume.\n\nBarra de tempo e barra de status, na parte de baixo: mostram o andamento da mídia atual e mensagens rápidas sobre as ações realizadas."
 msgstr ""
@@ -3206,6 +3210,7 @@ msgid "Caminho da mídia atual copiado."
 msgstr ""
 
 #: src/player/youtube_music/auth.py
+#: src/player/youtube_music/browser_login.py
 msgid "Caminho de saída inválido para o arquivo de cookies."
 msgstr ""
 
@@ -4865,10 +4870,6 @@ msgstr ""
 msgid "Entrar pelo navegador do KeyTune"
 msgstr ""
 
-#: src/player/youtube_music/auth.py
-msgid "Entrar pelo navegador do KeyTune (recomendado)"
-msgstr ""
-
 #: src/player/frames/playback/sponsorblock.py
 msgid "Enviando o trecho..."
 msgstr ""
@@ -5673,7 +5674,7 @@ msgid "Finlândia"
 msgstr ""
 
 #: src/player/youtube_music/auth.py
-msgid "Firefox"
+msgid "Firefox (recomendado)"
 msgstr ""
 
 #: src/player/youtube_music/streams.py
@@ -7297,7 +7298,7 @@ msgstr ""
 msgid "Nenhum conteúdo relacionado inédito encontrado."
 msgstr ""
 
-#: src/player/youtube_music/auth.py
+#: src/player/youtube_music/browser_login.py
 msgid "Nenhum cookie válido do YouTube foi encontrado após o login."
 msgstr ""
 
@@ -7782,16 +7783,16 @@ msgstr ""
 msgid "Nunca"
 msgstr ""
 
-#: src/player/youtube_music/auth.py
-msgid "Não consegui abrir a porta de depuração do {browser}. Feche todas as janelas do {browser} e tente de novo."
+#: src/player/youtube_music/browser_login.py
+msgid "Não consegui ler os cookies do {browser} depois do login. Tente de novo."
 msgstr ""
 
 #: src/player/frames/radio/directory.py
 msgid "Não dá para saber se o cadastro de {name} foi gravado. Procure a rádio antes de tentar de novo."
 msgstr ""
 
-#: src/player/youtube_music/auth.py
-msgid "Não encontrei o Edge, o Chrome nem o Brave instalados para abrir o login."
+#: src/player/youtube_music/browser_login.py
+msgid "Não encontrei o Chrome, o Brave nem o Edge instalados para abrir o login."
 msgstr ""
 
 #: src/player/update/service.py
@@ -9087,10 +9088,6 @@ msgstr ""
 msgid "O item recente selecionado não está mais disponível."
 msgstr ""
 
-#: src/player/youtube_music/auth.py
-msgid "O login não trouxe os cookies de sessão do YouTube (LOGIN_INFO e SAPISID). Entre na sua conta em music.youtube.com e espere a página carregar."
-msgstr ""
-
 #: src/player/plugins/manifest.py
 msgid "O manifesto deve ser um objeto JSON."
 msgstr ""
@@ -9344,6 +9341,10 @@ msgstr ""
 msgid "O tempo acabou esperando o KeyTune fechar."
 msgstr ""
 
+#: src/player/youtube_music/browser_login.py
+msgid "O tempo para entrar na conta acabou e o KeyTune fechou o navegador. Tente de novo e feche a janela do navegador quando terminar."
+msgstr ""
+
 #: src/player/manual/dialog.py
 msgid "O trecho \"{text}\" não foi encontrado no manual."
 msgstr ""
@@ -9440,6 +9441,10 @@ msgstr ""
 
 #: src/player/youtube_music/streams.py
 msgid "O yt-dlp não retornou uma URL reproduzível para esta faixa do YouTube Music."
+msgstr ""
+
+#: src/player/youtube_music/browser_login.py
+msgid "O {browser} fechou logo ao abrir, sem mostrar a janela do login. Feche todas as janelas do {browser} e tente de novo."
 msgstr ""
 
 #: src/player/youtube_music/auth.py
