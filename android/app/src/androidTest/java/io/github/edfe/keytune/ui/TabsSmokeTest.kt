@@ -218,7 +218,9 @@ class TabsSmokeTest {
                 val groupRows = (list.adapter as RowAdapter).rows
                 assertEquals(listOf(UP_ROW_ID, "connect-account"), groupRows.map { it.id })
                 assertEquals(activity.getString(R.string.keytube_connect_youtube), groupRows[1].title)
+                // O Voltar do grupo sobe para o início, pela própria tela.
                 activity.onBackPressedDispatcher.onBackPressed()
+                assertEquals(rootRows.map { it.id }, (list.adapter as RowAdapter).rows.map { it.id })
                 val source = keyTubeView.findViewById<android.widget.Button>(R.id.searchSource)
                 assertEquals(View.VISIBLE, source.visibility)
                 assertEquals(

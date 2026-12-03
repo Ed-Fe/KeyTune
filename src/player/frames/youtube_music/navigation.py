@@ -159,7 +159,9 @@ class ResultsNavigationMixin:
         return view
 
     def _fill_youtube_group_view(self, view):
-        if self._get_youtube_music_service().has_saved_browser_auth():
+        # Cookies salvos que o YouTube recusou contam como sem conta: a conexão precisa ser refeita.
+        connected = self._get_youtube_music_service().has_saved_browser_auth()
+        if connected and not getattr(self, "_youtube_music_auth_invalid", False):
             view.results = youtube_folder_items()
             view.summary = ""
             return

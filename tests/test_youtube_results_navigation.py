@@ -864,6 +864,21 @@ class HomeListTests(unittest.TestCase):
         frame._sync_youtube_group_views()
         self.assertEqual([item.kind for item in view.results], [ACTION_CONNECT_ACCOUNT])
 
+    def test_cookies_the_youtube_refused_bring_back_the_connect_row(self):
+        frame, service = self._frame()
+        service.has_saved_browser_auth.return_value = True
+        frame.on_browse_youtube_music_search_result(_folder(frame, "YouTube"))
+
+        # O arquivo continua salvo, mas os cookies venceram.
+        frame._youtube_music_auth_invalid = True
+        frame._sync_youtube_group_views()
+        view = frame._youtube_music_current_results_view()
+        self.assertEqual([item.kind for item in view.results], [ACTION_CONNECT_ACCOUNT])
+
+        frame._youtube_music_auth_invalid = False
+        frame._sync_youtube_group_views()
+        self.assertEqual(view.results, youtube_folder_items())
+
     def test_a_youtube_group_below_the_screen_follows_the_account_too(self):
         frame, service = self._frame()
         service.has_saved_browser_auth.return_value = False

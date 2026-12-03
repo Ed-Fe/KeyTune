@@ -205,7 +205,7 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
                 announce(notice)
             }
             is Place.InGroup -> {
-                showGroup(current.group)
+                showGroup(current.group, firstGroupRowId(current.group))
                 announce(notice)
             }
             else -> {
@@ -286,8 +286,12 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
     private fun showGroup(group: Group, focusId: String? = null) {
         setCanGoBack(true)
         setHeading(trail.path(::placeName))
-        val folders = groupFolders(group).map { folder -> folderRow(folder.name, getString(folder.label)) { enterFolder(folder) } }
-        val rows = leadingRows() + if (group == Group.YOUTUBE && !app.keyTubeAccount.isSignedIn) listOf(connectRow()) else folders
+        val inside = if (group == Group.YOUTUBE && !app.keyTubeAccount.isSignedIn) {
+            listOf(connectRow())
+        } else {
+            groupFolders(group).map { folder -> folderRow(folder.name, getString(folder.label)) { enterFolder(folder) } }
+        }
+        val rows = leadingRows() + inside
         val empty = if (app.keyTubeAccount.isSignedIn) getString(R.string.keytube_empty_list) else getString(R.string.keytube_start)
         showFolders(rows, empty, indexOfRow(rows, focusId) ?: 0)
     }

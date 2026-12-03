@@ -167,6 +167,8 @@ def music_folder_items():
 def home_folder_items():
     """O início da aba: uma pasta para cada serviço e o que vale para os dois."""
     return [
+        # A lista de dentro do grupo YouTube depende da conta e é montada pela janela;
+        # este payload só serve para listar todas as pastas (flat_folder_items).
         YouTubeFolderItem(FOLDER_GROUP_YOUTUBE, _("YouTube"), payload=tuple(youtube_folder_items())),
         YouTubeFolderItem(FOLDER_GROUP_MUSIC, _("YouTube Music"), payload=tuple(music_folder_items())),
         YouTubeFolderItem(FOLDER_CHARTS, _("Em alta")),
