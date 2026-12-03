@@ -53,7 +53,10 @@ class RpcProtocolTests(unittest.TestCase):
         self.process.stdin.write(json.dumps({"id": request_id, "action": action, **fields}) + "\n")
         self.process.stdin.flush()
 
-    def wait_for(self, count, timeout=5):
+    # Generoso de propósito: o primeiro Node do Windows no CI pode levar vários segundos só para
+    # abrir (o antivírus confere o node.exe). A espera acaba assim que as respostas chegam, e os
+    # testes de tempo comparam os instantes das respostas, não este prazo.
+    def wait_for(self, count, timeout=30):
         deadline = time.monotonic() + timeout
         while len(self.answers) < count and time.monotonic() < deadline:
             time.sleep(0.02)
@@ -98,7 +101,7 @@ class RpcProtocolTests(unittest.TestCase):
         self.send(1, "hang")
         self.send(2, "fast", value="depois")
 
-        answers = self.wait_for(2, timeout=5)
+        answers = self.wait_for(2)
 
         self.assertIn("demorou demais", answers[1]["error"])
         self.assertEqual(answers[2]["value"], "depois")
@@ -107,7 +110,7 @@ class RpcProtocolTests(unittest.TestCase):
         for request_id in range(1, 6):
             self.send(request_id, "slow", value=request_id)
 
-        answers = self.wait_for(5, timeout=8)
+        answers = self.wait_for(5)
 
         self.assertEqual(answers[1]["value"], 1)
         self.assertIn("ocupado", answers[5]["error"])
