@@ -6,6 +6,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -18,23 +19,23 @@ import kotlin.math.abs
 
 /**
  * O crossfade entre faixas, como no KeyTune para Windows: perto do fim da faixa, as duas
- * tocam juntas por [Settings.crossfadeSeconds] segundos, uma subindo e a outra descendo.
+ * tocam juntas por [Settings.crossfadeSeconds] segundos, uma subindo e a outra descendo, na
+ * curva do Windows ([CrossfadeCurve]).
  *
- * O player principal (o da sessão, da notificação e das telas) passa logo para a próxima
- * faixa; um segundo player, na mesma sessão de áudio (o equalizador vale para os dois), toca
- * o fim da faixa que sai. Assim a fila, o título e a notificação mudam na hora, como no
- * Windows. O segundo player carrega o fim da faixa um pouco antes ([CrossfadeCurve.LOCAL_LEAD_MS]
- * ou [CrossfadeCurve.STREAM_LEAD_MS] para o KeyTube); se não fica pronto a tempo, a troca é a
- * comum, sem crossfade.
+ * Como no Windows, cada faixa toca num player só, do começo ao fim, e é decodificada uma vez
+ * só; a música do KeyTube que o player que toca já começou a baixar é lida do cache pelo outro
+ * ([StreamCache]), sem baixar de novo. Há dois players ([SwitchingPlayer]): a faixa que entra
+ * carrega no que está livre, com uma cópia da fila, no ponto em que entra, enquanto a que sai
+ * segue onde está, sem nenhum salto. Quando a que entra começa a soar, ela passa a ser a do
+ * serviço (a fila, o título, a notificação, os controles, o locutor), e a que sai continua
+ * sozinha no outro player, descendo, até acabar. Antes, a faixa que saía passava de um player
+ * para o outro por um salto até a mesma posição; o salto do Media3 não é exato (MP3 VBR,
+ * quadros de AAC e FLAC), e a mesma música, alta, tocada nos dois por um instante, soava como
+ * uma picotada.
  *
  * Com [Settings.crossfadeOnManualChange], avançar e voltar de faixa pelos controles também
- * passa por aqui ([change]): a faixa atual segue tocando enquanto o segundo player a carrega
- * um pouco à frente, e a troca acontece com o crossfade quando ele chega lá, até o limite do
- * Windows.
- *
- * A passagem não tem buraco: o segundo player começa a tocar em silêncio, alinhado com o
- * principal, e só quando o som dele já está saindo o som passa para ele, aos poucos, em
- * [SWAP_MS] ([swap]); aí o principal vai para a próxima faixa ([handOff]).
+ * passa por aqui ([change]): a faixa escolhida carrega no outro player, e o crossfade começa
+ * assim que ela fica pronta; se ela não carrega a tempo, a troca é a comum.
  *
  * Com o AutoDJ ([AutoDjEngine]), a transição segue o plano dele, como no Windows: começa na
  * batida marcada da faixa que sai, a que entra começa na fronteira de frase dela, no tempo da
@@ -42,83 +43,112 @@ import kotlin.math.abs
  * posição da faixa que sai.
  *
  * Pausar no meio do crossfade não corta a faixa que sai: o fade curto ([ShortFade]) desce
- * as duas juntas, cada uma do volume em que está ([setFadeGain]); o segundo player pausa com
- * o principal e a transição espera ([hold]). No play, as duas seguem juntas de onde pararam.
+ * as duas juntas, cada uma do volume em que está ([setFadeGain]); a que sai pausa com a outra
+ * e a transição espera ([hold]). No play, as duas seguem juntas de onde pararam.
+ *
+ * Uma faixa mostrada com a imagem do vídeo fica fora: a imagem não passa de um player para o
+ * outro no meio da faixa.
  */
 @OptIn(UnstableApi::class)
 internal class Crossfader(
-    private val main: ExoPlayer,
+    private val players: SwitchingPlayer,
     private val handler: Handler,
     private val settings: Settings,
-    /** Cria o segundo player, igual ao principal, sem foco de áudio próprio. */
-    private val newPlayer: () -> ExoPlayer,
     /** Se a faixa atual aceita crossfade agora (não é ao vivo, nem está em repetição A-B). */
     private val allowed: () -> Boolean,
-    /** A faixa que saiu pelo crossfade automático tocou até o fim. */
-    private val finished: (MediaItem) -> Unit,
+    /** Se a faixa é mostrada com a imagem do vídeo (aí ela fica fora do crossfade). */
+    private val showsVideo: (MediaItem) -> Boolean,
     /** O AutoDJ, com as transições planejadas e o crossfade de cada playlist. */
     private val autoDj: AutoDjEngine? = null,
     /** Uma transição do AutoDJ começou ou terminou (o pular silêncio fica de fora nela). */
     private val mixChanged: () -> Unit = {},
 ) {
+    /** O lugar de uma troca de faixa pedida pelos controles: o item da fila e a posição nele. */
+    data class Target(val index: Int, val positionMs: Long = C.TIME_UNSET)
+
     /**
-     * IDLE: nada. PREPARING: o segundo player carrega. STARTING: ele toca em silêncio, à espera
-     * do som sair. SWAPPING: os dois tocam a mesma faixa e o som passa de um para o outro em
-     * [SWAP_MS]. RUNNING: as duas faixas tocam juntas, uma subindo e a outra descendo.
+     * IDLE: nenhum crossfade. PREPARING: a faixa que entra carrega no outro player.
+     * RUNNING: as duas tocam juntas, a que entra já como a do serviço.
      */
-    private enum class State { IDLE, PREPARING, STARTING, SWAPPING, RUNNING }
+    private enum class State { IDLE, PREPARING, RUNNING }
 
     private var state = State.IDLE
-    private var helper: ExoPlayer? = null
-    private var outgoing: MediaItem? = null
-    /** No crossfade automático, a posição da faixa que sai onde as duas começam a tocar juntas. */
+
+    /** A faixa que sai, tocando sozinha no outro player até acabar (só em RUNNING). */
+    private var outgoing: ExoPlayer? = null
+    /** A faixa que entra, carregando no outro player (PREPARING). */
+    private var incomingItem: MediaItem? = null
+    /** Se a transição é a do fim da faixa, e não uma troca pedida pelos controles. */
+    private var automatic = false
+    /** A troca pedida pelos controles, feita sem crossfade se a faixa escolhida não carregar. */
+    private var requested: (() -> Unit)? = null
+
+    /** Na transição automática, a posição da faixa que sai onde as duas começam juntas. */
     private var startAtMs = 0L
     private var lengthMs = 0L
     private var deadline = 0L
     private var rampStart = 0L
-    /**
-     * No crossfade comum, quanto a faixa que entra já tocou de fato (null enquanto ela não
-     * saiu): o relógio dela para se ela trava para carregar no meio.
-     */
+    /** Quanto a faixa que entra já tocou de fato (null enquanto ela não saiu). */
     private var incomingPlayedMs: Long? = null
     private var lastRampAt = 0L
-    /** A próxima falhou ou não saiu a tempo: o crossfade segue pelo relógio até o fim. */
+    /** A que entra travou: o crossfade segue pelo relógio até o fim. */
     private var stuck = false
-    /** Quando a passagem do segundo player começou (SWAPPING). */
-    private var swapStart = 0L
-    /** Em STARTING: onde o segundo player estava ao começar a tocar, e até quando esperar. */
-    private var helperStartMs = 0L
-    private var startDeadline = 0L
-    private var alignments = 0
-    /** A troca de faixa que o usuário pediu e espera o segundo player ficar pronto. */
-    private var deferred: (() -> Unit)? = null
+    /**
+     * Quando o crossfade começou a fechar depressa (um salto no meio do AutoDJ, outra faixa
+     * escolhida): a que sai desce e a do serviço sobe em [CLOSE_MS]; 0 fora disso.
+     */
+    private var closingAt = 0L
+    private var closeFromIncoming = 0f
+    private var closeFromOutgoing = 0f
+    /**
+     * A passagem (faixa que toca, próxima) cujo crossfade não deu certo (atrasou ou falhou):
+     * ela fica com a troca comum, sem carregar de novo a cada passo.
+     */
+    private var declined: Pair<String, String>? = null
+
     /** A transição do AutoDJ em preparo ou em andamento. */
     private var mix: AutoDjTransition? = null
+    /** O andamento da transição do AutoDJ, que só sobe. */
+    private var mixProgress = 0.0
     /** A velocidade escolhida pelo usuário, que volta ao fim da transição do AutoDJ. */
     private var baseSpeed = 1f
     private var lastCorrectionAt = 0L
     private var syncSeeks = 0
-    /** O volume do crossfade de cada player, antes do ganho do fade curto ([fadeGain]). */
-    private var mainLevel = FULL_VOLUME
-    private var helperLevel = 0f
+
+    /** O volume do crossfade de cada faixa, antes do fade curto e do silêncio do SponsorBlock. */
+    private var activeLevel = FULL_VOLUME
+    private var outgoingLevel = 0f
     /** O ganho do fade curto de pausar e parar, sobre os dois players. */
     private var fadeGain = 1f
-    /** Quando uma pausa segurou o crossfade em andamento ([hold]); 0 quando ele não está parado. */
-    private var heldAt = 0L
-    /** Se o crossfade está trocando a faixa do player principal ([ownChange]). */
-    private var changing = false
-    // O serviço trocou a faixa atual por outra versão dela ([replacingCurrent]). Como isso
-    // acontece dentro de um aviso do player, a troca só é avisada depois; vale até lá.
-    private var sameItem = false
+    /** Zero num trecho que o SponsorBlock silencia, na faixa do serviço. */
+    private var muteGain = 1f
+    /** O silêncio do SponsorBlock da faixa que sai, guardado quando a que entra passa a ser a do serviço. */
+    private var outgoingMute = 1f
 
-    /** Se a transição do AutoDJ está mexendo na velocidade do player principal. */
+    /** Quando uma pausa segurou a faixa que sai e o crossfade ([hold]); 0 quando nada está parado. */
+    private var heldAt = 0L
+
+    /** Se o crossfade está mexendo no player do serviço agora ([own]). */
+    private var changing = false
+    /** Saltos do próprio crossfade no player do serviço cujo aviso ainda não chegou. */
+    private var ownSeeks = 0
+
+    /** Se a transição do AutoDJ está mexendo na velocidade. */
     var drivesSpeed = false
         private set
 
-    val isActive: Boolean get() = state != State.IDLE
-
-    /** Se as duas faixas já tocam juntas, com a próxima no player principal. */
+    /** Se as duas faixas tocam juntas agora. */
     val isMixing: Boolean get() = state == State.RUNNING
+
+    /** Se a faixa que sai ainda soa no outro player: o fade de pausar tem o que descer. */
+    val outgoingSounding: Boolean
+        get() = heldAt == 0L && outgoing?.isPlaying == true
+
+    /**
+     * Se a troca de faixa de agora é a do próprio crossfade (a faixa que entra passando a ser a
+     * do serviço): o serviço não leva essa faixa ao ponto onde ela tinha parado.
+     */
+    val isOwnChange: Boolean get() = changing
 
     private val tick = object : Runnable {
         override fun run() {
@@ -127,167 +157,189 @@ internal class Crossfader(
         }
     }
 
-    private val mainListener = object : Player.Listener {
+    /** Ouve o player do serviço: passa, com os outros ouvintes, para o player que toca. */
+    private val activeListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) schedule()
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-            // Uma pausa por qualquer caminho (foco de áudio, fone desligado, temporizador):
-            // o segundo player não pode seguir tocando sozinho. No meio do crossfade, ele
-            // pausa junto e a transição espera; antes dele, o que carregava é deixado.
-            when {
-                state == State.RUNNING && !playWhenReady -> hold()
-                state == State.RUNNING -> if (!main.isSuppressed()) resumeHeld()
-                !playWhenReady -> settle()
-            }
+            if (!changing) followPause()
         }
 
         override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
-            // Uma ligação ou outro app que pega o som por um tempo cala o principal sem pausá-lo:
-            // o segundo player para junto e volta junto com ele.
-            when {
-                state == State.RUNNING && main.isSuppressed() -> hold()
-                state == State.RUNNING -> if (main.playWhenReady) resumeHeld()
-                main.isSuppressed() -> settle()
-            }
+            if (!changing) followPause()
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // A troca feita pelo próprio crossfade ([handOff], [startMix]), ou a mesma faixa em
-            // outra versão ([replacingCurrent]), é a dele.
-            if (changing || sameItem) {
-                sameItem = false
+            declined = null
+        }
+
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            if (reason != Player.DISCONTINUITY_REASON_SEEK) return
+            if (ownSeeks > 0) {
+                ownSeeks--
                 return
             }
-            // A pessoa escolheu outra coisa no meio do crossfade (pausado ou não): a faixa
-            // que saía não segue nem volta junto com ela.
-            if (dropForeign(reason)) return
-            if (state != State.PREPARING && state != State.STARTING && state != State.SWAPPING) return
-            when {
-                // A fila foi trocada: a troca pedida valia para a fila antiga e é deixada.
-                reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED -> cancel()
-                // A faixa mudou por outro caminho enquanto o fim dela carregava: fica a troca comum.
-                deferred == null && mediaItem !== outgoing -> cancel()
+            if (changing || oldPosition.mediaItemIndex != newPosition.mediaItemIndex) return
+            seekedInPlace()
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (changing) return
+            when (playbackState) {
+                // Parado ou com erro: nada segue tocando por fora.
+                Player.STATE_IDLE -> stopAll()
+                // A fila acabou: a que entra acabou junto (era curta), ou a que carregava não entra mais.
+                Player.STATE_ENDED -> if (state == State.RUNNING) finishFade() else if (state == State.PREPARING) abandon()
+            }
+        }
+
+        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+            // A velocidade ou o tom mudados pelo usuário valem para as duas faixas.
+            if (changing || drivesSpeed) return
+            if (state == State.PREPARING) players.standby.playbackParameters = playbackParameters
+            outgoing?.playbackParameters = playbackParameters
+        }
+
+        override fun onSkipSilenceEnabledChanged(skipSilenceEnabled: Boolean) {
+            if (state == State.PREPARING) players.standby.skipSilenceEnabled = skipSilenceEnabled
+        }
+    }
+
+    /** Ouve a faixa que entra enquanto ela carrega no outro player. */
+    private val incomingListener = object : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            handler.post {
+                if (state != State.PREPARING) return@post
+                if (automatic) decline()
+                giveUp()
+            }
+        }
+    }
+
+    /** Ouve a faixa que sai, sozinha no outro player. */
+    private val outgoingListener = object : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            // Ela para; o crossfade segue pelo relógio, e a que entra sobe até o fim.
+            handler.post { if (state == State.RUNNING) stopOutgoing() }
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_ENDED) handler.post { schedule() }
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // Ela não tem mais o foco de áudio, que passou à faixa do serviço; se ainda assim
+            // uma perda de foco a parou na troca, ela volta, enquanto a do serviço toca.
+            if (playWhenReady || reason != Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) return
+            handler.post {
+                val leaving = outgoing ?: return@post
+                if (state == State.RUNNING && heldAt == 0L && players.playWhenReady && !leaving.playWhenReady) leaving.play()
             }
         }
     }
 
     init {
-        main.addListener(mainListener)
+        players.addListener(activeListener)
+        // A fila trocada inteira (outra playlist): a faixa que carregava não é mais a próxima.
+        players.onQueueReplaced = { if (state == State.PREPARING) abandon() }
     }
 
     /**
-     * Uma troca de faixa pedida pelos controles. Com o crossfade manual ligado, ela espera o
-     * fim da faixa atual carregar no segundo player; sem ele, acontece na hora.
+     * Uma troca de faixa pedida pelos controles, para [target]. Com o crossfade manual ligado,
+     * a faixa escolhida carrega no outro player e entra com o crossfade; sem ele, [action]
+     * troca na hora.
      */
-    fun change(action: () -> Unit) {
+    fun change(target: () -> Target?, action: () -> Unit) {
         if (state != State.IDLE) {
-            // Uma troca no meio de outra: a anterior termina sem crossfade e esta vem em seguida.
-            val pending = deferred
-            if (state == State.RUNNING) finish() else cancel()
-            pending?.invoke()
+            // Uma troca no meio de outra: a anterior termina já (a faixa que sai desce depressa,
+            // sem corte), e esta vem em seguida, sem crossfade.
+            if (state == State.RUNNING) close() else settle()
             action()
             return
         }
-        val item = main.currentMediaItem
         val crossfadeMs = crossfadeMs()
-        if (!settings.crossfadeOnManualChange || crossfadeMs <= 0 || item == null || !main.isPlaying || !allowed()) {
+        val item = players.currentMediaItem
+        val wanted = target()
+        if (!settings.crossfadeOnManualChange || crossfadeMs <= 0 || item == null || wanted == null ||
+            wanted.index !in 0 until players.mediaItemCount || !players.playWhenReady || !players.isPlaying ||
+            !allowed() || showsVideo(item)
+        ) {
             action()
             return
         }
-        // As duas começam juntas um pouco à frente; até lá, a faixa atual segue no principal.
-        val startAt = main.currentPosition + manualLeadFor(item)
-        val duration = main.duration
-        if (duration != C.TIME_UNSET && startAt + MIN_REMAINING_MS >= duration) {
+        val next = players.getMediaItemAt(wanted.index)
+        val remaining = remainingMs(players)
+        if (showsVideo(next) || (remaining != null && remaining < MIN_REMAINING_MS)) {
             action()
             return
         }
         // Perto do fim, o crossfade cabe no que sobra da faixa, para ela não acabar ainda alta.
-        prepare(item, startAt, if (duration == C.TIME_UNSET) crossfadeMs else minOf(crossfadeMs, duration - startAt))
-        deferred = action
+        val length = if (remaining == null) crossfadeMs else minOf(crossfadeMs, remaining)
+        val position = wanted.positionMs.takeIf { it != C.TIME_UNSET } ?: 0L
+        prepare(wanted.index, next, position, length, automatic = false, startAt = 0L)
+        requested = action
         schedule()
     }
 
     /**
-     * Antes do fade curto de pausar ou parar: o que só carregava ou passava de um player para
-     * o outro é deixado (a troca pedida acontece já); o crossfade em andamento fica, e o fade
-     * desce as duas faixas juntas ([setFadeGain]). Pausadas, elas esperam juntas ([hold]).
+     * Antes do fade curto de pausar ou parar: a faixa que só carregava é deixada (a troca
+     * pedida acontece já); o crossfade em andamento fica, e o fade desce as duas juntas
+     * ([setFadeGain]). Pausadas, elas esperam juntas ([hold]).
      */
     fun beforeFade() {
-        if (state != State.RUNNING) settle()
+        if (state == State.PREPARING) settle()
     }
 
-    /**
-     * O ganho do fade curto ([ShortFade]): vale para os dois players, sobre o volume do
-     * crossfade de cada um, para a faixa que sai descer junto com a que entra.
-     */
+    /** O ganho do fade curto ([ShortFade]): vale para os dois players, sobre o volume de cada um. */
     fun setFadeGain(gain: Float) {
         fadeGain = gain
-        main.volume = mainLevel * gain
-        helper?.volume = helperLevel * gain
+        applyLevels()
     }
 
-    /** Se a faixa que sai ainda soa no segundo player: o fade de pausar tem o que descer mesmo com a próxima carregando. */
-    val outgoingSounding: Boolean get() = state == State.RUNNING && heldAt == 0L && helper?.isPlaying == true
-
-    /**
-     * Se a troca de faixa de agora é a do próprio crossfade (a próxima entrando no ponto
-     * planejado): o serviço não leva essa faixa ao ponto onde ela tinha parado.
-     */
-    val isOwnChange: Boolean get() = changing || sameItem
-
-    /**
-     * A faixa mudou por fora do crossfade em andamento (outra lista ou faixa escolhida, com
-     * ele pausado ou tocando): ele termina, e a faixa que saía não segue nem volta. Uma
-     * passagem automática no meio dele (a que entra era curta e acabou, ou se repetiu) não o
-     * interrompe, a não ser numa mixagem do AutoDJ, que acerta o compasso pela faixa que
-     * entrava e não vale para a seguinte. O serviço chama isto antes de tratar a faixa nova,
-     * para ela já ser vista sem crossfade (o ponto onde parou, o locutor); devolve se havia
-     * um crossfade a terminar.
-     */
-    fun dropForeign(reason: Int): Boolean {
-        if (changing || sameItem || state != State.RUNNING) return false
-        val automatic = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
-            reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
-        if (heldAt == 0L && automatic && mix == null) return false
-        finish()
-        return true
+    /** Um trecho que o SponsorBlock silencia, na faixa do serviço, sem mexer no crossfade. */
+    fun setSegmentMuted(muted: Boolean) {
+        val gain = if (muted) 0f else 1f
+        if (gain == muteGain) return
+        muteGain = gain
+        applyLevels()
     }
 
     /**
-     * O serviço troca a faixa atual por outra versão dela mesma (um vídeo que se revelou ao
-     * vivo): com o crossfade em andamento, isso não conta como faixa nova, e a que sai segue
-     * descendo como antes.
+     * A faixa do serviço mudou sem ser pelo crossfade. O serviço chama isto antes de tratar a
+     * faixa nova, para ela já ser vista sem crossfade (o ponto onde parou, o locutor): a faixa
+     * que carregava é deixada, e a que ainda descia no outro player chega ao silêncio depressa
+     * ([close]), ou para já se estava pausada.
      */
-    fun replacingCurrent(change: () -> Unit) {
-        if (state != State.RUNNING) return change()
-        // Chamado de dentro de um aviso do player (um erro), a troca de faixa chega depois
-        // dele; a marca vale até ela, e cai no próximo ciclo se nenhuma troca vier.
-        sameItem = true
-        change()
-        handler.post { sameItem = false }
+    fun itemChanged() {
+        if (isOwnChange) return
+        declined = null
+        when (state) {
+            // A que sai desce depressa, sem corte, e a faixa escolhida sobe junto.
+            State.RUNNING -> close()
+            State.PREPARING -> abandon()
+            State.IDLE -> Unit
+        }
     }
 
-    /** Antes de parar: o crossfade em andamento termina, e o que só carregava é deixado. */
+    /** Antes de parar ou de outra troca: o crossfade em andamento termina já, e o que só carregava é deixado. */
     fun settle() {
         when (state) {
-            State.RUNNING -> finish()
-            State.PREPARING, State.STARTING, State.SWAPPING -> {
-                val pending = deferred
-                cancel()
-                pending?.invoke()
-            }
+            State.RUNNING -> finishFade()
+            State.PREPARING -> giveUp()
             State.IDLE -> Unit
         }
     }
 
     fun release() {
         handler.removeCallbacks(tick)
-        main.removeListener(mainListener)
-        releaseHelper()
+        players.removeListener(activeListener)
+        players.onQueueReplaced = {}
+        stopOutgoing()
+        players.standby.removeListener(incomingListener)
         state = State.IDLE
-        deferred = null
+        requested = null
         mix = null
         drivesSpeed = false
         heldAt = 0L
@@ -296,10 +348,10 @@ internal class Crossfader(
     private fun schedule() {
         handler.removeCallbacks(tick)
         when {
-            // Pausado no meio do crossfade, nada anda até a volta ([resumeHeld]).
+            // Pausado, nada anda até a volta ([resumeHeld]).
             heldAt != 0L -> Unit
             state != State.IDLE -> handler.postDelayed(tick, RAMP_TICK_MS)
-            main.isPlaying -> handler.postDelayed(tick, WATCH_TICK_MS)
+            players.isPlaying -> handler.postDelayed(tick, WATCH_TICK_MS)
         }
     }
 
@@ -307,9 +359,7 @@ internal class Crossfader(
         if (heldAt != 0L) return
         when (state) {
             State.IDLE -> watch()
-            State.PREPARING -> waitForHelper()
-            State.STARTING -> waitForSound()
-            State.SWAPPING -> swap()
+            State.PREPARING -> waitForIncoming()
             State.RUNNING -> ramp()
         }
     }
@@ -317,360 +367,422 @@ internal class Crossfader(
     /** O crossfade da playlist que está tocando, ou o das Preferências. */
     private fun crossfadeMs(): Long = (autoDj?.effective()?.crossfadeSeconds ?: settings.crossfadeSeconds) * 1000L
 
-    /** Espera a faixa chegar perto do fim para carregar o fim dela no segundo player. */
+    /** Espera a faixa chegar perto do fim para carregar a próxima no outro player. */
     private fun watch() {
-        if (!main.isPlaying || !main.hasNextMediaItem()) return
-        if (main.repeatMode == Player.REPEAT_MODE_ONE || main.pauseAtEndOfMediaItems || !allowed()) return
-        val item = main.currentMediaItem ?: return
-        val position = main.currentPosition
-        val next = main.getMediaItemAt(main.nextMediaItemIndex)
-        autoDj?.transitionFor(item, next)?.let { ready ->
+        val item = players.currentMediaItem
+        val nextIndex = players.nextMediaItemIndex
+        val next = nextIndex.takeIf { it != C.INDEX_UNSET }?.let(players::getMediaItemAt)
+        val transition = autoDj?.transitionFor(item, next)
+        val crossfadeMs = crossfadeMs()
+        val possible = item != null && next != null && (crossfadeMs > 0 || transition != null) &&
+            players.repeatMode != Player.REPEAT_MODE_ONE && !players.pauseAtEndOfMediaItems && allowed() &&
+            !showsVideo(item) && !showsVideo(next)
+        if (!possible || item == null || next == null || !players.playWhenReady || !players.isPlaying) return
+        if (declined == item.mediaId to next.mediaId) return
+        val position = players.currentPosition
+        transition?.let { ready ->
             val plan = ready.plan
             val start = plan.outgoingStartMs
             val length = plan.durationMs
-            if (!plan.fallbackCrossfade && start != null && length != null && plan.incomingStartMs != null) {
-                if (position < start - leadFor(item)) return
+            val incomingStart = plan.incomingStartMs
+            if (!plan.fallbackCrossfade && start != null && length != null && incomingStart != null) {
+                if (position < start - leadFor(next)) return
                 // Depois do ponto (o usuário avançou a faixa), fica o crossfade comum.
                 if (position <= start + LATE_MS) {
-                    prepare(item, start, length)
+                    prepare(nextIndex, next, incomingStart, length, automatic = true, startAt = start)
                     mix = ready
                     return
                 }
             }
         }
-        val crossfadeMs = crossfadeMs()
         if (crossfadeMs <= 0) return
-        val duration = main.duration
+        val duration = players.duration
         // As posições são da faixa; o crossfade, em tempo real: fora de 1x, eles se convertem.
-        val speed = main.playbackParameters.speed.takeIf { it > 0f } ?: 1f
+        val speed = players.playbackParameters.speed.takeIf { it > 0f } ?: 1f
         val mediaCrossfadeMs = (crossfadeMs * speed).toLong()
-        if (!CrossfadeCurve.shouldPrepare(position, duration, mediaCrossfadeMs, (leadFor(item) * speed).toLong())) return
-        // Começa com a folga do Windows, para a faixa que sai terminar de descer antes de acabar.
-        val startAt = CrossfadeCurve.startPosition(duration, mediaCrossfadeMs).coerceAtLeast(position)
-        prepare(item, startAt, minOf(crossfadeMs, ((duration - startAt) / speed).toLong()))
-        startAtMs = startAt
+        if (!CrossfadeCurve.shouldPrepare(position, duration, mediaCrossfadeMs, (leadFor(next) * speed).toLong())) return
+        // Começa com a folga do Windows, para a faixa que sai terminar de descer antes de acabar;
+        // se a faixa chegou perto dele por um salto, começa depois do tempo de carregar.
+        val planned = CrossfadeCurve.startPosition(duration, mediaCrossfadeMs)
+        val lead = (leadFor(next) * speed).toLong()
+        val startAt = if (position + lead <= planned + (WATCH_TICK_MS * speed).toLong()) planned else position + lead
+        if (duration - startAt < (MIN_REMAINING_MS * speed).toLong()) return
+        prepare(nextIndex, next, 0L, minOf(crossfadeMs, ((duration - startAt) / speed).toLong()), automatic = true, startAt = startAt)
     }
 
-    private fun prepare(item: MediaItem, positionMs: Long, length: Long) {
-        releaseHelper()
+    /**
+     * A faixa que entra começa a carregar no outro player, com uma cópia da fila, parada e em
+     * silêncio, onde ela vai começar.
+     */
+    private fun prepare(index: Int, item: MediaItem, positionMs: Long, length: Long, automatic: Boolean, startAt: Long) {
         mix = null
-        val second = newPlayer()
-        second.playbackParameters = main.playbackParameters
-        second.skipSilenceEnabled = main.skipSilenceEnabled
-        setHelperLevel(second, 0f)
-        second.addListener(object : Player.Listener {
-            override fun onPlayerError(error: PlaybackException) {
-                // Sem o fim da faixa no segundo player, a troca fica a comum.
-                handler.post { if (helper === second) giveUp() }
-            }
-        })
-        second.setMediaItem(item, positionMs)
-        second.prepare()
-        helper = second
-        outgoing = item
-        startAtMs = positionMs
+        players.copyQueueToStandby(index, positionMs)
+        val standby = players.standby
+        standby.volume = 0f
+        standby.addListener(incomingListener)
+        incomingItem = item
+        this.automatic = automatic
+        startAtMs = startAt
         lengthMs = length.coerceAtLeast(1)
         deadline = SystemClock.elapsedRealtime() + timeoutFor(item)
         state = State.PREPARING
     }
 
-    private fun waitForHelper() {
-        val second = helper ?: return giveUp()
-        val manual = deferred != null
-        if (!main.playWhenReady) return giveUp()
-        // A faixa terminou ou mudou por outro caminho: a troca pedida já não vale.
-        if (main.currentMediaItem !== outgoing) return cancel()
-        if (!manual && !allowed()) return cancel()
-        val ready = second.playbackState == Player.STATE_READY
-        if (ready && main.currentPosition >= startAtMs) return begin(second)
-        // No automático, a faixa acaba logo: atrasado demais, fica a troca comum. Na troca
-        // manual o segundo player ainda se alinha em silêncio ([waitForSound]).
-        val late = !manual && main.currentPosition > startAtMs + LATE_MS
-        if (late || SystemClock.elapsedRealtime() > deadline) giveUp()
-    }
-
-    /** O segundo player começa a tocar em silêncio; o principal segue com o volume cheio. */
-    private fun begin(second: ExoPlayer) {
-        if (main.currentPosition - second.currentPosition > ALIGN_MS) second.seekTo(main.currentPosition)
-        setHelperLevel(second, 0f)
-        second.play()
-        helperStartMs = second.currentPosition
-        startDeadline = SystemClock.elapsedRealtime() + START_TIMEOUT_MS
-        alignments = 0
-        state = State.STARTING
-    }
-
-    /**
-     * Espera o som do segundo player sair de verdade (a posição dele andar) e ele estar no
-     * mesmo ponto do principal; um desvio grande é acertado com ele ainda em silêncio.
-     */
-    private fun waitForSound() {
-        val second = helper ?: return giveUp()
-        if (!main.playWhenReady) return giveUp()
-        if (main.currentMediaItem !== outgoing) return cancel()
-        val sounding = second.isPlaying && second.currentPosition > helperStartMs
-        val drift = main.currentPosition - second.currentPosition
-        if (sounding && abs(drift) > ALIGN_MS && alignments < MAX_ALIGNMENTS) {
-            alignments++
-            second.seekTo(main.currentPosition)
-            helperStartMs = main.currentPosition
+    private fun waitForIncoming() {
+        if (!players.playWhenReady) return giveUp()
+        val standby = players.standby
+        // A faixa que carrega saiu da fila ou foi trocada por outra (o AutoDJ, a fila mexida).
+        if (!sameItem(standby.currentMediaItem, incomingItem)) return abandon()
+        // Uma das duas passou a ser mostrada com a imagem: fica a troca comum.
+        if (players.currentMediaItem?.let(showsVideo) == true || incomingItem?.let(showsVideo) == true) return giveUp()
+        val ready = standby.playbackState == Player.STATE_READY
+        val now = SystemClock.elapsedRealtime()
+        if (!automatic) {
+            if (ready) return begin()
+            if (now > deadline) giveUp()
             return
         }
-        if (sounding) return beginSwap()
-        if (SystemClock.elapsedRealtime() > startDeadline) {
-            if (second.playbackState == Player.STATE_READY) beginSwap() else giveUp()
+        // Na passagem automática, ela ainda tem de ser a próxima (a ordem pode ter mudado), e a
+        // faixa ainda tem de passar para ela (repetir esta, ou parar no fim dela, não passa).
+        if (!allowed() || players.nextMediaItemIndex != standby.currentMediaItemIndex ||
+            players.repeatMode == Player.REPEAT_MODE_ONE || players.pauseAtEndOfMediaItems
+        ) {
+            return abandon()
+        }
+        val position = players.currentPosition
+        if (ready && position >= startAtMs) return begin()
+        // A faixa que sai acaba logo: atrasado demais, fica a troca comum.
+        if (position > startAtMs + LATE_MS || now > deadline) {
+            decline()
+            abandon()
         }
     }
 
+    /** Esta passagem fica com a troca comum: a próxima não carrega de novo até a faixa mudar. */
+    private fun decline() {
+        val current = players.currentMediaItem ?: return
+        val next = incomingItem ?: return
+        declined = current.mediaId to next.mediaId
+    }
+
+    /** Se a cópia da fila no outro player é a mesma do player que toca. */
+    private fun sameQueue(): Boolean {
+        val standby = players.standby
+        val count = players.mediaItemCount
+        if (standby.mediaItemCount != count) return false
+        return (0 until count).all { players.getMediaItemAt(it).mediaId == standby.getMediaItemAt(it).mediaId }
+    }
+
     /**
-     * O som passa do principal para o segundo player, que tocam a mesma faixa, em [SWAP_MS]:
-     * um sobe enquanto o outro desce, na mesma medida. Trocar de uma vez deixava ouvir
-     * qualquer diferença de posição entre os dois (um pulo ou uma repetição de alguns
-     * milissegundos), o corte na passagem de faixa.
+     * As duas começam a tocar juntas: a que entra do silêncio, a que sai do volume em que está.
+     * A que entra passa já a ser a do serviço: a fila, o título e o locutor seguem a faixa nova
+     * desde o começo do crossfade, e a que sai fica sozinha no outro player até acabar.
      */
-    private fun beginSwap() {
-        swapStart = SystemClock.elapsedRealtime()
-        state = State.SWAPPING
-    }
-
-    private fun swap() {
-        val second = helper ?: return giveUp()
-        if (!main.playWhenReady) return giveUp()
-        if (main.currentMediaItem !== outgoing) return cancel()
-        val progress = CrossfadeCurve.progress(SystemClock.elapsedRealtime() - swapStart, SWAP_MS)
+    private fun begin() {
+        val incoming = players.standby
+        // Ao vivo não se mistura: fica a troca comum, sem preparar de novo a cada passo.
+        if (incoming.isCurrentMediaItemLive) {
+            if (automatic) decline()
+            return giveUp()
+        }
+        // Com a cópia da fila diferente, a fila da sessão mudaria sozinha na troca: ela é
+        // preparada de novo no próximo passo, com uma cópia nova.
+        if (!sameQueue()) return giveUp()
         val ready = mix
-        // O segundo player chega ao volume com que a transição começa.
-        val full = if (ready != null && deferred == null) AutoDjMix.values(0.0, ready.profile).outgoing else FULL_VOLUME
-        // A mesma música nos dois: as amplitudes somam 1, sem subir no meio.
-        setHelperLevel(second, (full * progress).toFloat())
-        setMainLevel((FULL_VOLUME * (1.0 - progress)).toFloat())
-        if (progress >= 1.0) handOff(second)
-    }
-
-    /** Os volumes trocam de mão: o principal vai para a próxima, e a que sai segue no segundo. */
-    private fun handOff(second: ExoPlayer) {
-        val action = deferred
-        deferred = null
-        val ready = mix
-        if (ready != null && action == null) return startMix(second, ready)
-        mix = null
-        setHelperLevel(second, CrossfadeCurve.outgoing(0.0))
-        setMainLevel(CrossfadeCurve.incoming(0.0))
-        val item = outgoing
-        // O estado muda antes da troca: a passagem de faixa que ela causa não cancela nada.
-        rampStart = SystemClock.elapsedRealtime()
+        // A fila, os modos e a velocidade de agora (podem ter mudado enquanto ela carregava).
+        players.copyModesToStandby()
+        baseSpeed = players.playbackParameters.speed
+        if (ready != null) {
+            incoming.setPlaybackSpeed(baseSpeed * ready.plan.tempoRatio.toFloat())
+            drivesSpeed = true
+            mixProgress = 0.0
+            syncSeeks = 0
+            lastCorrectionAt = 0L
+        }
+        requested = null
+        incoming.removeListener(incomingListener)
+        incoming.volume = 0f
+        incoming.play()
+        val now = SystemClock.elapsedRealtime()
+        rampStart = now
+        lastRampAt = now
         incomingPlayedMs = null
-        lastRampAt = rampStart
         stuck = false
+        closingAt = 0L
+        // O silêncio do SponsorBlock da que sai fica com ela; a que entra começa do silêncio.
+        outgoingMute = muteGain
+        outgoingLevel = activeLevel
+        activeLevel = 0f
         state = State.RUNNING
-        ownChange { if (action != null) action() else main.seekToNextMediaItem() }
-        if (action == null && item != null) finished(item)
+        val leaving = players.active
+        outgoing = leaving
+        own {
+            when {
+                !automatic -> players.swap(Player.DISCONTINUITY_REASON_SEEK, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
+                // A mesma faixa de novo (a repetição de uma lista de uma faixa só): não é faixa nova.
+                incoming.currentMediaItemIndex == leaving.currentMediaItemIndex ->
+                    players.swap(Player.DISCONTINUITY_REASON_AUTO_TRANSITION, Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
+                else -> players.swap(Player.DISCONTINUITY_REASON_AUTO_TRANSITION, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+            }
+        }
+        leaving.addListener(outgoingListener)
+        incomingItem = null
+        if (ready != null) {
+            mixChanged()
+            if (ready.sounds) autoDj?.playSound(ready.profile)
+        }
+        applyLevels()
     }
 
     /**
-     * A transição do AutoDJ começa: a próxima faixa entra no ponto de entrada dela, no tempo
-     * da que sai, e o efeito de DJ toca, se ligado.
+     * Os volumes a cada passo. A faixa que entra sobe pelo relógio desde que o som dela saiu;
+     * a que sai desce junto, mas sem nunca passar do fim dela ainda alta: chega ao silêncio
+     * quando acaba.
      */
-    private fun startMix(second: ExoPlayer, ready: AutoDjTransition) {
-        val plan = ready.plan
-        val item = outgoing
-        baseSpeed = main.playbackParameters.speed
-        drivesSpeed = true
-        syncSeeks = 0
-        lastCorrectionAt = 0L
-        setHelperLevel(second, AutoDjMix.values(0.0, ready.profile).outgoing)
-        setMainLevel(0f)
-        rampStart = SystemClock.elapsedRealtime()
-        state = State.RUNNING
-        ownChange { main.seekTo(main.nextMediaItemIndex, plan.incomingStartMs ?: 0L) }
-        main.setPlaybackSpeed(baseSpeed * plan.tempoRatio.toFloat())
-        mixChanged()
-        if (ready.sounds) autoDj?.playSound(ready.profile)
-        if (item != null) finished(item)
+    private fun ramp() {
+        if (closingAt != 0L) return rampClose()
+        mix?.let { return rampMix(it) }
+        val incoming = players.active
+        val now = SystemClock.elapsedRealtime()
+        // A que entra não sai (um link que trava): o crossfade não fica preso esperando; o
+        // relógio anda assim mesmo, e a que sai desce até o fim, sem corte.
+        if (incomingPlayedMs == null && now - rampStart > timeoutFor(incoming.currentMediaItem)) stuck = true
+        if (incoming.isPlaying || stuck) incomingPlayedMs = (incomingPlayedMs ?: 0L) + (now - lastRampAt)
+        lastRampAt = now
+        val volumes = CrossfadeCurve.volumes(
+            incomingElapsedMs = incomingPlayedMs,
+            outgoingRemainingMs = outgoing?.let(::remainingMs),
+            lengthMs = lengthMs,
+        )
+        activeLevel = volumes.incoming
+        outgoingLevel = volumes.outgoing
+        applyLevels()
+        if (volumes.done) finishFade()
+    }
+
+    /** O fecho rápido ([close]): a que sai desce e a do serviço sobe, em linha, até o fim. */
+    private fun rampClose() {
+        val t = ((SystemClock.elapsedRealtime() - closingAt).toFloat() / CLOSE_MS).coerceIn(0f, 1f)
+        activeLevel = closeFromIncoming + (FULL_VOLUME - closeFromIncoming) * t
+        outgoingLevel = closeFromOutgoing * (1f - t)
+        applyLevels()
+        if (t >= 1f) finishFade()
+    }
+
+    /**
+     * O crossfade não segue o caminho dele (um salto no meio do AutoDJ, outra faixa escolhida):
+     * em vez de cortar a que sai, as duas chegam ao fim em [CLOSE_MS], de onde estão. A faixa
+     * do serviço volta à velocidade do usuário já.
+     */
+    private fun close() {
+        if (state != State.RUNNING || closingAt != 0L) return
+        // Pausado, não há o que descer: a que sai não volta a tocar no play.
+        if (heldAt != 0L) return finishFade()
+        endMix()
+        closingAt = SystemClock.elapsedRealtime()
+        closeFromIncoming = activeLevel
+        closeFromOutgoing = outgoingLevel
+        schedule()
     }
 
     /** Os volumes pela posição da faixa que sai e o compasso da que entra, a cada passo. */
     private fun rampMix(ready: AutoDjTransition) {
         val plan = ready.plan
+        val incoming = players.active
         val now = SystemClock.elapsedRealtime()
-        var second = helper
-        if (second != null && second.playbackState == Player.STATE_ENDED) {
-            releaseHelper()
-            second = null
-        }
-        val length = plan.durationMs ?: 1L
-        val progress = if (second != null) {
-            AutoDjMix.progress(second.currentPosition, plan)
-        } else {
-            // A faixa que sai acabou antes do fim do plano: o resto segue pelo relógio.
-            CrossfadeCurve.progress(((now - rampStart) * baseSpeed).toLong(), length)
-        }
-        val values = AutoDjMix.values(progress, ready.profile)
-        setMainLevel(values.incoming * AutoDjMix.incomingGain(progress, plan, settings.audioNormalization))
-        second?.let { setHelperLevel(it, values.outgoing) }
-        if (second != null && main.playbackState == Player.STATE_READY && now - lastCorrectionAt >= PHASE_TICK_MS) {
+        val out = outgoing?.takeIf { it.playbackState != Player.STATE_ENDED }
+        val byClock = CrossfadeCurve.progress(((now - rampStart) * baseSpeed).toLong(), plan.durationMs ?: 1L)
+        // Pela posição da que sai; se ela já acabou antes do fim do plano, o resto segue pelo relógio.
+        val progress = if (out != null) AutoDjMix.progress(out.currentPosition, plan) else byClock
+        mixProgress = maxOf(mixProgress, progress)
+        val values = AutoDjMix.values(mixProgress, ready.profile)
+        activeLevel = values.incoming * AutoDjMix.incomingGain(mixProgress, plan, settings.audioNormalization)
+        outgoingLevel = values.outgoing
+        applyLevels()
+        if (out != null && incoming.playbackState == Player.STATE_READY && now - lastCorrectionAt >= PHASE_TICK_MS) {
             lastCorrectionAt = now
-            correctPhase(second.currentPosition, plan)
+            correctPhase(incoming, out.currentPosition, plan)
         }
-        if (progress >= 1.0) finish()
+        if (mixProgress >= 1.0) finishFade()
     }
 
     /**
      * Mantém a faixa que entra no compasso da que sai: um empurrão de até 1,2% na velocidade,
      * como no Windows, ou um salto quando ela ficou para trás de vez (ao carregar, por exemplo).
      */
-    private fun correctPhase(outgoingPositionMs: Long, plan: TransitionPlan) {
+    private fun correctPhase(incoming: ExoPlayer, outgoingPositionMs: Long, plan: TransitionPlan) {
         val outgoingStart = plan.outgoingStartMs ?: return
         val incomingStart = plan.incomingStartMs ?: return
         val expected = incomingStart + maxOf(0L, outgoingPositionMs - outgoingStart) * plan.tempoRatio
-        val actual = main.currentPosition
+        val actual = incoming.currentPosition
         if (abs(expected - actual) > plan.incomingBeatMs * 2 && syncSeeks < MAX_SYNC_SEEKS) {
             syncSeeks++
-            main.seekTo(expected.toLong())
+            own {
+                ownSeeks++
+                incoming.seekTo(expected.toLong())
+            }
             return
         }
         val correction = AutoDjMix.phaseCorrection(outgoingPositionMs, actual, plan)
         val speed = (baseSpeed * plan.tempoRatio * (1 + correction)).toFloat()
-        if (abs(main.playbackParameters.speed - speed) > 0.0005f) main.setPlaybackSpeed(speed)
+        if (abs(incoming.playbackParameters.speed - speed) > 0.0005f) incoming.setPlaybackSpeed(speed)
+    }
+
+    /** Fim do crossfade: a que sai para, e a que entra segue no volume cheio até acabar. */
+    private fun finishFade() {
+        stopOutgoing()
+        state = State.IDLE
+        closingAt = 0L
+        activeLevel = FULL_VOLUME
+        endMix()
+        applyLevels()
     }
 
     /** Fim da transição do AutoDJ: a faixa nova volta à velocidade do usuário. */
     private fun endMix() {
         mix = null
         if (!drivesSpeed) return
-        main.setPlaybackSpeed(baseSpeed)
+        own { players.active.setPlaybackSpeed(baseSpeed) }
         drivesSpeed = false
         mixChanged()
     }
 
-    /**
-     * Os volumes do crossfade comum a cada passo. A faixa que entra sobe pelo relógio desde
-     * que o som dela saiu (enquanto ela carrega, a que sai continua inteira); a que sai desce
-     * junto, mas sem nunca passar do fim dela ainda alta: chega ao silêncio quando acaba.
-     */
-    private fun ramp() {
-        mix?.let { return rampMix(it) }
-        val now = SystemClock.elapsedRealtime()
-        if (helper?.playbackState == Player.STATE_ENDED) releaseHelper()
-        // A próxima falhou ou não sai (erro, link que não abre): o crossfade não fica preso
-        // esperando; o relógio anda assim mesmo, e a que sai desce até o fim, sem corte.
-        if (main.playbackState == Player.STATE_IDLE || (incomingPlayedMs == null && now - rampStart > incomingTimeoutMs())) {
-            stuck = true
-        }
-        // Fora disso, o relógio da que entra só anda enquanto ela toca de fato.
-        if (main.isPlaying || stuck) incomingPlayedMs = (incomingPlayedMs ?: 0L) + (now - lastRampAt)
-        lastRampAt = now
-        val second = helper
-        val volumes = CrossfadeCurve.volumes(
-            incomingElapsedMs = incomingPlayedMs,
-            outgoingRemainingMs = second?.let(::remainingMs),
-            lengthMs = lengthMs,
-        )
-        setMainLevel(volumes.incoming)
-        second?.let { setHelperLevel(it, volumes.outgoing) }
-        if (volumes.done) finish()
+    /** A faixa que entra não ficou pronta: a troca pedida acontece sem crossfade. */
+    private fun giveUp() {
+        val pending = requested
+        abandon()
+        pending?.invoke()
     }
 
-    /** Quanto o crossfade espera a próxima faixa sair antes de deixá-la no volume cheio e terminar. */
-    private fun incomingTimeoutMs(): Long = main.currentMediaItem?.let(::timeoutFor) ?: CrossfadeCurve.LOCAL_TIMEOUT_MS
+    /**
+     * Deixa a faixa que só carregava: a que toca segue como está. Com o crossfade já em
+     * andamento, não há para onde voltar (a que entra já é a do serviço): ele termina já.
+     */
+    private fun abandon() {
+        if (state == State.RUNNING) return finishFade()
+        clearIncoming()
+        requested = null
+        endMix()
+        state = State.IDLE
+        applyLevels()
+    }
 
-    /** Quanto falta da faixa no segundo player, em tempo real (na velocidade dele), ou null se não se sabe. */
-    private fun remainingMs(player: ExoPlayer): Long? {
+    /** Para o que toca fora do player do serviço, que volta ao volume cheio. */
+    private fun stopAll() {
+        stopOutgoing()
+        clearIncoming()
+        requested = null
+        endMix()
+        state = State.IDLE
+        closingAt = 0L
+        heldAt = 0L
+        activeLevel = FULL_VOLUME
+        applyLevels()
+    }
+
+    /** O player do serviço avançou ou voltou dentro da faixa (pela pessoa, um capítulo, o SponsorBlock). */
+    private fun seekedInPlace() {
+        // Depois de um salto, a passagem pode dar certo de novo.
+        declined = null
+        when (state) {
+            // Na faixa que entra, já a do serviço. O crossfade comum segue pelo relógio e não
+            // muda; o do AutoDJ segue o compasso, que o salto desfez: ele fecha depressa.
+            State.RUNNING -> if (mix != null) close()
+            State.PREPARING -> if (automatic) abandon()
+            State.IDLE -> Unit
+        }
+    }
+
+    /** Segue a pausa e a volta do player do serviço (pela pessoa, o foco de áudio, uma ligação). */
+    private fun followPause() {
+        if (!players.playWhenReady || players.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) {
+            if (state == State.PREPARING) settle()
+            hold()
+        } else {
+            resumeHeld()
+        }
+    }
+
+    /** Uma pausa: as duas param juntas, onde estão, e o crossfade espera, com os volumes guardados. */
+    private fun hold() {
+        if (heldAt != 0L) return
+        heldAt = SystemClock.elapsedRealtime()
+        handler.removeCallbacks(tick)
+        outgoing?.pause()
+    }
+
+    /** A volta da pausa: as duas seguem juntas de onde pararam, e o crossfade continua. */
+    private fun resumeHeld() {
+        if (heldAt == 0L) return
+        val now = SystemClock.elapsedRealtime()
+        // O tempo parado não conta: nem para a faixa que entra, nem para o limite de espera dela.
+        rampStart += now - heldAt
+        if (closingAt != 0L) closingAt += now - heldAt
+        lastRampAt = now
+        heldAt = 0L
+        outgoing?.play()
+        schedule()
+    }
+
+    /** Quanto falta da faixa num player, em tempo real (na velocidade dele), ou null se não se sabe. */
+    private fun remainingMs(player: Player): Long? {
         val duration = player.duration
         if (duration == C.TIME_UNSET) return null
         val speed = player.playbackParameters.speed.takeIf { it > 0f } ?: 1f
         return ((duration - player.currentPosition).coerceAtLeast(0L) / speed).toLong()
     }
 
-    /** Termina o crossfade em andamento: a faixa nova fica no volume cheio. */
-    private fun finish() {
-        releaseHelper()
-        heldAt = 0L
-        setMainLevel(FULL_VOLUME)
-        endMix()
-        state = State.IDLE
-    }
-
-    /** O segundo player não ficou pronto: a troca pedida acontece sem crossfade. */
-    private fun giveUp() {
-        val pending = deferred
-        cancel()
-        pending?.invoke()
-    }
-
-    private fun cancel() {
-        releaseHelper()
-        deferred = null
-        heldAt = 0L
-        if (state == State.RUNNING || state == State.SWAPPING) setMainLevel(FULL_VOLUME)
-        endMix()
-        state = State.IDLE
-    }
-
-    private fun releaseHelper() {
-        helper?.release()
-        helper = null
-        helperLevel = 0f
+    /** A faixa que sai para e o outro player fica livre, calado, para o próximo crossfade. */
+    private fun stopOutgoing() {
+        val leaving = outgoing ?: return
         outgoing = null
+        leaving.removeListener(outgoingListener)
+        leaving.volume = 0f
+        players.clearStandby()
+        outgoingLevel = 0f
+        outgoingMute = 1f
     }
 
-    /** O volume do crossfade no player principal, já com o ganho do fade curto. */
-    private fun setMainLevel(level: Float) {
-        mainLevel = level
-        main.volume = level * fadeGain
-    }
-
-    /** O volume do crossfade no segundo player, já com o ganho do fade curto. */
-    private fun setHelperLevel(player: ExoPlayer, level: Float) {
-        helperLevel = level
-        player.volume = level * fadeGain
+    /** A faixa que carregava sai do outro player, que fica livre. */
+    private fun clearIncoming() {
+        incomingItem = null
+        if (outgoing != null) return
+        players.standby.removeListener(incomingListener)
+        players.clearStandby()
     }
 
     /**
-     * Uma pausa no meio do crossfade: as duas faixas param juntas, onde estão, e a transição
-     * espera, com os volumes de cada uma guardados. Antes, a pausa terminava o crossfade e a
-     * faixa que saía era cortada.
+     * Aplica a cada player o volume do crossfade e o fade curto. O silêncio do SponsorBlock vale
+     * para a faixa do serviço; a que sai guarda o dela ([outgoingMute]).
      */
-    private fun hold() {
-        if (heldAt != 0L) return
-        heldAt = SystemClock.elapsedRealtime()
-        handler.removeCallbacks(tick)
-        helper?.pause()
+    private fun applyLevels() {
+        players.active.volume = activeLevel * fadeGain * muteGain
+        outgoing?.let { it.volume = outgoingLevel * fadeGain * outgoingMute }
     }
 
-    /** A volta da pausa: as duas faixas seguem juntas de onde pararam, e a transição continua. */
-    private fun resumeHeld() {
-        if (heldAt == 0L) return
-        val now = SystemClock.elapsedRealtime()
-        // O tempo parado não conta: nem para a faixa que entra, nem para o limite de espera dela.
-        rampStart += now - heldAt
-        lastRampAt = now
-        heldAt = 0L
-        helper?.play()
-        schedule()
-    }
+    /** A mesma faixa, ainda que em outro objeto (trocada por outra versão dela na fila). */
+    private fun sameItem(a: MediaItem?, b: MediaItem?): Boolean = a != null && b != null && (a === b || a.mediaId == b.mediaId)
 
-    /** A troca de faixa que o próprio crossfade faz: os ouvintes a reconhecem por [isOwnChange]. */
-    private inline fun ownChange(change: () -> Unit) {
+    /** O que o próprio crossfade faz no player do serviço: os ouvintes o reconhecem por [isOwnChange]. */
+    private inline fun own(change: () -> Unit) {
         changing = true
         try {
             change()
         } finally {
             changing = false
         }
+        // Dentro de um aviso do player, os avisos deste salto só chegam depois; a marca de
+        // salto próprio vale até eles, e cai no próximo ciclo se nenhum vier.
+        handler.post { ownSeeks = 0 }
     }
 
-    private fun Player.isSuppressed(): Boolean = playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE
+    private fun isStream(item: MediaItem?): Boolean = item != null && YouTubeLinks.videoId(item.mediaId) != null
 
-    private fun isStream(item: MediaItem): Boolean = YouTubeLinks.videoId(item.mediaId) != null
-
+    /** Quanto antes do crossfade a faixa que entra ([item]) começa a carregar. */
     private fun leadFor(item: MediaItem): Long =
         if (isStream(item)) CrossfadeCurve.STREAM_LEAD_MS else CrossfadeCurve.LOCAL_LEAD_MS
 
-    private fun manualLeadFor(item: MediaItem): Long =
-        if (isStream(item)) CrossfadeCurve.MANUAL_STREAM_LEAD_MS else CrossfadeCurve.MANUAL_LOCAL_LEAD_MS
-
-    private fun timeoutFor(item: MediaItem): Long =
+    private fun timeoutFor(item: MediaItem?): Long =
         if (isStream(item)) CrossfadeCurve.STREAM_TIMEOUT_MS else CrossfadeCurve.LOCAL_TIMEOUT_MS
 
     private companion object {
@@ -679,19 +791,13 @@ internal class Crossfader(
         const val RAMP_TICK_MS = 20L
         /** Quanto a faixa pode passar do ponto do crossfade antes de ele ser deixado. */
         const val LATE_MS = 500L
-        /** A diferença entre os dois players a partir da qual o segundo é acertado. */
-        const val ALIGN_MS = 30L
-        /** Quantas vezes o segundo player é acertado em silêncio antes de seguir assim mesmo. */
-        const val MAX_ALIGNMENTS = 3
-        /** Quanto dura a passagem do som do principal para o segundo player, na mesma faixa. */
-        const val SWAP_MS = 150L
-        /** Quanto o segundo player tem para o som sair depois de começar a tocar. */
-        const val START_TIMEOUT_MS = 1_500L
         /** Na troca manual, o mínimo que precisa sobrar da faixa para o crossfade valer a pena. */
         const val MIN_REMAINING_MS = 1_000L
         /** De quanto em quanto a faixa que entra é acertada no compasso, como no Windows. */
         const val PHASE_TICK_MS = 100L
         /** Quantos saltos a faixa que entra pode dar para voltar ao compasso numa transição. */
         const val MAX_SYNC_SEEKS = 2
+        /** Quanto dura o fecho rápido do crossfade ([close]). */
+        const val CLOSE_MS = 300L
     }
 }

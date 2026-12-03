@@ -3,12 +3,12 @@ package io.github.edfe.keytune.playback
 import io.github.edfe.keytune.core.DuckCurve
 
 /**
- * Quanto a música está abaixada pelo locutor, valendo para todos os players do app (o
- * principal e o segundo player do crossfade): os dois passam pelo [EffectsAudioProcessor],
+ * Quanto a música está abaixada pelo locutor, valendo para todos os players do app (os
+ * dois do crossfade): os dois passam pelo [EffectsAudioProcessor],
  * que lê daqui a rampa e a aplica no próprio som, quadro a quadro.
  *
  * O locutor não pede mais o foco de áudio "com abaixamento": com ele, o sistema (ou o
- * Media3) baixava só o player principal, de uma vez, para 20%, e o devolvia de uma vez. No
+ * Media3) baixava só o player com o foco de áudio, de uma vez, para 20%, e o devolvia de uma vez. No
  * crossfade, a faixa que entra caía e a que saía não, o que soava como um corte.
  */
 object MusicDuck {

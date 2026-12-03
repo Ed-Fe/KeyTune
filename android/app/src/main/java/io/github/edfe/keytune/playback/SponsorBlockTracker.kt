@@ -33,8 +33,11 @@ internal class SponsorBlockTracker(
     private val player: Player,
     private val handler: Handler,
     private val settings: Settings,
-    /** Se o crossfade está mexendo no volume agora: o silêncio de um trecho não entra no meio. */
-    private val crossfading: () -> Boolean,
+    /**
+     * Silencia ou devolve o som de um trecho. Passa pelo crossfade, que cuida do volume dos
+     * dois players: no meio dele, o silêncio vale só para a faixa que toca.
+     */
+    private val setMuted: (Boolean) -> Unit,
     /** Um aviso falado, com a categoria das Preferências, Acessibilidade em que ele entra. */
     private val notice: (String, AnnounceKind) -> Unit,
     private val changed: () -> Unit,
@@ -169,7 +172,7 @@ internal class SponsorBlockTracker(
     private fun startMute(segment: Segment) {
         endMute()
         muted = segment
-        if (!crossfading()) player.volume = 0f
+        setMuted(true)
         notice(context.getString(R.string.sb_muted, SponsorBlockLabels.category(context, segment.category)), AnnounceKind.TRACK)
         reportSkip(segment)
         changed()
@@ -180,15 +183,15 @@ internal class SponsorBlockTracker(
         val segment = muted ?: return
         if (positionMs < segment.startMs || positionMs >= segment.endMs) {
             endMute()
-        } else if (!crossfading() && player.volume != 0f) {
-            player.volume = 0f
+        } else {
+            setMuted(true)
         }
     }
 
     private fun endMute() {
         if (muted == null) return
         muted = null
-        if (!crossfading() && player.volume == 0f) player.volume = 1f
+        setMuted(false)
     }
 
     // --- Pular -------------------------------------------------------------------
