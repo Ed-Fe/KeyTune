@@ -271,8 +271,10 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
     /** Sem arquivo, a voz vai pela síntese, com o volume escolhido e o mesmo tipo de som da música. */
     private fun speakDirect(text: String) {
         val engine = tts
-        val id = currentUtterance
-        if (engine == null || !ready || id == null) return done()
+        if (engine == null || !ready || currentUtterance == null) return done()
+        // Um nome novo: um aviso atrasado da gravação que falhou não encerra esta fala.
+        val id = "keytune-announcer-${++utterances}"
+        currentUtterance = id
         speakingDirect = true
         val params = Bundle().apply {
             putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, AnnouncerPhrases.speechVolume(settings.announcerVolume))
