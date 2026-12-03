@@ -23,7 +23,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.extractor.metadata.id3.InternalFrame
@@ -145,12 +144,9 @@ class PlaybackService : MediaSessionService() {
         val settings = app.settings
         stopAtEnd = settings.repeatStop
         // Os links do YouTube viram o endereço do áudio só na hora de tocar (KeyTubeStreams), e
-        // as músicas ficam guardadas um tempo (StreamCache): no crossfade, os dois players leem
-        // a faixa que entra, e ela é baixada uma vez só.
-        dataSources = StreamCache.factory(
-            this,
-            ResolvingDataSource.Factory(DefaultDataSource.Factory(this), KeyTubeStreams.resolver),
-        )
+        // as músicas ficam guardadas um tempo (StreamCache): no crossfade, o player que toca a
+        // faixa que entra lê o que o outro já tinha baixado dela.
+        dataSources = StreamCache.factory(this, DefaultDataSource.Factory(this))
         KeyTubeStreams.wantsVideo = { videoId -> settings.showVideo && videoId in queuedVideos }
         // Dois players iguais, e o serviço vê sempre o que toca: no crossfade, a faixa que entra
         // toca no outro e passa a ser a do serviço, sem trocar de player no meio (Crossfader).
@@ -446,8 +442,9 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // O crossfade vê a troca primeiro: uma faixa escolhida no meio dele (pausado ou não)
-            // o termina já, para ela voltar ao ponto onde parou e o locutor não esperar.
+            // O crossfade vê a troca primeiro: uma faixa escolhida no meio dele o fecha (a que
+            // saía desce depressa, ou para já se estava pausada), para a faixa nova ser vista sem
+            // ele: ela volta ao ponto onde parou e o locutor não espera.
             crossfader.itemChanged()
             retriedVideoId = null
             liveReconnect.cancel()

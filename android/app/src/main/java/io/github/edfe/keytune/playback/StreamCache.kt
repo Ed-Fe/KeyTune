@@ -7,7 +7,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.TransferListener
+import androidx.media3.datasource.cache.CacheDataSink
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
@@ -17,9 +19,11 @@ import java.io.File
 
 /**
  * As músicas do KeyTube guardadas no aparelho por um tempo, para cada uma ser baixada uma vez
- * só. No crossfade, a faixa que entra é lida pelos dois players: o que toca a carrega antes da
- * hora (para a troca sem crossfade não esperar) e o outro a toca. O primeiro a pedir um pedaço
- * o baixa; o outro o lê daqui. As mais antigas saem quando o espaço enche.
+ * só. Perto do fim de uma faixa, o player que toca já começa a baixar a próxima (para a troca
+ * sem crossfade não esperar); no crossfade, é o outro player que a toca, e ele lê daqui o que
+ * o primeiro já baixou. O que fica guardado aparece em pedaços pequenos ([FRAGMENT_BYTES]):
+ * só o último pedaço, ainda incompleto, pode vir de novo da rede. As mais antigas saem quando
+ * o espaço enche.
  *
  * Fica de fora o que não se repete: as lives (a lista delas muda o tempo todo) e os vídeos
  * mostrados com a imagem (grandes, e fora do crossfade). Os arquivos do aparelho já são lidos
@@ -28,6 +32,7 @@ import java.io.File
 @OptIn(UnstableApi::class)
 internal object StreamCache {
     private const val MAX_BYTES = 128L * 1024 * 1024
+    private const val FRAGMENT_BYTES = 256L * 1024
     private const val FOLDER = "keytube-audio"
     private const val KEY_PREFIX = "keytube-audio:"
 
@@ -45,12 +50,29 @@ internal object StreamCache {
         }
 
     /**
-     * A chave de uma música do KeyTube no cache, ou null se ela não passa por ele. Roda na
-     * thread de carregamento: busca o endereço antes de abrir (o mesmo que o player usaria, e
-     * que fica guardado), para saber se é uma live antes de decidir.
+     * As fontes dos players: as músicas do KeyTube passam pelo cache; o resto vai pelo
+     * [KeyTubeStreams.resolver], direto da rede ou do disco ([network]).
      */
-    private fun keyFor(uri: Uri): String? {
-        val videoId = YouTubeLinks.videoId(uri.toString()) ?: return null
+    fun factory(context: Context, network: DataSource.Factory): DataSource.Factory {
+        val cache = cacheFor(context)
+        val cached = CacheDataSource.Factory()
+            .setCache(cache)
+            .setUpstreamDataSourceFactory(network)
+            .setCacheWriteDataSinkFactory(CacheDataSink.Factory().setCache(cache).setFragmentSize(FRAGMENT_BYTES))
+            // Um problema no cache (o disco cheio) não impede a música de tocar: ela vem da rede.
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        val direct = ResolvingDataSource.Factory(network, KeyTubeStreams.resolver)
+        return DataSource.Factory { Routing(cached.createDataSource(), direct.createDataSource()) }
+    }
+
+    /**
+     * O pedido de uma música do KeyTube já com o endereço do áudio e a chave dela no cache, ou
+     * null se ela não passa por ele. O endereço é buscado uma vez só (e fica guardado em
+     * [KeyTubeStreams]), e a mesma resposta dá a chave e os bytes: eles não podem vir de
+     * arquivos diferentes.
+     */
+    private fun cachedSpec(dataSpec: DataSpec): DataSpec? {
+        val videoId = YouTubeLinks.videoId(dataSpec.uri.toString()) ?: return null
         if (KeyTubeStreams.wantsVideo(videoId)) return null
         val audio = KeyTubeStreams.resolve(videoId)
         if (audio.isLive) return null
@@ -59,18 +81,11 @@ internal object StreamCache {
         val stream = Uri.parse(audio.url)
         val format = stream.getQueryParameter("itag") ?: return null
         val length = stream.getQueryParameter("clen").orEmpty()
-        return "$KEY_PREFIX$videoId:$format:$length"
-    }
-
-    /** As fontes dos players: as músicas do KeyTube passam pelo cache; o resto vai direto a [upstream]. */
-    fun factory(context: Context, upstream: DataSource.Factory): DataSource.Factory {
-        val cached = CacheDataSource.Factory()
-            .setCache(cacheFor(context))
-            .setUpstreamDataSourceFactory(upstream)
-            .setCacheKeyFactory { dataSpec -> keyFor(dataSpec.uri) ?: dataSpec.key ?: dataSpec.uri.toString() }
-            // Um problema no cache (o disco cheio) não impede a música de tocar: ela vem da rede.
-            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-        return DataSource.Factory { Routing(cached.createDataSource(), upstream.createDataSource()) }
+        return dataSpec.buildUpon()
+            .setUri(stream)
+            .setHttpRequestHeaders(dataSpec.httpRequestHeaders + audio.headers)
+            .setKey("$KEY_PREFIX$videoId:$format:$length")
+            .build()
     }
 
     /** Abre cada pedido pelo cache ou direto, conforme o endereço. */
@@ -83,9 +98,10 @@ internal object StreamCache {
         }
 
         override fun open(dataSpec: DataSpec): Long {
-            val source = if (keyFor(dataSpec.uri) != null) cached else direct
+            val spec = cachedSpec(dataSpec)
+            val source = if (spec != null) cached else direct
             current = source
-            return source.open(dataSpec)
+            return source.open(spec ?: dataSpec)
         }
 
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int =

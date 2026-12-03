@@ -24,11 +24,11 @@ import java.lang.reflect.Proxy
  * há dois ExoPlayer iguais, e ele é sempre o que toca agora ([active]). O outro ([standby])
  * fica parado e vazio, pronto para o crossfade.
  *
- * No crossfade, a faixa que entra carrega no [standby], com uma cópia da fila, no ponto em que
- * deve entrar (o começo dela, ou o ponto de entrada do AutoDJ). Quando ela começa a soar, os papéis se invertem ([swap]): ela passa a ser a do
- * serviço, com a fila, o título e os controles, e a que sai segue sozinha no outro player,
- * descendo até acabar. Nenhuma faixa troca de player no meio, e cada uma é baixada e tocada
- * uma vez só.
+ * No crossfade, a faixa que entra carrega no [standby], com uma cópia da fila, no ponto em
+ * que deve entrar (o começo dela, ou o ponto de entrada do AutoDJ). Quando ela começa a soar,
+ * os papéis se invertem ([swap]): ela passa a ser a do serviço, com a fila, o título e os
+ * controles, e a que sai segue sozinha no outro player, descendo até acabar. Nenhuma faixa
+ * troca de player no meio, e cada uma é decodificada uma vez só.
  *
  * Tudo o que não está aqui vai direto para o [active]. Quem ouve este player (o serviço, a
  * sessão) passa junto para o outro na troca e recebe os avisos dela, como numa passagem de
@@ -109,7 +109,7 @@ internal class SwitchingPlayer private constructor(
 
     /**
      * O carregamento antecipado da próxima faixa, só no player que toca. No crossfade, o
-     * [standby] lê o que ele já baixou ([StreamCache]), sem baixar de novo.
+     * [standby] lê do cache o que ele já baixou das músicas do KeyTube ([StreamCache]).
      */
     override fun setPreloadConfiguration(preloadConfiguration: ExoPlayer.PreloadConfiguration) {
         preload = preloadConfiguration
