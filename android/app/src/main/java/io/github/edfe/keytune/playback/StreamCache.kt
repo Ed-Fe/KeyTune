@@ -4,9 +4,11 @@ import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.TransferListener
@@ -16,16 +18,16 @@ import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import io.github.edfe.keytune.keytube.KeyTubeStreams
 import io.github.edfe.keytune.keytube.YouTubeLinks
+import java.io.EOFException
 import java.io.File
 
 /**
  * As músicas do KeyTube guardadas no aparelho por um tempo, para cada uma ser baixada uma vez
  * só. Perto do fim de uma faixa, o player que toca já começa a baixar a próxima (para a troca
  * sem crossfade não esperar); no crossfade, é o outro player que a toca, e ele lê daqui o que
- * o primeiro já baixou. O que fica guardado aparece em pedaços pequenos ([FRAGMENT_BYTES]), e
- * a rede é lida em partes ([Chunked]): quando o player que toca para de baixar, fica no ar no
- * máximo uma parte, que não chega a ser jogada fora inteira. As mais antigas saem quando o
- * espaço enche.
+ * o primeiro já baixou. A música é lida em partes ([Chunked]), e o que fica guardado aparece
+ * em pedaços pequenos ([FRAGMENT_BYTES]): no máximo um pedaço da parte em que o primeiro
+ * parou pode vir de novo da rede. As mais antigas saem quando o espaço enche.
  *
  * Fica de fora o que não se repete: as lives (a lista delas muda o tempo todo) e os vídeos
  * mostrados com a imagem (grandes, e fora do crossfade). Os arquivos do aparelho já são lidos
@@ -35,7 +37,7 @@ import java.io.File
 internal object StreamCache {
     private const val MAX_BYTES = 128L * 1024 * 1024
     private const val FRAGMENT_BYTES = 256L * 1024
-    /** O tamanho de cada pedido à rede, como os outros programas fazem com o YouTube. */
+    /** O tamanho de cada parte pedida ao cache (e, se ela não está lá, à rede). */
     private const val CHUNK_BYTES = 512L * 1024
     private const val FOLDER = "keytube-audio"
     private const val KEY_PREFIX = "keytube-audio:"
@@ -61,12 +63,12 @@ internal object StreamCache {
         val cache = cacheFor(context)
         val cached = CacheDataSource.Factory()
             .setCache(cache)
-            .setUpstreamDataSourceFactory { Chunked(network.createDataSource()) }
+            .setUpstreamDataSourceFactory { Strict(network.createDataSource()) }
             .setCacheWriteDataSinkFactory(CacheDataSink.Factory().setCache(cache).setFragmentSize(FRAGMENT_BYTES))
             // Um problema no cache (o disco cheio) não impede a música de tocar: ela vem da rede.
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         val direct = ResolvingDataSource.Factory(network, KeyTubeStreams.resolver)
-        return DataSource.Factory { Routing(cached.createDataSource(), direct.createDataSource()) }
+        return DataSource.Factory { Routing(Chunked(cached.createDataSource()), direct.createDataSource()) }
     }
 
     /**
@@ -94,9 +96,10 @@ internal object StreamCache {
     }
 
     /**
-     * Lê o arquivo do YouTube em partes de [CHUNK_BYTES], cada uma com o seu pedido. Um player
-     * que para de baixar (o buffer encheu) deixa no ar só o resto da parte, e não tudo o que o
-     * servidor mandaria até encher a conexão; e o servidor não segura a velocidade.
+     * Lê uma música do KeyTube em partes de [CHUNK_BYTES], cada uma pedida ao cache sozinha.
+     * Assim cada player trava no cache só a parte que está baixando: o player que toca, parado
+     * com o buffer cheio no meio da próxima faixa, não impede o outro de guardar as partes
+     * seguintes; e na rede fica no ar no máximo o resto de uma parte.
      */
     private class Chunked(private val upstream: DataSource) : DataSource {
         private var spec: DataSpec? = null
@@ -107,14 +110,14 @@ internal object StreamCache {
         override fun addTransferListener(transferListener: TransferListener) = upstream.addTransferListener(transferListener)
 
         override fun open(dataSpec: DataSpec): Long {
-            val total = dataSpec.uri.getQueryParameter("clen")?.toLongOrNull()
-            if (total == null) {
-                spec = null
-                return upstream.open(dataSpec)
+            // O tamanho vem do endereço ([cachedSpec] só deixa passar quem o tem).
+            val total = checkNotNull(dataSpec.uri.getQueryParameter("clen")?.toLongOrNull())
+            if (dataSpec.position > total) {
+                throw DataSourceException(PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE)
             }
             spec = dataSpec
             position = dataSpec.position
-            end = if (dataSpec.length != C.LENGTH_UNSET.toLong()) position + dataSpec.length else total
+            end = if (dataSpec.length != C.LENGTH_UNSET.toLong()) minOf(position + dataSpec.length, total) else total
             chunkLeft = 0L
             if (position < end) openChunk(dataSpec)
             return end - position
@@ -127,26 +130,23 @@ internal object StreamCache {
         }
 
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-            val dataSpec = spec ?: return upstream.read(buffer, offset, length)
+            val dataSpec = checkNotNull(spec) { "read before open" }
             if (length == 0) return 0
             if (position >= end) return C.RESULT_END_OF_INPUT
-            var read = C.RESULT_END_OF_INPUT
-            // Uma parte acabou (ou o servidor a mandou menor): a próxima começa onde esta parou.
-            for (attempt in 0..1) {
-                if (chunkLeft == 0L || attempt == 1) {
-                    upstream.close()
-                    openChunk(dataSpec)
-                }
-                read = upstream.read(buffer, offset, minOf(length.toLong(), chunkLeft).toInt())
-                if (read != C.RESULT_END_OF_INPUT) break
+            if (chunkLeft == 0L) {
+                upstream.close()
+                openChunk(dataSpec)
             }
-            if (read == C.RESULT_END_OF_INPUT) return read
+            val read = upstream.read(buffer, offset, minOf(length.toLong(), chunkLeft).toInt())
+            // A parte acabou antes do tamanho dela: um erro, para o player tentar de novo, e não
+            // o fim da música (o cache guardaria a música cortada ali).
+            if (read == C.RESULT_END_OF_INPUT) throw DataSourceException(EOFException(), PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
             position += read
             chunkLeft -= read
             return read
         }
 
-        override fun getUri(): Uri? = upstream.uri
+        override fun getUri(): Uri? = upstream.uri ?: spec?.uri
 
         override fun getResponseHeaders(): Map<String, List<String>> = upstream.responseHeaders
 
@@ -154,6 +154,39 @@ internal object StreamCache {
             spec = null
             upstream.close()
         }
+    }
+
+    /**
+     * A rede embaixo do cache: um pedido que acaba antes do tamanho pedido é um erro, e não o
+     * fim do arquivo, para o cache não guardar a música cortada.
+     */
+    private class Strict(private val upstream: DataSource) : DataSource {
+        private var remaining = C.LENGTH_UNSET.toLong()
+
+        override fun addTransferListener(transferListener: TransferListener) = upstream.addTransferListener(transferListener)
+
+        override fun open(dataSpec: DataSpec): Long {
+            remaining = C.LENGTH_UNSET.toLong()
+            val length = upstream.open(dataSpec)
+            remaining = if (dataSpec.length != C.LENGTH_UNSET.toLong()) dataSpec.length else length
+            return length
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            val read = upstream.read(buffer, offset, length)
+            if (read == C.RESULT_END_OF_INPUT) {
+                if (remaining > 0) throw DataSourceException(EOFException(), PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
+                return read
+            }
+            if (remaining != C.LENGTH_UNSET.toLong()) remaining -= read
+            return read
+        }
+
+        override fun getUri(): Uri? = upstream.uri
+
+        override fun getResponseHeaders(): Map<String, List<String>> = upstream.responseHeaders
+
+        override fun close() = upstream.close()
     }
 
     /** Abre cada pedido pelo cache ou direto, conforme o endereço. */
