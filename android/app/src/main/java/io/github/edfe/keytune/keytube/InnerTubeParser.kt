@@ -42,6 +42,36 @@ object InnerTubeParser {
         return found.distinctBy { it.videoId ?: it.openRef ?: it.title }
     }
 
+    /**
+     * As faixas de uma fila "a seguir" (a rádio de uma faixa): cada uma num
+     * `playlistPanelVideoRenderer`, com o título, o artista e a duração.
+     */
+    fun queueItems(root: JSONObject): List<KeyTubeItem> {
+        val found = mutableListOf<KeyTubeItem>()
+        walk(root) { key, value ->
+            if (key != "playlistPanelVideoRenderer") return@walk false
+            val videoId = value.optString("videoId")
+            val title = text(value.optJSONObject("title"))
+            if (videoId.isNotEmpty() && title.isNotEmpty()) {
+                val byline = value.optJSONObject("longBylineText") ?: value.optJSONObject("shortBylineText")
+                val artist = byline?.optJSONArray("runs")?.optJSONObject(0)?.optString("text").orEmpty()
+                val type = value.optJSONObject("navigationEndpoint")?.optJSONObject("watchEndpoint")
+                    ?.optJSONObject("watchEndpointMusicSupportedConfigs")
+                    ?.optJSONObject("watchEndpointMusicConfig")?.optString("musicVideoType")
+                found += KeyTubeItem(
+                    kind = kindOfVideo(type),
+                    title = title,
+                    subtitle = text(byline),
+                    artist = artist,
+                    videoId = videoId,
+                    durationSeconds = parseDuration(text(value.optJSONObject("lengthText"))),
+                )
+            }
+            true
+        }
+        return found.distinctBy { it.videoId }
+    }
+
     /** As seções (prateleiras) da página inicial ou de um artista, cada uma com os seus itens. */
     fun shelves(root: JSONObject): List<KeyTubeItem> {
         val found = mutableListOf<KeyTubeItem>()
@@ -167,6 +197,7 @@ object InnerTubeParser {
                 artist = artist,
                 videoId = watch.videoId,
                 durationSeconds = duration,
+                setVideoId = renderer.optJSONObject("playlistItemData")?.optString("playlistSetVideoId")?.takeIf { it.isNotEmpty() },
             )
         }
         val browse = browseTarget(renderer.optJSONObject("navigationEndpoint"))

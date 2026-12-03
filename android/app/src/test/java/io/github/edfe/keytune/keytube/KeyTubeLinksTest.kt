@@ -115,6 +115,16 @@ class KeyTubeLinksTest {
     }
 
     @Test
+    fun aCompleteSessionSignsRequestsAndHasLoginInfo() {
+        assertTrue(YouTubeMusicAccount.isCompleteSession("SAPISID=a; LOGIN_INFO=b"))
+        assertTrue(YouTubeMusicAccount.isCompleteSession("LOGIN_INFO=b; __Secure-3PAPISID=a"))
+        assertFalse(YouTubeMusicAccount.isCompleteSession("SAPISID=a; SID=c"))
+        assertFalse(YouTubeMusicAccount.isCompleteSession("SAPISID=a; LOGIN_INFO="))
+        assertFalse(YouTubeMusicAccount.isCompleteSession("LOGIN_INFO=b"))
+        assertFalse(YouTubeMusicAccount.isCompleteSession(""))
+    }
+
+    @Test
     fun knowsWhenTheSignInReachedYouTube() {
         listOf(
             "https://music.youtube.com/",

@@ -81,6 +81,17 @@ object UpdateChannels {
         return if (text in CHANNELS) text else STABLE
     }
 
+    /**
+     * O canal de quem ainda não escolheu um, como `default_update_channel` no Windows: quem
+     * roda uma versão de teste (`2.7.0-alpha.3`, com hífen antes do `+`) continua no alfa.
+     */
+    fun defaultChannel(appVersion: String?): String =
+        if ('-' in appVersion.orEmpty().substringBefore('+')) ALPHA else STABLE
+
+    /** O canal guardado; sem nenhum guardado, o padrão da versão [appVersion]. */
+    fun storedChannel(value: String?, appVersion: String?): String =
+        if (value == null) defaultChannel(appVersion) else normalizeChannel(value)
+
     /** Lê `v2.7.0-alpha.3`, `2.6.0` ou `KeyTune 2.6`; o que não tiver número vira 0. */
     fun parseVersion(value: String?): Version {
         val match = VERSION_PATTERN.find(stripV(value)) ?: return Version(listOf(0))
@@ -130,20 +141,22 @@ object UpdateChannels {
         return best
     }
 
-    /** As notas da release (Markdown) como texto simples, para a caixa de diálogo e o TalkBack. */
-    fun notesToPlainText(notes: String?): String {
-        var text = notes.orEmpty().trim()
-        if (text.isEmpty()) return ""
-        text = text.replace(Regex("""(?m)^[ \t]{0,3}#{1,6}[ \t]*"""), "")
-        text = text.replace(Regex("""(?m)^\s*>\s?"""), "")
-        text = text.replace(Regex("""(?m)^\s*```.*$"""), "")
-        text = text.replace(Regex("""\[([^\]]+)\]\(([^)]+)\)"""), "$1 ($2)")
-        text = text.replace(Regex("""`([^`\r\n]+)`"""), "$1")
-        text = text.replace(Regex("""(\*\*|__)(.+?)\1"""), "$2")
-        text = text.replace(Regex("""(?<!\w)([*_])(.+?)\1"""), "$2")
-        text = text.replace(Regex("""(?m)^\[(\d+(?:\.\d+)*)\]"""), "$1")
-        return text.lines().joinToString("\n") { it.trimEnd() }.trim()
+    /**
+     * Os arquivos de notas da release a procurar, em ordem, para o idioma [language] do app:
+     * primeiro as do Android (`release-notes.android.md`, `release-notes.android.en.md`), que
+     * falam só do app do celular, e depois as do Windows no idioma (`release-notes.en.md`). Em
+     * português, sem as do Android, valem as notas do corpo da release, que não são um arquivo.
+     */
+    fun notesAssetNames(language: String): List<String> {
+        val suffix = AboutDocs.languageSuffix(language)
+        return if (suffix.isEmpty()) {
+            listOf("$NOTES_PREFIX.android.md")
+        } else {
+            listOf("$NOTES_PREFIX.android.$suffix.md", "$NOTES_PREFIX.$suffix.md")
+        }
     }
+
+    private const val NOTES_PREFIX = "release-notes"
 
     /** O SHA-256 que um arquivo `.sha256` traz (o primeiro bloco de 64 dígitos hexadecimais). */
     fun checksumFrom(text: String?): String? =

@@ -79,7 +79,7 @@ object Updates {
             latestVersion = release.version,
             releaseName = release.name.ifBlank { release.tagName },
             pageUrl = release.pageUrl,
-            notes = UpdateChannels.notesToPlainText(localizedNotes(release, language)),
+            notes = localizedNotes(release, language).trim(),
             apkName = apk.name,
             apkUrl = apk.url,
             apkSizeBytes = apk.sizeBytes,
@@ -121,15 +121,18 @@ object Updates {
 
     private fun hasApk(release: Release): Boolean = release.asset(APK_NAME) != null && release.asset(CHECKSUM_NAME) != null
 
+    /** As notas em Markdown, como a release as publica; a caixa de atualização as divide em linhas. */
     private fun localizedNotes(release: Release, language: String): String {
-        if (language.isBlank() || language == "pt") return release.body
-        val asset = release.asset("release-notes.$language.md") ?: return release.body
-        return try {
-            fetchText(asset.url, "text/plain").trim().ifEmpty { release.body }
-        } catch (exc: Exception) {
-            Log.w(TAG, "Could not download the localized release notes", exc)
-            release.body
+        for (name in UpdateChannels.notesAssetNames(language)) {
+            val asset = release.asset(name)?.takeIf { it.url.isNotBlank() } ?: continue
+            try {
+                val text = fetchText(asset.url, "text/plain").trim()
+                if (text.isNotEmpty()) return text
+            } catch (exc: Exception) {
+                Log.w(TAG, "Could not download the release notes $name", exc)
+            }
         }
+        return release.body
     }
 
     private fun parseRelease(item: JSONObject): Release {

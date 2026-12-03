@@ -23,6 +23,10 @@ data class KeyTubeItem(
     val children: List<KeyTubeItem> = emptyList(),
     /** Uma transmissão ao vivo, que toca pela lista HLS. */
     val isLive: Boolean = false,
+    /** Um Short do YouTube. */
+    val isShort: Boolean = false,
+    /** O id da entrada numa playlist da conta, que a remoção da faixa pede. */
+    val setVideoId: String? = null,
 ) {
     enum class Kind { SONG, VIDEO, ALBUM, PLAYLIST, ARTIST, CHANNEL, SHELF, CATEGORY }
 
@@ -34,6 +38,9 @@ data class KeyTubeItem(
 
         /** `mood:<params>`: as playlists de uma categoria de Moods e gêneros. */
         const val MOOD_PREFIX = "mood:"
+
+        /** Uma busca dentro de um canal: o link do canal, uma quebra de linha e o que se buscou. */
+        const val CHANNEL_SEARCH_PREFIX = "channel-search:"
     }
 }
 

@@ -85,13 +85,11 @@ class UpdateChannelsTest {
     }
 
     @Test
-    fun notesBecomePlainText() {
-        val notes = "## Novidades\n\n- **Rádios** com [favoritos](https://example.invalid)\n- `Ctrl+I` edita as tags\n> citação"
-        assertEquals(
-            "Novidades\n\n- Rádios com favoritos (https://example.invalid)\n- Ctrl+I edita as tags\ncitação",
-            UpdateChannels.notesToPlainText(notes),
-        )
-        assertEquals("", UpdateChannels.notesToPlainText(null))
+    fun androidNotesComeFirst() {
+        assertEquals(listOf("release-notes.android.md"), UpdateChannels.notesAssetNames("pt"))
+        assertEquals(listOf("release-notes.android.md"), UpdateChannels.notesAssetNames(""))
+        assertEquals(listOf("release-notes.android.en.md", "release-notes.en.md"), UpdateChannels.notesAssetNames("en"))
+        assertEquals(listOf("release-notes.android.es.md", "release-notes.es.md"), UpdateChannels.notesAssetNames("es-ES"))
     }
 
     @Test
@@ -99,5 +97,23 @@ class UpdateChannelsTest {
         val hash = "75D9F2EEFBA2F443C1AE0C104376B1410BB3CB7E49CEAC00E1467F359FDDB436"
         assertEquals(hash.lowercase(), UpdateChannels.checksumFrom("$hash  KeyTune-Android.apk\n"))
         assertNull(UpdateChannels.checksumFrom("nada aqui"))
+    }
+
+    @Test
+    fun defaultChannelFollowsTheRunningVersion() {
+        assertEquals(UpdateChannels.ALPHA, UpdateChannels.defaultChannel("2.7.0-alpha.3"))
+        assertEquals(UpdateChannels.STABLE, UpdateChannels.defaultChannel("2.7.0"))
+        // O hífen dos metadados de build (depois do +) não marca uma versão de teste.
+        assertEquals(UpdateChannels.STABLE, UpdateChannels.defaultChannel("2.7.0+build-5"))
+        assertEquals(UpdateChannels.STABLE, UpdateChannels.defaultChannel(null))
+    }
+
+    @Test
+    fun storedChannelWinsOverTheDefault() {
+        assertEquals(UpdateChannels.ALPHA, UpdateChannels.storedChannel(null, "2.7.0-alpha.3"))
+        assertEquals(UpdateChannels.STABLE, UpdateChannels.storedChannel("stable", "2.7.0-alpha.3"))
+        assertEquals(UpdateChannels.ALPHA, UpdateChannels.storedChannel("Alpha", "2.7.0"))
+        // Um valor estranho guardado volta ao estável, como no Windows.
+        assertEquals(UpdateChannels.STABLE, UpdateChannels.storedChannel("beta", "2.7.0-alpha.3"))
     }
 }

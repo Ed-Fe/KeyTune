@@ -11,24 +11,30 @@ As duas levam os mesmos arquivos (`KeyTune-Setup.exe`, `KeyTune-Portable.zip`, o
 
 ## Antes da primeira alfa
 
-1. Mescle em `main` a mudança que trouxe os canais. O workflow e o app com a opção de canal precisam estar no branch `alpha`.
-2. Crie o branch `alpha` a partir de `main` e envie:
+1. Cadastre a chave de release do Android nos secrets do repositório (veja [App Android](#app-android)). **Sem os quatro secrets `KEYTUNE_ANDROID_*`, nenhuma alfa é publicada**, nem a do Windows.
+2. O branch `alpha` já existe no GitHub, criado a partir de `main`. Se precisar recriá-lo:
 
    ```
    git switch -c alpha origin/main
    git push -u origin alpha
    ```
 
-   Esse primeiro push já gera a primeira alfa.
-3. No GitHub, em **Settings > Actions > General**, as releases estáveis já saem pelo Actions, então o que elas usam vale para a alfa. Se algo falhar por permissão, confira duas coisas: em **Actions permissions**, as actions usadas pelo workflow precisam estar liberadas (`actions/checkout`, `astral-sh/setup-uv`, `actions/setup-node`, `actions/upload-artifact`, `actions/download-artifact` e `softprops/action-gh-release`); em **Workflow permissions**, o token precisa poder gravar (**Read and write permissions**), porque o workflow cria a tag e a release.
+   Cada push nele gera uma alfa. Se a execução falhou porque faltavam os secrets, depois de cadastrá-los abra a execução em **Actions > Build Windows Release** e use **Re-run failed jobs**: o Windows já compilado é aproveitado e a alfa sai com o mesmo número.
+3. No GitHub, em **Settings > Actions > General**, as releases estáveis já saem pelo Actions, então o que elas usam vale para a alfa. Se algo falhar por permissão, confira duas coisas: em **Actions permissions**, as actions usadas pelo workflow precisam estar liberadas (`actions/checkout`, `astral-sh/setup-uv`, `actions/setup-node`, `actions/setup-java`, `gradle/actions/setup-gradle`, `actions/upload-artifact`, `actions/download-artifact` e `softprops/action-gh-release`); em **Workflow permissions**, o job que publica pede permissão de gravar (`contents: write`) no próprio workflow, porque cria a tag e a release.
 
-Para o Windows, nenhum segredo é necessário: o workflow usa o token que o próprio Actions fornece. O APK do Android precisa da chave de release em quatro secrets, e sem eles nenhuma versão é publicada; veja [App Android](#app-android).
+Para o Windows, nenhum segredo é necessário: o workflow usa o token que o próprio Actions fornece. O APK do Android precisa da chave de release em quatro secrets; veja [App Android](#app-android).
 
-Recomendado: proteja o branch `alpha` em **Settings > Branches** (ou **Rules**), para que só quem você escolher possa enviar para ele. Cada push vira uma versão que quem está no canal alfa instala no computador.
+## Proteção dos branches
+
+`main` e `alpha` têm a regra **Proteger main e alpha** no GitHub (**Settings > Rules > Rulesets**): ninguém, nem o administrador, pode apagar esses branches ou reescrever o histórico deles (force push). Enviar commits normalmente (`git push`) continua liberado para quem tem acesso de escrita, então cada push em `alpha` ainda vira uma versão que quem está no canal alfa instala.
+
+O workflow [`tests.yml`](../.github/workflows/tests.yml) roda os testes em todo pull request e em todo push em `main` e `alpha`. Ele não bloqueia nada hoje; se um dia quiser exigir pull request com os testes verdes, crie outro ruleset com a verificação **Python tests**.
+
+Se precisar mesmo reescrever o histórico de um desses branches, desative a regra por um momento e ative de novo em seguida.
 
 ## Publicar uma alfa
 
-1. Leve as mudanças para o branch `alpha` e envie. O mais comum é trazer o que já está em `main`:
+1. Leve as mudanças para o branch `alpha`. O mais comum é trazer o que já está em `main`, direto:
 
    ```
    git switch alpha
@@ -36,9 +42,11 @@ Recomendado: proteja o branch `alpha` em **Settings > Branches** (ou **Rules**),
    git push
    ```
 
-   Também dá para mesclar direto o branch de uma funcionalidade que ainda não entrou em `main`, para testar antes.
+   Ou por pull request: `gh pr create --base alpha --head main --title "Alfa: trazer main"`, e mescle quando os testes passarem.
+
+   Também dá para mesclar o branch de uma funcionalidade que ainda não entrou em `main`, para testar antes (um pull request com base `alpha`).
 2. O workflow calcula o número da alfa: a versão de `APP_VERSION` em `src/player/constants.py`, seguida de `-alpha.` e do número da execução do workflow, que só cresce. Se essa versão já saiu como estável, a alfa fica logo acima da última estável. Por exemplo, com `APP_VERSION = "2.6.0"` e a `v2.6.0` publicada, sai `2.6.1-alpha.12`. Para que as alfas já tenham o número da próxima versão grande, suba `APP_VERSION` no branch `alpha` (por exemplo para `2.7.0`); elas passam a sair `2.7.0-alpha.N`.
-3. O workflow grava esse número no código antes de gerar o executável, cria a tag `v<número>` no commit do push e publica a pré-release. As notas vêm de `docs/changelog/unreleased.md`, `unreleased.en.md` e `unreleased.es.md`, com uma linha no topo dizendo que é uma versão de testes e de qual commit ela saiu.
+3. O workflow grava esse número no código antes de gerar o executável, cria a tag `v<número>` no commit do push e publica a pré-release. As notas vêm de `docs/changelog/unreleased.md`, `unreleased.en.md` e `unreleased.es.md`, com uma linha no topo dizendo que é uma versão de testes e de qual commit ela saiu. As do app do celular vêm de `android/docs/changelog/unreleased*.md` (veja [App Android](#app-android)).
 4. Quem está no canal alfa recebe a versão na próxima verificação, ao abrir o KeyTune ou em **Ajuda > Verificar atualizações**.
 
 Observações:
@@ -53,7 +61,7 @@ Observações:
 O caminho é o mesmo de antes:
 
 1. Em `main`, suba `APP_VERSION` em `src/player/constants.py` e o `AppVersion` padrão de `installer/keytune.iss` (o workflow usa o número da tag, mas o build local usa esse).
-2. Renomeie `docs/changelog/unreleased.md`, `unreleased.en.md` e `unreleased.es.md` para `X.Y.Z.md`, `X.Y.Z.en.md` e `X.Y.Z.es.md`, e troque o título de cada um para `## [X.Y.Z] - AAAA-MM-DD`. Crie `unreleased*.md` novos para a próxima versão.
+2. Renomeie `docs/changelog/unreleased.md`, `unreleased.en.md` e `unreleased.es.md` para `X.Y.Z.md`, `X.Y.Z.en.md` e `X.Y.Z.es.md`, e troque o título de cada um para `## [X.Y.Z] - AAAA-MM-DD`. Crie `unreleased*.md` novos para a próxima versão. Faça o mesmo com os `unreleased*.md` de `android/docs/changelog`, que são as notas que o app do celular mostra.
 3. Faça o commit, crie a tag e envie a tag:
 
    ```
@@ -67,6 +75,8 @@ O caminho é o mesmo de antes:
 ## App Android
 
 O job `build-android` do mesmo workflow compila o app da pasta `android/` e põe o `KeyTune-Android.apk` e o `KeyTune-Android.apk.sha256` na release estável e na alfa. O APK leva a mesma versão do Windows (a da tag, ou a da alfa) e, como `versionCode`, o número da execução do workflow, que só cresce. O Android só instala uma versão por cima de outra com `versionCode` maior e assinada com a mesma chave.
+
+As notas que o app do celular mostra na atualização são as do Android, de `android/docs/changelog`, e não as do Windows: a alfa publica as de `unreleased*.md`, e a versão estável as de `<versão>.md` (com `.en` e `.es`), quando existem, como `release-notes.android.md`, `release-notes.android.en.md` e `release-notes.android.es.md`. Sem elas, o app mostra as notas do Windows.
 
 ### A chave de release
 

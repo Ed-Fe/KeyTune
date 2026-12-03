@@ -3,9 +3,14 @@
 
     <!-- Rádios, podcasts e streams. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Se a rede é Wi-Fi ou dados móveis (o AutoDJ e o Diagnóstico). A Media3 já pede esta
+         permissão; fica declarada aqui para não depender dela. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- O serviço de mídia fica em primeiro plano enquanto toca (exigido no Android 14+). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Os downloads seguem com o app fechado, num serviço em primeiro plano. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- A notificação de mídia; o Android 13+ não pede permissão para os controles de mídia. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -35,6 +40,49 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Os links do YouTube abertos em outros apps, como no Windows: vídeo, playlist e canal. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="youtube.com" />
+                <data android:host="www.youtube.com" />
+                <data android:host="m.youtube.com" />
+                <data android:host="music.youtube.com" />
+                <data android:pathPrefix="/watch" />
+                <data android:pathPrefix="/shorts/" />
+                <data android:pathPrefix="/live/" />
+                <data android:pathPrefix="/playlist" />
+                <data android:pathPrefix="/channel/" />
+                <data android:pathPrefix="/@" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="youtu.be" />
+            </intent-filter>
+            <!-- Áudio, vídeo e playlists M3U abertos por outro app ("Abrir com" > KeyTune). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="application/ogg" />
+                <data android:mimeType="application/x-mpegurl" />
+                <data android:mimeType="application/vnd.apple.mpegurl" />
+            </intent-filter>
+            <!-- Um link do YouTube compartilhado por outro app ("Compartilhar" > KeyTune). -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <service
@@ -46,6 +94,12 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+
+        <!-- A fila de downloads, em primeiro plano enquanto baixa. -->
+        <service
+            android:name=".download.DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- A resposta do instalador de pacotes; só o sistema, pela PendingIntent do app, chega aqui. -->
         <receiver

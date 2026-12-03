@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A ordem aqui é a ordem em que o TalkBack lê: o que está tocando, a posição, os
-     controles do player, a fila e Mais opções (velocidade, repetição, temporizador,
-     equalizador, marcadores, A-B e playlist). O texto da posição já é lido pela barra, então
-     fica visível, mas fora da leitura. -->
+<!-- A ordem aqui é a ordem em que o TalkBack lê: o bloco do que está tocando (título,
+     artista e álbum, e o lugar na fila), a imagem do vídeo (só à vista, fora da leitura), a
+     barra da posição, os controles (Anterior, Tocar ou pausar e Próxima), a Fila e Mais
+     opções (os modos de reprodução e o que se faz com a mídia atual). O texto da posição já
+     é lido pela barra, então fica visível, mas fora da leitura. -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -11,7 +12,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingStart="24dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="16dp">
 
         <!-- Título, artista e álbum, e o lugar na fila: um bloco só para o TalkBack. -->
         <LinearLayout
@@ -32,7 +36,9 @@
                 android:id="@+id/nowDetail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:paddingTop="4dp"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textColor="?android:attr/textColorSecondary"
                 android:visibility="gone" />
 
             <TextView
@@ -42,6 +48,17 @@
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:visibility="gone" />
         </LinearLayout>
+
+        <!-- A imagem dos vídeos, com "Mostrar o vídeo" ligado (Preferências, Reprodução). Só
+             aparece num item que tem imagem, e fica fora da leitura e do foco do TalkBack. -->
+        <TextureView
+            android:id="@+id/video"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:focusable="false"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
 
         <SeekBar
             android:id="@+id/seek"
@@ -67,7 +84,7 @@
 
             <Button
                 android:id="@+id/previous"
-                style="?attr/materialButtonOutlinedStyle"
+                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
@@ -87,7 +104,7 @@
 
             <Button
                 android:id="@+id/next"
-                style="?attr/materialButtonOutlinedStyle"
+                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -97,7 +114,7 @@
 
         <Button
             android:id="@+id/queue"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -105,7 +122,7 @@
 
         <Button
             android:id="@+id/moreOptions"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/more_options" />

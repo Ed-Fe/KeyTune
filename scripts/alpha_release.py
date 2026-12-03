@@ -15,7 +15,10 @@ há um push no branch ``alpha``:
 ``notes``
     Escreve o corpo da release (português) e ``release-notes.en.md`` /
     ``release-notes.es.md`` a partir de ``docs/changelog/unreleased*.md``, com
-    uma linha no topo avisando que é uma versão de testes.
+    uma linha no topo avisando que é uma versão de testes. Escreve também as
+    notas do app Android (``release-notes.android.md``, ``.android.en.md`` e
+    ``.android.es.md``) a partir de ``android/docs/changelog/unreleased*.md``,
+    que o app do celular mostra no lugar das notas do Windows.
 
 O cálculo fica em ``src/player/update/channels.py``, o mesmo módulo que o app
 usa para comparar versões, carregado direto pelo caminho do arquivo.
@@ -35,6 +38,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CONSTANTS_PATH = PROJECT_ROOT / "src" / "player" / "constants.py"
 CHANNELS_PATH = PROJECT_ROOT / "src" / "player" / "update" / "channels.py"
 CHANGELOG_DIR = PROJECT_ROOT / "docs" / "changelog"
+ANDROID_CHANGELOG_DIR = PROJECT_ROOT / "android" / "docs" / "changelog"
 _APP_VERSION_PATTERN = re.compile(r'^APP_VERSION = "([^"]*)"$', re.MULTILINE)
 
 NOTES_HEADERS = {
@@ -90,13 +94,25 @@ def remote_version_tags(remote: str = "origin") -> list[str]:
     return parse_ls_remote_tags(result.stdout)
 
 
-def build_notes(version: str, commit: str, changelog_dir: Path = CHANGELOG_DIR) -> dict[str, str]:
-    """{"": corpo em português, "en": ..., "es": ...}."""
+def build_notes(
+    version: str,
+    commit: str,
+    changelog_dir: Path = CHANGELOG_DIR,
+    *,
+    skip_missing: bool = False,
+) -> dict[str, str]:
+    """{"": corpo em português, "en": ..., "es": ...}.
+
+    Com *skip_missing*, um idioma sem ``unreleased.<idioma>.md`` fica de fora, em
+    vez de virar só o aviso do topo.
+    """
     short_commit = (commit or "").strip()[:7] or "?"
     notes = {}
     for language, header in NOTES_HEADERS.items():
         suffix = f".{language}" if language else ""
         source = changelog_dir / f"unreleased{suffix}.md"
+        if skip_missing and not source.exists():
+            continue
         text = source.read_text(encoding="utf-8").strip() if source.exists() else ""
         heading = header.format(version=version, commit=short_commit)
         notes[language] = f"{heading}\n\n{text}".strip() + "\n"
@@ -127,11 +143,20 @@ def command_version(args) -> int:
 def command_notes(args) -> int:
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    notes = build_notes(args.version, args.commit)
+    notes = build_notes(args.version, args.commit, CHANGELOG_DIR)
     (output_dir / "release-body.md").write_text(notes[""], encoding="utf-8")
     for language in ("en", "es"):
         (output_dir / f"release-notes.{language}.md").write_text(notes[language], encoding="utf-8")
+    # As do Android têm nome próprio, que o app do Windows ignora (ele procura release-notes.<idioma>.md).
+    for language, text in build_notes(args.version, args.commit, ANDROID_CHANGELOG_DIR, skip_missing=True).items():
+        (output_dir / android_notes_name(language)).write_text(text, encoding="utf-8")
     return 0
+
+
+def android_notes_name(language: str) -> str:
+    """``release-notes.android.md`` (português) ou ``release-notes.android.<idioma>.md``."""
+    suffix = f".{language}" if language else ""
+    return f"release-notes.android{suffix}.md"
 
 
 def parse_args(argv=None):

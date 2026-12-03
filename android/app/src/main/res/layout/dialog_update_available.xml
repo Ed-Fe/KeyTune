@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A caixa de uma versão nova: o resumo, o título das mudanças e as mudanças, nessa ordem. -->
+<!--
+  A caixa de uma versão nova, como a do Windows, mas com cada informação numa linha própria
+  para o TalkBack: as linhas entram em "details" pelo código (UpdateFlow), e o histórico de
+  mudanças fica atrás do botão, numa caixa de leitura, e não aqui embaixo.
+-->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
@@ -12,25 +16,18 @@
         android:paddingTop="8dp"
         android:paddingEnd="24dp">
 
-        <TextView
+        <LinearLayout
             android:id="@+id/details"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:orientation="vertical" />
 
-        <TextView
-            android:id="@+id/notesHeading"
-            android:layout_width="match_parent"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/notesButton"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingTop="16dp"
-            android:text="@string/update_notes_heading"
-            android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-        <TextView
-            android:id="@+id/notes"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="4dp"
-            android:textAppearance="?attr/textAppearanceBodyMedium" />
+            android:layout_marginTop="12dp"
+            android:text="@string/update_notes_button" />
     </LinearLayout>
 </ScrollView>

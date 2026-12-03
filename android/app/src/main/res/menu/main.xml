@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A barra do alto: KeyTube, Ajustes e, no KeyTube, a conta no canto direito. -->
+<!-- A barra do alto, à direita: nas abas, Equalizador, KeyTube e Preferências, sempre no
+     mesmo lugar; no KeyTube, a conta no canto direito. O canto esquerdo é só do Voltar. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_equalizer"
+        android:icon="@drawable/ic_equalizer"
+        android:title="@string/equalizer_title"
+        app:showAsAction="always" />
     <item
         android:id="@+id/action_keytube"
         android:icon="@drawable/ic_keytube"

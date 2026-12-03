@@ -393,12 +393,28 @@ class PlaylistPlaybackMixin:
         allow_manual_crossfade = manual_autodj_transition is not None or bool(
             getattr(self.settings, "crossfade_on_manual_track_change", False)
         )
+        stream_needs_resolution = getattr(self, "_youtube_music_media_requires_prefetched_stream", None)
+        if (
+            allow_manual_crossfade
+            and callable(stream_needs_resolution)
+            and stream_needs_resolution(state.current_media_path)
+        ):
+            # O crossfade espera a faixa nova tocar antes de trocar título e
+            # anúncio; com o stream ainda por resolver, isso leva vários segundos
+            # sem resposta nenhuma ao pulo. O pulo manual entra direto.
+            allow_manual_crossfade = False
+            manual_autodj_transition = None
         self._play_media(
             index=self._get_active_playlist_index(),
             allow_crossfade=allow_manual_crossfade,
             autodj_transition=manual_autodj_transition,
             revert_snapshot=revert_snapshot,
         )
+        crossfade_state = getattr(self, "_crossfade_state", None)
+        if crossfade_state is not None and crossfade_state.get("phase") == "pending":
+            # Espaço ou Home durante a espera cancelam a transição: a seleção
+            # volta para a faixa que continua tocando.
+            crossfade_state.setdefault("playlist_before_transition", revert_snapshot)
 
     def _prepared_autodj_transition_for_manual_advance(self, state):
         if getattr(self, "_crossfade_state", None) is not None:

@@ -45,9 +45,11 @@
 - **Ver capítulos del medio actual**: ahora sirve para cualquier medio con capítulos, tiene el atajo `Ctrl+Alt+P` y abre la lista en una ventana, sin salir del reproductor. Antes, solo funcionaba con vídeos de YouTube y abría la pestaña de KeyTube.
 - **Búsqueda de letras**: LRCLIB ahora se consulta por el artista, el título y la duración de la pista, y los adornos de los títulos de video, como *(Official Video)*, quedan fuera. Así se encuentra la versión correcta de la canción más a menudo.
 - **Radios y KeyTube**: el cuadro **En**, junto al campo de búsqueda, ahora se llama **Buscar en**.
+- **Carpeta YouTube sin cuenta**: en KeyTube, sin una cuenta conectada, la carpeta **YouTube** solo muestra **Conectar cuenta de YouTube...**, que abre la conexión. Al conectar la cuenta, sus carpetas ocupan el lugar de esa línea. En la carpeta **YouTube Music**, sin la cuenta, la misma línea ocupa el lugar de Tus playlists y mixes, Me gusta e Historial, como en Android. Antes, esas carpetas aparecían y cada una pedía la cuenta al abrirla.
 
 ### Corregido
 
+- **Saltar una pista de YouTube Music con crossfade**: con el crossfade en el cambio manual activado, saltar a una pista aún no cargada podía dejar a KeyTune varios segundos sin cambiar el título ni anunciar nada, y había que pulsar `Inicio` y `Espacio` para destrabarlo. Ahora la pista entra directo cuando todavía hay que cargarla; mientras un crossfade espera, `Espacio` o `Inicio` devuelven la selección a la pista que sigue sonando.
 - **Descripción del editor de ajustes del ecualizador**: al abrirse, el lector de pantalla ahora lee solo la introducción, sin las ayudas ni las etiquetas de las bandas.
 - **Letras sin internet**: el panel decía que la letra no existía cuando el problema era la falta de conexión. Ahora avisa que no pudo buscarla y lo intenta de nuevo cuando vuelves a abrir el panel.
 - **Panel de letras**: `Esc` cierra el panel también con el foco en el botón **Copiar letra completa**, y no solo en el campo de la letra.

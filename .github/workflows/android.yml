@@ -53,18 +53,20 @@ jobs:
           git diff --exit-code -- app/src/main/res
 
       - name: Unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+        run: scripts/gradle_retry.sh testDebugUnitTest
 
       - name: Lint
+        # O lint levava uns 4 minutos; se passar muito disso, travou, e o job não fica preso.
+        timeout-minutes: 20
         run: |
           status=0
-          ./gradlew --no-daemon lintDebug || status=$?
+          scripts/gradle_retry.sh lintDebug || status=$?
           # O relatório em texto vai para o log, para ler os avisos sem baixar o artefato.
           cat app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt 2>/dev/null || true
           exit $status
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug
+        run: scripts/gradle_retry.sh assembleDebug
 
       # Todo APK de teste tem que sair com a chave do repositório, para instalar por cima.
       - name: Check APK signature
@@ -79,7 +81,7 @@ jobs:
         run: scripts/ci_throwaway_release_key.sh
 
       - name: Build release APK (R8)
-        run: ./gradlew --no-daemon assembleRelease
+        run: scripts/gradle_retry.sh assembleRelease
 
       - name: Check release APK signature
         run: |
@@ -147,7 +149,8 @@ jobs:
         run: scripts/ci_throwaway_release_key.sh
 
       - name: Build app and tests
-        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest assembleRelease
+        # Também baixa o que os testes no emulador usam; tenta de novo se o Maven Central falhar.
+        run: scripts/gradle_retry.sh assembleDebug assembleDebugAndroidTest assembleRelease
 
       - name: Start emulator
         timeout-minutes: 15
@@ -219,6 +222,10 @@ jobs:
         if: failure()
         timeout-minutes: 2
         run: |
+          # Os testes que falharam, com a mensagem e a pilha.
+          for f in app/build/outputs/androidTest-results/connected/debug/*.xml app/build/outputs/androidTest-results/connected/*/*.xml; do
+            [ -f "$f" ] && grep -B2 -A25 "<failure" "$f" | head -n 120 || true
+          done
           adb="$ANDROID_HOME/platform-tools/adb"
           timeout 20 "$adb" logcat -d -b crash || true
           timeout 20 "$adb" logcat -d AndroidRuntime:E '*:S' || true
