@@ -11,8 +11,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ShuffleOrder
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
@@ -22,8 +24,8 @@ import java.lang.reflect.Proxy
  * há dois ExoPlayer iguais, e ele é sempre o que toca agora ([active]). O outro ([standby])
  * fica parado e vazio, pronto para o crossfade.
  *
- * No crossfade, a faixa que entra carrega no [standby], com uma cópia da fila, e começa do
- * começo dela. Quando ela começa a soar, os papéis se invertem ([swap]): ela passa a ser a do
+ * No crossfade, a faixa que entra carrega no [standby], com uma cópia da fila, no ponto em que
+ * deve entrar (o começo dela, ou o ponto de entrada do AutoDJ). Quando ela começa a soar, os papéis se invertem ([swap]): ela passa a ser a do
  * serviço, com a fila, o título e os controles, e a que sai segue sozinha no outro player,
  * descendo até acabar. Nenhuma faixa troca de player no meio, e cada uma é baixada e tocada
  * uma vez só.
@@ -71,8 +73,9 @@ internal class SwitchingPlayer private constructor(
     private val listeners = mutableListOf<Player.Listener>()
     /** A saída de vídeo das telas, refeita no player que passa a tocar. */
     private var videoOutput: ((ExoPlayer) -> Unit)? = null
+    /** A tela que recebe o vídeo agora, para só ela poder desligá-lo. */
+    private var videoTarget: Any? = null
     private var preload = ExoPlayer.PreloadConfiguration.DEFAULT
-    private var preloadSuspended = false
 
     init {
         // A mesma sessão de áudio nos dois: o equalizador vale para as duas faixas.
@@ -104,23 +107,16 @@ internal class SwitchingPlayer private constructor(
         standby.audioSessionId = audioSessionId
     }
 
-    /** O carregamento antecipado da próxima faixa, que o crossfade suspende ([suspendPreload]). */
+    /**
+     * O carregamento antecipado da próxima faixa, só no player que toca. No crossfade, o
+     * [standby] lê o que ele já baixou ([StreamCache]), sem baixar de novo.
+     */
     override fun setPreloadConfiguration(preloadConfiguration: ExoPlayer.PreloadConfiguration) {
         preload = preloadConfiguration
-        active.preloadConfiguration = activePreload()
+        active.preloadConfiguration = preloadConfiguration
     }
 
-    /**
-     * Com o crossfade a caminho, a próxima faixa não é carregada antes da hora pelo player que
-     * toca: ela vai carregar no [standby], e seria baixada duas vezes.
-     */
-    fun suspendPreload(suspended: Boolean) {
-        if (suspended == preloadSuspended) return
-        preloadSuspended = suspended
-        active.preloadConfiguration = activePreload()
-    }
-
-    private fun activePreload() = if (preloadSuspended) ExoPlayer.PreloadConfiguration.DEFAULT else preload
+    override fun getPreloadConfiguration(): ExoPlayer.PreloadConfiguration = preload
 
     // --- A fila: com a cópia no reserva, as mudanças valem para os dois ---------------
 
@@ -173,44 +169,80 @@ internal class SwitchingPlayer private constructor(
     override fun setMediaItems(mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long) =
         replaceQueue { setMediaItems(mediaItems, startIndex, startPositionMs) }
 
+    // As fontes prontas não passam à cópia: com ela no reserva, o crossfade a caminho é desfeito.
+
+    override fun setMediaSource(mediaSource: MediaSource) = replaceQueue { setMediaSource(mediaSource) }
+
+    override fun setMediaSource(mediaSource: MediaSource, startPositionMs: Long) =
+        replaceQueue { setMediaSource(mediaSource, startPositionMs) }
+
+    override fun setMediaSource(mediaSource: MediaSource, resetPosition: Boolean) =
+        replaceQueue { setMediaSource(mediaSource, resetPosition) }
+
+    override fun setMediaSources(mediaSources: List<MediaSource>) = replaceQueue { setMediaSources(mediaSources) }
+
+    override fun setMediaSources(mediaSources: List<MediaSource>, resetPosition: Boolean) =
+        replaceQueue { setMediaSources(mediaSources, resetPosition) }
+
+    override fun setMediaSources(mediaSources: List<MediaSource>, startMediaItemIndex: Int, startPositionMs: Long) =
+        replaceQueue { setMediaSources(mediaSources, startMediaItemIndex, startPositionMs) }
+
+    override fun addMediaSource(mediaSource: MediaSource) = replaceQueue { addMediaSource(mediaSource) }
+
+    override fun addMediaSource(index: Int, mediaSource: MediaSource) = replaceQueue { addMediaSource(index, mediaSource) }
+
+    override fun addMediaSources(mediaSources: List<MediaSource>) = replaceQueue { addMediaSources(mediaSources) }
+
+    override fun addMediaSources(index: Int, mediaSources: List<MediaSource>) =
+        replaceQueue { addMediaSources(index, mediaSources) }
+
     // --- A saída de vídeo ----------------------------------------------------------------
 
-    private fun showVideo(output: ((ExoPlayer) -> Unit)?) {
+    private fun showVideo(target: Any?, output: ((ExoPlayer) -> Unit)?) {
+        videoTarget = target
         videoOutput = output
         if (output == null) active.clearVideoSurface() else output(active)
     }
 
-    override fun setVideoSurface(surface: Surface?) = showVideo(surface?.let { s -> { p: ExoPlayer -> p.setVideoSurface(s) } })
+    /** Uma tela desliga o vídeo só se é ela que o recebe, como no ExoPlayer. */
+    private fun forgetVideo(target: Any?) {
+        if (target == null || target !== videoTarget) return
+        videoTarget = null
+        videoOutput = null
+    }
 
-    override fun clearVideoSurface() = showVideo(null)
+    override fun setVideoSurface(surface: Surface?) =
+        showVideo(surface, surface?.let { s -> { p: ExoPlayer -> p.setVideoSurface(s) } })
+
+    override fun clearVideoSurface() = showVideo(null, null)
 
     override fun clearVideoSurface(surface: Surface?) {
         active.clearVideoSurface(surface)
-        videoOutput = null
+        forgetVideo(surface)
     }
 
     override fun setVideoSurfaceHolder(surfaceHolder: SurfaceHolder?) =
-        showVideo(surfaceHolder?.let { h -> { p: ExoPlayer -> p.setVideoSurfaceHolder(h) } })
+        showVideo(surfaceHolder, surfaceHolder?.let { h -> { p: ExoPlayer -> p.setVideoSurfaceHolder(h) } })
 
     override fun clearVideoSurfaceHolder(surfaceHolder: SurfaceHolder?) {
         active.clearVideoSurfaceHolder(surfaceHolder)
-        videoOutput = null
+        forgetVideo(surfaceHolder)
     }
 
     override fun setVideoSurfaceView(surfaceView: SurfaceView?) =
-        showVideo(surfaceView?.let { v -> { p: ExoPlayer -> p.setVideoSurfaceView(v) } })
+        showVideo(surfaceView, surfaceView?.let { v -> { p: ExoPlayer -> p.setVideoSurfaceView(v) } })
 
     override fun clearVideoSurfaceView(surfaceView: SurfaceView?) {
         active.clearVideoSurfaceView(surfaceView)
-        videoOutput = null
+        forgetVideo(surfaceView)
     }
 
     override fun setVideoTextureView(textureView: TextureView?) =
-        showVideo(textureView?.let { v -> { p: ExoPlayer -> p.setVideoTextureView(v) } })
+        showVideo(textureView, textureView?.let { v -> { p: ExoPlayer -> p.setVideoTextureView(v) } })
 
     override fun clearVideoTextureView(textureView: TextureView?) {
         active.clearVideoTextureView(textureView)
-        videoOutput = null
+        forgetVideo(textureView)
     }
 
     // --- O crossfade --------------------------------------------------------------------
@@ -223,6 +255,8 @@ internal class SwitchingPlayer private constructor(
     fun copyQueueToStandby(index: Int, positionMs: Long) {
         val from = active
         val to = standby
+        // Parado até o swap: de um crossfade anterior ele ainda estaria com o play ligado.
+        to.playWhenReady = false
         to.stop()
         to.setMediaItems((0 until from.mediaItemCount).map(from::getMediaItemAt), index, positionMs)
         copyModes(from, to)
@@ -234,6 +268,7 @@ internal class SwitchingPlayer private constructor(
     fun copyModesToStandby() = copyModes(active, standby)
 
     private fun copyModes(from: ExoPlayer, to: ExoPlayer) {
+        to.playlistMetadata = from.playlistMetadata
         to.repeatMode = from.repeatMode
         to.pauseAtEndOfMediaItems = from.pauseAtEndOfMediaItems
         to.skipSilenceEnabled = from.skipSilenceEnabled
@@ -260,6 +295,7 @@ internal class SwitchingPlayer private constructor(
     /** Esvazia o [standby]: a cópia da fila deixa de valer. */
     fun clearStandby() {
         standbyFollowsQueue = false
+        standby.playWhenReady = false
         standby.stop()
         standby.clearMediaItems()
     }
@@ -279,7 +315,12 @@ internal class SwitchingPlayer private constructor(
         val wasPlaying = old.isPlaying
         val wasLoading = old.isLoading
         val wasParameters = old.playbackParameters
+        val wasSuppression = old.playbackSuppressionReason
+        val wasVideoSize = old.videoSize
         standbyFollowsQueue = false
+        // Primeiro o novo vira o da sessão: o que os players avisarem daqui em diante já é dele.
+        slot.active = next
+        standby = old
         for (listener in listeners) {
             old.removeListener(listener)
             next.addListener(listener)
@@ -294,12 +335,13 @@ internal class SwitchingPlayer private constructor(
         next.setAudioAttributes(next.audioAttributes, true)
         next.setHandleAudioBecomingNoisy(true)
         old.preloadConfiguration = ExoPlayer.PreloadConfiguration.DEFAULT
-        slot.active = next
-        standby = old
-        next.preloadConfiguration = activePreload()
+        next.preloadConfiguration = preload
         // A faixa que sai fica sozinha no player de antes: ele não passa para outra no fim dela.
         keepOnlyCurrent(old)
-        announce(oldPosition, discontinuityReason, transitionReason, wasState, wasPlayWhenReady, wasPlaying, wasLoading, wasParameters)
+        announce(
+            oldPosition, discontinuityReason, transitionReason,
+            Was(wasState, wasPlayWhenReady, wasPlaying, wasLoading, wasParameters, wasSuppression, wasVideoSize),
+        )
     }
 
     private fun keepOnlyCurrent(player: ExoPlayer) {
@@ -312,16 +354,23 @@ internal class SwitchingPlayer private constructor(
         player.pauseAtEndOfMediaItems = false
     }
 
+    /** Como estava o player de antes, para avisar só o que mudou. */
+    private class Was(
+        val state: Int,
+        val playWhenReady: Boolean,
+        val playing: Boolean,
+        val loading: Boolean,
+        val parameters: PlaybackParameters,
+        val suppression: Int,
+        val videoSize: VideoSize,
+    )
+
     /** Os avisos de uma passagem de faixa, na ordem do ExoPlayer, para quem ouve este player. */
     private fun announce(
         oldPosition: Player.PositionInfo,
         @Player.DiscontinuityReason discontinuityReason: Int,
         @Player.MediaItemTransitionReason transitionReason: Int,
-        wasState: Int,
-        wasPlayWhenReady: Boolean,
-        wasPlaying: Boolean,
-        wasLoading: Boolean,
-        wasParameters: PlaybackParameters,
+        was: Was,
     ) {
         val now = active
         val flags = FlagSet.Builder()
@@ -338,25 +387,33 @@ internal class SwitchingPlayer private constructor(
         flags.add(Player.EVENT_TRACKS_CHANGED)
         targets.forEach { it.onMediaMetadataChanged(now.mediaMetadata) }
         flags.add(Player.EVENT_MEDIA_METADATA_CHANGED)
-        if (now.playbackState != wasState) {
+        if (now.playbackState != was.state) {
             targets.forEach { it.onPlaybackStateChanged(now.playbackState) }
             flags.add(Player.EVENT_PLAYBACK_STATE_CHANGED)
         }
-        if (now.playWhenReady != wasPlayWhenReady) {
+        if (now.playWhenReady != was.playWhenReady) {
             targets.forEach { it.onPlayWhenReadyChanged(now.playWhenReady, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) }
             flags.add(Player.EVENT_PLAY_WHEN_READY_CHANGED)
         }
-        if (now.isLoading != wasLoading) {
+        if (now.isLoading != was.loading) {
             targets.forEach { it.onIsLoadingChanged(now.isLoading) }
             flags.add(Player.EVENT_IS_LOADING_CHANGED)
         }
-        if (now.isPlaying != wasPlaying) {
+        if (now.isPlaying != was.playing) {
             targets.forEach { it.onIsPlayingChanged(now.isPlaying) }
             flags.add(Player.EVENT_IS_PLAYING_CHANGED)
         }
-        if (now.playbackParameters != wasParameters) {
+        if (now.playbackParameters != was.parameters) {
             targets.forEach { it.onPlaybackParametersChanged(now.playbackParameters) }
             flags.add(Player.EVENT_PLAYBACK_PARAMETERS_CHANGED)
+        }
+        if (now.playbackSuppressionReason != was.suppression) {
+            targets.forEach { it.onPlaybackSuppressionReasonChanged(now.playbackSuppressionReason) }
+            flags.add(Player.EVENT_PLAYBACK_SUPPRESSION_REASON_CHANGED)
+        }
+        if (now.videoSize != was.videoSize) {
+            targets.forEach { it.onVideoSizeChanged(now.videoSize) }
+            flags.add(Player.EVENT_VIDEO_SIZE_CHANGED)
         }
         targets.forEach { it.onAvailableCommandsChanged(now.availableCommands) }
         flags.add(Player.EVENT_AVAILABLE_COMMANDS_CHANGED)

@@ -21,6 +21,7 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -122,7 +123,7 @@ class PlaybackService : MediaSessionService() {
     private val subtitleSearch = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
     private lateinit var announcer: TrackAnnouncer
     private var announcedMediaId: String? = null
-    private lateinit var dataSources: ResolvingDataSource.Factory
+    private lateinit var dataSources: DataSource.Factory
     /** O vídeo do KeyTube que já ganhou um link novo depois de um erro, para não tentar sem parar. */
     private var retriedVideoId: String? = null
     /**
@@ -143,8 +144,13 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         val settings = app.settings
         stopAtEnd = settings.repeatStop
-        // Os links do YouTube viram o endereço do áudio só na hora de tocar (KeyTubeStreams).
-        dataSources = ResolvingDataSource.Factory(DefaultDataSource.Factory(this), KeyTubeStreams.resolver)
+        // Os links do YouTube viram o endereço do áudio só na hora de tocar (KeyTubeStreams), e
+        // as músicas ficam guardadas um tempo (StreamCache): no crossfade, os dois players leem
+        // a faixa que entra, e ela é baixada uma vez só.
+        dataSources = StreamCache.factory(
+            this,
+            ResolvingDataSource.Factory(DefaultDataSource.Factory(this), KeyTubeStreams.resolver),
+        )
         KeyTubeStreams.wantsVideo = { videoId -> settings.showVideo && videoId in queuedVideos }
         // Dois players iguais, e o serviço vê sempre o que toca: no crossfade, a faixa que entra
         // toca no outro e passa a ser a do serviço, sem trocar de player no meio (Crossfader).
@@ -203,7 +209,7 @@ class PlaybackService : MediaSessionService() {
         )
         shortFade = ShortFade(
             handler,
-            sounding = { player.isPlaying || crossfader.helperSounding },
+            sounding = { player.isPlaying || crossfader.outgoingSounding },
             setGain = crossfader::setFadeGain,
         )
         sponsorBlock = SponsorBlockTracker(

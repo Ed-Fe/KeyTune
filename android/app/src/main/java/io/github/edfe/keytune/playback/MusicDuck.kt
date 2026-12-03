@@ -8,7 +8,7 @@ import io.github.edfe.keytune.core.DuckCurve
  * que lê daqui a rampa e a aplica no próprio som, quadro a quadro.
  *
  * O locutor não pede mais o foco de áudio "com abaixamento": com ele, o sistema (ou o
- * Media3) baixava só o player principal, de uma vez, para 20%, e o devolvia de uma vez. No
+ * Media3) baixava só o player com o foco de áudio, de uma vez, para 20%, e o devolvia de uma vez. No
  * crossfade, a faixa que entra caía e a que saía não, o que soava como um corte.
  */
 object MusicDuck {
