@@ -468,6 +468,10 @@ class CrossfadeMixin:
         finally:
             # Mesmo se algo acima falhar, o pular silêncio não fica preso suspenso.
             self._set_silence_skip_suspended(False)
+        # Antes de aplicar o volume: a faixa nova começa a fala no volume cheio.
+        announce_after = getattr(self, "_announce_track_after_crossfade", None)
+        if callable(announce_after):
+            announce_after(crossfade_state)
         self._apply_current_volume()
         self._apply_current_playback_rate()
 
@@ -623,6 +627,11 @@ class CrossfadeMixin:
         self._schedule_after_crossfade_start(media_path, state, resolved_display_title, resolved_display_artist)
         stage_started_at = mark_stage("metadata", stage_started_at)
 
+        # A fala do locutor que ainda estiver tocando para; a da faixa nova vem
+        # quando a transição acabar (_finish_crossfade).
+        hold_announcement = getattr(self, "_hold_track_announcement", None)
+        if callable(hold_announcement):
+            hold_announcement()
         announce_message = crossfade_state.get("announce_message")
         if announce_message is not None:
             if announce_message:

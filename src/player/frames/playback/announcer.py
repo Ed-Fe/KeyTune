@@ -54,12 +54,12 @@ class AnnouncerMixin:
         try:
             request = request or {}
             if request.get("crossfade"):
-                announcer = getattr(self, "_track_announcer", None)
-                if announcer is not None:
-                    announcer.cancel()
-            else:
-                # A faixa nova já entrou no volume cheio.
-                reset_track_announcement(self)
+                # Durante o crossfade a música já está mudando de volume: a
+                # fala espera a transição acabar (veja _announce_track_after_crossfade).
+                self._hold_track_announcement()
+                return
+            # A faixa nova já entrou no volume cheio.
+            reset_track_announcement(self)
             if request.get("pause_after_start") or request.get("live_reconnect"):
                 return
             if not getattr(self.settings, "announcer_mode_enabled", False):
@@ -78,6 +78,33 @@ class AnnouncerMixin:
             announcer.announce(title, artist, self._announcer_speech())
         except Exception as exc:
             _logger.warning("Could not announce the track: %s", exc)
+
+    def _hold_track_announcement(self):
+        """Começo de uma transição: a fala de antes para e a música volta aos poucos."""
+        announcer = getattr(self, "_track_announcer", None)
+        if announcer is not None:
+            announcer.cancel()
+
+    def _announce_track_after_crossfade(self, crossfade_state):
+        """O crossfade (ou a mistura do AutoDJ) acabou: a faixa nova está sozinha e no
+        volume cheio, e só agora o locutor abaixa a música e fala."""
+        try:
+            media_path = crossfade_state.get("media_path")
+            state = self._get_playlist_state(crossfade_state.get("tab_index"))
+            if state is None or not media_path or state.current_media_path != media_path:
+                return
+            if not self.player.is_playing():
+                return
+        except Exception as exc:
+            _logger.debug("Skipping the announcement after the crossfade: %s", exc)
+            return
+        self._maybe_announce_track(
+            {
+                "media_path": media_path,
+                "resolved_display_title": crossfade_state.get("resolved_display_title", ""),
+                "resolved_display_artist": crossfade_state.get("resolved_display_artist", ""),
+            }
+        )
 
     def _announcer_speech(self):
         """Quem fala, conforme as preferências de agora."""
