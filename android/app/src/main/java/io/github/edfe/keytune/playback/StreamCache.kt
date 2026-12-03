@@ -26,8 +26,8 @@ import java.io.File
  * só. Perto do fim de uma faixa, o player que toca já começa a baixar a próxima (para a troca
  * sem crossfade não esperar); no crossfade, é o outro player que a toca, e ele lê daqui o que
  * o primeiro já baixou. A música é lida em partes ([Chunked]), e o que fica guardado aparece
- * em pedaços pequenos ([FRAGMENT_BYTES]): no máximo um pedaço da parte em que o primeiro
- * parou pode vir de novo da rede. As mais antigas saem quando o espaço enche.
+ * em pedaços pequenos ([FRAGMENT_BYTES]): só um trecho pequeno, perto de onde o primeiro
+ * parou, pode vir de novo da rede. As mais antigas saem quando o espaço enche.
  *
  * Fica de fora o que não se repete: as lives (a lista delas muda o tempo todo) e os vídeos
  * mostrados com a imagem (grandes, e fora do crossfade). Os arquivos do aparelho já são lidos
@@ -40,7 +40,8 @@ internal object StreamCache {
     /** O tamanho de cada parte pedida ao cache (e, se ela não está lá, à rede). */
     private const val CHUNK_BYTES = 512L * 1024
     private const val FOLDER = "keytube-audio"
-    private const val KEY_PREFIX = "keytube-audio:"
+    /** Com a versão: as chaves de antes podiam guardar um tamanho errado da música. */
+    private const val KEY_PREFIX = "keytube-audio-2:"
 
     @Volatile
     private var cache: SimpleCache? = null
@@ -112,12 +113,13 @@ internal object StreamCache {
         override fun open(dataSpec: DataSpec): Long {
             // O tamanho vem do endereço ([cachedSpec] só deixa passar quem o tem).
             val total = checkNotNull(dataSpec.uri.getQueryParameter("clen")?.toLongOrNull())
-            if (dataSpec.position > total) {
+            val bounded = dataSpec.length != C.LENGTH_UNSET.toLong()
+            if (dataSpec.position > total || (bounded && dataSpec.position + dataSpec.length > total)) {
                 throw DataSourceException(PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE)
             }
             spec = dataSpec
             position = dataSpec.position
-            end = if (dataSpec.length != C.LENGTH_UNSET.toLong()) minOf(position + dataSpec.length, total) else total
+            end = if (bounded) position + dataSpec.length else total
             chunkLeft = 0L
             if (position < end) openChunk(dataSpec)
             return end - position
@@ -140,7 +142,7 @@ internal object StreamCache {
             val read = upstream.read(buffer, offset, minOf(length.toLong(), chunkLeft).toInt())
             // A parte acabou antes do tamanho dela: um erro, para o player tentar de novo, e não
             // o fim da música (o cache guardaria a música cortada ali).
-            if (read == C.RESULT_END_OF_INPUT) throw DataSourceException(EOFException(), PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
+            if (read == C.RESULT_END_OF_INPUT) throw DataSourceException(EOFException(), PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
             position += read
             chunkLeft -= read
             return read
@@ -175,7 +177,7 @@ internal object StreamCache {
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
             val read = upstream.read(buffer, offset, length)
             if (read == C.RESULT_END_OF_INPUT) {
-                if (remaining > 0) throw DataSourceException(EOFException(), PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
+                if (remaining > 0) throw DataSourceException(EOFException(), PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
                 return read
             }
             if (remaining != C.LENGTH_UNSET.toLong()) remaining -= read
