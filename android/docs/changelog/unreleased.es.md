@@ -25,7 +25,7 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 #### KeyTube
 
 - **Búsqueda y reproducción**: busca en YouTube Music y en YouTube sin cuenta y reproduce en el reproductor de la app, incluidas las transmisiones en vivo. Un enlace pegado en la búsqueda se abre directamente, y `Ctrl+R` inicia la radio de una pista.
-- **Cuenta de YouTube (opcional)**: con la cuenta aparecen las recomendaciones, tus playlists, los me gusta, el historial, las suscripciones, Ver más tarde y las notificaciones. Puedes guardar varias cuentas y cambiar entre ellas.
+- **Cuenta de YouTube (opcional)**: con la cuenta aparecen las recomendaciones, tus playlists, los me gusta, el historial, las suscripciones, Ver más tarde y las notificaciones. Sin ella, la línea **Conectar cuenta de YouTube** ocupa el lugar de las carpetas de la cuenta, en las carpetas **YouTube** y **YouTube Music**. Puedes guardar varias cuentas y cambiar entre ellas.
 - **Canales, comentarios y chat en vivo**: publicaciones, suscripción, comentarios con respuestas y el chat en vivo, que lee en voz alta los mensajes nuevos. Con la cuenta, puedes comentar, dar me gusta y escribir en el chat.
 - **SponsorBlock, detalles y transcripción**: salta o solo avisa los fragmentos marcados por la comunidad. Cada video tiene detalles, transcripción y capítulos.
 - **Descargas**: `Ctrl+Shift+B` (o **Descargar**, en las acciones de una pista) guarda el audio de KeyTube y episodios de podcast en Music/KeyTune. La descarga sigue con la app cerrada.

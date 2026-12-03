@@ -34,7 +34,7 @@ from player.youtube_music.folders import (
 )
 from player.youtube_music.models import YOUTUBE_CHART_DEFAULT_COUNTRY_CODE, YouTubeResultPage
 
-from .navigation import YouTubeResultsView
+from .navigation import VIEW_KIND_MUSIC_GROUP, VIEW_KIND_YOUTUBE_GROUP, YouTubeResultsView
 from ...announcements import ANNOUNCE_CONFIRMATIONS, ANNOUNCE_ERRORS, ANNOUNCE_PROGRESS
 
 
@@ -49,8 +49,10 @@ class BrowseMixin:
             # Estas listas chegam inteiras de uma vez: não há página seguinte.
             return lambda _start, _count: YouTubeResultPage(results=tuple(fetch()), has_more=False)
 
-        if kind in (FOLDER_GROUP_YOUTUBE, FOLDER_GROUP_MUSIC):
-            return YouTubeResultsView(title=folder.title, results=list(payload or ()))
+        if kind == FOLDER_GROUP_YOUTUBE:
+            return self._build_youtube_group_view(folder.title, VIEW_KIND_YOUTUBE_GROUP)
+        if kind == FOLDER_GROUP_MUSIC:
+            return self._build_youtube_group_view(folder.title, VIEW_KIND_MUSIC_GROUP)
         if kind == FOLDER_LIBRARY:
             return self._build_youtube_music_library_view()
         if kind == FOLDER_LIKED:

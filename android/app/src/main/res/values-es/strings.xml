@@ -947,6 +947,8 @@
     <string name="download_not_available">Solo se pueden descargar canciones y videos de KeyTube y episodios de pódcast.</string>
     <string name="keytube_group_youtube">YouTube</string>
     <string name="keytube_group_music">YouTube Music</string>
+    <string name="keytube_connect_youtube">Conectar cuenta de YouTube</string>
+    <string name="keytube_connect_youtube_detail">Las carpetas de la cuenta aparecen cuando está conectada.</string>
     <string name="keytube_yt_home">Recomendados de YouTube</string>
     <string name="keytube_yt_watch_later">Ver más tarde</string>
     <string name="keytube_yt_liked">Videos que te gustan de YouTube</string>

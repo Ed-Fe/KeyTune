@@ -1157,6 +1157,14 @@ msgstr "The YouTube Music session ended or is no longer valid. In KeyTube, tap t
 msgid "Entrar de novo"
 msgstr "Sign in again"
 
+#. keytube_connect_youtube
+msgid "Conectar conta do YouTube"
+msgstr "Connect YouTube account"
+
+#. keytube_connect_youtube_detail
+msgid "As pastas da conta aparecem quando ela está conectada."
+msgstr "The account folders show up when it is connected."
+
 #. keytube_error_failed
 msgid "Não deu para abrir isto no KeyTube."
 msgstr "Could not open this in KeyTube."

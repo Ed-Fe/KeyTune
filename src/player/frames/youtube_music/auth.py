@@ -15,10 +15,13 @@ class AuthMixin:
         service.clear_client_cache()
 
         self._set_youtube_music_account_name("")
+        # O arquivo dos cookies fica, mas eles não valem: o grupo YouTube volta a oferecer a conexão.
+        self._youtube_music_auth_invalid = True
         self._clear_youtube_music_library_cache(
             loaded=False,
             status_message=message,
         )
+        self._sync_youtube_group_views()
         self._refresh_youtube_music_menu_state()
         if hasattr(self, "_set_status_message"):
             self._set_status_message(message)
@@ -134,6 +137,7 @@ class AuthMixin:
             )
             if hasattr(self, "_set_status_message"):
                 self._set_status_message(error_message)
+            self._sync_youtube_group_views()
             self._refresh_youtube_music_menu_state()
 
         connecting_message = _("Conectando a conta do YouTube...")
@@ -170,9 +174,11 @@ class AuthMixin:
         return None if chosen_index == current_index else chosen_index
 
     def _complete_youtube_music_connection(self, saved_path, account_name):
+        self._youtube_music_auth_invalid = False
         self._set_youtube_music_account_name(account_name)
         self._youtube_music_library_status_message = _("Conta conectada: {name}.").format(name=account_name)
         self._clear_youtube_music_library_cache(loaded=False, status_message=self._youtube_music_status_message())
+        self._sync_youtube_group_views()
         self._refresh_youtube_music_menu_state()
         self._refresh_pending_restored_youtube_music_tabs()
         self._announce(_("Conta do YouTube conectada: {name}.").format(name=account_name), ANNOUNCE_CONFIRMATIONS)
@@ -213,11 +219,13 @@ class AuthMixin:
                 return
 
         service.disconnect()
+        self._youtube_music_auth_invalid = False
         self._set_youtube_music_account_name("")
         self._clear_youtube_music_library_cache(
             loaded=False,
             status_message=_("A conta do YouTube foi desconectada desta instalação."),
         )
+        self._sync_youtube_group_views()
         self._refresh_youtube_music_menu_state()
         self._announce(_("Conta do YouTube desconectada."), ANNOUNCE_CONFIRMATIONS)
         if hasattr(self, "_set_status_message"):
