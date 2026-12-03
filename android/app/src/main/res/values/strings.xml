@@ -986,6 +986,8 @@
     <!-- YouTube: pastas da conta, canais, posts e notificações -->
     <string name="keytube_group_youtube">YouTube</string>
     <string name="keytube_group_music">YouTube Music</string>
+    <string name="keytube_connect_youtube">Conectar conta do YouTube</string>
+    <string name="keytube_connect_youtube_detail">As pastas do YouTube aparecem quando a conta está conectada.</string>
     <string name="keytube_yt_home">Recomendados do YouTube</string>
     <string name="keytube_yt_watch_later">Assistir mais tarde</string>
     <string name="keytube_yt_liked">Vídeos curtidos do YouTube</string>

@@ -44,6 +44,7 @@
 - **Ver capítulos da mídia atual**: agora vale para qualquer mídia com capítulos, tem o atalho `Ctrl+Alt+P` e abre a lista numa janela, sem sair do player. Antes, só funcionava com vídeos do YouTube e abria a aba do KeyTube.
 - **Busca de letras**: o LRCLIB agora é consultado pelo artista, pelo título e pela duração da faixa, e enfeites de título de vídeo, como *(Official Video)*, ficam de fora. Isso acha a versão certa da música com mais frequência.
 - **Rádios e KeyTube**: a caixa **Em**, ao lado do campo de busca, passou a se chamar **Onde buscar**.
+- **Pasta YouTube sem conta**: no KeyTube, sem a conta conectada, a pasta **YouTube** mostra só **Conectar conta do YouTube...**, que abre a conexão. Ao conectar, as pastas da conta aparecem no lugar dessa linha. Antes, as oito pastas apareciam e cada uma pedia a conta ao ser aberta.
 
 ### Corrigido
 

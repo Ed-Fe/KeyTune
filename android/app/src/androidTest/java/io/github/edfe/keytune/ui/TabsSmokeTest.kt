@@ -207,11 +207,18 @@ class TabsSmokeTest {
                 assertTrue(account.isVisible)
                 assertEquals(activity.getString(R.string.keytube_connect), account.title.toString())
                 assertTrue(!toolbar.menu.findItem(R.id.action_keytube).isVisible)
-                // Sem conta, o início mostra o YouTube Music, Em alta e Moods e gêneros, e a busca
-                // tem Onde buscar ao lado do Tipo, como no Windows.
+                // Sem conta, o início mostra o YouTube (só com a linha de conectar dentro), o
+                // YouTube Music, Em alta e Moods e gêneros, e a busca tem Onde buscar ao lado do
+                // Tipo, como no Windows.
                 val keyTubeView = activity.visibleFragment()!!.requireView()
                 val list = keyTubeView.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
-                assertEquals(3, list.adapter?.itemCount)
+                val rootRows = (list.adapter as RowAdapter).rows
+                assertEquals(listOf("YOUTUBE", "MUSIC", "CHARTS", "MOODS"), rootRows.map { it.id })
+                rootRows.first().onClick!!.invoke()
+                val groupRows = (list.adapter as RowAdapter).rows
+                assertEquals(listOf(UP_ROW_ID, "connect-account"), groupRows.map { it.id })
+                assertEquals(activity.getString(R.string.keytube_connect_youtube), groupRows[1].title)
+                activity.onBackPressedDispatcher.onBackPressed()
                 val source = keyTubeView.findViewById<android.widget.Button>(R.id.searchSource)
                 assertEquals(View.VISIBLE, source.visibility)
                 assertEquals(

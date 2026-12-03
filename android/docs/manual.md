@@ -250,7 +250,9 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   playlist vem antes do vídeo, como no Windows), vídeo ou canal. O início segue o
   Windows: o grupo **YouTube** (com a conta: **Recomendados do YouTube**, **Assistir mais
   tarde**, **Vídeos curtidos do YouTube**, **Histórico do YouTube**, **Vídeos das
-  inscrições**, **Canais inscritos**, **Shorts** e **Notificações**), o grupo **YouTube
+  inscrições**, **Canais inscritos**, **Shorts** e **Notificações**; sem ela, só
+  **Conectar conta do YouTube**, que abre o login, e ao voltar com a conta as pastas
+  aparecem no lugar dela), o grupo **YouTube
   Music** (**Para você no YouTube Music** e, com a conta, **Suas playlists e mixes**,
   **Curtidas** e **Histórico do YouTube Music**), **Em alta** (Global e os países, por
   continente) e **Moods e gêneros**. O Voltar sobe um nível, com o foco na pasta de onde

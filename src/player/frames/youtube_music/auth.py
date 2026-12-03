@@ -173,6 +173,7 @@ class AuthMixin:
         self._set_youtube_music_account_name(account_name)
         self._youtube_music_library_status_message = _("Conta conectada: {name}.").format(name=account_name)
         self._clear_youtube_music_library_cache(loaded=False, status_message=self._youtube_music_status_message())
+        self._sync_youtube_group_views()
         self._refresh_youtube_music_menu_state()
         self._refresh_pending_restored_youtube_music_tabs()
         self._announce(_("Conta do YouTube conectada: {name}.").format(name=account_name), ANNOUNCE_CONFIRMATIONS)
@@ -218,6 +219,7 @@ class AuthMixin:
             loaded=False,
             status_message=_("A conta do YouTube foi desconectada desta instalação."),
         )
+        self._sync_youtube_group_views()
         self._refresh_youtube_music_menu_state()
         self._announce(_("Conta do YouTube desconectada."), ANNOUNCE_CONFIRMATIONS)
         if hasattr(self, "_set_status_message"):

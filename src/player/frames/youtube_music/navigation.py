@@ -15,6 +15,7 @@ from player.youtube_music.folders import (
     ACTION_CHANNEL_ABOUT,
     ACTION_CHANNEL_SEARCH,
     ACTION_CHANNEL_SUBSCRIPTION,
+    ACTION_CONNECT_ACCOUNT,
     ACTION_SEND_CHAT_MESSAGE,
     ACTION_WRITE_COMMENT,
     FOLDER_LIBRARY,
@@ -22,8 +23,10 @@ from player.youtube_music.folders import (
     FOLDER_SHORTS,
     channel_action_items,
     channel_posts_item,
+    connect_account_item,
     home_folder_items,
     section_folder_items,
+    youtube_folder_items,
 )
 from player.youtube_music.models import (
     YOUTUBE_ARTIST_SECTIONS,
@@ -37,6 +40,7 @@ from ...announcements import ANNOUNCE_ERRORS, ANNOUNCE_NAVIGATION, ANNOUNCE_PROG
 
 VIEW_KIND_HOME = "home"
 VIEW_KIND_LIBRARY = "library"
+VIEW_KIND_YOUTUBE_GROUP = "youtube_group"
 
 # "Carregar a lista inteira" numa lista sem fim conhecido: o bloco pedido por vez e onde parar.
 _LOAD_ALL_PAGE_SIZE = 100
@@ -56,7 +60,7 @@ class YouTubeResultsView:
     selected_id: str = ""
     # Resumo pronto, para a lista que não se descreve pela contagem (o início).
     summary: str = ""
-    # ``VIEW_KIND_HOME`` ou ``VIEW_KIND_LIBRARY``; vazio nas demais.
+    # ``VIEW_KIND_HOME``, ``VIEW_KIND_LIBRARY`` ou ``VIEW_KIND_YOUTUBE_GROUP``; vazio nas demais.
     kind: str = ""
     # De que a lista trata, para as ações que valem para ela inteira (comentar num vídeo ou post).
     context: object = None
@@ -147,6 +151,40 @@ class ResultsNavigationMixin:
         for view in self._youtube_music_results_views():
             if view.kind == VIEW_KIND_LIBRARY:
                 self._fill_youtube_music_library_view(view)
+
+    def _build_youtube_group_view(self, title):
+        """O grupo YouTube: as pastas da conta ou, sem ela, só a linha de conectar."""
+        view = YouTubeResultsView(title=title, kind=VIEW_KIND_YOUTUBE_GROUP)
+        self._fill_youtube_group_view(view)
+        return view
+
+    def _fill_youtube_group_view(self, view):
+        if self._get_youtube_music_service().has_saved_browser_auth():
+            view.results = youtube_folder_items()
+            view.summary = ""
+            return
+        view.results = [connect_account_item()]
+        view.summary = _("{title}: conecte a conta do YouTube para ver as pastas dela.").format(title=view.title)
+
+    def _sync_youtube_group_views(self):
+        """A conta entrou ou saiu: o grupo YouTube troca a linha de conectar pelas pastas, ou o contrário.
+
+        Na lista na tela, o foco vai para a primeira linha nova.
+        """
+        current = self._youtube_music_current_results_view()
+        for view in self._youtube_music_results_views():
+            if view.kind != VIEW_KIND_YOUTUBE_GROUP:
+                continue
+            before = [result.stable_id for result in view.results]
+            self._fill_youtube_group_view(view)
+            after = [result.stable_id for result in view.results]
+            if after == before:
+                continue
+            first_id = after[0] if after else ""
+            if view.selected_id not in after:
+                view.selected_id = first_id
+            if view is current:
+                self._show_youtube_music_results_view(announce=False, selected_id=first_id)
 
     def _youtube_music_can_go_back_in_results(self):
         return len(self._youtube_music_results_views()) > 1
@@ -311,6 +349,9 @@ class ResultsNavigationMixin:
             return self.search_youtube_channel(item.payload)
         if item.kind == ACTION_SEND_CHAT_MESSAGE:
             return self.send_youtube_live_chat_message(restriction=item.payload)
+        if item.kind == ACTION_CONNECT_ACCOUNT:
+            # A conexão termina em segundo plano; o grupo troca a linha pelas pastas quando ela chega.
+            return bool(self.on_connect_youtube_music(None))
         return False
 
     def _replace_youtube_music_result(self, old_result, new_result=None):

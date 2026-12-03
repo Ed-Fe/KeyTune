@@ -40,6 +40,7 @@ ACTION_CHANNEL_SUBSCRIPTION = "channel_subscription"
 ACTION_CHANNEL_ABOUT = "channel_about"
 ACTION_CHANNEL_SEARCH = "channel_search"
 ACTION_SEND_CHAT_MESSAGE = "send_chat_message"
+ACTION_CONNECT_ACCOUNT = "connect_account"
 
 
 @dataclass(frozen=True)
@@ -123,6 +124,11 @@ def send_chat_message_item(restriction=""):
             payload=restriction,
         )
     return YouTubeActionItem(ACTION_SEND_CHAT_MESSAGE, _("Enviar uma mensagem..."))
+
+
+def connect_account_item():
+    """A única linha do grupo YouTube sem a conta: as pastas dele são todas da conta."""
+    return YouTubeActionItem(ACTION_CONNECT_ACCOUNT, _("Conectar conta do YouTube..."))
 
 
 def channel_action_items(channel):

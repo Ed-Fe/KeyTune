@@ -3655,6 +3655,14 @@ msgstr ""
 msgid "Só dá para baixar músicas e vídeos do KeyTube e episódios de podcast."
 msgstr ""
 
+#. keytube_connect_youtube
+msgid "Conectar conta do YouTube"
+msgstr ""
+
+#. keytube_connect_youtube_detail
+msgid "As pastas do YouTube aparecem quando a conta está conectada."
+msgstr ""
+
 #. keytube_yt_home
 msgid "Recomendados do YouTube"
 msgstr ""

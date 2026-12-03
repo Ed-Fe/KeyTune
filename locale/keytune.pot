@@ -3645,6 +3645,10 @@ msgstr ""
 msgid "Conectar ao YouTube"
 msgstr ""
 
+#: src/player/youtube_music/folders.py
+msgid "Conectar conta do YouTube..."
+msgstr ""
+
 #: src/player/youtube_music/panel.py
 msgid "Conectar ou atualizar acesso do YouTube"
 msgstr ""
@@ -13975,6 +13979,10 @@ msgstr ""
 
 #: src/player/frames/library_tabs/tabs.py
 msgid "{title}. Nenhuma mídia tocando agora."
+msgstr ""
+
+#: src/player/frames/youtube_music/navigation.py
+msgid "{title}: conecte a conta do YouTube para ver as pastas dela."
 msgstr ""
 
 #: src/player/frames/podcasts/navigation.py

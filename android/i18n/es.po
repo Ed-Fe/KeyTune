@@ -1160,6 +1160,14 @@ msgstr "La sesión de YouTube Music terminó o ya no es válida. En KeyTube, toc
 msgid "Entrar de novo"
 msgstr "Iniciar sesión de nuevo"
 
+#. keytube_connect_youtube
+msgid "Conectar conta do YouTube"
+msgstr "Conectar cuenta de YouTube"
+
+#. keytube_connect_youtube_detail
+msgid "As pastas do YouTube aparecem quando a conta está conectada."
+msgstr "Las carpetas de YouTube aparecen cuando la cuenta está conectada."
+
 #. keytube_error_failed
 msgid "Não deu para abrir isto no KeyTube."
 msgstr "No se pudo abrir esto en KeyTube."

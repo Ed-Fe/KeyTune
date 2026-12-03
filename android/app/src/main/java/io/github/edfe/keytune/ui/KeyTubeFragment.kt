@@ -21,7 +21,8 @@ import java.util.Locale
  * O KeyTube, organizado como no KeyTune para Windows: a busca (que também abre links
  * colados) com Onde buscar e Tipo, o nome da lista atual e uma lista só. O início mostra
  * o grupo YouTube (com a conta: recomendados, Assistir mais tarde, vídeos curtidos,
- * histórico, inscrições, canais, Shorts e notificações), o grupo YouTube Music (Para
+ * histórico, inscrições, canais, Shorts e notificações; sem ela, só a linha Conectar conta
+ * do YouTube), o grupo YouTube Music (Para
  * você e, com a conta, playlists, curtidas e histórico), Em alta e Moods e gêneros. A
  * busca, os grupos e as pastas abrem na mesma lista, como as pastas da biblioteca: a Pasta
  * acima no topo, o caminho no nome da lista e o som de pasta aberta; o Voltar sobe um
@@ -30,10 +31,14 @@ import java.util.Locale
 class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
     override val screenTitle: String get() = getString(R.string.keytube_title)
 
-    /** Os grupos do início, como no Windows: o YouTube (só com a conta) e o YouTube Music. */
-    private enum class Group(val label: Int, val needsAccount: Boolean) {
-        YOUTUBE(R.string.keytube_group_youtube, true),
-        MUSIC(R.string.keytube_group_music, false),
+    /**
+     * Os grupos do início, como no Windows: o YouTube e o YouTube Music. Os dois aparecem
+     * sempre; sem a conta, o YouTube traz só a linha de conectar, porque as pastas dele são
+     * todas da conta.
+     */
+    private enum class Group(val label: Int) {
+        YOUTUBE(R.string.keytube_group_youtube),
+        MUSIC(R.string.keytube_group_music),
     }
 
     /**
@@ -119,7 +124,9 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
             is Place.Search -> search(current.query, notice)
             is Place.InFolder -> if (signedIn || !current.folder.needsAccount) openFolder(current.folder, notice) else showRoot()
             is Place.InGroup -> {
-                if (signedIn || !current.group.needsAccount) showGroup(current.group) else showRoot()
+                // A conta entrou ou saiu com o grupo aberto: a linha de conectar vira as pastas
+                // da conta (ou o contrário), e o foco vai para a primeira delas.
+                showGroup(current.group, if (changed) firstGroupRowId(current.group) else null)
                 if (notice != null) announce(notice)
             }
             Place.Root -> {
@@ -198,7 +205,7 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
                 announce(notice)
             }
             is Place.InGroup -> {
-                if (app.keyTubeAccount.isSignedIn || !current.group.needsAccount) showGroup(current.group) else showRoot()
+                showGroup(current.group)
                 announce(notice)
             }
             else -> {
@@ -242,11 +249,8 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
         showFolders(rows, getString(R.string.keytube_start), indexOfRow(rows, focusId) ?: focusIndex)
     }
 
-    /** O que o início mostra: o grupo do YouTube (só com a conta), o do YouTube Music, Em alta e Moods. */
-    private fun rootEntries(): List<Any> {
-        val signedIn = app.keyTubeAccount.isSignedIn
-        return Group.entries.filter { signedIn || !it.needsAccount } + Folder.entries.filter { it.group == null }
-    }
+    /** O que o início mostra: o grupo do YouTube, o do YouTube Music, Em alta e Moods. */
+    private fun rootEntries(): List<Any> = Group.entries + Folder.entries.filter { it.group == null }
 
     private fun groupFolders(group: Group): List<Folder> {
         val signedIn = app.keyTubeAccount.isSignedIn
@@ -282,10 +286,27 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
     private fun showGroup(group: Group, focusId: String? = null) {
         setCanGoBack(true)
         setHeading(trail.path(::placeName))
-        val rows = leadingRows() + groupFolders(group).map { folder -> folderRow(folder.name, getString(folder.label)) { enterFolder(folder) } }
+        val folders = groupFolders(group).map { folder -> folderRow(folder.name, getString(folder.label)) { enterFolder(folder) } }
+        val rows = leadingRows() + if (group == Group.YOUTUBE && !app.keyTubeAccount.isSignedIn) listOf(connectRow()) else folders
         val empty = if (app.keyTubeAccount.isSignedIn) getString(R.string.keytube_empty_list) else getString(R.string.keytube_start)
         showFolders(rows, empty, indexOfRow(rows, focusId) ?: 0)
     }
+
+    /** A primeira linha do grupo depois da Pasta acima: a primeira pasta, ou a de conectar. */
+    private fun firstGroupRowId(group: Group): String? =
+        if (group == Group.YOUTUBE && !app.keyTubeAccount.isSignedIn) CONNECT_ROW_ID else groupFolders(group).firstOrNull()?.name
+
+    /**
+     * A única linha do grupo YouTube sem a conta: abre o mesmo login do botão Conta. Ao
+     * voltar com a conta, o grupo mostra as pastas dela (veja [refreshAccount]).
+     */
+    private fun connectRow() = Row(
+        id = CONNECT_ROW_ID,
+        title = getString(R.string.keytube_connect_youtube),
+        detail = getString(R.string.keytube_connect_youtube_detail),
+        clickLabel = getString(R.string.keytube_connect),
+        onClick = { main.push(KeyTubeLoginFragment()) },
+    )
 
     /** Carrega a pasta aberta; com [entering], toca o som de pasta aberta quando ela chega. */
     private fun openFolder(folder: Folder, notice: String? = null, entering: Boolean = false) {
@@ -384,10 +405,7 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
         val focusId = trail.returnRowId
         when (val current = place) {
             Place.Root -> showRoot(focusId, focusIndex = 0)
-            is Place.InGroup -> {
-                val group = current.group
-                if (app.keyTubeAccount.isSignedIn || !group.needsAccount) showGroup(group, focusId) else showRoot(focusIndex = 0)
-            }
+            is Place.InGroup -> showGroup(current.group, focusId)
             is Place.InFolder -> openFolder(current.folder)
             is Place.Search -> search(current.query)
         }
@@ -538,6 +556,7 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
     }
 
     companion object {
+        private const val CONNECT_ROW_ID = "connect-account"
         private const val MENU_DISCONNECT = 1
         private const val MENU_SWITCH = 2
         private const val MENU_ADD = 3

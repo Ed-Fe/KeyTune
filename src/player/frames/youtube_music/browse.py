@@ -49,7 +49,9 @@ class BrowseMixin:
             # Estas listas chegam inteiras de uma vez: não há página seguinte.
             return lambda _start, _count: YouTubeResultPage(results=tuple(fetch()), has_more=False)
 
-        if kind in (FOLDER_GROUP_YOUTUBE, FOLDER_GROUP_MUSIC):
+        if kind == FOLDER_GROUP_YOUTUBE:
+            return self._build_youtube_group_view(folder.title)
+        if kind == FOLDER_GROUP_MUSIC:
             return YouTubeResultsView(title=folder.title, results=list(payload or ()))
         if kind == FOLDER_LIBRARY:
             return self._build_youtube_music_library_view()

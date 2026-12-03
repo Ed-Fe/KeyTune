@@ -7275,6 +7275,12 @@ msgstr "Write a comment"
 msgid "Escrever um comentário..."
 msgstr "Write a comment..."
 
+msgid "Conectar conta do YouTube..."
+msgstr "Connect YouTube account..."
+
+msgid "{title}: conecte a conta do YouTube para ver as pastas dela."
+msgstr "{title}: connect your YouTube account to see its folders."
+
 msgid "Inscrição cancelada em {channel}."
 msgstr "Unsubscribed from {channel}."
 

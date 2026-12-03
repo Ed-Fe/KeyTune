@@ -25,7 +25,7 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 #### KeyTube
 
 - **Search and playback**: searches YouTube Music and YouTube without an account and plays in the app's player, live streams included. A link pasted in the search opens directly, and `Ctrl+R` starts a track's radio.
-- **YouTube account (optional)**: with an account you get recommendations, your playlists, likes, history, subscriptions, Watch later and notifications. You can keep several accounts and switch between them.
+- **YouTube account (optional)**: with an account you get recommendations, your playlists, likes, history, subscriptions, Watch later and notifications. Without one, the **YouTube** folder shows **Connect YouTube account**. You can keep several accounts and switch between them.
 - **Channels, comments and live chat**: posts, subscribing, comments with replies and the live chat, which reads new messages aloud. With an account you can comment, like and write in the chat.
 - **SponsorBlock, details and transcript**: skips or only announces the segments marked by the community. Each video has details, a transcript and chapters.
 - **Downloads**: `Ctrl+Shift+B` (or **Download**, in a track's actions) saves KeyTube audio and podcast episodes to Music/KeyTune. The download goes on with the app closed.
