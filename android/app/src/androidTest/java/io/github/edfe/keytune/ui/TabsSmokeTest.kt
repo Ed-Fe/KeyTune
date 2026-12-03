@@ -221,6 +221,10 @@ class TabsSmokeTest {
                 // O Voltar do grupo sobe para o início, pela própria tela.
                 activity.onBackPressedDispatcher.onBackPressed()
                 assertEquals(rootRows.map { it.id }, (list.adapter as RowAdapter).rows.map { it.id })
+                // No YouTube Music, sem a conta, fica o Para você e a linha de conectar no lugar das pastas dela.
+                (list.adapter as RowAdapter).rows[1].onClick!!.invoke()
+                assertEquals(listOf(UP_ROW_ID, "HOME", "connect-account"), (list.adapter as RowAdapter).rows.map { it.id })
+                activity.onBackPressedDispatcher.onBackPressed()
                 val source = keyTubeView.findViewById<android.widget.Button>(R.id.searchSource)
                 assertEquals(View.VISIBLE, source.visibility)
                 assertEquals(

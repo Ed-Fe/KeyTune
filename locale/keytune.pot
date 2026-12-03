@@ -13985,6 +13985,10 @@ msgstr ""
 msgid "{title}: conecte a conta do YouTube para ver as pastas dela."
 msgstr ""
 
+#: src/player/frames/youtube_music/navigation.py
+msgid "{title}: conecte a conta do YouTube para ver as suas playlists, as curtidas e o histórico."
+msgstr ""
+
 #: src/player/frames/podcasts/navigation.py
 #: src/player/frames/radio/navigation.py
 #: src/player/frames/youtube_music/navigation.py

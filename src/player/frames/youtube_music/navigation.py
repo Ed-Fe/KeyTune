@@ -25,6 +25,7 @@ from player.youtube_music.folders import (
     channel_posts_item,
     connect_account_item,
     home_folder_items,
+    music_folder_items,
     section_folder_items,
     youtube_folder_items,
 )
@@ -41,6 +42,9 @@ from ...announcements import ANNOUNCE_ERRORS, ANNOUNCE_NAVIGATION, ANNOUNCE_PROG
 VIEW_KIND_HOME = "home"
 VIEW_KIND_LIBRARY = "library"
 VIEW_KIND_YOUTUBE_GROUP = "youtube_group"
+VIEW_KIND_MUSIC_GROUP = "music_group"
+# Os grupos do início cujas pastas dependem da conta.
+_ACCOUNT_GROUP_KINDS = (VIEW_KIND_YOUTUBE_GROUP, VIEW_KIND_MUSIC_GROUP)
 
 # "Carregar a lista inteira" numa lista sem fim conhecido: o bloco pedido por vez e onde parar.
 _LOAD_ALL_PAGE_SIZE = 100
@@ -60,7 +64,8 @@ class YouTubeResultsView:
     selected_id: str = ""
     # Resumo pronto, para a lista que não se descreve pela contagem (o início).
     summary: str = ""
-    # ``VIEW_KIND_HOME``, ``VIEW_KIND_LIBRARY`` ou ``VIEW_KIND_YOUTUBE_GROUP``; vazio nas demais.
+    # ``VIEW_KIND_HOME``, ``VIEW_KIND_LIBRARY``, ``VIEW_KIND_YOUTUBE_GROUP`` ou
+    # ``VIEW_KIND_MUSIC_GROUP``; vazio nas demais.
     kind: str = ""
     # De que a lista trata, para as ações que valem para ela inteira (comentar num vídeo ou post).
     context: object = None
@@ -152,37 +157,46 @@ class ResultsNavigationMixin:
             if view.kind == VIEW_KIND_LIBRARY:
                 self._fill_youtube_music_library_view(view)
 
-    def _build_youtube_group_view(self, title):
-        """O grupo YouTube: as pastas da conta ou, sem ela, só a linha de conectar."""
-        view = YouTubeResultsView(title=title, kind=VIEW_KIND_YOUTUBE_GROUP)
+    def _build_youtube_group_view(self, title, kind):
+        """O grupo YouTube ou YouTube Music: sem a conta, a linha de conectar toma o lugar das pastas dela."""
+        view = YouTubeResultsView(title=title, kind=kind)
         self._fill_youtube_group_view(view)
         return view
 
     def _fill_youtube_group_view(self, view):
         # Cookies salvos que o YouTube recusou contam como sem conta: a conexão precisa ser refeita.
         connected = self._get_youtube_music_service().has_saved_browser_auth()
-        if connected and not getattr(self, "_youtube_music_auth_invalid", False):
-            view.results = youtube_folder_items()
+        connected = connected and not getattr(self, "_youtube_music_auth_invalid", False)
+        folders = youtube_folder_items() if view.kind == VIEW_KIND_YOUTUBE_GROUP else music_folder_items()
+        if connected:
+            view.results = folders
             view.summary = ""
             return
-        view.results = [connect_account_item()]
-        view.summary = _("{title}: conecte a conta do YouTube para ver as pastas dela.").format(title=view.title)
+        view.results = [folder for folder in folders if not folder.requires_auth] + [connect_account_item()]
+        # O resumo diz o que falta, já que a contagem não conta a linha de conectar.
+        if view.kind == VIEW_KIND_YOUTUBE_GROUP:
+            view.summary = _("{title}: conecte a conta do YouTube para ver as pastas dela.").format(title=view.title)
+        else:
+            view.summary = _(
+                "{title}: conecte a conta do YouTube para ver as suas playlists, as curtidas e o histórico."
+            ).format(title=view.title)
 
     def _sync_youtube_group_views(self):
-        """A conta entrou ou saiu: o grupo YouTube troca a linha de conectar pelas pastas, ou o contrário.
+        """A conta entrou ou saiu: os grupos trocam a linha de conectar pelas pastas da conta, ou o contrário.
 
-        Na lista na tela, o foco vai para a primeira linha nova.
+        Na lista na tela, o foco vai para a primeira linha que entrou.
         """
         current = self._youtube_music_current_results_view()
         for view in self._youtube_music_results_views():
-            if view.kind != VIEW_KIND_YOUTUBE_GROUP:
+            if view.kind not in _ACCOUNT_GROUP_KINDS:
                 continue
             before = [result.stable_id for result in view.results]
             self._fill_youtube_group_view(view)
             after = [result.stable_id for result in view.results]
             if after == before:
                 continue
-            first_id = after[0] if after else ""
+            added = [stable_id for stable_id in after if stable_id not in before]
+            first_id = added[0] if added else (after[0] if after else "")
             if view.selected_id not in after:
                 view.selected_id = first_id
             if view is current:

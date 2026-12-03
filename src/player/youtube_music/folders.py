@@ -127,7 +127,7 @@ def send_chat_message_item(restriction=""):
 
 
 def connect_account_item():
-    """A única linha do grupo YouTube sem a conta: as pastas dele são todas da conta."""
+    """Sem a conta, toma o lugar das pastas dela nos grupos YouTube e YouTube Music."""
     return YouTubeActionItem(ACTION_CONNECT_ACCOUNT, _("Conectar conta do YouTube..."))
 
 
@@ -167,8 +167,8 @@ def music_folder_items():
 def home_folder_items():
     """O início da aba: uma pasta para cada serviço e o que vale para os dois."""
     return [
-        # A lista de dentro do grupo YouTube depende da conta e é montada pela janela;
-        # este payload só serve para listar todas as pastas (flat_folder_items).
+        # As listas de dentro dos grupos dependem da conta e são montadas pela janela;
+        # estes payloads só servem para listar todas as pastas (flat_folder_items).
         YouTubeFolderItem(FOLDER_GROUP_YOUTUBE, _("YouTube"), payload=tuple(youtube_folder_items())),
         YouTubeFolderItem(FOLDER_GROUP_MUSIC, _("YouTube Music"), payload=tuple(music_folder_items())),
         YouTubeFolderItem(FOLDER_CHARTS, _("Em alta")),

@@ -44,7 +44,7 @@
 - **View chapters of the current media**: it now works for any media with chapters, has the `Ctrl+Alt+P` shortcut and opens the list in a window, without leaving the player. Before, it only worked with YouTube videos and opened the KeyTube tab.
 - **Lyrics search**: LRCLIB is now queried by the artist, the title and the length of the track, and video title decorations such as *(Official Video)* are left out. This finds the right version of the song more often.
 - **Radios and KeyTube**: the **In** box next to the search field is now called **Where to search**.
-- **YouTube folder without an account**: in KeyTube, with no account connected, the **YouTube** folder shows only **Connect YouTube account...**, which opens the connection. Once the account connects, its folders take that row's place. Before, all eight folders showed up and each one asked for the account when opened.
+- **YouTube folder without an account**: in KeyTube, with no account connected, the **YouTube** folder shows only **Connect YouTube account...**, which opens the connection. Once the account connects, its folders take that row's place. In the **YouTube Music** folder, without the account, the same row takes the place of Your playlists and mixes, Liked and YouTube Music history, as on Android. Before, these folders showed up and each one asked for the account when opened.
 
 ### Fixed
 

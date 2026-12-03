@@ -22,8 +22,8 @@ import java.util.Locale
  * colados) com Onde buscar e Tipo, o nome da lista atual e uma lista só. O início mostra
  * o grupo YouTube (com a conta: recomendados, Assistir mais tarde, vídeos curtidos,
  * histórico, inscrições, canais, Shorts e notificações; sem ela, só a linha Conectar conta
- * do YouTube), o grupo YouTube Music (Para
- * você e, com a conta, playlists, curtidas e histórico), Em alta e Moods e gêneros. A
+ * do YouTube), o grupo YouTube Music (Para você e, com a conta, playlists, curtidas e
+ * histórico; sem ela, a linha de conectar no lugar delas), Em alta e Moods e gêneros. A
  * busca, os grupos e as pastas abrem na mesma lista, como as pastas da biblioteca: a Pasta
  * acima no topo, o caminho no nome da lista e o som de pasta aberta; o Voltar sobe um
  * nível. A conta fica no botão Conta, no canto direito da barra do alto.
@@ -33,8 +33,8 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
 
     /**
      * Os grupos do início, como no Windows: o YouTube e o YouTube Music. Os dois aparecem
-     * sempre; sem a conta, o YouTube traz só a linha de conectar, porque as pastas dele são
-     * todas da conta.
+     * sempre; sem a conta, a linha de conectar fica no lugar das pastas dela (no YouTube, que
+     * só tem pastas da conta, é a única linha).
      */
     private enum class Group(val label: Int) {
         YOUTUBE(R.string.keytube_group_youtube),
@@ -126,7 +126,7 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
             is Place.InGroup -> {
                 // A conta entrou ou saiu com o grupo aberto: a linha de conectar vira as pastas
                 // da conta (ou o contrário), e o foco vai para a primeira delas.
-                showGroup(current.group, if (changed) firstGroupRowId(current.group) else null)
+                showGroup(current.group, if (changed) accountRowId(current.group) else null)
                 if (notice != null) announce(notice)
             }
             Place.Root -> {
@@ -286,11 +286,9 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
     private fun showGroup(group: Group, focusId: String? = null) {
         setCanGoBack(true)
         setHeading(trail.path(::placeName))
-        val inside = if (group == Group.YOUTUBE && !app.keyTubeAccount.isSignedIn) {
-            listOf(connectRow())
-        } else {
-            groupFolders(group).map { folder -> folderRow(folder.name, getString(folder.label)) { enterFolder(folder) } }
-        }
+        val folders = groupFolders(group).map { folder -> folderRow(folder.name, getString(folder.label)) { enterFolder(folder) } }
+        // Sem a conta, a linha de conectar fica no lugar das pastas dela, depois das que não pedem a conta.
+        val inside = if (app.keyTubeAccount.isSignedIn) folders else folders + connectRow()
         val rows = leadingRows() + inside
         val empty = if (app.keyTubeAccount.isSignedIn) getString(R.string.keytube_empty_list) else getString(R.string.keytube_start)
         showFolders(rows, empty, indexOfRow(rows, focusId) ?: 0)
@@ -298,11 +296,15 @@ class KeyTubeFragment : KeyTubeScreen(), AccountScreen {
 
     /** A primeira linha do grupo depois da Pasta acima: a primeira pasta, ou a de conectar. */
     private fun firstGroupRowId(group: Group): String? =
-        if (group == Group.YOUTUBE && !app.keyTubeAccount.isSignedIn) CONNECT_ROW_ID else groupFolders(group).firstOrNull()?.name
+        groupFolders(group).firstOrNull()?.name ?: CONNECT_ROW_ID.takeUnless { app.keyTubeAccount.isSignedIn }
+
+    /** A conta entrou ou saiu: o foco vai para a primeira pasta dela, ou para a linha de conectar. */
+    private fun accountRowId(group: Group): String? =
+        if (app.keyTubeAccount.isSignedIn) groupFolders(group).firstOrNull { it.needsAccount }?.name else CONNECT_ROW_ID
 
     /**
-     * A única linha do grupo YouTube sem a conta: abre o mesmo login do botão Conta. Ao
-     * voltar com a conta, o grupo mostra as pastas dela (veja [refreshAccount]).
+     * A linha que, sem a conta, fica no lugar das pastas dela: abre o mesmo login do botão
+     * Conta. Ao voltar com a conta, o grupo mostra as pastas dela (veja [refreshAccount]).
      */
     private fun connectRow() = Row(
         id = CONNECT_ROW_ID,

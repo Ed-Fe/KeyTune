@@ -44,7 +44,7 @@
 - **Ver capítulos del medio actual**: ahora sirve para cualquier medio con capítulos, tiene el atajo `Ctrl+Alt+P` y abre la lista en una ventana, sin salir del reproductor. Antes, solo funcionaba con vídeos de YouTube y abría la pestaña de KeyTube.
 - **Búsqueda de letras**: LRCLIB ahora se consulta por el artista, el título y la duración de la pista, y los adornos de los títulos de video, como *(Official Video)*, quedan fuera. Así se encuentra la versión correcta de la canción más a menudo.
 - **Radios y KeyTube**: el cuadro **En**, junto al campo de búsqueda, ahora se llama **Buscar en**.
-- **Carpeta YouTube sin cuenta**: en KeyTube, sin una cuenta conectada, la carpeta **YouTube** solo muestra **Conectar cuenta de YouTube...**, que abre la conexión. Al conectar la cuenta, sus carpetas ocupan el lugar de esa línea. Antes, aparecían las ocho carpetas y cada una pedía la cuenta al abrirla.
+- **Carpeta YouTube sin cuenta**: en KeyTube, sin una cuenta conectada, la carpeta **YouTube** solo muestra **Conectar cuenta de YouTube...**, que abre la conexión. Al conectar la cuenta, sus carpetas ocupan el lugar de esa línea. En la carpeta **YouTube Music**, sin la cuenta, la misma línea ocupa el lugar de Tus playlists y mixes, Me gusta e Historial, como en Android. Antes, esas carpetas aparecían y cada una pedía la cuenta al abrirla.
 
 ### Corregido
 

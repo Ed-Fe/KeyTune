@@ -254,7 +254,8 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   **Conectar conta do YouTube**, que abre o login, e ao voltar com a conta as pastas
   aparecem no lugar dessa linha), o grupo **YouTube
   Music** (**Para você no YouTube Music** e, com a conta, **Suas playlists e mixes**,
-  **Curtidas** e **Histórico do YouTube Music**), **Em alta** (Global e os países, por
+  **Curtidas** e **Histórico do YouTube Music**; sem ela, a mesma linha **Conectar conta
+  do YouTube** no lugar delas), **Em alta** (Global e os países, por
   continente) e **Moods e gêneros**. O Voltar sobe um nível, com o foco na pasta de onde
   se saiu. **Notificações** é uma pasta como as outras, com a **Pasta acima** e os sons de
   entrar e sair; as notificações dizem "não lida", tocam o vídeo e têm **Marcar como lida**

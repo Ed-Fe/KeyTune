@@ -948,7 +948,7 @@
     <string name="keytube_group_youtube">YouTube</string>
     <string name="keytube_group_music">YouTube Music</string>
     <string name="keytube_connect_youtube">Connect YouTube account</string>
-    <string name="keytube_connect_youtube_detail">YouTube folders show up when the account is connected.</string>
+    <string name="keytube_connect_youtube_detail">The account folders show up when it is connected.</string>
     <string name="keytube_yt_home">YouTube recommendations</string>
     <string name="keytube_yt_watch_later">Watch later</string>
     <string name="keytube_yt_liked">Liked YouTube videos</string>

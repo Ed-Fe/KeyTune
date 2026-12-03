@@ -3660,7 +3660,7 @@ msgid "Conectar conta do YouTube"
 msgstr ""
 
 #. keytube_connect_youtube_detail
-msgid "As pastas do YouTube aparecem quando a conta está conectada."
+msgid "As pastas da conta aparecem quando ela está conectada."
 msgstr ""
 
 #. keytube_yt_home
