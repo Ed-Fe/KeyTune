@@ -7,11 +7,11 @@ import os
 import pathlib
 import socket
 import struct
+import subprocess
 import sys
 import tempfile
 import threading
 import unittest
-from types import SimpleNamespace
 from unittest.mock import patch
 
 
@@ -20,11 +20,7 @@ SRC_ROOT = PROJECT_ROOT / "src"
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
-from player.youtube_music import cdp
-from player.youtube_music.auth import (
-    _cookies_to_netscape_text,
-    export_cookies_via_browser_login,
-)
+from player.youtube_music import browser_login, cdp
 
 
 _WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -158,7 +154,7 @@ class CDPClientTests(unittest.TestCase):
 
 class CookiesToNetscapeTests(unittest.TestCase):
     def test_marks_http_only_and_subdomain_cookies(self):
-        text = _cookies_to_netscape_text(
+        text = browser_login.cookies_to_netscape_text(
             [
                 {
                     "name": "SID",
@@ -179,18 +175,21 @@ class CookiesToNetscapeTests(unittest.TestCase):
 
 
 class _FakeProcess:
-    """Processo falso: fica "vivo" (poll None) na 1ª verificação e "fechado" depois.
+    """Processo falso do navegador: ``wait`` termina na hora ou estoura o tempo."""
 
-    Assim o laço de login lê os cookies uma vez (janela aberta) e, se não achar a
-    sessão, encerra na verificação seguinte sem esperar o deadline inteiro.
-    """
-
-    def __init__(self):
+    def __init__(self, *, never_exits=False):
+        self.never_exits = never_exits
         self.terminated = False
-        self._poll_calls = 0
+        self.returncode = None
 
     def wait(self, timeout=None):
+        if self.never_exits and not self.terminated:
+            raise subprocess.TimeoutExpired("browser", timeout)
+        self.returncode = 0
         return 0
+
+    def poll(self):
+        return self.returncode
 
     def terminate(self):
         self.terminated = True
@@ -198,101 +197,169 @@ class _FakeProcess:
     def kill(self):
         self.terminated = True
 
-    def poll(self):
-        self._poll_calls += 1
-        return None if self._poll_calls == 1 else 0
+
+_SESSION_COOKIES = [
+    {"name": "LOGIN_INFO", "value": "a:b", "domain": ".youtube.com", "httpOnly": True},
+    {"name": "SAPISID", "value": "segredo", "domain": ".youtube.com"},
+    {"name": "SID", "value": "x", "domain": ".youtube.com"},
+    {"name": "SID", "value": "do-google", "domain": ".google.com"},
+    {"name": "OTHER", "value": "de-outro-site", "domain": ".example.com"},
+    {"name": "FAKE", "value": "imitacao", "domain": ".evilyoutube.com"},
+]
 
 
 class ExportCookiesViaBrowserLoginTests(unittest.TestCase):
-    def _run_with_cookies(self, cdp_cookies, output_path):
-        created_profiles = []
-        real_mkdtemp = tempfile.mkdtemp
+    def setUp(self):
+        self.temp_root = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.temp_root, ignore_errors=True))
+        self.launched = []
+        self.processes = []
+        self.created_profiles = []
+        patches = [
+            patch.object(browser_login, "find_login_browser", return_value=("C:/fake/chrome.exe", "Google Chrome")),
+            patch.object(browser_login, "_launch_browser", side_effect=self._fake_launch),
+            patch.object(browser_login, "_free_tcp_port", return_value=54321),
+            patch.object(browser_login, "_EARLY_EXIT_SECONDS", 0.0),
+            patch.object(browser_login, "_PROFILE_REMOVE_DELAY_SECONDS", 0.0),
+            patch.object(browser_login.tempfile, "gettempdir", return_value=self.temp_root),
+            patch.object(browser_login.tempfile, "mkdtemp", side_effect=self._tracking_mkdtemp),
+        ]
+        for active_patch in patches:
+            active_patch.start()
+            self.addCleanup(active_patch.stop)
+        self.next_process_options = []
 
-        def tracking_mkdtemp(*args, **kwargs):
-            path = real_mkdtemp(*args, **kwargs)
-            created_profiles.append(path)
-            return path
+    def _tracking_mkdtemp(self, prefix=""):
+        path = os.path.join(self.temp_root, f"{prefix}{len(self.created_profiles)}")
+        os.makedirs(path)
+        pathlib.Path(path, "Cookies").write_text("sessão do Google", encoding="utf-8")
+        self.created_profiles.append(path)
+        return path
 
-        with patch(
-            "player.youtube_music.auth._find_login_browser",
-            return_value=("C:/fake/edge.exe", "Microsoft Edge"),
-        ), patch(
-            "player.youtube_music.auth.subprocess.Popen",
-            return_value=_FakeProcess(),
-        ), patch(
-            "player.youtube_music.auth._free_tcp_port", return_value=54321
-        ), patch(
-            "player.youtube_music.auth.tempfile.mkdtemp", side_effect=tracking_mkdtemp
-        ), patch.object(
-            cdp, "read_youtube_cookies", return_value=cdp_cookies
-        ), patch.object(
-            cdp, "close_browser", return_value=None
+    def _fake_launch(self, args):
+        self.launched.append(list(args))
+        options = self.next_process_options.pop(0) if self.next_process_options else {}
+        process = _FakeProcess(**options)
+        self.processes.append(process)
+        return process
+
+    def _export(self, output_path, **kwargs):
+        return browser_login.export_cookies_via_browser_login(output_path, timeout_seconds=1, **kwargs)
+
+    def _assert_profiles_removed(self):
+        self.assertTrue(self.created_profiles)
+        for profile in self.created_profiles:
+            self.assertFalse(os.path.exists(profile))
+
+    def test_two_phases_keep_only_the_youtube_session_and_remove_the_profile(self):
+        output_path = os.path.join(self.temp_root, "out", "cookies.txt")
+        with patch.object(cdp, "read_youtube_cookies", return_value=_SESSION_COOKIES) as read:
+            saved_path = self._export(output_path)
+
+        self.assertEqual(saved_path, os.path.abspath(output_path))
+        content = pathlib.Path(saved_path).read_text(encoding="utf-8")
+        self.assertIn("LOGIN_INFO", content)
+        self.assertIn("segredo", content)
+        for foreign in ("do-google", "de-outro-site", "imitacao"):
+            self.assertNotIn(foreign, content)
+
+        # Fase 1: janela visível, sem porta de depuração.
+        self.assertEqual(len(self.launched), 2)
+        login_args, read_args = self.launched
+        self.assertFalse(any("remote-debugging" in arg for arg in login_args))
+        self.assertFalse(any(arg.startswith("--headless") for arg in login_args))
+        self.assertIn("https://music.youtube.com/", login_args)
+        # Fase 2: mesmo perfil, headless, porta livre, about:blank.
+        profile_arg = next(arg for arg in login_args if arg.startswith("--user-data-dir="))
+        self.assertIn(profile_arg, read_args)
+        self.assertIn("--headless=new", read_args)
+        self.assertIn("--remote-debugging-port=54321", read_args)
+        self.assertEqual(read_args[-1], "about:blank")
+        read.assert_called_once()
+        self.assertTrue(read.call_args.kwargs.get("close_after"))
+        self._assert_profiles_removed()
+
+    def test_closing_the_window_without_signing_in_cancels(self):
+        output_path = os.path.join(self.temp_root, "cookies.txt")
+        signed_out = [
+            {"name": "SAPISID", "value": "segredo", "domain": ".youtube.com"},
+            {"name": "LOGIN_INFO", "value": "a:b", "domain": ".google.com"},
+        ]
+        with patch.object(cdp, "read_youtube_cookies", return_value=signed_out):
+            with self.assertRaises(browser_login.BrowserLoginCancelledError):
+                self._export(output_path)
+        self.assertFalse(os.path.exists(output_path))
+        self._assert_profiles_removed()
+
+    def test_devtools_failure_is_reported_and_the_profile_removed(self):
+        output_path = os.path.join(self.temp_root, "cookies.txt")
+        with patch.object(cdp, "read_youtube_cookies", side_effect=cdp.CDPError("boom")):
+            with self.assertRaisesRegex(RuntimeError, "Não consegui ler os cookies"):
+                self._export(output_path)
+        self.assertFalse(os.path.exists(output_path))
+        self._assert_profiles_removed()
+
+    def test_login_timeout_closes_the_browser_and_skips_the_read(self):
+        self.next_process_options = [{"never_exits": True}]
+        with patch.object(cdp, "read_youtube_cookies") as read:
+            with self.assertRaisesRegex(RuntimeError, "tempo para entrar"):
+                self._export(os.path.join(self.temp_root, "cookies.txt"))
+        read.assert_not_called()
+        self.assertTrue(self.processes[0].terminated)
+        self._assert_profiles_removed()
+
+    def test_browser_that_exits_right_away_is_reported(self):
+        with patch.object(browser_login, "_EARLY_EXIT_SECONDS", 60.0), patch.object(
+            cdp, "read_youtube_cookies"
+        ) as read:
+            with self.assertRaisesRegex(RuntimeError, "fechou logo ao abrir"):
+                self._export(os.path.join(self.temp_root, "cookies.txt"))
+        read.assert_not_called()
+        self._assert_profiles_removed()
+
+
+class ProfileCleanupTests(unittest.TestCase):
+    def setUp(self):
+        self.temp_root = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.temp_root, ignore_errors=True))
+        for active_patch in (
+            patch.object(browser_login.tempfile, "gettempdir", return_value=self.temp_root),
+            patch.object(browser_login, "_PROFILE_REMOVE_DELAY_SECONDS", 0.0),
         ):
-            return export_cookies_via_browser_login(output_path, timeout_seconds=1), created_profiles
+            active_patch.start()
+            self.addCleanup(active_patch.stop)
 
-    def test_keeps_youtube_cookies_requires_login_info_and_cleans_profile(self):
-        cdp_cookies = [
-            {"name": "LOGIN_INFO", "value": "a:b", "domain": ".youtube.com", "httpOnly": True},
-            {"name": "SAPISID", "value": "segredo", "domain": ".youtube.com"},
-            {"name": "SID", "value": "x", "domain": ".youtube.com"},
-            {"name": "OTHER", "value": "de-outro-site", "domain": ".example.com"},
-        ]
-        with tempfile.TemporaryDirectory() as temp_dir:
-            output_path = os.path.join(temp_dir, "cookies.txt")
-            saved_path, profiles = self._run_with_cookies(cdp_cookies, output_path)
+    def test_cleanup_removes_leftovers_but_keeps_an_active_login_and_other_folders(self):
+        leftover = os.path.join(self.temp_root, "ytmusic_login_old")
+        active = os.path.join(self.temp_root, "ytmusic_login_now")
+        unrelated = os.path.join(self.temp_root, "outra_pasta")
+        for folder in (leftover, active, unrelated):
+            os.makedirs(os.path.join(folder, "Default"))
+        with patch.object(
+            browser_login, "_active_profile_dirs", {os.path.normcase(os.path.abspath(active))}
+        ):
+            removed = browser_login.cleanup_leftover_login_profiles()
+        self.assertEqual(removed, 1)
+        self.assertFalse(os.path.exists(leftover))
+        self.assertTrue(os.path.exists(active))
+        self.assertTrue(os.path.exists(unrelated))
 
-            self.assertEqual(saved_path, os.path.abspath(output_path))
-            content = pathlib.Path(saved_path).read_text(encoding="utf-8")
-            self.assertIn("LOGIN_INFO", content)
-            self.assertIn("segredo", content)
-            self.assertNotIn("de-outro-site", content)
-            # O perfil temporário foi apagado.
-            self.assertTrue(profiles)
-            for profile in profiles:
-                self.assertFalse(os.path.exists(profile))
+    def test_profile_removal_retries_while_files_are_locked(self):
+        profile = os.path.join(self.temp_root, "ytmusic_login_locked")
+        os.makedirs(profile)
+        real_rmtree = browser_login.shutil.rmtree
+        attempts = []
 
-    def test_raises_when_login_info_is_missing(self):
-        cdp_cookies = [
-            {"name": "SAPISID", "value": "segredo", "domain": ".youtube.com"},
-            {"name": "SID", "value": "x", "domain": ".youtube.com"},
-        ]
-        with tempfile.TemporaryDirectory() as temp_dir:
-            output_path = os.path.join(temp_dir, "cookies.txt")
-            with self.assertRaisesRegex(RuntimeError, "LOGIN_INFO"):
-                self._run_with_cookies(cdp_cookies, output_path)
-            self.assertFalse(os.path.exists(output_path))
+        def flaky_rmtree(path, **kwargs):
+            attempts.append(path)
+            if len(attempts) < 3:
+                raise PermissionError("arquivo em uso")
+            real_rmtree(path, **kwargs)
 
-    def test_raises_when_cdp_read_fails_and_still_cleans_profile(self):
-        created_profiles = []
-        real_mkdtemp = tempfile.mkdtemp
-
-        def tracking_mkdtemp(*args, **kwargs):
-            path = real_mkdtemp(*args, **kwargs)
-            created_profiles.append(path)
-            return path
-
-        with tempfile.TemporaryDirectory() as temp_dir:
-            output_path = os.path.join(temp_dir, "cookies.txt")
-            with patch(
-                "player.youtube_music.auth._find_login_browser",
-                return_value=("C:/fake/edge.exe", "Microsoft Edge"),
-            ), patch(
-                "player.youtube_music.auth.subprocess.Popen", return_value=_FakeProcess()
-            ), patch(
-                "player.youtube_music.auth._free_tcp_port", return_value=54321
-            ), patch(
-                "player.youtube_music.auth.tempfile.mkdtemp", side_effect=tracking_mkdtemp
-            ), patch.object(
-                cdp, "read_youtube_cookies", side_effect=cdp.CDPError("boom")
-            ), patch.object(
-                cdp, "close_browser", return_value=None
-            ):
-                with self.assertRaisesRegex(RuntimeError, "porta de depuração"):
-                    export_cookies_via_browser_login(output_path, timeout_seconds=1)
-
-            self.assertTrue(created_profiles)
-            for profile in created_profiles:
-                self.assertFalse(os.path.exists(profile))
+        with patch.object(browser_login.shutil, "rmtree", side_effect=flaky_rmtree):
+            self.assertTrue(browser_login._remove_profile_dir(profile))
+        self.assertEqual(len(attempts), 3)
+        self.assertFalse(os.path.exists(profile))
 
 
 def _an_unused_port():

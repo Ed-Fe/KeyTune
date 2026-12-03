@@ -4,7 +4,7 @@ O app instalado não traz Playwright nem uma biblioteca de WebSocket, então aqu
 só o necessário para ler os cookies de um navegador Chromium headless: descobrir a
 URL do WebSocket pelo endpoint HTTP ``/json/version``, abrir o WebSocket na mão
 (handshake + frames mascarados), chamar ``Storage.getCookies`` e fechar com
-``Browser.close``. Serve para Edge, Chrome e Brave.
+``Browser.close``. Serve para Chrome, Brave e Edge; quem usa é ``browser_login``.
 
 Nada aqui registra valores de cookie; só nomes/contagens cabem em log, e isso fica a
 cargo de quem chama.
@@ -146,7 +146,7 @@ def read_youtube_cookies(port, *, timeout_seconds=30, close_after=True):
     try:
         try:
             ws.send_text(json.dumps({"id": 1, "method": "Storage.getCookies"}))
-            cookies = []
+            cookies = None
             while time.monotonic() < deadline:
                 message = json.loads(ws.recv_text())
                 if message.get("id") == 1:
@@ -154,6 +154,9 @@ def read_youtube_cookies(port, *, timeout_seconds=30, close_after=True):
                         raise CDPError("O navegador recusou o Storage.getCookies.")
                     cookies = (message.get("result") or {}).get("cookies") or []
                     break
+            if cookies is None:
+                # Sem resposta a tempo não é o mesmo que "nenhum cookie".
+                raise CDPError("O navegador não respondeu ao Storage.getCookies a tempo.")
         except CDPError:
             raise
         except (OSError, ValueError) as exc:
@@ -169,17 +172,3 @@ def read_youtube_cookies(port, *, timeout_seconds=30, close_after=True):
     finally:
         ws.close()
 
-
-def close_browser(port, *, timeout_seconds=5):
-    """Pede ao navegador para fechar (``Browser.close``). Silencioso se já caiu."""
-    deadline = time.monotonic() + max(2, int(timeout_seconds))
-    try:
-        ws_url = _ws_debugger_url(port, deadline)
-        host, ws_port, path = _parse_ws_url(ws_url)
-        ws = _WebSocket(host, ws_port, path, timeout=max(2, int(timeout_seconds)))
-    except CDPError:
-        return
-    try:
-        ws.send_text(json.dumps({"id": 1, "method": "Browser.close"}))
-    finally:
-        ws.close()
