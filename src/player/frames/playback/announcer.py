@@ -90,8 +90,10 @@ class AnnouncerMixin:
         volume cheio, e só agora o locutor abaixa a música e fala."""
         try:
             media_path = crossfade_state.get("media_path")
-            state = self._get_playlist_state(crossfade_state.get("tab_index"))
-            if state is None or not media_path or state.current_media_path != media_path:
+            # A aba ativa, e não o número guardado: fechar uma aba à esquerda
+            # durante a transição muda os números.
+            state = self._get_active_playlist_state()
+            if state is None or not media_path or not self._media_paths_match(state.current_media_path, media_path):
                 return
             if not self.player.is_playing():
                 return

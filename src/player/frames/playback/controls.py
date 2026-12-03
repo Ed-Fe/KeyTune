@@ -249,7 +249,8 @@ class PlaybackControlsMixin:
     def _seek_to_end(self):
         if self._crossfade_state:
             if self._crossfade_state.get("phase") == "running":
-                self._finish_crossfade()
+                # A faixa nova acaba já: o locutor não a anuncia.
+                self._finish_crossfade(announce=False)
             else:
                 self._cancel_crossfade_transition(
                     stop_incoming=True, stop_outgoing=False, invalidate_requests=True, restore_selection=True,
@@ -313,7 +314,8 @@ class PlaybackControlsMixin:
 
         if self._crossfade_state:
             if self._crossfade_state.get("phase") == "running":
-                self._finish_crossfade()
+                # Vai pausar (ou voltar a tocar logo depois): sem fala do locutor.
+                self._finish_crossfade(announce=False)
             else:
                 self._cancel_crossfade_transition(
                     stop_incoming=True, stop_outgoing=False, invalidate_requests=True, restore_selection=True,

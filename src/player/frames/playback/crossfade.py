@@ -441,7 +441,7 @@ class CrossfadeMixin:
         except Exception:
             return False
 
-    def _finish_crossfade(self):
+    def _finish_crossfade(self, *, announce=True):
         crossfade_state = getattr(self, "_crossfade_state", None)
         if not crossfade_state:
             return
@@ -470,7 +470,7 @@ class CrossfadeMixin:
             self._set_silence_skip_suspended(False)
         # Antes de aplicar o volume: a faixa nova começa a fala no volume cheio.
         announce_after = getattr(self, "_announce_track_after_crossfade", None)
-        if callable(announce_after):
+        if announce and callable(announce_after):
             announce_after(crossfade_state)
         self._apply_current_volume()
         self._apply_current_playback_rate()

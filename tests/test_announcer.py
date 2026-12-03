@@ -177,11 +177,14 @@ class CrossfadeAnnouncementTests(unittest.TestCase):
         frame._announcer_speech = lambda: None
         frame._media_label = lambda path: f"Artista - {path}"
         frame.state = SimpleNamespace(current_media_path=current, playback_gain_db=0.0)
-        frame._get_playlist_state = lambda _index: frame.state
         frame._get_active_playlist_state = lambda: frame.state
+        frame._media_paths_match = lambda first, second: first == second
         frame.player = SimpleNamespace(is_playing=lambda: playing)
         frame.volume_applied_after = []
-        frame._apply_current_volume = lambda: frame.volume_applied_after.append(list(frame.announced))
+        frame._announcer_gain = 0.6
+        frame._apply_current_volume = lambda: frame.volume_applied_after.append(
+            (list(frame.announced), frame._announcer_gain)
+        )
         frame._apply_current_playback_rate = lambda: None
         frame._apply_volume_to_player = lambda *_args: None
         frame._stop_player = lambda *_args, **_kwargs: None
@@ -213,8 +216,8 @@ class CrossfadeAnnouncementTests(unittest.TestCase):
         frame = self._frame()
         frame._finish_crossfade()
         self.assertEqual(frame.announced, [("Oceano", "Djavan")])
-        # A fala começa antes de o volume cheio ser aplicado de novo.
-        self.assertEqual(frame.volume_applied_after, [[("Oceano", "Djavan")]])
+        # A fala começa (e o ganho do locutor volta a 1) antes de o volume ser aplicado.
+        self.assertEqual(frame.volume_applied_after, [([("Oceano", "Djavan")], 1.0)])
 
     def test_without_a_resolved_title_the_playlist_name_is_used(self):
         frame = self._frame()
@@ -230,9 +233,9 @@ class CrossfadeAnnouncementTests(unittest.TestCase):
         changed._finish_crossfade()
         self.assertEqual(paused.announced + changed.announced, [])
 
-    def test_a_cancelled_crossfade_says_nothing(self):
+    def test_pausing_or_jumping_to_the_end_during_the_crossfade_says_nothing(self):
         frame = self._frame()
-        frame._cancel_crossfade_transition(stop_incoming=False)
+        frame._finish_crossfade(announce=False)
         self.assertEqual(frame.announced, [])
 
     def test_with_the_announcer_off_nothing_is_said(self):
