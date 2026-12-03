@@ -1570,8 +1570,8 @@ msgstr "Choose the smart playlist folder"
 msgid "Escolha quando o KeyTune deve pausar a reprodução automaticamente."
 msgstr "Choose when KeyTune should pause playback automatically."
 
-msgid "Escolha se deseja exportar os cookies diretamente de um navegador instalado ou informar os dados manualmente por arquivo ou texto."
-msgstr "Choose whether to export cookies directly from an installed browser or provide the data manually using a file or text."
+msgid "Como entregar os cookies da conta ao KeyTune: por arquivo ou texto, entrando na conta pelo navegador do KeyTune ou exportando de um navegador instalado."
+msgstr "How to give KeyTune the account cookies: with a file or text, by signing in through KeyTune's browser or by exporting from an installed browser."
 
 msgid "Escolha um ou mais arquivos de mídia ou uma playlist"
 msgstr "Choose one or more media files or a playlist"
@@ -1621,8 +1621,8 @@ msgstr "Runs the action: {label}."
 msgid "Explica como abrir a ajuda rápida de atalhos e o manual completo do KeyTune."
 msgstr "Explains how to open the quick shortcuts help and the full KeyTune manual."
 
-msgid "Exporta os cookies do navegador selecionado ou valida o arquivo/texto informado e conecta sua conta do YouTube."
-msgstr "Exports cookies from the selected browser or validates the provided file or text and connects your YouTube account."
+msgid "Conecta a conta do YouTube pelo modo escolhido."
+msgstr "Connects the YouTube account using the chosen mode."
 
 msgid "F&echar"
 msgstr "&Close"
@@ -7128,8 +7128,8 @@ msgstr "Use a session the browser will never open again:\n1. Install a browser e
 msgid "Isso costuma bastar. Se a conta cair mesmo assim, repita com um passo a mais, recomendado pelo yt-dlp: depois de entrar na conta e antes de exportar, pressione Ctrl+L, digite youtube.com/robots.txt e pressione Enter. Abre uma página só de texto; exporte os cookies com ela aberta."
 msgstr "This is usually enough. If the account still drops, repeat with one more step, recommended by yt-dlp: after signing in and before exporting, press Ctrl+L, type youtube.com/robots.txt and press Enter. A text-only page opens; export the cookies with it open."
 
-msgid "É mais rápido, mas copia a sessão normal do navegador. A conexão dura enquanto você não usar o YouTube nesse navegador; depois os cookies são trocados e é preciso conectar de novo. Funciona melhor com um navegador em que você não assiste YouTube. No Windows, Chrome, Edge e Brave protegem os cookies e a exportação costuma falhar; prefira o Firefox."
-msgstr "It is quicker, but it copies the browser's normal session. The connection lasts while you do not use YouTube in that browser; after that the cookies are replaced and you have to connect again. It works best with a browser where you do not watch YouTube. On Windows, Chrome, Edge and Brave protect the cookies and the export usually fails; prefer Firefox."
+msgid "É mais rápido, mas copia a sessão normal do navegador. A conexão dura enquanto você não usar o YouTube nesse navegador; depois os cookies são trocados e é preciso conectar de novo. Funciona melhor com um navegador em que você não assiste YouTube. No Windows, Chrome, Edge e Brave protegem os cookies e a exportação costuma falhar; prefira o Firefox ou use Entrar pelo navegador do KeyTune."
+msgstr "It is quicker, but it copies the browser's normal session. The connection lasts while you do not use YouTube in that browser; after that the cookies are replaced and you have to connect again. It works best with a browser where you do not watch YouTube. On Windows, Chrome, Edge and Brave protect the cookies and the export usually fails; prefer Firefox or use Sign in through KeyTune's browser."
 
 msgid "O que o KeyTune precisa"
 msgstr "What KeyTune needs"
@@ -10539,5 +10539,20 @@ msgstr "Couldn't open {browser}'s debugging port. Close all {browser} windows an
 msgid "Nenhum cookie válido do YouTube foi encontrado após o login."
 msgstr "No valid YouTube cookies were found after sign-in."
 
-msgid "O KeyTune vai abrir uma janela do navegador em music.youtube.com. Entre na sua conta e aguarde: assim que o login é detectado, o KeyTune conecta a conta e fecha a janela sozinho."
-msgstr "KeyTune will open a browser window at music.youtube.com. Sign in to your account and wait: as soon as the sign-in is detected, KeyTune connects the account and closes the window on its own."
+msgid "Abrindo o navegador. Entre na sua conta e feche a janela para concluir."
+msgstr "Opening the browser. Sign in to your account and close the window to finish."
+
+msgid "Entrar pelo navegador do &KeyTune"
+msgstr "Sign in through &KeyTune's browser"
+
+msgid "Como &funciona"
+msgstr "How i&t works"
+
+msgid "1. Ative Conectar. O KeyTune abre o Chrome, o Brave ou o Edge num perfil separado, já em music.youtube.com.\n2. Entre na sua conta do YouTube nessa janela.\n3. Feche a janela do navegador para concluir, com Alt+F4, por exemplo.\n4. O KeyTune lê só os cookies do YouTube, apaga o perfil e volta para a frente.\nSe você fechar a janela sem entrar na conta, a conexão é cancelada."
+msgstr "1. Activate Connect. KeyTune opens Chrome, Brave or Edge in a separate profile, already at music.youtube.com.\n2. Sign in to your YouTube account in that window.\n3. Close the browser window to finish, with Alt+F4 for example.\n4. KeyTune reads only the YouTube cookies, deletes the profile and comes back to the front.\nIf you close the window without signing in, the connection is cancelled."
+
+msgid "Entrar pelo navegador do KeyTune"
+msgstr "Sign in through KeyTune's browser"
+
+msgid "Não precisa de extensão nem de arquivo. O KeyTune abre o Chrome, o Brave ou o Edge num perfil separado, em music.youtube.com. Entre na sua conta e feche a janela do navegador para concluir. O KeyTune lê só os cookies do YouTube e apaga o perfil; como nenhum navegador volta a usar essa sessão, a conexão dura como a de uma janela anônima, mas ainda pode cair quando o YouTube trocar os cookies. Fechar a janela sem entrar na conta cancela a conexão. Funciona no Windows, onde a exportação direta do Chrome, do Edge e do Brave costuma falhar."
+msgstr "You need no extension and no file. KeyTune opens Chrome, Brave or Edge in a separate profile, at music.youtube.com. Sign in to your account and close the browser window to finish. KeyTune reads only the YouTube cookies and deletes the profile; since no browser uses that session again, the connection lasts like one from a private window, but it can still drop when YouTube replaces the cookies. Closing the window without signing in cancels the connection. It works on Windows, where the direct export from Chrome, Edge and Brave usually fails."

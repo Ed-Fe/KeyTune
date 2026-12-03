@@ -690,10 +690,11 @@ Además de abrir y guardar playlists, KeyTune edita tus playlists directamente e
 
 Para usar tu biblioteca (listas guardadas, historial, me gusta y valoraciones), conecta una cuenta. KeyTune no pide tu contraseña: usa las cookies del navegador en el que iniciaste sesión en YouTube.
 
-Abre KeyTube (`Ctrl+Shift+Y`) y, en la sección **Cuenta y biblioteca**, activa **Conectar cuenta...**. El diálogo **Conectar a YouTube** tiene dos modos:
+Abre KeyTube (`Ctrl+Shift+Y`) y, en la sección **Cuenta y biblioteca**, activa **Conectar cuenta...**. El diálogo **Conectar a YouTube** tiene tres modos:
 
 1. **Introducir manualmente (archivo o texto)**: el modo predeterminado y el que dura. Exportas un `cookies.txt` desde una ventana privada y eliges el archivo.
-2. **Extraer del navegador instalado**: más rápido, pero la conexión se cae cuando vuelves a usar YouTube en ese navegador.
+2. **Iniciar sesión con el navegador de KeyTune**: KeyTune abre un navegador en un perfil aparte, inicias sesión en la cuenta y cierras la ventana. No necesita extensión.
+3. **Extraer del navegador instalado**: más rápido, pero la conexión se cae cuando vuelves a usar YouTube en ese navegador.
 
 El botón **Cómo exportar las cookies...** abre un resumen de estas instrucciones en un cuadro de lectura.
 
@@ -739,6 +740,18 @@ Esto suele bastar. Si la cuenta se cae igualmente, repite la exportación con un
 
 En lugar del archivo, también puedes pegar en **Datos copiados del navegador** el contenido del `cookies.txt`, las cabeceras HTTP de una petición de YouTube Music o solo el valor de la cabecera `Cookie`.
 
+#### Iniciar sesión con el navegador de KeyTune (Windows)
+
+Usa este modo si no quieres instalar la extensión, sobre todo si solo tienes Chrome, Edge o Brave: en esos navegadores la exportación directa suele fallar por la protección de las cookies. Inicias sesión en una ventana que abre el propio KeyTune, y él lee las cookies desde ahí.
+
+1. En el diálogo **Conectar a YouTube**, elige **Iniciar sesión con el navegador de KeyTune** y activa **Conectar**.
+2. KeyTune abre Chrome o Brave, o Edge si no tienes ninguno de los dos, en un perfil nuevo y separado, ya en **music.youtube.com**. Inicia sesión en tu cuenta.
+3. Cierra la ventana del navegador para terminar, por ejemplo con `Alt+F4`.
+
+Entonces KeyTune lee solo las cookies de YouTube de ese perfil, sin abrir otra ventana, borra el perfil y vuelve al frente con la cuenta conectada. Si Windows no deja volver a la ventana, el botón de KeyTune parpadea en la barra de tareas. KeyTune espera hasta 10 minutos el inicio de sesión, y cerrar la ventana sin iniciar sesión cancela la conexión.
+
+Como ningún navegador vuelve a usar esa sesión, la conexión dura como un `cookies.txt` de una ventana privada. Aún puede caerse cuando YouTube cambie las cookies, como en [Por qué se cae la conexión](#por-que-se-cae-la-conexion-el-cambio-de-cookies). Si KeyTune avisa de que no pudo abrir el navegador, cierra todas las ventanas de ese navegador e inténtalo de nuevo.
+
 #### Conectar desde el navegador instalado
 
 Usa este modo si no quieres instalar la extensión. Copia la sesión normal del navegador con `yt-dlp`, así que vale lo dicho en [Por qué se cae la conexión](#por-que-se-cae-la-conexion-el-cambio-de-cookies): la conexión dura mientras no uses YouTube en ese navegador. Funciona mejor con un navegador en el que no ves YouTube.
@@ -747,17 +760,7 @@ Usa este modo si no quieres instalar la extensión. Copia la sesión normal del 
 2. En el diálogo **Conectar a YouTube**, elige **Extraer del navegador instalado**.
 3. Elige el navegador en la lista y activa **Conectar**.
 
-Firefox es el que mejor funciona. En Windows, Chrome, Edge y Brave protegen las cookies de una forma que `yt-dlp` no puede abrir, y la exportación suele fallar; en ese caso usa Firefox, el modo manual o **Iniciar sesión con el navegador de KeyTune** (más abajo).
-
-#### Iniciar sesión con el navegador de KeyTune (Windows)
-
-La primera opción de la lista es **Iniciar sesión con el navegador de KeyTune**. Úsala cuando solo tienes Chrome, Edge o Brave: en esos navegadores la exportación directa suele fallar por la protección de las cookies, y este modo lo soluciona sin instalar nada.
-
-1. En el diálogo **Conectar a YouTube**, elige **Extraer del navegador instalado** y, en la lista, **Iniciar sesión con el navegador de KeyTune**. Activa **Conectar**.
-2. KeyTune abre una ventana de Chrome, Edge o Brave en un perfil nuevo y separado, ya en **music.youtube.com**. Inicia sesión en tu cuenta.
-3. En cuanto se detecta el inicio de sesión, KeyTune lee las cookies de la cuenta, cierra la ventana y borra el perfil solo. No necesitas cerrar la ventana. La cuenta queda conectada.
-
-Como es el propio navegador el que abre las cookies, este modo funciona donde la exportación directa falla. Si KeyTune avisa de que no pudo abrir el puerto de depuración, cierra todas las ventanas de ese navegador e inténtalo de nuevo. La conexión aún se cae cuando YouTube cambia las cookies de la sesión, como en [Por qué se cae la conexión](#por-que-se-cae-la-conexion-el-cambio-de-cookies); para la conexión que más dura, usa un `cookies.txt` de una ventana de incógnito.
+Entre los navegadores instalados, Firefox es el que mejor funciona. En Windows, Chrome, Edge y Brave protegen las cookies de una forma que `yt-dlp` no puede abrir, y la exportación suele fallar; en ese caso usa Firefox o [Iniciar sesión con el navegador de KeyTune](#iniciar-sesion-con-el-navegador-de-keytune-windows).
 
 #### Más de una cuenta de Google
 

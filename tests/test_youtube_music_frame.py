@@ -234,6 +234,85 @@ class YouTubeMusicFrameTests(unittest.TestCase):
         )
         service.save_browser_auth_from_browser.assert_not_called()
 
+    def _start_keytune_browser_login(self, service, frame):
+        captured_task = {}
+
+        class _FakeDialog:
+            def __init__(self, _parent):
+                pass
+
+            def ShowModal(self):
+                return youtube_music_frame_module.wx.ID_OK
+
+            def get_auth_mode(self):
+                return "keytune_login"
+
+            def get_selected_browser(self):
+                return "firefox"
+
+            def get_headers_raw(self):
+                return ""
+
+            def get_browser_json_path(self):
+                return ""
+
+            def Destroy(self):
+                return None
+
+        def capture_background_task(worker, on_success, *, on_error=None, timeout_ms=None):
+            captured_task.update(worker=worker, on_success=on_success, on_error=on_error, timeout_ms=timeout_ms)
+            return True
+
+        frame._run_youtube_music_background_task = capture_background_task
+        frame._bring_keytune_to_front_after_browser_login = Mock()
+        with patch("player.frames.youtube_music.auth.YouTubeMusicBrowserAuthDialog", _FakeDialog):
+            started = AuthMixin.on_connect_youtube_music(frame, None)
+        self.assertTrue(started)
+        return captured_task
+
+    def test_keytune_browser_login_waits_for_the_person_to_close_the_browser(self):
+        from player.youtube_music.browser_login import LOGIN_TIMEOUT_SECONDS
+
+        service = Mock()
+        service.save_browser_auth_from_keytune_login.return_value = "C:/KeyTune/ytmusic_browser.json"
+        service.get_connected_account_name.return_value = "Conta teste"
+        service.list_session_accounts.return_value = [(0, "Conta teste")]
+        frame = _DummyFrame(service)
+
+        captured_task = self._start_keytune_browser_login(service, frame)
+
+        self.assertEqual(captured_task["timeout_ms"], (LOGIN_TIMEOUT_SECONDS + 90) * 1000)
+        self.assertEqual(
+            frame.announcements[-1],
+            "Abrindo o navegador. Entre na sua conta e feche a janela para concluir.",
+        )
+        service.save_browser_auth_from_keytune_login.assert_not_called()
+
+        result = captured_task["worker"]()
+
+        self.assertEqual(result, ("C:/KeyTune/ytmusic_browser.json", "Conta teste", [(0, "Conta teste")]))
+        service.save_browser_auth_from_keytune_login.assert_called_once_with()
+        service.save_browser_auth_from_browser.assert_not_called()
+        service.save_browser_auth.assert_not_called()
+
+    def test_closing_the_keytune_browser_without_signing_in_cancels_quietly(self):
+        from player.youtube_music.browser_login import BrowserLoginCancelledError
+
+        service = Mock()
+        service.has_saved_browser_auth.return_value = False
+        frame = _DummyFrame(service)
+        frame._set_youtube_music_account_name = Mock()
+        captured_task = self._start_keytune_browser_login(service, frame)
+
+        with patch.object(youtube_music_auth_module.wx, "MessageBox") as message_box:
+            captured_task["on_error"](BrowserLoginCancelledError("cancelado"))
+
+        message_box.assert_not_called()
+        frame._bring_keytune_to_front_after_browser_login.assert_called_once()
+        self.assertEqual(frame.announcements[-1], "Conexão com o YouTube Music cancelada.")
+        self.assertEqual(frame.status_updates[-1], "Conexão com o YouTube Music cancelada.")
+        self.assertGreater(frame.menu_refresh_calls, 0)
+
     def test_dislike_does_not_skip_another_track_if_playback_already_advanced(self):
         service = Mock()
         service.has_saved_browser_auth.return_value = True
