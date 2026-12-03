@@ -156,5 +156,94 @@ class SpeechOutputTests(unittest.TestCase):
         self.assertEqual(prepare_voice.call_args.args, ("Oceano", "wasapi/fone"))
 
 
+class CrossfadeAnnouncementTests(unittest.TestCase):
+    """Com crossfade, o locutor espera a transição acabar para abaixar a música e falar."""
+
+    def _frame(self, *, playing=True, current="b.mp3"):
+        from player.frames.playback.crossfade import CrossfadeMixin
+
+        class Frame(AnnouncerMixin, CrossfadeMixin):
+            pass
+
+        frame = Frame()
+        frame.settings = SimpleNamespace(announcer_mode_enabled=True)
+        frame.announced = []
+        frame.cancelled = []
+        frame._track_announcer = SimpleNamespace(
+            announce=lambda title, artist, _prepare: frame.announced.append((title, artist)),
+            cancel=lambda: frame.cancelled.append(True),
+            reset=lambda: None,
+        )
+        frame._announcer_speech = lambda: None
+        frame._media_label = lambda path: f"Artista - {path}"
+        frame.state = SimpleNamespace(current_media_path=current, playback_gain_db=0.0)
+        frame._get_active_playlist_state = lambda: frame.state
+        frame._media_paths_match = lambda first, second: first == second
+        frame.player = SimpleNamespace(is_playing=lambda: playing)
+        frame.volume_applied_after = []
+        frame._announcer_gain = 0.6
+        frame._apply_current_volume = lambda: frame.volume_applied_after.append(
+            (list(frame.announced), frame._announcer_gain)
+        )
+        frame._apply_current_playback_rate = lambda: None
+        frame._apply_volume_to_player = lambda *_args: None
+        frame._stop_player = lambda *_args, **_kwargs: None
+        frame._stop_crossfade_timer = lambda: None
+        frame._set_silence_skip_suspended = lambda _suspended: None
+        frame._restore_autodj_mix_filters = lambda _state: None
+        frame._crossfade_state = {
+            "phase": "running",
+            "outgoing_key": "a",
+            "incoming_key": "b",
+            "media_path": "b.mp3",
+            "tab_index": 0,
+            "started_at": None,
+            "duration_ms": 4000,
+            "resolved_display_title": "Oceano",
+            "resolved_display_artist": "Djavan",
+        }
+        return frame
+
+    def test_the_incoming_track_is_not_announced_during_the_crossfade(self):
+        frame = self._frame()
+        frame._maybe_announce_track(
+            {"crossfade": True, "media_path": "b.mp3", "resolved_display_title": "Oceano"}
+        )
+        self.assertEqual(frame.announced, [])
+        self.assertEqual(frame.cancelled, [True])
+
+    def test_the_track_is_announced_when_the_crossfade_ends(self):
+        frame = self._frame()
+        frame._finish_crossfade()
+        self.assertEqual(frame.announced, [("Oceano", "Djavan")])
+        # A fala começa (e o ganho do locutor volta a 1) antes de o volume ser aplicado.
+        self.assertEqual(frame.volume_applied_after, [([("Oceano", "Djavan")], 1.0)])
+
+    def test_without_a_resolved_title_the_playlist_name_is_used(self):
+        frame = self._frame()
+        frame._crossfade_state["resolved_display_title"] = ""
+        frame._crossfade_state["resolved_display_artist"] = ""
+        frame._finish_crossfade()
+        self.assertEqual(frame.announced, [("b.mp3", "Artista")])
+
+    def test_nothing_is_said_when_playback_stopped_or_the_track_changed(self):
+        paused = self._frame(playing=False)
+        paused._finish_crossfade()
+        changed = self._frame(current="c.mp3")
+        changed._finish_crossfade()
+        self.assertEqual(paused.announced + changed.announced, [])
+
+    def test_pausing_or_jumping_to_the_end_during_the_crossfade_says_nothing(self):
+        frame = self._frame()
+        frame._finish_crossfade(announce=False)
+        self.assertEqual(frame.announced, [])
+
+    def test_with_the_announcer_off_nothing_is_said(self):
+        frame = self._frame()
+        frame.settings.announcer_mode_enabled = False
+        frame._finish_crossfade()
+        self.assertEqual(frame.announced, [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -39,7 +39,7 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 
 - **Avisos falados**: o que o player faz é falado pelo TalkBack, e cada categoria pode ser calada em **Preferências > Acessibilidade**.
 - **Sons de aviso**: os sons do Windows para o chat, as notificações, as curtidas, a fila, os downloads, o temporizador, mais itens carregando, as perguntas de confirmação, uma atualização nova e a abertura do app. Cada um tem a sua chave e pode ser trocado por um áudio seu.
-- **Locutor**: **Anunciar cada música** fala o nome da faixa no começo dela, baixando a música enquanto fala.
+- **Locutor**: **Anunciar cada música** fala o nome da faixa no começo dela, baixando a música enquanto fala. A voz sai onde a música sai (o fone Bluetooth, a caixa de som), e no crossfade ela espera a transição acabar.
 
 #### Atualizações e ajuda
 

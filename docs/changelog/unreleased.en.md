@@ -27,7 +27,7 @@
 
 - **Year in review**: **Library > Year in review...** sums up your year in music from the history: most played tracks and artists, listening time, favorite month and weekday and the first track of the year.
 
-- **Announcer mode**: in **Preferences > Playback**, in the **Announcer** group, a voice announces each song over its start, with the music dropping gradually. You can choose the speech engine, the voice, the rate and the volume, and listen to a sample.
+- **Announcer mode**: in **Preferences > Playback**, in the **Announcer** group, a voice announces each song over its start, with the music dropping gradually. With crossfade or AutoDJ, the voice waits for the transition to end. You can choose the speech engine, the voice, the rate and the volume, and listen to a sample.
 - **Per-playlist AutoDJ**: **Playback > AutoDJ > AutoDJ for this playlist...** (also in `Shift+F10` on the list) turns AutoDJ on or off in that playlist only and picks its profile, transition length, DJ effects and crossfade. Anything not changed follows Preferences. When you switch tabs, the screen reader says the AutoDJ of a playlist that has its own settings. The choice comes back with the player and goes along when you save the playlist.
 
 - **Alpha update channel**: in **Preferences > General**, in the **Updates** group, **Update channel** chooses between **Stable**, the default, and **Alpha (test builds)**. On alpha, KeyTune also offers the test builds, published with every change to the code, and always the newest between the stable version and the alpha. They may have bugs, and KeyTune warns about that when you switch channels. On stable, nothing changes: test builds are never offered.

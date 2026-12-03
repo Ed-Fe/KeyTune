@@ -177,7 +177,8 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   O **Locutor** (**Modo locutor: anunciar cada música por cima do começo**) fala o nome
   da faixa no começo dela ("Você está ouvindo..., na
   KeyTune FM"), com a voz, a velocidade e o volume escolhidos, baixando a música
-  enquanto fala.
+  enquanto fala. A voz sai onde a música sai (o fone Bluetooth, a caixa de som), e no
+  crossfade ela espera a transição acabar.
 - **Crossfade e fade ao pausar:** como no Windows. Em **Preferências**, **Reprodução**, no
   grupo **Avanço e transição entre faixas**, ficam o **Passo de busca** (de 1 a 120
   segundos, padrão 5), o **Crossfade**, de 0 a 12 segundos (padrão 0, que desliga), e

@@ -62,6 +62,8 @@ internal class Crossfader(
     private val autoDj: AutoDjEngine? = null,
     /** Uma transição do AutoDJ começou ou terminou (o pular silêncio fica de fora nela). */
     private val mixChanged: () -> Unit = {},
+    /** O crossfade em andamento terminou (no fim dele, ou cortado por um parar ou um erro). */
+    private val fadeEnded: () -> Unit = {},
 ) {
     /** O lugar de uma troca de faixa pedida pelos controles: o item da fila e a posição nele. */
     data class Target(val index: Int, val positionMs: Long = C.TIME_UNSET)
@@ -139,6 +141,12 @@ internal class Crossfader(
 
     /** Se as duas faixas tocam juntas agora. */
     val isMixing: Boolean get() = state == State.RUNNING
+
+    /**
+     * Se a faixa do serviço ainda sobe no crossfade, pelo caminho dele: o fecho rápido de uma
+     * faixa escolhida no meio ([close]) não conta, porque acaba antes de o locutor entrar.
+     */
+    val isFadingIn: Boolean get() = state == State.RUNNING && closingAt == 0L
 
     /** Se a faixa que sai ainda soa no outro player: o fade de pausar tem o que descer. */
     val outgoingSounding: Boolean
@@ -630,12 +638,14 @@ internal class Crossfader(
 
     /** Fim do crossfade: a que sai para, e a que entra segue no volume cheio até acabar. */
     private fun finishFade() {
+        val wasRunning = state == State.RUNNING
         stopOutgoing()
         state = State.IDLE
         closingAt = 0L
         activeLevel = FULL_VOLUME
         endMix()
         applyLevels()
+        if (wasRunning) fadeEnded()
     }
 
     /** Fim da transição do AutoDJ: a faixa nova volta à velocidade do usuário. */
@@ -669,6 +679,7 @@ internal class Crossfader(
 
     /** Para o que toca fora do player do serviço, que volta ao volume cheio. */
     private fun stopAll() {
+        val wasRunning = state == State.RUNNING
         stopOutgoing()
         clearIncoming()
         requested = null
@@ -678,6 +689,7 @@ internal class Crossfader(
         heldAt = 0L
         activeLevel = FULL_VOLUME
         applyLevels()
+        if (wasRunning) fadeEnded()
     }
 
     /** O player do serviço avançou ou voltou dentro da faixa (pela pessoa, um capítulo, o SponsorBlock). */
