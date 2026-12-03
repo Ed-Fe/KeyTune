@@ -62,7 +62,7 @@ internal class Crossfader(
     private val autoDj: AutoDjEngine? = null,
     /** Uma transição do AutoDJ começou ou terminou (o pular silêncio fica de fora nela). */
     private val mixChanged: () -> Unit = {},
-    /** O crossfade em andamento terminou: a faixa do serviço toca sozinha, no volume cheio. */
+    /** O crossfade em andamento terminou (no fim dele, ou cortado por um parar ou um erro). */
     private val fadeEnded: () -> Unit = {},
 ) {
     /** O lugar de uma troca de faixa pedida pelos controles: o item da fila e a posição nele. */

@@ -18,6 +18,7 @@ import io.github.edfe.keytune.core.SpeechCue
 import io.github.edfe.keytune.data.Settings
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * O modo locutor, como o do KeyTune para Windows: no começo de cada faixa, uma voz diz o
@@ -49,13 +50,21 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
     private var soundFile: File? = null
     /** Quem toca o som da fala, como música. */
     private var sound: MediaPlayer? = null
+    /** O texto da fala de agora, para falar direto se a gravação dele falhar. */
+    private var currentText: String? = null
     /** A síntese não grava em arquivo: a fala vai direto por ela, com este texto. */
     private var directText: String? = null
     /** Se a fala de agora já toca direto pela síntese. */
     private var speakingDirect = false
     private val cue = SpeechCue()
     /** Os arquivos deste objeto começam com isto: o das Preferências não apaga os do serviço. */
-    private val filePrefix = "speech-${System.identityHashCode(this)}-"
+    private val filePrefix = "speech-${instances.incrementAndGet()}-"
+
+    init {
+        // O que sobrou de um processo encerrado sem fechar o locutor.
+        val stale = System.currentTimeMillis() - STALE_FILE_MS
+        File(this.context.cacheDir, SPEECH_FOLDER).listFiles { file -> file.lastModified() < stale }?.forEach { it.delete() }
+    }
     private var variant = 0
     private var scheduled: Runnable? = null
     /** As vozes da síntese aberta, lidas uma vez: cada faixa só procura a escolhida nesta lista. */
@@ -104,6 +113,7 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
         scheduled = null
         queued = null
         currentUtterance = null
+        currentText = null
         directText = null
         speakingDirect = false
         cue.reset()
@@ -160,9 +170,8 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
             Log.w(TAG, "Text to speech is not available: $status")
             engine.shutdown()
             tts = null
-            queued = null
-            // Sem voz, a música não fica abaixada à espera dela.
-            restoreMusic()
+            // Sem voz, a música não desce nem fica abaixada à espera dela.
+            stop()
             // Sem síntese, a lista das vozes chega vazia: fica só a automática.
             val waiting = whenReady
             whenReady = null
@@ -199,6 +208,7 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
         engine.setSpeechRate(AnnouncerPhrases.speechRate(settings.announcerRate))
         val id = "keytune-announcer-${++utterances}"
         currentUtterance = id
+        currentText = text
         val dir = speechDir()
         // O que sobrou de uma fala cortada no meio da gravação.
         dir.listFiles { file -> file.name.startsWith(filePrefix) }?.forEach { it.delete() }
@@ -210,12 +220,16 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
             Log.w(TAG, "Could not record the speech", exc)
             TextToSpeech.ERROR
         }
-        if (result != TextToSpeech.SUCCESS) {
-            // Uma síntese que não grava em arquivo: a fala vai direto por ela, na mesma hora.
-            soundFile = null
-            directText = text
-            soundReady()
-        }
+        if (result != TextToSpeech.SUCCESS) recordingFailed()
+    }
+
+    /** A síntese não gravou a fala: ela vai direto pela síntese, quando a música descer. */
+    private fun recordingFailed() {
+        val text = currentText ?: return done()
+        soundFile?.delete()
+        soundFile = null
+        directText = text
+        soundReady()
     }
 
     /** O som da fala ficou pronto: ela toca se a música já desceu. */
@@ -225,6 +239,8 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
 
     /** A música terminou de descer: a fala toca se o som dela já está pronto. */
     private fun musicLowered() {
+        // Nada para falar (a síntese não abriu, ou a fala falhou): a música volta já.
+        if (currentUtterance == null && queued == null) return done()
         if (cue.musicLowered()) play()
     }
 
@@ -267,6 +283,7 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
     /** A fala de agora acabou (ou não deu para tocá-la): a música volta aos poucos. */
     private fun done() {
         currentUtterance = null
+        currentText = null
         directText = null
         speakingDirect = false
         releaseSound()
@@ -328,7 +345,9 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
         handler.post {
             if (utteranceId == null || utteranceId != currentUtterance) return@post
             when {
-                !ok || speakingDirect -> done()
+                speakingDirect -> done()
+                // A gravação falhou: a fala tenta ir direto pela síntese.
+                !ok -> if (directText == null && sound == null) recordingFailed() else done()
                 directText == null && sound == null -> soundReady()
             }
         }
@@ -374,6 +393,12 @@ class TrackAnnouncer(context: Context, private val settings: Settings) {
 
         /** A pasta, no cache do app, dos arquivos com o som das falas. */
         const val SPEECH_FOLDER = "announcer"
+
+        /** Um arquivo de fala mais velho que isto não é de nenhuma fala em andamento. */
+        const val STALE_FILE_MS = 10 * 60_000L
+
+        /** Numera os locutores do processo, para cada um ter os seus arquivos. */
+        val instances = AtomicInteger()
 
         /**
          * A voz é som de mídia, como a música: assim ela sai onde a música sai. Como uma

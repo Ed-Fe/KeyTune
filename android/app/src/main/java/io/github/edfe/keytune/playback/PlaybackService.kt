@@ -556,6 +556,12 @@ class PlaybackService : MediaSessionService() {
             if (isPlaying) handler.postDelayed(saveRunnable, SAVE_INTERVAL_MS) else rememberCurrentPosition()
         }
 
+        override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+            // A música calada por um tempo (uma ligação tocando, o aviso de outro app): a voz
+            // do locutor, que não tem o foco de áudio, se cala junto.
+            if (playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) announcer.stop()
+        }
+
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
             applySkipSilence()
             // A mudança chega às telas e à notificação sem a música da rádio; ela volta logo depois.
@@ -853,11 +859,26 @@ class PlaybackService : MediaSessionService() {
         }
         val metadata = item.mediaMetadata
         val track = AnnouncerPhrases.trackOf(metadata.title?.toString(), metadata.artist?.toString(), MediaItems.label(metadata)) ?: return
-        val stillPlaying = { player.playWhenReady && player.currentMediaItem?.mediaId == item.mediaId }
-        val speak = { announcer.announce(track, stillPlaying) }
+        val stillPlaying = { isPlayingItem(item) }
         // No meio do crossfade, o locutor espera ele acabar: a música abaixava duas vezes, uma
         // pela subida do crossfade e outra pela voz, por cima uma da outra.
-        if (crossfader.isFadingIn) pendingAnnouncement = speak else speak()
+        if (crossfader.isFadingIn) {
+            pendingAnnouncement = { if (stillPlaying()) announcer.announce(track, stillPlaying) }
+        } else {
+            announcer.announce(track, stillPlaying)
+        }
+    }
+
+    /**
+     * Se [item] ainda toca: é a faixa do serviço, ela segue tocando (ou carregando) e nada a
+     * calou (o parar, o fim da fila, uma ligação).
+     */
+    private fun isPlayingItem(item: MediaItem): Boolean {
+        val state = player.playbackState
+        return player.playWhenReady &&
+            (state == Player.STATE_READY || state == Player.STATE_BUFFERING) &&
+            player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
+            player.currentMediaItem?.mediaId == item.mediaId
     }
 
     /** O crossfade acabou: o nome da faixa que entrou é falado agora, com a música já cheia. */
