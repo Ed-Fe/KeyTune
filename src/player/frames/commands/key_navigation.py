@@ -137,7 +137,10 @@ class KeyNavigationMixin:
         if focused_window is self:
             return True
         page = self.notebook.GetCurrentPage() if hasattr(self, "notebook") else None
-        if page is not None and focused_window is getattr(page, "video_panel", None):
+        if page is not None and (
+            focused_window is getattr(page, "video_panel", None)
+            or focused_window is getattr(page, "video_surface", None)
+        ):
             return True
         browser = self._get_browser_panel()
         if browser is not None and focused_window is getattr(browser, "items_list", None):

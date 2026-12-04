@@ -198,6 +198,8 @@ class YouTubeMusicService:
         self._stream_cache_manager = YouTubeMusicStreamCache()
         self._stream_playback_profile = "visionos"
         self._account_info = None
+        self._background_feedback_sync_lock = threading.Lock()
+        self._background_feedback_sync_running = False
 
         # Library and feedback managers use late-binding lambdas so that
         # unittest.mock.patch on *this* module's names (e.g. get_client,
@@ -776,10 +778,9 @@ class YouTubeMusicService:
             fallback_title = _("Conteúdo relacionado")
         has_saved_auth = self.has_saved_browser_auth()
         if has_saved_auth:
-            try:
-                self.sync_account_feedback()
-            except Exception as exc:
-                _logger.debug("YouTube Music feedback sync before radio load failed: %s", exc)
+            # Refresh account ratings in the background so creating a radio or
+            # loading related tracks does not block on 3 extra sequential API calls.
+            self._schedule_account_feedback_sync()
 
         combined_exclusions = {
             str(candidate or "").strip()
@@ -845,6 +846,25 @@ class YouTubeMusicService:
 
     def get_media_feedback_status(self, media_path, force_refresh=False):
         return self._feedback.get_media_feedback_status(media_path, force_refresh=force_refresh)
+
+    def _schedule_account_feedback_sync(self):
+        if not self.has_saved_browser_auth() or not self._feedback.should_sync_account_feedback():
+            return
+        with self._background_feedback_sync_lock:
+            if self._background_feedback_sync_running:
+                return
+            self._background_feedback_sync_running = True
+
+        def worker():
+            try:
+                self.sync_account_feedback()
+            except Exception as exc:
+                _logger.debug("YouTube Music background feedback sync failed: %s", exc)
+            finally:
+                with self._background_feedback_sync_lock:
+                    self._background_feedback_sync_running = False
+
+        threading.Thread(target=worker, daemon=True, name="ytmusic-feedback-sync").start()
 
     def sync_account_feedback(self, force=False):
         return self._feedback.sync_account_feedback(force=force)

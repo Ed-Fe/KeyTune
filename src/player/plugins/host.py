@@ -251,16 +251,22 @@ class PluginHostAdapter:
 
     def _autodj_analyze(self, arguments, _manifest):
         from ..youtube_music.streams import resolve_stream_playback
+        from ..youtube_music.youtubejs_runtime import stream_resolution_context
 
         service = getattr(self.frame, "autodj_service", None)
         if service is None:
             raise RuntimeError("O serviço AutoDJ não está disponível.")
         use_account_auth = bool(arguments.get("use_account_auth", False))
+
+        def resolve_remote(media_path):
+            with stream_resolution_context(channel="prefetch"):
+                return resolve_stream_playback(
+                    media_path, use_account_cookies=use_account_auth
+                )
+
         return service.analyze(
             str(arguments.get("media_path", "")),
-            remote_resolver=lambda media_path: resolve_stream_playback(
-                media_path, use_account_cookies=use_account_auth
-            ),
+            remote_resolver=resolve_remote,
         )
 
     def _notifications_show(self, arguments, _manifest):
