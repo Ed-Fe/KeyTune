@@ -28,7 +28,7 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 - **Conta do YouTube (opcional)**: com a conta aparecem as recomendações, as suas playlists, as curtidas, o histórico, as inscrições, o Assistir mais tarde e as notificações. Sem ela, a linha **Conectar conta do YouTube** fica no lugar das pastas da conta, nas pastas **YouTube** e **YouTube Music**. Dá para guardar várias contas e trocar entre elas.
 - **Canais, comentários e chat ao vivo**: posts, inscrição, comentários com respostas e o chat ao vivo, que fala as mensagens novas. Com a conta, dá para comentar, curtir e escrever no chat.
 - **SponsorBlock, detalhes e transcrição**: pula ou só avisa os trechos marcados pela comunidade. Cada vídeo tem detalhes, transcrição e capítulos.
-- **Downloads**: `Ctrl+Shift+B` (ou **Baixar**, nas ações de uma faixa) salva o áudio do KeyTube e episódios de podcast em Music/KeyTune. O download continua com o app fechado.
+- **Downloads**: `Ctrl+Shift+B` (ou **Baixar**, nas ações de uma faixa) salva o áudio do KeyTube e episódios de podcast em Music/KeyTune. O download continua com o app fechado. Na Biblioteca, **Abrir downloads** mostra as mídias baixadas pelo KeyTune sem precisar escolher uma pasta.
 
 #### Rádios e podcasts
 

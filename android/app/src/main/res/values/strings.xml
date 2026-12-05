@@ -89,6 +89,10 @@
     <string name="library_no_folder_heading">Nenhuma pasta escolhida</string>
     <string name="library_no_folder_text">Escolha a pasta onde estão suas músicas, audiolivros ou vídeos. O KeyTune só lê essa pasta e as subpastas dela.</string>
     <string name="library_choose_folder">Escolher pasta</string>
+    <string name="library_open_downloads">Abrir downloads</string>
+    <string name="saved_downloads">Downloads do KeyTune</string>
+    <string name="saved_downloads_empty">Nenhum download concluído foi encontrado.</string>
+    <string name="saved_downloads_error">Não foi possível ler os downloads do KeyTune. Tente atualizar a lista.</string>
     <string name="library_change_folder">Trocar pasta</string>
     <string name="library_folder_denied">O Android não deu acesso a essa pasta. Escolha outra.</string>
     <string name="library_folder_error">Não foi possível ler a pasta. Ela pode ter sido apagada ou o acesso foi retirado; escolha a pasta de novo.</string>
@@ -471,6 +475,8 @@
     <string name="equalizer_created">Preset criado e aplicado: %1$s.</string>
     <string name="equalizer_updated">Preset atualizado: %1$s.</string>
     <string name="equalizer_deleted">Preset excluído: %1$s.</string>
+    <string name="equalizer_save_preset">Salvar preset</string>
+    <string name="equalizer_name_required">Digite um nome para o preset.</string>
     <string name="equalizer_name_taken">Já existe um preset com esse nome. Escolha outro nome.</string>
     <string name="equalizer_custom_name">Preset personalizado</string>
     <string name="equalizer_custom_copy">%1$s personalizado</string>

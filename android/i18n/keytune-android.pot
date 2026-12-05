@@ -323,6 +323,22 @@ msgstr ""
 msgid "Escolher pasta"
 msgstr ""
 
+#. library_open_downloads
+msgid "Abrir downloads"
+msgstr ""
+
+#. saved_downloads
+msgid "Downloads do KeyTune"
+msgstr ""
+
+#. saved_downloads_empty
+msgid "Nenhum download concluído foi encontrado."
+msgstr ""
+
+#. saved_downloads_error
+msgid "Não foi possível ler os downloads do KeyTune. Tente atualizar a lista."
+msgstr ""
+
 #. library_change_folder
 msgid "Trocar pasta"
 msgstr ""
@@ -1749,6 +1765,14 @@ msgstr ""
 
 #. equalizer_deleted
 msgid "Preset excluído: %1$s."
+msgstr ""
+
+#. equalizer_save_preset
+msgid "Salvar preset"
+msgstr ""
+
+#. equalizer_name_required
+msgid "Digite um nome para o preset."
 msgstr ""
 
 #. equalizer_name_taken

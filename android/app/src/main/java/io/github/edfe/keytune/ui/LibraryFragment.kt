@@ -117,7 +117,7 @@ class LibraryFragment : ListScreen() {
         binding.searchRow.visibility = View.GONE
         setHeading(getString(R.string.library_no_folder_heading))
         setActions(listOf(ScreenAction(getString(R.string.library_choose_folder)) { pickFolder.launch(null) }))
-        showRows(emptyList(), getString(R.string.library_no_folder_text))
+        showRows(listOf(downloadsRow(), Row(id = "library_description", title = getString(R.string.library_no_folder_text))), "")
         updateBack()
     }
 
@@ -162,6 +162,7 @@ class LibraryFragment : ListScreen() {
     ) + sortActions() + listOf(
         ScreenAction(getString(R.string.tags_edit_folder)) { editFolderTags() },
         ScreenAction(getString(R.string.library_change_folder)) { pickFolder.launch(app.library.rootUri) },
+        ScreenAction(getString(R.string.library_open_downloads), ::openDownloads),
         ScreenAction(getString(R.string.refresh)) {
             app.library.invalidate()
             load(focusIndex = null)
@@ -233,12 +234,25 @@ class LibraryFragment : ListScreen() {
     private fun showFolder(focusIndex: Int?, focusId: String? = null) {
         val rows = mutableListOf<Row>()
         trail?.parent?.let { parent -> rows += upRow(parent.name) { goUp() } }
+        if (trail?.parent == null) rows += downloadsRow()
         val playing = currentMediaId
         children.forEach { entry -> rows += rowFor(entry, playing) }
         val empty = getString(R.string.library_folder_empty)
         // Uma subpasta vazia: o aviso vem depois da Pasta acima, em vez de sumir.
         if (children.isEmpty() && rows.isNotEmpty()) rows += Row(id = "status", title = empty)
         showRows(rows, empty, indexOfRow(rows, focusId) ?: focusIndex)
+    }
+
+    private fun downloadsRow(): Row = folderRow(
+        id = "library_downloads",
+        title = getString(R.string.library_open_downloads),
+        open = ::openDownloads,
+    )
+
+    private fun openDownloads() {
+        asParent() // Guarda a linha atual para o foco voltar quando o usuário fechar Downloads.
+        Cues.play(Cue.OPEN)
+        main.push(DownloadsFragment())
     }
 
     /** A linha de um item da pasta; [playing] é o endereço do que toca, para a linha dele dizer "Tocando". */

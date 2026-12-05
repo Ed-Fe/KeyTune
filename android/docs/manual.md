@@ -78,7 +78,8 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   fila não se repete e, ao fim, um aviso diz quantos foram baixados e quantos falharam.
   No Android 13 ou mais novo, o primeiro download pede a permissão de notificações, uma
   vez só, para mostrar o andamento com o Cancelar; recusada, o download segue sem a
-  notificação.
+  notificação. Na aba **Biblioteca**, **Abrir downloads** lista as mídias já baixadas pelo
+  KeyTune, mesmo sem escolher uma pasta para a biblioteca. Toque em um item para tocar.
 - **Letras:** como no Windows. **Letra** abre a letra da faixa que está tocando, buscada no
   LRCLIB (primeiro a sincronizada) e, se não achar, no YouTube Music. A letra
   sincronizada acompanha a música: a linha atual fica marcada, tocar numa linha vai para
@@ -103,9 +104,10 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   que se faz com os presets fica no botão **Ações**, ao lado de **Preset ativo**, na ordem
   dos botões do Windows: **Novo…**, **Editar…**, **Duplicar…** e **Excluir**. **Editar…**
   abre uma tela só do preset com o nome, a pré-amplificação e as 10 bandas do Windows, que
-  andam meio decibel por gesto; **Novo…** e **Duplicar…** criam o preset e já abrem essa
-  tela. Os presets embutidos não mudam: com um deles ativo, o menu tem só **Novo…** e
-  **Salvar cópia…**, que cria uma cópia e abre a cópia. O equalizador abre pelo botão
+  andam meio decibel por gesto. **Novo…**, **Duplicar…** e **Salvar cópia…** abrem o
+  editor direto, com nome e bandas juntos. O novo preset só é criado ao tocar em
+  **Salvar preset**; **Cancelar** ou **Voltar** não salvam nada. Os embutidos não
+  mudam: com um deles ativo, o menu tem só **Novo…** e **Salvar cópia…**. O equalizador abre pelo botão
   **Equalizador** da barra do alto, à direita, antes do KeyTube e das Preferências, em toda
   aba, dentro das pastas também. O canto esquerdo da barra é só do **Voltar**, que aparece
   quando há para onde voltar. Como a aba do Windows, cada

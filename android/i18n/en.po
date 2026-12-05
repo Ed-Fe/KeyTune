@@ -5714,3 +5714,25 @@ msgstr "Expand topic"
 
 msgid "Recolher tópico"
 msgstr "Collapse topic"
+
+msgid "Salvar preset"
+msgstr "Save preset"
+
+msgid "Digite um nome para o preset."
+msgstr "Enter a name for the preset."
+
+msgctxt "library_open_downloads"
+msgid "Abrir downloads"
+msgstr "Open downloads"
+
+msgctxt "saved_downloads"
+msgid "Downloads do KeyTune"
+msgstr "KeyTune downloads"
+
+msgctxt "saved_downloads_empty"
+msgid "Nenhum download concluído foi encontrado."
+msgstr "No completed downloads were found."
+
+msgctxt "saved_downloads_error"
+msgid "Não foi possível ler os downloads do KeyTune. Tente atualizar a lista."
+msgstr "Could not read KeyTune downloads. Try refreshing the list."

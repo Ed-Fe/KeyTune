@@ -28,7 +28,7 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 - **YouTube account (optional)**: with an account you get recommendations, your playlists, likes, history, subscriptions, Watch later and notifications. Without one, the **Connect YouTube account** row takes the place of the account folders, in the **YouTube** and **YouTube Music** folders. You can keep several accounts and switch between them.
 - **Channels, comments and live chat**: posts, subscribing, comments with replies and the live chat, which reads new messages aloud. With an account you can comment, like and write in the chat.
 - **SponsorBlock, details and transcript**: skips or only announces the segments marked by the community. Each video has details, a transcript and chapters.
-- **Downloads**: `Ctrl+Shift+B` (or **Download**, in a track's actions) saves KeyTube audio and podcast episodes to Music/KeyTune. The download goes on with the app closed.
+- **Downloads**: `Ctrl+Shift+B` (or **Download**, in a track's actions) saves KeyTube audio and podcast episodes to Music/KeyTune. The download goes on with the app closed. In Library, **Open downloads** shows media downloaded by KeyTune without selecting a folder.
 
 #### Radio and podcasts
 

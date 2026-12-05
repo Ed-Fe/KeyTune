@@ -81,6 +81,10 @@
     <string name="library_no_folder_heading">Ninguna carpeta elegida</string>
     <string name="library_no_folder_text">Elige la carpeta donde están tu música, audiolibros o vídeos. KeyTune solo lee esa carpeta y sus subcarpetas.</string>
     <string name="library_choose_folder">Elegir carpeta</string>
+    <string name="library_open_downloads">Abrir descargas</string>
+    <string name="saved_downloads">Descargas de KeyTune</string>
+    <string name="saved_downloads_empty">No se encontraron descargas completadas.</string>
+    <string name="saved_downloads_error">No se pudieron leer las descargas de KeyTune. Intenta actualizar la lista.</string>
     <string name="library_change_folder">Cambiar carpeta</string>
     <string name="library_folder_denied">Android no dio acceso a esa carpeta. Elige otra.</string>
     <string name="library_folder_error">No se pudo leer la carpeta. Puede que se haya eliminado o que se haya retirado el acceso; elige la carpeta de nuevo.</string>
@@ -445,6 +449,8 @@
     <string name="equalizer_created">Preset creado y aplicado: %1$s.</string>
     <string name="equalizer_updated">Preset actualizado: %1$s.</string>
     <string name="equalizer_deleted">Preset eliminado: %1$s.</string>
+    <string name="equalizer_save_preset">Guardar preajuste</string>
+    <string name="equalizer_name_required">Escribe un nombre para el preajuste.</string>
     <string name="equalizer_name_taken">Ya existe un preset con ese nombre. Elige otro nombre.</string>
     <string name="equalizer_custom_name">Preset personalizado</string>
     <string name="equalizer_custom_copy">%1$s personalizado</string>

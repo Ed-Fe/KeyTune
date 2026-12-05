@@ -27,6 +27,29 @@ class TabsSmokeTest {
     )
 
     @Test
+    fun openDownloadsFromLibraryAndReturn() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            scenario.onActivity { it.findViewById<View>(R.id.tab_library).performClick() }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                val library = activity.visibleFragment() as LibraryFragment
+                val list = library.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
+                val downloads = (list.adapter as RowAdapter).rows.single { it.id == "library_downloads" }
+                assertEquals(activity.getString(R.string.library_open_downloads), downloads.title)
+                checkNotNull(downloads.onClick).invoke()
+            }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is DownloadsFragment)
+                activity.onBackPressedDispatcher.onBackPressed()
+            }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { assertTrue(it.visibleFragment() is LibraryFragment) }
+        }
+    }
+
+    @Test
     fun everyTabOpensWithoutClosingTheApp() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             repeat(2) {

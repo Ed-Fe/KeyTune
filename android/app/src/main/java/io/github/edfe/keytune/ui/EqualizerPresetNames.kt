@@ -20,11 +20,13 @@ class EqualizerPresetNames(private val context: Context, private val announce: (
 
     fun name(preset: Preset): String = EqualizerLabels.presetName(context, preset)
 
+    fun isTaken(candidate: String, except: String? = null): Boolean =
+        all().any { it.id != except && name(it).equals(candidate.trim(), ignoreCase = true) }
+
     /** Pede um nome que nenhum outro preset use, como no Windows. */
     fun ask(title: String, initial: String, except: String? = null, onName: (String) -> Unit) {
         Dialogs.askText(context, title, context.getString(R.string.equalizer_preset_name), initial) { name ->
-            val taken = all().any { it.id != except && name(it).equals(name, ignoreCase = true) }
-            if (taken) {
+            if (isTaken(name, except)) {
                 announce(context.getString(R.string.equalizer_name_taken), AnnounceKind.ERRORS)
                 ask(title, name, except, onName)
             } else {

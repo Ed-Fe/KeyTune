@@ -5714,3 +5714,25 @@ msgstr "Expandir tema"
 
 msgid "Recolher tópico"
 msgstr "Contraer tema"
+
+msgid "Salvar preset"
+msgstr "Guardar preajuste"
+
+msgid "Digite um nome para o preset."
+msgstr "Escribe un nombre para el preajuste."
+
+msgctxt "library_open_downloads"
+msgid "Abrir downloads"
+msgstr "Abrir descargas"
+
+msgctxt "saved_downloads"
+msgid "Downloads do KeyTune"
+msgstr "Descargas de KeyTune"
+
+msgctxt "saved_downloads_empty"
+msgid "Nenhum download concluído foi encontrado."
+msgstr "No se encontraron descargas completadas."
+
+msgctxt "saved_downloads_error"
+msgid "Não foi possível ler os downloads do KeyTune. Tente atualizar a lista."
+msgstr "No se pudieron leer las descargas de KeyTune. Intenta actualizar la lista."

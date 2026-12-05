@@ -81,6 +81,10 @@
     <string name="library_no_folder_heading">No folder chosen</string>
     <string name="library_no_folder_text">Choose the folder where your music, audiobooks or videos are. KeyTune only reads that folder and its subfolders.</string>
     <string name="library_choose_folder">Choose folder</string>
+    <string name="library_open_downloads">Open downloads</string>
+    <string name="saved_downloads">KeyTune downloads</string>
+    <string name="saved_downloads_empty">No completed downloads were found.</string>
+    <string name="saved_downloads_error">Could not read KeyTune downloads. Try refreshing the list.</string>
     <string name="library_change_folder">Change folder</string>
     <string name="library_folder_denied">Android did not grant access to that folder. Choose another one.</string>
     <string name="library_folder_error">Could not read the folder. It may have been deleted or access was removed; choose the folder again.</string>
@@ -445,6 +449,8 @@
     <string name="equalizer_created">Preset created and applied: %1$s.</string>
     <string name="equalizer_updated">Preset updated: %1$s.</string>
     <string name="equalizer_deleted">Preset deleted: %1$s.</string>
+    <string name="equalizer_save_preset">Save preset</string>
+    <string name="equalizer_name_required">Enter a name for the preset.</string>
     <string name="equalizer_name_taken">A preset with that name already exists. Choose another name.</string>
     <string name="equalizer_custom_name">Custom preset</string>
     <string name="equalizer_custom_copy">Custom %1$s</string>
