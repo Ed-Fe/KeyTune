@@ -532,6 +532,8 @@
     <string name="normalization_on_desc">Media recorded quietly and loudly play at a similar volume.</string>
     <string name="normalization_off_desc">Each media item plays at its original volume.</string>
     <string name="playback_error">Could not play %1$s.</string>
+    <string name="web_link_resolution_error">Could not find audio or video at the %1$s link.</string>
+    <string name="web_stream_http_error">Could not load %1$s. The server returned HTTP error %2$d.</string>
     <string name="keytube_title">KeyTube</string>
     <string name="keytube_search_hint">Search or paste a link</string>
     <string name="keytube_search_source">Where to search</string>

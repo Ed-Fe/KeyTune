@@ -256,7 +256,7 @@ class MainActivity : AppCompatActivity() {
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                announce(getString(R.string.playback_error, source.host), AnnounceKind.ERRORS)
+                announce(getString(R.string.web_link_resolution_error, source.host), AnnounceKind.ERRORS)
                 return@launch
             }
             val title = result?.title?.takeIf { it.isNotBlank() } ?: source.host
