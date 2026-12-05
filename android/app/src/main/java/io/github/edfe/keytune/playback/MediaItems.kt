@@ -126,6 +126,30 @@ object MediaItems {
     }
 
     /**
+     * A MIME-only replacement can reuse the existing ProgressiveMediaSource in Media3.
+     * Change the internal URI's fragment so resolution creates a new source/loader. The
+     * public identity in RequestMetadata stays intact and the fragment never goes to the CDN.
+     */
+    fun withResolvedStreamFormat(item: MediaItem, hls: Boolean, live: Boolean, transient: Boolean): MediaItem {
+        val switched = if (hls) asHls(item, live, transient) else withProgressiveStream(item)
+        val uri = switched.localConfiguration?.uri ?: return switched
+        return switched.buildUpon().setUri(uri.buildUpon()
+            .fragment(if (hls) "keytune-hls" else "keytune-progressive").build()).build()
+    }
+
+    private fun withProgressiveStream(item: MediaItem): MediaItem {
+        val extras = Bundle(item.requestMetadata.extras ?: Bundle()).apply {
+            remove(EXTRA_MIME)
+            remove(EXTRA_HLS_VOD)
+            remove(EXTRA_TRANSIENT_HLS)
+        }
+        return item.buildUpon()
+            .setMimeType(null)
+            .setRequestMetadata(item.requestMetadata.buildUpon().setExtras(extras).build())
+            .build()
+    }
+
+    /**
      * O mesmo item, marcado como vindo da playlist [playlistId]: o AutoDJ e o crossfade
      * próprios dela valem enquanto ele toca, como na aba da playlist no Windows.
      */

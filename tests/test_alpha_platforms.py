@@ -32,6 +32,29 @@ class AlphaPlatformsTests(unittest.TestCase):
                 actual = plan.indicators(paths, version_changed=version_changed)
                 self.assertEqual((actual["windows"], actual["android"]), expected)
 
+    def test_android_release_job_changes_do_not_rebuild_windows(self):
+        workflow = (
+            "name: Release\njobs:\n  build-release:\n    runs-on: windows-latest\n"
+            "  build-android:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ./gradlew build\n"
+            "  publish-release:\n    steps:\n      - run: publish\n"
+        )
+        changed = workflow.replace("./gradlew build", "./gradlew assembleRelease")
+        self.assertTrue(plan.android_only_workflow_change(workflow, changed))
+        paths = {plan.RELEASE_WORKFLOW, plan.ALPHA_PLANNER}
+        self.assertEqual(plan.indicators(paths, version_changed=False, android_only_workflow=True),
+                         {"windows": False, "android": True})
+        self.assertEqual(plan.indicators(paths, version_changed=False),
+                         {"windows": True, "android": True})
+        self.assertEqual(plan.indicators({plan.ALPHA_PLANNER}, version_changed=False),
+                         {"windows": False, "android": False})
+        for other in (
+            changed.replace("windows-latest", "windows-2025"),
+            changed.replace("run: publish", "run: publish-and-sign"),
+            changed.replace("name: Release", "name: Alpha"),
+            changed.replace("build-android:", "build-app:"),
+        ):
+            self.assertFalse(plan.android_only_workflow_change(workflow, other))
+
     def test_uses_latest_complete_alpha_for_each_platform(self):
         releases = [
             release("v2.7.0-alpha.99", plan.ASSETS["android"], draft=True),

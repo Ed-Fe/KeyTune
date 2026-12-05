@@ -147,6 +147,84 @@ class DownloadTransferTest {
         }
     }
 
+    @Test fun stripsOriginAndRefererWhenRedirectChangesOnlyThePort() {
+        val received = mutableListOf<List<String?>>()
+        serve({ target ->
+            received.add(listOf(
+                target.requestHeaders.getFirst("Referer"),
+                target.requestHeaders.getFirst("Origin"),
+                target.requestHeaders.getFirst("Authorization"),
+            ))
+            target.reply(200, byteArrayOf(7))
+        }) { destination ->
+            serve({ initial ->
+                received.add(listOf(
+                    initial.requestHeaders.getFirst("Referer"),
+                    initial.requestHeaders.getFirst("Origin"),
+                    initial.requestHeaders.getFirst("Authorization"),
+                ))
+                initial.responseHeaders.add("Location", if (initial.requestURI.path == "/") "/relative" else destination)
+                initial.sendResponseHeaders(302, -1)
+            }) { original ->
+                val headers = mapOf("Referer" to "https://source.example/path", "Origin" to "https://source.example",
+                    "Authorization" to "Bearer test")
+                val output = ByteArrayOutputStream()
+                val source = DownloadTransfer.Source(original, headers, null, inPieces = false)
+                DownloadTransfer { null }.copy(source, output, Progress())
+                assertArrayEquals(byteArrayOf(7), output.toByteArray())
+                // The host JDK may suppress the Origin header even on the initial request.
+                for (entry in received.take(2)) {
+                    assertEquals(headers["Referer"], entry[0])
+                    assertEquals(headers["Authorization"], entry[2])
+                }
+                assertEquals(listOf(null, null, null), received.last())
+                assertEquals(3, received.size)
+            }
+        }
+    }
+
+    @Test fun doesNotSendResumeValidatorToRedirectedOrigin() {
+        val targetValidators = mutableListOf<String?>()
+        serve({ target ->
+            targetValidators.add(target.requestHeaders.getFirst("If-Range"))
+            target.reply(206, byteArrayOf(2), "bytes 1-1/2")
+        }) { destination ->
+            serve({ initial ->
+                if (initial.requestHeaders.getFirst("Range").startsWith("bytes=0-")) {
+                    initial.responseHeaders.add("ETag", "\"initial-origin\"")
+                    initial.reply(206, byteArrayOf(1), "bytes 0-0/2")
+                } else {
+                    assertEquals("\"initial-origin\"", initial.requestHeaders.getFirst("If-Range"))
+                    initial.responseHeaders.add("Location", destination)
+                    initial.sendResponseHeaders(302, -1)
+                }
+            }) { original ->
+                val out = ByteArrayOutputStream()
+                assertThrows(IOException::class.java) { DownloadTransfer { null }.copy(source(original), out, Progress()) }
+                assertEquals(listOf(null), targetValidators)
+                assertArrayEquals(byteArrayOf(1), out.toByteArray())
+            }
+        }
+    }
+
+    @Test fun rejectsUnsafeRedirectsAndCapsLoops() {
+        for (destination in listOf("file:///tmp/invalid", "http://user@127.0.0.1/", "/")) {
+            var requests = 0
+            serve({ request ->
+                requests++
+                request.responseHeaders.add("Location", destination)
+                request.sendResponseHeaders(302, -1)
+            }) { original ->
+                val out = ByteArrayOutputStream()
+                assertThrows(java.net.ProtocolException::class.java) {
+                    DownloadTransfer { null }.copy(source(original), out, Progress())
+                }
+                assertEquals(if (destination == "/") 6 else 1, requests)
+                assertEquals(0, out.size())
+            }
+        }
+    }
+
     @Test fun limitsResolverFallbackToEligibleNativeFailures() {
         for (reason in KeyTubeException.Reason.entries) {
             assertEquals(

@@ -135,21 +135,30 @@ internal class DownloadTransfer(private val session: () -> String?) {
     fun copy(source: Source, output: OutputStream, progress: TransferProgress) {
         var start = 0L
         var total: Long? = null
-        var etag: String? = null
+        var validator: Validator? = null
+        var responseUrl: String? = null
         var retries = 0
         while (true) {
             progress.add(0)
             val end = if (source.inPieces) start + minOf(PIECE - 1, Long.MAX_VALUE - start) else null
             try {
-                withConnection(source, end?.let { "bytes=$start-$it" }, etag) { connection ->
-                    val code = network { connection.responseCode }
+                withConnection(source, end?.let { "bytes=$start-$it" }, validator, progress) { connection, code ->
+                    if (code in 200..299) {
+                        val currentUrl = connection.url.toExternalForm()
+                        if (start != 0L && responseUrl != currentUrl) throw IOException("media address changed during transfer")
+                        responseUrl = currentUrl
+                        val nextEtag = connection.getHeaderField("ETag")?.takeUnless { it.startsWith("W/") }
+                        if (validator?.url == currentUrl && nextEtag != null && nextEtag != validator?.etag) {
+                            throw IOException("media changed during transfer")
+                        }
+                        if (validator?.url != currentUrl && start == 0L) {
+                            validator = nextEtag?.let { Validator(currentUrl, it) }
+                        }
+                    }
                     if (code in 200..299 && isDownloadManifest(connection.url.toString(), connection.contentType)) {
                         throw UnsupportedDownloadStream()
                     }
                     val contentLength = connection.contentLengthLong.takeIf { it >= 0 }
-                    val nextEtag = connection.getHeaderField("ETag")?.takeUnless { it.startsWith("W/") }
-                    if (etag != null && nextEtag != null && nextEtag != etag) throw IOException("media changed during transfer")
-                    if (etag == null) etag = nextEtag
                     val contentEncoding = connection.getHeaderField("Content-Encoding")
                     if (contentEncoding != null && !contentEncoding.equals("identity", ignoreCase = true)) {
                         throw IOException("unexpected Content-Encoding")
@@ -240,32 +249,76 @@ internal class DownloadTransfer(private val session: () -> String?) {
         throw RetryableTransfer(failure)
     }
 
+    private data class Validator(val url: String, val etag: String)
+
     private inline fun withConnection(
-        source: Source, range: String?, etag: String?, work: (HttpURLConnection) -> Unit,
+        source: Source, range: String?, validator: Validator?, progress: TransferProgress,
+        work: (HttpURLConnection, Int) -> Unit,
     ) {
-        val url = URL(source.url)
-        if (url.protocol != "https" && url.protocol != "http") throw IOException("unsupported media URL")
-        val connection = url.openConnection() as HttpURLConnection
-        try {
-            connection.connectTimeout = TIMEOUT_MS
-            connection.readTimeout = TIMEOUT_MS
-            source.headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
-            connection.setRequestProperty("Accept-Encoding", "identity")
-            if (range != null) {
-                connection.setRequestProperty("Range", range)
-                if (etag != null) connection.setRequestProperty("If-Range", etag)
+        var url = checkedUrl(source.url)
+        var includeSourceHeaders = true
+        var redirects = 0
+        while (true) {
+            progress.add(0)
+            val connection = url.openConnection() as HttpURLConnection
+            try {
+                connection.instanceFollowRedirects = false
+                connection.connectTimeout = TIMEOUT_MS
+                connection.readTimeout = TIMEOUT_MS
+                if (includeSourceHeaders) {
+                    source.headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
+                }
+                connection.setRequestProperty("Accept-Encoding", "identity")
+                if (range != null) {
+                    connection.setRequestProperty("Range", range)
+                    validator?.takeIf { it.url == url.toExternalForm() }?.let {
+                        connection.setRequestProperty("If-Range", it.etag)
+                    }
+                }
+                val code = network { connection.responseCode }
+                if (code !in REDIRECT_CODES) {
+                    work(connection, code)
+                    return
+                }
+                if (redirects++ >= MAX_REDIRECTS) throw ProtocolException("Too many media redirects")
+                val location = connection.getHeaderField("Location")
+                    ?.takeIf { it.isNotBlank() } ?: throw ProtocolException("Missing media redirect location")
+                val next = checkedUrl(location, url)
+                if (url.protocol == "https" && next.protocol != "https") throw ProtocolException("Insecure media redirect")
+                includeSourceHeaders = includeSourceHeaders && sameOrigin(url, next)
+                url = next
+            } finally {
+                connection.disconnect()
             }
-            work(connection)
-        } finally {
-            connection.disconnect()
         }
     }
+
+    private fun checkedUrl(address: String, base: URL? = null): URL {
+        try {
+            val url = URL(base, address)
+            val uri = url.toURI()
+            if (url.protocol in setOf("https", "http") && uri.host != null && uri.rawUserInfo == null &&
+                (url.port == -1 || url.port in 1..65535) && !uri.isOpaque
+            ) return url
+        } catch (_: Exception) {
+            // Do not include a signed media URL or redirect location in an exception.
+        }
+        throw ProtocolException("Unsupported media URL")
+    }
+
+    private fun sameOrigin(left: URL, right: URL): Boolean =
+        left.protocol == right.protocol && left.host.equals(right.host, ignoreCase = true) &&
+            effectivePort(left) == effectivePort(right)
+
+    private fun effectivePort(url: URL): Int = if (url.port == -1) url.defaultPort else url.port
 
     private companion object {
         const val PIECE = 4L * 1024 * 1024
         const val BUFFER = 64 * 1024
         const val TIMEOUT_MS = 30_000
         const val MAX_RETRIES = 3
+        const val MAX_REDIRECTS = 5
+        val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
     }
 }
 

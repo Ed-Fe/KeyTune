@@ -4,8 +4,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.foss.youtube.next.YoutubeDL
+import org.foss.youtube.next.YoutubeDLRequest
 import java.io.IOException
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -42,6 +51,42 @@ class YtDlpResolverTest {
                 val result = YtDlpResolver.resolve(context, url, YtDlpResolver.Mode.PLAYBACK)
                 assertEquals(url, result.primary.url)
             } finally {
+                server.close()
+                worker.join(2_000)
+            }
+        }
+    }
+
+    @Test
+    fun canceledResolverReleasesTheRequestId() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val id = UUID.randomUUID()
+        YoutubeDL.initializeLib(context)
+        ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).use { server ->
+            val connected = CompletableDeferred<Unit>()
+            val release = CountDownLatch(1)
+            val worker = thread(isDaemon = true, name = "resolver-cancel-fixture") {
+                runCatching {
+                    server.accept().use {
+                        connected.complete(Unit)
+                        release.await(20, TimeUnit.SECONDS)
+                    }
+                }
+            }
+            try {
+                val url = "http://127.0.0.1:${server.localPort}/wait.mp4"
+                val job = launch {
+                    YoutubeDL.execute(
+                        YoutubeDLRequest(url).addOption("--ignore-config").addOption("--dump-single-json"),
+                        processId = id,
+                    )
+                }
+                withTimeout(15_000) { connected.await() }
+                withTimeout(12_000) { job.cancelAndJoin() }
+                val version = YoutubeDL.execute(YoutubeDLRequest(emptyList()).addOption("--version"), processId = id)
+                assertEquals(YoutubeDL.bundledEngineVersion, version.out.trim())
+            } finally {
+                release.countDown()
                 server.close()
                 worker.join(2_000)
             }

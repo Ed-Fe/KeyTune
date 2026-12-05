@@ -7,6 +7,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
@@ -14,6 +15,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import io.github.edfe.keytune.core.WebMediaLink
 import io.github.edfe.keytune.net.YtDlpResolver
+import io.github.edfe.keytune.keytube.YouTubeLinks
 import java.io.IOException
 import java.util.concurrent.CancellationException
 
@@ -51,44 +53,58 @@ internal object WebMediaStreams {
     private fun apply(spec: DataSpec, stream: YtDlpResolver.Stream): DataSpec =
         spec.buildUpon()
             .setUri(Uri.parse(stream.url))
-            .setHttpRequestHeaders(spec.httpRequestHeaders + stream.headers)
+            .setHttpRequestHeaders(spec.httpRequestHeaders + PlaybackStreamPolicy.safeHeaders(stream.headers))
             .build()
 
     /** A manifest can reference many addresses. Keep headers scoped to its source and origin. */
-    fun mediaSources(context: Context, base: MediaSource.Factory): MediaSource.Factory =
+    fun mediaSources(
+        context: Context,
+        base: MediaSource.Factory,
+        youtubeDataSources: (Boolean) -> DataSource.Factory,
+    ): MediaSource.Factory =
         object : MediaSource.Factory by base {
             override fun createMediaSource(mediaItem: MediaItem): MediaSource {
-                val url = MediaItems.externalWebUrl(mediaItem)
-                if (url == null || MediaItems.mimeTypeOf(mediaItem) != MimeTypes.APPLICATION_M3U8) {
-                    return base.createMediaSource(mediaItem)
+                val expectedHls = MediaItems.mimeTypeOf(mediaItem) == MimeTypes.APPLICATION_M3U8
+                if (YouTubeLinks.videoId(mediaItem.mediaId) != null) {
+                    return DefaultMediaSourceFactory(youtubeDataSources(expectedHls)).createMediaSource(mediaItem)
                 }
-                val resolver = HlsResolver(context, url.takeIf { MediaItems.isExternalWebPage(mediaItem) })
+                val url = MediaItems.externalWebUrl(mediaItem) ?: return base.createMediaSource(mediaItem)
+                val page = url.takeIf { MediaItems.isExternalWebPage(mediaItem) }
+                if (page == null && !expectedHls) return base.createMediaSource(mediaItem)
+                val resolver = WebStreamResolver(context, page, expectedHls)
                 val network = DefaultHttpDataSource.Factory()
                 return DefaultMediaSourceFactory(ResolvingDataSource.Factory(network, resolver)).createMediaSource(mediaItem)
             }
         }
 
-    private class HlsResolver(
+    private class WebStreamResolver(
         private val context: Context,
         private val page: String?,
+        private val expectedHls: Boolean,
     ) : ResolvingDataSource.Resolver {
         @Volatile
         private var stream: YtDlpResolver.Stream? = null
 
         override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
             val uri = dataSpec.uri
-            if (uri.scheme == SCHEME && page != null && uri == playbackUri(page)) {
-                val selected = resolvePage(context, page).primary
-                if (!selected.isHls) throw IOException("Media now uses a different stream type")
+            if (uri.scheme == SCHEME && page != null && uri.buildUpon().fragment(null).build() == playbackUri(page)) {
+                val result = resolvePage(context, page)
+                val selected = result.primary
+                PlaybackStreamPolicy.checkFormat(expectedHls, selected.isHls, result.isLive)
                 stream = selected
                 return apply(dataSpec, selected)
             }
             if (WebMediaLink.parse(uri.toString()) == null) throw IOException("Invalid media stream")
             val known = stream ?: return dataSpec
             return if (WebMediaLink.sameOrigin(uri.toString(), known.url)) {
-                dataSpec.withAdditionalHeaders(known.headers)
+                dataSpec.withAdditionalHeaders(PlaybackStreamPolicy.safeHeaders(known.headers))
             } else dataSpec
         }
+    }
+
+    @Synchronized
+    fun invalidate(page: String) {
+        cache.remove(page)
     }
 
     @Synchronized

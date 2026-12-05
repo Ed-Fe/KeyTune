@@ -60,7 +60,8 @@ object KeyTubeStreams {
      * O dos players: com "Mostrar o vídeo", os vídeos vêm com a imagem. Roda na thread de
      * carregamento do player, que pode esperar a rede.
      */
-    val resolver: ResolvingDataSource.Resolver = ResolvingDataSource.Resolver { dataSpec: DataSpec ->
+    fun resolver(check: (KeyTubeExtractor.ResolvedAudio) -> Unit): ResolvingDataSource.Resolver =
+        ResolvingDataSource.Resolver { dataSpec: DataSpec ->
         val videoId = YouTubeLinks.videoId(dataSpec.uri.toString())
         if (videoId == null) {
             // Os pedaços e as listas de uma live vêm do servidor de vídeo, que confere o app
@@ -69,6 +70,7 @@ object KeyTubeStreams {
             return@Resolver dataSpec.withAdditionalHeaders(StreamHeaders.forUrl(dataSpec.uri.toString()))
         }
         val audio = if (wantsVideo(videoId)) resolveVideo(videoId) else resolve(videoId)
+        check(audio)
         dataSpec.buildUpon()
             .setUri(Uri.parse(audio.url))
             .setHttpRequestHeaders(dataSpec.httpRequestHeaders + audio.headers)
@@ -170,7 +172,10 @@ object KeyTubeStreams {
     }
 
     private fun cached(key: String): KeyTubeExtractor.ResolvedAudio? =
-        cache[key]?.takeIf { it.expiresAtMs - MARGIN_MS > System.currentTimeMillis() }
+        cache[key]?.takeIf {
+            val margin = if (it.fromFallback) 15_000L else MARGIN_MS
+            it.expiresAtMs - margin > System.currentTimeMillis()
+        }
 
     private fun fetch(videoId: String): KeyTubeExtractor.ResolvedAudio {
         val started = SystemClock.elapsedRealtime()
@@ -205,7 +210,12 @@ object KeyTubeStreams {
 
     fun isLive(videoId: String): Boolean = current(videoId)?.isLive == true
 
-    fun isHls(videoId: String): Boolean = current(videoId)?.isHls == true
+    fun discardAlternate(videoId: String) {
+        for (key in listOf(videoId, VIDEO_KEY + videoId)) {
+            cache.computeIfPresent(key) { _, previous -> previous.takeUnless { it.fromFallback } }
+        }
+        stopForcingAlternate(videoId)
+    }
 
     /** Esquece o endereço de um vídeo; o próximo pedido busca um novo. */
     fun invalidate(videoId: String) {
