@@ -22,13 +22,17 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 - **Etiquetas y subtítulos**: edita el título, el artista, el álbum, el número y la portada de archivos MP3, FLAC, Ogg y M4A. Los subtítulos de los videos de la biblioteca se leen en voz alta.
 - **Teclado físico**: las mismas teclas que en Windows, y `F1` muestra su lista.
 
+- **Convertir medios**: convierte archivos locales en KeyTune, como en Windows. Cambia el formato de audio, extrae audio de un video, crea un video con portada o fondo negro, o cambia el contenedor de un video. El archivo original no se modifica.
+- **Crear y duplicar preajustes**: el nombre, la preamplificación y las bandas están en la misma pantalla. El preajuste solo se crea al elegir **Guardar preajuste**.
+- **Búsqueda en la biblioteca**: encuentra archivos por nombre o carpeta, sin tener que acertar los acentos o el orden de las palabras. Filtra por favoritos, archivos con valoración o historial local.
+
 #### KeyTube
 
 - **Búsqueda y reproducción**: busca en YouTube Music y en YouTube sin cuenta y reproduce en el reproductor de la app, incluidas las transmisiones en vivo. Un enlace pegado en la búsqueda se abre directamente, y `Ctrl+R` inicia la radio de una pista.
 - **Cuenta de YouTube (opcional)**: con la cuenta aparecen las recomendaciones, tus playlists, los me gusta, el historial, las suscripciones, Ver más tarde y las notificaciones. Sin ella, la línea **Conectar cuenta de YouTube** ocupa el lugar de las carpetas de la cuenta, en las carpetas **YouTube** y **YouTube Music**. Puedes guardar varias cuentas y cambiar entre ellas.
 - **Canales, comentarios y chat en vivo**: publicaciones, suscripción, comentarios con respuestas y el chat en vivo, que lee en voz alta los mensajes nuevos. Con la cuenta, puedes comentar, dar me gusta y escribir en el chat.
 - **SponsorBlock, detalles y transcripción**: salta o solo avisa los fragmentos marcados por la comunidad. Cada video tiene detalles, transcripción y capítulos.
-- **Descargas**: `Ctrl+Shift+B` (o **Descargar**, en las acciones de una pista) guarda el audio de KeyTube y episodios de podcast en Music/KeyTune. La descarga sigue con la app cerrada.
+- **Descargas**: `Ctrl+Shift+B` (o **Descargar**, en las acciones de una pista) guarda el audio de KeyTube y episodios de podcast en Music/KeyTune. La descarga sigue con la app cerrada. En la Biblioteca, **Abrir descargas** muestra los archivos descargados por KeyTune sin elegir una carpeta.
 
 #### Radios y podcasts
 
@@ -43,6 +47,11 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 
 #### Actualizaciones y ayuda
 
+- **Opciones de descarga**: elige audio o video, formato o resolución y carpeta antes de añadir uno o varios elementos a la cola.
+- **Acciones del minirreproductor**: desde el título con TalkBack, reproduce, pausa, pasa a otra pista, vuelve a la anterior o cambia el favorito cuando esté disponible.
+- **Pista de audio de un video local**: elige una pista compatible en **Más opciones** sin reiniciar el video.
+
 - **Actualizaciones**: la app busca sola una versión nueva al abrirse, en el canal Estable o Alfa, descarga el APK de las releases de GitHub y comprueba su SHA-256 antes de instalarlo. La ventana de la versión nueva muestra cada dato en una línea, y el botón **Historial de cambios** abre las notas de Android de esa versión.
 - **Textos para leer**: la descripción de un pódcast, de un episodio o de un video, la información de una pista y los demás textos de solo lectura se abren con un párrafo por línea, para que TalkBack lea uno a la vez. Un enlace del texto se abre en el navegador: toca dos veces su párrafo.
 - **Manual, Historial de cambios, Diagnóstico y Créditos**: están en **Preferencias > General > Acerca de**, como en la Ayuda de Windows. El **Diagnóstico** comprueba internet, YouTube, las radios, los podcasts y las letras, y **Copiar informe** o **Compartir informe** lleva el resultado a quien te está ayudando.
+- **Historial por temas**: tanto en las notas de la actualización como en el historial instalado, toca un tema para expandirlo o contraerlo. TalkBack anuncia su estado y lee cada elemento por separado.

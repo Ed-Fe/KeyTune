@@ -194,6 +194,7 @@ msgstr ""
 msgid "&Confirmar"
 msgstr ""
 
+#: src/player/changelog_reader.py
 #: src/player/manual/dialog.py
 msgid "&Conteúdo:"
 msgstr ""
@@ -519,10 +520,6 @@ msgstr ""
 msgid "&Mostrar KeyTune"
 msgstr ""
 
-#: src/player/changelog/dialog.py
-msgid "&Mudanças da versão"
-msgstr ""
-
 #: src/player/youtube_music/dialog.py
 msgid "&Navegador:"
 msgstr ""
@@ -586,10 +583,6 @@ msgstr ""
 
 #: src/player/download/dialog.py
 msgid "&O que baixar"
-msgstr ""
-
-#: src/player/update/dialog.py
-msgid "&O que mudou nesta versão:"
 msgstr ""
 
 #: src/player/radio/directory_dialog.py
@@ -829,6 +822,7 @@ msgstr ""
 msgid "&Tempo restante"
 msgstr ""
 
+#: src/player/changelog_reader.py
 #: src/player/manual/dialog.py
 msgid "&Texto"
 msgstr ""
@@ -871,10 +865,6 @@ msgstr ""
 
 #: src/player/frames/ui.py
 msgid "&Ver capítulos da mídia atual...\tCtrl+Alt+P"
-msgstr ""
-
-#: src/player/changelog/dialog.py
-msgid "&Versões:"
 msgstr ""
 
 #: src/player/welcome/dialog.py
@@ -1505,6 +1495,10 @@ msgstr ""
 
 #: src/player/youtube_music/sponsorblock.py
 msgid "Abertura"
+msgstr ""
+
+#: src/player/changelog_reader.py
+msgid "Abra este item na árvore e escolha um tópico para ler as mudanças."
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -3780,6 +3774,7 @@ msgstr ""
 msgid "Conta: {name}."
 msgstr ""
 
+#: src/player/changelog_reader.py
 #: src/player/manual/dialog.py
 msgid "Conteúdo"
 msgstr ""
@@ -7136,10 +7131,6 @@ msgstr ""
 msgid "Mover o item atual para cima na playlist"
 msgstr ""
 
-#: src/player/update/dialog.py
-msgid "Mudanças da atualização"
-msgstr ""
-
 #: src/player/youtube_music/models.py
 msgid "México"
 msgstr ""
@@ -9287,6 +9278,10 @@ msgstr ""
 
 #: src/player/diagnostics/report.py
 msgid "O que fazer: {advice}"
+msgstr ""
+
+#: src/player/update/dialog.py
+msgid "O que mudou nesta versão"
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
@@ -12237,10 +12232,6 @@ msgstr ""
 msgid "Título da playlist"
 msgstr ""
 
-#: src/player/update/dialog.py
-msgid "Título das mudanças"
-msgstr ""
-
 #: src/player/radio/languages.py
 msgid "Ucraniano"
 msgstr ""
@@ -12583,10 +12574,6 @@ msgstr ""
 
 #: src/player/plugins/dialog.py
 msgid "Versão: {version}"
-msgstr ""
-
-#: src/player/changelog/dialog.py
-msgid "Versões"
 msgstr ""
 
 #: src/player/radio/languages.py

@@ -1229,7 +1229,7 @@ When there is a new version, the app shows the release notes, the file name and 
 
 On the portable version, the downloaded file is `KeyTune-Portable.zip`. `KeyTuneUpdater.exe` replaces the files in the folder after the player closes and does not use the installer. If file replacement fails, the updater tries to restore and reopen the previous version. See [Portable version](#portable-version).
 
-To read what changed in each version, including earlier ones, use **Help > Change history**: choose the version in the list and read the text just below it.
+To read what changed in each version, including earlier ones, use **Help > Change history**: choose a version in the tree, expand it with Right Arrow, and select a topic. Tab or Enter goes to the text on the right. The update dialog uses the same tree.
 
 ### Get test builds (alpha channel)
 

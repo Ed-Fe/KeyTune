@@ -79,6 +79,9 @@ object TrackActions {
                 add(RowAction(context.getString(R.string.media_download)) { DownloadActions.request(main, request) })
             }
         }
+        if (main != null && ConversionInput.addressOf(item) != null) {
+            add(RowAction(context.getString(R.string.conversion_title)) { ConversionFragment.open(main, item) })
+        }
         if (main != null) addAll(linkActions(main, item, copy = copyLink))
         add(RowAction(context.getString(R.string.track_info)) { showInfo(screen, item, duration, extraInfo) })
     }

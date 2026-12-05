@@ -145,4 +145,51 @@ class AboutDocsTest {
         """.trimIndent()
         assertEquals(listOf(AboutDocs.Link("Ed-Fe", "https://github.com/Ed-Fe")), AboutDocs.contributors(markdown))
     }
+    @Test
+    fun changelogShowsOverviewAndKeepsNestedTopicsCollapsedUntilOpened() {
+        val lines = AboutDocs.changelogTopics(
+            """
+                ## [3.0.0] - 2026-12-05
+                Notas de teste.
+
+                ### Adicionado
+                - Um resumo.
+                #### Reprodução
+                - Primeira mudança.
+                - [Veja o site](https://keytune.example).
+                ### Corrigido
+                - Outra mudança.
+            """.trimIndent(),
+            keepLinks = true,
+        )
+        fun rows(vararg open: Int) = AboutDocs.visibleTopics(lines, open.toSet())
+        val closed = rows()
+        assertEquals(listOf("Notas de teste.", "Adicionado", "Corrigido"), closed.map { it.line.text })
+        assertEquals(listOf(null, false, false), closed.map { it.expanded })
+        val added = closed[1]
+        val opened = rows(added.id)
+        val playback = opened.single { it.line.text == "Reprodução" }
+        assertEquals(1, playback.depth)
+        assertEquals(false, playback.expanded)
+        assertEquals(listOf("Notas de teste.", "Adicionado", "Um resumo.", "Reprodução", "Corrigido"), opened.map { it.line.text })
+        val nested = rows(added.id, playback.id)
+        assertEquals(2, nested.single { it.line.text == "Primeira mudança." }.depth)
+        assertTrue(nested.any { it.line.text.contains("[Veja o site](https://keytune.example)") })
+        assertEquals(closed, rows(playback.id))
+    }
+
+    @Test
+    fun flatReleaseNotesNeedNoExpansion() {
+        val rows = AboutDocs.visibleTopics(AboutDocs.changelogTopics("Um parágrafo.\n\n- Um item."), emptySet())
+        assertEquals(listOf("Um parágrafo.", "Um item."), rows.map { it.line.text })
+        assertTrue(rows.all { it.expanded == null })
+    }
+
+    @Test
+    fun headingsInsideAFenceAreNotTopics() {
+        val lines = AboutDocs.changelogTopics("### Código C#\n~~~markdown\n### Literal\n~~~\n### A seguir ###")
+        assertEquals(listOf("Código C#", "A seguir"), lines.filter { it.heading }.map { it.text })
+        assertEquals("### Literal", lines.single { !it.heading }.text)
+    }
+
 }

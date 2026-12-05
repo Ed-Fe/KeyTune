@@ -13,7 +13,7 @@ object Shortcuts {
     enum class Key {
         SPACE, LEFT, RIGHT, UP, DOWN, HOME, END, PAGE_UP, PAGE_DOWN,
         PERIOD, COMMA, LEFT_BRACKET, RIGHT_BRACKET, BACKSLASH, F1, F3,
-        A, B, C, D, E, F, G, H, I, J, L, M, N, P, Q, R, S, T, U, V, Y,
+        A, B, C, D, E, F, G, H, I, J, K, L, M, N, P, Q, R, S, T, U, V, Y,
         DIGIT_0, DIGIT_1, DIGIT_2, DIGIT_3, DIGIT_4, DIGIT_5,
     }
 
@@ -28,7 +28,7 @@ object Shortcuts {
         ANNOUNCE_TIME, ANNOUNCE_VOLUME, ANNOUNCE_STATUS,
         QUEUE, SLEEP_TIMER, EQUALIZER, KEYTUBE, RADIOS, PODCASTS, PREFERENCES, TRACK_INFO, HELP,
         SPONSORBLOCK_SKIP, SPONSORBLOCK_UNDO, SPONSORBLOCK_MARK_START, SPONSORBLOCK_SUBMIT, SPONSORBLOCK_VOTE_UP, SPONSORBLOCK_VOTE_DOWN,
-        FAVORITE, RATE_0, RATE_1, RATE_2, RATE_3, RATE_4, RATE_5, HISTORY, CONTINUE_LISTENING, KEYTUBE_RADIO, DOWNLOAD,
+        FAVORITE, RATE_0, RATE_1, RATE_2, RATE_3, RATE_4, RATE_5, HISTORY, CONTINUE_LISTENING, KEYTUBE_RADIO, DOWNLOAD, CONVERT,
         RELATED_AUTOPLAY, READ_SUBTITLES, FIND, FIND_NEXT, FIND_PREVIOUS,
         YT_LIKE, YT_DISLIKE, YT_ADD_TO_PLAYLIST, COMMENTS, LYRICS, EDIT_TAGS, COPY_LINK,
         EQ_PRESET_NEXT, EQ_PRESET_PREVIOUS, LIBRARY_SEARCH, TOGGLE_VIDEO,
@@ -107,6 +107,7 @@ object Shortcuts {
         ctrlShift(Key.R, Action.CONTINUE_LISTENING),
         ctrl(Key.R, Action.KEYTUBE_RADIO),
         ctrlShift(Key.B, Action.DOWNLOAD),
+        ctrlShift(Key.K, Action.CONVERT),
         ctrlAlt(Key.G, Action.READ_SUBTITLES),
         // A mídia atual, com as teclas do Windows. O Alt+Seta para a esquerda e para a direita
         // (faixa anterior e próxima) fica de fora: no Android essas teclas são do TalkBack.

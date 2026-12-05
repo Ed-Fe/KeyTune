@@ -13,6 +13,7 @@ coroutines = "1.10.2"
 junit = "4.13.2"
 newpipeExtractor = "v0.27.1"
 jaudiotagger = "3.0.1"
+ffmpegKit = "8.1.9"
 desugarJdkLibs = "2.1.5"
 androidxTestCore = "1.6.1"
 androidxTestRunner = "1.6.2"
@@ -34,6 +35,7 @@ media3-session = { group = "androidx.media3", name = "media3-session", version.r
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 newpipe-extractor = { group = "com.github.TeamNewPipe", name = "NewPipeExtractor", version.ref = "newpipeExtractor" }
 jaudiotagger = { group = "net.jthink", name = "jaudiotagger", version.ref = "jaudiotagger" }
+ffmpeg-kit = { group = "dev.ffmpegkit-maintained", name = "ffmpeg-kit-full-gpl", version.ref = "ffmpegKit" }
 desugar-jdk-libs-nio = { group = "com.android.tools", name = "desugar_jdk_libs_nio", version.ref = "desugarJdkLibs" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-test-core = { group = "androidx.test", name = "core-ktx", version.ref = "androidxTestCore" }

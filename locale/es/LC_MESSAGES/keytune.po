@@ -10559,3 +10559,9 @@ msgstr "El navegador de KeyTune ya está abierto para que inicies sesión. Termi
 
 msgid "Lendo a conta do navegador..."
 msgstr "Leyendo la cuenta del navegador..."
+
+msgid "Abra este item na árvore e escolha um tópico para ler as mudanças."
+msgstr "Expande este elemento del árbol y elige un tema para leer los cambios."
+
+msgid "O que mudou nesta versão"
+msgstr "Qué cambió en esta versión"

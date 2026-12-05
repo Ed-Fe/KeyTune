@@ -17,7 +17,10 @@ object AboutDocs {
     }
 
     /** Uma linha de texto: [heading] para "### Adicionado", o resto é um item ou um parágrafo. */
-    data class Line(val text: String, val heading: Boolean = false)
+    data class Line(val text: String, val heading: Boolean = false, val level: Int = 0)
+
+    /** Uma linha visível; [expanded] só existe para os tópicos que têm conteúdo. */
+    data class TopicRow(val id: Int, val line: Line, val depth: Int, val expanded: Boolean?)
 
     /** Um link dos créditos: o nome e o endereço. */
     data class Link(val name: String, val url: String)
@@ -26,7 +29,8 @@ object AboutDocs {
     private val TABLE_ROW = Regex("""^\|.*\|$""")
     private val TABLE_SEPARATOR = Regex("""^\|?[\s:|-]+\|[\s:|-]*$""")
     private val NUMBERED_ITEM = Regex("""^\d+[.)]\s+""")
-    private val HEADING = Regex("""^(#{1,6})(?:\s+(.*?))?[\s#]*$""")
+    private val HEADING = Regex("""^(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$""")
+    private val CODE_FENCE = Regex("""^(`{3,}|~{3,})(.*)$""")
     private val LINK = Regex("""\[([^\]]+)]\(([^)\s]+)\)""")
     private val VERSION_HEADING = Regex("""^##\s+\[?([^\]\s]+)]?(?:\s*-\s*(\S+))?""")
 
@@ -96,6 +100,30 @@ object AboutDocs {
     fun changelogLines(markdown: String, keepLinks: Boolean = false): List<Line> =
         markdownLines(markdown, { if (keepLinks) plainKeepingLinks(it) else plain(it) }) { level, _ -> level >= 3 }
 
+    /** Cada título guarda o nível do Markdown para que #### possa ficar dentro de ###. */
+    fun changelogTopics(markdown: String, keepLinks: Boolean = false): List<Line> = markdownLines(
+        markdown,
+        { if (keepLinks) plainKeepingLinks(it) else plain(it) },
+        keepLevels = true,
+    ) { level, _ -> level >= 3 }
+
+    /** Abre só os ramos escolhidos, sem esconder a introdução nem notas antigas sem títulos. */
+    fun visibleTopics(topics: List<Line>, open: Set<Int>): List<TopicRow> = buildList {
+        val ancestors = mutableListOf<Pair<Int, Boolean>>()
+        for ((index, line) in topics.withIndex()) {
+            if (line.heading) {
+                while (ancestors.lastOrNull()?.first?.let { it >= line.level } == true) {
+                    ancestors.removeAt(ancestors.lastIndex)
+                }
+            }
+            val visible = ancestors.lastOrNull()?.second ?: true
+            val next = topics.getOrNull(index + 1)
+            val hasChildren = line.heading && next != null && (!next.heading || next.level > line.level)
+            if (visible) add(TopicRow(index, line, ancestors.size, if (hasChildren) index in open else null))
+            if (line.heading) ancestors.add(line.level to (visible && index in open))
+        }
+    }
+
     /**
      * O manual em linhas, como o leitor do manual do Windows: cada título vira um cabeçalho
      * (menos o primeiro "# ", o nome do manual, que já é o nome da tela), cada item de lista ou
@@ -111,13 +139,14 @@ object AboutDocs {
     private fun markdownLines(
         markdown: String,
         clean: (String) -> String,
+        keepLevels: Boolean = false,
         keepHeading: (level: Int, first: Boolean) -> Boolean,
     ): List<Line> {
         val lines = mutableListOf<Line>()
         val current = StringBuilder()
         var firstHeading = true
         var tableHeader: List<String>? = null
-        var inCode = false
+        var codeFence: String? = null
         fun flush() {
             val text = clean(current.toString())
             if (text.isNotEmpty()) lines += Line(text)
@@ -126,13 +155,22 @@ object AboutDocs {
         for (raw in markdown.lines()) {
             val trimmed = raw.trim()
             // Um bloco de código: cada linha fica como está, uma por linha.
-            if (trimmed.startsWith("```")) {
-                flush()
-                inCode = !inCode
+            val fence = CODE_FENCE.matchEntire(trimmed)
+            val activeFence = codeFence
+            if (activeFence != null) {
+                val marker = fence?.groupValues?.get(1)
+                if (fence != null && marker != null && marker[0] == activeFence[0] && marker.length >= activeFence.length
+                    && fence.groupValues[2].isBlank()
+                ) {
+                    codeFence = null
+                } else if (trimmed.isNotEmpty()) {
+                    lines += Line(trimmed)
+                }
                 continue
             }
-            if (inCode) {
-                if (trimmed.isNotEmpty()) lines += Line(trimmed)
+            if (fence != null) {
+                flush()
+                codeFence = fence.groupValues[1]
                 continue
             }
             if (TABLE_ROW.matches(trimmed)) {
@@ -154,7 +192,10 @@ object AboutDocs {
                     flush()
                     val match = HEADING.matchEntire(line)!!
                     val text = clean(match.groupValues[2])
-                    if (keepHeading(match.groupValues[1].length, firstHeading) && text.isNotEmpty()) lines += Line(text, heading = true)
+                    val level = match.groupValues[1].length
+                    if (keepHeading(level, firstHeading) && text.isNotEmpty()) {
+                        lines += Line(text, heading = true, level = if (keepLevels) level else 0)
+                    }
                     firstHeading = false
                 }
                 line.startsWith("- ") || line.startsWith("* ") -> {

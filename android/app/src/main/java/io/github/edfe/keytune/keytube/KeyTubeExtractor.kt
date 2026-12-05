@@ -20,6 +20,7 @@ import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.search.SearchInfo
 import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
+import org.schabi.newpipe.extractor.stream.Stream
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
@@ -156,6 +157,92 @@ object KeyTubeExtractor {
     } catch (exc: KeyTubeException) {
         if (session == null || exc.reason != KeyTubeException.Reason.BOT_CHECK) throw exc
         resolveWith(videoId, session, video = true)
+    }
+
+    internal data class DownloadStream(val url: String, val headers: Map<String, String>, val mime: String?, val extension: String?)
+    internal data class DownloadStreams(
+        val primary: DownloadStream,
+        val companionAudio: DownloadStream? = null,
+        val height: Int? = null,
+    )
+
+    /** Downloads consider adaptive streams without changing the playback stream choice. */
+    internal fun resolveDownload(
+        videoId: String,
+        session: String?,
+        video: Boolean,
+        height: Int,
+        preferM4a: Boolean,
+    ): DownloadStreams = try {
+        downloadWith(videoId, null, video, height, preferM4a)
+    } catch (exc: KeyTubeException) {
+        if (session == null || exc.reason != KeyTubeException.Reason.BOT_CHECK) throw exc
+        downloadWith(videoId, session, video, height, preferM4a)
+    }
+
+    private fun downloadWith(
+        videoId: String,
+        session: String?,
+        video: Boolean,
+        height: Int,
+        preferM4a: Boolean,
+    ): DownloadStreams = guarded {
+        ensureReady()
+        KeyTubeDownloader.session.set(session)
+        val info = try {
+            StreamInfo.getInfo(ServiceList.YouTube, YouTubeLinks.extractorUrl(videoId))
+        } finally {
+            KeyTubeDownloader.session.remove()
+        }
+        remember(videoId, info)
+        if (info.streamType == StreamType.LIVE_STREAM || info.streamType == StreamType.AUDIO_LIVE_STREAM) {
+            throw KeyTubeException(KeyTubeException.Reason.LIVE)
+        }
+
+        fun Stream.isDirect() = isUrl && deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP &&
+            content.startsWith("https://", ignoreCase = true)
+        fun Stream.downloadStream(): DownloadStream {
+            val urlMime = io.github.edfe.keytune.core.DownloadNames.youTubeMime(content)
+            return DownloadStream(content, StreamHeaders.forUrl(content), format?.mimeType ?: urlMime, format?.suffix)
+        }
+
+        val direct = info.audioStreams.filter { it.isDirect() }
+        val preferred = AudioLanguage.choose(
+            direct, AudioLanguage.preference, { it.audioLocale?.toLanguageTag() },
+            { stream -> stream.audioTrackType?.let { it == AudioTrackType.ORIGINAL } },
+        )
+        val original = direct.filter { it.audioTrackType == null || it.audioTrackType == AudioTrackType.ORIGINAL }
+        val tracks = preferred.ifEmpty { original }.ifEmpty { direct }
+        val m4a = tracks.filter {
+            it.format == org.schabi.newpipe.extractor.MediaFormat.M4A ||
+                (it.format == null && it.downloadStream().mime == "audio/mp4")
+        }
+        fun bestAudio(forMp4: Boolean) =
+            (if (forMp4) m4a.ifEmpty { tracks } else tracks).maxByOrNull { it.averageBitrate }
+
+        if (!video) {
+            val audio = bestAudio(preferM4a) ?: throw KeyTubeException(KeyTubeException.Reason.NO_AUDIO)
+            return@guarded DownloadStreams(audio.downloadStream())
+        }
+        val videos = (info.videoStreams + info.videoOnlyStreams).filter {
+            it.isDirect() && (!it.isVideoOnly || tracks.isNotEmpty())
+        }
+        val selected = DownloadVideoChoice.select(
+            videos.map {
+                DownloadVideoChoice.Candidate(
+                    it, it.height.takeIf { value -> value > 0 }
+                        ?: it.resolution.orEmpty().takeWhile(Char::isDigit).toIntOrNull() ?: 0,
+                    it.isVideoOnly, it.format?.suffix, it.fps, it.bitrate,
+                )
+            },
+            height,
+        ) ?: throw KeyTubeException(KeyTubeException.Reason.UNAVAILABLE)
+        val chosen = selected.stream
+        DownloadStreams(
+            chosen.downloadStream(),
+            if (chosen.isVideoOnly) bestAudio(forMp4 = true)?.downloadStream() else null,
+            selected.height.takeIf { it > 0 },
+        )
     }
 
     private const val MAX_VIDEO_HEIGHT = 720

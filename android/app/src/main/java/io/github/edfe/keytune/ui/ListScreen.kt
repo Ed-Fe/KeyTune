@@ -441,6 +441,15 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
     protected val currentMediaId: String?
         get() = main.hub.controller?.currentMediaItem?.mediaId?.takeIf { it.isNotEmpty() }
 
+    /** Ctrl+Shift+K respeita o arquivo local com foco, quando a tela tem esta ação. */
+    fun openFocusedConversion(): Boolean {
+        if (!isViewReady || !binding.list.hasFocus()) return false
+        val label = getString(R.string.conversion_title)
+        val action = adapter.rows.firstOrNull { it.id == adapter.focusedRowId }?.actions?.firstOrNull { it.label == label }
+        action?.run?.invoke()
+        return action != null
+    }
+
     /**
      * O detalhe de uma linha de mídia: "Tocando" quando é ela que toca, o favorito e as
      * estrelas dela, e depois o detalhe de sempre ([base]). Por exemplo, "Tocando. Favorito, 5 estrelas. MP3".

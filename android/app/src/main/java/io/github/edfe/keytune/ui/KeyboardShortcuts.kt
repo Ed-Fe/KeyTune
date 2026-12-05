@@ -98,6 +98,7 @@ class KeyboardShortcuts(private val window: MainActivity) {
         KeyEvent.KEYCODE_C -> Key.C
         KeyEvent.KEYCODE_I -> Key.I
         KeyEvent.KEYCODE_J -> Key.J
+        KeyEvent.KEYCODE_K -> Key.K
         KeyEvent.KEYCODE_L -> Key.L
         KeyEvent.KEYCODE_M -> Key.M
         KeyEvent.KEYCODE_N -> Key.N
@@ -224,6 +225,13 @@ class KeyboardShortcuts(private val window: MainActivity) {
             Action.DOWNLOAD -> withMedia { player ->
                 val request = player.currentMediaItem?.let(io.github.edfe.keytune.download.MediaDownloads::requestOf)
                 if (request == null) say(R.string.download_not_available) else DownloadActions.request(window, request)
+            }
+            Action.CONVERT -> {
+                val screen = window.visibleFragment()
+                if (screen is ConversionFragment) screen.repeatShortcut()
+                else if ((screen as? ListScreen)?.openFocusedConversion() != true) {
+                    withCurrent { item -> ConversionFragment.open(window, item) }
+                }
             }
             // A mídia atual, com as teclas do Windows.
             Action.YT_LIKE -> withCurrent { KeyTubeAccountActions.rateCurrent(window, it, YouTubeMusicAccount.Like.LIKE) }

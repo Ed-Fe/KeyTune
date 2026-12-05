@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A ordem aqui é a ordem em que o TalkBack lê: o bloco do que está tocando (título,
      artista e álbum, e o lugar na fila), a imagem do vídeo (só à vista, fora da leitura), a
-     barra da posição, os controles (Anterior, Tocar ou pausar e Próxima), a Fila e Mais
+     barra da posição, os controles (Anterior, Tocar ou pausar e Próxima), as ações do
+     YouTube, a Fila e Mais
      opções (os modos de reprodução e o que se faz com a mídia atual). O texto da posição já
      é lido pela barra, então fica visível, mas fora da leitura. -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
@@ -110,6 +111,66 @@
                 android:layout_weight="1"
                 android:minHeight="64dp"
                 android:text="@string/next" />
+        </LinearLayout>
+
+        <!-- Duas colunas para os rótulos poderem quebrar linha com letras grandes. -->
+        <LinearLayout
+            android:id="@+id/youTubeShortcuts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/nowYouTubeLike"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:contentDescription="@string/yt_like"
+                    android:text="@string/cue_like"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/nowYouTubeComments"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:text="@string/comments_open" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/nowYouTubeDescription"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:text="@string/episode_description" />
+
+                <Button
+                    android:id="@+id/nowYouTubeShare"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:text="@string/link_share" />
+            </LinearLayout>
         </LinearLayout>
 
         <Button
