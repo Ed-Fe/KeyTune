@@ -151,6 +151,103 @@ class PlaylistQueueTests(unittest.TestCase):
         self.assertEqual(state.playback_order[: len(order_before)], order_before)
         self.assertEqual(len(state.playback_order), len(state.items))
 
+    def test_shuffle_history_supports_backward_and_forward_navigation(self):
+        state = _state(["A", "B", "C", "D"])
+        state.shuffle_enabled = True
+        state.reset_playback_order(preferred_index=0)
+        state.shuffle_history = [0]
+        state.shuffle_history_cursor = 0
+
+        second = state.move_in_playback_order(1)
+        third = state.move_in_playback_order(1)
+        self.assertIsNotNone(second)
+        self.assertIsNotNone(third)
+        self.assertNotEqual(second, "A")
+        self.assertNotEqual(third, second)
+
+        # Volta duas vezes pelo histórico real do aleatório (sem travar no índice 0).
+        self.assertEqual(state.move_in_playback_order(-1), second)
+        self.assertEqual(state.move_in_playback_order(-1), "A")
+        self.assertIsNone(state.move_in_playback_order(-1))
+
+        # Avança de volta pelo histórico já tocado antes de pegar a 4ª faixa inédita.
+        self.assertEqual(state.move_in_playback_order(1), second)
+        self.assertEqual(state.move_in_playback_order(1), third)
+        fourth = state.move_in_playback_order(1)
+        self.assertEqual({ "A", second, third, fourth }, {"A", "B", "C", "D"})
+
+    def test_autodj_next_in_shuffle_reorders_locally_without_skipping_tracks(self):
+        state = _state(["A", "B", "C", "D", "E"])
+        state.shuffle_enabled = True
+        state.playback_order = [0, 1, 2, 3, 4]
+        state.playback_order_position = 0
+        state.shuffle_history = [0]
+        state.shuffle_history_cursor = 0
+
+        # AutoDJ escolheu a última faixa ("E", índice 4); ela deve ser trazida
+        # para logo depois da atual, sem pular B, C e D.
+        self.assertTrue(state.set_autodj_next("E"))
+        self.assertEqual(state.move_in_playback_order(1), "E")
+        remaining = {
+            state.move_in_playback_order(1),
+            state.move_in_playback_order(1),
+            state.move_in_playback_order(1),
+        }
+        self.assertEqual(remaining, {"B", "C", "D"})
+        self.assertIsNone(state.move_in_playback_order(1))
+
+    def test_shuffle_wrap_does_not_repeat_current_track_when_multiple_items(self):
+        state = _state(["A", "B"])
+        state.shuffle_enabled = True
+        state.playback_order = [0, 1]
+        state.playback_order_position = 1
+        state.current_index = 1
+        state.current_media_path = "B"
+
+        with unittest.mock.patch("player.playlists.models.random.shuffle", side_effect=lambda seq: seq.reverse()):
+            # Se seq era [0, 1], reverse() deixa [1, 0], colocando a atual ("B") em 0;
+            # a proteção deve trocar com a segunda posição para avançar para "A".
+            next_track = state.move_in_playback_order(1, wrap=True)
+        self.assertEqual(next_track, "A")
+
+    def test_peek_in_playback_order_follows_shuffle_history(self):
+        state = _state(["A", "B", "C", "D"])
+        state.shuffle_enabled = True
+        state.playback_order = [0, 2, 1, 3]
+        state.playback_order_position = 0
+        state.shuffle_history = [0]
+        state.shuffle_history_cursor = 0
+
+        self.assertEqual(state.move_in_playback_order(1), "C")
+        self.assertEqual(state.move_in_playback_order(1), "B")
+        self.assertEqual(state.peek_in_playback_order(-1), "C")
+        self.assertEqual(state.move_in_playback_order(-1), "C")
+        # Estando de volta em "C", o próximo esperado pelo histórico deve ser "B".
+        self.assertEqual(state.peek_in_playback_order(1), "B")
+        self.assertEqual(state.peek_in_playback_order(-1), "A")
+        self.assertEqual(state.move_in_playback_order(1), "B")
+        self.assertEqual(state.peek_in_playback_order(1), "D")
+
+    def test_custom_queue_in_shuffle_reorders_locally_without_skipping_tracks(self):
+        state = _state(["A", "B", "C", "D", "E"])
+        state.shuffle_enabled = True
+        state.playback_order = [0, 1, 2, 3, 4]
+        state.playback_order_position = 0
+        state.shuffle_history = [0]
+        state.shuffle_history_cursor = 0
+
+        # Enfileira "E" (no fim do sorteio); ela toca em seguida, mas B, C e D não são puladas.
+        self.assertTrue(state.enqueue_item("E"))
+        self.assertEqual(state.peek_in_playback_order(1), "E")
+        self.assertEqual(state.move_in_playback_order(1), "E")
+        remaining = {
+            state.move_in_playback_order(1),
+            state.move_in_playback_order(1),
+            state.move_in_playback_order(1),
+        }
+        self.assertEqual(remaining, {"B", "C", "D"})
+        self.assertIsNone(state.move_in_playback_order(1))
+
 
 if __name__ == "__main__":
     unittest.main()

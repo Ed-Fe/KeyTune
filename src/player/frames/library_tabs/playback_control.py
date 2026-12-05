@@ -1,5 +1,7 @@
 from dataclasses import replace
 
+import wx
+
 from ...constants import (
     APP_TITLE,
     PLAYBACK_RESTART_THRESHOLD_MS,
@@ -25,6 +27,9 @@ from ...announcements import (
 
 _logger = get_logger(__name__)
 
+# Faixas seguidas que podem falhar antes de a reprodução parar e avisar.
+MAX_CONSECUTIVE_AUTO_SKIPS = 5
+
 
 class PlaylistPlaybackMixin:
     def _repeat_mode_message(self, repeat_mode):
@@ -41,23 +46,11 @@ class PlaylistPlaybackMixin:
 
         return _("{name}. Item {current} de {total}.").format(name=media_name, current=state.current_index + 1, total=state.item_count)
 
-    _PLAYLIST_REVERT_SNAPSHOT_FIELDS = (
-        "current_index", "current_media_path", "last_position_ms", "was_playing",
-        "custom_queue", "autodj_next_path", "autodj_history",
-        "playback_order", "playback_order_position", "playback_gain_db",
-    )
-
-    @classmethod
-    def _snapshot_playlist_state_for_revert(cls, state):
-        """Capture everything ``move_in_playback_order`` can consume (queued
-        picks, the AutoDJ hand-off target, shuffle position, history) before
-        advancing, so a failed switch can be undone as if it never
-        happened."""
-        return {
-            name: list(value) if isinstance(value, list) else value
-            for name in cls._PLAYLIST_REVERT_SNAPSHOT_FIELDS
-            for value in (getattr(state, name),)
-        }
+    @staticmethod
+    def _snapshot_playlist_state_for_revert(state):
+        """Capture everything ``move_in_playback_order`` can consume before
+        advancing, so a failed switch can be undone as if it never happened."""
+        return state.snapshot_playback_position()
 
     def _play_media(
         self,
@@ -67,8 +60,11 @@ class PlaylistPlaybackMixin:
         allow_crossfade=False,
         autodj_transition=None,
         revert_snapshot=None,
+        auto_skip_direction=0,
     ):
         self._suppress_next_auto_advance = False
+        self._consecutive_playback_failures = 0
+        self._last_track_navigation_direction = int(auto_skip_direction or 0)
         # Sem índice, toca na playlist que o usuário está vendo.
         target_index = self._get_selected_playlist_index() if index is None else index
         state = self._get_playlist_state(target_index)
@@ -79,6 +75,7 @@ class PlaylistPlaybackMixin:
             # autodj_next_path, so there is still something to recover from
             # if the switch this call starts ends up failing.
             revert_snapshot = getattr(state, "_last_move_snapshot", None)
+        self._last_track_rollback_snapshot = revert_snapshot
         if not state:
             return
         # Tocar algo numa playlist é o que passa o player para ela.
@@ -98,11 +95,17 @@ class PlaylistPlaybackMixin:
         if self._youtube_music_media_is_disliked(state.current_media_path):
             skipped_media_name = self._media_label(state.current_media_path)
             if not self._select_next_allowed_youtube_music_media(state):
+                self._pending_track_rollback_snapshot = None
+                self._last_track_rollback_snapshot = None
                 state.was_playing = False
+                stop_all_players = getattr(self, "_stop_all_players", None)
+                if callable(stop_all_players):
+                    stop_all_players(unload=False)
                 self._announce(
                     _("Nenhuma faixa disponível: as músicas restantes estão marcadas como não gostei."),
                     ANNOUNCE_ERRORS,
                 )
+                self._update_title()
                 self._refresh_playlist_browser()
                 return
             self._announce(
@@ -113,7 +116,10 @@ class PlaylistPlaybackMixin:
         crossfade_state = getattr(self, "_crossfade_state", None)
         self._cancel_crossfade_transition(
             stop_incoming=True,
-            stop_outgoing=bool(crossfade_state and crossfade_state.get("phase") == "running"),
+            stop_outgoing=bool(
+                crossfade_state
+                and (crossfade_state.get("phase") == "running" or not allow_crossfade)
+            ),
             invalidate_requests=bool(crossfade_state),
         )
 
@@ -177,16 +183,13 @@ class PlaylistPlaybackMixin:
                 resume_position_ms = chapter_start_ms
                 state.last_position_ms = chapter_start_ms
 
-        self._update_title()
-        self._update_time_bar()
-        self._refresh_playlist_browser()
-
         self._queue_media_start(
             state.current_media_path,
             tab_index=target_index,
             announce_message=announce_message,
             restore_position_ms=resume_position_ms,
             revert_snapshot=revert_snapshot,
+            auto_skip_direction=auto_skip_direction,
         )
 
     def _youtube_music_media_is_disliked(self, media_path):
@@ -350,6 +353,71 @@ class PlaylistPlaybackMixin:
         if callable(refresh_smtc):
             refresh_smtc()
 
+    def _resolve_playlist_tab_index(self, state):
+        resolve_index = getattr(self, "_resolve_playlist_state_index", None)
+        if callable(resolve_index):
+            resolved = resolve_index(state)
+            if resolved is not None and resolved != wx.NOT_FOUND:
+                return resolved
+        return self._get_active_playlist_index()
+
+    def _recover_after_playback_failure(self, tab_index, media_path, *, direction=0, revert_snapshot=None):
+        """Skip past a track that failed to play, in the direction the user was going.
+
+        Returns False when there is nowhere left to skip to; the caller then
+        reports the failure.
+        """
+        state = self._get_playlist_state(tab_index)
+        if not state or not media_path or state.current_media_path != media_path:
+            return False
+
+        failures = int(getattr(self, "_consecutive_playback_failures", 0) or 0)
+        max_auto_skips = min(MAX_CONSECUTIVE_AUTO_SKIPS, max(0, state.item_count - 1))
+        if direction and failures < max_auto_skips:
+            target = state.move_in_playback_order(direction, wrap=state.repeat_mode == REPEAT_ALL)
+            if target and target != media_path:
+                if hasattr(self, "_set_status_message"):
+                    self._set_status_message(
+                        _("Falha ao reproduzir {name}. Pulando para a próxima...").format(
+                            name=self._media_label(media_path)
+                        )
+                    )
+                self._play_media(
+                    index=tab_index,
+                    revert_snapshot=revert_snapshot,
+                    auto_skip_direction=direction,
+                )
+                # Depois de _play_media, que zera a contagem: só os pulos
+                # automáticos seguidos se somam.
+                self._consecutive_playback_failures = failures + 1
+                return True
+
+        self._consecutive_playback_failures = 0
+        self._pending_track_rollback_snapshot = None
+        self._last_track_rollback_snapshot = None
+        return False
+
+    def _capture_navigation_rollback_snapshot(self, state, tab_index):
+        if not hasattr(state, "snapshot_playback_position"):
+            return None
+        pending = getattr(self, "_pending_track_rollback_snapshot", None)
+        get_loaded_path = getattr(self, "_player_loaded_media_path", None)
+        match_paths = getattr(self, "_media_paths_match", None)
+        if isinstance(pending, tuple) and len(pending) == 2 and pending[0] == tab_index:
+            saved_snapshot = pending[1]
+            saved_path = saved_snapshot.get("current_media_path") if isinstance(saved_snapshot, dict) else None
+            loaded_path = get_loaded_path(getattr(self, "_active_player_key", None)) if callable(get_loaded_path) else None
+            if (
+                saved_path
+                and loaded_path
+                and (match_paths(loaded_path, saved_path) if callable(match_paths) else loaded_path == saved_path)
+                and not (match_paths(loaded_path, state.current_media_path) if callable(match_paths) else loaded_path == state.current_media_path)
+            ):
+                return saved_snapshot
+        snapshot = state.snapshot_playback_position()
+        self._pending_track_rollback_snapshot = (tab_index, snapshot)
+        return snapshot
+
     def _play_adjacent_item(self, direction):
         state = self._get_active_playlist_state()
         if not state or not state.items:
@@ -367,14 +435,16 @@ class PlaylistPlaybackMixin:
                 self._announce(_("Início do item atual."), ANNOUNCE_PLAYBACK)
                 return
 
+        nav_direction = -1 if direction < 0 else 1
+        tab_index = self._resolve_playlist_tab_index(state)
+        revert_snapshot = self._capture_navigation_rollback_snapshot(state, tab_index)
         should_wrap = state.repeat_mode == REPEAT_ALL
         manual_autodj_transition = (
             self._prepared_autodj_transition_for_manual_advance(state)
             if direction > 0
             else None
         )
-        revert_snapshot = self._snapshot_playlist_state_for_revert(state)
-        target = state.move_in_playback_order(-1 if direction < 0 else 1, wrap=should_wrap)
+        target = state.move_in_playback_order(nav_direction, wrap=should_wrap)
         if not target:
             defer_autodj_advance = getattr(self, "_defer_autodj_advance", None)
             if direction > 0 and callable(defer_autodj_advance) and defer_autodj_advance(state):
@@ -405,10 +475,11 @@ class PlaylistPlaybackMixin:
             allow_manual_crossfade = False
             manual_autodj_transition = None
         self._play_media(
-            index=self._get_active_playlist_index(),
+            index=tab_index,
             allow_crossfade=allow_manual_crossfade,
             autodj_transition=manual_autodj_transition,
             revert_snapshot=revert_snapshot,
+            auto_skip_direction=nav_direction,
         )
         crossfade_state = getattr(self, "_crossfade_state", None)
         if crossfade_state is not None and crossfade_state.get("phase") == "pending":
@@ -475,8 +546,14 @@ class PlaylistPlaybackMixin:
             self._announce(boundary_message, ANNOUNCE_NAVIGATION)
             return
 
+        tab_index = self._resolve_playlist_tab_index(state)
+        revert_snapshot = self._capture_navigation_rollback_snapshot(state, tab_index)
         state.select_index(target_index)
-        self._play_media(index=self._get_active_playlist_index())
+        self._play_media(
+            index=tab_index,
+            revert_snapshot=revert_snapshot,
+            auto_skip_direction=-1 if to_last else 1,
+        )
 
     def _move_current_item(self, direction):
         state = self._get_playlist_state()
@@ -542,6 +619,12 @@ class PlaylistPlaybackMixin:
         state.shuffle_enabled = not state.shuffle_enabled
         preferred_index = state.current_index if state.current_index >= 0 else 0
         state.reset_playback_order(preferred_index=preferred_index)
+        if state.shuffle_enabled and state.items and 0 <= preferred_index < len(state.items):
+            state.shuffle_history = [preferred_index]
+            state.shuffle_history_cursor = 0
+        else:
+            state.shuffle_history = []
+            state.shuffle_history_cursor = -1
         status = _("ativado") if state.shuffle_enabled else _("desativado")
         self._announce(_("Modo aleatório {status}.").format(status=status), ANNOUNCE_STATE)
         if hasattr(self, "_set_status_message"):
@@ -665,9 +748,10 @@ class PlaylistPlaybackMixin:
             _logger.debug("Media end: advancing to next track in playback order.")
             loop_prefix = _("Nova volta da playlist. ") if wrapped_cycle else ""
             self._play_media(
-                index=self._get_active_playlist_index(),
+                index=self._resolve_playlist_tab_index(state),
                 announce_message=f"{loop_prefix}{self._describe_playlist_position(state)}",
                 revert_snapshot=revert_snapshot,
+                auto_skip_direction=1,
             )
             return
 

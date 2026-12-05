@@ -14,6 +14,7 @@ As funções de cada ação ficam em ``youtubejs_actions`` e também valem por a
 from __future__ import annotations
 
 import atexit
+import contextlib
 import os
 import subprocess
 import threading
@@ -33,7 +34,8 @@ from ..optional_resources import (
 )
 
 
-YOUTUBEJS_RESOLUTION_TIMEOUT_SECONDS = 30
+YOUTUBEJS_RESOLUTION_TIMEOUT_SECONDS = 15
+YOUTUBEJS_ACTION_TIMEOUT_SECONDS = 30
 # O processo da reprodução recebe só isto; todo o resto vai ao processo das ações.
 _PLAYBACK_ACTIONS = frozenset({"resolve"})
 # Ações que mudam algo no YouTube: nunca são reenviadas se o processo morrer depois de
@@ -53,6 +55,48 @@ _WRITE_ACTIONS = frozenset(
 )
 _PLAYBACK_SCRIPT = "resolve.mjs"
 _ACTIONS_SCRIPT = "actions.mjs"
+_resolution_context = threading.local()
+
+
+class PlaybackRequestSupersededError(RuntimeError):
+    """Raised when an in-flight stream resolution is superseded by a newer track."""
+
+
+@contextlib.contextmanager
+def stream_resolution_context(*, channel=None, is_cancelled=None, allow_youtubejs=None):
+    previous_channel = getattr(_resolution_context, "channel", None)
+    previous_is_cancelled = getattr(_resolution_context, "is_cancelled", None)
+    previous_allow_youtubejs = getattr(_resolution_context, "allow_youtubejs", None)
+    if channel is not None:
+        _resolution_context.channel = str(channel)
+    if is_cancelled is not None:
+        _resolution_context.is_cancelled = is_cancelled
+    if allow_youtubejs is not None:
+        _resolution_context.allow_youtubejs = bool(allow_youtubejs)
+    try:
+        yield
+    finally:
+        _resolution_context.channel = previous_channel
+        _resolution_context.is_cancelled = previous_is_cancelled
+        _resolution_context.allow_youtubejs = previous_allow_youtubejs
+
+
+def current_worker_channel() -> str:
+    return str(getattr(_resolution_context, "channel", None) or "playback")
+
+
+def current_allow_youtubejs_override() -> bool | None:
+    return getattr(_resolution_context, "allow_youtubejs", None)
+
+
+def is_current_resolution_cancelled() -> bool:
+    predicate = getattr(_resolution_context, "is_cancelled", None)
+    if not callable(predicate):
+        return False
+    try:
+        return bool(predicate())
+    except Exception:
+        return False
 
 
 @dataclass(slots=True)
@@ -221,12 +265,19 @@ def warm_up():
 def _request_worker(request):
     """Manda *request* ao processo certo; o tempo e as repetições dependem da ação."""
     action = str(request.get("action") or "resolve")
-    worker = _playback_worker if action in _PLAYBACK_ACTIONS else _actions_worker
-    return worker.request(
-        request,
-        timeout=YOUTUBEJS_RESOLUTION_TIMEOUT_SECONDS,
-        replay_safe=action not in _WRITE_ACTIONS,
-    )
+    is_playback = action in _PLAYBACK_ACTIONS
+    if is_playback and is_current_resolution_cancelled():
+        raise PlaybackRequestSupersededError("Playback request superseded.")
+    worker = _playback_worker if is_playback else _actions_worker
+    try:
+        return worker.request(
+            request,
+            timeout=YOUTUBEJS_RESOLUTION_TIMEOUT_SECONDS if is_playback else YOUTUBEJS_ACTION_TIMEOUT_SECONDS,
+            replay_safe=action not in _WRITE_ACTIONS,
+            is_cancelled=is_current_resolution_cancelled if is_playback else None,
+        )
+    except TimeoutError as exc:
+        raise PlaybackRequestSupersededError("Playback request superseded.") from exc
 
 
 def _stop_worker():

@@ -4,6 +4,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .playlists import is_youtube_music_media as is_youtube_music_media_fn
 from .streams import ResolvedStreamPlayback
+from .youtubejs_runtime import stream_resolution_context
 from ..log import get_logger
 
 
@@ -58,6 +59,7 @@ class YouTubeMusicStreamCache:
                 http_headers=dict(cache_entry.get("http_headers") or {}),
                 display_title=str(cache_entry.get("display_title") or "").strip(),
                 display_artist=str(cache_entry.get("display_artist") or "").strip(),
+                resolver=str(cache_entry.get("resolver") or "").strip(),
             )
 
     def invalidate(self, media_path):
@@ -80,6 +82,7 @@ class YouTubeMusicStreamCache:
         normalized_http_headers = dict(getattr(resolved_playback, "http_headers", {}) or {})
         normalized_display_title = str(getattr(resolved_playback, "display_title", "") or "").strip()
         normalized_display_artist = str(getattr(resolved_playback, "display_artist", "") or "").strip()
+        normalized_resolver = str(getattr(resolved_playback, "resolver", "") or "").strip()
         if not cache_key or not normalized_resolved_url or not is_youtube_music_media_fn(cache_key):
             return resolved_playback
 
@@ -90,6 +93,7 @@ class YouTubeMusicStreamCache:
                 http_headers=normalized_http_headers,
                 display_title=normalized_display_title,
                 display_artist=normalized_display_artist,
+                resolver=normalized_resolver,
             )
 
         with self._lock:
@@ -98,6 +102,7 @@ class YouTubeMusicStreamCache:
                 "http_headers": normalized_http_headers,
                 "display_title": normalized_display_title,
                 "display_artist": normalized_display_artist,
+                "resolver": normalized_resolver,
                 "expires_at": time.monotonic() + cache_ttl_seconds,
             }
 
@@ -106,6 +111,7 @@ class YouTubeMusicStreamCache:
             http_headers=normalized_http_headers,
             display_title=normalized_display_title,
             display_artist=normalized_display_artist,
+            resolver=normalized_resolver,
         )
 
     def prefetch_stream_url(self, media_path, resolve_fn):
@@ -136,7 +142,8 @@ class YouTubeMusicStreamCache:
 
         def worker():
             try:
-                resolved = resolve_fn(cache_key)
+                with stream_resolution_context(channel="prefetch"):
+                    resolved = resolve_fn(cache_key)
                 self.cache_stream_playback(cache_key, resolved)
             except Exception:
                 pass

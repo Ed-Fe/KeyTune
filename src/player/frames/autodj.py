@@ -27,6 +27,7 @@ from ..announcements import (
     ANNOUNCE_PROGRESS,
     ANNOUNCE_STATE,
 )
+from ..youtube_music.youtubejs_runtime import stream_resolution_context
 
 
 _logger = get_logger(__name__)
@@ -58,16 +59,24 @@ class FrameAutoDJMixin:
     def _autodj_enabled_for(self, state=None):
         return self._effective_autodj_settings(state).enabled
 
+    def _resolve_autodj_remote_stream(self, media_path):
+        with stream_resolution_context(channel="prefetch"):
+            return _reject_live_for_analysis(
+                self._get_youtube_music_service().resolve_stream_playback(media_path)
+            )
+
+    def _resolve_autodj_remote_fallback(self, media_path):
+        with stream_resolution_context(channel="prefetch"):
+            return _reject_live_for_analysis(
+                self._get_youtube_music_service().resolve_analysis_fallback(media_path)
+            )
+
     def _initialize_autodj_service(self):
         self.autodj_service = AutoDJService(
             Path(get_app_storage_dir()) / "autodj-analysis.db",
-            remote_resolver=lambda media_path: _reject_live_for_analysis(
-                self._get_youtube_music_service().resolve_stream_playback(media_path)
-            ),
+            remote_resolver=self._resolve_autodj_remote_stream,
             remote_retry_handler=self._handle_autodj_remote_download_retry,
-            remote_fallback_resolver=lambda media_path: _reject_live_for_analysis(
-                self._get_youtube_music_service().resolve_analysis_fallback(media_path)
-            ),
+            remote_fallback_resolver=self._resolve_autodj_remote_fallback,
         )
         self._autodj_transition_requests = {}
         self._autodj_session_requests = {}

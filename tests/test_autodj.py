@@ -2169,3 +2169,26 @@ class AutoDJTests(unittest.TestCase):
                 )
 
         open_url.assert_not_called()
+
+    def test_autodj_remote_resolvers_use_prefetch_channel(self):
+        from player.frames.autodj import FrameAutoDJMixin
+        from player.youtube_music.youtubejs_runtime import current_worker_channel
+
+        observed_channels = []
+        fake_service = SimpleNamespace(
+            resolve_stream_playback=lambda path: (observed_channels.append(("primary", current_worker_channel(), path)) or path),
+            resolve_analysis_fallback=lambda path: (observed_channels.append(("fallback", current_worker_channel(), path)) or path),
+        )
+        frame = FrameAutoDJMixin()
+        frame._get_youtube_music_service = lambda: fake_service
+
+        frame._resolve_autodj_remote_stream("https://music.youtube.com/watch?v=abc123DEF45")
+        frame._resolve_autodj_remote_fallback("https://music.youtube.com/watch?v=abc123DEF45")
+
+        self.assertEqual(
+            observed_channels,
+            [
+                ("primary", "prefetch", "https://music.youtube.com/watch?v=abc123DEF45"),
+                ("fallback", "prefetch", "https://music.youtube.com/watch?v=abc123DEF45"),
+            ],
+        )

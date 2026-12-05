@@ -5,12 +5,14 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import queue
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from urllib import error, request
 
 from ..constants import APP_TITLE, APP_VERSION, UPDATE_DOWNLOAD_CHUNK_SIZE, UPDATE_HTTP_TIMEOUT_SECONDS
@@ -306,6 +308,18 @@ def install_or_update_yt_dlp_executable(
             shutil.rmtree(download_dir, ignore_errors=True)
 
 
+def _terminate_process(process) -> None:
+    try:
+        if process.poll() is None:
+            process.kill()
+    except OSError:
+        pass
+    try:
+        process.wait(timeout=2)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
 def extract_info(
     media_path: str,
     *,
@@ -324,6 +338,8 @@ def extract_info(
     quiet: bool = True,
     no_warnings: bool = False,
 ) -> YtDlpJsonResponse:
+    from .youtubejs_runtime import PlaybackRequestSupersededError, is_current_resolution_cancelled
+
     executable_path = find_yt_dlp_executable_path()
     if executable_path is None:
         raise RuntimeError(
@@ -334,6 +350,9 @@ def extract_info(
     normalized_media_path = str(media_path or "").strip()
     if not normalized_media_path:
         raise RuntimeError(_("Nenhuma mídia válida foi informada ao yt-dlp."))
+
+    if is_current_resolution_cancelled():
+        raise PlaybackRequestSupersededError("Playback request superseded.")
 
     command = _build_yt_dlp_command(
         executable_path=executable_path,
@@ -354,26 +373,60 @@ def extract_info(
         no_warnings=no_warnings,
     )
 
+    timeout_seconds = max(5, int(socket_timeout_seconds or 0) + 20)
     try:
-        completed_process = subprocess.run(
+        process = subprocess.Popen(
             command,
-            check=False,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=max(5, int(socket_timeout_seconds or 0) + 20),
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except FileNotFoundError as exc:
         raise RuntimeError(_("Não foi possível iniciar o executável yt-dlp.")) from exc
-    except subprocess.TimeoutExpired as exc:
-        raise RuntimeError(_("O yt-dlp demorou demais para responder e foi interrompido.")) from exc
     except OSError as exc:
         raise RuntimeError(_("O executável yt-dlp falhou ao iniciar.")) from exc
 
-    stdout_text = str(completed_process.stdout or "").strip()
-    stderr_text = str(completed_process.stderr or "").strip()
+    result_queue: queue.Queue[tuple[str, str, Exception | None]] = queue.Queue(maxsize=1)
+
+    def read_output() -> None:
+        try:
+            out, err = process.communicate()
+            result_queue.put((str(out or ""), str(err or ""), None))
+        except Exception as exc:
+            result_queue.put(("", "", exc))
+
+    reader = threading.Thread(target=read_output, daemon=True)
+    reader.start()
+    deadline = time.monotonic() + timeout_seconds
+    try:
+        while reader.is_alive():
+            if is_current_resolution_cancelled():
+                _terminate_process(process)
+                reader.join(timeout=1)
+                raise PlaybackRequestSupersededError("Playback request superseded.")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            reader.join(min(0.1, remaining))
+        if reader.is_alive():
+            _terminate_process(process)
+            reader.join(timeout=1)
+            raise RuntimeError(_("O yt-dlp demorou demais para responder e foi interrompido."))
+    except PlaybackRequestSupersededError:
+        raise
+    except BaseException:
+        _terminate_process(process)
+        raise
+
+    raw_stdout, raw_stderr, comm_error = result_queue.get_nowait()
+    if comm_error is not None:
+        raise RuntimeError(_("O executável yt-dlp falhou ao iniciar.")) from comm_error
+
+    stdout_text = raw_stdout.strip()
+    stderr_text = raw_stderr.strip()
     parsed_data = _parse_yt_dlp_json(stdout_text)
     if parsed_data is not None:
         return YtDlpJsonResponse(

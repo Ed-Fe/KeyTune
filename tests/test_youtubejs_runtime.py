@@ -142,6 +142,87 @@ class YouTubeJSRuntimeTests(unittest.TestCase):
 
         install_resource.assert_not_called()
 
+    @patch("player.youtube_music.youtubejs_runtime.os.path.isdir", return_value=True)
+    @patch("player.youtube_music.youtubejs_runtime.os.path.isfile", return_value=True)
+    @patch(
+        "player.youtube_music.youtubejs_runtime.find_all_available_javascript_runtimes",
+        return_value={"node": "C:/Program Files/nodejs/node.exe"},
+    )
+    @patch("player.youtube_music.youtubejs_runtime.subprocess.Popen")
+    def test_prefetch_channel_does_not_block_playback_channel(self, start_process, _find_runtimes, _is_file, _is_dir):
+        import threading
+
+        prefetch_entered = threading.Event()
+        release_prefetch = threading.Event()
+
+        def handle(request, respond):
+            if request.get("media_url") == "p":
+                prefetch_entered.set()
+                release_prefetch.wait(timeout=3)
+                respond({"stream_url": "https://example.com/prefetch"})
+                return
+            respond({"stream_url": "https://example.com/playback"})
+
+        start_process.return_value = FakeProcess(handle)
+        prefetch_result = {}
+
+        def run_prefetch():
+            with youtubejs_runtime.stream_resolution_context(channel="prefetch"):
+                prefetch_result["data"] = youtubejs_runtime._request_worker({"media_url": "p"})
+
+        prefetch_thread = threading.Thread(target=run_prefetch, daemon=True)
+        prefetch_thread.start()
+        self.assertTrue(prefetch_entered.wait(timeout=2))
+
+        with youtubejs_runtime.stream_resolution_context(channel="playback"):
+            playback_result = youtubejs_runtime._request_worker({"media_url": "m"})
+
+        self.assertEqual(playback_result["stream_url"], "https://example.com/playback")
+        release_prefetch.set()
+        prefetch_thread.join(timeout=2)
+        self.assertEqual(prefetch_result["data"]["stream_url"], "https://example.com/prefetch")
+
+    @patch("player.youtube_music.youtubejs_runtime.os.path.isdir", return_value=True)
+    @patch("player.youtube_music.youtubejs_runtime.os.path.isfile", return_value=True)
+    @patch(
+        "player.youtube_music.youtubejs_runtime.find_all_available_javascript_runtimes",
+        return_value={"node": "C:/Program Files/nodejs/node.exe"},
+    )
+    @patch("player.youtube_music.youtubejs_runtime.subprocess.Popen")
+    def test_cancelled_request_aborts_without_killing_shared_worker(self, start_process, _find_runtimes, _is_file, _is_dir):
+        import threading
+
+        release_slow = threading.Event()
+
+        def handle(request, respond):
+            if request.get("media_url") == "slow":
+                release_slow.wait(timeout=3)
+            respond({"stream_url": f"https://example.com/{request.get('media_url')}"})
+
+        process = FakeProcess(handle)
+        start_process.return_value = process
+        cancelled = False
+
+        def cancel_soon():
+            nonlocal cancelled
+            cancelled = True
+
+        timer = threading.Timer(0.05, cancel_soon)
+        timer.start()
+        try:
+            with youtubejs_runtime.stream_resolution_context(
+                channel="playback",
+                is_cancelled=lambda: cancelled,
+            ):
+                with self.assertRaises(youtubejs_runtime.PlaybackRequestSupersededError):
+                    youtubejs_runtime._request_worker({"media_url": "slow"})
+        finally:
+            timer.cancel()
+            release_slow.set()
+
+        self.assertIsNone(process.poll())
+        start_process.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()
