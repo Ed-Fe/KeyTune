@@ -1,0 +1,18 @@
+{
+  "view": {
+    "version": 1,
+    "id": "search",
+    "title": "Busca",
+    "controls": [
+      {"id": "heading", "kind": "heading", "label": "Busca de mídia"},
+      {"id": "query", "kind": "text", "label": "Pesquisar mídia"},
+      {"id": "filter", "kind": "checkbox", "label": "Somente áudio"},
+      {"id": "go", "kind": "button", "label": "Pesquisar"}
+    ]
+  },
+  "events": [
+    {"viewId": "search", "controlId": "query", "type": "change", "value": "rádio"},
+    {"viewId": "search", "controlId": "filter", "type": "change", "value": true},
+    {"viewId": "search", "controlId": "go", "type": "activate"}
+  ]
+}

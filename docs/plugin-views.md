@@ -56,3 +56,6 @@ Before activation, run the Windows accessibility audit and verify NVDA keyboard
 traversal and Android TalkBack with a real screen, including labels and update
 focus. The Android instrumentation smoke test only checks widgets and events;
 it does not simulate a screen reader or guarantee OS accessibility behavior.
+
+The two native renderer tests consume one shared screen and expected event
+sequence, so Windows and Android cannot silently diverge on this example.

@@ -13,6 +13,8 @@ import androidx.core.view.ViewCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,17 +26,15 @@ class PortableViewRendererTest {
     @Test
     fun nativeNamesAndActionsFollowDeclaredOrder() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val fixture = instrumentation.context.assets.open("portable-view-parity.json")
+            .bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+        val raw = fixture.getJSONObject("view").toTestMap()
+        val expectedEvents = fixture.getJSONArray("events").let { events ->
+            List(events.length()) { index -> events.getJSONObject(index).toTestMap() }
+        }
+        instrumentation.runOnMainSync {
             val container = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            val raw = mapOf(
-                "version" to 1, "id" to "search", "title" to "Busca",
-                "controls" to listOf(
-                    mapOf("id" to "heading", "kind" to "heading", "label" to "Busca de mídia"),
-                    mapOf("id" to "query", "kind" to "text", "label" to "Pesquisar mídia"),
-                    mapOf("id" to "filter", "kind" to "checkbox", "label" to "Somente áudio"),
-                    mapOf("id" to "go", "kind" to "button", "label" to "Pesquisar"),
-                ),
-            )
             val actions = mutableListOf<Map<String, Any?>>()
             PortableViewRenderer.populate(container, raw) { actions.add(it) }
             assertEquals(5, container.childCount)
@@ -51,8 +51,7 @@ class PortableViewRendererTest {
             input.setText("rádio")
             check.performClick()
             button.performClick()
-            assertEquals(listOf("query", "filter", "go"), actions.map { it["controlId"] })
-            assertEquals(listOf("rádio", true, null), actions.map { it["value"] })
+            assertEquals(expectedEvents, actions)
         }
     }
     @Test
@@ -88,4 +87,15 @@ class PortableViewRendererTest {
         }
     }
 
+}
+
+private fun JSONObject.toTestMap(): Map<String, Any?> = keys().asSequence().associateWith { key ->
+    get(key).toTestValue()
+}
+
+private fun Any.toTestValue(): Any? = when {
+    this === JSONObject.NULL -> null
+    this is JSONObject -> toTestMap()
+    this is JSONArray -> List(length()) { index -> get(index).toTestValue() }
+    else -> this
 }
