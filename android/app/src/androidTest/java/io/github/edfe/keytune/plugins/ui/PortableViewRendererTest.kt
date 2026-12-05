@@ -78,7 +78,7 @@ class PortableViewRendererTest {
             val list = container.getChildAt(3) as ListView
             assertEquals(spinner.id, (container.getChildAt(0) as TextView).labelFor)
             assertEquals(list.id, (container.getChildAt(2) as TextView).labelFor)
-            val listener = spinner.onItemSelectedListener
+            val listener = requireNotNull(spinner.onItemSelectedListener)
             listener.onItemSelected(spinner, null, 0, 0)
             assertTrue(actions.isEmpty())
             listener.onItemSelected(spinner, null, 1, 1)
