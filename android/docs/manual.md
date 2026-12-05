@@ -247,7 +247,8 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   atualizações**. O app também verifica sozinho 2 segundos depois de abrir e só fala
   quando há versão nova. A caixa mostra, cada um numa linha, a versão nova, a instalada,
   o arquivo, o tamanho e o aviso de alfa; o botão **Histórico de mudanças** abre o que
-  mudou naquela versão, com os grupos como cabeçalhos; **Baixar e instalar** baixa o `KeyTune-Android.apk` da release
+  mudou naquela versão. Toque duas vezes num tópico com o TalkBack para expandir ou
+  recolher; cada item pode ser lido separadamente; **Baixar e instalar** baixa o `KeyTune-Android.apk` da release
   do GitHub, confere o SHA-256 do `.sha256` ao lado e entrega ao instalador do Android.
 - **KeyTube (YouTube Music):** abre pelo botão KeyTube da barra do alto. A tela segue o
   Windows: a busca (**Buscar ou colar link**), os botões **Onde buscar** (YouTube Music
@@ -324,7 +325,8 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   **Geral**, **Sobre**. O **Manual** é este texto, no idioma do app (o espanhol usa o
   inglês enquanto não há tradução), com cada título como cabeçalho do TalkBack. O
   **Histórico de mudanças** lista as versões do KeyTune para Android, com as notas da
-  próxima (**Não lançado**) primeiro. O **Diagnóstico** confere, uma linha por item, o
+  próxima (**Não lançado**) primeiro. Escolha uma versão e expanda só os tópicos que
+  quiser ler. O **Diagnóstico** confere, uma linha por item, o
   aplicativo e o canal, o aparelho, a internet, o áudio de um vídeo público do YouTube
   pelos dois caminhos do app (o rápido e a NewPipe, sem a conta), as rádios, os podcasts e
   as letras. Nas ações da tela, **Copiar relatório** e **Compartilhar relatório** levam o

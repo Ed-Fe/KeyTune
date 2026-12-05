@@ -5,6 +5,7 @@ import android.view.View
 import androidx.core.os.bundleOf
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AboutDocs
+import kotlinx.coroutines.Job
 import java.io.IOException
 
 /**
@@ -16,14 +17,13 @@ import java.io.IOException
  */
 class AboutFragment : ListScreen() {
     private val page: String get() = arguments?.getString(ARG_PAGE) ?: CHANGELOG
-    private val file: String get() = arguments?.getString(ARG_FILE).orEmpty()
+    private var notesJob: Job? = null
 
     override val screenTitle: String
         get() = when (page) {
             ABOUT -> getString(R.string.settings_about)
             MANUAL -> getString(R.string.about_manual)
             CREDITS -> getString(R.string.about_credits)
-            VERSION -> versionTitle(AboutDocs.parseChangelogName(file))
             else -> getString(R.string.about_changelog)
         }
 
@@ -32,7 +32,6 @@ class AboutFragment : ListScreen() {
         val context = requireContext().applicationContext
         val language = resources.configuration.locales[0].language
         val page = page
-        val file = file
         // O nome da tela no alto, como nas outras listas: sem ele, ficava uma faixa vazia ali.
         setHeading(screenTitle)
         if (page == ABOUT) {
@@ -45,7 +44,6 @@ class AboutFragment : ListScreen() {
                 when (page) {
                     MANUAL -> manualDoc(context.assets, language)
                     CREDITS -> creditsDoc(context.assets, language)
-                    VERSION -> readAsset(context.assets, "$CHANGELOG_DIR/$file")
                     else -> versionsDoc(context.assets, language)
                 }
             },
@@ -59,7 +57,6 @@ class AboutFragment : ListScreen() {
             is VersionsDoc -> versionRows(doc)
             is CreditsDoc -> creditRows(doc)
             is ManualDoc -> manualRows(doc)
-            is String -> noteRows(doc)
             else -> emptyList()
         }
         showRows(rows, getString(R.string.about_unavailable))
@@ -123,7 +120,7 @@ class AboutFragment : ListScreen() {
             title = versionTitle(entry),
             detail = longDate(date),
             clickLabel = getString(R.string.open),
-            onClick = { main.push(newVersion(entry.name)) },
+            onClick = { showVersionNotes(entry) },
         )
     }
 
@@ -135,11 +132,17 @@ class AboutFragment : ListScreen() {
         date
     }
 
-    /** As notas de uma versão: os grupos (Adicionado, Corrigido) são cabeçalhos, e cada item uma linha. */
-    private fun noteRows(markdown: String): List<Row> =
-        AboutDocs.changelogLines(markdown).mapIndexed { index, line ->
-            Row(id = "line_$index", title = line.text, heading = line.heading)
+    private fun showVersionNotes(entry: AboutDocs.ChangelogFile) {
+        if (notesJob?.isActive == true) return
+        val context = requireContext().applicationContext
+        notesJob = background(
+            work = { readAsset(context.assets, "$CHANGELOG_DIR/${entry.name}") },
+        ) { markdown ->
+            if (isViewReady && !isHidden) {
+                ReadingDialog.showChangelog(requireContext(), versionTitle(entry), markdown, getString(R.string.about_unavailable))
+            }
         }
+    }
 
     // --- Créditos -----------------------------------------------------------------
 
@@ -192,11 +195,9 @@ class AboutFragment : ListScreen() {
 
     companion object {
         private const val ARG_PAGE = "page"
-        private const val ARG_FILE = "file"
         private const val ABOUT = "about"
         private const val MANUAL = "manual"
         private const val CHANGELOG = "changelog"
-        private const val VERSION = "version"
         private const val CREDITS = "credits"
 
         /** As pastas em que o build põe os arquivos de `docs` (veja `app/build.gradle.kts`). */
@@ -227,7 +228,6 @@ class AboutFragment : ListScreen() {
 
         fun credits() = AboutFragment().apply { arguments = bundleOf(ARG_PAGE to CREDITS) }
 
-        private fun newVersion(file: String) = AboutFragment().apply { arguments = bundleOf(ARG_PAGE to VERSION, ARG_FILE to file) }
 
         private fun readAsset(assets: android.content.res.AssetManager, path: String): String = try {
             assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }

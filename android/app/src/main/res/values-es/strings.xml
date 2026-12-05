@@ -1556,4 +1556,8 @@
     <string name="download_cancel_one">Cancelar descarga</string>
     <string name="download_keep">Seguir descargando</string>
     <string name="download_cancelled_one">Descarga cancelada: %1$s.</string>
+    <string name="changelog_expanded">Expandido</string>
+    <string name="changelog_collapsed">Contraído</string>
+    <string name="changelog_expand">Expandir tema</string>
+    <string name="changelog_collapse">Contraer tema</string>
 </resources>

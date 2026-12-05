@@ -1,12 +1,13 @@
-"""Histórico de mudanças: escolha uma versão e leia o que mudou nela."""
+"""Histórico de mudanças: escolha uma versão e um tópico."""
 
 from __future__ import annotations
 
 import wx
 
 from ..i18n import _
-from ..reading_dialog import add_reading_field
 from .service import ChangelogEntry, list_changelog_entries
+from ..changelog_reader import TopicReader
+from ..changelog_topics import Topic, parse_topics
 
 
 class ChangelogDialog(wx.Dialog):
@@ -17,18 +18,19 @@ class ChangelogDialog(wx.Dialog):
             style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
         )
 
-        self.entries = list(entries) if entries is not None else list_changelog_entries()
+        empty_text = _("Nenhum histórico de mudanças foi encontrado nesta instalação.")
         root_sizer = wx.BoxSizer(wx.VERTICAL)
-
-        versions_label = wx.StaticText(self, label=_("&Versões:"))
-        self.versions_list = wx.ListBox(self, choices=[self._entry_label(entry) for entry in self.entries])
-        self.versions_list.SetName(_("Versões"))
-        self.versions_list.SetMinSize(self.FromDIP(wx.Size(520, 110)))
-        root_sizer.Add(versions_label, 0, wx.LEFT | wx.RIGHT | wx.TOP | wx.EXPAND, 10)
-        root_sizer.Add(self.versions_list, 0, wx.ALL | wx.EXPAND, 10)
-
-        self.notes_ctrl = add_reading_field(self, root_sizer, _("&Mudanças da versão"), self._empty_text())
-        self.notes_ctrl.SetMinSize(self.FromDIP(wx.Size(520, 260)))
+        self.reader = TopicReader(self, root_sizer, empty_text)
+        topics = []
+        for entry in entries if entries is not None else list_changelog_entries():
+            title = self._entry_label(entry)
+            try:
+                topic = parse_topics(entry.path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError):
+                topic = Topic(title, [empty_text])
+            topic.title = title
+            topics.append(topic)
+        self.reader.set_topics(topics)
 
         close_button = wx.Button(self, wx.ID_CLOSE, _("&Fechar"))
         close_button.SetDefault()
@@ -40,11 +42,6 @@ class ChangelogDialog(wx.Dialog):
         self.SetMinSize(self.GetSize())
         self.CentreOnParent()
 
-        self.versions_list.Bind(wx.EVT_LISTBOX, self.on_select_version)
-        if self.entries:
-            self.versions_list.SetSelection(0)
-            self._show_entry(self.entries[0])
-
     @staticmethod
     def _entry_label(entry: ChangelogEntry) -> str:
         if entry.is_unreleased:
@@ -52,20 +49,3 @@ class ChangelogDialog(wx.Dialog):
         if entry.date:
             return _("{version} ({date})").format(version=entry.version, date=entry.date)
         return entry.version
-
-    @staticmethod
-    def _empty_text() -> str:
-        return _("Nenhum histórico de mudanças foi encontrado nesta instalação.")
-
-    def _show_entry(self, entry: ChangelogEntry):
-        try:
-            text = entry.read_text()
-        except OSError:
-            text = self._empty_text()
-        self.notes_ctrl.SetValue(text)
-        self.notes_ctrl.SetInsertionPoint(0)
-
-    def on_select_version(self, _event):
-        index = self.versions_list.GetSelection()
-        if 0 <= index < len(self.entries):
-            self._show_entry(self.entries[index])

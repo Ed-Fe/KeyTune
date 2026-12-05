@@ -5702,3 +5702,15 @@ msgstr "There is no text to read."
 #. update_release_page
 msgid "a página da versão"
 msgstr "the version page"
+
+msgid "Expandido"
+msgstr "Expanded"
+
+msgid "Recolhido"
+msgstr "Collapsed"
+
+msgid "Expandir tópico"
+msgstr "Expand topic"
+
+msgid "Recolher tópico"
+msgstr "Collapse topic"

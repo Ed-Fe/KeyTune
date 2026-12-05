@@ -1556,4 +1556,8 @@
     <string name="download_cancel_one">Cancel download</string>
     <string name="download_keep">Keep downloading</string>
     <string name="download_cancelled_one">Download canceled: %1$s.</string>
+    <string name="changelog_expanded">Expanded</string>
+    <string name="changelog_collapsed">Collapsed</string>
+    <string name="changelog_expand">Expand topic</string>
+    <string name="changelog_collapse">Collapse topic</string>
 </resources>

@@ -255,7 +255,7 @@ def _update_info():
         latest_version="1.0.1",
         release_name="1.0.1",
         release_page_url="https://example.invalid",
-        release_notes="Notas.",
+        release_notes="### Adicionado\n\n#### Reprodução\n\n- Um recurso novo.",
         archive_name="KeyTune-Setup.exe",
         archive_url="https://example.invalid/KeyTune-Setup.exe",
         archive_size_bytes=1,

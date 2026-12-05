@@ -11,7 +11,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.edfe.keytune.BuildConfig
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
-import io.github.edfe.keytune.core.AboutDocs
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.databinding.DialogUpdateAvailableBinding
@@ -152,12 +151,13 @@ class UpdateFlow(private val activity: MainActivity) {
         builder.show()
     }
 
-    /** O que mudou na versão nova: os grupos são cabeçalhos, cada item uma linha, e os links abrem. */
     private fun showNotes(info: UpdateInfo) {
-        val lines = AboutDocs.changelogLines(info.notes, keepLinks = true)
-            .map { ReadingDialog.Line(it.text, it.heading) }
-            .ifEmpty { listOf(ReadingDialog.Line(activity.getString(R.string.update_notes_missing))) }
-        ReadingDialog.show(activity, activity.getString(R.string.update_notes_title, info.latestVersion), lines)
+        ReadingDialog.showChangelog(
+            activity,
+            activity.getString(R.string.update_notes_title, info.latestVersion),
+            info.notes,
+            activity.getString(R.string.update_notes_missing),
+        )
     }
 
     private fun download(info: UpdateInfo) {

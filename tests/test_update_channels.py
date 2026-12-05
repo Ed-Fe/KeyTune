@@ -379,6 +379,26 @@ class CheckForUpdateChannelTests(unittest.TestCase):
         ):
             self.assertEqual(service.check_for_update(service.CHANNEL_ALPHA).latest_version, "2.7.0-alpha.5")
 
+    def test_alpha_skips_android_pages_until_it_finds_a_windows_release(self):
+        android = _release("v2.7.0-alpha.50", prerelease=True, assets=(
+            "KeyTune-Android.apk", "KeyTune-Android.apk.sha256",
+        ))
+        with patch.object(service, "APP_VERSION", "2.6.0"), patch.object(
+            service, "_fetch_json_list",
+            side_effect=[[android] * service._ALPHA_RELEASES_PAGE_SIZE, self.release_list],
+        ) as fetch:
+            self.assertEqual(service.check_for_update(service.CHANNEL_ALPHA).latest_version, "2.7.0-alpha.5")
+        self.assertTrue(fetch.call_args_list[1].args[0].endswith("&page=2"))
+
+    def test_alpha_with_android_hash_but_no_windows_hash_is_skipped(self):
+        partial = _release("v2.7.0-alpha.9", prerelease=True, assets=(
+            "KeyTune-Setup.exe", "KeyTune-Android.apk", "KeyTune-Android.apk.sha256",
+        ))
+        with patch.object(service, "APP_VERSION", "2.6.0"), patch.object(
+            service, "_fetch_json_list", return_value=[partial, *self.release_list]
+        ):
+            self.assertEqual(service.check_for_update(service.CHANNEL_ALPHA).latest_version, "2.7.0-alpha.5")
+
     def test_default_channel_is_stable(self):
         with patch.object(service, "APP_VERSION", "2.5.0"), patch.object(
             service, "_fetch_json", return_value=_release("v2.6.0")

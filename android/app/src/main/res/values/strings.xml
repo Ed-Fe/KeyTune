@@ -1625,4 +1625,8 @@
     <string name="download_cancel_one">Cancelar download</string>
     <string name="download_keep">Continuar baixando</string>
     <string name="download_cancelled_one">Download cancelado: %1$s.</string>
+    <string name="changelog_expanded">Expandido</string>
+    <string name="changelog_collapsed">Recolhido</string>
+    <string name="changelog_expand">Expandir tópico</string>
+    <string name="changelog_collapse">Recolher tópico</string>
 </resources>

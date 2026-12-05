@@ -5978,3 +5978,19 @@ msgstr ""
 #. download_cancelled_one
 msgid "Download cancelado: %1$s."
 msgstr ""
+
+#. changelog_expanded
+msgid "Expandido"
+msgstr ""
+
+#. changelog_collapsed
+msgid "Recolhido"
+msgstr ""
+
+#. changelog_expand
+msgid "Expandir tópico"
+msgstr ""
+
+#. changelog_collapse
+msgid "Recolher tópico"
+msgstr ""
