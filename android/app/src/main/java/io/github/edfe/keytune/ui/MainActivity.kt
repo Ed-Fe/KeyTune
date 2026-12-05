@@ -34,6 +34,8 @@ import io.github.edfe.keytune.update.UpdateInstaller
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var miniActions: MiniPlayerActions
+    /** O último destino já enfileirado, mas que ainda não entrou pela transação do FragmentManager. */
+    private var pendingScreen: Fragment? = null
     private val marksChanged: () -> Unit = { hub.controller?.let(::updateMiniPlayer) }
     lateinit var hub: PlayerHub
         private set
@@ -78,7 +80,10 @@ class MainActivity : AppCompatActivity() {
         binding.toolbar.inflateMenu(R.menu.main)
         // O botão do canto esquerdo: o Voltar, que só aparece quando há para onde voltar.
         binding.toolbar.setNavigationOnClickListener {
-            if (canGoBack()) onBackPressedDispatcher.onBackPressed()
+            val visible = visibleFragment() as? ListScreen
+            if (visible?.goBackWithinScreen() != true && supportFragmentManager.backStackEntryCount > 0) {
+                onBackPressedDispatcher.onBackPressed()
+            }
         }
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -109,6 +114,7 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNav.setOnItemSelectedListener { item -> showTab(item.itemId) }
         binding.bottomNav.setOnItemReselectedListener { showTab(it.itemId) }
         supportFragmentManager.addOnBackStackChangedListener {
+            if (pendingScreen?.isAdded != false) pendingScreen = null
             refreshTitle()
             if (supportFragmentManager.backStackEntryCount == 0) focusReturnAnchor()
         }
@@ -268,6 +274,9 @@ class MainActivity : AppCompatActivity() {
     /** Mostra uma aba. Telas de detalhe abertas por cima de outra aba são fechadas. */
     fun showTab(menuId: Int): Boolean {
         val manager = supportFragmentManager
+        if (manager.isStateSaved) return false
+        // Uma tela pedida no mesmo quadro também faz parte da pilha que a aba vai fechar.
+        if (pendingScreen != null) manager.executePendingTransactions()
         // Trocar de aba fecha toda a pilha, inclusive uma conversão coberta por outra tela.
         for (conversion in manager.fragments.asReversed().filterIsInstance<ConversionFragment>()) {
             if (!conversion.isAdded) continue
@@ -309,10 +318,15 @@ class MainActivity : AppCompatActivity() {
     /** Abre uma tela de detalhe por cima da atual; o Voltar a fecha. */
     fun push(fragment: Fragment) {
         val manager = supportFragmentManager
-        val current = visibleFragment()
+        if (manager.isStateSaved) return
+        val queued = pendingScreen
+        // Dois toques rápidos não empilham Downloads, KeyTube ou outra tela sem argumentos.
+        if (queued != null && queued.javaClass == fragment.javaClass && queued.arguments == null && fragment.arguments == null) return
+        val current = queued ?: visibleFragment()
         val transaction = manager.beginTransaction().setReorderingAllowed(true)
         current?.let(transaction::hide)
         transaction.add(R.id.content, fragment).addToBackStack(null).commit()
+        pendingScreen = fragment
     }
 
     fun visibleFragment(): Fragment? =
@@ -358,7 +372,7 @@ class MainActivity : AppCompatActivity() {
         // O equalizador, o KeyTube e as Preferências ficam só nas abas (no começo delas e
         // dentro das pastas): numa tela aberta por cima (as Preferências, o player, o
         // KeyTube), a barra tem o Voltar e o que é da própria tela.
-        val onTab = supportFragmentManager.backStackEntryCount == 0
+        val onTab = tabs.any { it.tag == visible?.tag }
         menu.findItem(R.id.action_equalizer)?.isVisible = onTab
         menu.findItem(R.id.action_keytube)?.isVisible = onTab && visible !is KeyTubeFragment
         menu.findItem(R.id.action_settings)?.isVisible = onTab && !isPreferencesRoot(visible)
