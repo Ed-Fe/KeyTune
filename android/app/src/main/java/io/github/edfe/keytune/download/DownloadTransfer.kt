@@ -1,19 +1,48 @@
 package io.github.edfe.keytune.download
 
+import android.content.Context
 import io.github.edfe.keytune.core.DownloadNames
+import io.github.edfe.keytune.core.MediaTypes
+import io.github.edfe.keytune.keytube.KeyTubeException
+import io.github.edfe.keytune.keytube.YouTubeLinks
+import io.github.edfe.keytune.net.YtDlpResolver
 import io.github.edfe.keytune.keytube.KeyTubeExtractor
 import io.github.edfe.keytune.net.Http
+import java.io.BufferedInputStream
 import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.ProtocolException
+import javax.net.ssl.SSLException
 
 /** Quem conta o que chegou; [add] verifica o cancelamento inclusive com zero bytes. */
 internal interface TransferProgress {
     var total: Long?
     fun add(bytes: Int)
+}
+
+internal class DownloadHttpFailure(val status: Int, val fromYouTubeCdn: Boolean = false) : IOException("HTTP $status")
+internal class UnsupportedDownloadStream : IOException("Adaptive manifest downloads are not supported")
+
+/** Failures from the native extractor/transfer only, not from local processing or saving. */
+internal fun shouldRetryNativeDownload(failure: Exception): Boolean {
+    if (generateSequence<Throwable>(failure) { it.cause }.take(8).any {
+        it is SSLException || it is ProtocolException || it is SecurityException
+    }) return false
+    val reason = KeyTubeException.reasonOf(failure)
+    if (reason != null) return reason in setOf(
+        KeyTubeException.Reason.NETWORK, KeyTubeException.Reason.NO_AUDIO, KeyTubeException.Reason.FAILED,
+        KeyTubeException.Reason.DOWNLOAD_FORMAT,
+    )
+    return when (failure) {
+        is DownloadHttpFailure -> failure.status in setOf(408, 416, 429, 500, 502, 503, 504) ||
+            (failure.status == 403 && failure.fromYouTubeCdn)
+        is UnsupportedDownloadStream -> false
+        else -> failure is IOException
+    }
 }
 
 internal class DownloadTransfer(private val session: () -> String?) {
@@ -30,6 +59,8 @@ internal class DownloadTransfer(private val session: () -> String?) {
         val companionAudio: Source? = null,
         val heightFallback: Boolean = false,
         val actualHeight: Int? = null,
+        val primaryHasVideo: Boolean = false,
+        val resolvedTitle: String? = null,
     )
 
     fun plan(request: MediaDownloads.Request): Plan {
@@ -48,11 +79,53 @@ internal class DownloadTransfer(private val session: () -> String?) {
             )
         }
         val url = request.url ?: throw IOException("nothing to download")
-        val extension = DownloadNames.extensionFor(request.mime, url).takeIf {
+        val directVideo = request.videoAllowed && !request.resolvePage
+        val rawExtension = MediaTypes.extensionOf(url.substringBefore('?').substringBefore('#').substringAfterLast('/'))
+        val extension = if (directVideo) {
+            rawExtension.takeIf { it in MediaTypes.VIDEO_EXTENSIONS } ?: when (request.mime) {
+                "video/mp4" -> "mp4"
+                "video/webm" -> "webm"
+                "video/x-matroska" -> "mkv"
+                "video/quicktime" -> "mov"
+                "video/mp2t" -> "ts"
+                else -> null
+            }
+        } else DownloadNames.extensionFor(request.mime, url).takeIf {
             it != "mp3" || request.mime?.substringBefore(';')?.trim()?.lowercase() in setOf("audio/mpeg", "audio/mp3") ||
                 url.substringBefore('?').substringBefore('#').endsWith(".mp3", ignoreCase = true)
         }
-        return Plan(Source(url, mapOf("User-Agent" to Http.USER_AGENT), request.mime, false, extension))
+        if (isDownloadManifest(url, request.mime)) throw UnsupportedDownloadStream()
+        return Plan(Source(url, mapOf("User-Agent" to Http.USER_AGENT), request.mime, false, extension),
+            primaryHasVideo = directVideo)
+    }
+
+    suspend fun resolvedPlan(context: Context, request: MediaDownloads.Request): Plan {
+        val url = request.videoId?.let(YouTubeLinks::extractorUrl) ?: request.url
+            ?: throw IOException("nothing to download")
+        val options = request.options
+        val video = options.kind == DownloadKind.VIDEO
+        val result = YtDlpResolver.resolve(
+            context, url, if (video) YtDlpResolver.Mode.DOWNLOAD_VIDEO else YtDlpResolver.Mode.DOWNLOAD_AUDIO,
+            options.videoHeight.takeIf { video } ?: 0, options.audioQuality == DownloadAudioQuality.M4A,
+        )
+        fun YtDlpResolver.Stream.source(): Source {
+            if (isHls || isDownloadManifest(url, mime)) throw UnsupportedDownloadStream()
+            return Source(url, headers, mime, inPieces = false, extension = extension)
+        }
+        return Plan(
+            result.primary.source(), result.companionAudio?.source(),
+            heightFallback = video && options.videoHeight > 0 && result.height != options.videoHeight,
+            actualHeight = result.height,
+            primaryHasVideo = result.primary.hasVideo,
+            resolvedTitle = result.title?.takeIf { request.resolvePage && it.isNotBlank() },
+        )
+    }
+
+    private fun isDownloadManifest(url: String, mime: String?): Boolean {
+        val path = url.substringBefore('?').substringBefore('#').lowercase()
+        val type = mime?.substringBefore(';')?.trim()?.lowercase()
+        return path.endsWith(".m3u8") || path.endsWith(".m3u") || path.endsWith(".mpd") ||
+            type?.contains("mpegurl") == true || type == "application/dash+xml"
     }
 
     /**
@@ -70,6 +143,9 @@ internal class DownloadTransfer(private val session: () -> String?) {
             try {
                 withConnection(source, end?.let { "bytes=$start-$it" }, etag) { connection ->
                     val code = network { connection.responseCode }
+                    if (code in 200..299 && isDownloadManifest(connection.url.toString(), connection.contentType)) {
+                        throw UnsupportedDownloadStream()
+                    }
                     val contentLength = connection.contentLengthLong.takeIf { it >= 0 }
                     val nextEtag = connection.getHeaderField("ETag")?.takeUnless { it.startsWith("W/") }
                     if (etag != null && nextEtag != null && nextEtag != etag) throw IOException("media changed during transfer")
@@ -87,7 +163,7 @@ internal class DownloadTransfer(private val session: () -> String?) {
                             total = range.total
                             progress.total = total
                             val copied = network { connection.inputStream }.let {
-                                pump(it, output, progress, size) { count -> start += count }
+                                it.use { input -> pump(input, output, progress, size, start == 0L) { count -> start += count } }
                             }
                             if (copied < size) throw RetryableTransfer(EOFException("short partial response"))
                         }
@@ -96,16 +172,19 @@ internal class DownloadTransfer(private val session: () -> String?) {
                             if (total != null && total != contentLength) throw IOException("media size changed during transfer")
                             progress.total = contentLength
                             val copied = network { connection.inputStream }.let {
-                                pump(it, output, progress, contentLength) { count -> start += count }
+                                it.use { input -> pump(input, output, progress, contentLength, true) { count -> start += count } }
                             }
                             if (copied == 0L || (contentLength != null && copied != contentLength)) {
                                 throw EOFException("empty or short download")
                             }
                             return
                         }
-                        416 -> throw IOException("requested range rejected (${connection.getHeaderField("Content-Range")})")
-                        408, 429, 500, 502, 503, 504 -> throw RetryableTransfer(IOException("HTTP $code"))
-                        else -> throw IOException("HTTP $code")
+                        408, 429, 500, 502, 503, 504 -> throw RetryableTransfer(DownloadHttpFailure(code))
+                        else -> {
+                            // A public signed media URL can expire independently of the YouTube watch page.
+                            val host = connection.url.host.lowercase().trimEnd('.')
+                            throw DownloadHttpFailure(code, host == "googlevideo.com" || host.endsWith(".googlevideo.com"))
+                        }
                     }
                 }
                 if (start == total) return
@@ -118,8 +197,28 @@ internal class DownloadTransfer(private val session: () -> String?) {
     }
 
     private fun pump(
-        input: InputStream, output: OutputStream, progress: TransferProgress, expected: Long?, record: (Int) -> Unit,
+        body: InputStream, output: OutputStream, progress: TransferProgress, expected: Long?, firstPart: Boolean,
+        record: (Int) -> Unit,
     ): Long {
+        val input = if (firstPart) {
+            // Some servers send HLS as octet-stream under extensionless URLs.
+            BufferedInputStream(body).apply {
+                val prefix = ByteArray(96)
+                mark(prefix.size)
+                var count = 0
+                while (count < prefix.size) {
+                    progress.add(0)
+                    val read = network { read(prefix, count, prefix.size - count) }
+                    if (read <= 0) break
+                    count += read
+                }
+                val text = prefix.decodeToString(endIndex = count).trimStart { it.isWhitespace() || it == '\ufeff' }
+                if (text.startsWith("#EXTM3U") || text.startsWith("<MPD") ||
+                    (text.startsWith("<?xml") && "<MPD" in text)
+                ) throw UnsupportedDownloadStream()
+                reset()
+            }
+        } else body
         val buffer = ByteArray(BUFFER)
         var copied = 0L
         while (true) {

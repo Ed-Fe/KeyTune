@@ -14,10 +14,12 @@ import io.github.edfe.keytune.convert.MediaConversion
 import io.github.edfe.keytune.core.ConversionPlan
 import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.DownloadNames
+import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.YouTubeLinks
 import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.playback.MediaItems
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,6 +29,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import java.io.File
 import java.io.FilterOutputStream
 import java.io.IOException
@@ -63,6 +66,9 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
         internal val id: Long = 0,
         /** O "Baixar tudo" de que o pedido faz parte (0: um pedido só). */
         internal val batch: Long = 0,
+        /** true para links de páginas, em vez de um arquivo HTTP direto. */
+        internal val resolvePage: Boolean = false,
+        val videoAllowed: Boolean = videoId != null,
     ) {
         /** O que identifica a mídia: dois pedidos com a mesma chave baixam a mesma coisa. */
         val key: String? get() = videoId ?: url
@@ -303,12 +309,51 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
     private suspend fun download(request: Request, generation: Long): Outcome {
         var target: DownloadTarget? = null
         var work: File? = null
+        var triedResolver = false
         val progress = Progress(request.title, generation)
         val alone = request.batch == 0L
         progress.report(0, null)
         return try {
-            val plan = transfer.plan(request)
-            if (isCancelled(generation)) throw Cancelled()
+            ensureDownloading(generation)
+            val folder = try {
+                File.createTempFile("job-", ".tmp", context.cacheDir).also {
+                    if (!it.delete() || !it.mkdir()) throw IOException("Could not create download workspace")
+                }
+            } catch (exc: Exception) {
+                throw StorageFailure(exc)
+            }
+            work = folder
+            fun stagePlan(plan: DownloadTransfer.Plan): StagedDownload {
+                ensureDownloading(generation)
+                val primary = stage(plan.primary, folder, "primary", progress)
+                val audio = plan.companionAudio?.let { stage(it, folder, "audio", Progress(request.title, generation)) }
+                return StagedDownload(plan, primary, audio)
+            }
+            suspend fun resolveAndStage(): StagedDownload {
+                ensureDownloading(generation)
+                triedResolver = true
+                val plan = awaitDownload(generation) { transfer.resolvedPlan(context, request) }
+                return stagePlan(plan)
+            }
+            val (plan, primary, audio) = if (request.resolvePage) {
+                resolveAndStage()
+            } else try {
+                stagePlan(transfer.plan(request))
+            } catch (failure: Exception) {
+                ensureDownloading(generation)
+                if (request.videoId == null || failure is Cancelled || failure is StorageFailure ||
+                    failure is CancellationException || failure.suppressed.any { it is StorageFailure } ||
+                    !shouldRetryNativeDownload(failure)
+                ) throw failure
+                // Drop partial files before trying a source that may use a different container.
+                try {
+                    val files = folder.listFiles() ?: throw IOException("Cannot list staging files")
+                    if (files.any { !it.delete() }) throw IOException("Cannot remove a partial file")
+                } catch (exc: Exception) {
+                    throw StorageFailure(exc)
+                }
+                resolveAndStage()
+            }
             if (plan.heightFallback) {
                 val batch = batches[request.batch]
                 if (alone || batch?.fallbackAnnounced == false) {
@@ -318,24 +363,13 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
                     say(message, AnnounceKind.DOWNLOAD)
                 }
             }
-
-            val folder = try {
-                File.createTempFile("job-", ".tmp", context.cacheDir).also {
-                    if (!it.delete() || !it.mkdir()) throw IOException("Could not create download workspace")
-                }
-            } catch (exc: Exception) {
-                throw StorageFailure(exc)
-            }
-            work = folder
-            val primary = stage(plan.primary, folder, "primary", progress)
             val nativeExtension = plan.primary.extension?.lowercase()?.takeIf { it.matches(Regex("[a-z0-9]{1,8}")) }
             val output: File
             val extension: String
             val mime: String
             val audioSource = plan.companionAudio
             val options = request.options
-            if (options.kind == DownloadKind.VIDEO && audioSource != null) {
-                val audio = stage(audioSource, folder, "audio", Progress(request.title, generation))
+            if (options.kind == DownloadKind.VIDEO && audioSource != null && audio != null) {
                 extension = if (nativeExtension == "mp4" && audioSource.extension == "m4a") "mp4" else "mkv"
                 output = File(folder, "finished.$extension")
                 process(request, generation) { report -> MediaConversion.mergeDownload(primary, audio, output, report) }
@@ -346,8 +380,26 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
                 mime = plan.primary.mime?.takeIf { it.startsWith("video/") } ?: when (extension) {
                     "webm" -> "video/webm"
                     "mkv" -> "video/x-matroska"
-                    else -> "video/mp4"
+                    "mov" -> "video/quicktime"
+                    "ts" -> "video/mp2t"
+                    "mp4", "m4v" -> "video/mp4"
+                    else -> "application/octet-stream"
                 }
+            } else if (plan.primaryHasVideo) {
+                // A progressive-only site can have one combined stream. Never save that as audio.
+                val requestedExtension = options.audioQuality.extension
+                if (requestedExtension == null) {
+                    output = process(request, generation) { report -> MediaConversion.copyDownloadAudio(primary, folder, report) }
+                    extension = output.extension
+                } else {
+                    extension = requestedExtension
+                    output = File(folder, "finished.$extension")
+                    val conversion = ConversionPlan.Options(
+                        ConversionPlan.Mode.VIDEO_TO_AUDIO, extension, options.audioQuality.bitrateKbps, options.effectiveSampleRate,
+                    )
+                    process(request, generation) { report -> MediaConversion.renderLocal(primary, output, conversion, report) }
+                }
+                mime = if (extension == "mka") "audio/x-matroska" else DownloadNames.mimeFor(extension)
             } else {
                 val requestedExtension = options.audioQuality.extension
                 val actual = nativeExtension ?: try {
@@ -369,11 +421,16 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
                     extension = actual ?: throw IOException("Unknown audio container")
                     output = primary
                 }
-                mime = DownloadNames.mimeFor(extension)
+                mime = plan.primary.mime?.substringBefore(';')?.trim()?.takeIf { output == primary && it.startsWith("audio/") }
+                    ?: when (extension) {
+                        "mka" -> "audio/x-matroska"
+                        "m4b" -> "audio/mp4"
+                        else -> DownloadNames.mimeFor(extension)
+                    }
             }
 
             if (isCancelled(generation)) throw Cancelled()
-            val name = DownloadNames.fileName(request.artist, request.title, extension)
+            val name = DownloadNames.fileName(request.artist, plan.resolvedTitle ?: request.title, extension)
             try {
                 val destination = targets.create(name, mime, request.folder, options)
                 target = destination
@@ -404,12 +461,18 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
         } catch (_: Cancelled) {
             target?.discard()
             if (cancelGeneration.get() != generation) Outcome.CANCELLED_ALL else Outcome.CANCELLED
+        } catch (cancelled: CancellationException) {
+            target?.discard()
+            throw cancelled
         } catch (exc: Exception) {
-            Log.w(TAG, "Download failed", exc)
+            // Resolved media URLs may carry short-lived tokens; don't log those exception messages.
+            if (triedResolver) Log.w(TAG, "Resolved download failed (${exc.javaClass.simpleName})")
+            else Log.w(TAG, "Download failed", exc)
             target?.discard()
             val reason = when {
                 KeyTubeException.reasonOf(exc) != null -> KeyTubeException.message(context, exc)
                 exc is StorageFailure -> context.getString(R.string.download_error_storage)
+                exc is UnsupportedDownloadStream -> context.getString(R.string.download_error_stream_unsupported)
                 exc is ProcessingFailure -> context.getString(R.string.download_error_processing)
                 exc is IOException -> context.getString(R.string.download_error_network)
                 else -> context.getString(R.string.download_error_storage)
@@ -426,10 +489,29 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
         }
     }
 
+    private data class StagedDownload(val plan: DownloadTransfer.Plan, val primary: File, val audio: File?)
+
+    private fun ensureDownloading(generation: Long) {
+        if (isCancelled(generation)) throw Cancelled()
+    }
+
+    private suspend fun <T> awaitDownload(generation: Long, block: suspend () -> T): T = supervisorScope {
+        val work = async { block() }
+        while (!work.isCompleted) {
+            if (isCancelled(generation)) {
+                work.cancelAndJoin()
+                throw Cancelled()
+            }
+            delay(125)
+        }
+        ensureDownloading(generation)
+        work.await()
+    }
+
     private fun stage(source: DownloadTransfer.Source, folder: File, prefix: String, progress: Progress): File {
         val suffix = source.extension?.takeIf { it.matches(Regex("[a-zA-Z0-9]{1,8}")) } ?: "bin"
         val file = File(folder, "$prefix.$suffix")
-        progress.report(0, null)
+        progress.reset()
         val output = try { file.outputStream() } catch (exc: IOException) { throw StorageFailure(exc) }
         StorageOutput(output).use { transfer.copy(source, it, progress) }
         return file
@@ -445,7 +527,7 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
         }
     }
 
-    private suspend fun process(request: Request, generation: Long, block: suspend ((Int?) -> Unit) -> Unit) {
+    private suspend fun <T> process(request: Request, generation: Long, block: suspend ((Int?) -> Unit) -> T): T =
         try {
             coroutineScope {
                 val conversion = async { block { percent -> publish(Status(request.title, liveWaiting(), (percent ?: 0).toLong(), if (percent == null) null else 100)) } }
@@ -461,14 +543,13 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
             }
         } catch (cancelled: Cancelled) {
             throw cancelled
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: LinkageError) {
             throw ProcessingFailure(failure)
         } catch (failure: Exception) {
             throw ProcessingFailure(failure)
         }
-    }
 
     /** Conta o que chegou e avisa o serviço, no máximo algumas vezes por segundo; para se cancelarem. */
     private inner class Progress(val title: String, val generation: Long) : TransferProgress {
@@ -480,6 +561,12 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
             if (isCancelled(generation)) throw Cancelled()
             val now = System.currentTimeMillis()
             if (now - lastProgressAt >= PROGRESS_INTERVAL_MS) report(done, total)
+        }
+
+        fun reset() {
+            done = 0
+            total = null
+            report(done, total)
         }
 
         fun report(done: Long, total: Long?) {
@@ -520,6 +607,13 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
             val artist = metadata.artist?.toString().orEmpty()
             val location = item.requestMetadata.mediaUri?.toString() ?: item.mediaId
             YouTubeLinks.videoId(location)?.let { return Request(title, artist, videoId = it) }
+            MediaItems.externalWebUrl(item)?.let { url ->
+                val mime = MediaItems.mimeTypeOf(item)
+                val resolve = MediaItems.isExternalWebPage(item)
+                val extension = MediaTypes.extensionOf(url.substringBefore('?').substringBefore('#').substringAfterLast('/'))
+                return Request(title, artist, url = url, mime = mime, resolvePage = resolve,
+                    videoAllowed = resolve || mime?.startsWith("video/") == true || extension in MediaTypes.VIDEO_EXTENSIONS)
+            }
             if (metadata.mediaType == MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE &&
                 (location.startsWith("https://") || location.startsWith("http://"))
             ) {

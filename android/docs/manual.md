@@ -169,6 +169,13 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   Uma lista `.m3u8` de HLS (de uma transmissão, por exemplo) toca
   como uma mídia só. Links do YouTube tocados ou compartilhados em outro app também abrem
   no KeyTube: o vídeo toca, a playlist e o canal abrem na lista.
+- **Abrir link de mídia:** no menu da barra superior, cole um link direto de áudio, vídeo,
+  transmissão HLS ou lista M3U. Também dá para usar **Compartilhar > KeyTune**. Páginas de
+  sites compatíveis usam o yt-dlp para descobrir o stream. No YouTube, o KeyTune tenta o
+  caminho nativo primeiro e só usa o yt-dlp como alternativa em falhas de rede ou de formato.
+  Nas ações de um item compatível, **Baixar** usa as mesmas opções de áudio, vídeo e pasta
+  do YouTube. Downloads exigem streams diretos compatíveis; listas HLS ou DASH não são salvas
+  como se fossem arquivos de mídia. Conteúdo protegido ou que exige conta não é contornado.
 - **Playlists inteligentes:** no grupo de mesmo nome da aba Playlists, as regras do Windows
   (favoritas, nota mínima, pasta, não tocadas há N dias, tocadas pelo menos N vezes,
   nunca tocadas, sem as da internet, ordem e limite), com criar, editar, apagar, tocar

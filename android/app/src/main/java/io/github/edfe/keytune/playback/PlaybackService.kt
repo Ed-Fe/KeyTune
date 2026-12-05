@@ -48,6 +48,8 @@ import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.core.RepeatModes
 import io.github.edfe.keytune.core.ResumePolicy
 import io.github.edfe.keytune.core.Shortcuts
+import io.github.edfe.keytune.keytube.KeyTubeExtractor
+import io.github.edfe.keytune.net.YtDlpResolver
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.KeyTubeStreams
 import io.github.edfe.keytune.keytube.YouTubeLinks
@@ -130,6 +132,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var dataSources: DataSource.Factory
     /** O vídeo do KeyTube que já ganhou um link novo depois de um erro, para não tentar sem parar. */
     private var retriedVideoId: String? = null
+    private var alternateVideoId: String? = null
     /**
      * Os vídeos do KeyTube que estão na fila. Com "Mostrar o vídeo" ligado, só eles pedem ao
      * YouTube o arquivo com imagem; as músicas continuam só com o áudio, como no Windows.
@@ -153,6 +156,14 @@ class PlaybackService : MediaSessionService() {
         // faixa que entra lê o que o outro já tinha baixado dela.
         dataSources = StreamCache.factory(this, DefaultDataSource.Factory(this))
         KeyTubeStreams.wantsVideo = { videoId -> settings.showVideo && videoId in queuedVideos }
+        val resolverContext = applicationContext
+        KeyTubeStreams.alternate = { videoId, video ->
+            val mode = if (video) YtDlpResolver.Mode.PLAYBACK else YtDlpResolver.Mode.PLAYBACK_AUDIO
+            val result = YtDlpResolver.resolveBlocking(resolverContext, YouTubeLinks.extractorUrl(videoId), mode)
+            val stream = result.primary
+            KeyTubeExtractor.ResolvedAudio(stream.url, stream.headers, System.currentTimeMillis() + 15 * 60_000L,
+                isLive = result.isLive, fromFallback = true, isHls = stream.isHls)
+        }
         // Dois players iguais, e o serviço vê sempre o que toca: no crossfade, a faixa que entra
         // toca no outro e passa a ser a do serviço, sem trocar de player no meio (Crossfader).
         players = SwitchingPlayer(buildPlayer(handlesAudioFocus = true), buildPlayer(handlesAudioFocus = false))
@@ -272,6 +283,8 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         KeyTubeStreams.wantsVideo = { false }
+        KeyTubeStreams.alternate = null
+        alternateVideoId?.let(KeyTubeStreams::stopForcingAlternate)
         sleepTimer.release()
         chapters.release()
         history.release()
@@ -461,6 +474,10 @@ class PlaybackService : MediaSessionService() {
             // ele: ela volta ao ponto onde parou e o locutor não espera.
             crossfader.itemChanged()
             retriedVideoId = null
+            if (alternateVideoId != null && YouTubeLinks.videoId(mediaItem?.mediaId) != alternateVideoId) {
+                alternateVideoId?.let(KeyTubeStreams::stopForcingAlternate)
+                alternateVideoId = null
+            }
             liveReconnect.cancel()
             pendingRestoreNotice = null
             radioTitle.clear()
@@ -494,20 +511,33 @@ class PlaybackService : MediaSessionService() {
         override fun onPlayerError(error: PlaybackException) {
             val item = player.currentMediaItem
             val videoId = item?.let { YouTubeLinks.videoId(it.mediaId) }
-            // Um link de playlist que se revelou ao vivo: toca de novo como lista HLS.
-            if (item != null && videoId != null && KeyTubeStreams.isLive(videoId) &&
+            // Um link que se revelou HLS: toca de novo pelo leitor de listas HLS.
+            if (item != null && videoId != null && KeyTubeStreams.isHls(videoId) &&
                 item.localConfiguration?.mimeType != MimeTypes.APPLICATION_M3U8
             ) {
-                player.replaceMediaItem(player.currentMediaItemIndex, MediaItems.asLive(item))
+                player.replaceMediaItem(
+                    player.currentMediaItemIndex,
+                    MediaItems.asHls(item, KeyTubeStreams.isLive(videoId), transient = KeyTubeStreams.usedAlternate(videoId)),
+                )
                 player.prepare()
                 return
             }
             // O endereço do áudio do YouTube vence; um 403 pede um endereço novo, uma vez.
-            if (videoId != null && videoId != retriedVideoId &&
+            val onAlternate = videoId != null && (alternateVideoId == videoId || KeyTubeStreams.usedAlternate(videoId) ||
+                KeyTubeStreams.failedAlternate(error))
+            if (videoId != null && !onAlternate && videoId != retriedVideoId &&
                 error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
             ) {
                 retriedVideoId = videoId
                 KeyTubeStreams.invalidate(videoId)
+                player.prepare()
+                return
+            }
+            if (videoId != null && !onAlternate && KeyTubeStreams.allowsAlternate(KeyTubeException.reasonOf(error)) &&
+                !KeyTubeStreams.isLive(videoId) && alternateCanHelp(error.errorCode)
+            ) {
+                alternateVideoId = videoId
+                KeyTubeStreams.requestAlternate(videoId)
                 player.prepare()
                 return
             }
@@ -698,8 +728,21 @@ class PlaybackService : MediaSessionService() {
      * player que toca a faixa do serviço tem o foco de áudio e para com os fones desconectados
      * ([SwitchingPlayer.swap] passa os dois de um para o outro).
      */
+    private fun alternateCanHelp(code: Int): Boolean = when (code) {
+        PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+        PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE,
+        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+        PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
+        PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED -> true
+        else -> false
+    }
+
     private fun buildPlayer(handlesAudioFocus: Boolean): ExoPlayer = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
-        .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
+        .setMediaSourceFactory(WebMediaStreams.mediaSources(applicationContext, DefaultMediaSourceFactory(dataSources)))
         .setAudioAttributes(AUDIO_ATTRIBUTES, handlesAudioFocus)
         .setHandleAudioBecomingNoisy(handlesAudioFocus)
         .setWakeMode(C.WAKE_MODE_NETWORK)

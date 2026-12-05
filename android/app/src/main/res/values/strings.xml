@@ -1701,4 +1701,8 @@
     <string name="audio_track_description">Faixa %1$d: %2$s</string>
     <string name="audio_track_selected">Faixa selecionada: %1$s.</string>
     <string name="audio_track_unavailable">As faixas de áudio mudaram. Abra Mais opções novamente.</string>
+    <string name="open_media_link">Abrir link de mídia</string>
+    <string name="open_media_address">Endereço do vídeo, áudio ou lista</string>
+    <string name="open_media_link_invalid">Não foi possível abrir esse link de mídia.</string>
+    <string name="download_error_stream_unsupported">Não dá pra baixar esse tipo de transmissão.</string>
 </resources>

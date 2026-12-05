@@ -75,7 +75,9 @@ internal object StreamCache {
             .setCacheWriteDataSinkFactory(CacheDataSink.Factory().setCache(cache).setFragmentSize(FRAGMENT_BYTES))
             // Um problema no cache (o disco cheio) não impede a música de tocar: ela vem da rede.
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-        val direct = ResolvingDataSource.Factory(network, KeyTubeStreams.resolver)
+        val direct = ResolvingDataSource.Factory(network) { spec ->
+            WebMediaStreams.rewrite(context, spec) ?: KeyTubeStreams.resolver.resolveDataSpec(spec)
+        }
         return DataSource.Factory { Routing(Chunked(cached.createDataSource()), direct.createDataSource()) }
     }
 
@@ -141,7 +143,7 @@ internal object StreamCache {
         val videoId = YouTubeLinks.videoId(dataSpec.uri.toString()) ?: return null
         if (KeyTubeStreams.wantsVideo(videoId)) return null
         val audio = KeyTubeStreams.resolve(videoId)
-        if (audio.isLive) return null
+        if (audio.isHls || audio.fromFallback) return null
         // O formato entra na chave: um endereço novo (o antigo venceu, ou veio pelo outro
         // caminho) pode ser de outro arquivo, e os pedaços de um não servem no outro.
         val stream = Uri.parse(audio.url)

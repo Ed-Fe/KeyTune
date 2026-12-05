@@ -7,7 +7,6 @@ import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import io.github.edfe.keytune.core.QueueRestore
@@ -180,7 +179,7 @@ internal class QueueRestorer(
 
     private fun toSaved(item: MediaItem): SavedQueueItem {
         val metadata = item.mediaMetadata
-        val mime = MediaItems.mimeTypeOf(item)
+        val mime = MediaItems.savedMimeTypeOf(item)
         return SavedQueueItem(
             location = item.requestMetadata.mediaUri?.toString() ?: item.localConfiguration?.uri?.toString() ?: item.mediaId,
             mediaType = metadata.mediaType ?: MediaMetadata.MEDIA_TYPE_MUSIC,
@@ -192,7 +191,9 @@ internal class QueueRestorer(
             station = metadata.station?.toString(),
             artwork = metadata.artworkUri?.toString(),
             playlistId = MediaItems.playlistId(item),
-            live = metadata.mediaType == MediaMetadata.MEDIA_TYPE_RADIO_STATION || mime == MimeTypes.APPLICATION_M3U8,
+            live = metadata.mediaType == MediaMetadata.MEDIA_TYPE_RADIO_STATION || MediaItems.isLiveStream(item),
+            externalWeb = MediaItems.externalWebUrl(item) != null,
+            externalWebPage = MediaItems.isExternalWebPage(item),
         )
     }
 
@@ -204,7 +205,7 @@ internal class QueueRestorer(
         saved.album?.let { builder.setAlbumTitle(it) }
         saved.station?.let { builder.setStation(it) }
         saved.artwork?.let { builder.setArtworkUri(Uri.parse(it)) }
-        return MediaItems.restored(saved.location, saved.mimeType, builder.build(), saved.playlistId)
+        return MediaItems.restored(saved.location, saved.mimeType, builder.build(), saved.playlistId, saved.externalWeb, saved.externalWebPage, saved.live)
     }
 
     private companion object {

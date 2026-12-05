@@ -30,7 +30,7 @@ import io.github.edfe.keytune.download.MediaDownloads
 /** Mesmas opções para uma faixa ou uma lista, sem mudar a pasta da Biblioteca. */
 class DownloadOptionsDialog : DialogFragment() {
     data class Job(val requests: List<MediaDownloads.Request>, val listName: String?, val ignored: Int = 0) {
-        val videoAllowed: Boolean get() = requests.all { it.videoId != null }
+        val videoAllowed: Boolean get() = requests.all { it.videoAllowed }
     }
 
     // A lista pode ser grande demais para um Bundle. Sobrevive a mudanças de configuração;

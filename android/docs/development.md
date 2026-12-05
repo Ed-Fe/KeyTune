@@ -2,6 +2,21 @@
 
 O que quem mexe no código do app Android precisa saber além do [README](../README.pt-BR.md).
 
+## Dependência do yt-dlp
+
+No checkout do KeyTune, rode `git submodule update --init --recursive` antes de compilar.
+O submódulo em `android/vendor/youtubedl-android-next` aponta para o commit revisado do
+fork do KeyTune e é compilado como um build Gradle incluído. Use JDK 21 e instale as
+plataformas do SDK Android 36 e 37.0. O APK inclui apenas os ABIs de 64 bits que o app
+já usa para o FFmpegKit, e precisa extrair as bibliotecas nativas porque o Python é
+iniciado como subprocesso. Não há atualização automática do motor em tempo de execução.
+
+Não encaminhe cookies do KeyTube a sites externos. O resolvedor aceita HTTP(S) e só
+repassa cabeçalhos não autenticados necessários ao stream. Teste URL direta, HLS, lista
+M3U e uma página pública compatível por **Abrir link de mídia**; teste a preferência
+pela rota nativa e o fallback do YouTube, além de cancelar o download sem deixar arquivos
+parciais. O fork roda a validação estática e de execução em um emulador de 16 KB.
+
 ## Testes e CI
 
 Testes de unidade (regras de marcadores, A-B, M3U, caminhos, feeds, OPML, retomada,

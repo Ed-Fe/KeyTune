@@ -28,6 +28,7 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 
 #### KeyTube
 
+- **Abrir link de mídia**: abra links diretos, listas M3U e páginas de sites compatíveis no Android. O yt-dlp também resolve downloads compatíveis de outros sites e é uma alternativa quando a rota nativa do YouTube falha por rede ou formato.
 - **Busca e reprodução**: busca no YouTube Music e no YouTube, sem conta, e toca pelo player do app, inclusive transmissões ao vivo. Um link colado na busca abre direto, e `Ctrl+R` inicia o rádio de uma faixa.
 - **Conta do YouTube (opcional)**: com a conta aparecem as recomendações, as suas playlists, as curtidas, o histórico, as inscrições, o Assistir mais tarde e as notificações. Sem ela, a linha **Conectar conta do YouTube** fica no lugar das pastas da conta, nas pastas **YouTube** e **YouTube Music**. Dá para guardar várias contas e trocar entre elas.
 - **Canais, comentários e chat ao vivo**: posts, inscrição, comentários com respostas e o chat ao vivo, que fala as mensagens novas. Com a conta, dá para comentar, curtir e escrever no chat.

@@ -1,6 +1,7 @@
 package io.github.edfe.keytune.ui
 
 import android.os.Bundle
+import android.text.InputType
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -9,6 +10,8 @@ import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.MimeTypes
 import androidx.media3.session.MediaController
 import androidx.media3.common.Player
 import io.github.edfe.keytune.KeyTuneApp
@@ -17,10 +20,19 @@ import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Announcements
 import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.StartScreens
+import io.github.edfe.keytune.core.WebMediaLink
 import io.github.edfe.keytune.databinding.ActivityMainBinding
 import io.github.edfe.keytune.playback.Cues
+import io.github.edfe.keytune.keytube.YouTubeLinks
 import io.github.edfe.keytune.playback.MediaItems
+import io.github.edfe.keytune.playback.WebMediaStreams
+import io.github.edfe.keytune.net.WebPlaylistImport
 import io.github.edfe.keytune.update.UpdateInstaller
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * A janela do app: a barra do alto, a linha de avisos, o conteúdo, o mini player e as
@@ -36,6 +48,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var miniActions: MiniPlayerActions
     /** O último destino já enfileirado, mas que ainda não entrou pela transação do FragmentManager. */
     private var pendingScreen: Fragment? = null
+    private var openMediaJob: Job? = null
     private val marksChanged: () -> Unit = { hub.controller?.let(::updateMiniPlayer) }
     lateinit var hub: PlayerHub
         private set
@@ -95,6 +108,11 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_keytube -> {
                     rememberReturnAnchor(item.itemId)
                     if (visibleFragment() !is KeyTubeFragment) push(KeyTubeFragment())
+                    true
+                }
+                R.id.action_open_media_link -> {
+                    Dialogs.askText(this, getString(R.string.open_media_link), getString(R.string.open_media_address),
+                        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI) { openMediaLink(it) }
                     true
                 }
                 R.id.action_settings -> {
@@ -202,11 +220,81 @@ class MainActivity : AppCompatActivity() {
         if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         // Um arquivo do aparelho aberto por outro app toca aqui; o resto pode ser link do YouTube.
         if (ExternalFiles.handles(intent)) {
+            openMediaJob?.cancel()
             ExternalFiles.open(this, intent)
             return
         }
         val link = KeyTubeLinks.linkOf(intent) ?: return
-        KeyTubeLinks.open(this, link, fromOtherApp = true)
+        openMediaLink(link, fromOtherApp = true)
+    }
+
+    private fun openMediaLink(text: String, fromOtherApp: Boolean = false) {
+        openMediaJob?.cancel()
+        val address = text.trim()
+        // Keep the existing routing for YouTube channels, playlists and videos.
+        val native = runCatching { YouTubeLinks.target(address) }.getOrNull()
+        val link = WebMediaLink.parse(address)
+        val explicitlyWeb = address.startsWith("http://", true) || address.startsWith("https://", true)
+        if (link == null && (native == null || explicitlyWeb)) {
+            announce(getString(R.string.open_media_link_invalid), AnnounceKind.ERRORS)
+            return
+        }
+        if (native != null || link?.let { WebMediaLink.isYouTube(it.host) } == true) {
+            KeyTubeLinks.open(this, address, fromOtherApp)
+            return
+        }
+        val source = link ?: return
+        if (source.kind == WebMediaLink.Kind.PLAYLIST) {
+            openWebPlaylist(source)
+            return
+        }
+        val page = source.kind == WebMediaLink.Kind.PAGE
+        if (page) announce(getString(R.string.keytube_opening, source.host))
+        openMediaJob = lifecycleScope.launch {
+            val result = try {
+                if (page) WebMediaStreams.prepare(applicationContext, source.url) else null
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                announce(getString(R.string.playback_error, source.host), AnnounceKind.ERRORS)
+                return@launch
+            }
+            val title = result?.title?.takeIf { it.isNotBlank() } ?: source.host
+            val hls = source.kind == WebMediaLink.Kind.HLS || result?.primary?.isHls == true
+            val video = source.kind in setOf(WebMediaLink.Kind.VIDEO, WebMediaLink.Kind.HLS) ||
+                result?.primary?.hasVideo == true
+            // Use explicit HLS MIME for extracted pages; other media is sniffed by Media3.
+            val item = MediaItems.externalWeb(source.url, title, if (hls) MimeTypes.APPLICATION_M3U8 else null, page, video)
+            hub.play(listOf(item), 0)
+            announce(getString(R.string.keytube_opening, title))
+        }
+    }
+
+    private fun openWebPlaylist(source: WebMediaLink.Link) {
+        announce(getString(R.string.loading), AnnounceKind.PROGRESS)
+        val app = application as KeyTuneApp
+        openMediaJob = lifecycleScope.launch {
+            try {
+                val imported = withContext(Dispatchers.IO) { WebPlaylistImport.load(source) }
+                if (imported.hls) {
+                    val item = MediaItems.externalWeb(imported.address, imported.name, MimeTypes.APPLICATION_M3U8,
+                        needsResolver = false, video = true)
+                    hub.play(listOf(item))
+                    return@launch
+                }
+                if (imported.entries.isEmpty()) {
+                    announce(getString(R.string.playlist_nothing_to_play), AnnounceKind.ERRORS)
+                    return@launch
+                }
+                val playlist = withContext(Dispatchers.IO) { app.playlists.create(imported.name, imported.entries) }
+                    ?: throw java.io.IOException("Unable to save playlist")
+                push(PlaylistDetailFragment.create(playlist.id))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                announce(getString(R.string.playlist_file_error), AnnounceKind.ERRORS)
+            }
+        }
     }
 
     /**

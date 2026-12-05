@@ -5,9 +5,12 @@ import com.sun.net.httpserver.HttpServer
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.InetSocketAddress
+import io.github.edfe.keytune.keytube.KeyTubeException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class DownloadTransferTest {
@@ -103,6 +106,67 @@ class DownloadTransferTest {
             }.message)
             assertEquals(1, requests)
         }
+    }
+
+    @Test fun supportsProgressiveGetWithResolverHeaders() {
+        serve({ request ->
+            assertEquals("https://source.example/watch", request.requestHeaders.getFirst("Referer"))
+            assertEquals(null, request.requestHeaders.getFirst("Range"))
+            request.reply(200, byteArrayOf(1, 2))
+        }) { url ->
+            val out = ByteArrayOutputStream()
+            val resolved = DownloadTransfer.Source(url, mapOf("Referer" to "https://source.example/watch"), "audio/mp4", false, "m4a")
+            DownloadTransfer { null }.copy(resolved, out, Progress())
+            assertArrayEquals(byteArrayOf(1, 2), out.toByteArray())
+        }
+    }
+
+    @Test fun neverSavesKnownManifestsAsMedia() {
+        for (mime in listOf("application/x-mpegURL", "application/dash+xml")) {
+            serve({ request ->
+                request.responseHeaders.add("Content-Type", mime)
+                request.reply(200, byteArrayOf(1, 2))
+            }) { url ->
+                val out = ByteArrayOutputStream()
+                val source = DownloadTransfer.Source(url, emptyMap(), null, inPieces = false)
+                assertThrows(UnsupportedDownloadStream::class.java) { DownloadTransfer { null }.copy(source, out, Progress()) }
+                assertEquals(0, out.size())
+            }
+        }
+    }
+
+    @Test fun rejectsAnExtensionlessManifestWithGenericMime() {
+        serve({ request ->
+            request.responseHeaders.add("Content-Type", "application/octet-stream")
+            request.reply(200, "#EXTM3U\n#EXT-X-ENDLIST\n".toByteArray())
+        }) { url ->
+            val out = ByteArrayOutputStream()
+            val source = DownloadTransfer.Source(url, emptyMap(), null, inPieces = false)
+            assertThrows(UnsupportedDownloadStream::class.java) { DownloadTransfer { null }.copy(source, out, Progress()) }
+            assertEquals(0, out.size())
+        }
+    }
+
+    @Test fun limitsResolverFallbackToEligibleNativeFailures() {
+        for (reason in KeyTubeException.Reason.entries) {
+            assertEquals(
+                reason in setOf(
+                    KeyTubeException.Reason.NETWORK, KeyTubeException.Reason.NO_AUDIO,
+                    KeyTubeException.Reason.FAILED, KeyTubeException.Reason.DOWNLOAD_FORMAT,
+                ),
+                shouldRetryNativeDownload(KeyTubeException(reason)),
+            )
+        }
+        for (status in listOf(401, 403, 404, 410, 451)) {
+            assertFalse(shouldRetryNativeDownload(DownloadHttpFailure(status)))
+        }
+        assertTrue(shouldRetryNativeDownload(DownloadHttpFailure(503)))
+        assertTrue(shouldRetryNativeDownload(DownloadHttpFailure(403, fromYouTubeCdn = true)))
+        assertFalse(shouldRetryNativeDownload(DownloadHttpFailure(401, fromYouTubeCdn = true)))
+        assertTrue(shouldRetryNativeDownload(java.io.EOFException()))
+        assertFalse(shouldRetryNativeDownload(javax.net.ssl.SSLException("certificate")))
+        assertFalse(shouldRetryNativeDownload(UnsupportedDownloadStream()))
+        assertFalse(shouldRetryNativeDownload(java.util.concurrent.CancellationException()))
     }
 
     private open class Progress : TransferProgress {

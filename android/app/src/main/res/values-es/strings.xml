@@ -1630,4 +1630,8 @@
     <string name="audio_track_description">Pista %1$d: %2$s</string>
     <string name="audio_track_selected">Pista seleccionada: %1$s.</string>
     <string name="audio_track_unavailable">Las pistas de audio cambiaron. Abre Más opciones de nuevo.</string>
+    <string name="open_media_link">Abrir enlace multimedia</string>
+    <string name="open_media_address">Dirección del video, audio o lista</string>
+    <string name="open_media_link_invalid">No se pudo abrir este enlace multimedia.</string>
+    <string name="download_error_stream_unsupported">No se puede descargar este tipo de transmisión.</string>
 </resources>
