@@ -34,7 +34,7 @@ val missingReleaseSigning: List<String> = listOf(
 
 android {
     namespace = "io.github.edfe.keytune"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.github.edfe.keytune"
@@ -45,6 +45,8 @@ android {
         buildConfigField("String", "UPDATE_REPOSITORY_OWNER", "\"$updateOwner\"")
         buildConfigField("String", "UPDATE_REPOSITORY_NAME", "\"$updateName\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // FFmpegKit supports these ABIs; do not create a misleading 32-bit APK via yt-dlp's payload.
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     signingConfigs {
@@ -87,6 +89,11 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+    }
+
+    packaging {
+        // Python is an executable in nativeLibraryDir, not a JNI library loaded from inside the APK.
+        jniLibs.useLegacyPackaging = true
     }
 
     androidResources {
@@ -160,6 +167,9 @@ androidComponents {
 }
 
 dependencies {
+    implementation("io.github.edfe.ytdlp:resolver")
+    runtimeOnly("io.github.edfe.ytdlp:natives-x86_64")
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.recyclerview)

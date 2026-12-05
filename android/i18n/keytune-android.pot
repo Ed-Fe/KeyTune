@@ -6266,3 +6266,19 @@ msgstr ""
 #. audio_track_unavailable
 msgid "As faixas de áudio mudaram. Abra Mais opções novamente."
 msgstr ""
+
+#. open_media_link
+msgid "Abrir link de mídia"
+msgstr ""
+
+#. open_media_address
+msgid "Endereço do vídeo, áudio ou lista"
+msgstr ""
+
+#. open_media_link_invalid
+msgid "Não foi possível abrir esse link de mídia."
+msgstr ""
+
+#. download_error_stream_unsupported
+msgid "Não dá pra baixar esse tipo de transmissão."
+msgstr ""

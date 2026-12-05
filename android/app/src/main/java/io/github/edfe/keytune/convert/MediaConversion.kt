@@ -95,6 +95,31 @@ object MediaConversion {
         }
     }
 
+    /** Guarda só o áudio de um fluxo progressivo, sem recodificar na opção Original. */
+    internal suspend fun copyDownloadAudio(input: File, folder: File, onProgress: (Int?) -> Unit): File {
+        val media = probe(input)
+        val audio = media.streams.firstOrNull { it.type == "audio" }
+            ?: throw IOException("The download has no audio track")
+        val extension = when (audio.codec) {
+            "aac", "alac" -> "m4a"
+            "mp3" -> "mp3"
+            "opus" -> "opus"
+            "vorbis" -> "ogg"
+            "flac" -> "flac"
+            else -> "mka"
+        }
+        val output = File(folder, "original.$extension")
+        val args = listOf(
+            "-hide_banner", "-nostdin", "-loglevel", "error", "-n",
+            "-protocol_whitelist", "file,pipe", "-i", input.path,
+            "-map", "0:${audio.index}", "-c:a", "copy", output.path,
+        )
+        if (!encode(args, media.durationMs, onProgress) || output.length() == 0L) {
+            throw IOException("FFmpeg could not copy the original audio")
+        }
+        return output
+    }
+
     /** Identifica o contêiner de uma origem que não informou formato pela URL ou MIME. */
     internal suspend fun detectAudioExtension(input: File): String {
         val media = probe(input)

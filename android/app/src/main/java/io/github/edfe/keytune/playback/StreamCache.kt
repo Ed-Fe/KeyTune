@@ -67,7 +67,7 @@ internal object StreamCache {
      * As fontes dos players: as músicas do KeyTube passam pelo cache; o resto vai pelo
      * [KeyTubeStreams.resolver], direto da rede ou do disco ([network]).
      */
-    fun factory(context: Context, network: DataSource.Factory): DataSource.Factory {
+    fun factory(context: Context, network: DataSource.Factory, expectedYouTubeHls: Boolean? = null): DataSource.Factory {
         val cache = cacheFor(context)
         val cached = CacheDataSource.Factory()
             .setCache(cache)
@@ -75,8 +75,13 @@ internal object StreamCache {
             .setCacheWriteDataSinkFactory(CacheDataSink.Factory().setCache(cache).setFragmentSize(FRAGMENT_BYTES))
             // Um problema no cache (o disco cheio) não impede a música de tocar: ela vem da rede.
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-        val direct = ResolvingDataSource.Factory(network, KeyTubeStreams.resolver)
-        return DataSource.Factory { Routing(Chunked(cached.createDataSource()), direct.createDataSource()) }
+        val youtubeResolver = KeyTubeStreams.resolver { audio ->
+            PlaybackStreamPolicy.checkFormat(expectedYouTubeHls, audio.isHls, audio.isLive)
+        }
+        val direct = ResolvingDataSource.Factory(network) { spec ->
+            WebMediaStreams.rewrite(context, spec) ?: youtubeResolver.resolveDataSpec(spec)
+        }
+        return DataSource.Factory { Routing(Chunked(cached.createDataSource()), direct.createDataSource(), expectedYouTubeHls) }
     }
 
     /**
@@ -137,11 +142,12 @@ internal object StreamCache {
      * [KeyTubeStreams]), e a mesma resposta dá a chave e os bytes: eles não podem vir de
      * arquivos diferentes.
      */
-    private fun cachedSpec(dataSpec: DataSpec): DataSpec? {
+    private fun cachedSpec(dataSpec: DataSpec, expectedYouTubeHls: Boolean?): DataSpec? {
         val videoId = YouTubeLinks.videoId(dataSpec.uri.toString()) ?: return null
         if (KeyTubeStreams.wantsVideo(videoId)) return null
         val audio = KeyTubeStreams.resolve(videoId)
-        if (audio.isLive) return null
+        PlaybackStreamPolicy.checkFormat(expectedYouTubeHls, audio.isHls, audio.isLive)
+        if (audio.isHls || audio.fromFallback) return null
         // O formato entra na chave: um endereço novo (o antigo venceu, ou veio pelo outro
         // caminho) pode ser de outro arquivo, e os pedaços de um não servem no outro.
         val stream = Uri.parse(audio.url)
@@ -252,7 +258,11 @@ internal object StreamCache {
     }
 
     /** Abre cada pedido pelo cache ou direto, conforme o endereço. */
-    private class Routing(private val cached: DataSource, private val direct: DataSource) : DataSource {
+    private class Routing(
+        private val cached: DataSource,
+        private val direct: DataSource,
+        private val expectedYouTubeHls: Boolean?,
+    ) : DataSource {
         private var current: DataSource? = null
 
         override fun addTransferListener(transferListener: TransferListener) {
@@ -261,7 +271,7 @@ internal object StreamCache {
         }
 
         override fun open(dataSpec: DataSpec): Long {
-            val spec = cachedSpec(dataSpec)
+            val spec = cachedSpec(dataSpec, expectedYouTubeHls)
             val source = if (spec != null) cached else direct
             current = source
             return source.open(spec ?: dataSpec)

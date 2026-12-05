@@ -29,7 +29,7 @@ object DownloadActions {
             offerCancel(window, request, position)
             return
         }
-        val options = DownloadOptionsDialog.defaultsWithoutPrompt(window, videoAllowed = request.videoId != null)
+        val options = DownloadOptionsDialog.defaultsWithoutPrompt(window, videoAllowed = request.videoAllowed)
         if (options == null) {
             DownloadOptionsDialog.show(window, DownloadOptionsDialog.Job(listOf(request), null))
         } else {

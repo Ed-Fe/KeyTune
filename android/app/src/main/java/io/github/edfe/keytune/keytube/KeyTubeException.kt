@@ -6,7 +6,7 @@ import java.io.IOException
 
 /** Um erro do KeyTube com o motivo que a tela explica. */
 class KeyTubeException(val reason: Reason, cause: Throwable? = null) : IOException(reason.name, cause) {
-    enum class Reason { NETWORK, BOT_CHECK, UNAVAILABLE, LIVE, NO_AUDIO, SIGNED_OUT, FAILED }
+    enum class Reason { NETWORK, BOT_CHECK, UNAVAILABLE, LIVE, NO_AUDIO, SIGNED_OUT, FAILED, DOWNLOAD_FORMAT }
 
     companion object {
         /** O motivo de [error], olhando a cadeia de causas (o player embrulha o erro). */
@@ -30,6 +30,7 @@ class KeyTubeException(val reason: Reason, cause: Throwable? = null) : IOExcepti
                 Reason.UNAVAILABLE -> R.string.keytube_error_unavailable
                 Reason.LIVE -> R.string.keytube_error_live
                 Reason.NO_AUDIO -> R.string.keytube_error_no_audio
+                Reason.DOWNLOAD_FORMAT -> R.string.download_error_stream_unsupported
                 Reason.SIGNED_OUT -> R.string.keytube_error_signed_out
                 Reason.FAILED -> R.string.keytube_error_failed
             },

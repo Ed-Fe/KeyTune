@@ -71,6 +71,8 @@ object KeyTubeExtractor {
         val headers: Map<String, String>,
         val expiresAtMs: Long,
         val isLive: Boolean = false,
+        val fromFallback: Boolean = false,
+        val isHls: Boolean = isLive,
     )
 
     /** A versão do [ContentLocale] com que o NewPipe foi iniciado; -1 antes da primeira vez. */
@@ -236,7 +238,7 @@ object KeyTubeExtractor {
                 )
             },
             height,
-        ) ?: throw KeyTubeException(KeyTubeException.Reason.UNAVAILABLE)
+        ) ?: throw KeyTubeException(KeyTubeException.Reason.DOWNLOAD_FORMAT)
         val chosen = selected.stream
         DownloadStreams(
             chosen.downloadStream(),

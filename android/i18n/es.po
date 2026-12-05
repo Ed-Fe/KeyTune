@@ -5933,3 +5933,19 @@ msgstr "Pista seleccionada: %1$s."
 
 msgid "As faixas de áudio mudaram. Abra Mais opções novamente."
 msgstr "Las pistas de audio cambiaron. Abre Más opciones de nuevo."
+
+#. open_media_link
+msgid "Abrir link de mídia"
+msgstr "Abrir enlace multimedia"
+
+#. open_media_address
+msgid "Endereço do vídeo, áudio ou lista"
+msgstr "Dirección del video, audio o lista"
+
+#. open_media_link_invalid
+msgid "Não foi possível abrir esse link de mídia."
+msgstr "No se pudo abrir este enlace multimedia."
+
+#. download_error_stream_unsupported
+msgid "Não dá pra baixar esse tipo de transmissão."
+msgstr "No se puede descargar este tipo de transmisión."

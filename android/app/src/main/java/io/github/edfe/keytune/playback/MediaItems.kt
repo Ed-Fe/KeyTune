@@ -18,6 +18,11 @@ import io.github.edfe.keytune.radio.RadioStation
  */
 object MediaItems {
     private const val EXTRA_MIME = "keytune_mime"
+    private const val EXTRA_TRANSIENT_HLS = "keytune_transient_hls"
+    private const val EXTRA_HLS_VOD = "keytune_hls_vod"
+    private const val EXTRA_WEB = "keytune_external_web"
+    private const val WEB_DIRECT = "direct"
+    private const val WEB_PAGE = "page"
     private const val EXTRA_PLAYLIST = "keytune_playlist"
 
     fun local(uri: Uri, fileName: String): MediaItem =
@@ -39,6 +44,26 @@ object MediaItems {
                 type = if (item.kind == KeyTubeItem.Kind.VIDEO) MediaMetadata.MEDIA_TYPE_VIDEO else MediaMetadata.MEDIA_TYPE_MUSIC,
             ),
         )
+    }
+
+    /** An explicitly opened page or stream. Its public address is the persistent identity. */
+    fun externalWeb(location: String, title: String, mimeType: String?, needsResolver: Boolean, video: Boolean): MediaItem =
+        markWeb(
+            build(location, mimeType, metadata(title = title, displayTitle = title,
+                type = if (video) MediaMetadata.MEDIA_TYPE_VIDEO else MediaMetadata.MEDIA_TYPE_MUSIC)),
+            if (needsResolver) WEB_PAGE else WEB_DIRECT,
+        )
+
+    fun externalWebUrl(item: MediaItem): String? =
+        item.requestMetadata.mediaUri?.toString()?.takeIf { item.requestMetadata.extras?.getString(EXTRA_WEB) != null }
+
+    fun isExternalWebPage(item: MediaItem): Boolean = item.requestMetadata.extras?.getString(EXTRA_WEB) == WEB_PAGE
+
+    private fun markWeb(item: MediaItem, kind: String): MediaItem {
+        val extras = Bundle(item.requestMetadata.extras ?: Bundle()).apply { putString(EXTRA_WEB, kind) }
+        val builder = item.buildUpon().setRequestMetadata(item.requestMetadata.buildUpon().setExtras(extras).build())
+        if (kind == WEB_PAGE) builder.setUri(WebMediaStreams.playbackUri(item.mediaId))
+        return builder.build()
     }
 
     /** Uma linha de playlist: um arquivo da biblioteca (`content://`) ou um link. */
@@ -77,7 +102,7 @@ object MediaItems {
     fun resolve(item: MediaItem): MediaItem {
         if (item.localConfiguration != null) return item
         val uri = item.requestMetadata.mediaUri ?: return item
-        val builder = item.buildUpon().setUri(uri)
+        val builder = item.buildUpon().setUri(if (isExternalWebPage(item)) WebMediaStreams.playbackUri(uri.toString()) else uri)
         item.requestMetadata.extras?.getString(EXTRA_MIME)?.let { builder.setMimeType(it) }
         return builder.build()
     }
@@ -86,10 +111,40 @@ object MediaItems {
      * O mesmo item, tocado como transmissão ao vivo (lista HLS). Serve para um link de
      * playlist que só ao abrir se revela ao vivo.
      */
-    fun asLive(item: MediaItem): MediaItem {
-        val extras = Bundle(item.requestMetadata.extras ?: Bundle()).apply { putString(EXTRA_MIME, MimeTypes.APPLICATION_M3U8) }
+    fun asLive(item: MediaItem): MediaItem = asHls(item, live = true)
+
+    fun asHls(item: MediaItem, live: Boolean, transient: Boolean = false): MediaItem {
+        val extras = Bundle(item.requestMetadata.extras ?: Bundle()).apply {
+            putString(EXTRA_MIME, MimeTypes.APPLICATION_M3U8)
+            putBoolean(EXTRA_HLS_VOD, !live)
+            putBoolean(EXTRA_TRANSIENT_HLS, transient)
+        }
         return item.buildUpon()
             .setMimeType(MimeTypes.APPLICATION_M3U8)
+            .setRequestMetadata(item.requestMetadata.buildUpon().setExtras(extras).build())
+            .build()
+    }
+
+    /**
+     * A MIME-only replacement can reuse the existing ProgressiveMediaSource in Media3.
+     * Change the internal URI's fragment so resolution creates a new source/loader. The
+     * public identity in RequestMetadata stays intact and the fragment never goes to the CDN.
+     */
+    fun withResolvedStreamFormat(item: MediaItem, hls: Boolean, live: Boolean, transient: Boolean): MediaItem {
+        val switched = if (hls) asHls(item, live, transient) else withProgressiveStream(item)
+        val uri = switched.localConfiguration?.uri ?: return switched
+        return switched.buildUpon().setUri(uri.buildUpon()
+            .fragment(if (hls) "keytune-hls" else "keytune-progressive").build()).build()
+    }
+
+    private fun withProgressiveStream(item: MediaItem): MediaItem {
+        val extras = Bundle(item.requestMetadata.extras ?: Bundle()).apply {
+            remove(EXTRA_MIME)
+            remove(EXTRA_HLS_VOD)
+            remove(EXTRA_TRANSIENT_HLS)
+        }
+        return item.buildUpon()
+            .setMimeType(null)
             .setRequestMetadata(item.requestMetadata.buildUpon().setExtras(extras).build())
             .build()
     }
@@ -110,9 +165,18 @@ object MediaItems {
     fun mimeTypeOf(item: MediaItem): String? =
         item.localConfiguration?.mimeType ?: item.requestMetadata.extras?.getString(EXTRA_MIME)
 
+    /** A newly resolved YouTube format can change on the next run of the app. */
+    fun savedMimeTypeOf(item: MediaItem): String? =
+        if (item.requestMetadata.extras?.getBoolean(EXTRA_TRANSIENT_HLS) == true) null else mimeTypeOf(item)
+
     /** Um item de volta do que a fila guardou ([QueueRestorer]), com o mesmo endereço e os mesmos nomes. */
-    fun restored(location: String, mimeType: String?, metadata: MediaMetadata, playlistId: String?): MediaItem {
-        val item = build(location, mimeType, metadata)
+    fun restored(
+        location: String, mimeType: String?, metadata: MediaMetadata, playlistId: String?,
+        externalWeb: Boolean = false, externalWebPage: Boolean = false, live: Boolean = true,
+    ): MediaItem {
+        val raw = build(location, mimeType, metadata)
+        val base = if (!live && mimeType == MimeTypes.APPLICATION_M3U8) asHls(raw, live = false) else raw
+        val item = if (externalWeb) markWeb(base, if (externalWebPage) WEB_PAGE else WEB_DIRECT) else base
         return if (playlistId.isNullOrEmpty()) item else inPlaylist(item, playlistId)
     }
 
@@ -120,8 +184,8 @@ object MediaItems {
 
     /** Se o item toca como transmissão ao vivo (uma live do YouTube, que tem chat). */
     fun isLiveStream(item: MediaItem): Boolean =
-        item.requestMetadata.extras?.getString(EXTRA_MIME) == MimeTypes.APPLICATION_M3U8 ||
-            item.localConfiguration?.mimeType == MimeTypes.APPLICATION_M3U8
+        externalWebUrl(item) == null && mimeTypeOf(item) == MimeTypes.APPLICATION_M3U8 &&
+            item.requestMetadata.extras?.getBoolean(EXTRA_HLS_VOD) != true
 
     private fun build(location: String, mimeType: String?, metadata: MediaMetadata): MediaItem {
         val uri = Uri.parse(location)

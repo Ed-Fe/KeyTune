@@ -28,6 +28,8 @@ class QueueStore(directory: File) {
                 artwork = item.text("artwork"),
                 playlistId = item.text("playlist"),
                 live = item.optBoolean("live", false),
+                externalWeb = item.optBoolean("external_web", false),
+                externalWebPage = item.optBoolean("external_web_page", false),
             )
         }
         return SavedQueue(items, payload.optInt("index", 0), payload.optLong("position_ms", 0L))
@@ -53,6 +55,8 @@ class QueueStore(directory: File) {
                         item.artwork?.let { put("artwork", it) }
                         item.playlistId?.let { put("playlist", it) }
                         if (item.live) put("live", true)
+                        if (item.externalWeb) put("external_web", true)
+                        if (item.externalWebPage) put("external_web_page", true)
                     },
                 )
             }

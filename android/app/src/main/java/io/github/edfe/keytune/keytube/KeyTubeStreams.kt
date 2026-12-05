@@ -7,6 +7,8 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.ResolvingDataSource
+import java.io.IOException
+import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -28,11 +30,21 @@ object KeyTubeStreams {
     private val slowOnly = ConcurrentHashMap.newKeySet<String>()
     /** Os vídeos cujo link guardado veio do caminho rápido. */
     private val fromFast = ConcurrentHashMap.newKeySet<String>()
+    // Failed attempts are cooled down so Media3 loader retries do not re-run the extractor.
+    private val alternateFailures = ConcurrentHashMap<String, Long>()
+    private val forceAlternate = ConcurrentHashMap.newKeySet<String>()
+    private const val ALTERNATE_RETRY_MS = 30_000L
     private const val MAX_SLOW_ONLY = 500
 
     /** A sessão de quem entrou na conta, ou `null`; o app troca na abertura. */
     @Volatile
     var session: () -> String? = { null }
+
+    @Volatile
+    var alternate: ((String, Boolean) -> KeyTubeExtractor.ResolvedAudio)? = null
+
+    class AlternateFailure(cause: Throwable?) : IOException("Unable to open alternate stream", cause)
+
 
     /**
      * Se o vídeo deve tocar com a imagem ("Mostrar o vídeo" ligado e um vídeo, não uma música);
@@ -48,7 +60,8 @@ object KeyTubeStreams {
      * O dos players: com "Mostrar o vídeo", os vídeos vêm com a imagem. Roda na thread de
      * carregamento do player, que pode esperar a rede.
      */
-    val resolver: ResolvingDataSource.Resolver = ResolvingDataSource.Resolver { dataSpec: DataSpec ->
+    fun resolver(check: (KeyTubeExtractor.ResolvedAudio) -> Unit): ResolvingDataSource.Resolver =
+        ResolvingDataSource.Resolver { dataSpec: DataSpec ->
         val videoId = YouTubeLinks.videoId(dataSpec.uri.toString())
         if (videoId == null) {
             // Os pedaços e as listas de uma live vêm do servidor de vídeo, que confere o app
@@ -57,6 +70,7 @@ object KeyTubeStreams {
             return@Resolver dataSpec.withAdditionalHeaders(StreamHeaders.forUrl(dataSpec.uri.toString()))
         }
         val audio = if (wantsVideo(videoId)) resolveVideo(videoId) else resolve(videoId)
+        check(audio)
         dataSpec.buildUpon()
             .setUri(Uri.parse(audio.url))
             .setHttpRequestHeaders(dataSpec.httpRequestHeaders + audio.headers)
@@ -69,7 +83,7 @@ object KeyTubeStreams {
         try {
             synchronized(lock) {
                 cached(videoId)?.let { return it }
-                val audio = fetch(videoId)
+                val audio = nativeThenAlternate(videoId, video = false) { fetch(videoId) }
                 cache[videoId] = audio
                 return audio
             }
@@ -85,16 +99,16 @@ object KeyTubeStreams {
     fun resolveVideo(videoId: String): KeyTubeExtractor.ResolvedAudio {
         val key = VIDEO_KEY + videoId
         cached(key)?.let { return it }
-        cached(videoId)?.takeIf { it.isLive }?.let { return it }
+        cached(videoId)?.takeIf { it.isLive && !it.fromFallback }?.let { return it }
         val lock = locks.computeIfAbsent(key) { Any() }
         try {
             synchronized(lock) {
                 cached(key)?.let { return it }
                 val started = SystemClock.elapsedRealtime()
-                val video = KeyTubeExtractor.resolveVideo(videoId, session())
-                Log.i(TAG, "resolved video of $videoId by NewPipe in ${SystemClock.elapsedRealtime() - started} ms")
+                val video = nativeThenAlternate(videoId, video = true) { KeyTubeExtractor.resolveVideo(videoId, session()) }
+                Log.i(TAG, "resolved video of $videoId in ${SystemClock.elapsedRealtime() - started} ms")
                 cache[key] = video
-                if (video.isLive) cache[videoId] = video
+                if (video.isLive && !video.fromFallback) cache[videoId] = video
                 return video
             }
         } finally {
@@ -102,14 +116,74 @@ object KeyTubeStreams {
         }
     }
 
+    private fun nativeThenAlternate(
+        videoId: String, video: Boolean, native: () -> KeyTubeExtractor.ResolvedAudio,
+    ): KeyTubeExtractor.ResolvedAudio {
+        val resolver = alternate ?: return native()
+        val key = if (video) VIDEO_KEY + videoId else videoId
+        var nativeFailure: Exception? = null
+        if (key !in forceAlternate) {
+            try {
+                return native()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (!allowsAlternate(KeyTubeException.reasonOf(error))) throw error
+                nativeFailure = error
+            }
+        }
+        val now = SystemClock.elapsedRealtime()
+        if ((alternateFailures[key] ?: Long.MIN_VALUE) > now) throw AlternateFailure(nativeFailure)
+        try {
+            return resolver(videoId, video)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            if (alternateFailures.size >= MAX_SLOW_ONLY) alternateFailures.clear()
+            alternateFailures[key] = SystemClock.elapsedRealtime() + ALTERNATE_RETRY_MS
+            throw AlternateFailure(nativeFailure ?: error)
+        }
+    }
+
+    fun allowsAlternate(reason: KeyTubeException.Reason?): Boolean = when (reason) {
+        null, KeyTubeException.Reason.NETWORK, KeyTubeException.Reason.NO_AUDIO, KeyTubeException.Reason.FAILED -> true
+        else -> false
+    }
+
+    fun usedAlternate(videoId: String): Boolean {
+        val key = if (wantsVideo(videoId)) VIDEO_KEY + videoId else videoId
+        return key in forceAlternate || current(videoId)?.fromFallback == true
+    }
+
+    fun failedAlternate(error: Throwable): Boolean =
+        generateSequence(error) { it.cause }.take(8).any { it is AlternateFailure }
+
+    /** Native link resolved but proved unplayable. Force the alternate path for this item/mode. */
+    fun requestAlternate(videoId: String) {
+        invalidate(videoId)
+        val key = if (wantsVideo(videoId)) VIDEO_KEY + videoId else videoId
+        if (forceAlternate.size >= MAX_SLOW_ONLY) forceAlternate.clear()
+        forceAlternate += key
+    }
+
+    fun stopForcingAlternate(videoId: String) {
+        forceAlternate -= videoId
+        forceAlternate -= VIDEO_KEY + videoId
+    }
+
     private fun cached(key: String): KeyTubeExtractor.ResolvedAudio? =
-        cache[key]?.takeIf { it.expiresAtMs - MARGIN_MS > System.currentTimeMillis() }
+        cache[key]?.takeIf {
+            val margin = if (it.fromFallback) 15_000L else MARGIN_MS
+            it.expiresAtMs - margin > System.currentTimeMillis()
+        }
 
     private fun fetch(videoId: String): KeyTubeExtractor.ResolvedAudio {
         val started = SystemClock.elapsedRealtime()
         if (videoId !in slowOnly) {
             val fast = try {
                 InnerTubePlayer.resolve(videoId)
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 Log.w(TAG, "fast path failed for $videoId", error)
                 null
@@ -129,7 +203,19 @@ object KeyTubeStreams {
     }
 
     /** Se o vídeo, pelo que já se sabe dele, é uma transmissão ao vivo. */
-    fun isLive(videoId: String): Boolean = cache[videoId]?.isLive == true
+    private fun current(videoId: String): KeyTubeExtractor.ResolvedAudio? =
+        if (wantsVideo(videoId)) cache[VIDEO_KEY + videoId]
+            ?: cache[videoId]?.takeIf { it.isLive && !it.fromFallback }
+        else cache[videoId]
+
+    fun isLive(videoId: String): Boolean = current(videoId)?.isLive == true
+
+    fun discardAlternate(videoId: String) {
+        for (key in listOf(videoId, VIDEO_KEY + videoId)) {
+            cache.computeIfPresent(key) { _, previous -> previous.takeUnless { it.fromFallback } }
+        }
+        stopForcingAlternate(videoId)
+    }
 
     /** Esquece o endereço de um vídeo; o próximo pedido busca um novo. */
     fun invalidate(videoId: String) {

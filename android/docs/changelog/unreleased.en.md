@@ -28,6 +28,7 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 
 #### KeyTube
 
+- **Open media link**: open direct links, M3U lists and supported webpages on Android. yt-dlp also resolves compatible downloads from other sites and is a fallback for eligible YouTube network or format failures.
 - **Search and playback**: searches YouTube Music and YouTube without an account and plays in the app's player, live streams included. A link pasted in the search opens directly, and `Ctrl+R` starts a track's radio.
 - **YouTube account (optional)**: with an account you get recommendations, your playlists, likes, history, subscriptions, Watch later and notifications. Without one, the **Connect YouTube account** row takes the place of the account folders, in the **YouTube** and **YouTube Music** folders. You can keep several accounts and switch between them.
 - **Channels, comments and live chat**: posts, subscribing, comments with replies and the live chat, which reads new messages aloud. With an account you can comment, like and write in the chat.

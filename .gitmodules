@@ -1,0 +1,3 @@
+[submodule "keytune-yt-dlp"]
+	path = android/vendor/youtubedl-android-next
+	url = https://github.com/Ed-Fe/youtubedl-android-next.git

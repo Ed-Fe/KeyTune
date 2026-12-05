@@ -16,25 +16,48 @@ ASSETS = {
     "android": frozenset({"KeyTune-Android.apk", "KeyTune-Android.apk.sha256"}),
 }
 CONSTANTS = "src/player/constants.py"
+RELEASE_WORKFLOW = ".github/workflows/release-windows.yml"
+ALPHA_PLANNER = "scripts/alpha_platforms.py"
 SHARED_PATHS = {
-    ".github/workflows/release-windows.yml",
-    "scripts/alpha_platforms.py",
+    RELEASE_WORKFLOW,
     "scripts/alpha_release.py",
     "src/player/update/channels.py",
 }
 
 
-def indicators(paths: set[str], *, version_changed: bool) -> dict[str, bool]:
+def android_only_workflow_change(before: str, after: str) -> bool:
+    """Limit the workflow diff to its Android build job; unknown layouts are shared."""
+    def outside_job(text: str) -> tuple[str, str] | None:
+        start = re.search(r"(?m)^  build-android:[ 	]*$", text)
+        if start is None:
+            return None
+        rest = text[start.end():]
+        next_key = re.search(r"(?m)^(?:  |)[A-Za-z0-9_-]+:[ 	]*(?:#.*)?$", rest)
+        if next_key is None:
+            return None
+        return text[:start.start()], rest[next_key.start():]
+
+    unchanged = outside_job(before)
+    return before != after and unchanged is not None and unchanged == outside_job(after)
+
+
+def indicators(
+    paths: set[str], *, version_changed: bool, android_only_workflow: bool = False,
+) -> dict[str, bool]:
+    # The planner and its tests don't change what goes into an APK or installer.
+    include_android_job = android_only_workflow and RELEASE_WORKFLOW in paths
+    if include_android_job:
+        paths = paths - {RELEASE_WORKFLOW}
     shared = version_changed or bool(paths & SHARED_PATHS) or any(
         path.startswith(("locale/", "docs/credits")) for path in paths
     )
     windows = shared or any(
         path.startswith(("src/", "installer/", "third_party/", "docs/changelog/", "docs/manual", "docs/plugins"))
-        or (path.startswith("scripts/") and not path.endswith("audit_ui_accessibility.py"))
+        or (path.startswith("scripts/") and path != ALPHA_PLANNER and not path.endswith("audit_ui_accessibility.py"))
         or path in {"pyproject.toml", "uv.lock", ".python-version", "LICENSE"}
         for path in paths
     )
-    android = shared or any(path.startswith("android/") for path in paths)
+    android = shared or include_android_job or any(path.startswith("android/") for path in paths)
     return {"windows": windows, "android": android}
 
 
@@ -76,7 +99,18 @@ def platform_changed(platform: str, base_tag: str | None, head: str) -> bool:
         read_app_version(git("show", f"{base}:{CONSTANTS}"))
         != read_app_version(git("show", f"{head}:{CONSTANTS}"))
     )
-    return indicators(paths, version_changed=changed_version)[platform]
+    android_only_workflow = False
+    if RELEASE_WORKFLOW in paths:
+        try:
+            android_only_workflow = android_only_workflow_change(
+                git("show", f"{base}:{RELEASE_WORKFLOW}"),
+                git("show", f"{head}:{RELEASE_WORKFLOW}"),
+            )
+        except subprocess.CalledProcessError:
+            pass  # Missing, renamed or new workflows must be treated as shared.
+    return indicators(
+        paths, version_changed=changed_version, android_only_workflow=android_only_workflow,
+    )[platform]
 
 
 def main() -> None:

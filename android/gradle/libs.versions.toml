@@ -1,5 +1,6 @@
 [versions]
 agp = "9.5.0"
+kotlin = "2.4.21"
 media3 = "1.11.1"
 coreKtx = "1.16.0"
 appcompat = "1.7.1"
@@ -43,4 +44,5 @@ androidx-test-runner = { group = "androidx.test", name = "runner", version.ref =
 androidx-test-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestJunit" }
 
 [plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 android-application = { id = "com.android.application", version.ref = "agp" }
