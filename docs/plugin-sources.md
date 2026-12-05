@@ -14,7 +14,7 @@ O marketplace e os IDs são compartilhados, não necessariamente todas as implem
 O catálogo indica Windows, Android ou ambos, a versão mínima da API de fontes e se uma
 fonte é adulta. Fontes adultas ficam ocultas no catálogo por padrão e exigem ativação
 explícita; não misturam resultados com a busca comum e não enviam notificações. Os
-plugins Python e wxPython atuais mantêm sua API e não são tratados como portáteis.
+plugins Python e wxPython são exclusivos do Windows; o exemplo oficial foi migrado à API modular 3.0.
 
 ## Contrato inicial `source_api: 1`
 
@@ -39,13 +39,21 @@ categoria; o app não aceita um cursor arbitrário como autorização para acess
 
 ### Duas formas de definir uma fonte
 
-1. **Receita declarativa**, primeiro: URL de busca com parâmetros codificados, seleção
-   de campos em HTML ou JSON e paginação. Um plugin pode ler uma listagem pública sem
-   empacotar Python, navegador ou automação. Sem JavaScript executado da página.
-2. **Lógica avançada**, depois: um runtime isolado, com as mesmas operações e APIs
-   mediadas para HTTP e parsing. Sem módulos de sistema, subprocessos, acesso a cookies,
-   disco geral ou rede direta. O Python que carrega yt-dlp hoje não é essa sandbox.
-   Essa segunda modalidade só é liberada após testes de isolamento nas duas plataformas.
+1. **Plugin com código, caminho principal**: o pacote contém `keytune-plugin.json`,
+   `plugin.mjs` e módulos auxiliares. O plugin exporta `createPlugin(api)` e devolve
+   as fontes e suas operações. Busca, detalhes, seleção de elementos e paginação
+   são código do plugin, não do KeyTune; o autor usa JavaScript normal para essa lógica.
+   A API é modular: `api.http`, `api.html`, `api.storage`, `api.media` e as
+   operações expostas pela versão do host. Dados que cruzam o limite são JSON.
+2. **Receita opcional**, para fontes simples: URL de busca, mapeamento de campos e paginação.
+   Não é pré-requisito nem substitui o suporte ao código.
+
+O host portátil não pode carregar Node, bibliotecas de sistema ou módulos nativos
+do plugin. HTTP e leitura de HTML não executam scripts da página. Operações lentas
+são canceláveis; CPU, memória, mensagens e armazenamento privado têm limites.
+O processo Python do Windows não é sandbox e não será reaproveitado para executar
+módulos portáteis não confiáveis. A API Python do próprio Windows também passa a usar
+módulos na versão 3.0, sem compatibilidade com as chamadas planas da API 2.0.
 
 ### Regras para o host HTTP
 
