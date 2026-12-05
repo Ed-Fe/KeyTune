@@ -1229,7 +1229,7 @@ Cuando hay una versión nueva, la aplicación muestra las notas de la release, e
 
 En la versión portátil, el archivo descargado es `KeyTune-Portable.zip`. `KeyTuneUpdater.exe` sustituye los archivos de la carpeta después de que el reproductor se cierra y no usa el instalador. Si falla la sustitución de archivos, el actualizador intenta restaurar y volver a abrir la versión anterior. Consulta [Versión portátil](#version-portatil).
 
-Para leer qué cambió en cada versión, incluidas las anteriores, usa **Ayuda > Historial de cambios**: elige la versión en la lista y lee el texto justo debajo.
+Para leer qué cambió en cada versión, incluidas las anteriores, usa **Ayuda > Historial de cambios**: elige una versión en el árbol, expándela con la flecha derecha y elige un tema. Tab o Intro lleva al texto a la derecha. El diálogo de actualización usa el mismo árbol.
 
 ### Recibir versiones de prueba (canal alfa)
 

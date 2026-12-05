@@ -130,3 +130,21 @@ abre no emulador passando por cada tela (`scripts/release_smoke.py`). Para compi
 de release na sua máquina, defina `KEYTUNE_ANDROID_KEYSTORE_FILE`,
 `KEYTUNE_ANDROID_KEYSTORE_PASSWORD`, `KEYTUNE_ANDROID_KEY_ALIAS` e
 `KEYTUNE_ANDROID_KEY_PASSWORD`; sem elas, `assembleRelease` para.
+
+## Conversão local com FFmpeg
+
+O conversor Android usa o AAR GPL `dev.ffmpegkit-maintained:ffmpeg-kit-full-gpl:8.1.9`
+do Maven Central. A [receita e o código-fonte dessa versão](https://github.com/ffmpegkit-maintained/ffmpeg/tree/v8.1.9-lts-android) estão no commit
+`469e560b89a9ba4cab357d2c306c676b0c611745`. SHA-256 do AAR:
+`72094919ac812598ec3f77ba2631e5b2dbd50b1daa98dfa64e9fc565f2b52ede`.
+Ao distribuir o APK, preserve os avisos e licenças fornecidos no AAR e disponibilize
+o código-fonte correspondente e a receita de compilação das dependências nativas.
+
+Esse AAR inclui somente `arm64-v8a` e `x86_64`. Antes do lançamento, valide
+a instalação e a conversão num telefone ARM64 e no emulador x86-64, e confira o
+alinhamento de 16 KB do APK final. Aparelhos exclusivamente de 32 bits precisam de
+um build NDK adicional se continuarem na lista de aparelhos compatíveis.
+
+A entrada e a saída da conversão ficam em arquivos temporários privados. O
+resultado só é copiado para a pasta escolhida depois de a conversão completar.
+Reserve espaço para a mídia original temporária, a conversão e a cópia final.

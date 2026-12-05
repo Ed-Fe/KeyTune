@@ -12,6 +12,7 @@ import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.core.NaturalOrder
 import io.github.edfe.keytune.data.Settings
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Um item de uma pasta da biblioteca: subpasta, mídia ou playlist. */
 data class LibraryEntry(
@@ -45,7 +46,9 @@ class LibraryIndex(val files: List<LibraryEntry>) {
  */
 class LibraryRepository(private val context: Context, private val settings: Settings) {
     private val resolver: ContentResolver get() = context.contentResolver
-    @Volatile private var cachedIndex: LibraryIndex? = null
+    private data class CachedIndex(val tree: Uri, val generation: Int, val index: LibraryIndex)
+    private val indexGeneration = AtomicInteger()
+    @Volatile private var cachedIndex: CachedIndex? = null
 
     val rootUri: Uri? get() = settings.libraryRoot?.let(Uri::parse)
 
@@ -84,7 +87,7 @@ class LibraryRepository(private val context: Context, private val settings: Sett
             }
         }
         settings.libraryRoot = tree.toString()
-        cachedIndex = null
+        invalidate()
     }
 
     /** Se [uri] é um arquivo de dentro da pasta da biblioteca, pela mesma permissão dela. */
@@ -98,8 +101,9 @@ class LibraryRepository(private val context: Context, private val settings: Sett
         }
     }
 
-    fun rootEntry(): LibraryEntry? {
-        val tree = rootUri ?: return null
+    fun rootEntry(): LibraryEntry? = rootUri?.let(::rootEntry)
+
+    private fun rootEntry(tree: Uri): LibraryEntry {
         val documentId = DocumentsContract.getTreeDocumentId(tree)
         val uri = DocumentsContract.buildDocumentUriUsingTree(tree, documentId)
         val name = queryName(uri) ?: documentId.substringAfterLast(':').substringAfterLast('/').ifEmpty { documentId }
@@ -109,7 +113,9 @@ class LibraryRepository(private val context: Context, private val settings: Sett
     /** O que há dentro de [folder]: pastas primeiro, depois mídias e playlists, em ordem natural. */
     @Throws(IOException::class)
     fun children(folder: LibraryEntry): List<LibraryEntry> {
-        val tree = rootUri ?: return emptyList()
+        // Cada pasta carrega sua própria árvore. Uma troca de raiz no meio de uma leitura
+        // não pode combinar a árvore nova com IDs de documentos da anterior.
+        val tree = folder.uri
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder.documentId)
         val result = mutableListOf<LibraryEntry>()
         try {
@@ -154,14 +160,21 @@ class LibraryRepository(private val context: Context, private val settings: Sett
     /** Todos os arquivos da biblioteca; guardado até a pasta mudar ou [invalidate] ser chamado. */
     @Throws(IOException::class)
     fun index(): LibraryIndex {
-        cachedIndex?.let { return it }
-        val root = rootEntry() ?: return LibraryIndex(emptyList())
+        val tree = rootUri ?: return LibraryIndex(emptyList())
+        val generation = indexGeneration.get()
+        cachedIndex?.takeIf { it.tree == tree && it.generation == generation }?.let { return it.index }
+        val root = rootEntry(tree)
         val files = mutableListOf<LibraryEntry>()
         walk(root, 0, MAX_FILES) { files += it }
-        return LibraryIndex(files).also { cachedIndex = it }
+        val index = LibraryIndex(files)
+        if (rootUri == tree && indexGeneration.get() == generation) {
+            cachedIndex = CachedIndex(tree, generation, index)
+        }
+        return index
     }
 
     fun invalidate() {
+        indexGeneration.incrementAndGet()
         cachedIndex = null
     }
 

@@ -323,6 +323,22 @@ msgstr ""
 msgid "Escolher pasta"
 msgstr ""
 
+#. library_open_downloads
+msgid "Abrir downloads"
+msgstr ""
+
+#. saved_downloads
+msgid "Downloads do KeyTune"
+msgstr ""
+
+#. saved_downloads_empty
+msgid "Nenhum download concluído foi encontrado."
+msgstr ""
+
+#. saved_downloads_error
+msgid "Não foi possível ler os downloads do KeyTune. Tente atualizar a lista."
+msgstr ""
+
 #. library_change_folder
 msgid "Trocar pasta"
 msgstr ""
@@ -372,7 +388,23 @@ msgid "Importar para minhas playlists"
 msgstr ""
 
 #. library_search_hint
-msgid "Buscar na biblioteca pelo nome"
+msgid "Buscar por nome ou pasta"
+msgstr ""
+
+#. library_search_filter
+msgid "Filtro da busca"
+msgstr ""
+
+#. library_search_filter_value
+msgid "Filtro da busca: %1$s"
+msgstr ""
+
+#. library_search_all
+msgid "Todos os arquivos"
+msgstr ""
+
+#. library_search_rated
+msgid "Mídias avaliadas"
 msgstr ""
 
 #. playlists_heading
@@ -1751,6 +1783,14 @@ msgstr ""
 msgid "Preset excluído: %1$s."
 msgstr ""
 
+#. equalizer_save_preset
+msgid "Salvar preset"
+msgstr ""
+
+#. equalizer_name_required
+msgid "Digite um nome para o preset."
+msgstr ""
+
 #. equalizer_name_taken
 msgid "Já existe um preset com esse nome. Escolha outro nome."
 msgstr ""
@@ -2175,7 +2215,7 @@ msgstr ""
 msgid "Música"
 msgstr ""
 
-#. keytube_kind_video, prefs_video_heading
+#. keytube_kind_video, prefs_video_heading, download_options_video
 msgid "Vídeo"
 msgstr ""
 
@@ -2599,7 +2639,7 @@ msgstr ""
 msgid "Não foi possível ler as tags deste arquivo."
 msgstr ""
 
-#. tags_files_heading
+#. tags_files_heading, conversion_file_count
 msgid "Arquivos: %1$d"
 msgstr ""
 
@@ -2995,7 +3035,7 @@ msgstr ""
 msgid "Temporizador: ao fim da faixa atual."
 msgstr ""
 
-#. radio_now_playing, comments_row, live_chat_message
+#. radio_now_playing, comments_row, live_chat_message, download_options_label_value
 msgid "%1$s: %2$s"
 msgstr ""
 
@@ -3440,11 +3480,11 @@ msgid "A rádio só vale para faixas do YouTube."
 msgstr ""
 
 #. yt_rate
-msgid "Curtir ou não gostei no YouTube Music"
+msgid "Outras avaliações no YouTube Music"
 msgstr ""
 
-#. yt_like, cue_like
-msgid "Curtir"
+#. yt_like
+msgid "Curtir no YouTube Music"
 msgstr ""
 
 #. yt_dislike
@@ -3645,6 +3685,18 @@ msgstr ""
 
 #. download_error_network
 msgid "a conexão caiu ou o servidor recusou. Confira a internet e tente de novo."
+msgstr ""
+
+#. download_height_used
+msgid "A resolução pedida não está disponível. Vou baixar em %1$dp."
+msgstr ""
+
+#. download_height_unavailable
+msgid "A resolução pedida não está disponível. Vou baixar a versão disponível."
+msgstr ""
+
+#. download_error_processing
+msgid "não foi possível converter o áudio ou juntar as faixas de vídeo."
 msgstr ""
 
 #. download_error_storage
@@ -5127,6 +5179,10 @@ msgstr ""
 msgid "Notificação nova do YouTube"
 msgstr ""
 
+#. cue_like
+msgid "Curtir"
+msgstr ""
+
 #. cue_success
 msgid "Ação da conta que deu certo"
 msgstr ""
@@ -5977,4 +6033,236 @@ msgstr ""
 
 #. download_cancelled_one
 msgid "Download cancelado: %1$s."
+msgstr ""
+
+#. download_options_title
+msgid "Opções de download"
+msgstr ""
+
+#. download_options_always_ask
+msgid "Sempre mostrar as opções ao baixar um item"
+msgstr ""
+
+#. download_options_kind
+msgid "Tipo de download"
+msgstr ""
+
+#. download_options_audio
+msgid "Áudio"
+msgstr ""
+
+#. download_options_original
+msgid "Qualidade original (sem conversão)"
+msgstr ""
+
+#. download_options_mp3
+msgid "MP3, %1$d kbps"
+msgstr ""
+
+#. download_options_best
+msgid "Melhor disponível"
+msgstr ""
+
+#. download_options_choose_folder
+msgid "Escolher pasta de download"
+msgstr ""
+
+#. download_options_default_folder
+msgid "Usar a pasta padrão"
+msgstr ""
+
+#. download_options_folder_denied
+msgid "Não foi possível salvar o acesso a essa pasta. Escolha outra pasta."
+msgstr ""
+
+#. changelog_expanded
+msgid "Expandido"
+msgstr ""
+
+#. changelog_collapsed
+msgid "Recolhido"
+msgstr ""
+
+#. changelog_expand
+msgid "Expandir tópico"
+msgstr ""
+
+#. changelog_collapse
+msgid "Recolher tópico"
+msgstr ""
+
+#. conversion_title
+msgid "Converter mídia"
+msgstr ""
+
+#. conversion_folder_action
+msgid "Converter arquivos desta pasta"
+msgstr ""
+
+#. conversion_no_local
+msgid "Escolha um arquivo de áudio ou vídeo do aparelho para converter."
+msgstr ""
+
+#. conversion_source
+msgid "Arquivo de origem"
+msgstr ""
+
+#. conversion_mode
+msgid "Tipo de conversão"
+msgstr ""
+
+#. conversion_mode_and_count
+msgid "%1$s. Arquivos: %2$d."
+msgstr ""
+
+#. conversion_audio_video
+msgid "Áudio para vídeo"
+msgstr ""
+
+#. conversion_video_audio
+msgid "Vídeo para áudio"
+msgstr ""
+
+#. conversion_audio_audio
+msgid "Áudio para outro formato de áudio"
+msgstr ""
+
+#. conversion_video_video
+msgid "Vídeo para outro formato de vídeo"
+msgstr ""
+
+#. conversion_format
+msgid "Formato de saída"
+msgstr ""
+
+#. conversion_flac
+msgid "FLAC (sem perdas)"
+msgstr ""
+
+#. conversion_wav
+msgid "WAV (sem compressão)"
+msgstr ""
+
+#. conversion_quality
+msgid "Qualidade de áudio"
+msgstr ""
+
+#. conversion_kbps
+msgid "%1$d kbps"
+msgstr ""
+
+#. conversion_rate
+msgid "Taxa de amostragem"
+msgstr ""
+
+#. conversion_rate_original
+msgid "Manter a taxa original"
+msgstr ""
+
+#. conversion_hz
+msgid "%1$d Hz"
+msgstr ""
+
+#. conversion_resolution
+msgid "Resolução do vídeo"
+msgstr ""
+
+#. conversion_cover_hint
+msgid "O vídeo usa a capa do áudio. Se não houver capa, usa um fundo preto."
+msgstr ""
+
+#. conversion_remux_hint
+msgid "O KeyTune recodifica só o que não for compatível com o formato de destino. As legendas ficam apenas no MKV."
+msgstr ""
+
+#. conversion_destination
+msgid "Onde salvar"
+msgstr ""
+
+#. conversion_same_folder
+msgid "Mesma pasta do arquivo original"
+msgstr ""
+
+#. conversion_other_folder
+msgid "Outra pasta"
+msgstr ""
+
+#. conversion_choose_folder
+msgid "Escolher pasta de saída"
+msgstr ""
+
+#. conversion_folder_selected
+msgid "Pasta selecionada"
+msgstr ""
+
+#. conversion_folder_denied
+msgid "Sem acesso para gravar na pasta de saída. Escolha a pasta do arquivo original ou selecione Outra pasta."
+msgstr ""
+
+#. conversion_pick_original
+msgid "Escolha a pasta do arquivo original para o KeyTune poder salvar nela."
+msgstr ""
+
+#. conversion_start
+msgid "Iniciar conversão"
+msgstr ""
+
+#. conversion_progress
+msgid "Convertendo %1$d de %2$d: %3$s"
+msgstr ""
+
+#. conversion_percent
+msgid "%1$d por cento"
+msgstr ""
+
+#. conversion_cancel_title
+msgid "Cancelar a conversão?"
+msgstr ""
+
+#. conversion_keep_running
+msgid "Continuar conversão"
+msgstr ""
+
+#. conversion_cancelled
+msgid "Conversão cancelada. Arquivos concluídos: %1$d."
+msgstr ""
+
+#. conversion_done_one
+msgid "Arquivo convertido: %1$s"
+msgstr ""
+
+#. conversion_done_all
+msgid "Arquivos convertidos: %1$d."
+msgstr ""
+
+#. conversion_done_partial
+msgid "Arquivos convertidos: %1$d. Falhas: %2$d."
+msgstr ""
+
+#. conversion_view_failures
+msgid "Ver arquivos que não foram convertidos"
+msgstr ""
+
+#. conversion_too_many
+msgid "Há mais de %1$d arquivos nesta pasta. Converta em pastas menores ou abra um arquivo de cada vez."
+msgstr ""
+
+#. audio_track_title
+msgid "Faixa de áudio"
+msgstr ""
+
+#. audio_track_number
+msgid "Faixa %1$d"
+msgstr ""
+
+#. audio_track_description
+msgid "Faixa %1$d: %2$s"
+msgstr ""
+
+#. audio_track_selected
+msgid "Faixa selecionada: %1$s."
+msgstr ""
+
+#. audio_track_unavailable
+msgid "As faixas de áudio mudaram. Abra Mais opções novamente."
 msgstr ""

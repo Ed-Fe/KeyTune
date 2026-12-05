@@ -8,7 +8,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.Cue
-import io.github.edfe.keytune.core.DownloadNames
 import io.github.edfe.keytune.download.MediaDownloads
 import io.github.edfe.keytune.playback.Cues
 
@@ -30,8 +29,13 @@ object DownloadActions {
             offerCancel(window, request, position)
             return
         }
-        askNotificationsOnce(window)
-        downloads.enqueue(request)
+        val options = DownloadOptionsDialog.defaultsWithoutPrompt(window, videoAllowed = request.videoId != null)
+        if (options == null) {
+            DownloadOptionsDialog.show(window, DownloadOptionsDialog.Job(listOf(request), null))
+        } else {
+            askNotificationsOnce(window)
+            downloads.enqueue(request.copy(options = options))
+        }
     }
 
     /** Como o Windows ao apertar `Ctrl+Shift+B` durante o download: o andamento e "Deseja cancelar o download?". */
@@ -67,24 +71,15 @@ object DownloadActions {
             window.announce(window.getString(R.string.download_all_none))
             return
         }
-        val downloads = app(window).downloads
-        val where = downloads.folderText(DownloadNames.folderName(listName))
-        val ignored = items.size - items.count { MediaDownloads.requestOf(it) != null }
-        val message = buildList {
-            add(window.getString(R.string.download_all_ask, requests.size, where))
-            if (ignored > 0) add(window.getString(R.string.download_all_ignored, ignored))
-        }.joinToString("\n\n")
-        Dialogs.confirm(window, window.getString(R.string.download_all), message, window.getString(R.string.media_download)) {
-            askNotificationsOnce(window)
-            downloads.enqueueAll(requests, listName)
-        }
+        val ignored = items.count { MediaDownloads.requestOf(it) == null }
+        DownloadOptionsDialog.show(window, DownloadOptionsDialog.Job(requests, listName, ignored))
     }
 
     /**
      * No Android 13 em diante, a notificação do andamento (com o Cancelar) pede permissão.
      * Pede uma vez só, no primeiro download; recusada, o download segue sem ela.
      */
-    private fun askNotificationsOnce(window: MainActivity) {
+    internal fun askNotificationsOnce(window: MainActivity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         val settings = app(window).settings
         if (settings.downloadNotificationsAsked) return

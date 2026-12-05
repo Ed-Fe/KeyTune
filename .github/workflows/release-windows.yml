@@ -1,10 +1,16 @@
 name: Build Windows Release
 
 # Canal estável: uma tag v* (por exemplo v2.7.0) gera a release normal.
-# Canal alfa: cada push no branch "alpha" gera uma pré-release v<versão>-alpha.<execução>,
-# que só quem escolheu o canal alfa no app recebe. Ver docs/releases.md.
+# Canal alfa: publica só as plataformas que mudaram desde a última alfa de cada uma.
+# Mantém uma única sequência de versões e versionCode. Ver docs/releases.md.
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Plataforma para compilar (só limita o canal alfa)
+        type: choice
+        options: [both, windows, android]
+        default: both
   push:
     tags:
       - "v*"
@@ -21,14 +27,72 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-release:
-    runs-on: windows-latest
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  plan-release:
+    runs-on: ubuntu-latest
     outputs:
       channel: ${{ steps.release.outputs.channel }}
       version: ${{ steps.release.outputs.version }}
       tag: ${{ steps.release.outputs.tag }}
+      numeric: ${{ steps.release.outputs.numeric }}
+      windows: ${{ steps.platforms.outputs.windows }}
+      android: ${{ steps.platforms.outputs.android }}
+      label: ${{ steps.label.outputs.label }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Select platforms
+        id: platforms
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ inputs.platform }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/heads/alpha && "$GITHUB_EVENT_NAME" == push ]]; then
+            python3 scripts/alpha_platforms.py --repository "$GITHUB_REPOSITORY" --head "$GITHUB_SHA" --github-output "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" == refs/heads/alpha && "$PLATFORM" == android ]]; then
+            printf 'windows=false\nandroid=true\n' >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" == refs/heads/alpha && "$PLATFORM" == windows ]]; then
+            printf 'windows=true\nandroid=false\n' >> "$GITHUB_OUTPUT"
+          else
+            printf 'windows=true\nandroid=true\n' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Determine release version
+        id: release
+        if: steps.platforms.outputs.windows == 'true' || steps.platforms.outputs.android == 'true'
+        run: |
+          if [[ "$GITHUB_REF" == refs/heads/alpha ]]; then
+            python3 scripts/alpha_release.py version --build-number "$GITHUB_RUN_NUMBER" --github-output "$GITHUB_OUTPUT"
+          else
+            version="${GITHUB_REF_NAME#v}"
+            if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then version=0.0.0; fi
+            if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+              python3 scripts/alpha_release.py check-stable --version "$version"
+            fi
+            printf 'channel=stable\nversion=%s\ntag=%s\nnumeric=\n' "$version" "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Name alpha platforms
+        id: label
+        env:
+          WINDOWS: ${{ steps.platforms.outputs.windows }}
+          ANDROID: ${{ steps.platforms.outputs.android }}
+        run: |
+          if [[ "$WINDOWS" == true && "$ANDROID" == true ]]; then
+            echo "label=Windows + Android" >> "$GITHUB_OUTPUT"
+          elif [[ "$WINDOWS" == true ]]; then
+            echo "label=Windows" >> "$GITHUB_OUTPUT"
+          else
+            echo "label=Android" >> "$GITHUB_OUTPUT"
+          fi
+
+  build-release:
+    needs: plan-release
+    if: needs.plan-release.outputs.windows == 'true'
+    runs-on: windows-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
     steps:
       - name: Checkout
@@ -50,25 +114,9 @@ jobs:
           uv sync --frozen --no-default-groups --group dev
           echo "$PWD\.venv\Scripts" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
-      - name: Determine release version
-        id: release
-        shell: powershell
-        env:
-          REF_NAME: ${{ github.ref_name }}
-        run: |
-          if ($env:GITHUB_REF -eq "refs/heads/alpha") {
-            # Lê as tags estáveis do GitHub (a alfa fica acima da última) e grava a
-            # versão alfa em src/player/constants.py antes do build.
-            python scripts/alpha_release.py version --build-number ${{ github.run_number }} --write --github-output $env:GITHUB_OUTPUT
-            if ($LASTEXITCODE -ne 0) { throw "Falha ao calcular a versão alfa." }
-          } else {
-            $version = $env:REF_NAME -replace '^v', ''
-            if (-not ($version -match '^\d+(\.\d+)*$')) { $version = "0.0.0" }
-            "channel=stable" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-            "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-            "tag=$env:REF_NAME" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-            "numeric=" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          }
+      - name: Stamp Windows alpha version
+        if: needs.plan-release.outputs.channel == 'alpha'
+        run: python scripts/alpha_release.py stamp --version "${{ needs.plan-release.outputs.version }}"
 
       - name: Build optional resource packages
         shell: powershell
@@ -254,9 +302,9 @@ jobs:
           choco install innosetup --no-progress -y
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe" }
-          $isccArgs = @("/DAppVersion=${{ steps.release.outputs.version }}")
+          $isccArgs = @("/DAppVersion=${{ needs.plan-release.outputs.version }}")
           # Uma alfa (2.7.0-alpha.12) leva também quatro números (2.7.0.12) nas propriedades do arquivo.
-          $numericVersion = "${{ steps.release.outputs.numeric }}"
+          $numericVersion = "${{ needs.plan-release.outputs.numeric }}"
           if ($numericVersion) { $isccArgs += "/DAppVersionInfo=$numericVersion" }
           & $iscc @isccArgs installer\keytune.iss
           if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar o instalador." }
@@ -269,13 +317,6 @@ jobs:
           $hash = (Get-FileHash -Path $setup -Algorithm SHA256).Hash.ToLowerInvariant()
           Set-Content -Path $checksumFile -Value "$hash  KeyTune-Setup.exe" -Encoding ascii
 
-      - name: Prepare alpha release notes
-        if: steps.release.outputs.channel == 'alpha'
-        shell: powershell
-        run: |
-          python scripts/alpha_release.py notes --version "${{ steps.release.outputs.version }}" --commit "${{ github.sha }}" --output-dir dist\alpha-notes
-          if ($LASTEXITCODE -ne 0) { throw "Falha ao preparar as notas da versão alfa." }
-
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v7
         with:
@@ -287,15 +328,11 @@ jobs:
             dist\KeyTune-Portable.zip.sha256
             dist\optional-resources\*.zip
             dist\optional-resources\*.sha256
-            dist\alpha-notes\*.md
 
-  # O app Android (pasta android/) sai nas mesmas releases, como KeyTune-Android.apk com o
-  # .sha256 ao lado, que é o que o atualizador do app procura. A versão é a que o job do
-  # Windows calculou; o versionCode é o número da execução, que só cresce. A assinatura usa a
-  # chave de release dos secrets KEYTUNE_ANDROID_* (ver docs/releases.md); sem eles, o job
-  # para e nada é publicado.
+  # O APK usa a mesma sequência de versões e a chave de release, mas não depende do Windows.
   build-android:
-    needs: build-release
+    needs: plan-release
+    if: needs.plan-release.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -346,7 +383,7 @@ jobs:
           KEYTUNE_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KEYTUNE_ANDROID_KEYSTORE_PASSWORD }}
           KEYTUNE_ANDROID_KEY_ALIAS: ${{ secrets.KEYTUNE_ANDROID_KEY_ALIAS }}
           KEYTUNE_ANDROID_KEY_PASSWORD: ${{ secrets.KEYTUNE_ANDROID_KEY_PASSWORD }}
-          APP_VERSION_NAME: ${{ needs.build-release.outputs.version }}
+          APP_VERSION_NAME: ${{ needs.plan-release.outputs.version }}
           APP_VERSION_CODE: ${{ github.run_number }}
         run: >-
           ./gradlew --no-daemon assembleRelease
@@ -359,7 +396,7 @@ jobs:
 
       - name: Check APK signature and version
         env:
-          APP_VERSION_NAME: ${{ needs.build-release.outputs.version }}
+          APP_VERSION_NAME: ${{ needs.plan-release.outputs.version }}
         run: |
           apk=app/build/outputs/apk/release/app-release.apk
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
@@ -390,29 +427,51 @@ jobs:
           if-no-files-found: error
 
   publish-release:
-    needs: [build-release, build-android]
-    runs-on: windows-latest
-    if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/alpha'
+    needs: [plan-release, build-release, build-android]
+    runs-on: ${{ needs.plan-release.outputs.channel == 'stable' && 'windows-latest' || 'ubuntu-latest' }}
+    if: >-
+      ${{ !cancelled() && needs.plan-release.result == 'success' &&
+      (startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/alpha') &&
+      (needs.plan-release.outputs.windows == 'true' || needs.plan-release.outputs.android == 'true') &&
+      (needs.plan-release.outputs.windows != 'true' || needs.build-release.result == 'success') &&
+      (needs.plan-release.outputs.android != 'true' || needs.build-android.result == 'success') }}
     permissions:
       contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Download artifact
+      - name: Download Windows artifact
+        if: needs.plan-release.outputs.windows == 'true'
         uses: actions/download-artifact@v7
         with:
           name: KeyTune-windows
           path: artifacts
 
       - name: Download Android artifact
+        if: needs.plan-release.outputs.android == 'true'
         uses: actions/download-artifact@v7
         with:
           name: KeyTune-android
           path: artifacts/android
 
+      - name: Prepare alpha release notes
+        if: needs.plan-release.outputs.channel == 'alpha'
+        env:
+          WINDOWS: ${{ needs.plan-release.outputs.windows }}
+          ANDROID: ${{ needs.plan-release.outputs.android }}
+        run: |
+          if [[ "$WINDOWS" == true && "$ANDROID" == true ]]; then
+            platform=both
+          elif [[ "$WINDOWS" == true ]]; then
+            platform=windows
+          else
+            platform=android
+          fi
+          python3 scripts/alpha_release.py notes --platform "$platform" --version "${{ needs.plan-release.outputs.version }}" --commit "$GITHUB_SHA" --output-dir artifacts/alpha-notes
+
       - name: Prepare release body
-        if: needs.build-release.outputs.channel == 'stable'
+        if: needs.plan-release.outputs.channel == 'stable'
         shell: powershell
         env:
           REF_NAME: ${{ github.ref_name }}
@@ -447,7 +506,7 @@ jobs:
           }
 
       - name: Publish installer to GitHub Release
-        if: needs.build-release.outputs.channel == 'stable'
+        if: needs.plan-release.outputs.channel == 'stable'
         uses: softprops/action-gh-release@v3
         with:
           files: |
@@ -465,21 +524,17 @@ jobs:
       # Canal alfa: cria a tag no commit do push e publica como pré-release, que
       # nunca vira a "latest" do GitHub e que o canal estável do app ignora.
       - name: Publish alpha pre-release
-        if: needs.build-release.outputs.channel == 'alpha'
+        if: needs.plan-release.outputs.channel == 'alpha'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ needs.build-release.outputs.tag }}
+          tag_name: ${{ needs.plan-release.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: KeyTune ${{ needs.build-release.outputs.version }} (alfa)
+          name: KeyTune ${{ needs.plan-release.outputs.version }} (alfa, ${{ needs.plan-release.outputs.label }})
           prerelease: true
           make_latest: "false"
           files: |
-            artifacts/KeyTune-Setup.exe
-            artifacts/KeyTune-Setup.exe.sha256
-            artifacts/KeyTune-Portable.zip
-            artifacts/KeyTune-Portable.zip.sha256
-            artifacts/android/KeyTune-Android.apk
-            artifacts/android/KeyTune-Android.apk.sha256
+            artifacts/KeyTune-*
+            artifacts/android/KeyTune-*
             artifacts/optional-resources/*.zip
             artifacts/optional-resources/*.sha256
             artifacts/alpha-notes/release-notes.*.md

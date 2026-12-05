@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.media3.session.MediaController
 import androidx.media3.common.Player
+import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Announcements
@@ -32,6 +33,8 @@ import io.github.edfe.keytune.update.UpdateInstaller
  */
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
+    private lateinit var miniActions: MiniPlayerActions
+    private val marksChanged: () -> Unit = { hub.controller?.let(::updateMiniPlayer) }
     lateinit var hub: PlayerHub
         private set
     /** As atualizações: a verificação de quando o app abre e a das Preferências. */
@@ -103,10 +106,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.bottomNav.setOnItemSelectedListener { item ->
-            showTab(item.itemId)
-            true
-        }
+        binding.bottomNav.setOnItemSelectedListener { item -> showTab(item.itemId) }
         binding.bottomNav.setOnItemReselectedListener { showTab(it.itemId) }
         supportFragmentManager.addOnBackStackChangedListener {
             refreshTitle()
@@ -118,6 +118,7 @@ class MainActivity : AppCompatActivity() {
             rememberReturnAnchor(R.id.miniTitle)
             openPlayer()
         }
+        miniActions = MiniPlayerActions(binding.miniTitle, ::performMiniAction)
         binding.miniPlayPause.setOnClickListener {
             hub.run { player -> if (player.mediaItemCount > 0) togglePlayPause(player) }
         }
@@ -157,12 +158,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        val app = application as KeyTuneApp
+        app.libraryMarks.addListener(marksChanged)
         hub.connect()
-        (application as io.github.edfe.keytune.KeyTuneApp).downloads.announcer = downloadAnnouncer
+        app.downloads.announcer = downloadAnnouncer
     }
 
     override fun onStop() {
-        val downloads = (application as io.github.edfe.keytune.KeyTuneApp).downloads
+        val app = application as KeyTuneApp
+        app.libraryMarks.removeListener(marksChanged)
+        miniActions.update()
+        val downloads = app.downloads
         // Só larga os avisos se ainda são desta janela: outra janela do app pode tê-los pegado.
         if (downloads.announcer === downloadAnnouncer) downloads.announcer = null
         hub.release()
@@ -260,7 +266,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Mostra uma aba. Telas de detalhe abertas por cima de outra aba são fechadas. */
-    fun showTab(menuId: Int) {
+    fun showTab(menuId: Int): Boolean {
+        val manager = supportFragmentManager
+        // Trocar de aba fecha toda a pilha, inclusive uma conversão coberta por outra tela.
+        for (conversion in manager.fragments.asReversed().filterIsInstance<ConversionFragment>()) {
+            if (!conversion.isAdded) continue
+            val deferred = conversion.confirmCancel {
+                if (!manager.isStateSaved && conversion.isAdded) switchTab(menuId)
+            }
+            if (deferred) return false // Mantém a aba marcada até a confirmação.
+        }
+        switchTab(menuId)
+        return true
+    }
+
+    private fun switchTab(menuId: Int) {
         // Trocar de aba não é voltar: o foco fica onde o toque levou.
         returnAnchor = null
         pendingReturnFocus?.let(binding.root::removeCallbacks)
@@ -395,12 +415,53 @@ class MainActivity : AppCompatActivity() {
     private fun updateMiniPlayer(player: Player) {
         val hasMedia = player.mediaItemCount > 0
         binding.miniPlayer.isVisible = hasMedia && visibleFragment() !is NowPlayingFragment
-        if (!hasMedia) return
+        if (!hasMedia) {
+            miniActions.update()
+            return
+        }
         val title = MediaItems.label(player.mediaMetadata).ifEmpty { getString(R.string.untitled) }
         binding.miniTitle.text = title
         binding.miniTitle.contentDescription = getString(R.string.mini_player_title, title)
-        val playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED
+        val playing = player.wantsToPlay
         binding.miniPlayPause.text = getString(if (playing) R.string.pause else R.string.play)
+        val item = player.currentMediaItem?.takeIf(LibraryMarkActions::applies)
+        val marks = (application as KeyTuneApp).libraryMarks
+        miniActions.update(
+            playing = playing.takeIf { player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE) },
+            previous = canSkipMini(player, previous = true),
+            next = canSkipMini(player, previous = false),
+            favorite = item?.let { marks.marks.isFavorite(it.mediaId) },
+        )
+    }
+
+    private fun canSkipMini(player: Player, previous: Boolean): Boolean = if (previous) {
+        player.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM) && player.hasPreviousMediaItem()
+    } else {
+        player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) && player.hasNextMediaItem()
+    }
+
+    private fun performMiniAction(action: MiniPlayerActions.Action): Boolean {
+        val player = hub.controller ?: return false
+        if (!binding.miniPlayer.isVisible || player.mediaItemCount == 0) return false
+        when (action) {
+            MiniPlayerActions.Action.PLAY_PAUSE -> {
+                if (!player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) return false
+                togglePlayPause(player)
+            }
+            MiniPlayerActions.Action.PREVIOUS -> {
+                if (!canSkipMini(player, previous = true)) return false
+                player.seekToPreviousMediaItem()
+            }
+            MiniPlayerActions.Action.NEXT -> {
+                if (!canSkipMini(player, previous = false)) return false
+                player.seekToNextMediaItem()
+            }
+            MiniPlayerActions.Action.FAVORITE -> {
+                val item = player.currentMediaItem?.takeIf(LibraryMarkActions::applies) ?: return false
+                announce(LibraryMarkActions.toggleFavorite(this, item))
+            }
+        }
+        return true
     }
 
     companion object {

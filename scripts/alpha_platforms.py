@@ -1,0 +1,101 @@
+"""Compare each platform with the last published alfa that shipped its assets."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+
+from alpha_release import read_app_version
+
+ASSETS = {
+    "windows": frozenset(
+        {"KeyTune-Setup.exe", "KeyTune-Setup.exe.sha256",
+         "KeyTune-Portable.zip", "KeyTune-Portable.zip.sha256"}
+    ),
+    "android": frozenset({"KeyTune-Android.apk", "KeyTune-Android.apk.sha256"}),
+}
+CONSTANTS = "src/player/constants.py"
+SHARED_PATHS = {
+    ".github/workflows/release-windows.yml",
+    "scripts/alpha_platforms.py",
+    "scripts/alpha_release.py",
+    "src/player/update/channels.py",
+}
+
+
+def indicators(paths: set[str], *, version_changed: bool) -> dict[str, bool]:
+    shared = version_changed or bool(paths & SHARED_PATHS) or any(
+        path.startswith(("locale/", "docs/credits")) for path in paths
+    )
+    windows = shared or any(
+        path.startswith(("src/", "installer/", "third_party/", "docs/changelog/", "docs/manual", "docs/plugins"))
+        or (path.startswith("scripts/") and not path.endswith("audit_ui_accessibility.py"))
+        or path in {"pyproject.toml", "uv.lock", ".python-version", "LICENSE"}
+        for path in paths
+    )
+    android = shared or any(path.startswith("android/") for path in paths)
+    return {"windows": windows, "android": android}
+
+
+def published_bases(releases: list[dict]) -> dict[str, str]:
+    """The release API returns newest first; pre-releases without assets don't count."""
+    bases = {}
+    for release in releases:
+        tag = release.get("tag_name", "")
+        if release.get("draft") or not release.get("prerelease") or not re.fullmatch(r"v\d+\.\d+\.\d+-alpha\.\d+", tag):
+            continue
+        names = {asset["name"] for asset in release.get("assets", []) if asset.get("state") == "uploaded" and asset.get("size", 0) > 0}
+        for platform, required in ASSETS.items():
+            if required <= names:
+                bases.setdefault(platform, tag)
+        if len(bases) == len(ASSETS):
+            break
+    return bases
+
+
+def git(*args: str) -> str:
+    return subprocess.check_output(["git", *args]).decode("utf-8", errors="surrogateescape")
+
+
+def platform_changed(platform: str, base_tag: str | None, head: str) -> bool:
+    if base_tag is None:
+        return True
+    try:
+        base = git("rev-parse", "--verify", f"refs/tags/{base_tag}^{{commit}}").strip()
+    except subprocess.CalledProcessError:
+        # A missing/moved reference shouldn't silently suppress an update.
+        return True
+    if base == head:
+        return False
+    # Don't publish an obsolete snapshot when an older run is retried.
+    if subprocess.run(["git", "merge-base", "--is-ancestor", head, base]).returncode == 0:
+        return False
+    paths = set(git("diff", "--no-renames", "--name-only", "-z", base, head).split("\0")) - {""}
+    changed_version = CONSTANTS in paths and (
+        read_app_version(git("show", f"{base}:{CONSTANTS}"))
+        != read_app_version(git("show", f"{head}:{CONSTANTS}"))
+    )
+    return indicators(paths, version_changed=changed_version)[platform]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repository", required=True)
+    parser.add_argument("--head", required=True)
+    parser.add_argument("--github-output", required=True)
+    args = parser.parse_args()
+    pages = json.loads(subprocess.check_output([
+        "gh", "api", "--paginate", "--slurp", f"repos/{args.repository}/releases?per_page=100",
+    ]))
+    bases = published_bases([release for page in pages for release in page])
+    with open(args.github_output, "a", encoding="utf-8") as output:
+        for platform in ASSETS:
+            base = bases.get(platform)
+            changed = platform_changed(platform, base, args.head)
+            print(f"{platform}: {base or '(sem alfa anterior)'} -> {args.head[:7]}: {changed}")
+            output.write(f"{platform}={str(changed).lower()}\n")
+
+
+if __name__ == "__main__":
+    main()

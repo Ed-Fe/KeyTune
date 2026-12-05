@@ -17,6 +17,7 @@ import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.core.RepeatModes
 import io.github.edfe.keytune.core.Shortcuts
 import io.github.edfe.keytune.download.MediaDownloads
+import io.github.edfe.keytune.keytube.YouTubeMusicAccount
 import io.github.edfe.keytune.playback.MediaItems
 import io.github.edfe.keytune.playback.PlaybackCommands
 import io.github.edfe.keytune.playback.SleepTimer
@@ -299,6 +300,13 @@ class PlayerOptionsFragment : ListScreen() {
             // O menu SponsorBlock do Windows, nos vídeos do YouTube.
             if (SponsorBlockActions.available(main, state)) action("sponsorblock", getString(R.string.sb_title)) { SponsorBlockActions.showMenu(main) }
         }
+        val audioLabels = state.getStringArray(PlaybackCommands.EXTRA_AUDIO_TRACK_LABELS).orEmpty()
+        if (audioLabels.size > 1 && state.getString(PlaybackCommands.EXTRA_AUDIO_TRACK_MEDIA) == item.mediaId) {
+            val current = audioLabels.getOrNull(state.getInt(PlaybackCommands.EXTRA_AUDIO_TRACK_SELECTED, -1)).orEmpty()
+            action("local_audio_track", getString(R.string.audio_track_title), current, open = true) {
+                chooseAudioTrack()
+            }
+        }
         // Os detalhes e a transcrição de um vídeo do YouTube, como no Windows.
         YouTubeVideoActions.playerOptions(main, item).forEachIndexed { index, (label, run) -> action("youtube_$index", label, run = run) }
         TrackActions.entryOf(item)?.let { entry ->
@@ -373,7 +381,12 @@ class PlayerOptionsFragment : ListScreen() {
         if (KeyTubeAccountActions.videoIdOf(item) != null) {
             add(actionRow("yt_radio", getString(R.string.yt_radio_start)) { withCurrent { KeyTubeAccountActions.startRadio(main, it) } })
             if (app.keyTubeAccount.isSignedIn) {
-                add(actionRow("yt_rate", getString(R.string.yt_rate)) { withCurrent { KeyTubeAccountActions.chooseRatingCurrent(main, it) } })
+                add(actionRow("yt_like", getString(R.string.yt_like)) {
+                    withCurrent { KeyTubeAccountActions.rateCurrent(main, it, YouTubeMusicAccount.Like.LIKE) }
+                })
+                add(actionRow("yt_rate", getString(R.string.yt_rate)) {
+                    withCurrent { KeyTubeAccountActions.chooseOtherRating(main, it, current = true) }
+                })
                 add(actionRow("yt_add_to_playlist", getString(R.string.yt_add_to_playlist)) { withCurrent { KeyTubeAccountActions.addCurrentToPlaylist(main, it) } })
             }
         }
@@ -383,6 +396,11 @@ class PlayerOptionsFragment : ListScreen() {
                     withCurrent { current -> MediaDownloads.requestOf(current)?.let { DownloadActions.request(main, it) } }
                 },
             )
+        }
+        if (ConversionInput.addressOf(item) != null) {
+            add(actionRow("convert", getString(R.string.conversion_title)) {
+                withCurrent { current -> ConversionFragment.open(main, current) }
+            })
         }
         if (TrackActions.webLinkOf(item) != null) {
             add(actionRow("copy_link", getString(R.string.link_copy)) { withCurrent { TrackActions.copyLink(main, it, current = true) } })
@@ -402,6 +420,25 @@ class PlayerOptionsFragment : ListScreen() {
     private fun withMedia(block: (Player) -> Unit) {
         withPlayer { player ->
             if (player.mediaItemCount == 0) announce(getString(R.string.nothing_playing)) else block(player)
+        }
+    }
+
+    private fun chooseAudioTrack() {
+        val state = main.hub.state
+        val labels = state.getStringArray(PlaybackCommands.EXTRA_AUDIO_TRACK_LABELS).orEmpty()
+        val current = main.hub.controller?.currentMediaItem ?: return
+        if (labels.size < 2 || state.getString(PlaybackCommands.EXTRA_AUDIO_TRACK_MEDIA) != current.mediaId) {
+            announce(getString(R.string.audio_track_unavailable))
+            return
+        }
+        val revision = state.getInt(PlaybackCommands.EXTRA_AUDIO_TRACK_REVISION, -1)
+        val selected = state.getInt(PlaybackCommands.EXTRA_AUDIO_TRACK_SELECTED, -1)
+        Dialogs.choose(requireContext(), getString(R.string.audio_track_title), labels.toList(), selected) { index ->
+            sendCommand(
+                PlaybackCommands.SET_LOCAL_AUDIO_TRACK,
+                bundleOf(PlaybackCommands.ARG_AUDIO_TRACK_REVISION to revision, PlaybackCommands.ARG_INDEX to index),
+                onMessage = ::announce,
+            )
         }
     }
 

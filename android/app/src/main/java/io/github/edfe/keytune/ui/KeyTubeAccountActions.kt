@@ -39,21 +39,25 @@ object KeyTubeAccountActions {
     /** As ações do menu de uma faixa do YouTube; vazio para o resto. */
     fun rowActions(window: MainActivity, item: MediaItem): List<RowAction> {
         val videoId = videoIdOf(item) ?: return emptyList()
+        val name = nameOf(window, item)
         return buildList {
             add(RowAction(window.getString(R.string.yt_radio_start)) { startRadio(window, item) })
-            // Comentários e chat se leem sem conta; escrever neles pede a conta.
-            add(RowAction(window.getString(R.string.comments_open)) { CommentsFragment.openVideo(window, videoId, nameOf(window, item)) })
-            if (MediaItems.isLiveStream(item)) {
-                add(RowAction(window.getString(R.string.live_chat_open)) { LiveChatFragment.open(window, videoId, nameOf(window, item)) })
-            }
-            addAll(YouTubeVideoActions.rowActions(window, videoId, nameOf(window, item)))
             if (account(window).isSignedIn) {
-                add(RowAction(window.getString(R.string.yt_rate)) { chooseRating(window, videoId, nameOf(window, item)) })
-                add(RowAction(window.getString(R.string.yt_add_to_playlist)) {
-                    addToPlaylist(window, listOf(videoId), nameOf(window, item))
+                add(RowAction(window.getString(R.string.yt_like)) {
+                    rateItem(window, item, YouTubeMusicAccount.Like.LIKE)
                 })
-                add(RowAction(window.getString(R.string.yt_watch_later_save)) { saveToWatchLater(window, videoId, nameOf(window, item)) })
+                add(RowAction(window.getString(R.string.yt_rate)) { chooseOtherRating(window, item) })
+                add(RowAction(window.getString(R.string.yt_add_to_playlist)) {
+                    addToPlaylist(window, listOf(videoId), name)
+                })
+                add(RowAction(window.getString(R.string.yt_watch_later_save)) { saveToWatchLater(window, videoId, name) })
             }
+            // Comentários e chat se leem sem conta; escrever neles pede a conta.
+            add(RowAction(window.getString(R.string.comments_open)) { CommentsFragment.openVideo(window, videoId, name) })
+            if (MediaItems.isLiveStream(item)) {
+                add(RowAction(window.getString(R.string.live_chat_open)) { LiveChatFragment.open(window, videoId, name) })
+            }
+            addAll(YouTubeVideoActions.rowActions(window, videoId, name))
         }
     }
 
@@ -78,9 +82,11 @@ object KeyTubeAccountActions {
         }
     }
 
-    private fun chooseRating(window: MainActivity, videoId: String, name: String, current: Boolean = false) {
+    /** Não gostei e remover ficam juntos; Curtir é uma ação direta no menu. */
+    fun chooseOtherRating(window: MainActivity, item: MediaItem, current: Boolean = false) {
+        val videoId = accountVideoId(window, item, R.string.yt_sign_in_to_rate) ?: return
+        val name = nameOf(window, item)
         val choices = listOf(
-            YouTubeMusicAccount.Like.LIKE to R.string.yt_like,
             YouTubeMusicAccount.Like.DISLIKE to R.string.yt_dislike,
             YouTubeMusicAccount.Like.REMOVE to R.string.yt_remove_rating,
         )
@@ -131,17 +137,14 @@ object KeyTubeAccountActions {
         return null
     }
 
-    /** Curtir ou Não gostei no que está tocando, como o `Ctrl+L` e o `Ctrl+Shift+L` do Windows. */
-    fun rateCurrent(window: MainActivity, item: MediaItem, like: YouTubeMusicAccount.Like) {
+    private fun rateItem(window: MainActivity, item: MediaItem, like: YouTubeMusicAccount.Like, current: Boolean = false) {
         val videoId = accountVideoId(window, item, R.string.yt_sign_in_to_rate) ?: return
-        rate(window, videoId, nameOf(window, item), like, current = true)
+        rate(window, videoId, nameOf(window, item), like, current)
     }
 
-    /** A escolha Curtir, Não gostei ou Remover para o que está tocando (Mais opções do player). */
-    fun chooseRatingCurrent(window: MainActivity, item: MediaItem) {
-        val videoId = accountVideoId(window, item, R.string.yt_sign_in_to_rate) ?: return
-        chooseRating(window, videoId, nameOf(window, item), current = true)
-    }
+    /** Curtir ou Não gostei no que está tocando, como o `Ctrl+L` e o `Ctrl+Shift+L` do Windows. */
+    fun rateCurrent(window: MainActivity, item: MediaItem, like: YouTubeMusicAccount.Like) =
+        rateItem(window, item, like, current = true)
 
     /** Adicionar à playlist do YouTube Music o que está tocando, como o `Ctrl+Shift+A` do Windows. */
     fun addCurrentToPlaylist(window: MainActivity, item: MediaItem) {

@@ -100,10 +100,15 @@ def _fetch_release_payload(channel: str) -> dict | None:
     repository_owner, repository_name = _configured_update_repository()
     base_url = f"https://api.github.com/repos/{repository_owner}/{repository_name}/releases"
     if channel == CHANNEL_ALPHA:
-        api_url = f"{base_url}?per_page={_ALPHA_RELEASES_PAGE_SIZE}"
-        _logger.debug("Fetching release list from: %s", api_url)
-        releases = _fetch_json_list(api_url)
-        return channels.pick_release(releases, CHANNEL_ALPHA, has_required_assets=_release_has_archive)
+        page = 1
+        while True:
+            api_url = f"{base_url}?per_page={_ALPHA_RELEASES_PAGE_SIZE}&page={page}"
+            _logger.debug("Fetching release list from: %s", api_url)
+            releases = _fetch_json_list(api_url)
+            release = channels.pick_release(releases, CHANNEL_ALPHA, has_required_assets=_release_has_archive)
+            if release is not None or len(releases) < _ALPHA_RELEASES_PAGE_SIZE:
+                return release
+            page += 1
 
     api_url = f"{base_url}/latest"
     _logger.debug("Fetching latest release info from: %s", api_url)
@@ -122,7 +127,15 @@ def _release_has_archive(payload: dict) -> bool:
     assets = payload.get("assets")
     if not isinstance(assets, list):
         return False
-    return _select_archive_asset(assets) is not None and _select_checksum_asset(assets) is not None
+    archive = _select_archive_asset(assets)
+    if archive is None or not archive.get("browser_download_url"):
+        return False
+    expected_checksum = f'{archive.get("name")}.sha256'.casefold()
+    checksum = _select_checksum_asset(assets)
+    return bool(
+        checksum and checksum.get("browser_download_url")
+        and str(checksum.get("name")).casefold() == expected_checksum
+    )
 
 
 def _update_info_from_payload(payload: dict) -> UpdateInfo:

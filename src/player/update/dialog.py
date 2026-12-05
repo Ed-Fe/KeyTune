@@ -4,15 +4,15 @@ import threading
 
 import wx
 
+from ..changelog_reader import TopicReader
+from ..changelog_topics import parse_topics
 from ..i18n import _
-from ..reading_dialog import create_reading_field
 from .service import (
     UpdateCancelledError,
     UpdateError,
     UpdateInfo,
     download_release_archive,
     format_byte_count,
-    release_notes_to_plain_text,
 )
 
 
@@ -46,26 +46,24 @@ class UpdateAvailableDialog(wx.Dialog):
         if update_info.prerelease:
             details_text += "\n" + _("Esta é uma versão alfa, de testes, e pode ter erros.")
         details_label = wx.StaticText(panel, label=details_text)
-        details_label.Wrap(560)
+        details_label.Wrap(panel.FromDIP(560))
         details_label.SetName(_("Resumo da atualização"))
 
-        notes_label = wx.StaticText(panel, label=_("&O que mudou nesta versão:"))
-        notes_label.SetName(_("Título das mudanças"))
-
-        self.notes_ctrl = create_reading_field(
-            panel,
-            _("Mudanças da atualização"),
-            self._format_release_notes(update_info.release_notes),
-        )
-        self.notes_ctrl.SetMinSize((560, 240))
-
         root_sizer.Add(details_label, 0, wx.ALL | wx.EXPAND, 10)
-        root_sizer.Add(notes_label, 0, wx.LEFT | wx.RIGHT | wx.TOP | wx.EXPAND, 10)
-        root_sizer.Add(self.notes_ctrl, 1, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 10)
+        self.reader = TopicReader(
+            panel, root_sizer, _("As notas desta versão ainda não foram publicadas na release do GitHub.")
+        )
+        notes = parse_topics(update_info.release_notes or "")
+        notes.title = _("O que mudou nesta versão")
+        self.reader.set_topics([notes] if notes.body or notes.children else [])
+        if notes.children:
+            root = self.reader.tree.GetRootItem()
+            first, _cookie = self.reader.tree.GetFirstChild(root)
+            self.reader.tree.Expand(first)
 
         if install_message:
             warning_label = wx.StaticText(panel, label=install_message)
-            warning_label.Wrap(560)
+            warning_label.Wrap(panel.FromDIP(560))
             warning_label.SetName(_("Aviso sobre instalação"))
             root_sizer.Add(warning_label, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 10)
 
@@ -83,15 +81,9 @@ class UpdateAvailableDialog(wx.Dialog):
         frame_sizer = wx.BoxSizer(wx.VERTICAL)
         frame_sizer.Add(panel, 1, wx.EXPAND)
         self.SetSizerAndFit(frame_sizer)
-        self.SetMinSize((620, 460))
+        self.SetMinSize(self.GetSize())
         self.SetEscapeId(wx.ID_CANCEL)
         self.CentreOnParent()
-
-    def _format_release_notes(self, release_notes: str) -> str:
-        normalized_notes = release_notes_to_plain_text(release_notes)
-        if normalized_notes:
-            return normalized_notes
-        return _("As notas desta versão ainda não foram publicadas na release do GitHub.")
 
 
 class UpdateDownloadDialog(wx.Dialog):
