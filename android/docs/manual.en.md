@@ -4,7 +4,7 @@ This manual describes what KeyTune for Android does and where each thing is. Ins
 
 ## Features
 
-- **Library:** you choose a folder (Android asks for permission to that folder only) and browse folders and files, folders first. **Sort by** (name, date modified, type or size) and **Order** (ascending or descending), in the screen actions, also apply to search and are kept, as in the Windows explorer; the Windows date created doesn't exist on Android. You can play a folder, with or without subfolders, add it to the queue and search by name across the whole library. M3U playlists in the folder play directly or can be imported; Windows paths (`D:\Music\track.mp3`) are looked up among the files of the chosen folder. **Add to a playlist** and **Create playlist from this folder**, in the screen actions and in each folder's actions, put the folder's media in a playlist, as in the Windows explorer; in the screen actions, when the folder has subfolders, the app asks whether they go in, and in the actions of a folder in the list they always go in.
+- **Library:** you choose a folder (Android asks for permission to that folder only) and browse folders and files, folders first. **Sort by** (name, date modified, type or size) and **Order** (ascending or descending), in the screen actions, also apply to search and are kept, as in the Windows explorer; the Windows date created doesn't exist on Android. You can play a folder, with or without subfolders, add it to the queue and search by file or folder name throughout the chosen library. Type the terms in any order, with or without accents. Under **Actions**, use **Search filter** to see only favorites, rated media or items in local playback history, even without typing a query. M3U playlists in the folder play directly or can be imported; Windows paths (`D:\Music\track.mp3`) are looked up among the files of the chosen folder. **Add to a playlist** and **Create playlist from this folder**, in the screen actions and in each folder's actions, put the folder's media in a playlist, as in the Windows explorer; in the screen actions, when the folder has subfolders, the app asks whether they go in, and in the actions of a folder in the list they always go in.
 - **Background:** a Media3 media service with the notification, lock screen, headphones, watch and car controls. Playback goes on with the screen off and outside the app.
 - **Playlists:** the tab has three groups: **My playlists**, **Smart playlists** and **Smart library**. In all of them a tap opens the list, and the actions come in the same order: **Play**, **Play in random order**, **Add to queue**, the list's own actions and **Delete** last. In a saved playlist, as on each Windows tab, **Play** picks up the track and position where it stopped (so does tapping the track where it stopped), and **Start over from the beginning**, right after **Play**, plays from the first item; when the playlist plays to the end, the next **Play** starts from the beginning. A playlist can be created, renamed and deleted (in the tab or on its own screen, where **Delete** is also the last action and goes back to the tab with focus on the neighboring playlist), and inside it items can be moved and removed. They are saved as M3U8, as on Windows. **Export as M3U8** saves a playlist to a folder on the phone (the Android picker asks for the name), and **Export all as M3U8**, in the Playlists screen actions, saves all of them to a chosen folder; a name that already exists in the folder gets a number instead of replacing the old file. Files are written with paths relative to the playlist folder (`../Rock/track.mp3`), like **Save playlist** on Windows, so a playlist copied together with the music opens on Windows.
 - **Player:** opens from the mini player (and from the notification). It holds only what is playing: a block that is the screen title and has play, pause, change track, rewind, fast forward and new bookmark in the TalkBack actions menu; the position bar; previous, play/pause and next; the queue; and **More options**, in two parts. **Playback** has speed (from 0.25x to 3x, in 0.25 steps, as on Windows), pitch (from -12 to +12 semitones, with a reset to the original pitch), repeat mode, shuffle, autoplay, skip silence, the sleep timer, the equalizer and AutoDJ. **Current media** has bookmarks, A-B repeat, chapters (when the media has them), add to a playlist, **Favorite**, **Rating**, for YouTube media **Start radio from this track** and, with an account, **Like or dislike on YouTube Music** (dislike moves to the next track, as on Windows) and **Add to a YouTube Music playlist**, **Download** (KeyTube and episodes), **Copy link** and **Share** (for what has an internet address), comments, lyrics (except on radio and live streams), edit tags and information. Each row has the name and, below it, the current value (for example, **Sleep timer**, "5 minutes left", which updates every minute).
@@ -51,17 +51,25 @@ This manual describes what KeyTune for Android does and where each thing is. Ins
 - **Equalizer:** the same as the **Equalizer** button on the top bar.
 - **Physical keyboard:** the list of keys, the same as on Windows. S speaks the status in the Windows order: the name and whether it is playing or paused, the radio's song, the time (or "Live broadcast."), the item in the queue, A-B repeat, the volume, what is not at its default (speed, pitch, shuffle and the repeat mode, **Play this track only** included) and the sleep timer.
 
+## Downloads
+
+Choose **Download** or **Download all**, then choose audio or video, quality and destination.
+Audio options are original, M4A (AAC), MP3 at 128–320 kbps or FLAC, with original, 44.1 kHz
+or 48 kHz sample rate where applicable. KeyTube video options range from 144p to 2160p
+or best available. Podcasts are audio-only. **Open downloads** in Library shows finished files;
+choosing a custom download destination does not change the Library folder.
+
 ## What Android doesn't have
 
 What KeyTune for Windows has and Android doesn't, almost all because of system limits:
 
-- Converting media (Windows uses FFmpeg, which doesn't come with Android).
 - Editing tags of Opus files (the tag library used on Android doesn't read Opus).
 - Plugins and the marketplace.
 - The tray icon, system-wide hotkeys, the quick player and the headphone output while streaming: Android already has the notification, the lock screen and the headphone buttons for that.
 - Customizing physical keyboard keys (the Windows ones apply as they are).
 - Alt+Left arrow and Alt+Right arrow to change tracks: on Android these keys belong to TalkBack (previous and next item). Use Ctrl+Page Up and Ctrl+Page Down.
-- Choosing the audio track of the video that is playing (the general preference for dubbed videos applies).
+- Switching audio tracks on YouTube (the general dubbed-audio preference applies).
+  Local videos with several tracks offer **More options > Audio track**.
 - The AutoDJ session doesn't come back after closing the app (the queue does, without the session).
 - Navigation announcements, which TalkBack already makes, and the sounds for opening, going back, changing tabs and closing the app, which don't fit Android navigation.
 

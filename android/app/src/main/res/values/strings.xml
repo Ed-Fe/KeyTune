@@ -105,7 +105,11 @@
     <string name="library_kind_folder">Pasta</string>
     <string name="library_kind_playlist">Playlist M3U</string>
     <string name="library_import_playlist">Importar para minhas playlists</string>
-    <string name="library_search_hint">Buscar na biblioteca pelo nome</string>
+    <string name="library_search_hint">Buscar por nome ou pasta</string>
+    <string name="library_search_filter">Filtro da busca</string>
+    <string name="library_search_filter_value">Filtro da busca: %1$s</string>
+    <string name="library_search_all">Todos os arquivos</string>
+    <string name="library_search_rated">Mídias avaliadas</string>
 
     <!-- Playlists -->
     <string name="playlists_heading">Minhas playlists</string>
@@ -986,6 +990,9 @@
     <string name="download_done">%1$s baixada na pasta %2$s.</string>
     <string name="download_failed">Não foi possível baixar %1$s: %2$s</string>
     <string name="download_error_network">a conexão caiu ou o servidor recusou. Confira a internet e tente de novo.</string>
+    <string name="download_height_used">A resolução pedida não está disponível. Vou baixar em %1$dp.</string>
+    <string name="download_height_unavailable">A resolução pedida não está disponível. Vou baixar a versão disponível.</string>
+    <string name="download_error_processing">não foi possível converter o áudio ou juntar as faixas de vídeo.</string>
     <string name="download_error_storage">não deu para gravar o arquivo no aparelho.</string>
     <string name="download_not_available">Só dá para baixar músicas e vídeos do KeyTube e episódios de podcast.</string>
 
@@ -1631,6 +1638,18 @@
     <string name="download_cancel_one">Cancelar download</string>
     <string name="download_keep">Continuar baixando</string>
     <string name="download_cancelled_one">Download cancelado: %1$s.</string>
+    <string name="download_options_title">Opções de download</string>
+    <string name="download_options_always_ask">Sempre mostrar as opções ao baixar um item</string>
+    <string name="download_options_kind">Tipo de download</string>
+    <string name="download_options_audio">Áudio</string>
+    <string name="download_options_video">Vídeo</string>
+    <string name="download_options_original">Qualidade original (sem conversão)</string>
+    <string name="download_options_mp3">MP3, %1$d kbps</string>
+    <string name="download_options_best">Melhor disponível</string>
+    <string name="download_options_choose_folder">Escolher pasta de download</string>
+    <string name="download_options_default_folder">Usar a pasta padrão</string>
+    <string name="download_options_folder_denied">Não foi possível salvar o acesso a essa pasta. Escolha outra pasta.</string>
+    <string name="download_options_label_value">%1$s: %2$s</string>
     <string name="changelog_expanded">Expandido</string>
     <string name="changelog_collapsed">Recolhido</string>
     <string name="changelog_expand">Expandir tópico</string>
@@ -1677,4 +1696,9 @@
     <string name="conversion_done_partial">Arquivos convertidos: %1$d. Falhas: %2$d.</string>
     <string name="conversion_view_failures">Ver arquivos que não foram convertidos</string>
     <string name="conversion_too_many">Há mais de %1$d arquivos nesta pasta. Converta em pastas menores ou abra um arquivo de cada vez.</string>
+    <string name="audio_track_title">Faixa de áudio</string>
+    <string name="audio_track_number">Faixa %1$d</string>
+    <string name="audio_track_description">Faixa %1$d: %2$s</string>
+    <string name="audio_track_selected">Faixa selecionada: %1$s.</string>
+    <string name="audio_track_unavailable">As faixas de áudio mudaram. Abra Mais opções novamente.</string>
 </resources>

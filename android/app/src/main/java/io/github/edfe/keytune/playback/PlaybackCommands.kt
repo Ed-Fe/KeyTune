@@ -38,6 +38,8 @@ object PlaybackCommands {
     const val CHAPTER_NEXT = "io.github.edfe.keytune.CHAPTER_NEXT"
     const val CHAPTER_PREVIOUS = "io.github.edfe.keytune.CHAPTER_PREVIOUS"
     const val CHAPTER_GO = "io.github.edfe.keytune.CHAPTER_GO"
+    /** Troca somente o áudio do vídeo local atual: revisão do catálogo e índice da lista. */
+    const val SET_LOCAL_AUDIO_TRACK = "io.github.edfe.keytune.SET_LOCAL_AUDIO_TRACK"
     const val CHAPTERS_REQUEST = "io.github.edfe.keytune.CHAPTERS_REQUEST"
     /** SponsorBlock: pular o trecho avisado, voltar ao último pulado, marcar o início, enviar ([ARG_CATEGORY]) e votar ([ARG_ENABLED] é a favor). */
     const val SB_SKIP = "io.github.edfe.keytune.SB_SKIP"
@@ -62,6 +64,7 @@ object PlaybackCommands {
     const val ARG_END_MS = "end_ms"
     const val ARG_PLAYLIST = "playlist"
     const val ARG_MODE = "mode"
+    const val ARG_AUDIO_TRACK_REVISION = "audio_track_revision"
 
     /** Na resposta de um comando: a frase que a tela anuncia. */
     const val RESULT_MESSAGE = "message"
@@ -94,6 +97,10 @@ object PlaybackCommands {
     const val EXTRA_CHAPTER_TITLES = "chapter_titles"
     const val EXTRA_CHAPTER_STARTS = "chapter_starts_ms"
     const val EXTRA_CHAPTERS_LOADING = "chapters_loading"
+    const val EXTRA_AUDIO_TRACK_MEDIA = "audio_track_media"
+    const val EXTRA_AUDIO_TRACK_REVISION = "audio_track_revision"
+    const val EXTRA_AUDIO_TRACK_LABELS = "audio_track_labels"
+    const val EXTRA_AUDIO_TRACK_SELECTED = "audio_track_selected"
     /** SponsorBlock: se a mídia atual é um vídeo do YouTube, se há trecho avisado, se há um último trecho e o início marcado (ou -1). */
     const val EXTRA_SB_VIDEO = "sb_video"
     const val EXTRA_SB_PENDING = "sb_pending"
@@ -121,7 +128,7 @@ object PlaybackCommands {
 
     val ALL = listOf(
         AB_PRESS, AB_BOOKMARKS, AB_CLEAR, SET_SKIP_SILENCE, SET_REPEAT, CYCLE_REPEAT, SET_AUTOPLAY_NEXT, SLEEP_SET, SLEEP_CANCEL, EQ_APPLY,
-        CHAPTER_NEXT, CHAPTER_PREVIOUS, CHAPTER_GO, CHAPTERS_REQUEST, AUTODJ_REFRESH,
+        CHAPTER_NEXT, CHAPTER_PREVIOUS, CHAPTER_GO, CHAPTERS_REQUEST, SET_LOCAL_AUDIO_TRACK, AUTODJ_REFRESH,
         SB_SKIP, SB_UNDO, SB_MARK_START, SB_SUBMIT, SB_VOTE, SB_REFRESH, YT_NOTIFY_REFRESH, NEW_LIST_MODES,
         AUTODJ_SESSION_START, AUTODJ_SESSION_NEXT, AUTODJ_SESSION_RECALCULATE, AUTODJ_SESSION_PREPARATION, AUTODJ_SESSION_END,
     )

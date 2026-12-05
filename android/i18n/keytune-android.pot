@@ -388,7 +388,23 @@ msgid "Importar para minhas playlists"
 msgstr ""
 
 #. library_search_hint
-msgid "Buscar na biblioteca pelo nome"
+msgid "Buscar por nome ou pasta"
+msgstr ""
+
+#. library_search_filter
+msgid "Filtro da busca"
+msgstr ""
+
+#. library_search_filter_value
+msgid "Filtro da busca: %1$s"
+msgstr ""
+
+#. library_search_all
+msgid "Todos os arquivos"
+msgstr ""
+
+#. library_search_rated
+msgid "Mídias avaliadas"
 msgstr ""
 
 #. playlists_heading
@@ -2199,7 +2215,7 @@ msgstr ""
 msgid "Música"
 msgstr ""
 
-#. keytube_kind_video, prefs_video_heading
+#. keytube_kind_video, prefs_video_heading, download_options_video
 msgid "Vídeo"
 msgstr ""
 
@@ -3019,7 +3035,7 @@ msgstr ""
 msgid "Temporizador: ao fim da faixa atual."
 msgstr ""
 
-#. radio_now_playing, comments_row, live_chat_message
+#. radio_now_playing, comments_row, live_chat_message, download_options_label_value
 msgid "%1$s: %2$s"
 msgstr ""
 
@@ -3669,6 +3685,18 @@ msgstr ""
 
 #. download_error_network
 msgid "a conexão caiu ou o servidor recusou. Confira a internet e tente de novo."
+msgstr ""
+
+#. download_height_used
+msgid "A resolução pedida não está disponível. Vou baixar em %1$dp."
+msgstr ""
+
+#. download_height_unavailable
+msgid "A resolução pedida não está disponível. Vou baixar a versão disponível."
+msgstr ""
+
+#. download_error_processing
+msgid "não foi possível converter o áudio ou juntar as faixas de vídeo."
 msgstr ""
 
 #. download_error_storage
@@ -6003,6 +6031,46 @@ msgstr ""
 msgid "Download cancelado: %1$s."
 msgstr ""
 
+#. download_options_title
+msgid "Opções de download"
+msgstr ""
+
+#. download_options_always_ask
+msgid "Sempre mostrar as opções ao baixar um item"
+msgstr ""
+
+#. download_options_kind
+msgid "Tipo de download"
+msgstr ""
+
+#. download_options_audio
+msgid "Áudio"
+msgstr ""
+
+#. download_options_original
+msgid "Qualidade original (sem conversão)"
+msgstr ""
+
+#. download_options_mp3
+msgid "MP3, %1$d kbps"
+msgstr ""
+
+#. download_options_best
+msgid "Melhor disponível"
+msgstr ""
+
+#. download_options_choose_folder
+msgid "Escolher pasta de download"
+msgstr ""
+
+#. download_options_default_folder
+msgid "Usar a pasta padrão"
+msgstr ""
+
+#. download_options_folder_denied
+msgid "Não foi possível salvar o acesso a essa pasta. Escolha outra pasta."
+msgstr ""
+
 #. changelog_expanded
 msgid "Expandido"
 msgstr ""
@@ -6173,4 +6241,24 @@ msgstr ""
 
 #. conversion_too_many
 msgid "Há mais de %1$d arquivos nesta pasta. Converta em pastas menores ou abra um arquivo de cada vez."
+msgstr ""
+
+#. audio_track_title
+msgid "Faixa de áudio"
+msgstr ""
+
+#. audio_track_number
+msgid "Faixa %1$d"
+msgstr ""
+
+#. audio_track_description
+msgid "Faixa %1$d: %2$s"
+msgstr ""
+
+#. audio_track_selected
+msgid "Faixa selecionada: %1$s."
+msgstr ""
+
+#. audio_track_unavailable
+msgid "As faixas de áudio mudaram. Abra Mais opções novamente."
 msgstr ""

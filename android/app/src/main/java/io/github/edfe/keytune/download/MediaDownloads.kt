@@ -2,7 +2,6 @@ package io.github.edfe.keytune.download
 
 import android.content.Context
 import android.os.Build
-import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -11,6 +10,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.convert.MediaConversion
+import io.github.edfe.keytune.core.ConversionPlan
 import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.DownloadNames
 import io.github.edfe.keytune.keytube.KeyTubeException
@@ -20,18 +21,24 @@ import io.github.edfe.keytune.playback.MediaItems
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import java.io.File
+import java.io.FilterOutputStream
 import java.io.IOException
+import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Baixar a mídia, como o `Ctrl+Shift+B` do Windows: músicas e vídeos do KeyTube (só o
- * áudio) e episódios de podcast. Um de cada vez, na ordem em que foram pedidos, para a
- * pasta Music/KeyTune do aparelho, onde qualquer app de música e a Biblioteca do KeyTune
- * os encontram. No Android 8 e 9 vão para a pasta do app, que não pede permissão.
+ * áudio ou vídeo) e episódios de podcast. Cada pedido leva suas opções e a pasta,
+ * sem mudar o seletor da Biblioteca. A fila baixa um por vez.
  *
  * O começo, o fim e os erros são falados pela tela aberta ([announcer]); sem tela, num aviso.
  * Enquanto a fila anda, o [DownloadService] fica em primeiro plano, para o download seguir
@@ -49,6 +56,7 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
         val url: String? = null,
         val mime: String? = null,
         val folder: String? = null,
+        val options: DownloadOptions = DownloadOptions(),
         /** De qual rodada da fila o pedido é; um "Cancelar" depois dele o tira da fila. */
         internal val generation: Long = 0,
         /** O número do pedido na fila, para cancelar só ele. */
@@ -71,6 +79,7 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
     private val transfer = DownloadTransfer(session)
     /** Onde cada arquivo é gravado. */
     private val targets = DownloadTargets(context)
+    private val customHistory = CustomDownloadHistory(context)
     private val queue = Channel<Request>(Channel.UNLIMITED)
     private val waiting = AtomicInteger(0)
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -113,6 +122,7 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
         val left = AtomicInteger(total)
         @Volatile var reason = ""
         @Volatile var cancelled = false
+        var fallbackAnnounced = false
     }
 
     private val batches = ConcurrentHashMap<Long, Batch>()
@@ -121,6 +131,8 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
     private enum class Outcome { DONE, FAILED, CANCELLED, CANCELLED_ALL }
 
     private class Cancelled : IOException("cancelled")
+    private class StorageFailure(cause: Exception) : IOException(cause)
+    private class ProcessingFailure(cause: Throwable) : IOException(cause)
 
     init {
         scope.launch {
@@ -162,16 +174,16 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
      * subpasta com o nome da lista ([listName]), e fala uma vez quantos entraram. No fim, um
      * aviso só resume o lote. Devolve quantos entraram.
      */
-    fun enqueueAll(requests: List<Request>, listName: String): Int {
+    fun enqueueAll(requests: List<Request>, listName: String, options: DownloadOptions = DownloadOptions()): Int {
         val folder = DownloadNames.folderName(listName)
         val distinct = requests.distinctBy { it.key }
         val fresh = distinct.filter { positionOf(it) == null }
         val skipped = distinct.size - fresh.size
-        val where = folderText(folder)
+        val where = folderText(folder, options)
         if (fresh.isNotEmpty()) {
             val batch = nextBatch.incrementAndGet()
             batches[batch] = Batch(fresh.size, where)
-            fresh.forEach { add(it.copy(folder = folder), batch) }
+            fresh.forEach { add(it.copy(folder = folder, options = options), batch) }
             DownloadService.start(context)
         }
         val parts = buildList {
@@ -194,10 +206,8 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
         get() = folderText(null)
 
     /** A pasta de um pedido, com a subpasta de um "Baixar tudo" quando há. */
-    fun folderText(folder: String?): String {
-        val base = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) "${Environment.DIRECTORY_MUSIC}/${DownloadTargets.FOLDER}" else targets.appFolder().absolutePath
-        return if (folder == null) base else "$base/$folder"
-    }
+    fun folderText(folder: String?, options: DownloadOptions = DownloadOptions()): String =
+        targets.folderText(folder, options)
 
     /**
      * Se a mesma mídia já está baixando ou esperando na fila: é o que o Windows faz quando se
@@ -290,23 +300,105 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
     }
 
     /** Baixa um pedido. Num lote, quem fala é o resumo do fim ([finished]); sozinho, fala aqui. */
-    private fun download(request: Request, generation: Long): Outcome {
+    private suspend fun download(request: Request, generation: Long): Outcome {
         var target: DownloadTarget? = null
+        var work: File? = null
         val progress = Progress(request.title, generation)
         val alone = request.batch == 0L
         progress.report(0, null)
         return try {
-            val source = transfer.source(request)
-            // Cancelado enquanto o endereço era buscado: nem cria o arquivo.
+            val plan = transfer.plan(request)
             if (isCancelled(generation)) throw Cancelled()
-            val extension = DownloadNames.extensionFor(source.mime, source.url)
+            if (plan.heightFallback) {
+                val batch = batches[request.batch]
+                if (alone || batch?.fallbackAnnounced == false) {
+                    batch?.fallbackAnnounced = true
+                    val message = plan.actualHeight?.let { context.getString(R.string.download_height_used, it) }
+                        ?: context.getString(R.string.download_height_unavailable)
+                    say(message, AnnounceKind.DOWNLOAD)
+                }
+            }
+
+            val folder = try {
+                File.createTempFile("job-", ".tmp", context.cacheDir).also {
+                    if (!it.delete() || !it.mkdir()) throw IOException("Could not create download workspace")
+                }
+            } catch (exc: Exception) {
+                throw StorageFailure(exc)
+            }
+            work = folder
+            val primary = stage(plan.primary, folder, "primary", progress)
+            val nativeExtension = plan.primary.extension?.lowercase()?.takeIf { it.matches(Regex("[a-z0-9]{1,8}")) }
+            val output: File
+            val extension: String
+            val mime: String
+            val audioSource = plan.companionAudio
+            val options = request.options
+            if (options.kind == DownloadKind.VIDEO && audioSource != null) {
+                val audio = stage(audioSource, folder, "audio", Progress(request.title, generation))
+                extension = if (nativeExtension == "mp4" && audioSource.extension == "m4a") "mp4" else "mkv"
+                output = File(folder, "finished.$extension")
+                process(request, generation) { report -> MediaConversion.mergeDownload(primary, audio, output, report) }
+                mime = if (extension == "mkv") "video/x-matroska" else "video/mp4"
+            } else if (options.kind == DownloadKind.VIDEO) {
+                extension = nativeExtension ?: throw IOException("Unknown video container")
+                output = primary
+                mime = plan.primary.mime?.takeIf { it.startsWith("video/") } ?: when (extension) {
+                    "webm" -> "video/webm"
+                    "mkv" -> "video/x-matroska"
+                    else -> "video/mp4"
+                }
+            } else {
+                val requestedExtension = options.audioQuality.extension
+                val actual = nativeExtension ?: try {
+                    MediaConversion.detectAudioExtension(primary)
+                } catch (exc: Exception) {
+                    // Um arquivo com extensão pedida pode ser convertido pelo FFprobe mesmo sem sabermos
+                    // o formato de origem. Em Original, nunca gravamos com uma extensão inventada.
+                    if (requestedExtension == null) throw ProcessingFailure(exc)
+                    null
+                }
+                if (requestedExtension != null && !(requestedExtension == "m4a" && actual == "m4a")) {
+                    extension = requestedExtension
+                    output = File(folder, "finished.$extension")
+                    val conversion = ConversionPlan.Options(
+                        ConversionPlan.Mode.AUDIO_TO_AUDIO, extension, options.audioQuality.bitrateKbps, options.effectiveSampleRate,
+                    )
+                    process(request, generation) { report -> MediaConversion.renderLocal(primary, output, conversion, report) }
+                } else {
+                    extension = actual ?: throw IOException("Unknown audio container")
+                    output = primary
+                }
+                mime = DownloadNames.mimeFor(extension)
+            }
+
+            if (isCancelled(generation)) throw Cancelled()
             val name = DownloadNames.fileName(request.artist, request.title, extension)
-            target = targets.create(name, DownloadNames.mimeFor(extension), request.folder)
-            target.open().use { output -> transfer.copy(source, output, progress) }
-            target.finish()
+            try {
+                val destination = targets.create(name, mime, request.folder, options)
+                target = destination
+                output.inputStream().use { input ->
+                    destination.open().use { sink ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            if (isCancelled(generation)) throw Cancelled()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            sink.write(buffer, 0, count)
+                        }
+                    }
+                }
+                if (isCancelled(generation)) throw Cancelled()
+                destination.finish()
+                destination.documentUri?.let { uri -> runCatching { customHistory.record(uri, destination.where) } }
+            } catch (cancelled: Cancelled) {
+                throw cancelled
+            } catch (exc: Exception) {
+                throw StorageFailure(exc)
+            }
             if (alone) {
                 Cues.play(context, Cue.DOWNLOAD_DONE)
-                say(context.getString(R.string.download_done, request.title, target.where), AnnounceKind.DOWNLOAD)
+                say(context.getString(R.string.download_done, request.title, target?.where.orEmpty()), AnnounceKind.DOWNLOAD)
             }
             Outcome.DONE
         } catch (_: Cancelled) {
@@ -317,6 +409,8 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
             target?.discard()
             val reason = when {
                 KeyTubeException.reasonOf(exc) != null -> KeyTubeException.message(context, exc)
+                exc is StorageFailure -> context.getString(R.string.download_error_storage)
+                exc is ProcessingFailure -> context.getString(R.string.download_error_processing)
                 exc is IOException -> context.getString(R.string.download_error_network)
                 else -> context.getString(R.string.download_error_storage)
             }
@@ -327,6 +421,52 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
                 batches[request.batch]?.reason = reason
             }
             Outcome.FAILED
+        } finally {
+            work?.deleteRecursively()
+        }
+    }
+
+    private fun stage(source: DownloadTransfer.Source, folder: File, prefix: String, progress: Progress): File {
+        val suffix = source.extension?.takeIf { it.matches(Regex("[a-zA-Z0-9]{1,8}")) } ?: "bin"
+        val file = File(folder, "$prefix.$suffix")
+        progress.report(0, null)
+        val output = try { file.outputStream() } catch (exc: IOException) { throw StorageFailure(exc) }
+        StorageOutput(output).use { transfer.copy(source, it, progress) }
+        return file
+    }
+
+    private class StorageOutput(output: OutputStream) : FilterOutputStream(output) {
+        override fun write(value: Int) = writing { out.write(value) }
+        override fun write(bytes: ByteArray, offset: Int, length: Int) = writing { out.write(bytes, offset, length) }
+        override fun close() = writing { super.close() }
+
+        private inline fun writing(action: () -> Unit) {
+            try { action() } catch (exc: IOException) { throw StorageFailure(exc) }
+        }
+    }
+
+    private suspend fun process(request: Request, generation: Long, block: suspend ((Int?) -> Unit) -> Unit) {
+        try {
+            coroutineScope {
+                val conversion = async { block { percent -> publish(Status(request.title, liveWaiting(), (percent ?: 0).toLong(), if (percent == null) null else 100)) } }
+                publish(Status(request.title, liveWaiting(), 0, null))
+                while (!conversion.isCompleted) {
+                    if (isCancelled(generation)) {
+                        conversion.cancelAndJoin()
+                        throw Cancelled()
+                    }
+                    delay(125)
+                }
+                conversion.await()
+            }
+        } catch (cancelled: Cancelled) {
+            throw cancelled
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: LinkageError) {
+            throw ProcessingFailure(failure)
+        } catch (failure: Exception) {
+            throw ProcessingFailure(failure)
         }
     }
 

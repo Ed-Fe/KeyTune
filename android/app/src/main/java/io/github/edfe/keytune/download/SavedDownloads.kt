@@ -16,7 +16,7 @@ internal class SavedDownloads(private val context: Context) {
 
     fun entries(): List<Entry> = (
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) mediaStoreEntries() else privateEntries()
-    ).sortedWith(compareByDescending<Entry> { it.modified }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+    ).plus(CustomDownloadHistory(context).entries()).distinctBy { it.uri }.sortedWith(compareByDescending<Entry> { it.modified }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun mediaStoreEntries(): List<Entry> {

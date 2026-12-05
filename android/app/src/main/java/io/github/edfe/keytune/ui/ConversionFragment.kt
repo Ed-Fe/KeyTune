@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.provider.DocumentsContract
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
@@ -40,6 +41,7 @@ class ConversionFragment : ListScreen() {
     private var validSessionTree: Uri? = null
     private var startAfterPick = false
     private var conversion: Job? = null
+    private var cancelDialog: AlertDialog? = null
     private var progress: Progress? = null
     private var result = ""
     private var failures: List<String> = emptyList()
@@ -379,7 +381,15 @@ class ConversionFragment : ListScreen() {
         }
     }
 
-    override fun onBack() = confirmCancel()
+    override fun onDestroyView() {
+        cancelDialog?.dismiss()
+        cancelDialog = null
+        super.onDestroyView()
+    }
+
+    override fun onBack() {
+        confirmCancel()
+    }
 
     /** Assim como no Windows, repetir o atalho diz o andamento e oferece cancelar. */
     fun repeatShortcut() {
@@ -390,13 +400,22 @@ class ConversionFragment : ListScreen() {
         }
     }
 
-    private fun confirmCancel() {
-        if (conversion?.isActive != true) return
-        MaterialAlertDialogBuilder(requireContext())
+    /** Devolve true quando a ação precisa esperar uma confirmação. */
+    internal fun confirmCancel(afterCancel: () -> Unit = {}): Boolean {
+        if (cancelDialog?.isShowing == true) return true
+        val running = conversion?.takeIf { it.isActive } ?: return false
+        val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.conversion_cancel_title)
-            .setPositiveButton(R.string.cancel) { _, _ -> conversion?.cancel() }
+            .setPositiveButton(R.string.cancel) { _, _ ->
+                running.cancel()
+                afterCancel()
+            }
             .setNegativeButton(R.string.conversion_keep_running, null)
-            .show()
+            .create()
+        dialog.setOnDismissListener { if (cancelDialog === dialog) cancelDialog = null }
+        cancelDialog = dialog
+        dialog.show()
+        return true
     }
 
     companion object {

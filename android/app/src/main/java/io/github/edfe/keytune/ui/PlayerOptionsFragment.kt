@@ -299,6 +299,13 @@ class PlayerOptionsFragment : ListScreen() {
             // O menu SponsorBlock do Windows, nos vídeos do YouTube.
             if (SponsorBlockActions.available(main, state)) action("sponsorblock", getString(R.string.sb_title)) { SponsorBlockActions.showMenu(main) }
         }
+        val audioLabels = state.getStringArray(PlaybackCommands.EXTRA_AUDIO_TRACK_LABELS).orEmpty()
+        if (audioLabels.size > 1 && state.getString(PlaybackCommands.EXTRA_AUDIO_TRACK_MEDIA) == item.mediaId) {
+            val current = audioLabels.getOrNull(state.getInt(PlaybackCommands.EXTRA_AUDIO_TRACK_SELECTED, -1)).orEmpty()
+            action("local_audio_track", getString(R.string.audio_track_title), current, open = true) {
+                chooseAudioTrack()
+            }
+        }
         // Os detalhes e a transcrição de um vídeo do YouTube, como no Windows.
         YouTubeVideoActions.playerOptions(main, item).forEachIndexed { index, (label, run) -> action("youtube_$index", label, run = run) }
         TrackActions.entryOf(item)?.let { entry ->
@@ -407,6 +414,25 @@ class PlayerOptionsFragment : ListScreen() {
     private fun withMedia(block: (Player) -> Unit) {
         withPlayer { player ->
             if (player.mediaItemCount == 0) announce(getString(R.string.nothing_playing)) else block(player)
+        }
+    }
+
+    private fun chooseAudioTrack() {
+        val state = main.hub.state
+        val labels = state.getStringArray(PlaybackCommands.EXTRA_AUDIO_TRACK_LABELS).orEmpty()
+        val current = main.hub.controller?.currentMediaItem ?: return
+        if (labels.size < 2 || state.getString(PlaybackCommands.EXTRA_AUDIO_TRACK_MEDIA) != current.mediaId) {
+            announce(getString(R.string.audio_track_unavailable))
+            return
+        }
+        val revision = state.getInt(PlaybackCommands.EXTRA_AUDIO_TRACK_REVISION, -1)
+        val selected = state.getInt(PlaybackCommands.EXTRA_AUDIO_TRACK_SELECTED, -1)
+        Dialogs.choose(requireContext(), getString(R.string.audio_track_title), labels.toList(), selected) { index ->
+            sendCommand(
+                PlaybackCommands.SET_LOCAL_AUDIO_TRACK,
+                bundleOf(PlaybackCommands.ARG_AUDIO_TRACK_REVISION to revision, PlaybackCommands.ARG_INDEX to index),
+                onMessage = ::announce,
+            )
         }
     }
 

@@ -117,6 +117,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var autoDjSession: AutoDjSessionController
     private lateinit var queueRestorer: QueueRestorer
     private lateinit var shortFade: ShortFade
+    private val localAudioTracks = LocalAudioTracks(this)
     private lateinit var subtitleReader: SubtitleReader
     /** Procura as legendas ao lado dos vídeos fora da linha principal. */
     private val subtitleSearch = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
@@ -373,6 +374,11 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.CHAPTER_PREVIOUS -> chapters.previous()
                 PlaybackCommands.CHAPTER_GO -> chapters.goTo(args.getInt(PlaybackCommands.ARG_INDEX, -1))
                 PlaybackCommands.CHAPTERS_REQUEST -> chapters.request()
+                PlaybackCommands.SET_LOCAL_AUDIO_TRACK -> localAudioTracks.select(
+                    player,
+                    args.getInt(PlaybackCommands.ARG_AUDIO_TRACK_REVISION, -1),
+                    args.getInt(PlaybackCommands.ARG_INDEX, -1),
+                )
                 PlaybackCommands.EQ_APPLY -> {
                     equalizer.apply()
                     publishState()
@@ -418,6 +424,9 @@ class PlaybackService : MediaSessionService() {
             // A duração aparece quando a mídia carrega, mesmo que a passagem de uma
             // faixa para a outra não passe por STATE_READY de novo.
             recordDuration()
+            if (events.contains(Player.EVENT_TRACKS_CHANGED) || events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+                if (localAudioTracks.refresh(player)) publishState()
+            }
         }
 
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
@@ -461,6 +470,10 @@ class PlaybackService : MediaSessionService() {
             sponsorBlock.onItemChanged(mediaItem)
             relatedAutoplay.onItemChanged()
             subtitleReader.onItemChanged()
+            if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
+                localAudioTracks.itemChanged(player)
+                publishState()
+            }
             onPlaylistMaybeChanged()
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && !inAutoDjSession()) applyNewListModes()
             rememberPlaylistPoint(mediaItem, player.currentMediaItemIndex, player.currentPosition, force = true)
@@ -939,6 +952,7 @@ class PlaybackService : MediaSessionService() {
             putString(PlaybackCommands.EXTRA_NOTICE_KIND, noticeKind.key)
             sleepTimer.putState(this)
             chapters.putState(this)
+            localAudioTracks.putState(this)
             equalizer.putState(this)
             if (::sponsorBlock.isInitialized) sponsorBlock.putState(this)
             if (::autoDjSession.isInitialized) autoDjSession.putState(this)

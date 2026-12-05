@@ -24,6 +24,7 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 
 - **Converter mídia**: converta arquivos locais pelo KeyTune, como no Windows. Dá para mudar o formato do áudio, extrair áudio de vídeos, criar vídeo com capa ou fundo preto e trocar o contêiner de um vídeo. O arquivo original fica intacto.
 - **Criar e duplicar presets**: nome, pré-amplificação e bandas agora ficam na mesma tela. O preset só é criado ao escolher **Salvar preset**.
+- **Busca na Biblioteca**: encontre arquivos pelo nome ou pela pasta, sem precisar acertar os acentos ou a ordem das palavras. Filtre por favoritas, mídias avaliadas ou histórico local.
 
 #### KeyTube
 
@@ -45,6 +46,10 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 - **Locutor**: **Anunciar cada música** fala o nome da faixa no começo dela, baixando a música enquanto fala. A voz sai onde a música sai (o fone Bluetooth, a caixa de som), e no crossfade ela espera a transição acabar.
 
 #### Atualizações e ajuda
+
+- **Opções ao baixar**: escolha áudio ou vídeo, formato ou resolução e pasta antes de colocar um item ou um lote na fila.
+- **Ações do mini player**: no TalkBack, use as ações da linha do título para tocar, pausar, passar ou voltar uma faixa e alternar o favorito, quando disponíveis.
+- **Faixa de áudio do vídeo local**: escolha uma das faixas compatíveis em **Mais opções**, sem voltar ao início do vídeo.
 
 - **Atualizações**: o app procura sozinho uma versão nova ao abrir, no canal Estável ou Alfa, baixa o APK das releases do GitHub e confere o SHA-256 antes de instalar. A caixa da versão nova mostra cada informação numa linha, e o botão **Histórico de mudanças** abre as notas do Android daquela versão.
 - **Textos para ler**: a descrição de um podcast, de um episódio ou de um vídeo, as informações de uma faixa e os outros textos só de leitura abrem com um parágrafo por linha, para o TalkBack ler um de cada vez. Um link no texto abre no navegador: toque duas vezes no parágrafo dele.

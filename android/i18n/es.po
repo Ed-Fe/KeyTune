@@ -5856,3 +5856,76 @@ msgstr "Ver los archivos que no se pudieron convertir"
 
 msgid "Há mais de %1$d arquivos nesta pasta. Converta em pastas menores ou abra um arquivo de cada vez."
 msgstr "Hay más de %1$d archivos en esta carpeta. Convierte carpetas más pequeñas o abre un archivo a la vez."
+
+msgid "Opções de download"
+msgstr "Opciones de descarga"
+
+msgid "Tipo de download"
+msgstr "Tipo de descarga"
+
+msgid "Áudio"
+msgstr "Audio"
+
+msgid "Qualidade original (sem conversão)"
+msgstr "Calidad original (sin conversión)"
+
+msgid "MP3, %1$d kbps"
+msgstr "MP3, %1$d kbps"
+
+msgid "Melhor disponível"
+msgstr "Mejor disponible"
+
+msgid "Escolher pasta de download"
+msgstr "Elegir carpeta de descarga"
+
+msgid "Usar a pasta padrão"
+msgstr "Usar la carpeta predeterminada"
+
+msgid "Não foi possível salvar o acesso a essa pasta. Escolha outra pasta."
+msgstr "No se pudo guardar el acceso a esta carpeta. Elige otra carpeta."
+
+msgctxt "download_height_used"
+msgid "A resolução pedida não está disponível. Vou baixar em %1$dp."
+msgstr "La resolución solicitada no está disponible. Se descargará a %1$dp."
+
+msgctxt "download_height_unavailable"
+msgid "A resolução pedida não está disponível. Vou baixar a versão disponível."
+msgstr "La resolución solicitada no está disponible. Se descargará la versión disponible."
+
+msgctxt "download_error_processing"
+msgid "não foi possível converter o áudio ou juntar as faixas de vídeo."
+msgstr "no se pudo convertir el audio o unir las pistas de video."
+
+msgctxt "download_options_always_ask"
+msgid "Sempre mostrar as opções ao baixar um item"
+msgstr "Mostrar siempre las opciones al descargar un elemento"
+
+msgid "Buscar por nome ou pasta"
+msgstr "Buscar por nombre o carpeta"
+
+msgid "Filtro da busca"
+msgstr "Filtro de búsqueda"
+
+msgid "Filtro da busca: %1$s"
+msgstr "Filtro de búsqueda: %1$s"
+
+msgid "Todos os arquivos"
+msgstr "Todos los archivos"
+
+msgid "Mídias avaliadas"
+msgstr "Archivos con valoración"
+
+msgid "Faixa de áudio"
+msgstr "Pista de audio"
+
+msgid "Faixa %1$d"
+msgstr "Pista %1$d"
+
+msgid "Faixa %1$d: %2$s"
+msgstr "Pista %1$d: %2$s"
+
+msgid "Faixa selecionada: %1$s."
+msgstr "Pista seleccionada: %1$s."
+
+msgid "As faixas de áudio mudaram. Abra Mais opções novamente."
+msgstr "Las pistas de audio cambiaron. Abre Más opciones de nuevo."

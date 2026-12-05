@@ -24,6 +24,7 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 
 - **Convertir medios**: convierte archivos locales en KeyTune, como en Windows. Cambia el formato de audio, extrae audio de un video, crea un video con portada o fondo negro, o cambia el contenedor de un video. El archivo original no se modifica.
 - **Crear y duplicar preajustes**: el nombre, la preamplificación y las bandas están en la misma pantalla. El preajuste solo se crea al elegir **Guardar preajuste**.
+- **Búsqueda en la biblioteca**: encuentra archivos por nombre o carpeta, sin tener que acertar los acentos o el orden de las palabras. Filtra por favoritos, archivos con valoración o historial local.
 
 #### KeyTube
 
@@ -45,6 +46,10 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 - **Locutor**: **Anunciar cada canción** dice el nombre de la pista al empezar, bajando la música mientras habla. La voz sale por donde sale la música (los auriculares Bluetooth, un altavoz), y con crossfade espera a que termine la transición.
 
 #### Actualizaciones y ayuda
+
+- **Opciones de descarga**: elige audio o video, formato o resolución y carpeta antes de añadir uno o varios elementos a la cola.
+- **Acciones del minirreproductor**: desde el título con TalkBack, reproduce, pausa, pasa a otra pista, vuelve a la anterior o cambia el favorito cuando esté disponible.
+- **Pista de audio de un video local**: elige una pista compatible en **Más opciones** sin reiniciar el video.
 
 - **Actualizaciones**: la app busca sola una versión nueva al abrirse, en el canal Estable o Alfa, descarga el APK de las releases de GitHub y comprueba su SHA-256 antes de instalarlo. La ventana de la versión nueva muestra cada dato en una línea, y el botón **Historial de cambios** abre las notas de Android de esa versión.
 - **Textos para leer**: la descripción de un pódcast, de un episodio o de un video, la información de una pista y los demás textos de solo lectura se abren con un párrafo por línea, para que TalkBack lea uno a la vez. Un enlace del texto se abre en el navegador: toca dos veces su párrafo.

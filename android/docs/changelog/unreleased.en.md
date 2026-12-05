@@ -24,6 +24,7 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 
 - **Convert media**: convert local files in KeyTune, as on Windows. Change the audio format, extract audio from video, make a video with cover art or a black background, or change a video container. The original file stays untouched.
 - **Create and duplicate presets**: the name, preamp and bands are now on the same screen. A preset is created only when you select **Save preset**.
+- **Library search**: find files by name or folder, with or without accents and in any word order. Filter by favorites, rated media or local history.
 
 #### KeyTube
 
@@ -45,6 +46,10 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 - **Announcer**: **Announce each song** says the track name as it starts, lowering the music while it speaks. The voice comes out where the music does (Bluetooth headphones, a speaker), and with crossfade it waits for the transition to end.
 
 #### Updates and help
+
+- **Download options**: select audio or video, format or resolution, and folder before queuing an item or batch.
+- **Mini player actions**: use TalkBack actions on the title to play, pause, skip, go back or change the track’s favorite state when available.
+- **Local video audio track**: choose a supported track in **More options**, without restarting the video.
 
 - **Updates**: the app looks for a new version by itself when it opens, on the Stable or Alpha channel, downloads the APK from the GitHub releases and checks its SHA-256 before installing. The new version box shows each detail on its own line, and the **Change history** button opens the Android notes for that version.
 - **Text to read**: the description of a podcast, an episode or a video, the details of a track and the other read-only texts open with one paragraph per line, so TalkBack reads one at a time. A link in the text opens in the browser: double-tap its paragraph.

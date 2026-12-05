@@ -97,7 +97,11 @@
     <string name="library_kind_folder">Carpeta</string>
     <string name="library_kind_playlist">Playlist M3U</string>
     <string name="library_import_playlist">Importar a mis playlists</string>
-    <string name="library_search_hint">Buscar en la biblioteca por nombre</string>
+    <string name="library_search_hint">Buscar por nombre o carpeta</string>
+    <string name="library_search_filter">Filtro de búsqueda</string>
+    <string name="library_search_filter_value">Filtro de búsqueda: %1$s</string>
+    <string name="library_search_all">Todos los archivos</string>
+    <string name="library_search_rated">Archivos con valoración</string>
     <string name="playlists_heading">Mis playlists</string>
     <string name="playlists_empty">Todavía no hay playlists. Crea una o importa una playlist M3U de la biblioteca.</string>
     <string name="playlist_new">Nueva playlist</string>
@@ -949,6 +953,9 @@
     <string name="download_done">%1$s descargada en la carpeta %2$s.</string>
     <string name="download_failed">No se pudo descargar %1$s: %2$s</string>
     <string name="download_error_network">la conexión se cortó o el servidor se negó. Revisa internet e inténtalo de nuevo.</string>
+    <string name="download_height_used">La resolución solicitada no está disponible. Se descargará a %1$dp.</string>
+    <string name="download_height_unavailable">La resolución solicitada no está disponible. Se descargará la versión disponible.</string>
+    <string name="download_error_processing">no se pudo convertir el audio o unir las pistas de video.</string>
     <string name="download_error_storage">no se pudo guardar el archivo en el dispositivo.</string>
     <string name="download_not_available">Solo se pueden descargar canciones y videos de KeyTube y episodios de pódcast.</string>
     <string name="keytube_group_youtube">YouTube</string>
@@ -1562,6 +1569,18 @@
     <string name="download_cancel_one">Cancelar descarga</string>
     <string name="download_keep">Seguir descargando</string>
     <string name="download_cancelled_one">Descarga cancelada: %1$s.</string>
+    <string name="download_options_title">Opciones de descarga</string>
+    <string name="download_options_always_ask">Mostrar siempre las opciones al descargar un elemento</string>
+    <string name="download_options_kind">Tipo de descarga</string>
+    <string name="download_options_audio">Audio</string>
+    <string name="download_options_video">Video</string>
+    <string name="download_options_original">Calidad original (sin conversión)</string>
+    <string name="download_options_mp3">MP3, %1$d kbps</string>
+    <string name="download_options_best">Mejor disponible</string>
+    <string name="download_options_choose_folder">Elegir carpeta de descarga</string>
+    <string name="download_options_default_folder">Usar la carpeta predeterminada</string>
+    <string name="download_options_folder_denied">No se pudo guardar el acceso a esta carpeta. Elige otra carpeta.</string>
+    <string name="download_options_label_value">%1$s: %2$s</string>
     <string name="changelog_expanded">Expandido</string>
     <string name="changelog_collapsed">Contraído</string>
     <string name="changelog_expand">Expandir tema</string>
@@ -1606,4 +1625,9 @@
     <string name="conversion_done_partial">Archivos convertidos: %1$d. Errores: %2$d.</string>
     <string name="conversion_view_failures">Ver los archivos que no se pudieron convertir</string>
     <string name="conversion_too_many">Hay más de %1$d archivos en esta carpeta. Convierte carpetas más pequeñas o abre un archivo a la vez.</string>
+    <string name="audio_track_title">Pista de audio</string>
+    <string name="audio_track_number">Pista %1$d</string>
+    <string name="audio_track_description">Pista %1$d: %2$s</string>
+    <string name="audio_track_selected">Pista seleccionada: %1$s.</string>
+    <string name="audio_track_unavailable">Las pistas de audio cambiaron. Abre Más opciones de nuevo.</string>
 </resources>

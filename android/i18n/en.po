@@ -5856,3 +5856,76 @@ msgstr "View files that could not be converted"
 
 msgid "Há mais de %1$d arquivos nesta pasta. Converta em pastas menores ou abra um arquivo de cada vez."
 msgstr "This folder has more than %1$d files. Convert smaller folders or open one file at a time."
+
+msgid "Opções de download"
+msgstr "Download options"
+
+msgid "Tipo de download"
+msgstr "Download type"
+
+msgid "Áudio"
+msgstr "Audio"
+
+msgid "Qualidade original (sem conversão)"
+msgstr "Original quality (no conversion)"
+
+msgid "MP3, %1$d kbps"
+msgstr "MP3, %1$d kbps"
+
+msgid "Melhor disponível"
+msgstr "Best available"
+
+msgid "Escolher pasta de download"
+msgstr "Choose download folder"
+
+msgid "Usar a pasta padrão"
+msgstr "Use the default folder"
+
+msgid "Não foi possível salvar o acesso a essa pasta. Escolha outra pasta."
+msgstr "Couldn't save access to this folder. Choose a different folder."
+
+msgctxt "download_height_used"
+msgid "A resolução pedida não está disponível. Vou baixar em %1$dp."
+msgstr "The requested resolution is unavailable. Downloading at %1$dp."
+
+msgctxt "download_height_unavailable"
+msgid "A resolução pedida não está disponível. Vou baixar a versão disponível."
+msgstr "The requested resolution is unavailable. Downloading the available version."
+
+msgctxt "download_error_processing"
+msgid "não foi possível converter o áudio ou juntar as faixas de vídeo."
+msgstr "the audio could not be converted or the video tracks could not be joined."
+
+msgctxt "download_options_always_ask"
+msgid "Sempre mostrar as opções ao baixar um item"
+msgstr "Always show options when downloading one item"
+
+msgid "Buscar por nome ou pasta"
+msgstr "Search by name or folder"
+
+msgid "Filtro da busca"
+msgstr "Search filter"
+
+msgid "Filtro da busca: %1$s"
+msgstr "Search filter: %1$s"
+
+msgid "Todos os arquivos"
+msgstr "All files"
+
+msgid "Mídias avaliadas"
+msgstr "Rated media"
+
+msgid "Faixa de áudio"
+msgstr "Audio track"
+
+msgid "Faixa %1$d"
+msgstr "Track %1$d"
+
+msgid "Faixa %1$d: %2$s"
+msgstr "Track %1$d: %2$s"
+
+msgid "Faixa selecionada: %1$s."
+msgstr "Track selected: %1$s."
+
+msgid "As faixas de áudio mudaram. Abra Mais opções novamente."
+msgstr "The audio tracks changed. Open More options again."

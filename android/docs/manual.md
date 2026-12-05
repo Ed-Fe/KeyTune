@@ -10,7 +10,10 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   modificação, tipo ou tamanho) e **Ordem** (crescente ou decrescente), nas ações da
   tela, valem também para a busca e ficam guardados, como no explorador do Windows; a
   data de criação do Windows não existe no Android. Toca a pasta, com ou sem subpastas,
-  adiciona à fila e busca pelo nome em toda a biblioteca. Playlists M3U da pasta tocam
+  adiciona à fila e busca pelo nome do arquivo ou da pasta em toda a biblioteca escolhida.
+  Pode digitar os termos em qualquer ordem e sem acentos. Nas **Ações**, o **Filtro da busca**
+  permite mostrar só as favoritas, as mídias avaliadas ou as que estão no histórico local,
+  mesmo sem digitar nada. Playlists M3U da pasta tocam
   direto ou são importadas; caminhos do Windows (`D:\Música\faixa.mp3`) são procurados
   entre os arquivos da pasta escolhida. **Adicionar a uma playlist** e **Criar playlist
   com esta pasta**, nas ações da tela e nas de cada pasta, põem as mídias da pasta numa
@@ -68,18 +71,19 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   playlists M3U), o endereço do episódio ou o do stream da rádio; **Compartilhar** abre a
   janela de compartilhar do Android. Arquivos do aparelho não têm link. Nas rádios, o
   copiar continua sendo **Copiar o endereço do stream**, como no Windows.
-- **Downloads:** **Baixar** (nas ações de uma música ou vídeo do KeyTube e de um episódio,
-  e Ctrl+Shift+B) salva em `Music/KeyTune`. Pedir de novo o que já está baixando ou na
-  fila não o repete: o app diz o andamento (a porcentagem ou quantos estão antes) e
-  pergunta se cancela o download, como o Windows. **Baixar tudo**, nas ações de uma lista
-  do KeyTube, de uma playlist e dos episódios de um podcast, pergunta antes, com quantos
-  itens e a pasta, e baixa numa subpasta com o nome da lista (`Music/KeyTune/Nome da
-  lista`); só entram músicas e vídeos do KeyTube e episódios de podcast, o que já está na
-  fila não se repete e, ao fim, um aviso diz quantos foram baixados e quantos falharam.
-  No Android 13 ou mais novo, o primeiro download pede a permissão de notificações, uma
-  vez só, para mostrar o andamento com o Cancelar; recusada, o download segue sem a
-  notificação. Na aba **Biblioteca**, **Abrir downloads** lista as mídias já baixadas pelo
-  KeyTune, mesmo sem escolher uma pasta para a biblioteca. Toque em um item para tocar.
+- **Downloads:** em **Baixar** ou **Baixar tudo**, escolha áudio ou vídeo, a qualidade e o destino.
+  Para áudio: original, M4A (AAC), MP3 de 128 a 320 kbps ou FLAC, com taxa original, 44.100
+  ou 48.000 Hz quando a opção pede conversão. Para vídeo no KeyTube: melhor disponível
+  ou uma resolução de 144p a 2160p. O app avisa quando usa outra resolução.
+  Episódios de podcast são oferecidos só como áudio. A pasta padrão é `Music/KeyTune`
+  para áudio e `Download/KeyTune` para vídeo; no Android 8 e 9, os arquivos ficam na
+  pasta do app. Você pode escolher outro destino no seletor do Android, sem mudar a
+  pasta da Biblioteca. **Baixar tudo** põe os arquivos numa subpasta com o nome da lista.
+  Volte à ação de um item na fila para saber o andamento ou cancelar. Na Biblioteca,
+  **Abrir downloads** lista os arquivos concluídos. Autorizar notificações mostra o
+  andamento com um botão de cancelar; sem essa autorização, o download ainda funciona.
+  Em **Abrir downloads > Ações > Opções de download**, mude os padrões ou escolha se
+  quer abrir o diálogo sempre que baixa uma faixa. Lotes continuam pedindo confirmação.
 - **Letras:** como no Windows. **Letra** abre a letra da faixa que está tocando, buscada no
   LRCLIB (primeiro a sincronizada) e, se não achar, no YouTube Music. A letra
   sincronizada acompanha a música: a linha atual fica marcada, tocar numa linha vai para
@@ -366,7 +370,6 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 
 O que o KeyTune para Windows tem e o Android não, quase tudo por limite do sistema:
 
-- Converter mídia (o Windows usa o FFmpeg, que não vem no Android).
 - Editar as tags de arquivos Opus (a biblioteca de tags do Android não lê Opus).
 - Plugins e marketplace.
 - Ícone na bandeja, atalhos globais do sistema, player rápido e saída para o fone
@@ -376,8 +379,8 @@ O que o KeyTune para Windows tem e o Android não, quase tudo por limite do sist
 - Alt+Seta para a esquerda e Alt+Seta para a direita para trocar de faixa: no Android
   essas teclas são do TalkBack (item anterior e próximo). Use Ctrl+Page Up e Ctrl+Page
   Down.
-- Escolher a faixa de áudio do vídeo que está tocando (vale a preferência geral de
-  áudio dos vídeos dublados).
+- Trocar a faixa de áudio no YouTube (vale a preferência geral de áudio dos vídeos dublados).
+  Em um vídeo local com mais de uma faixa, use **Mais opções > Faixa de áudio**.
 - A sessão AutoDJ não volta depois de fechar o app (a fila volta, sem a sessão).
 - Os avisos de navegação, que o TalkBack já faz, e os sons de abrir, voltar, trocar de
   guia e fechar o app, que não combinam com a navegação do Android.

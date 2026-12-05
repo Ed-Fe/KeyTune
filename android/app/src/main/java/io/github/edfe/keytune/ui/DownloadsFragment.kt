@@ -17,7 +17,10 @@ class DownloadsFragment : ListScreen() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setHeading(screenTitle)
-        setActions(listOf(ScreenAction(getString(R.string.refresh)) { load() }))
+        setActions(listOf(
+            ScreenAction(getString(R.string.download_options_title)) { DownloadOptionsDialog.showDefaults(main) },
+            ScreenAction(getString(R.string.refresh)) { load() },
+        ))
         load()
         watchRowState { showDownloads() }
     }

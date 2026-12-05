@@ -45,23 +45,8 @@ object MediaConversion {
             body.use { from -> input.outputStream().use { to -> copy(from, to) } }
             if (input.length() == 0L) throw IOException("The source is empty")
 
-            val media = probe(input)
-            val cover = if (options.mode == ConversionPlan.Mode.AUDIO_TO_VIDEO && options.useCover) {
-                media.streams.firstOrNull { it.attachedPicture }?.let { picture ->
-                    val target = File(work, "cover.png")
-                    // Uma capa quebrada não impede converter; o plano já sabe gerar o fundo preto.
-                    if (encode(ConversionPlan.extractCoverArguments(input.path, picture, target.path), null) {} &&
-                        target.length() > 0
-                    ) target.path else null
-                }
-            } else null
-
-            require(options.targetFormat in ConversionPlan.formats(options.mode))
             val output = File(work, "result.${options.targetFormat}")
-            val args = ConversionPlan.arguments(options, input.path, media.streams, output.path, cover)
-            if (!encode(args, media.durationMs, onProgress) || output.length() == 0L) {
-                throw IOException("FFmpeg could not produce the selected format")
-            }
+            renderLocal(input, output, options, onProgress)
             currentCoroutineContext().ensureActive()
             // O arquivo só aparece no destino depois de o FFmpeg terminar. A cópia, se falhar, é apagada.
             val stem = safeStem(sourceName)
@@ -77,7 +62,59 @@ object MediaConversion {
         }
     }
 
-    private data class Media(val streams: List<ConversionPlan.Stream>, val durationMs: Double?)
+    /** Fase local do conversor, reutilizada pelo download sem criar um segundo arquivo público. */
+    internal suspend fun renderLocal(
+        input: File, output: File, options: ConversionPlan.Options, onProgress: (Int?) -> Unit,
+    ) {
+        val media = probe(input)
+        val cover = if (options.mode == ConversionPlan.Mode.AUDIO_TO_VIDEO && options.useCover) {
+            media.streams.firstOrNull { it.attachedPicture }?.let { picture ->
+                val target = File(output.parentFile, "cover.png")
+                if (encode(ConversionPlan.extractCoverArguments(input.path, picture, target.path), null) {} &&
+                    target.length() > 0
+                ) target.path else null
+            }
+        } else null
+        val args = ConversionPlan.arguments(options, input.path, media.streams, output.path, cover)
+        if (!encode(args, media.durationMs, onProgress) || output.length() == 0L) {
+            throw IOException("FFmpeg could not produce the selected format")
+        }
+    }
+
+    /** Junta vídeo e áudio adaptativos sem recodificar. Nunca usa endereços da rede no FFmpeg. */
+    internal suspend fun mergeDownload(video: File, audio: File, output: File, onProgress: (Int?) -> Unit) {
+        val duration = probe(video).durationMs
+        val args = listOf(
+            "-hide_banner", "-nostdin", "-loglevel", "error", "-n",
+            "-protocol_whitelist", "file,pipe", "-i", video.path,
+            "-protocol_whitelist", "file,pipe", "-i", audio.path,
+            "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", output.path,
+        )
+        if (!encode(args, duration, onProgress) || output.length() == 0L) {
+            throw IOException("FFmpeg could not join download streams")
+        }
+    }
+
+    /** Identifica o contêiner de uma origem que não informou formato pela URL ou MIME. */
+    internal suspend fun detectAudioExtension(input: File): String {
+        val media = probe(input)
+        val audio = media.streams.firstOrNull { it.type == "audio" }
+            ?: throw IOException("The download has no audio track")
+        val formats = media.format.split(',')
+        return when {
+            "mp3" in formats -> "mp3"
+            "mp4" in formats || "m4a" in formats -> "m4a"
+            "webm" in formats -> "webm"
+            "ogg" in formats && audio.codec == "opus" -> "opus"
+            "ogg" in formats -> "ogg"
+            "flac" in formats -> "flac"
+            "aac" in formats -> "aac"
+            "wav" in formats -> "wav"
+            else -> throw IOException("Unsupported original audio format")
+        }
+    }
+
+    private data class Media(val streams: List<ConversionPlan.Stream>, val durationMs: Double?, val format: String)
 
     private suspend fun probe(input: File): Media {
         currentCoroutineContext().ensureActive()
@@ -99,7 +136,7 @@ object MediaConversion {
         }
         val duration = json.optJSONObject("format")?.optDouble("duration")
             ?.takeIf { it.isFinite() && it > 0.0 }?.times(1000)
-        return Media(items, duration)
+        return Media(items, duration, json.optJSONObject("format")?.optString("format_name").orEmpty())
     }
 
     private suspend fun encode(arguments: List<String>, durationMs: Double?, onProgress: (Int?) -> Unit): Boolean {
