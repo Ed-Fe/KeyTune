@@ -46,7 +46,7 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   silêncio, temporizador, equalizador e AutoDJ. **Mídia atual** tem marcadores,
   repetição A-B, capítulos (quando a mídia tem), adicionar a uma playlist, **Favorito**,
   **Avaliação**, nas mídias do YouTube **Iniciar rádio desta faixa** e, com a conta,
-  **Curtir ou não gostei no YouTube Music** (o não gostei passa para a próxima faixa,
+  **Curtir no YouTube Music** e **Outras avaliações no YouTube Music** (marcar Não gostei passa para a próxima faixa,
   como no Windows) e **Adicionar à playlist do YouTube Music**, **Baixar** (KeyTube e
   episódios), **Copiar link** e **Compartilhar** (o que tem endereço na internet),
   comentários, letra (menos nas rádios e transmissões ao vivo), editar tags e

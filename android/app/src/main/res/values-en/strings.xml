@@ -900,8 +900,8 @@
     <string name="yt_radio_started">Radio from %1$s: %2$d tracks after it.</string>
     <string name="yt_radio_empty">YouTube Music returned no tracks for the radio from %1$s.</string>
     <string name="yt_radio_not_youtube">Radio only works for YouTube tracks.</string>
-    <string name="yt_rate">Like or dislike on YouTube Music</string>
-    <string name="yt_like">Like</string>
+    <string name="yt_rate">Other ratings on YouTube Music</string>
+    <string name="yt_like">Like on YouTube Music</string>
     <string name="yt_dislike">Dislike</string>
     <string name="yt_remove_rating">Remove the like or dislike</string>
     <string name="yt_liked">%1$s liked on YouTube Music.</string>

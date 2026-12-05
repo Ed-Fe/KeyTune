@@ -17,6 +17,7 @@ import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.core.RepeatModes
 import io.github.edfe.keytune.core.Shortcuts
 import io.github.edfe.keytune.download.MediaDownloads
+import io.github.edfe.keytune.keytube.YouTubeMusicAccount
 import io.github.edfe.keytune.playback.MediaItems
 import io.github.edfe.keytune.playback.PlaybackCommands
 import io.github.edfe.keytune.playback.SleepTimer
@@ -380,7 +381,12 @@ class PlayerOptionsFragment : ListScreen() {
         if (KeyTubeAccountActions.videoIdOf(item) != null) {
             add(actionRow("yt_radio", getString(R.string.yt_radio_start)) { withCurrent { KeyTubeAccountActions.startRadio(main, it) } })
             if (app.keyTubeAccount.isSignedIn) {
-                add(actionRow("yt_rate", getString(R.string.yt_rate)) { withCurrent { KeyTubeAccountActions.chooseRatingCurrent(main, it) } })
+                add(actionRow("yt_like", getString(R.string.yt_like)) {
+                    withCurrent { KeyTubeAccountActions.rateCurrent(main, it, YouTubeMusicAccount.Like.LIKE) }
+                })
+                add(actionRow("yt_rate", getString(R.string.yt_rate)) {
+                    withCurrent { KeyTubeAccountActions.chooseOtherRating(main, it, current = true) }
+                })
                 add(actionRow("yt_add_to_playlist", getString(R.string.yt_add_to_playlist)) { withCurrent { KeyTubeAccountActions.addCurrentToPlaylist(main, it) } })
             }
         }

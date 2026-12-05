@@ -3358,10 +3358,14 @@ msgid "A rádio só vale para faixas do YouTube."
 msgstr "La radio solo funciona con pistas de YouTube."
 
 #. yt_rate
-msgid "Curtir ou não gostei no YouTube Music"
-msgstr "Me gusta o no me gusta en YouTube Music"
+msgid "Outras avaliações no YouTube Music"
+msgstr "Otras valoraciones en YouTube Music"
 
 #. yt_like
+msgid "Curtir no YouTube Music"
+msgstr "Me gusta en YouTube Music"
+
+#. cue_like
 msgid "Curtir"
 msgstr "Me gusta"
 
