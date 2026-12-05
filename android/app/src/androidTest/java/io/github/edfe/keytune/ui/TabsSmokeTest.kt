@@ -50,6 +50,60 @@ class TabsSmokeTest {
     }
 
     @Test
+    fun rapidOpenAndToolbarBackRestoreLibraryShortcuts() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            scenario.onActivity { activity ->
+                activity.showTab(R.id.tab_library)
+                val library = activity.visibleFragment() as LibraryFragment
+                val list = library.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)
+                val open = checkNotNull((list.adapter as RowAdapter).rows.single { it.id == "library_downloads" }.onClick)
+                open()
+                open()
+            }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is DownloadsFragment)
+                assertEquals(1, activity.supportFragmentManager.backStackEntryCount)
+                val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+                val backDescription = activity.getString(R.string.navigate_back)
+                val back = (0 until toolbar.childCount).map(toolbar::getChildAt)
+                    .single { it is android.widget.ImageButton && it.contentDescription?.toString() == backDescription }
+                assertTrue(back.performClick())
+            }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is LibraryFragment)
+                assertEquals(0, activity.supportFragmentManager.backStackEntryCount)
+                val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+                assertNull(toolbar.navigationIcon)
+                assertTrue(toolbar.menu.findItem(R.id.action_settings).isVisible)
+                assertTrue(toolbar.menu.findItem(R.id.action_keytube).isVisible)
+            }
+        }
+    }
+
+    @Test
+    fun changingTabsClosesADetailScreenThatIsStillQueued() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.showTab(R.id.tab_library)
+                activity.push(DownloadsFragment())
+                activity.showTab(R.id.tab_radios)
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.visibleFragment() is RadiosFragment)
+                assertEquals(0, activity.supportFragmentManager.backStackEntryCount)
+                val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+                assertNull(toolbar.navigationIcon)
+                assertTrue(toolbar.menu.findItem(R.id.action_keytube).isVisible)
+                assertTrue(toolbar.menu.findItem(R.id.action_settings).isVisible)
+            }
+        }
+    }
+
+    @Test
     fun everyTabOpensWithoutClosingTheApp() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             repeat(2) {

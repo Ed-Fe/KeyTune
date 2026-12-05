@@ -3,7 +3,6 @@ package io.github.edfe.keytune.ui
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.media3.common.MediaItem
 import io.github.edfe.keytune.core.AnnounceKind
@@ -57,21 +56,6 @@ class LibraryFragment : ListScreen() {
         openRoot()
     }
 
-    private val backCallback = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() {
-            if (searchQuery != null) {
-                clearSearch()
-            } else {
-                goUp()
-            }
-        }
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        requireActivity().onBackPressedDispatcher.addCallback(this, backCallback)
-    }
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         enableSearch(getString(R.string.library_search_hint)) { query -> search(query) }
@@ -89,17 +73,12 @@ class LibraryFragment : ListScreen() {
         }
     }
 
-    override fun onHiddenChanged(hidden: Boolean) {
-        super.onHiddenChanged(hidden)
-        updateBack()
+    override fun onBack() {
+        if (searchQuery != null) clearSearch() else goUp()
     }
 
-    override val handlesBack: Boolean get() = backCallback.isEnabled
-
     private fun updateBack() {
-        backCallback.isEnabled = !isHidden && (trail?.canGoUp == true || searchQuery != null)
-        // O Voltar do alto da tela aparece enquanto há uma pasta para onde voltar.
-        (activity as? MainActivity)?.refreshNavigation()
+        setCanGoBack(trail?.canGoUp == true || searchQuery != null)
     }
 
     private fun openRoot() {
@@ -128,6 +107,9 @@ class LibraryFragment : ListScreen() {
 
     private fun showNoFolder() {
         if (!isViewReady) return
+        loadJob?.cancel()
+        trail = null
+        children = emptyList()
         searchQuery = null
         searchScope = Scope.ALL
         searchMatches = emptyList()

@@ -103,6 +103,13 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
      */
     open val handlesBack: Boolean get() = canGoBack && !isHidden
 
+    /** O botão da barra consulta a lista que está à vista, não um callback de outra tela. */
+    fun goBackWithinScreen(): Boolean {
+        if (!isViewReady || !handlesBack) return false
+        onBack()
+        return true
+    }
+
     /** O que o Voltar faz quando [setCanGoBack] está ligado. */
     protected open fun onBack() {}
 
