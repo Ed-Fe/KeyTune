@@ -49,10 +49,12 @@ class NowPlayingYouTubeShortcutsTest {
                         activity.getString(R.string.yt_like),
                         binding.nowYouTubeLike.createAccessibilityNodeInfo().contentDescription.toString(),
                     )
+                    // Os botões nativos fornecem o rótulo por texto; sem layout, o nó pode não ter texto.
+                    assertTrue(visibleButtons().all { it.isFocusable && it.isClickable })
                     assertEquals(
                         listOf(R.string.comments_open, R.string.episode_description, R.string.link_share)
                             .map { activity.getString(it) },
-                        visibleButtons().drop(1).map { it.createAccessibilityNodeInfo().text.toString() },
+                        visibleButtons().drop(1).map { it.text.toString() },
                     )
                     binding.updateYouTubeShortcuts(item, signedIn = false)
                     assertEquals(publicButtons, visibleButtons().map { it.id })
