@@ -22,6 +22,9 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 - **Etiquetas y subtítulos**: edita el título, el artista, el álbum, el número y la portada de archivos MP3, FLAC, Ogg y M4A. Los subtítulos de los videos de la biblioteca se leen en voz alta.
 - **Teclado físico**: las mismas teclas que en Windows, y `F1` muestra su lista.
 
+- **Convertir medios**: convierte archivos locales en KeyTune, como en Windows. Cambia el formato de audio, extrae audio de un video, crea un video con portada o fondo negro, o cambia el contenedor de un video. El archivo original no se modifica.
+- **Crear y duplicar preajustes**: el nombre, la preamplificación y las bandas están en la misma pantalla. El preajuste solo se crea al elegir **Guardar preajuste**.
+
 #### KeyTube
 
 - **Búsqueda y reproducción**: busca en YouTube Music y en YouTube sin cuenta y reproduce en el reproductor de la app, incluidas las transmisiones en vivo. Un enlace pegado en la búsqueda se abre directamente, y `Ctrl+R` inicia la radio de una pista.

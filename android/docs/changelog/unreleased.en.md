@@ -22,6 +22,9 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 - **Tags and subtitles**: edit the title, artist, album, number and cover of MP3, FLAC, Ogg and M4A files. Subtitles of library videos are read aloud.
 - **Physical keyboard**: the same keys as on Windows, and `F1` shows their list.
 
+- **Convert media**: convert local files in KeyTune, as on Windows. Change the audio format, extract audio from video, make a video with cover art or a black background, or change a video container. The original file stays untouched.
+- **Create and duplicate presets**: the name, preamp and bands are now on the same screen. A preset is created only when you select **Save preset**.
+
 #### KeyTube
 
 - **Search and playback**: searches YouTube Music and YouTube without an account and plays in the app's player, live streams included. A link pasted in the search opens directly, and `Ctrl+R` starts a track's radio.

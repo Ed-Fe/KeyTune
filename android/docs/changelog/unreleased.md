@@ -22,6 +22,9 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 - **Tags e legendas**: edite título, artista, álbum, número e capa de arquivos MP3, FLAC, Ogg e M4A. As legendas dos vídeos da biblioteca são faladas.
 - **Teclado físico**: as mesmas teclas do Windows, e `F1` mostra a lista delas.
 
+- **Converter mídia**: converta arquivos locais pelo KeyTune, como no Windows. Dá para mudar o formato do áudio, extrair áudio de vídeos, criar vídeo com capa ou fundo preto e trocar o contêiner de um vídeo. O arquivo original fica intacto.
+- **Criar e duplicar presets**: nome, pré-amplificação e bandas agora ficam na mesma tela. O preset só é criado ao escolher **Salvar preset**.
+
 #### KeyTube
 
 - **Busca e reprodução**: busca no YouTube Music e no YouTube, sem conta, e toca pelo player do app, inclusive transmissões ao vivo. Um link colado na busca abre direto, e `Ctrl+R` inicia o rádio de uma faixa.

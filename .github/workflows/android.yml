@@ -152,6 +152,11 @@ jobs:
         # Também baixa o que os testes no emulador usam; tenta de novo se o Maven Central falhar.
         run: scripts/gradle_retry.sh assembleDebug assembleDebugAndroidTest assembleRelease
 
+      - name: Check APK alignment for 16 KB devices
+        run: |
+          zipalign="$(ls -d "$ANDROID_HOME"/build-tools/*/zipalign | sort -V | tail -1)"
+          "$zipalign" -c -P 16 -v 4 app/build/outputs/apk/release/app-release.apk
+
       - name: Start emulator
         timeout-minutes: 15
         run: |

@@ -381,3 +381,24 @@ O que o KeyTune para Windows tem e o Android não, quase tudo por limite do sist
 - A sessão AutoDJ não volta depois de fechar o app (a fila volta, sem a sessão).
 - Os avisos de navegação, que o TalkBack já faz, e os sons de abrir, voltar, trocar de
   guia e fechar o app, que não combinam com a navegação do Android.
+
+## Converter mídia local
+
+Em uma faixa da **Biblioteca** ou de outra lista local, abra as ações e escolha
+**Converter mídia**. Para a faixa que está tocando, o comando fica em **Mais opções**.
+No teclado físico, `Ctrl+Shift+K` usa a linha com foco ou a mídia atual. Em **Ações**
+da pasta da Biblioteca, **Converter arquivos desta pasta** abre as mesmas opções para
+um lote, sem incluir as subpastas.
+
+- **Áudio para áudio** e **Vídeo para áudio**: MP3, M4A (AAC), OGG (Vorbis), Opus,
+  FLAC ou WAV. A qualidade de áudio com perdas pode ser de 128, 192, 256 ou 320 kbps;
+  a taxa é a original, 44100 ou 48000 Hz. Opus sempre usa 48000 Hz.
+- **Áudio para vídeo**: MP4, MKV ou WebM em 480p, 720p ou 1080p. O vídeo mostra a
+  capa do áudio ou, se ela não existir, um fundo preto.
+- **Vídeo para vídeo**: MP4, MKV, WebM, AVI ou MOV. O KeyTune copia as faixas
+  compatíveis sem recodificar. Só o MKV mantém as legendas.
+
+Escolha **Mesma pasta do arquivo original** ou **Outra pasta**. O Android pode pedir
+que você autorize a pasta no seletor do sistema. A conversão não altera o original e
+não substitui outro arquivo. Para acompanhar ou parar, volte à tela da conversão e
+use **Cancelar**; a tela informa quantos arquivos terminaram e quais falharam.

@@ -384,6 +384,11 @@ class PlayerOptionsFragment : ListScreen() {
                 },
             )
         }
+        if (ConversionInput.addressOf(item) != null) {
+            add(actionRow("convert", getString(R.string.conversion_title)) {
+                withCurrent { current -> ConversionFragment.open(main, current) }
+            })
+        }
         if (TrackActions.webLinkOf(item) != null) {
             add(actionRow("copy_link", getString(R.string.link_copy)) { withCurrent { TrackActions.copyLink(main, it, current = true) } })
             add(actionRow("share_link", getString(R.string.link_share)) { withCurrent { TrackActions.shareLink(main, it) } })

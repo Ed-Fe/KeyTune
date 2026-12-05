@@ -160,6 +160,7 @@ class LibraryFragment : ListScreen() {
         ScreenAction(getString(R.string.add_to_playlist)) { currentFolderTo(Mode.PLAYLIST_ADD) },
         ScreenAction(getString(R.string.library_create_playlist)) { currentFolderTo(Mode.PLAYLIST_CREATE) },
     ) + sortActions() + listOf(
+        ScreenAction(getString(R.string.conversion_folder_action)) { ConversionFragment.openFolder(main, children) },
         ScreenAction(getString(R.string.tags_edit_folder)) { editFolderTags() },
         ScreenAction(getString(R.string.library_change_folder)) { pickFolder.launch(app.library.rootUri) },
         ScreenAction(getString(R.string.library_open_downloads), ::openDownloads),

@@ -1635,4 +1635,46 @@
     <string name="changelog_collapsed">Recolhido</string>
     <string name="changelog_expand">Expandir tópico</string>
     <string name="changelog_collapse">Recolher tópico</string>
+
+    <!-- Conversão local de mídia -->
+    <string name="conversion_title">Converter mídia</string>
+    <string name="conversion_folder_action">Converter arquivos desta pasta</string>
+    <string name="conversion_no_local">Escolha um arquivo de áudio ou vídeo do aparelho para converter.</string>
+    <string name="conversion_source">Arquivo de origem</string>
+    <string name="conversion_file_count">Arquivos: %1$d</string>
+    <string name="conversion_mode">Tipo de conversão</string>
+    <string name="conversion_mode_and_count">%1$s. Arquivos: %2$d.</string>
+    <string name="conversion_audio_video">Áudio para vídeo</string>
+    <string name="conversion_video_audio">Vídeo para áudio</string>
+    <string name="conversion_audio_audio">Áudio para outro formato de áudio</string>
+    <string name="conversion_video_video">Vídeo para outro formato de vídeo</string>
+    <string name="conversion_format">Formato de saída</string>
+    <string name="conversion_flac">FLAC (sem perdas)</string>
+    <string name="conversion_wav">WAV (sem compressão)</string>
+    <string name="conversion_quality">Qualidade de áudio</string>
+    <string name="conversion_kbps">%1$d kbps</string>
+    <string name="conversion_rate">Taxa de amostragem</string>
+    <string name="conversion_rate_original">Manter a taxa original</string>
+    <string name="conversion_hz">%1$d Hz</string>
+    <string name="conversion_resolution">Resolução do vídeo</string>
+    <string name="conversion_cover_hint">O vídeo usa a capa do áudio. Se não houver capa, usa um fundo preto.</string>
+    <string name="conversion_remux_hint">O KeyTune recodifica só o que não for compatível com o formato de destino. As legendas ficam apenas no MKV.</string>
+    <string name="conversion_destination">Onde salvar</string>
+    <string name="conversion_same_folder">Mesma pasta do arquivo original</string>
+    <string name="conversion_other_folder">Outra pasta</string>
+    <string name="conversion_choose_folder">Escolher pasta de saída</string>
+    <string name="conversion_folder_selected">Pasta selecionada</string>
+    <string name="conversion_folder_denied">Sem acesso para gravar na pasta de saída. Escolha a pasta do arquivo original ou selecione Outra pasta.</string>
+    <string name="conversion_pick_original">Escolha a pasta do arquivo original para o KeyTune poder salvar nela.</string>
+    <string name="conversion_start">Iniciar conversão</string>
+    <string name="conversion_progress">Convertendo %1$d de %2$d: %3$s</string>
+    <string name="conversion_percent">%1$d por cento</string>
+    <string name="conversion_cancel_title">Cancelar a conversão?</string>
+    <string name="conversion_keep_running">Continuar conversão</string>
+    <string name="conversion_cancelled">Conversão cancelada. Arquivos concluídos: %1$d.</string>
+    <string name="conversion_done_one">Arquivo convertido: %1$s</string>
+    <string name="conversion_done_all">Arquivos convertidos: %1$d.</string>
+    <string name="conversion_done_partial">Arquivos convertidos: %1$d. Falhas: %2$d.</string>
+    <string name="conversion_view_failures">Ver arquivos que não foram convertidos</string>
+    <string name="conversion_too_many">Há mais de %1$d arquivos nesta pasta. Converta em pastas menores ou abra um arquivo de cada vez.</string>
 </resources>

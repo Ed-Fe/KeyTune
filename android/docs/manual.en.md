@@ -64,3 +64,23 @@ What KeyTune for Windows has and Android doesn't, almost all because of system l
 - Choosing the audio track of the video that is playing (the general preference for dubbed videos applies).
 - The AutoDJ session doesn't come back after closing the app (the queue does, without the session).
 - Navigation announcements, which TalkBack already makes, and the sounds for opening, going back, changing tabs and closing the app, which don't fit Android navigation.
+
+## Convert local media
+
+Open **Convert media** in a local item's actions, or in **More options** for the
+current item. On a physical keyboard, `Ctrl+Shift+K` uses the focused row or the current
+item. Use **Convert files in this folder** in a Library folder's actions for a batch,
+excluding subfolders.
+
+- **Audio to audio** and **Video to audio**: MP3, M4A (AAC), OGG (Vorbis), Opus, FLAC
+  or WAV. Lossy audio offers 128, 192, 256 and 320 kbps; the sample rate can be the
+  original, 44100 or 48000 Hz. Opus always uses 48000 Hz.
+- **Audio to video**: MP4, MKV or WebM at 480p, 720p or 1080p, with the audio's cover
+  art or a black background.
+- **Video to video**: MP4, MKV, WebM, AVI or MOV. Compatible streams are copied
+  without re-encoding. Only MKV keeps subtitles.
+
+Choose **Same folder as the source file** or **Another folder**. Android may ask you
+to grant the folder in its system picker. The originals and any existing outputs
+are kept. The conversion screen reports progress, finished files and failures,
+and has a **Cancel** action.

@@ -5736,3 +5736,123 @@ msgstr "No completed downloads were found."
 msgctxt "saved_downloads_error"
 msgid "Não foi possível ler os downloads do KeyTune. Tente atualizar a lista."
 msgstr "Could not read KeyTune downloads. Try refreshing the list."
+
+msgid "Converter mídia"
+msgstr "Convert media"
+
+msgid "Converter arquivos desta pasta"
+msgstr "Convert files in this folder"
+
+msgid "Escolha um arquivo de áudio ou vídeo do aparelho para converter."
+msgstr "Choose an audio or video file on the device to convert."
+
+msgid "Arquivo de origem"
+msgstr "Source file"
+
+msgid "Arquivos: %1$d"
+msgstr "Files: %1$d"
+
+msgid "Tipo de conversão"
+msgstr "Conversion type"
+
+msgid "%1$s. Arquivos: %2$d."
+msgstr "%1$s. Files: %2$d."
+
+msgid "Áudio para vídeo"
+msgstr "Audio to video"
+
+msgid "Vídeo para áudio"
+msgstr "Video to audio"
+
+msgid "Áudio para outro formato de áudio"
+msgstr "Audio to another audio format"
+
+msgid "Vídeo para outro formato de vídeo"
+msgstr "Video to another video format"
+
+msgid "Formato de saída"
+msgstr "Output format"
+
+msgid "FLAC (sem perdas)"
+msgstr "FLAC (lossless)"
+
+msgid "WAV (sem compressão)"
+msgstr "WAV (uncompressed)"
+
+msgid "Qualidade de áudio"
+msgstr "Audio quality"
+
+msgid "%1$d kbps"
+msgstr "%1$d kbps"
+
+msgid "Taxa de amostragem"
+msgstr "Sample rate"
+
+msgid "Manter a taxa original"
+msgstr "Keep the original rate"
+
+msgid "%1$d Hz"
+msgstr "%1$d Hz"
+
+msgid "Resolução do vídeo"
+msgstr "Video resolution"
+
+msgid "O vídeo usa a capa do áudio. Se não houver capa, usa um fundo preto."
+msgstr "The video uses the audio cover. If there is no cover, it uses a black background."
+
+msgid "O KeyTune recodifica só o que não for compatível com o formato de destino. As legendas ficam apenas no MKV."
+msgstr "KeyTune re-encodes only streams that are incompatible with the destination format. Subtitles are kept only in MKV."
+
+msgid "Onde salvar"
+msgstr "Where to save"
+
+msgid "Mesma pasta do arquivo original"
+msgstr "Same folder as the source file"
+
+msgid "Outra pasta"
+msgstr "Another folder"
+
+msgid "Escolher pasta de saída"
+msgstr "Choose output folder"
+
+msgid "Pasta selecionada"
+msgstr "Folder selected"
+
+msgid "Sem acesso para gravar na pasta de saída. Escolha a pasta do arquivo original ou selecione Outra pasta."
+msgstr "No write access to the output folder. Choose the source file folder or select Another folder."
+
+msgid "Escolha a pasta do arquivo original para o KeyTune poder salvar nela."
+msgstr "Choose the source file folder to let KeyTune save there."
+
+msgid "Iniciar conversão"
+msgstr "Start conversion"
+
+msgid "Convertendo %1$d de %2$d: %3$s"
+msgstr "Converting %1$d of %2$d: %3$s"
+
+msgid "%1$d por cento"
+msgstr "%1$d percent"
+
+msgid "Cancelar a conversão?"
+msgstr "Cancel conversion?"
+
+msgid "Continuar conversão"
+msgstr "Continue conversion"
+
+msgid "Conversão cancelada. Arquivos concluídos: %1$d."
+msgstr "Conversion cancelled. Completed files: %1$d."
+
+msgid "Arquivo convertido: %1$s"
+msgstr "File converted: %1$s"
+
+msgid "Arquivos convertidos: %1$d."
+msgstr "Converted files: %1$d."
+
+msgid "Arquivos convertidos: %1$d. Falhas: %2$d."
+msgstr "Converted files: %1$d. Failures: %2$d."
+
+msgid "Ver arquivos que não foram convertidos"
+msgstr "View files that could not be converted"
+
+msgid "Há mais de %1$d arquivos nesta pasta. Converta em pastas menores ou abra um arquivo de cada vez."
+msgstr "This folder has more than %1$d files. Convert smaller folders or open one file at a time."
