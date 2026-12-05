@@ -47,7 +47,7 @@ class NowPlayingYouTubeShortcutsTest {
                     assertEquals(listOf(R.id.nowYouTubeLike) + publicButtons, visibleButtons().map { it.id })
                     assertEquals(
                         activity.getString(R.string.yt_like),
-                        binding.nowYouTubeLike.createAccessibilityNodeInfo().contentDescription.toString(),
+                        binding.nowYouTubeLike.contentDescription?.toString(),
                     )
                     // Os botões nativos fornecem o rótulo por texto; sem layout, o nó pode não ter texto.
                     assertTrue(visibleButtons().all { it.isFocusable && it.isClickable })
