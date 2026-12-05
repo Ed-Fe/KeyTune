@@ -104,6 +104,22 @@ class PluginContractTests(unittest.TestCase):
                 finally:
                     service.stop_all()
 
+    def test_portable_manifest_cannot_fall_back_to_a_python_host(self):
+        manifest = PluginManifest.from_dict({
+            "id": "org.example.portable", "name": "Portable", "version": "1.0.0",
+            "api_version": "3.0", "entrypoint": "plugin.mjs", "author": "Test",
+            "runtime": "javascript", "platforms": ["windows", "android"],
+        })
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            service = PluginService(root / "plugins")
+            with patch.object(service, "_start_process") as separate, patch.object(service, "_start_in_process") as direct:
+                with patch.object(service, "_write_diagnostic"):
+                    result = service.start(InstalledPlugin(manifest, root, True, manifest.permissions))
+                self.assertIn("javascript", result.error)
+                separate.assert_not_called()
+                direct.assert_not_called()
+
     def test_previous_major_is_not_implicitly_activated(self):
         old = PluginManifest.from_dict({
             "id": "org.example.old", "name": "Old", "version": "1.0.0",

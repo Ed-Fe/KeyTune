@@ -14,12 +14,11 @@ import sys
 import threading
 from typing import Any, Callable
 
-from ..constants import APP_VERSION
 from ..i18n import _
 from ..session import get_app_storage_dir
 from .api import API_VERSION, PluginAPI, PluginContext
 from .manifest import PluginManifest
-from .contract import authorize
+from .contract import WINDOWS_PLUGIN_HOST, authorize
 from .registry import InstalledPlugin, PluginRegistry
 
 
@@ -115,22 +114,9 @@ class PluginService:
         return runtime
 
     def _check_compatibility(self, manifest):
-        requested_api = _version_tuple(manifest.api_version, parts=2)
-        host_api = _version_tuple(API_VERSION, parts=2)
-        if requested_api[0] != host_api[0] or requested_api > host_api:
-            raise PluginCompatibilityError(
-                _("Plugin requer API {api_version}; o KeyTune oferece {host_version}.").format(
-                    api_version=manifest.api_version,
-                    host_version=API_VERSION,
-                )
-            )
-        if _version_tuple(manifest.minimum_keytune_version) > _version_tuple(APP_VERSION):
-            raise PluginCompatibilityError(
-                _("Plugin requer KeyTune {required_version} ou posterior; esta versão é {app_version}.").format(
-                    required_version=manifest.minimum_keytune_version,
-                    app_version=APP_VERSION,
-                )
-            )
+        error = manifest.compatibility_error(**WINDOWS_PLUGIN_HOST)
+        if error:
+            raise PluginCompatibilityError(error)
 
     def _start_in_process(self, runtime):
         manifest = runtime.installed.manifest
@@ -425,14 +411,3 @@ class PluginService:
         self.logs_dir.mkdir(parents=True, exist_ok=True)
         with (self.logs_dir / f"{runtime.installed.manifest.id}.log").open("a", encoding="utf-8") as stream:
             stream.write(f"worker: {message}\n")
-
-
-def _version_tuple(value, parts=3):
-    core = str(value or "0").split("-", 1)[0].split("+", 1)[0]
-    values = []
-    for item in core.split(".")[:parts]:
-        try:
-            values.append(int(item))
-        except ValueError:
-            values.append(0)
-    return tuple((values + [0] * parts)[:parts])

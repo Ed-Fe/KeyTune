@@ -77,3 +77,18 @@ e passar testes de leitura, foco, permissão e cancelamento.
 Para uma fonte de um site real, buscar, listar e abrir são capacidades independentes.
 Começar com páginas permitidas ou API autorizada; quando a fonte mostrar o título mas
 o servidor recusar o stream, preservar essa distinção na mensagem do app.
+
+## Ferramentas e compatibilidade em desenvolvimento
+
+- [Console local do exemplo](../examples/plugins/portable-source/README.md): roda código
+  confiável direto da pasta, oferece HTTP simulado e seleção de HTML, e distingue erro
+  do site, ausência de resultados e erro do plugin. Não é o runtime do app.
+- [Telas portáteis](plugin-views.md): mesma descrição e mesmos eventos nos dois hosts,
+  renderizados com controles nativos; não recebem acesso às janelas do KeyTune.
+- [Prova do runner](../runtime/portable_plugins/README.md): motor ECMAScript sem módulos
+  de sistema, com limite de recursos e protocolo testado sem rede. O runner experimental
+  não é distribuído nem ativado por esta mudança.
+- O marketplace compara `runtime`, `platforms`, `api_version` e
+  `minimum_keytune_version` com o pacote baixado antes de solicitar consentimento.
+  Essas informações não habilitam runtimes. O player só anuncia os que passaram
+  pelos testes de integração e isolamento da plataforma.

@@ -2,9 +2,15 @@
 
 from types import MappingProxyType
 
+from ..constants import APP_VERSION
 from .manifest import PluginPermission
 
 API_VERSION = "3.0"
+# A package can declare JavaScript without granting this Windows host a runtime.
+WINDOWS_PLUGIN_HOST = MappingProxyType({
+    "platform": "windows", "api_version": API_VERSION,
+    "keytune_version": APP_VERSION, "runtimes": frozenset({"python"}),
+})
 
 
 class PermissionDeniedError(PermissionError):

@@ -55,3 +55,4 @@ jobs:
         run: |
           uv run python -m unittest discover -s examples/plugins/portable-source -v
           node --test examples/plugins/portable-source/plugin.test.mjs
+          node --test tests/test_plugin_dev.mjs
