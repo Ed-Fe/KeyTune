@@ -40,7 +40,10 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
 - **Player:** abre pelo mini player (e pela notificação). Tem só o que está tocando, num
   bloco que é o título da tela e tem tocar, pausar, trocar de faixa, voltar, avançar e
   novo marcador no menu de ações do TalkBack; a barra de posição; anterior, tocar/pausar
-  e próxima; a fila; e **Mais opções**, em duas partes. **Reprodução** tem velocidade
+  e próxima; os atalhos do YouTube; a fila; e **Mais opções**, em duas partes.
+  Logo abaixo dos controles de reprodução, as músicas e os vídeos do YouTube têm
+  **Curtir** (com a conta conectada), **Comentários**, **Descrição** e **Compartilhar**.
+  A descrição abre na caixa de leitura sem parar a mídia. **Reprodução** tem velocidade
   (de 0,25x a 3x, de 0,25 em 0,25, como no Windows), tom (de -12 a +12 semitons, com
   voltar ao tom original), modo de repetição, aleatório, reprodução automática, pular
   silêncio, temporizador, equalizador e AutoDJ. **Mídia atual** tem marcadores,

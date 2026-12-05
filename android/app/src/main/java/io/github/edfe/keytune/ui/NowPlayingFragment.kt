@@ -12,12 +12,14 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.databinding.FragmentNowPlayingBinding
+import io.github.edfe.keytune.keytube.YouTubeMusicAccount
 import io.github.edfe.keytune.playback.MediaItems
 
 /**
@@ -28,8 +30,9 @@ import io.github.edfe.keytune.playback.MediaItems
  *    voltar, avançar e criar um marcador;
  * 2. a barra de posição;
  * 3. Anterior, Tocar ou pausar e Próxima;
- * 4. a fila;
- * 5. Mais opções ([PlayerOptionsFragment]): os modos de reprodução e as ações da mídia atual.
+ * 4. os atalhos do YouTube, quando é conteúdo desse serviço;
+ * 5. a fila;
+ * 6. Mais opções ([PlayerOptionsFragment]): os modos de reprodução e as ações da mídia atual.
  */
 class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
     private var _binding: FragmentNowPlayingBinding? = null
@@ -38,6 +41,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
     private val app: KeyTuneApp get() = requireContext().applicationContext as KeyTuneApp
     private val handler = Handler(Looper.getMainLooper())
     private var userSeeking = false
+    private var descriptionRequest = 0
     /** Com o foco do TalkBack na barra, ela não anda sozinha: senão ele leria o tempo a cada segundo. */
     private var seekFocused = false
     /** As ações do bloco do título no menu do TalkBack, e se foram montadas com "Pausar". */
@@ -74,6 +78,30 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         binding.playPause.setOnClickListener { withMedia(::togglePlayPause) }
         binding.previous.setOnClickListener { withMedia { it.seekToPrevious() } }
         binding.next.setOnClickListener { withMedia { if (it.hasNextMediaItem()) it.seekToNext() else announce(getString(R.string.no_next_item)) } }
+        binding.nowYouTubeLike.setOnClickListener {
+            withCurrentYouTube { item, _ ->
+                KeyTubeAccountActions.rateCurrent(main, item, YouTubeMusicAccount.Like.LIKE)
+            }
+        }
+        binding.nowYouTubeComments.setOnClickListener {
+            withCurrentYouTube { item, videoId ->
+                val title = MediaItems.label(item.mediaMetadata).ifEmpty { getString(R.string.untitled) }
+                CommentsFragment.openVideo(main, videoId, title)
+            }
+        }
+        binding.nowYouTubeDescription.setOnClickListener {
+            withCurrentYouTube { _, videoId ->
+                val request = ++descriptionRequest
+                YouTubeVideoActions.showDescription(main, videoId) {
+                    _binding != null && request == descriptionRequest && isResumed && !isHidden &&
+                        main.visibleFragment() === this &&
+                        main.hub.controller?.currentMediaItem?.let(KeyTubeAccountActions::videoIdOf) == videoId
+                }
+            }
+        }
+        binding.nowYouTubeShare.setOnClickListener {
+            withCurrentYouTube { item, _ -> TrackActions.shareLink(main, item) }
+        }
         binding.queue.setOnClickListener { main.push(QueueFragment()) }
         // Um toque duplo rápido não abre a tela duas vezes, uma por cima da outra.
         binding.moreOptions.setOnClickListener {
@@ -142,6 +170,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
     }
 
     override fun onDestroyView() {
+        descriptionRequest++
         handler.removeCallbacks(ticker)
         unbindVideo()
         main.hub.removePlayerListener(playerListener)
@@ -152,7 +181,10 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
 
     override fun onResume() {
         super.onResume()
-        if (!isHidden) startTicker()
+        if (!isHidden) {
+            main.hub.controller?.let(::update)
+            startTicker()
+        }
     }
 
     override fun onPause() {
@@ -163,6 +195,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (hidden) {
+            descriptionRequest++
             handler.removeCallbacks(ticker)
         } else {
             startTicker()
@@ -184,6 +217,15 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         }
     }
 
+    private fun withCurrentYouTube(block: (MediaItem, String) -> Unit) {
+        if (main.visibleFragment() !== this) return
+        withMedia { player ->
+            val item = player.currentMediaItem ?: return@withMedia
+            val videoId = KeyTubeAccountActions.videoIdOf(item) ?: return@withMedia
+            block(item, videoId)
+        }
+    }
+
     private fun showEmpty() {
         unbindVideo()
         binding.nowTitle.text = getString(R.string.nothing_playing)
@@ -191,6 +233,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         binding.nowQueuePlace.isVisible = false
         binding.nowPosition.text = ""
         setControlsEnabled(false)
+        binding.updateYouTubeShortcuts(null, signedIn = false)
         setInfoActions(null)
     }
 
@@ -207,6 +250,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
             return
         }
         setControlsEnabled(true)
+        binding.updateYouTubeShortcuts(player.currentMediaItem, app.keyTubeAccount.isSignedIn)
         val metadata = player.mediaMetadata
         binding.nowTitle.text = MediaItems.label(metadata).ifEmpty { getString(R.string.untitled) }
         val detail = listOfNotNull(metadata.artist, metadata.albumTitle).joinToString(", ")
@@ -353,4 +397,11 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         const val TICK_MS = 1_000L
         const val DEFAULT_VIDEO_RATIO = 16f / 9f
     }
+}
+
+/** Mostra as ações públicas sem login e deixa a curtida só para uma conta conectada. */
+internal fun FragmentNowPlayingBinding.updateYouTubeShortcuts(item: MediaItem?, signedIn: Boolean) {
+    val isYouTube = item?.let(KeyTubeAccountActions::videoIdOf) != null
+    nowYouTubeLike.isVisible = isYouTube && signedIn
+    youTubeShortcuts.isVisible = isYouTube
 }

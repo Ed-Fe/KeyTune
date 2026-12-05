@@ -60,6 +60,18 @@ object YouTubeVideoActions {
         }
     }
 
+    /** Abre apenas a descrição, sem detalhes extras nem mudança na reprodução. */
+    fun showDescription(window: MainActivity, videoId: String, isCurrent: () -> Boolean) {
+        window.announce(window.getString(R.string.yt_details_loading))
+        val web = (window.applicationContext as KeyTuneApp).youTubeWeb
+        run(window, R.string.yt_details_failed, work = { web.videoDetails(videoId) }, isCurrent = isCurrent) { details ->
+            val paragraphs = LinkText.paragraphs(details.description).ifEmpty {
+                listOf(window.getString(R.string.yt_details_no_description))
+            }
+            ReadingDialog.show(window, window.getString(R.string.episode_description), paragraphs.map { ReadingDialog.Line(it) })
+        }
+    }
+
     private fun openChannel(window: MainActivity, details: VideoDetails) {
         val channel = KeyTubeItem(
             kind = KeyTubeItem.Kind.CHANNEL,
@@ -117,17 +129,23 @@ object YouTubeVideoActions {
     }
 
     /** Roda [work] fora da linha principal; o erro é falado com [failed] e o motivo. */
-    private fun <T> run(window: MainActivity, failed: Int, work: () -> T, onResult: (T) -> Unit) {
+    private fun <T> run(
+        window: MainActivity,
+        failed: Int,
+        work: () -> T,
+        isCurrent: () -> Boolean = { true },
+        onResult: (T) -> Unit,
+    ) {
         window.lifecycleScope.launch {
             val result = try {
                 withContext(Dispatchers.IO) { work() }
             } catch (exc: Exception) {
                 if (exc is CancellationException) throw exc
                 Log.w("KeyTuneUi", "YouTube video action failed", exc)
-                window.announce(window.getString(failed) + " " + KeyTubeException.message(window, exc))
+                if (isCurrent()) window.announce(window.getString(failed) + " " + KeyTubeException.message(window, exc))
                 return@launch
             }
-            onResult(result)
+            if (isCurrent()) onResult(result)
         }
     }
 }
