@@ -1,0 +1,20 @@
+{
+  "source_api": 1,
+  "id": "org.keytune.example.public-archive",
+  "name": "Arquivo de demonstração",
+  "platforms": ["windows", "android"],
+  "listing_origin": "https://archive.example",
+  "search": {
+    "path": "/search",
+    "query_parameter": "q",
+    "format": "html",
+    "item_selector": "a.media-card",
+    "id_attribute": "data-id",
+    "next_selector": "a[data-next]"
+  },
+  "browse": {
+    "path": "/category",
+    "query_parameter": "id",
+    "format": "json"
+  }
+}
