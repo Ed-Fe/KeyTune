@@ -7,7 +7,7 @@ O que quem mexe no código do app Android precisa saber além do [README](../REA
 No checkout do KeyTune, rode `git submodule update --init --recursive` antes de compilar.
 O submódulo em `android/vendor/youtubedl-android-next` aponta para o commit revisado do
 fork do KeyTune e é compilado como um build Gradle incluído. Use JDK 21 e instale as
-plataformas do SDK Android 36 e 37.0. O APK inclui apenas os ABIs de 64 bits que o app
+plataforma do SDK Android 37.0, sem mudar o Android mínimo ou o alvo do app. O APK inclui apenas os ABIs de 64 bits que o app
 já usa para o FFmpegKit, e precisa extrair as bibliotecas nativas porque o Python é
 iniciado como subprocesso. Não há atualização automática do motor em tempo de execução.
 

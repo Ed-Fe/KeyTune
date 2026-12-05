@@ -34,7 +34,7 @@ val missingReleaseSigning: List<String> = listOf(
 
 android {
     namespace = "io.github.edfe.keytune"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.github.edfe.keytune"
