@@ -2091,6 +2091,14 @@ msgstr ""
 msgid "Não deu para tocar %1$s."
 msgstr ""
 
+#. web_link_resolution_error
+msgid "Não deu para encontrar o áudio ou vídeo no link de %1$s."
+msgstr ""
+
+#. web_stream_http_error
+msgid "Não deu para carregar %1$s. O servidor retornou o erro HTTP %2$d."
+msgstr ""
+
 #. keytube_title
 msgid "KeyTube"
 msgstr ""

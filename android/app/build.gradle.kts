@@ -181,6 +181,7 @@ dependencies {
     implementation(libs.material)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)
+    implementation(libs.media3.datasource.okhttp)
     // O índice do cache das músicas do KeyTube (StreamCache).
     implementation(libs.media3.database)
     implementation(libs.media3.session)

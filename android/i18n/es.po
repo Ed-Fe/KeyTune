@@ -997,6 +997,14 @@ msgstr "Enfatiza el ritmo, el subgrave y el brillo electrónico."
 msgid "Não deu para tocar %1$s."
 msgstr "No se pudo reproducir %1$s."
 
+#. web_link_resolution_error
+msgid "Não deu para encontrar o áudio ou vídeo no link de %1$s."
+msgstr "No se pudo encontrar audio o vídeo en el enlace de %1$s."
+
+#. web_stream_http_error
+msgid "Não deu para carregar %1$s. O servidor retornou o erro HTTP %2$d."
+msgstr "No se pudo cargar %1$s. El servidor devolvió el error HTTP %2$d."
+
 #. keytube_title
 msgid "KeyTube"
 msgstr "KeyTube"

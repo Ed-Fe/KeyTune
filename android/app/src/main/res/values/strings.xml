@@ -560,6 +560,8 @@
 
     <!-- KeyTube -->
     <string name="playback_error">Não deu para tocar %1$s.</string>
+    <string name="web_link_resolution_error">Não deu para encontrar o áudio ou vídeo no link de %1$s.</string>
+    <string name="web_stream_http_error">Não deu para carregar %1$s. O servidor retornou o erro HTTP %2$d.</string>
     <string name="keytube_title">KeyTube</string>
     <string name="keytube_search_hint">Buscar ou colar link</string>
     <string name="keytube_search_source">Onde buscar</string>
