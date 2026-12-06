@@ -19,7 +19,8 @@ class PortableWindowsRuntimeDiscoveryTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        # Windows may spell the temp directory with an 8.3 short name.
+        self.root = Path(temp.name).resolve()
         self.module_path = self.root / "src" / "player" / "plugins" / "portable_windows_runtime.py"
         self.output = self.root / "build" / "portable-plugin-dev"
         self.package = self.output / "portable_plugins"
