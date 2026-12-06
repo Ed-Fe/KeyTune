@@ -29,6 +29,21 @@ class PlaybackStreamPolicyTest {
         assertEquals(mapOf("USER-AGENT" to "Player", "Accept" to "*/*"), PlaybackStreamPolicy.safeHeaders(original))
     }
 
+    @Test fun scopedWebHeadersNeverSendPathsOrCredentials() {
+        assertEquals(
+            mapOf("Referer" to "https://media.example:8443/", "Accept" to "*/*"),
+            PlaybackStreamPolicy.scopedWebHeaders(
+                mapOf(
+                    "referer" to "https://media.example:8443/private?token=secret#fragment",
+                    "origin" to "https://user:secret@media.example",
+                    "Cookie" to "secret",
+                    "Authorization" to "secret",
+                    "Accept" to "*/*",
+                ),
+            ),
+        )
+    }
+
     @Test fun requiresANewMediaLoaderWhenEitherDirectionOfStreamFormatChanges() {
         val hls = assertThrows(PlaybackStreamPolicy.FormatChanged::class.java) {
             PlaybackStreamPolicy.checkFormat(false, actualHls = true, live = false)
