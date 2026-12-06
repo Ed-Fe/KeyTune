@@ -62,6 +62,12 @@ if ($LASTEXITCODE -ne 0) {
     throw "Falha ao baixar ou extrair o runtime do MPV."
 }
 
+Write-Step "Compilando o executor isolado de plugins"
+& $PythonExe scripts/build_portable_plugin_runtime.py build --build-dir build/portable-view --staging build/portable-view-stage
+if ($LASTEXITCODE -ne 0) {
+    throw "Falha ao compilar o executor isolado de plugins."
+}
+
 Write-Step "Gerando executável principal"
 & $PythonExe scripts\build_optional_resources.py --output-dir "dist\optional-resources" --app-version $AppVersion
 if ($LASTEXITCODE -ne 0) {
@@ -70,7 +76,7 @@ if ($LASTEXITCODE -ne 0) {
 $PythonStableAbiDll = & $PythonExe -c "import pathlib, sys; print(pathlib.Path(sys.base_prefix) / 'python3.dll')"
 Require-Path -Path $PythonStableAbiDll -Description "DLL da ABI estável do Python"
 # The Windows wheel statically links PortAudio into _portaudiowpatch.pyd.
-& $PythonExe -m PyInstaller --noconfirm --windowed --name KeyTune --hidden-import mpv --hidden-import _portaudiowpatch --copy-metadata pyaudiowpatch --hidden-import webbrowser --hidden-import sysconfig --hidden-import pydoc --hidden-import fileinput --hidden-import unittest --hidden-import timeit --hidden-import tomllib --collect-all mpv --collect-submodules mutagen --collect-submodules accessible_output2 --collect-data accessible_output2 --collect-submodules winrt --collect-submodules winrt.windows.media --collect-submodules winrt.windows.media.playback --collect-submodules winrt.windows.foundation --exclude-module ytmusicapi --exclude-module librosa --exclude-module numpy --exclude-module scipy --exclude-module numba --exclude-module av --add-binary "$PythonStableAbiDll;." --add-data "src\player\autodj\sounds;player\autodj\sounds" --add-data "src\player\interface_sounds\sounds;player\interface_sounds\sounds" src/main.py
+& $PythonExe -m PyInstaller --noconfirm --windowed --name KeyTune --hidden-import mpv --hidden-import _portaudiowpatch --copy-metadata pyaudiowpatch --hidden-import webbrowser --hidden-import sysconfig --hidden-import pydoc --hidden-import fileinput --hidden-import unittest --hidden-import timeit --hidden-import tomllib --collect-all mpv --collect-submodules mutagen --collect-submodules accessible_output2 --collect-data accessible_output2 --collect-submodules winrt --collect-submodules winrt.windows.media --collect-submodules winrt.windows.media.playback --collect-submodules winrt.windows.foundation --exclude-module ytmusicapi --exclude-module librosa --exclude-module numpy --exclude-module scipy --exclude-module numba --exclude-module av --add-binary "$PythonStableAbiDll;." --add-data "src\player\autodj\sounds;player\autodj\sounds" --add-data "src\player\interface_sounds\sounds;player\interface_sounds\sounds" --add-data "build\portable-view-stage\runtime-sha256.json;player\plugins" src/main.py
 if ($LASTEXITCODE -ne 0) {
     throw "Falha ao gerar o executável principal."
 }
@@ -81,6 +87,12 @@ if (-not (Get-ChildItem -LiteralPath "dist\KeyTune\_internal" -Filter "_portaudi
 if ($LASTEXITCODE -ne 0) {
     throw "O executável principal incluiu dependências opcionais."
 }
+
+Write-Step "Empacotando e validando o executor isolado de plugins"
+& $PythonExe scripts/build_portable_plugin_runtime.py bundle --staging build/portable-view-stage --bundle-dir dist/KeyTune
+if ($LASTEXITCODE -ne 0) { throw "Falha ao empacotar o executor de plugins." }
+& $PythonExe scripts/check_portable_plugin_runtime.py --bundle-dir dist/KeyTune
+if ($LASTEXITCODE -ne 0) { throw "O executor empacotado de plugins não passou na validação." }
 
 Write-Step "Validando controles de mídia do sistema no executável"
 $smtcSmokeProcess = Start-Process `
@@ -257,6 +269,9 @@ if (-not (Test-Path -LiteralPath "dist\KeyTune-Portable.zip")) {
 if (-not (Test-Path -LiteralPath "dist\KeyTune-Portable.zip.sha256")) {
     throw "Falha ao gerar o checksum do zip portátil."
 }
+
+& $PythonExe scripts/check_portable_plugin_runtime.py --portable-zip dist/KeyTune-Portable.zip
+if ($LASTEXITCODE -ne 0) { throw "O executor de plugins não passou na validação do ZIP portátil." }
 
 Write-Step "Compilando instalador (Inno Setup)"
 $isccCandidates = @(

@@ -6,6 +6,10 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 
 ### Agregado
 
+#### Plugins
+
+- **Catálogo de plugins**: en **Preferencias > Plugins**, busca e instala desde el catálogo o importa un archivo `.ktplugin`. Abre la **Calculadora de tiempo de escucha** para introducir la duración y la velocidad. El ejemplo **Pista actual** muestra el título y el artista con tu permiso.
+
 #### Biblioteca y playlists
 
 - **Biblioteca**: elige una carpeta del teléfono y recorre sus carpetas y archivos, con búsqueda por nombre en toda la biblioteca y **Clasificar por** nombre, fecha, tipo o tamaño. Una carpeta se reproduce con o sin sus subcarpetas, y sus playlists M3U se abren, incluso con rutas de Windows.

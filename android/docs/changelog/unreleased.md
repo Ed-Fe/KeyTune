@@ -6,6 +6,10 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 
 ### Adicionado
 
+#### Plugins
+
+- **Marketplace de plugins**: em **Preferências > Plugins**, busque e instale pelo catálogo ou importe um arquivo `.ktplugin`. Abra a **Calculadora de tempo de escuta** para experimentar com uma duração e velocidade. O exemplo **Faixa atual** mostra o título e o artista com sua permissão.
+
 #### Biblioteca e playlists
 
 - **Biblioteca**: escolha uma pasta do celular e navegue pelas pastas e pelos arquivos, com busca pelo nome em toda a biblioteca e **Classificar por** nome, data, tipo ou tamanho. Uma pasta toca com ou sem as subpastas, e as playlists M3U dela abrem, mesmo com caminhos do Windows.

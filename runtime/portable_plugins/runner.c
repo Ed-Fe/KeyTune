@@ -1,4 +1,5 @@
-/* Experimental QuickJS worker for the portable API. No app registration. */
+/* The Windows production worker compiles only the bounded portable view path.
+ * The source/host-capability broker below is compiled only in the proof target. */
 #include "quickjs.h"
 
 #include <stdint.h>
@@ -16,6 +17,7 @@
 enum {
     MAX_SOURCE = 256 * 1024,
     MAX_JSON = 512 * 1024,
+    MAX_VIEW_JSON = 32 * 1024,
     MAX_CALLS = 32,
     MAX_JOBS = 256,
     MAX_RUNTIME_MS = 2000
@@ -105,6 +107,7 @@ static char *read_source(size_t *length)
     return source;
 }
 
+#ifndef KEYTUNE_VIEW_ONLY
 static const char *const capabilities[] = {"http.request", "html.select"};
 
 static JSValue own_member(JSContext *ctx, JSValueConst this_value, const char *name);
@@ -207,6 +210,8 @@ static JSValue build_api(JSContext *ctx)
     return api;
 }
 
+#endif /* !KEYTUNE_VIEW_ONLY */
+
 static JSValue own_member(JSContext *ctx, JSValueConst this_value, const char *name)
 {
     if (!JS_IsObject(this_value))
@@ -232,6 +237,7 @@ static JSValue own_member(JSContext *ctx, JSValueConst this_value, const char *n
 }
 
 /* Consumes value. No event loop, timers, workers, or asynchronous host I/O. */
+#ifndef KEYTUNE_VIEW_ONLY
 static JSValue settle(JSRuntime *runtime, JSContext *ctx, Run *run, JSValue value)
 {
     if (!JS_IsPromise(value))
@@ -351,9 +357,64 @@ done:
     return code;
 }
 
-int main(int argc, char **argv)
+#endif /* !KEYTUNE_VIEW_ONLY */
+
+/* This entry is intentionally separate from the fixture source broker:
+ * no build_api(), host calls, pending job pump, or capabilities at all. */
+static int render_view(JSContext *ctx, Run *run, const char *source,
+                       size_t source_length, JSValueConst invocation)
 {
-    (void)argv;
+    int code = 1;
+    size_t length = 0;
+    const char *encoded = NULL;
+    JSValue input = own_member(ctx, invocation, "input");
+    JSValue module = JS_UNDEFINED, executed = JS_UNDEFINED;
+    JSValue exports = JS_UNDEFINED, render = JS_UNDEFINED;
+    JSValue view = JS_UNDEFINED, json = JS_UNDEFINED;
+    if (!JS_IsObject(input) || JS_IsArray(input))
+        goto done;
+    module = JS_Eval(ctx, source, source_length, "plugin.mjs",
+                     JS_EVAL_TYPE_MODULE | JS_EVAL_FLAG_COMPILE_ONLY);
+    if (JS_IsException(module))
+        goto done;
+    executed = JS_EvalFunction(ctx, JS_DupValue(ctx, module));
+    if (JS_PromiseState(ctx, executed) != JS_PROMISE_FULFILLED)
+        goto done;
+    exports = JS_GetModuleNamespace(ctx, JS_VALUE_GET_PTR(module));
+    if (JS_IsException(exports))
+        goto done;
+    render = own_member(ctx, exports, "render");
+    if (!JS_IsFunction(ctx, render))
+        goto done;
+    view = JS_Call(ctx, render, JS_UNDEFINED, 1, (JSValueConst *)&input);
+    if (!JS_IsObject(view) || JS_IsArray(view) ||
+        JS_PromiseState(ctx, view) != JS_PROMISE_NOT_A_PROMISE)
+        goto done;
+    json = JS_JSONStringify(ctx, view, JS_UNDEFINED, JS_UNDEFINED);
+    if (!JS_IsString(json))
+        goto done;
+    encoded = JS_ToCStringLen(ctx, &length, json);
+    if (!encoded || !length || encoded[0] != '{' ||
+        length > MAX_VIEW_JSON || interrupt(ctx, run))
+        goto done;
+    if (fputs("{\"type\":\"result\",\"value\":", stdout) != EOF &&
+        fwrite(encoded, 1, length, stdout) == length &&
+        fputs("}\n", stdout) != EOF && fflush(stdout) != EOF)
+        code = 0;
+done:
+    if (encoded) JS_FreeCString(ctx, encoded);
+    JS_FreeValue(ctx, json);
+    JS_FreeValue(ctx, view);
+    JS_FreeValue(ctx, render);
+    JS_FreeValue(ctx, exports);
+    JS_FreeValue(ctx, executed);
+    JS_FreeValue(ctx, module);
+    JS_FreeValue(ctx, input);
+    return code;
+}
+
+static int run_worker(void)
+{
     size_t source_length = 0, length = 0;
     int result = 1;
 #ifdef _WIN32
@@ -361,11 +422,12 @@ int main(int argc, char **argv)
         _setmode(_fileno(stdout), _O_BINARY) < 0)
         return 1;
 #endif
-    /* No paths, environment variables, or command-line configuration. */
-    if (argc != 1)
-        return 1;
     char *source = read_source(&source_length);
+#ifdef KEYTUNE_VIEW_ONLY
+    char *request = source ? read_line(MAX_VIEW_JSON, &length) : NULL;
+#else
     char *request = source ? read_line(MAX_JSON, &length) : NULL;
+#endif
     JSRuntime *runtime = request ? JS_NewRuntime() : NULL;
     if (runtime) {
         Run run = {monotonic_ms() + MAX_RUNTIME_MS, 0, 0, 0};
@@ -378,8 +440,19 @@ int main(int argc, char **argv)
         if (ctx) {
             JS_SetContextOpaque(ctx, &run);
             JSValue invocation = JS_ParseJSON(ctx, request, length, "<invocation>");
-            if (JS_IsObject(invocation))
-                result = run_plugin(runtime, ctx, &run, source, source_length, invocation);
+            if (JS_IsObject(invocation)) {
+                JSValue mode = JS_GetPropertyStr(ctx, invocation, "mode");
+                size_t mode_length = 0;
+                const char *name = JS_IsString(mode) ? JS_ToCStringLen(ctx, &mode_length, mode) : NULL;
+                if (name && mode_length == 4 && !memcmp(name, "view", 4) && length <= MAX_VIEW_JSON)
+                    result = render_view(ctx, &run, source, source_length, invocation);
+#ifndef KEYTUNE_VIEW_ONLY
+                else if (JS_IsUndefined(mode))
+                    result = run_plugin(runtime, ctx, &run, source, source_length, invocation);
+#endif
+                if (name) JS_FreeCString(ctx, name);
+                JS_FreeValue(ctx, mode);
+            }
             JS_FreeValue(ctx, invocation);
             JS_FreeContext(ctx);
         }
@@ -394,3 +467,22 @@ int main(int argc, char **argv)
     }
     return result;
 }
+
+
+#ifdef _WIN32
+/* The AppContainer worker uses only redirected pipes, not a Win32 console. */
+int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line, int show)
+{
+    (void)instance;
+    (void)previous;
+    (void)show;
+    /* No paths, environment variables, or command-line configuration. */
+    return command_line && *command_line ? 1 : run_worker();
+}
+#else
+int main(int argc, char **argv)
+{
+    (void)argv;
+    return argc == 1 ? run_worker() : 1;
+}
+#endif

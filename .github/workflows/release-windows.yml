@@ -126,12 +126,25 @@ jobs:
           python scripts/build_optional_resources.py --output-dir dist/optional-resources --app-version $appVersion --node-executable ((Get-Command node).Source)
           if ($LASTEXITCODE -ne 0) { throw "Falha ao gerar os pacotes de recursos opcionais." }
 
+      - name: Build the Windows portable plugin runtime
+        shell: powershell
+        run: |
+          python scripts/build_portable_plugin_runtime.py build --build-dir build/portable-view --staging build/portable-view-stage
+          if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar o executor isolado de plugins." }
+
       - name: Build application (PyInstaller)
         shell: powershell
         run: |
           $pythonStableAbiDll = python -c "import pathlib, sys; print(pathlib.Path(sys.base_prefix) / 'python3.dll')"
-          pyinstaller --noconfirm --windowed --name KeyTune --hidden-import mpv --hidden-import webbrowser --hidden-import sysconfig --hidden-import pydoc --hidden-import fileinput --hidden-import unittest --hidden-import timeit --hidden-import tomllib --collect-all mpv --collect-submodules accessible_output2 --collect-data accessible_output2 --collect-submodules winrt --collect-submodules winrt.windows.media --collect-submodules winrt.windows.media.playback --collect-submodules winrt.windows.foundation --exclude-module ytmusicapi --exclude-module librosa --exclude-module numpy --exclude-module scipy --exclude-module numba --exclude-module av --add-binary "$pythonStableAbiDll;." --add-data "src\player\autodj\sounds;player\autodj\sounds" --add-data "src\player\interface_sounds\sounds;player\interface_sounds\sounds" src/main.py
+          pyinstaller --noconfirm --windowed --name KeyTune --hidden-import mpv --hidden-import webbrowser --hidden-import sysconfig --hidden-import pydoc --hidden-import fileinput --hidden-import unittest --hidden-import timeit --hidden-import tomllib --collect-all mpv --collect-submodules accessible_output2 --collect-data accessible_output2 --collect-submodules winrt --collect-submodules winrt.windows.media --collect-submodules winrt.windows.media.playback --collect-submodules winrt.windows.foundation --exclude-module ytmusicapi --exclude-module librosa --exclude-module numpy --exclude-module scipy --exclude-module numba --exclude-module av --add-binary "$pythonStableAbiDll;." --add-data "src\player\autodj\sounds;player\autodj\sounds" --add-data "src\player\interface_sounds\sounds;player\interface_sounds\sounds" --add-data "build\portable-view-stage\runtime-sha256.json;player\plugins" src/main.py
+          if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar o aplicativo." }
           python scripts/validate_main_bundle.py dist/KeyTune
+          if ($LASTEXITCODE -ne 0) { throw "Falha ao validar o aplicativo." }
+          python scripts/build_portable_plugin_runtime.py bundle --staging build/portable-view-stage --bundle-dir dist/KeyTune
+
+      - name: Exercise the packaged Windows portable plugin runtime
+        shell: powershell
+        run: python scripts/check_portable_plugin_runtime.py --bundle-dir dist/KeyTune
 
       - name: Validate system media controls in packaged application
         shell: powershell
@@ -296,6 +309,9 @@ jobs:
           if (-not (Test-Path "dist\KeyTune-Portable.zip")) { throw "Falha ao gerar o zip portátil." }
           if (-not (Test-Path "dist\KeyTune-Portable.zip.sha256")) { throw "Falha ao gerar o checksum do zip portátil." }
 
+      - name: Exercise the runtime from the final portable zip
+        run: python scripts/check_portable_plugin_runtime.py --portable-zip dist/KeyTune-Portable.zip
+
       - name: Build installer (Inno Setup)
         shell: powershell
         run: |
@@ -308,6 +324,11 @@ jobs:
           if ($numericVersion) { $isccArgs += "/DAppVersionInfo=$numericVersion" }
           & $iscc @isccArgs installer\keytune.iss
           if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar o instalador." }
+
+      - name: Install and exercise the packaged Windows plugin runtime
+        shell: powershell
+        run: |
+          & scripts/check_windows_installer_runtime.ps1 -Setup dist/KeyTune-Setup.exe -PythonExe ((Get-Command python).Source)
 
       - name: Create installer checksum
         shell: powershell
@@ -372,7 +393,7 @@ jobs:
         run: |
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdk" --licenses > /dev/null || true
-          "$sdk" --install "platforms;android-37.0"
+          "$sdk" --install "platforms;android-37.0" "ndk;28.2.13676358" "cmake;3.22.1"
 
 
       - name: Decode release key

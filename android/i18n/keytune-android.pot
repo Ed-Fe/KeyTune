@@ -6322,3 +6322,307 @@ msgstr ""
 #. download_error_stream_unsupported
 msgid "Não dá pra baixar esse tipo de transmissão."
 msgstr ""
+
+#. portable_plugins_title
+msgid "Plugins"
+msgstr ""
+
+#. portable_plugins_preferences_detail
+msgid "Encontre, instale e gerencie plugins"
+msgstr ""
+
+#. portable_plugins_marketplace
+msgid "Catálogo de plugins"
+msgstr ""
+
+#. portable_plugins_search
+msgid "Buscar no catálogo"
+msgstr ""
+
+#. portable_plugins_search_help
+msgid "Deixe em branco para ver todos os plugins do Android."
+msgstr ""
+
+#. portable_plugins_search_term
+msgid "Nome, autor ou palavra-chave"
+msgstr ""
+
+#. portable_plugins_refresh_catalog
+msgid "Atualizar catálogo"
+msgstr ""
+
+#. portable_plugins_catalog_loading
+msgid "Carregando o catálogo de plugins…"
+msgstr ""
+
+#. portable_plugins_catalog_error
+msgid "Não foi possível acessar o catálogo de plugins. Tente atualizar o catálogo."
+msgstr ""
+
+#. portable_plugins_catalog_empty
+msgid "O catálogo ainda não tem plugins disponíveis para Android."
+msgstr ""
+
+#. portable_plugins_no_matches
+msgid "Nenhum plugin encontrado para essa busca."
+msgstr ""
+
+#. portable_plugins_catalog_results
+msgid "Plugins encontrados: %1$d"
+msgstr ""
+
+#. portable_plugins_catalog_identity
+msgid "Por %1$s. Versão %2$s."
+msgstr ""
+
+#. portable_plugins_catalog_installed
+msgid "Versão já instalada."
+msgstr ""
+
+#. portable_plugins_catalog_unsupported
+msgid "Não disponível nesta versão do Android do KeyTune."
+msgstr ""
+
+#. portable_plugins_requires_update
+msgid "Requer uma versão mais recente do KeyTune."
+msgstr ""
+
+#. portable_plugins_download
+msgid "Baixar plugin"
+msgstr ""
+
+#. portable_plugins_update
+msgid "Baixar outra versão"
+msgstr ""
+
+#. portable_plugins_downloading
+msgid "Baixando e verificando o plugin…"
+msgstr ""
+
+#. portable_plugins_download_error
+msgid "Não foi possível baixar ou verificar o pacote deste plugin. Nenhum arquivo foi instalado."
+msgstr ""
+
+#. portable_plugins_catalog_review
+msgid "Pacote do catálogo. O conteúdo corresponde à impressão digital publicada. O plugin não será executado na instalação."
+msgstr ""
+
+#. portable_plugins_open
+msgid "Abrir plugin"
+msgstr ""
+
+#. portable_plugins_opening
+msgid "Abrindo o plugin…"
+msgstr ""
+
+#. portable_plugins_open_failed
+msgid "Não foi possível abrir este plugin."
+msgstr ""
+
+#. portable_plugins_installed_unavailable
+msgid "Por %1$s. Versão %2$s. Não pode ser aberto nesta versão do KeyTune."
+msgstr ""
+
+#. portable_plugins_cannot_open
+msgid "O KeyTune pode guardar o pacote, mas esta versão não pode abrir este plugin."
+msgstr ""
+
+#. portable_plugins_import
+msgid "Instalar arquivo .ktplugin"
+msgstr ""
+
+#. portable_plugins_import_info
+msgid "Escolha um arquivo no aparelho e revise os dados e as permissões antes de guardar."
+msgstr ""
+
+#. portable_plugins_installed
+msgid "Plugins instalados"
+msgstr ""
+
+#. portable_plugins_installed_row
+msgid "Por %1$s. Versão %2$s. Abra para usar."
+msgstr ""
+
+#. portable_plugins_none
+msgid "Nenhum plugin instalado."
+msgstr ""
+
+#. portable_plugins_details
+msgid "Detalhes do plugin"
+msgstr ""
+
+#. portable_plugins_loading
+msgid "Carregando arquivos de plugins…"
+msgstr ""
+
+#. portable_plugins_storage_error
+msgid "Não foi possível atualizar a lista de plugins ou concluir a ação. Abra a tela de novo e tente novamente."
+msgstr ""
+
+#. portable_plugins_invalid
+msgid "Não foi possível ler o arquivo ou ele não é um pacote .ktplugin válido para Android."
+msgstr ""
+
+#. portable_plugins_inspecting
+msgid "Verificando o arquivo de plugin…"
+msgstr ""
+
+#. portable_plugins_already_installed
+msgid "Este mesmo arquivo de plugin já está instalado."
+msgstr ""
+
+#. portable_plugins_local_unverified
+msgid "Arquivo local. O autor e a procedência não foram verificados. Instalar não executa o código nem concede permissões."
+msgstr ""
+
+#. portable_plugins_replaces
+msgid "O novo arquivo substituirá a versão %1$s que está guardada neste aparelho."
+msgstr ""
+
+#. portable_plugins_review
+msgid "Revisar arquivo de plugin"
+msgstr ""
+
+#. portable_plugins_review_update
+msgid "Revisar substituição do plugin"
+msgstr ""
+
+#. portable_plugins_install
+msgid "Instalar plugin"
+msgstr ""
+
+#. portable_plugins_replace
+msgid "Substituir plugin"
+msgstr ""
+
+#. portable_plugins_inactive
+msgid "Plugin instalado. Nenhuma permissão concedida."
+msgstr ""
+
+#. portable_plugins_remove
+msgid "Remover arquivo de plugin"
+msgstr ""
+
+#. portable_plugins_remove_question
+msgid "Remover %1$s, versão %2$s, dos arquivos do KeyTune?"
+msgstr ""
+
+#. portable_plugins_removing
+msgid "Removendo o arquivo de plugin…"
+msgstr ""
+
+#. portable_plugins_installing
+msgid "Guardando o arquivo de plugin…"
+msgstr ""
+
+#. portable_plugins_removed
+msgid "Arquivo de plugin removido."
+msgstr ""
+
+#. portable_plugins_saved
+msgid "Plugin instalado. Abra para usar."
+msgstr ""
+
+#. portable_plugins_identity
+msgid "%1$s. Autor declarado: %2$s. Versão: %3$s."
+msgstr ""
+
+#. portable_plugins_identifier
+msgid "Identificador: %1$s"
+msgstr ""
+
+#. portable_plugins_target
+msgid "API %1$s. Requer KeyTune %2$s ou mais recente."
+msgstr ""
+
+#. portable_plugins_no_requests
+msgid "Nenhuma"
+msgstr ""
+
+#. portable_plugins_permissions
+msgid "Permissões solicitadas, não concedidas:\n%1$s"
+msgstr ""
+
+#. portable_plugins_origins
+msgid "Endereços de rede solicitados:\n%1$s"
+msgstr ""
+
+#. portable_plugins_fingerprint
+msgid "Impressão digital SHA-256: %1$s"
+msgstr ""
+
+#. portable_plugins_playback_question
+msgid "Neste plugin, abrir permite ler o título, o artista e o estado da faixa atual enquanto a tela estiver aberta. Permitir a leitura para %1$s?"
+msgstr ""
+
+#. portable_permission_playback_read
+msgid "Ler o estado da reprodução"
+msgstr ""
+
+#. portable_permission_playback_control
+msgid "Controlar a reprodução"
+msgstr ""
+
+#. portable_permission_library_read
+msgid "Consultar a biblioteca"
+msgstr ""
+
+#. portable_permission_library_write
+msgid "Alterar a biblioteca"
+msgstr ""
+
+#. portable_permission_network
+msgid "Acessar a rede"
+msgstr ""
+
+#. portable_permission_filesystem_read
+msgid "Ler arquivos"
+msgstr ""
+
+#. portable_permission_filesystem_write
+msgid "Gravar arquivos"
+msgstr ""
+
+#. portable_permission_clipboard
+msgid "Ler ou alterar a área de transferência"
+msgstr ""
+
+#. portable_permission_notifications
+msgid "Mostrar avisos"
+msgstr ""
+
+#. portable_permission_menu
+msgid "Adicionar itens a menus"
+msgstr ""
+
+#. portable_permission_tab
+msgid "Adicionar abas"
+msgstr ""
+
+#. portable_permission_view
+msgid "Adicionar telas"
+msgstr ""
+
+#. portable_permission_settings
+msgid "Guardar configurações do plugin"
+msgstr ""
+
+#. portable_permission_youtube_read
+msgid "Consultar dados do YouTube Music"
+msgstr ""
+
+#. portable_permission_youtube_write
+msgid "Alterar dados do YouTube Music"
+msgstr ""
+
+#. portable_permission_ytdlp
+msgid "Usar o resolvedor yt-dlp"
+msgstr ""
+
+#. portable_permission_autodj
+msgid "Analisar faixas para o AutoDJ"
+msgstr ""
+
+#. portable_permission_media_source
+msgid "Oferecer fontes de mídia"
+msgstr ""

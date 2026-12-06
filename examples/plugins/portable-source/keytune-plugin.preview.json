@@ -1,6 +1,9 @@
 {
   "id": "org.keytune.example.public-archive",
   "name": "Arquivo de demonstração",
+  "author": "KeyTune",
+  "minimum_keytune_version": "3.0.0",
+  "isolation": "sandbox",
   "version": "0.1.0",
   "api_version": "3.0",
   "runtime": "javascript",

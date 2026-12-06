@@ -28,3 +28,8 @@
 -dontwarn javax.annotation.**
 -dontwarn org.jetbrains.annotations.**
 -dontwarn com.google.errorprone.annotations.**
+
+# Statically named JNI entry points for the isolated portable view worker.
+-keep class io.github.edfe.keytune.plugins.exec.PortablePluginViewNative {
+    public static native byte[] evaluateView(byte[], byte[]);
+}

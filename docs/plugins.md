@@ -4,6 +4,13 @@ Idiomas: [Português](plugins.md) · [English](plugins.en.md) · [Español](plug
 
 O KeyTune 2 possui uma API pública baseada em capacidades, descoberta por manifesto, gerenciamento acessível, pacotes verificáveis e um marketplace que pode ser mantido inteiramente por pull requests no GitHub.
 
+
+## Plugins portáteis no Windows e no Android
+
+No Windows, abra o **Gerenciador de plugins**, escolha **Abrir marketplace** e instale o pacote. De volta à lista de instalados, selecione a versão portátil e use **Abrir plugin**. No Android, use **Preferências > Plugins > Buscar no catálogo**. Os plugins Python legados permanecem separados no Windows.
+
+Os dois apps aceitam o mesmo pacote JavaScript que declara `ui.view` para abrir uma tela nativa. Opcionalmente, o plugin pode pedir `playback.read`: você decide ao abrir a tela se deseja compartilhar título, artista e estado da reprodução. Não há acesso à rede, a arquivos ou ao controle do player nesse formato. Instalar um pacote não executa seu código.
+
 ## Criando um plugin
 
 Um pacote `.ktplugin` é um ZIP com `keytune-plugin.json` na raiz:
