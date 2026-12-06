@@ -223,10 +223,31 @@ class PlanTests(unittest.TestCase):
             ("b", {FIELD_ARTIST: "Banda"}),
         ])
 
-    def test_emptying_a_shared_field_removes_it(self):
+    def test_emptying_a_shared_field_keeps_it(self):
         files = [_tags("a", artist="Banda"), _tags("b", artist="Banda")]
-        plan = plan_changes(files, {FIELD_ARTIST: ""})
-        self.assertEqual([changes.fields for _path, changes in plan], [{FIELD_ARTIST: ""}, {FIELD_ARTIST: ""}])
+        self.assertEqual(plan_changes(files, {FIELD_ARTIST: "  "}), [])
+
+    def test_explicit_clear_removes_mixed_values_without_touching_other_fields(self):
+        files = [
+            _tags("a", artist="Um", title="Primeira", album="Disco"),
+            _tags("b", artist="Outro", title="Segunda", album="Disco"),
+            _tags("c", title="Terceira", album="Disco"),
+        ]
+        plan = plan_changes(files, {}, clear_fields={FIELD_ARTIST})
+        self.assertEqual([(path, changes.fields) for path, changes in plan], [
+            ("a", {FIELD_ARTIST: ""}),
+            ("b", {FIELD_ARTIST: ""}),
+        ])
+
+    def test_edit_only_the_selected_track(self):
+        files = [_tags("a", artist="Um", track="01"), _tags("b", artist="Outro", track="02")]
+        plan = plan_changes([files[1]], {FIELD_ARTIST: "Novo", FIELD_TRACK: "02"})
+        self.assertEqual([(path, changes.fields) for path, changes in plan], [("b", {FIELD_ARTIST: "Novo"})])
+
+    def test_numbering_takes_precedence_over_explicit_clear(self):
+        files = [_tags("a", track="7/12"), _tags("b", track="3")]
+        plan = plan_changes(files, {}, clear_fields={FIELD_TRACK}, number_in_order=True)
+        self.assertEqual([changes.fields for _path, changes in plan], [{FIELD_TRACK: "1/12"}, {FIELD_TRACK: "2"}])
 
     def test_files_that_already_have_the_value_are_left_alone(self):
         files = [_tags("a", album="Disco"), _tags("b", album="Disco")]

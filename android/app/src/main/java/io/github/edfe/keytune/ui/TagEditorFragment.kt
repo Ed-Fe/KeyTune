@@ -17,7 +17,7 @@ import io.github.edfe.keytune.tags.TagFiles
 /**
  * O editor de tags, como o Ctrl+I do Windows: título, artista, álbum, número da faixa e
  * capa de um arquivo ou de vários de uma vez. Cada campo é uma linha que mostra o valor e
- * abre uma caixa para mudá-lo; o botão **Salvar**, ao lado do título, grava.
+ * expande a edição no mesmo lugar; **Salvar**, ao lado do título, grava.
  *
  * Com vários arquivos, um campo em que eles diferem fica vazio, e vazio mantém o valor de
  * cada um; **Numerar as faixas na ordem da lista** dá a cada um o número da sua posição.
@@ -25,9 +25,13 @@ import io.github.edfe.keytune.tags.TagFiles
  */
 class TagEditorFragment : ListScreen() {
     private lateinit var editing: TagEditing
+    private var batch: List<TagEditing.Loaded> = emptyList()
+    private var scope = 0
     private var files: List<TagEditing.Loaded> = emptyList()
     private var initial: Map<Field, Pair<String, Boolean>> = emptyMap()
     private val edited = mutableMapOf<Field, String>()
+    private val clearFields = mutableSetOf<Field>()
+    private var expanded: Field? = null
     private var numberInOrder = false
     private var coverAction = CoverAction.KEEP
     private var cover: TagRules.Cover? = null
@@ -100,8 +104,11 @@ class TagEditorFragment : ListScreen() {
         showRows(emptyList(), getString(R.string.tags_reading))
         announce(getString(R.string.tags_reading))
         background(work = { editing.load(list) }, onError = { showRows(emptyList(), getString(R.string.tags_error_damaged)) }) { result ->
-            files = result.files
-            initial = TagRules.initialValues(files.map { it.tags })
+            val oldScope = scope
+            val selectedUri = if (oldScope > 0) files.singleOrNull()?.target?.uri else null
+            batch = result.files
+            scope = if (selectedUri == null) 0 else batch.indexOfFirst { it.target.uri == selectedUri } + 1
+            setScope(scope, reset = oldScope != scope && scope == 0)
             if (files.isEmpty()) {
                 val message = result.failures.firstOrNull()?.second?.let(::problemText) ?: getString(R.string.tags_error_damaged)
                 showRows(emptyList(), message)
@@ -128,18 +135,13 @@ class TagEditorFragment : ListScreen() {
     private fun refresh(focus: Int? = null) {
         if (!isViewReady) return
         val rows = buildList {
-            add(fieldRow(Field.TITLE))
-            add(fieldRow(Field.ARTIST))
-            add(fieldRow(Field.ALBUM))
-            add(fieldRow(Field.TRACK))
+            if (batch.size > 1) add(scopeRow())
+            for (field in Field.entries) {
+                add(fieldRow(field))
+                if (field == expanded && !(field == Field.TRACK && numberInOrder)) add(editorRow(field))
+            }
             if (files.size > 1) add(numberRow())
             add(coverRow())
-            if (files.size > 1) {
-                add(Row(id = "files", title = getString(R.string.tags_files_heading, files.size), heading = true))
-                files.forEachIndexed { index, file ->
-                    add(Row(id = "file_$index", title = getString(R.string.tags_file_line, index + 1, file.target.name)))
-                }
-            }
         }
         showRows(rows, "", focus)
     }
@@ -153,53 +155,111 @@ class TagEditorFragment : ListScreen() {
         },
     )
 
+    private fun scopeRow(): Row = Row(
+        id = "scope",
+        title = getString(R.string.tags_apply_to),
+        detail = if (scope == 0) getString(R.string.tags_all_selected) else files.single().target.name,
+        clickLabel = getString(R.string.prefs_change),
+        onClick = ::chooseScope,
+    )
+
+    private fun chooseScope() {
+        if (saving) return
+        val options = listOf(getString(R.string.tags_all_selected)) + batch.mapIndexed { index, file ->
+            getString(R.string.tags_file_line, index + 1, file.target.name)
+        }
+        Dialogs.choose(requireContext(), getString(R.string.tags_apply_to), options, scope) { index ->
+            if (index == scope) return@choose
+            val changeScope = {
+                setScope(index)
+                refresh(focus = 0)
+            }
+            if (makePlan().isNotEmpty() || !trackIsValid()) {
+                Dialogs.confirm(
+                    requireContext(),
+                    getString(R.string.tags_apply_to),
+                    getString(R.string.tags_finish_scope),
+                    getString(R.string.tags_discard),
+                    onConfirm = changeScope,
+                )
+            } else {
+                changeScope()
+            }
+        }
+    }
+
+    private fun setScope(index: Int, reset: Boolean = true) {
+        scope = index
+        files = if (index == 0) batch else listOf(batch[index - 1])
+        initial = TagRules.initialValues(files.map { it.tags })
+        if (reset) {
+            edited.clear()
+            clearFields.clear()
+            expanded = null
+            numberInOrder = false
+            coverAction = CoverAction.KEEP
+        }
+        if (files.isNotEmpty()) setHeading(heading(files.map { it.target }))
+    }
+
     private fun valueOf(field: Field): String = edited[field] ?: initial[field]?.first.orEmpty()
 
     private fun fieldRow(field: Field): Row {
         if (field == Field.TRACK && numberInOrder) {
             return Row(id = field.name, title = label(field), detail = getString(R.string.tags_numbering_detail))
         }
-        val value = valueOf(field)
-        val differs = initial[field]?.second == true && field !in edited
+        val value = valueOf(field).trim()
         val detail = when {
-            differs -> getString(R.string.tags_differs)
-            value.isEmpty() -> getString(R.string.tags_empty)
-            else -> value
+            field in clearFields -> getString(R.string.tags_clear_pending)
+            value.isNotEmpty() -> value
+            initial[field]?.second == true -> getString(R.string.tags_differs)
+            initial[field]?.first?.isNotEmpty() == true -> getString(R.string.tags_keep_existing)
+            else -> getString(R.string.tags_empty)
         }
+        val open = expanded == field
         return Row(
             id = field.name,
             title = label(field),
-            detail = if (field == Field.TRACK) getString(R.string.prefs_value_help, detail, getString(R.string.tags_track_help)) else detail,
-            clickLabel = getString(R.string.prefs_change),
-            onClick = { ask(field) },
+            detail = if (open) getString(R.string.prefs_value_help, detail, getString(R.string.tags_field_expanded)) else detail,
+            clickLabel = getString(if (open) R.string.tags_close_field else R.string.prefs_change),
+            onClick = {
+                if (!saving) {
+                    expanded = if (open) null else field
+                    refresh()
+                }
+            },
         )
     }
 
-    private fun ask(field: Field) {
-        val help = when {
-            field == Field.TRACK -> getString(R.string.tags_track_help)
-            initial[field]?.second == true -> getString(R.string.tags_differs)
-            else -> ""
-        }
-        val inputType = when (field) {
-            // O teclado de texto, porque o número pode ter a barra do total ("3/12").
-            Field.TRACK -> InputType.TYPE_CLASS_TEXT
-            else -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
-        }
-        Dialogs.askFields(
-            requireContext(),
-            label(field),
-            "",
-            listOf(Dialogs.Field(label(field), help, valueOf(field), inputType)),
-        ) { values ->
-            val value = values.first()
-            if (field == Field.TRACK && !TagRules.trackIsValid(value)) {
-                return@askFields 0 to getString(R.string.tags_error_track)
-            }
-            edited[field] = if (field == Field.TRACK) TagRules.normalizeTrack(value) else value
-            replaceRow(fieldRow(field))
-            null
-        }
+    private fun editorRow(field: Field): Row {
+        val help = if (field == Field.TRACK) getString(R.string.tags_track_help) else ""
+        val inputType = if (field == Field.TRACK) InputType.TYPE_CLASS_TEXT
+        else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        val clearLabel = getString(when (field) {
+            Field.TITLE -> R.string.tags_clear_title
+            Field.ARTIST -> R.string.tags_clear_artist
+            Field.ALBUM -> R.string.tags_clear_album
+            Field.TRACK -> R.string.tags_clear_track
+        })
+        return Row(
+            id = "${field.name}_edit",
+            title = label(field),
+            detail = help,
+            editor = RowEditor(
+                value = valueOf(field),
+                inputType = inputType,
+                clearLabel = clearLabel,
+                clear = field in clearFields,
+                enabled = !saving,
+                onText = { if (!saving) edited[field] = it },
+                onClear = { checked ->
+                    if (!saving) {
+                        if (checked) clearFields.add(field) else clearFields.remove(field)
+                        replaceRow(fieldRow(field))
+                    }
+                },
+            ),
+        )
     }
 
     private fun numberRow(): Row = Row(
@@ -209,9 +269,11 @@ class TagEditorFragment : ListScreen() {
         clickLabel = getString(R.string.prefs_switch),
         checked = numberInOrder,
         onClick = {
-            numberInOrder = !numberInOrder
-            replaceRow(numberRow())
-            replaceRow(fieldRow(Field.TRACK))
+            if (!saving) {
+                numberInOrder = !numberInOrder
+                if (numberInOrder && expanded == Field.TRACK) expanded = null
+                refresh()
+            }
         },
     )
 
@@ -248,6 +310,7 @@ class TagEditorFragment : ListScreen() {
     }
 
     private fun chooseCover() {
+        if (saving) return
         val options = buildList {
             add(getString(R.string.tags_cover_keep) to { coverAction = CoverAction.KEEP })
             add(getString(R.string.tags_cover_remove) to { coverAction = CoverAction.REMOVE })
@@ -267,6 +330,7 @@ class TagEditorFragment : ListScreen() {
 
     private fun loadCover(uri: Uri) {
         val context = requireContext().applicationContext
+        val atScope = files
         background(
             work = {
                 val name = TagEditing.displayName(context, uri)
@@ -285,6 +349,7 @@ class TagEditorFragment : ListScreen() {
             },
             onError = { announce(getString(R.string.tags_error_cover_type)) },
         ) { (name, bytes) ->
+            if (saving || atScope !== files) return@background
             val mime = TagRules.coverMimeFor(bytes)
             when {
                 bytes.size > TagRules.MAX_COVER_BYTES -> announce(getString(R.string.tags_error_cover_size))
@@ -314,15 +379,14 @@ class TagEditorFragment : ListScreen() {
             announce(getString(R.string.tags_wait))
             return
         }
-        val track = edited[Field.TRACK]
-        if (track != null && !TagRules.trackIsValid(track)) {
+        if (!trackIsValid()) {
+            expanded = Field.TRACK
+            val trackIndex = Field.entries.indexOf(Field.TRACK) + if (batch.size > 1) 1 else 0
+            refresh(focus = trackIndex)
             announce(getString(R.string.tags_error_track))
             return
         }
-        val values = Field.entries.associateWith { valueOf(it) }
-        val byId = files.associateBy { it.tags.id }
-        val plan = TagRules.plan(files.map { it.tags }, values, numberInOrder, coverAction, cover)
-            .mapNotNull { (tags, changes) -> byId[tags.id]?.let { it to changes } }
+        val plan = makePlan()
         if (plan.isEmpty()) {
             announce(getString(R.string.tags_nothing_changed))
             return
@@ -341,6 +405,16 @@ class TagEditorFragment : ListScreen() {
                 write(plan)
             }
         }
+    }
+
+    private fun trackIsValid(): Boolean =
+        numberInOrder || Field.TRACK in clearFields || edited[Field.TRACK]?.let(TagRules::trackIsValid) != false
+
+    private fun makePlan(): List<Pair<TagEditing.Loaded, TagRules.Changes>> {
+        val values = Field.entries.associateWith(::valueOf)
+        val byId = files.associateBy { it.tags.id }
+        return TagRules.plan(files.map { it.tags }, values, numberInOrder, coverAction, cover, clearFields)
+            .mapNotNull { (tags, changes) -> byId[tags.id]?.let { it to changes } }
     }
 
     /**
@@ -391,6 +465,7 @@ class TagEditorFragment : ListScreen() {
     private fun setBusy(busy: Boolean) {
         saving = busy
         setCanGoBack(busy)
+        if (expanded != null) refresh()
     }
 
     /** Se o arquivo que toca agora vai ser gravado: a posição para reabrir no mesmo ponto. */

@@ -10694,3 +10694,42 @@ msgstr "{artist} - {title}"
 
 msgid "{name} (extensão do original)"
 msgstr "{name} (original extension)"
+
+msgid "Aplicar a"
+msgstr "Apply to"
+
+msgid "Todas as faixas selecionadas"
+msgstr "All selected tracks"
+
+msgid "Limpar título"
+msgstr "Clear title"
+
+msgid "Limpar artista"
+msgstr "Clear artist"
+
+msgid "Limpar álbum"
+msgstr "Clear album"
+
+msgid "Limpar número da faixa"
+msgstr "Clear track number"
+
+msgid "Trocar de faixa descarta as alterações ainda não salvas. Continuar?"
+msgstr "Switching tracks discards unsaved changes. Continue?"
+
+msgid "&Aplicar a:"
+msgstr "A&pply to:"
+
+msgid "A&rtista"
+msgstr "&Artist"
+
+msgid "Edite todas as faixas ou escolha uma faixa específica."
+msgstr "Edit all tracks or choose a specific track."
+
+msgid "{position}. {name}"
+msgstr "{position}. {name}"
+
+msgid "{field} (valores diferentes)"
+msgstr "{field} (different values)"
+
+msgid "Vazio mantém o valor de cada faixa."
+msgstr "Leaving this blank keeps each track's value."

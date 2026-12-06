@@ -2559,6 +2559,54 @@ msgstr ""
 msgid "Vazio"
 msgstr ""
 
+#. tags_apply_to
+msgid "Aplicar a"
+msgstr ""
+
+#. tags_all_selected
+msgid "Todas as faixas selecionadas"
+msgstr ""
+
+#. tags_clear_title
+msgid "Limpar título"
+msgstr ""
+
+#. tags_clear_artist
+msgid "Limpar artista"
+msgstr ""
+
+#. tags_clear_album
+msgid "Limpar álbum"
+msgstr ""
+
+#. tags_clear_track
+msgid "Limpar número da faixa"
+msgstr ""
+
+#. tags_finish_scope
+msgid "Trocar de faixa descarta as alterações ainda não salvas. Continuar?"
+msgstr ""
+
+#. tags_discard
+msgid "Descartar alterações"
+msgstr ""
+
+#. tags_clear_pending
+msgid "Será removido ao salvar"
+msgstr ""
+
+#. tags_keep_existing
+msgid "Manter o valor atual"
+msgstr ""
+
+#. tags_field_expanded, changelog_expanded
+msgid "Expandido"
+msgstr ""
+
+#. tags_close_field
+msgid "Recolher campo"
+msgstr ""
+
 #. tags_differs
 msgid "Os arquivos têm valores diferentes; vazio mantém o de cada um."
 msgstr ""
@@ -6113,10 +6161,6 @@ msgstr ""
 
 #. download_options_folder_denied
 msgid "Não foi possível salvar o acesso a essa pasta. Escolha outra pasta."
-msgstr ""
-
-#. changelog_expanded
-msgid "Expandido"
 msgstr ""
 
 #. changelog_collapsed

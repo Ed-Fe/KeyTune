@@ -398,9 +398,9 @@ Tags are the information stored inside a music file: title, artist, album, track
 3. In **Cover**, leave **Keep as it is**, choose **Remove the cover** or use **Choose image...** to add a JPEG or PNG image of up to 10 MB.
 4. Press **Save** (or `Enter`). `Esc` cancels without writing anything.
 
-Only what you changed is written. Leaving a field empty deletes that tag. Replacing or removing the cover applies to every image stored in the file. The tags go into the file itself, not into a copy.
+Only what you changed is written. Leaving a field empty keeps its tag unchanged. To remove it, tick **Clear** next to that field. Replacing or removing the cover applies to every image stored in the file. The tags go into the file itself, not into a copy.
 
-**Several files.** Each field shows the value they all share. When the values differ, the field opens empty and the screen reader says so; left empty, each file keeps its own. A value you type applies to all of them. **Number the tracks in list order** gives each file the number of its position in the selection: the first becomes track 1, the second track 2, and so on. The total the file already had, like the 12 in `3/12`, stays. Files in other formats are left out, and KeyTune says how many. If a file can't be written, the others are written anyway, and the list of failures can be opened and copied, as with conversions.
+**Several files.** Each field shows the value they all share. When the values differ, the field opens empty and the screen reader says so; left empty, each file keeps its own. A value you type applies to all of them. Under **Apply to**, choose a track by name to edit only that file. **Number the tracks in list order** gives each file the number of its position in the selection: the first becomes track 1, the second track 2, and so on. The total the file already had, like the 12 in `3/12`, stays. Files in other formats are left out, and KeyTune says how many. If a file can't be written, the others are written anyway, and the list of failures can be opened and copied, as with conversions.
 
 **The file that is playing.** KeyTune releases it before writing and then plays it again from the same point, paused if it was paused. The playlist then shows the new title and artist.
 

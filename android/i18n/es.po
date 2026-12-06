@@ -6314,3 +6314,36 @@ msgstr "KeyTune puede guardar el paquete, pero esta versión no puede abrir el p
 #: portable_plugins_playback_question
 msgid "Neste plugin, abrir permite ler o título, o artista e o estado da faixa atual enquanto a tela estiver aberta. Permitir a leitura para %1$s?"
 msgstr "Al abrir este plugin, puede leer el título, el artista y el estado de la pista actual mientras su pantalla esté abierta. ¿Permitir el acceso a %1$s?"
+
+msgid "Aplicar a"
+msgstr "Aplicar a"
+
+msgid "Todas as faixas selecionadas"
+msgstr "Todas las pistas seleccionadas"
+
+msgid "Limpar título"
+msgstr "Borrar título"
+
+msgid "Limpar artista"
+msgstr "Borrar artista"
+
+msgid "Limpar álbum"
+msgstr "Borrar álbum"
+
+msgid "Limpar número da faixa"
+msgstr "Borrar número de pista"
+
+msgid "Trocar de faixa descarta as alterações ainda não salvas. Continuar?"
+msgstr "Cambiar de pista descarta los cambios sin guardar. ¿Continuar?"
+
+msgid "Descartar alterações"
+msgstr "Descartar cambios"
+
+msgid "Será removido ao salvar"
+msgstr "Se borrará al guardar"
+
+msgid "Manter o valor atual"
+msgstr "Mantener el valor actual"
+
+msgid "Recolher campo"
+msgstr "Contraer campo"

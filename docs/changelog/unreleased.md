@@ -44,6 +44,7 @@
 #### Biblioteca
 
 - **Editor de tags**: `Ctrl+I` (ou **Arquivo > Editar tags...**, também no menu de contexto das listas) muda o título, o artista, o álbum, o número da faixa e a capa de arquivos MP3, FLAC, Ogg, Opus e M4A. Com o foco numa lista, edita a seleção; no player, a mídia atual. Com vários arquivos, um campo vazio mantém o valor de cada um, e **Numerar as faixas na ordem da lista** numera a seleção. Só o que mudou é gravado. O arquivo que está tocando volta do mesmo ponto depois de gravado.
+- **Editar tags (Windows e Android)**: em **Aplicar a**, escolha todas as faixas ou uma só. Marque **Limpar** para remover um campo; deixe vazio para mantê-lo. No Android, abra o campo para editar na própria lista.
 - **Retrospectiva do ano**: **Biblioteca > Retrospectiva do ano...** resume o seu ano de música a partir do histórico: faixas e artistas mais ouvidos, tempo de escuta, o mês e o dia favoritos e a primeira faixa do ano.
 
 #### Acessibilidade e atalhos

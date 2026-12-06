@@ -6,7 +6,7 @@ package io.github.edfe.keytune.core
  * do que gravar em cada arquivo quando vários são editados juntos.
  *
  * O editor mexe em cinco coisas: título, artista, álbum, número da faixa e capa. Só se
- * grava o que mudou; um campo esvaziado tira a tag do arquivo.
+ * grava o que mudou; a remoção precisa ser marcada explicitamente.
  */
 object TagRules {
     enum class Field { TITLE, ARTIST, ALBUM, TRACK }
@@ -178,13 +178,19 @@ object TagRules {
         numberInOrder: Boolean = false,
         coverAction: CoverAction = CoverAction.KEEP,
         cover: Cover? = null,
+        clearFields: Set<Field> = emptySet(),
     ): List<Pair<FileTags, Changes>> {
         val initial = initialValues(files)
         val changed = LinkedHashMap<Field, String>()
         for (field in Field.entries) {
+            if (field in clearFields) {
+                changed[field] = ""
+                continue
+            }
             var value = edited[field].orEmpty().trim()
+            if (value.isEmpty() || value == initial.getValue(field).first) continue
             if (field == Field.TRACK) value = normalizeTrack(value)
-            if (value != initial.getValue(field).first) changed[field] = value
+            if (value.isNotEmpty()) changed[field] = value
         }
         return files.mapIndexedNotNull { index, tags ->
             val fields = LinkedHashMap<Field, String>()

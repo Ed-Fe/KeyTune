@@ -576,22 +576,27 @@ def _numbered_track(position, current_track):
     return str(position)
 
 
-def plan_changes(file_tags, edited_values, *, number_in_order=False, cover_action=COVER_KEEP, cover=None):
-    """``[(caminho, TagChanges)]`` dos arquivos que mudam.
+def plan_changes(
+    file_tags, edited_values, *, clear_fields=(), number_in_order=False, cover_action=COVER_KEEP, cover=None
+):
+    """Planeja só valores preenchidos e remoções explícitas.
 
-    *edited_values* é o texto final de cada campo. Um campo conta como mudado
-    quando difere do que o editor mostrou ao abrir (``initial_field_values``).
-    Com *number_in_order*, cada arquivo recebe o número da sua posição na
-    lista (1, 2, 3...), no lugar do campo do número da faixa.
+    Vazio não é uma remoção, mesmo se todos os arquivos tinham o mesmo valor.
+    A numeração automática tem precedência sobre a edição do número da faixa.
     """
     file_tags = list(file_tags)
     initial = initial_field_values(file_tags)
     changed_fields = {}
     for field_name in TEXT_FIELDS:
+        if field_name in clear_fields:
+            changed_fields[field_name] = ""
+            continue
         value = str(edited_values.get(field_name, "") or "").strip()
+        if not value or value == initial[field_name][0]:
+            continue
         if field_name == FIELD_TRACK:
             value = _normalize_track_text(value)
-        if value != initial[field_name][0]:
+        if value:
             changed_fields[field_name] = value
 
     plan = []
