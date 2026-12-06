@@ -21,6 +21,7 @@ SRC_ROOT = PROJECT_ROOT / "src"
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
+from player.download.plan import DownloadItem
 from player.frames.youtube_music.browse import BrowseMixin
 from player.frames.youtube_music.navigation import (
     VIEW_KIND_HOME,
@@ -1019,7 +1020,7 @@ class DownloadFromTheListTests(unittest.TestCase):
         frame.download_youtube_music_search_selection()
 
         frame.download_media_entries.assert_called_once_with(
-            [(_video(1).playback_url, "Vídeo 1"), (_video(2).playback_url, "Vídeo 2")]
+            [DownloadItem(_video(1).playback_url, "Vídeo 1"), DownloadItem(_video(2).playback_url, "Vídeo 2")]
         )
         self.assertEqual(frame.background_tasks, 0)
 
@@ -1030,9 +1031,12 @@ class DownloadFromTheListTests(unittest.TestCase):
 
         frame.download_media_entries.assert_called_once_with(
             [
-                ("https://music.youtube.com/watch?v=a", "A", "Rock_ anos 80"),
-                ("https://music.youtube.com/watch?v=b", "B", "Rock_ anos 80"),
-            ]
+                DownloadItem("https://music.youtube.com/watch?v=a", "A", "Rock_ anos 80",
+                             position=1, playlist_size=2, playlist="Rock: anos 80"),
+                DownloadItem("https://music.youtube.com/watch?v=b", "B", "Rock_ anos 80",
+                             position=2, playlist_size=2, playlist="Rock: anos 80"),
+            ],
+            number_by_default=True,
         )
         self.assertEqual(frame.announcements[-1], "Carregando as faixas de Rock: anos 80 para baixar.")
 
@@ -1042,15 +1046,15 @@ class DownloadFromTheListTests(unittest.TestCase):
         frame.download_youtube_music_search_selection()
 
         entries = frame.download_media_entries.call_args.args[0]
-        self.assertEqual([folder for _url, _title, folder in entries], ["Rock_ anos 80", "Rock_ anos 80", ""])
-        self.assertEqual(entries[-1][:2], (_video(1).playback_url, "Vídeo 1"))
+        self.assertEqual([entry.folder for entry in entries], ["Rock_ anos 80", "Rock_ anos 80", ""])
+        self.assertEqual(entries[-1], DownloadItem(_video(1).playback_url, "Vídeo 1"))
 
     def test_two_playlists_with_the_same_name_get_separate_folders(self):
         frame, _service = self._frame([self._playlist("Mix"), self._playlist("mix")])
 
         frame.download_youtube_music_search_selection()
 
-        folders = [folder for _url, _title, folder in frame.download_media_entries.call_args.args[0]]
+        folders = [entry.folder for entry in frame.download_media_entries.call_args.args[0]]
         self.assertEqual(folders, ["Mix", "Mix", "mix (2)", "mix (2)"])
 
     def test_an_empty_playlist_does_not_stop_the_others(self):
@@ -1059,7 +1063,9 @@ class DownloadFromTheListTests(unittest.TestCase):
 
         frame.download_youtube_music_search_selection()
 
-        frame.download_media_entries.assert_called_once_with([(_video(1).playback_url, "Vídeo 1", "")])
+        frame.download_media_entries.assert_called_once_with(
+            [DownloadItem(_video(1).playback_url, "Vídeo 1")], number_by_default=True,
+        )
 
     def test_a_download_already_running_is_not_started_again(self):
         frame, service = self._frame([self._playlist()])

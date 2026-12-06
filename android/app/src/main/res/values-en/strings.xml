@@ -1571,6 +1571,17 @@
     <string name="download_cancelled_one">Download canceled: %1$s.</string>
     <string name="download_options_title">Download options</string>
     <string name="download_options_always_ask">Always show options when downloading one item</string>
+    <string name="download_filename_number_playlist">Number in playlist order</string>
+    <string name="download_filename_custom">Customize filename</string>
+    <string name="download_filename_template">Filename template</string>
+    <string name="download_filename_insert_field">Insert field</string>
+    <string name="download_filename_preview">Preview: %1$s</string>
+    <string name="download_filename_preview_no_extension">Preview: %1$s (the format determines the extension)</string>
+    <string name="download_filename_field_number">Number</string>
+    <string name="download_filename_field_artist">Artist</string>
+    <string name="download_filename_field_title">Title</string>
+    <string name="download_filename_field_playlist">Playlist</string>
+    <string name="download_filename_invalid">Invalid template. Use the available fields and do not include folders.</string>
     <string name="download_options_kind">Download type</string>
     <string name="download_options_audio">Audio</string>
     <string name="download_options_video">Video</string>

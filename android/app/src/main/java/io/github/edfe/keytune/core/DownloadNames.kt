@@ -41,7 +41,10 @@ object DownloadNames {
     )
 
     /** "Artista - Título.ext"; sem artista (ou quando o título já o traz), só o título. */
-    fun fileName(artist: String, title: String, extension: String): String {
+    fun fileName(artist: String, title: String, extension: String): String =
+        "${baseName(artist, title)}.$extension"
+
+    internal fun baseName(artist: String, title: String): String {
         val cleanTitle = clean(title)
         val cleanArtist = clean(artist)
         val base = when {
@@ -50,7 +53,7 @@ object DownloadNames {
             cleanTitle.isEmpty() -> cleanArtist
             else -> "$cleanArtist - $cleanTitle"
         }
-        return "${base.take(MAX_BASE_LENGTH).trim().trimEnd('.')}.$extension"
+        return base.take(MAX_BASE_LENGTH).trim().trimEnd('.')
     }
 
     /**

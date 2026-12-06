@@ -16,6 +16,8 @@ data class DownloadOptions(
     val sampleRate: Int = 0,
     /** Árvore escolhida pelo seletor de pastas; null usa Music/KeyTune ou Download/KeyTune. */
     val folderUri: String? = null,
+    val numberPlaylist: Boolean = true,
+    val filenameTemplate: String? = null,
 ) {
     val effectiveSampleRate: Int
         get() = if (audioQuality in setOf(DownloadAudioQuality.ORIGINAL, DownloadAudioQuality.M4A)) 0 else sampleRate

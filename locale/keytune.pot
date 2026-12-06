@@ -1036,6 +1036,10 @@ msgstr ""
 msgid "A exportação de cookies do {browser} demorou demais e foi cancelada."
 msgstr ""
 
+#: src/player/download/dialog.py
+msgid "A extensão do arquivo é escolhida automaticamente."
+msgstr ""
+
 #: src/player/smart_library/retrospective.py
 msgid "A faixa de abertura"
 msgstr ""
@@ -2223,6 +2227,10 @@ msgstr ""
 
 #: src/player/frames/commands/open_commands.py
 msgid "Arquivos recentes limpos."
+msgstr ""
+
+#: src/player/download/dialog.py
+msgid "Artista"
 msgstr ""
 
 #: src/player/frames/youtube_music/navigation.py
@@ -4419,6 +4427,10 @@ msgstr ""
 msgid "Digite o que procura e pressione Enter. Um link de playlist, mix ou vídeo colado aqui é aberto direto."
 msgstr ""
 
+#: src/player/download/names.py
+msgid "Digite um modelo de nome válido."
+msgstr ""
+
 #: src/player/radio/manual_dialog.py
 msgid "Digite um nome para a rádio."
 msgstr ""
@@ -6099,6 +6111,10 @@ msgstr ""
 msgid "Inscrição no canal"
 msgstr ""
 
+#: src/player/download/dialog.py
+msgid "Inserir campo"
+msgstr ""
+
 #: src/player/diagnostics/checks.py
 msgid "Instalado e respondendo."
 msgstr ""
@@ -7032,6 +7048,10 @@ msgstr ""
 msgid "Mixes e rádios do YouTube Music não podem ser excluídos."
 msgstr ""
 
+#: src/player/download/dialog.py
+msgid "Modelo do nome do arquivo"
+msgstr ""
+
 #: src/player/frames/library_tabs/playback_control.py
 msgid "Modo aleatório {status}."
 msgstr ""
@@ -7673,6 +7693,10 @@ msgstr ""
 msgid "Nome da rádio"
 msgstr ""
 
+#: src/player/download/dialog.py
+msgid "Nome do arquivo"
+msgstr ""
+
 #: src/player/bookmarks/dialog.py
 msgid "Nome do marcador (deixe vazio para voltar ao nome automático):"
 msgstr ""
@@ -7804,6 +7828,10 @@ msgstr ""
 
 #: src/player/tags/dialog.py
 msgid "Numerar as faixas na ordem da lista"
+msgstr ""
+
+#: src/player/download/dialog.py
+msgid "Numerar na ordem da playlist"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -8623,6 +8651,10 @@ msgstr ""
 msgid "Nível do fone ou das caixas, de 0 a 100. As setas mudam este volume."
 msgstr ""
 
+#: src/player/download/dialog.py
+msgid "Número"
+msgstr ""
+
 #: src/player/tags/dialog.py
 msgid "Número da faixa"
 msgstr ""
@@ -9143,8 +9175,16 @@ msgstr ""
 msgid "O mesmo do KeyTune"
 msgstr ""
 
+#: src/player/download/names.py
+msgid "O modelo deve ter apenas o nome do arquivo, sem pastas."
+msgstr ""
+
 #: src/player/youtube_music/yt_dlp_runtime.py
 msgid "O modelo do nome do arquivo não pode conter pastas."
+msgstr ""
+
+#: src/player/download/names.py
+msgid "O modelo tem um campo desconhecido."
 msgstr ""
 
 #: src/player/frames/youtube_music/browser_login.py
@@ -10034,6 +10074,10 @@ msgstr ""
 msgid "Personalizar &teclado..."
 msgstr ""
 
+#: src/player/download/dialog.py
+msgid "Personalizar nome do arquivo"
+msgstr ""
+
 #: src/player/keyboard/dialog.py
 #: src/player/keyboard/shortcuts.py
 msgid "Personalizar teclado"
@@ -10070,6 +10114,7 @@ msgstr ""
 msgid "Player de áudio e vídeo pensado para ser usado inteiramente pelo teclado e para funcionar bem com leitores de tela."
 msgstr ""
 
+#: src/player/download/dialog.py
 #: src/player/library/browser.py
 msgid "Playlist"
 msgstr ""
@@ -10520,6 +10565,10 @@ msgstr ""
 
 #: src/player/equalizer/panel.py
 msgid "Pré-amplificação:"
+msgstr ""
+
+#: src/player/download/dialog.py
+msgid "Prévia"
 msgstr ""
 
 #: src/player/frames/library_tabs/item_removal.py
@@ -12320,6 +12369,14 @@ msgstr ""
 msgid "Tâmil"
 msgstr ""
 
+#: src/player/download/dialog.py
+msgid "Título"
+msgstr ""
+
+#: src/player/download/dialog.py
+msgid "Título da mídia"
+msgstr ""
+
 #: src/player/library/browser.py
 msgid "Título da playlist"
 msgstr ""
@@ -13019,6 +13076,7 @@ msgstr ""
 msgid "arquivo"
 msgstr ""
 
+#: src/player/download/dialog.py
 #: src/player/youtube_music/models.py
 msgid "artista"
 msgstr ""
@@ -13232,6 +13290,10 @@ msgstr ""
 msgid "não é favorito"
 msgstr ""
 
+#: src/player/download/dialog.py
+msgid "número"
+msgstr ""
+
 #: src/player/smart_library/history_dialog.py
 msgid "pasta"
 msgstr ""
@@ -13358,6 +13420,10 @@ msgstr ""
 msgid "tom original"
 msgstr ""
 
+#: src/player/download/dialog.py
+msgid "título"
+msgstr ""
+
 #: src/player/frames/download.py
 msgid "unir o vídeo e o áudio"
 msgstr ""
@@ -13422,6 +13488,10 @@ msgstr ""
 
 #: src/player/about/dialog.py
 msgid "{app} versão {version}"
+msgstr ""
+
+#: src/player/download/names.py
+msgid "{artista} - {título}"
 msgstr ""
 
 #: src/player/announcer/phrases.py
@@ -13915,6 +13985,10 @@ msgstr ""
 
 #: src/player/equalizer/dialog.py
 msgid "{name} (dB)"
+msgstr ""
+
+#: src/player/download/dialog.py
+msgid "{name} (extensão do original)"
 msgstr ""
 
 #: src/player/frames/radio/actions.py

@@ -1640,6 +1640,17 @@
     <string name="download_cancelled_one">Download cancelado: %1$s.</string>
     <string name="download_options_title">Opções de download</string>
     <string name="download_options_always_ask">Sempre mostrar as opções ao baixar um item</string>
+    <string name="download_filename_number_playlist">Numerar na ordem da playlist</string>
+    <string name="download_filename_custom">Personalizar nome do arquivo</string>
+    <string name="download_filename_template">Modelo do nome do arquivo</string>
+    <string name="download_filename_insert_field">Inserir campo</string>
+    <string name="download_filename_preview">Prévia: %1$s</string>
+    <string name="download_filename_preview_no_extension">Prévia: %1$s (o formato define a extensão)</string>
+    <string name="download_filename_field_number">Número</string>
+    <string name="download_filename_field_artist">Artista</string>
+    <string name="download_filename_field_title">Título</string>
+    <string name="download_filename_field_playlist">Playlist</string>
+    <string name="download_filename_invalid">Modelo inválido. Use os campos disponíveis e não inclua pastas.</string>
     <string name="download_options_kind">Tipo de download</string>
     <string name="download_options_audio">Áudio</string>
     <string name="download_options_video">Vídeo</string>

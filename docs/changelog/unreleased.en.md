@@ -8,6 +8,10 @@
 - **Alpha update channel**: in **Preferences > General**, in the **Updates** group, **Update channel** chooses between **Stable**, the default, and **Alpha (test builds)**. On alpha, KeyTune also offers the test builds, published when the platform changes, and selects the newest stable or alpha release with the right file. They may have bugs, and KeyTune warns about that when you switch channels. On stable, nothing changes: test builds are never offered.
 - **Change history by topic**: in the update dialog and under **Help > Change history**, expand a topic in the tree with Right Arrow and read its text with Tab or Enter.
 
+#### Downloads
+
+- **Downloaded file names**: number tracks in playlist order or customize the file name with a preview in the download dialog.
+
 #### KeyTube
 
 - **Connect the account through KeyTune's browser (Windows)**: the **Connect to YouTube** dialog has a new **Sign in through KeyTune's browser** mode. KeyTune opens Chrome, Brave or Edge in a separate profile, at music.youtube.com; you sign in to the account and close the window to finish. It keeps only the YouTube cookies, deletes the profile and comes back to the front. It works on Windows, where the direct export from those browsers usually fails, it needs no extension, and the connection lasts like a `cookies.txt` exported from a private window.

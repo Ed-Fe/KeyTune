@@ -10640,3 +10640,57 @@ msgstr "Invalid API version in the catalog."
 
 msgid "Versão mínima do KeyTune inválida no catálogo."
 msgstr "Invalid minimum KeyTune version in the catalog."
+
+msgid "A extensão do arquivo é escolhida automaticamente."
+msgstr "The file extension is selected automatically."
+
+msgid "Artista"
+msgstr "Artist"
+
+msgid "Digite um modelo de nome válido."
+msgstr "Enter a valid filename pattern."
+
+msgid "Inserir campo"
+msgstr "Insert field"
+
+msgid "Modelo do nome do arquivo"
+msgstr "Filename pattern"
+
+msgid "Nome do arquivo"
+msgstr "Filename"
+
+msgid "Numerar na ordem da playlist"
+msgstr "Number in playlist order"
+
+msgid "Número"
+msgstr "Number"
+
+msgid "O modelo deve ter apenas o nome do arquivo, sem pastas."
+msgstr "Enter a filename pattern only, without folders."
+
+msgid "O modelo tem um campo desconhecido."
+msgstr "The pattern has an unknown field."
+
+msgid "Personalizar nome do arquivo"
+msgstr "Customize filename"
+
+msgid "Prévia"
+msgstr "Preview"
+
+msgid "Título"
+msgstr "Title"
+
+msgid "Título da mídia"
+msgstr "Media title"
+
+msgid "número"
+msgstr "number"
+
+msgid "título"
+msgstr "title"
+
+msgid "{artista} - {título}"
+msgstr "{artist} - {title}"
+
+msgid "{name} (extensão do original)"
+msgstr "{name} (original extension)"
