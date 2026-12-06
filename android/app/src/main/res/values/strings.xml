@@ -1482,12 +1482,13 @@
     <string name="prefs_radio_podcasts">Rádios e podcasts</string>
     <string name="prefs_radio_podcasts_detail">O seu país nas rádios e o país do catálogo de podcasts</string>
     <string name="prefs_radio_heading">Rádios online</string>
-    <string name="prefs_radio_country">Meu país</string>
+    <string name="prefs_radio_country">País das rádios</string>
     <string name="prefs_radio_country_help">País do início da aba Rádios e da busca. Outros países: ações de cada país, na pasta Países da aba.</string>
     <string name="prefs_radio_country_auto">Automático (seguir o sistema)</string>
-    <string name="prefs_podcast_country">País do catálogo</string>
+    <string name="prefs_podcast_country">País dos podcasts</string>
     <string name="prefs_podcast_country_help">Define o país da busca e da lista de podcasts mais populares.</string>
     <string name="prefs_podcast_country_follow">Seguir as rádios online</string>
+    <string name="prefs_podcast_country_follow_named">Seguir as rádios online (%1$s)</string>
     <string name="play_now">Tocar agora</string>
     <string name="external_open_title">Abrir %1$s</string>
 

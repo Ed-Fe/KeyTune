@@ -10,6 +10,7 @@ import io.github.edfe.keytune.core.AudioDynamics
 import io.github.edfe.keytune.core.AudioEffects
 import io.github.edfe.keytune.core.AudioLanguage
 import io.github.edfe.keytune.core.AutoDj
+import io.github.edfe.keytune.core.CatalogRegions
 import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.CueRules
 import io.github.edfe.keytune.core.CrossfadeCurve
@@ -25,6 +26,7 @@ import io.github.edfe.keytune.core.Shortcuts
 import io.github.edfe.keytune.core.StartScreens
 import io.github.edfe.keytune.core.UpdateChannels
 import io.github.edfe.keytune.keytube.SponsorBlockSegments
+import java.util.Locale
 
 /** Os ajustes que duram entre uma vez e outra que o app é aberto. */
 class Settings(context: Context) {
@@ -120,15 +122,19 @@ class Settings(context: Context) {
         get() = prefs.getString(KEY_LIBRARY_ROOT, null)
         set(value) = prefs.edit { putString(KEY_LIBRARY_ROOT, value) }
 
-    /** O "Meu país" das rádios; vazio ou nulo segue o país do aparelho. */
+    /** O país das rádios; vazio ou nulo segue o país do aparelho. */
     var radioCountry: String?
         get() = prefs.getString(KEY_RADIO_COUNTRY, null)
         set(value) = prefs.edit { putString(KEY_RADIO_COUNTRY, value) }
 
-    /** O "País do catálogo" dos podcasts; vazio segue o país das rádios, como `podcast_country_code` no Windows. */
+    /** O país dos podcasts; vazio segue o país das rádios, como `podcast_country_code` no Windows. */
     var podcastCountry: String
         get() = prefs.getString(KEY_PODCAST_COUNTRY, null).orEmpty()
-        set(value) = prefs.edit { putString(KEY_PODCAST_COUNTRY, value.trim().uppercase(java.util.Locale.ROOT)) }
+        set(value) = prefs.edit { putString(KEY_PODCAST_COUNTRY, value.trim().uppercase(Locale.ROOT)) }
+
+    fun effectiveRadioCountry(): String = CatalogRegions.radio(radioCountry, Locale.getDefault().country)
+
+    fun effectivePodcastCountry(): String = CatalogRegions.podcasts(podcastCountry, effectiveRadioCountry())
 
     var equalizerEnabled: Boolean
         get() = prefs.getBoolean(KEY_EQ_ENABLED, false)

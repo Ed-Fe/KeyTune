@@ -5488,7 +5488,7 @@ msgid "Rádios online"
 msgstr ""
 
 #. prefs_radio_country
-msgid "Meu país"
+msgid "País das rádios"
 msgstr ""
 
 #. prefs_radio_country_help
@@ -5500,7 +5500,7 @@ msgid "Automático (seguir o sistema)"
 msgstr ""
 
 #. prefs_podcast_country
-msgid "País do catálogo"
+msgid "País dos podcasts"
 msgstr ""
 
 #. prefs_podcast_country_help
@@ -5509,6 +5509,10 @@ msgstr ""
 
 #. prefs_podcast_country_follow
 msgid "Seguir as rádios online"
+msgstr ""
+
+#. prefs_podcast_country_follow_named
+msgid "Seguir as rádios online (%1$s)"
 msgstr ""
 
 #. play_now

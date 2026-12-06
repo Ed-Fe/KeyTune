@@ -1425,12 +1425,13 @@
     <string name="prefs_radio_podcasts">Radios and podcasts</string>
     <string name="prefs_radio_podcasts_detail">Your country for radios and the podcast catalog country</string>
     <string name="prefs_radio_heading">Online radio</string>
-    <string name="prefs_radio_country">My country</string>
+    <string name="prefs_radio_country">Radio country</string>
     <string name="prefs_radio_country_help">Country for the start of the Radios tab and for searches. Other countries: the actions of each country, in the tab\'s Countries folder.</string>
     <string name="prefs_radio_country_auto">Automatic (follow the system)</string>
-    <string name="prefs_podcast_country">Catalog country</string>
+    <string name="prefs_podcast_country">Podcast country</string>
     <string name="prefs_podcast_country_help">Sets the country for podcast searches and the top podcasts chart.</string>
     <string name="prefs_podcast_country_follow">Follow Online radio</string>
+    <string name="prefs_podcast_country_follow_named">Follow online radio (%1$s)</string>
     <string name="play_now">Play now</string>
     <string name="external_open_title">Open %1$s</string>
     <string name="download_channel">Downloads</string>

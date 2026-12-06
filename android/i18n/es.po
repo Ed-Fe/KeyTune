@@ -6347,3 +6347,12 @@ msgstr "Mantener el valor actual"
 
 msgid "Recolher campo"
 msgstr "Contraer campo"
+
+msgid "País das rádios"
+msgstr "País de las radios"
+
+msgid "País dos podcasts"
+msgstr "País de los podcasts"
+
+msgid "Seguir as rádios online (%1$s)"
+msgstr "Usar el país de las radios en línea (%1$s)"

@@ -10733,3 +10733,39 @@ msgstr "{field} (valores diferentes)"
 
 msgid "Vazio mantém o valor de cada faixa."
 msgstr "Si lo dejas vacío, cada pista conserva su valor."
+
+msgid "País das &rádios"
+msgstr "País de las &radios"
+
+msgid "País dos &podcasts"
+msgstr "País de los &podcasts"
+
+msgid "Rádios e podcasts"
+msgstr "Radios y podcasts"
+
+msgid "&Executar diagnóstico..."
+msgstr "&Ejecutar diagnóstico..."
+
+msgid "Configurar &logs..."
+msgstr "Configurar &logs..."
+
+msgid "Abrir &pasta de logs"
+msgstr "Abrir la &carpeta de logs"
+
+msgid "Não foi possível abrir a pasta de logs."
+msgstr "No se pudo abrir la carpeta de logs."
+
+msgid "Não foi possível salvar o registro de logs."
+msgstr "No se pudo guardar la configuración del registro de logs."
+
+msgid "Perfil do AutoD&J"
+msgstr "Perfil de AutoD&J"
+
+msgid "Duração da transição do AutoDJ"
+msgstr "Duración de la transición de AutoDJ"
+
+msgid "Tocar efeitos de DJ nas transições"
+msgstr "Reproducir efectos de DJ durante las transiciones"
+
+msgid "Estilo da sequência e das transições. Ative o AutoDJ em Recursos adicionais."
+msgstr "Estilo de la secuencia y las transiciones. Activa AutoDJ en Recursos adicionales."
