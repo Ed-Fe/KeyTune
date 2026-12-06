@@ -6,6 +6,9 @@ on:
       - "runtime/portable_plugins/**"
       - "examples/plugins/portable-source/**"
       - ".github/workflows/plugin-runner-proof.yml"
+      - "scripts/build_portable_plugin_runtime.py"
+      - "scripts/check_portable_plugin_runtime.py"
+      - "src/player/plugins/portable_windows_runtime.py"
   workflow_dispatch:
 
 permissions:
@@ -64,6 +67,29 @@ jobs:
           } finally {
             Remove-Item -Force -Recurse $fixture
           }
+
+      - name: Exercise production Windows portable view isolation
+        if: runner.os == 'Windows'
+        run: |
+          cmake --build build/portable-proof --config Release --target keytune-portable-view-launcher keytune-portable-view-worker
+          if ($LASTEXITCODE) { throw 'Production portable view build failed' }
+          python runtime/portable_plugins/windows/test_production_view.py build/portable-proof/Release/keytune-portable-view-launcher.exe
+          if ($LASTEXITCODE) { throw 'Production portable view isolation failed' }
+
+  windows-runtime-package:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Build the exact production Windows runtime package
+        run: python scripts/build_portable_plugin_runtime.py build --build-dir build/portable-view --staging build/portable-view-stage
+      - name: Run the staged production launcher via the application bridge
+        run: python scripts/check_portable_plugin_runtime.py --staging build/portable-view-stage
 
   android-proof:
     runs-on: ubuntu-latest

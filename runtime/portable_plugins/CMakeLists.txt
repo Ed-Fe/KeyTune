@@ -35,3 +35,16 @@ else()
     target_compile_definitions(keytune-portable-proof PRIVATE _POSIX_C_SOURCE=200809L)
 endif()
 target_link_libraries(keytune-portable-proof PRIVATE keytune-proof-engine)
+
+if(WIN32)
+    add_executable(keytune-portable-view-launcher windows/launcher.c)
+    set_target_properties(keytune-portable-view-launcher PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
+    target_compile_definitions(keytune-portable-view-launcher PRIVATE KEYTUNE_PRODUCTION_VIEW)
+    target_link_libraries(keytune-portable-view-launcher PRIVATE userenv advapi32 ole32)
+
+    add_executable(keytune-portable-view-worker WIN32 runner.c)
+    set_target_properties(keytune-portable-view-worker PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
+    target_compile_definitions(keytune-portable-view-worker PRIVATE
+        KEYTUNE_VIEW_ONLY WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00)
+    target_link_libraries(keytune-portable-view-worker PRIVATE keytune-proof-engine)
+endif()

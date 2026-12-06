@@ -176,7 +176,13 @@ Name: "assocplaylist\m3u8"; Description: ".m3u8"; Flags: unchecked
 Name: "linkhandler"; Description: "{cm:LinkHandler}"; GroupDescription: "{cm:LinkGroup}"; Flags: unchecked
 
 [Files]
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#SourceDir}\*"; Excludes: "\portable_plugins\*,\_internal\player\plugins\runtime-sha256.json"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+; Explicit mandatory entries also make compilation fail if the production runtime is absent.
+Source: "{#SourceDir}\portable_plugins\keytune-portable-view-launcher.exe"; DestDir: "{app}\portable_plugins"; Flags: ignoreversion
+Source: "{#SourceDir}\portable_plugins\keytune-portable-view-worker.exe"; DestDir: "{app}\portable_plugins"; Flags: ignoreversion
+Source: "{#SourceDir}\portable_plugins\runtime-sha256.json"; DestDir: "{app}\portable_plugins"; Flags: ignoreversion
+Source: "{#SourceDir}\portable_plugins\QUICKJS-NG-LICENSE.txt"; DestDir: "{app}\portable_plugins"; Flags: ignoreversion
+Source: "{#SourceDir}\_internal\player\plugins\runtime-sha256.json"; DestDir: "{app}\_internal\player\plugins"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
@@ -392,9 +398,22 @@ Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchApp}"; Flags: nowait po
 Filename: "{code:GetManualPath}"; Description: "{cm:ReadManual}"; Flags: postinstall shellexec skipifsilent unchecked
 ; Silent in-app update path: relaunch with the original user token when Inno
 ; Setup has one, so user data is not first created by the elevated installer.
-Filename: "{app}\{#AppExeName}"; Flags: nowait skipifnotsilent runasoriginaluser
+Filename: "{app}\{#AppExeName}"; Flags: nowait skipifnotsilent runasoriginaluser; Check: ShouldLaunchAfterSilentInstall
 
 [Code]
+function ShouldLaunchAfterSilentInstall(): Boolean;
+var
+  I: Integer;
+begin
+  Result := True;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/KEYTUNE_NOLAUNCH') = 0 then
+    begin
+      Result := False;
+      Exit;
+    end;
+end;
+
 function GetInstallMode(Param: string): string;
 begin
   if IsAdminInstallMode then

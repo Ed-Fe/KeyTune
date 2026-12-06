@@ -78,6 +78,24 @@ def _fixture_exchange(stdin, stdout):
     return dict(_RESULT["value"])
 
 
+_VIEW_SOURCE = b"""export function render({values}) {
+    return {version: 1, id: "fixture", title: values.title,
+            controls: [{id: "available", kind: "label", label: typeof fetch}]};
+}"""
+_VIEW_INPUT = {"mode": "view", "input": {"event": None, "values": {"title": "Canção"}}}
+_VIEW_RESULT = {"type": "result", "value": {"version": 1, "id": "fixture", "title": "Canção",
+                "controls": [{"id": "available", "kind": "label", "label": "undefined"}]}}
+
+
+def _view_fixture_exchange(stdin, stdout):
+    stdin.write(str(len(_VIEW_SOURCE)).encode("ascii") + b"\n" + _VIEW_SOURCE + b"\n")
+    stdin.write(_encode_frame(_VIEW_INPUT))
+    stdin.flush()
+    if _read_frame(stdout) != _VIEW_RESULT or stdout.read(1):
+        raise FixtureFailed("Unexpected isolated view result.")
+    return dict(_VIEW_RESULT["value"])
+
+
 
 _STAGE = {
     1: "worker path", 2: "AppContainer profile", 3: "worker input pipe",
@@ -119,6 +137,15 @@ def _launcher_environment(environment):
 
 def run_windows_fixture(launcher: Path) -> dict:
     """Run the built-in synthetic operation, only through the native launcher."""
+    return _run_windows_fixture(launcher, _fixture_exchange)
+
+
+def run_windows_view_fixture(launcher: Path) -> dict:
+    """Run the built-in portable view contract through the native launcher."""
+    return _run_windows_fixture(launcher, _view_fixture_exchange)
+
+
+def _run_windows_fixture(launcher, exchange):
     if os.name != "nt":
         raise FixtureFailed("Windows fixture launcher requires Windows.")
     try:
@@ -145,7 +172,7 @@ def run_windows_fixture(launcher: Path) -> dict:
             timer.start()
             try:
                 try:
-                    result = _fixture_exchange(proc.stdin, proc.stdout)
+                    result = exchange(proc.stdin, proc.stdout)
                 except (OSError, FixtureFailed):
                     try:
                         status = proc.wait(timeout=0.75)

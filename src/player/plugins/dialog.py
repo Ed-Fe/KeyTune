@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
 import tempfile
 import threading
@@ -13,9 +12,12 @@ from ..i18n import _
 from ..reading_dialog import add_reading_field, create_reading_field
 from .contract import WINDOWS_PLUGIN_HOST
 from .installer import InstallationError, download_package, install_archive, uninstall_plugin, verify_archive
-from .manifest import PERMISSION_DESCRIPTIONS
+from .manifest import PERMISSION_DESCRIPTIONS, PluginPermission
 from .marketplace import fetch_catalog
-from .portable_archive import InactivePackage, list_inactive, remove_inactive
+from .portable_archive import (
+    MAX_ARCHIVE_BYTES as MAX_PORTABLE_ARCHIVE_BYTES, InactivePackage,
+    inspect_package, list_inactive, remove_inactive, store_inactive,
+)
 from .portable_marketplace import download_for_review, fetch_portable_catalog, install_reviewed, plugin_matches, portable_compatibility, valid_portable_entry
 
 
@@ -135,7 +137,7 @@ class InstallationConfirmationDialog(wx.Dialog):
         self.SetSizerAndFit(frame); self.SetMinSize((660, 460)); self.SetEscapeId(wx.ID_CANCEL); self.CentreOnParent()
 
 
-def marketplace_details(entry, installed_version=None, *, host=WINDOWS_PLUGIN_HOST):
+def marketplace_details(entry, installed_version=None, *, host=WINDOWS_PLUGIN_HOST, portable_runtime_available=False):
     status = (
         _("Atualização disponível (versão instalada: {version})").format(version=installed_version)
         if installed_version and installed_version != entry.version
@@ -156,7 +158,7 @@ def marketplace_details(entry, installed_version=None, *, host=WINDOWS_PLUGIN_HO
         details.append(_("KeyTune mínimo: {version}").format(version=entry.minimum_keytune_version))
     if entry.description:
         details.append(_("Descrição: {description}").format(description=entry.description))
-    if entry.runtime == "javascript" and not error:
+    if entry.runtime == "javascript" and not error and not portable_runtime_available:
         status += " " + _("O runtime portátil ainda não está disponível nesta versão do Windows.")
     details.extend((
         _("Status: {status}").format(status=status),
@@ -174,9 +176,10 @@ def _entry_issue(entry, host=WINDOWS_PLUGIN_HOST):
 
 
 class MarketplaceDialog(wx.Dialog):
-    def __init__(self, parent, entries, installed_versions, *, selected_plugin_id=None, load_warnings=()):
+    def __init__(self, parent, entries, installed_versions, *, selected_plugin_id=None, load_warnings=(), portable_runtime_available=False):
         super().__init__(parent, title=_("Marketplace de plugins"), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.catalog_entries = list(entries)
+        self.portable_runtime_available = portable_runtime_available
         self.entries = []
         self.installed_versions = dict(installed_versions)
 
@@ -218,11 +221,11 @@ class MarketplaceDialog(wx.Dialog):
 
     def _filter(self, preferred_id=None):
         previous = self.selected_entry()
-        wanted = preferred_id or (previous.id if previous else None)
+        wanted = preferred_id or ((previous.runtime, previous.id) if previous else None)
         self.entries = [entry for entry in self.catalog_entries if plugin_matches(entry, self.search.GetValue())]
         self.items.Set([f"{entry.name} {entry.version} ({_runtime_name(entry.runtime)})" for entry in self.entries])
         if self.entries:
-            self.items.SetSelection(next((i for i, entry in enumerate(self.entries) if entry.id == wanted), 0))
+            self.items.SetSelection(next((i for i, entry in enumerate(self.entries) if (entry.runtime, entry.id) == wanted or entry.id == wanted), 0))
         self._update_details()
 
     def selected_entry(self):
@@ -235,7 +238,7 @@ class MarketplaceDialog(wx.Dialog):
     def _update_details(self):
         entry = self.selected_entry()
         empty = _("Nenhum plugin corresponde à busca.") if self.catalog_entries else _("Nenhum plugin disponível no catálogo.")
-        self.details.SetValue(marketplace_details(entry, self.installed_versions.get((entry.runtime, entry.id))) if entry else empty)
+        self.details.SetValue(marketplace_details(entry, self.installed_versions.get((entry.runtime, entry.id)), portable_runtime_available=self.portable_runtime_available) if entry else empty)
         self.install_button.SetLabel(_("&Instalar") if entry and entry.runtime == "javascript" else _("&Instalar e ativar"))
         self.install_button.Enable(entry is not None and not _entry_issue(entry))
 
@@ -247,6 +250,9 @@ class PluginManagerDialog(wx.Dialog):
         self._marketplace_entries = []
         self._marketplace_warnings = []
         self.portable_store = self.service.plugins_dir.parent / "portable-plugin-archives"
+        from .portable_windows_runtime import PortableWindowsViewRuntime
+        self.portable_runtime = PortableWindowsViewRuntime()
+        self.portable_runtime_available = self.portable_runtime.available()
         panel = wx.Panel(self)
         root = wx.BoxSizer(wx.VERTICAL)
         root.Add(wx.StaticText(panel, label=_("P&lugins instalados:")), 0, wx.LEFT | wx.RIGHT | wx.TOP, 12)
@@ -256,12 +262,13 @@ class PluginManagerDialog(wx.Dialog):
             self.items.InsertColumn(index, label, width=width)
         root.Add(self.items, 1, wx.ALL | wx.EXPAND, 12)
         actions = wx.BoxSizer(wx.HORIZONTAL)
+        self.open_plugin = wx.Button(panel, label=_("Abrir plu&gin"))
         self.toggle = wx.Button(panel, label=_("&Ativar ou desativar"))
         self.permissions = wx.Button(panel, label=_("Ver &permissões"))
         self.install = wx.Button(panel, label=_("&Instalar pacote..."))
         self.remove = wx.Button(panel, label=_("&Remover"))
         self.marketplace = wx.Button(panel, label=_("Abrir &marketplace"))
-        for button in (self.toggle, self.permissions, self.install, self.remove, self.marketplace): actions.Add(button, 0, wx.RIGHT, 8)
+        for button in (self.open_plugin, self.toggle, self.permissions, self.install, self.remove, self.marketplace): actions.Add(button, 0, wx.RIGHT, 8)
         root.Add(actions, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
         close_button = wx.Button(panel, wx.ID_CLOSE, _("&Fechar"))
         close_button.SetDefault()
@@ -270,6 +277,7 @@ class PluginManagerDialog(wx.Dialog):
         frame = wx.BoxSizer(wx.VERTICAL)
         frame.Add(panel, 1, wx.EXPAND)
         self.SetSizerAndFit(frame); self.SetMinSize((760, 520)); self.SetEscapeId(wx.ID_CLOSE); self.CentreOnParent()
+        self.open_plugin.Bind(wx.EVT_BUTTON, self._on_open_plugin)
         self.toggle.Bind(wx.EVT_BUTTON, self._on_toggle)
         self.permissions.Bind(wx.EVT_BUTTON, self._on_permissions)
         self.install.Bind(wx.EVT_BUTTON, self._on_install)
@@ -278,10 +286,12 @@ class PluginManagerDialog(wx.Dialog):
         close_button.Bind(wx.EVT_BUTTON, lambda _event: self.EndModal(wx.ID_CLOSE))
         self.items.Bind(wx.EVT_LIST_ITEM_SELECTED, self._selection_changed)
         self.items.Bind(wx.EVT_LIST_ITEM_DESELECTED, self._selection_changed)
+        self.items.Bind(wx.EVT_LIST_ITEM_ACTIVATED, self._on_open_plugin)
         self._refresh()
 
     def _selection_changed(self, event):
         plugin = self._selected()
+        self.open_plugin.Enable(self._can_open_portable(plugin))
         self.toggle.Enable(plugin is not None and not isinstance(plugin, InactivePackage))
         self.permissions.Enable(plugin is not None)
         self.remove.Enable(plugin is not None)
@@ -295,10 +305,11 @@ class PluginManagerDialog(wx.Dialog):
         except (OSError, ValueError):
             pass
         for plugin in self._plugins:
-            row = self.items.InsertItem(self.items.GetItemCount(), plugin.manifest.name)
+            name = _("{} (portátil)").format(plugin.manifest.name) if isinstance(plugin, InactivePackage) else plugin.manifest.name
+            row = self.items.InsertItem(self.items.GetItemCount(), name)
             self.items.SetItem(row, 1, plugin.manifest.version)
             if isinstance(plugin, InactivePackage):
-                self.items.SetItem(row, 2, _("Instalado, inativo"))
+                self.items.SetItem(row, 2, _("Disponível para abrir") if self._can_open_portable(plugin) else _("Instalado, inativo"))
                 self.items.SetItem(row, 3, _("Sandbox"))
                 continue
             runtime = self.service.runtimes.get(plugin.manifest.id)
@@ -315,6 +326,33 @@ class PluginManagerDialog(wx.Dialog):
     def _selected(self):
         index = self.items.GetFirstSelected()
         return self._plugins[index] if 0 <= index < len(self._plugins) else None
+
+    def _can_open_portable(self, package):
+        if not self.portable_runtime_available or not isinstance(package, InactivePackage):
+            return False
+        from .portable_archive import supports_portable_view
+        return supports_portable_view(package.manifest)
+
+    def _on_open_plugin(self, _event):
+        package = self._selected()
+        if not self._can_open_portable(package):
+            return
+        allowed = PluginPermission.PLAYBACK_READ in package.manifest.permissions
+        if allowed:
+            answer = wx.MessageBox(
+                _("{name} pode ler o título, o artista e se a mídia está tocando enquanto esta tela estiver aberta. Nenhum caminho ou endereço é compartilhado. Abrir o plugin?").format(name=package.manifest.name),
+                _("Permissão de leitura da reprodução"), wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, self,
+            )
+            if answer != wx.YES:
+                return
+        from .portable_view_dialog import PortableViewDialog
+        dialog = PortableViewDialog(self, self.portable_runtime, self.portable_store, package,
+                                    frame=self.GetParent(), playback_allowed=allowed)
+        try:
+            dialog.ShowModal()
+        finally:
+            dialog.stopped.set()
+            dialog.Destroy()
 
     def _has_open_plugin_screen(self, plugin_id):
         prefix = f"plugin:{plugin_id}:"
@@ -347,7 +385,7 @@ class PluginManagerDialog(wx.Dialog):
         self.service.registry.update(plugin.manifest.id, enabled=enable, granted_permissions=plugin.manifest.permissions if enable else plugin.granted_permissions)
         self._refresh()
         if enable:
-            updated = next((item for item in self._plugins if item.manifest.id == plugin.manifest.id), None)
+            updated = next((item for item in self._plugins if not isinstance(item, InactivePackage) and item.manifest.id == plugin.manifest.id), None)
             runtime = self.service.start(updated) if updated else None
             if runtime is not None and runtime.error:
                 self._handle_start_failure(plugin.manifest.id, runtime.error)
@@ -415,7 +453,7 @@ class PluginManagerDialog(wx.Dialog):
         )
         self.service.registry.update(manifest.id, enabled=True, granted_permissions=manifest.permissions)
         self._refresh()
-        installed = next((item for item in self._plugins if item.manifest.id == manifest.id), None)
+        installed = next((item for item in self._plugins if not isinstance(item, InactivePackage) and item.manifest.id == manifest.id), None)
         runtime = self.service.start(installed) if installed else None
         if runtime is not None and runtime.error:
             self._handle_start_failure(manifest.id, runtime.error)
@@ -437,11 +475,29 @@ class PluginManagerDialog(wx.Dialog):
     def _on_install(self, _event):
         chooser = wx.FileDialog(self, _("Instalar pacote de plugin"), wildcard=_("Plugin do KeyTune (*.ktplugin)|*.ktplugin|Todos os arquivos|*.*"), style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST)
         try:
-            if chooser.ShowModal() != wx.ID_OK: return
-            self._install_and_activate(chooser.GetPath(), source=_("Pacote local selecionado"))
+            if chooser.ShowModal() != wx.ID_OK:
+                return
+            path = chooser.GetPath()
+        finally:
+            chooser.Destroy()
+        source = _("Pacote local selecionado")
+        try:
+            manifest, digest = verify_archive(path)
+            if manifest.runtime != "javascript":
+                self._install_and_activate(path, source=source)
+                return
+            with Path(path).open("rb") as handle:
+                payload = handle.read(MAX_PORTABLE_ARCHIVE_BYTES + 1)
+            package = inspect_package(payload, keytune_version=APP_VERSION)
+            if package.sha256 != digest:
+                raise InstallationError(_("O pacote mudou antes da confirmação."))
+            self._review_portable_install(
+                package, source,
+                lambda old: store_inactive(payload, self.portable_store, approved_sha256=package.sha256,
+                                           keytune_version=APP_VERSION, replace_sha256=old),
+            )
         except Exception as exc:
-            wx.MessageBox(_("Não foi possível instalar o plugin: {error}").format(error=exc), _("Plugins"), wx.OK | wx.ICON_ERROR, self); return
-        finally: chooser.Destroy()
+            wx.MessageBox(_("Não foi possível instalar o plugin: {error}").format(error=exc), _("Plugins"), wx.OK | wx.ICON_ERROR, self)
 
     def _on_marketplace(self, _event):
         self.marketplace.Disable()
@@ -451,7 +507,7 @@ class PluginManagerDialog(wx.Dialog):
         plugin = self._selected()
         if not plugin:
             return
-        if not self._require_closed_plugin_screens(plugin.manifest.id):
+        if not isinstance(plugin, InactivePackage) and not self._require_closed_plugin_screens(plugin.manifest.id):
             return
         answer = wx.MessageBox(
             _("Remover o plugin {name}? Os dados e ajustes privados serão preservados.").format(name=plugin.manifest.name),
@@ -506,7 +562,8 @@ class PluginManagerDialog(wx.Dialog):
             self._marketplace_entries = list(entries)
         entries = self._marketplace_entries
         installed_versions = {(plugin.manifest.runtime, plugin.manifest.id): plugin.manifest.version for plugin in self._plugins}
-        dialog = MarketplaceDialog(self, entries, installed_versions, selected_plugin_id=selected_plugin_id, load_warnings=self._marketplace_warnings)
+        dialog = MarketplaceDialog(self, entries, installed_versions, selected_plugin_id=selected_plugin_id, load_warnings=self._marketplace_warnings,
+                                   portable_runtime_available=self.portable_runtime_available)
         try:
             if dialog.ShowModal() != wx.ID_OK: return
             entry = dialog.selected_entry()
@@ -517,7 +574,7 @@ class PluginManagerDialog(wx.Dialog):
         if error:
             wx.MessageBox(error, _("Marketplace de plugins"), wx.OK | wx.ICON_WARNING, self)
             return
-        if not self._require_closed_plugin_screens(entry.id):
+        if entry.runtime != "javascript" and not self._require_closed_plugin_screens(entry.id):
             return
         self.marketplace.Disable()
         target = self._download_portable_entry if entry.runtime == "javascript" else self._download_entry
@@ -535,30 +592,43 @@ class PluginManagerDialog(wx.Dialog):
         if not self._can_present():
             return
         self.marketplace.Enable()
+        self._review_portable_install(
+            review.package, _("Marketplace de plugins portáteis"),
+            lambda old: install_reviewed(review, self.portable_store, replace_sha256=old),
+            reopen_catalog_on_cancel=True,
+        )
+
+    def _review_portable_install(self, package, source, install, *, reopen_catalog_on_cancel=False):
         old = next((plugin for plugin in self._plugins if isinstance(plugin, InactivePackage)
-                    and plugin.manifest.id == review.entry.id), None)
-        if old and old.sha256 == review.package.sha256:
-            wx.MessageBox(_("Este pacote já está instalado."), _("Marketplace de plugins"), wx.OK | wx.ICON_INFORMATION, self)
+                    and plugin.manifest.id == package.manifest.id), None)
+        if old and old.sha256 == package.sha256:
+            wx.MessageBox(_("Este pacote já está instalado."), _("Plugins"), wx.OK | wx.ICON_INFORMATION, self)
             return
-        source = _("Marketplace de plugins portáteis\nSHA-256: {digest}").format(digest=review.package.sha256)
+        source += "\n" + _("SHA-256: {digest}").format(digest=package.sha256)
         if old:
             source += "\n" + _("Substitui a versão instalada {version}.").format(version=old.manifest.version)
-        dialog = InstallationConfirmationDialog(self, review.package.manifest, source, activate=False)
+        dialog = InstallationConfirmationDialog(self, package.manifest, source, activate=False)
         try:
             accepted = dialog.ShowModal() == wx.ID_OK
         finally:
             dialog.Destroy()
         if not accepted:
-            self._show_marketplace(selected_plugin_id=review.entry.id)
+            if reopen_catalog_on_cancel:
+                self._show_marketplace(selected_plugin_id=("javascript", package.manifest.id))
             return
         try:
-            install_reviewed(review, self.portable_store, replace_sha256=old.sha256 if old else None)
+            installed = install(old.sha256 if old else None)
         except Exception as exc:
-            wx.MessageBox(_("Não foi possível instalar o plugin: {error}").format(error=exc), _("Marketplace de plugins"), wx.OK | wx.ICON_ERROR, self)
+            wx.MessageBox(_("Não foi possível instalar o plugin: {error}").format(error=exc), _("Plugins"), wx.OK | wx.ICON_ERROR, self)
             return
         self._refresh()
-        wx.MessageBox(_("Plugin instalado. O runtime portátil ainda não está disponível nesta versão do Windows."),
-                      _("Marketplace de plugins"), wx.OK | wx.ICON_INFORMATION, self)
+        if self._can_open_portable(installed):
+            message = _("Plugin instalado. Use Abrir plugin no Gerenciador de plugins.")
+        elif not self.portable_runtime_available:
+            message = _("Plugin instalado. O runtime portátil não está disponível nesta versão do Windows.")
+        else:
+            message = _("Plugin instalado, mas ainda não pode ser aberto nesta versão do KeyTune.")
+        wx.MessageBox(message, _("Marketplace de plugins"), wx.OK | wx.ICON_INFORMATION, self)
 
     def _download_entry(self, entry):
         package = None

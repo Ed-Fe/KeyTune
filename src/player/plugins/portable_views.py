@@ -152,13 +152,16 @@ def parse_view(raw: object) -> PortableView:
     return PortableView(view_id, title, tuple(parsed))
 
 
-def build_wx_view(parent, sizer, raw, dispatch):
+def build_wx_view(parent, sizer, raw, dispatch, *, control_widgets=None, keyboard_labels=False):
     """Render into a host-owned wx window/sizer on the UI thread; never load code.
 
     `dispatch` is a host callback that queues or coalesces events; it must not call a
     plugin interpreter synchronously on this thread. The host owns layout and focus.
     """
     import wx
+    from ..accessibility import attach_named_accessible
+    from ..i18n import _
+    from ..reading_dialog import create_reading_field
     from ..widgets import ROW_BORDER
 
     view = parse_view(raw)
@@ -180,12 +183,19 @@ def build_wx_view(parent, sizer, raw, dispatch):
     for control in view.controls:
         caption = literal(control.label)
         if control.kind in {"heading", "label"}:
-            widget = wx.StaticText(parent, label=caption)
+            if keyboard_labels:
+                # NVDA users can reach and reread plugin output without screen review mode.
+                name = _("Título da seção") if control.kind == "heading" else _("Texto do plugin")
+                widget = create_reading_field(parent, name, control.label)
+                widget.SetMinSize((-1, widget.GetCharHeight() + parent.FromDIP(20)))
+                attach_named_accessible(widget, name=name, value_provider=widget.GetValue)
+            else:
+                widget = wx.StaticText(parent, label=caption)
             if control.kind == "heading":
                 widget.SetFont(widget.GetFont().Bold())
         elif control.kind == "button":
             widget = wx.Button(parent, label=caption)
-            widget.Bind(wx.EVT_BUTTON, lambda _, c=control: emit(c, "activate"))
+            widget.Bind(wx.EVT_BUTTON, lambda _event, c=control: emit(c, "activate"))
         elif control.kind == "checkbox":
             widget = wx.CheckBox(parent, label=caption)
             widget.SetValue(control.value)
@@ -215,5 +225,11 @@ def build_wx_view(parent, sizer, raw, dispatch):
 
             widget.Bind(select_event, selected)
         widget.Enable(control.enabled)
+        if control.kind not in {"heading", "label"}:
+            widget.SetName(control.label)
+            if control.kind in {"text", "select", "list"}:
+                attach_named_accessible(widget, name=control.label)
+        if control_widgets is not None and (keyboard_labels or control.kind not in {"heading", "label"}):
+            control_widgets[control.id] = widget
         append(widget)
     return view

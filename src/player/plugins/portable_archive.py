@@ -15,7 +15,7 @@ from threading import Lock
 import zipfile
 import zlib
 
-from .manifest import PLUGIN_ID_RE, PluginManifest
+from .manifest import PLUGIN_ID_RE, PluginManifest, PluginPermission
 from .marketplace import MarketplaceEntry
 
 MANIFEST_PATH = "keytune-plugin.json"
@@ -118,6 +118,13 @@ def _validate_members(archive):
 
 def inspect_package(payload: bytes, *, platform="windows", api_version="3.0",
                     keytune_version: str, catalog_entry: MarketplaceEntry | None = None) -> InactivePackage:
+    inspected, _source = _inspect_package(payload, platform=platform, api_version=api_version,
+                                          keytune_version=keytune_version, catalog_entry=catalog_entry)
+    return inspected
+
+
+def _inspect_package(payload: bytes, *, platform="windows", api_version="3.0",
+                     keytune_version: str, catalog_entry: MarketplaceEntry | None = None):
     if type(payload) is not bytes or not 0 < len(payload) <= MAX_ARCHIVE_BYTES:
         raise PackageError("archive size is invalid")
     digest = hashlib.sha256(payload).hexdigest()
@@ -143,8 +150,9 @@ def inspect_package(payload: bytes, *, platform="windows", api_version="3.0",
                 raise PackageError(error)
             if catalog_entry is not None:
                 catalog_entry.validate_manifest(manifest)
-            script = _bounded_read(archive, files.get(manifest.entrypoint), MAX_SCRIPT_BYTES).decode("utf-8")
-            if not script.strip() or "\x00" in script:
+            source = _bounded_read(archive, files.get(manifest.entrypoint), MAX_SCRIPT_BYTES)
+            script = source.decode("utf-8", errors="strict")
+            if not script.strip() or b"\x00" in source:
                 raise PackageError("invalid script bytes")
             if archive.testzip() is not None:
                 raise PackageError("package contents did not pass archive checks")
@@ -153,7 +161,41 @@ def inspect_package(payload: bytes, *, platform="windows", api_version="3.0",
     except (zipfile.BadZipFile, RuntimeError, ValueError, OSError, EOFError,
             RecursionError, NotImplementedError, zlib.error) as exc:
         raise PackageError("invalid portable archive") from exc
-    return InactivePackage(manifest, digest)
+    return InactivePackage(manifest, digest), source
+
+
+def supports_portable_view(manifest: PluginManifest) -> bool:
+    return (
+        manifest.runtime == "javascript" and manifest.isolation == "sandbox"
+        and manifest.api_version == "3.0" and not manifest.network_origins
+        and manifest.permissions in (
+            frozenset({PluginPermission.UI_VIEW}),
+            frozenset({PluginPermission.UI_VIEW, PluginPermission.PLAYBACK_READ}),
+        )
+    )
+
+
+def source_for_view(store: Path, plugin_id: str, approved_sha256: str, keytune_version: str):
+    """Read the exact reviewed archive without extracting anything to disk."""
+    if not PLUGIN_ID_RE.fullmatch(plugin_id) or _RESERVED.match(plugin_id) or plugin_id.endswith("."):
+        raise PackageError("invalid plugin id")
+    if not re.fullmatch(r"[a-f0-9]{64}", approved_sha256):
+        raise PackageError("invalid approval checksum")
+    with _STORE_LOCK:
+        if not _is_real(store.lstat(), stat.S_ISDIR):
+            raise PackageError("invalid plugin storage")
+        target = store / (plugin_id + ".ktplugin")
+        info = target.lstat()
+        if not _is_real(info, stat.S_ISREG) or not 0 < info.st_size <= MAX_ARCHIVE_BYTES:
+            raise PackageError("invalid entry in plugin storage")
+        with target.open("rb") as handle:
+            payload = handle.read(MAX_ARCHIVE_BYTES + 1)
+        if len(payload) != info.st_size or hashlib.sha256(payload).hexdigest() != approved_sha256:
+            raise PackageError("installed plugin changed after review")
+        package, source = _inspect_package(payload, keytune_version=keytune_version)
+        if package.manifest.id != plugin_id or not supports_portable_view(package.manifest):
+            raise PackageError("plugin cannot run as a portable view")
+        return package.manifest, source
 
 
 def _is_real(info, file_type):

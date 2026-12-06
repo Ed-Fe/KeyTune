@@ -1,22 +1,100 @@
-/* Experimental fixture launcher. No executable path, commands, or profile grants
- * may be specified by IPC. Do not ship this unpackaged proof as a plugin sandbox. */
+/* No executable path, commands, or profile grants may be specified by IPC.
+ * The fixture target is test-only. The production target accepts only the
+ * shipped view worker, copied to a fresh profile and protected by its exact SID. */
 #define WIN32_LEAN_AND_MEAN
 #define _WIN32_WINNT 0x0A00
 #include <windows.h>
 #include <userenv.h>
 #include <sddl.h>
+#include <aclapi.h>
 #include <objbase.h>
 #include <wchar.h>
 #include <string.h>
 #include <stdio.h>
 
+#ifdef KEYTUNE_PRODUCTION_VIEW
+#define WORKER_NAME L"keytune-portable-view-worker.exe"
+#define PROFILE_PREFIX L"KeyTune.Portable.View."
+#define PROFILE_TITLE L"KeyTune Portable View"
+#define PROFILE_DESCRIPTION L"Isolated portable plugin renderer"
+#define ATTRIBUTE_COUNT 6
+#else
 #define WORKER_NAME L"keytune-portable-proof.exe"
+#define PROFILE_PREFIX L"KeyTune.Portable.Fixture."
+#define PROFILE_TITLE L"KeyTune Portable Fixture"
+#define PROFILE_DESCRIPTION L"Test-only worker"
+#define ATTRIBUTE_COUNT 4
+#endif
 #define PATH_SIZE 32768
 #define MAX_WAIT_MS 4000
 #define LAUNCHER_FAILURE 125
 
 /* Only fixed numeric stages and OS error codes go to the trusted host. */
 #define CHECKPOINT(number) do { stage = (number); SetLastError(ERROR_SUCCESS); } while (0)
+
+#ifdef KEYTUNE_PRODUCTION_VIEW
+static BOOL lacks_all_application_packages(HANDLE token) {
+    DWORD size = 0;
+    PSID all_apps = NULL;
+    TOKEN_GROUPS *groups = NULL;
+    BOOL ok = FALSE;
+    GetTokenInformation(token, TokenGroups, NULL, 0, &size);
+    if (GetLastError() != ERROR_INSUFFICIENT_BUFFER || !size || size > 65536 ||
+        !ConvertStringSidToSidW(L"S-1-15-2-1", &all_apps))
+        goto done;
+    groups = HeapAlloc(GetProcessHeap(), 0, size);
+    if (!groups || !GetTokenInformation(token, TokenGroups, groups, size, &size))
+        goto done;
+    for (DWORD i = 0; i < groups->GroupCount; ++i)
+        if ((groups->Groups[i].Attributes & SE_GROUP_ENABLED) &&
+            EqualSid(groups->Groups[i].Sid, all_apps)) {
+            SetLastError(ERROR_ACCESS_DENIED);
+            goto done;
+        }
+    ok = TRUE;
+done:;
+    DWORD error = GetLastError();
+    if (groups) HeapFree(GetProcessHeap(), 0, groups);
+    if (all_apps) LocalFree(all_apps);
+    SetLastError(error);
+    return ok;
+}
+
+static BOOL set_worker_acl(WCHAR *path, const WCHAR *container_sid) {
+    HANDLE token = NULL;
+    union {
+        TOKEN_USER user;
+        BYTE storage[sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE];
+    } caller;
+    DWORD size = 0;
+    LPWSTR owner_sid = NULL;
+    WCHAR sddl[640];
+    PSECURITY_DESCRIPTOR sd = NULL;
+    PACL acl = NULL;
+    BOOL present = FALSE, ignored = FALSE, ok = FALSE;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token) ||
+        !GetTokenInformation(token, TokenUser, &caller, sizeof(caller), &size) ||
+        !ConvertSidToStringSidW(caller.user.User.Sid, &owner_sid))
+        goto done;
+    int count = swprintf(sddl, ARRAYSIZE(sddl), L"D:P(A;;FA;;;SY)(A;;FA;;;%ls)(A;;FRFX;;;%ls)",
+                         owner_sid, container_sid);
+    if (count < 0 || (size_t)count >= ARRAYSIZE(sddl) ||
+        !ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1, &sd, NULL) ||
+        !GetSecurityDescriptorDacl(sd, &present, &acl, &ignored) || !present || !acl)
+        goto done;
+    DWORD result = SetNamedSecurityInfoW(path, SE_FILE_OBJECT,
+        DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION, NULL, NULL, acl, NULL);
+    SetLastError(result);
+    ok = result == ERROR_SUCCESS;
+done:;
+    DWORD error = GetLastError();
+    if (sd) LocalFree(sd);
+    if (owner_sid) LocalFree(owner_sid);
+    if (token) CloseHandle(token);
+    SetLastError(error);
+    return ok;
+}
+#endif
 
 static BOOL has_expected_token(HANDLE process, PSID expected) {
     HANDLE token = NULL;
@@ -33,6 +111,9 @@ static BOOL has_expected_token(HANDLE process, PSID expected) {
               actual.info.TokenAppContainer && EqualSid(actual.info.TokenAppContainer, expected) &&
               GetTokenInformation(token, TokenCapabilities, &caps, sizeof(caps), &size) &&
               caps.GroupCount == 0;
+#ifdef KEYTUNE_PRODUCTION_VIEW
+    ok = ok && lacks_all_application_packages(token);
+#endif
     DWORD error = GetLastError();
     if (token) CloseHandle(token);
     SetLastError(error);
@@ -50,6 +131,9 @@ static BOOL duplicate_std_handle(DWORD selector, HANDLE *result) {
 
 static WCHAR worker[PATH_SIZE], command[PATH_SIZE + 4], windows_dir[PATH_SIZE];
 static WCHAR environment[32767];
+#ifdef KEYTUNE_PRODUCTION_VIEW
+static WCHAR staged_worker[PATH_SIZE];
+#endif
 
 static BOOL add_environment(size_t *used, const WCHAR *key, const WCHAR *value, const WCHAR *suffix) {
     size_t key_len = wcslen(key), value_len = wcslen(value), suffix_len = wcslen(suffix);
@@ -65,9 +149,11 @@ static BOOL add_environment(size_t *used, const WCHAR *key, const WCHAR *value, 
     return TRUE;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argv;
+    if (argc != 1) return LAUNCHER_FAILURE;
     GUID guid;
-    WCHAR profile[80] = L"KeyTune.Portable.Fixture.";
+    WCHAR profile[80] = PROFILE_PREFIX;
     DWORD len = GetModuleFileNameW(NULL, worker, PATH_SIZE);
     WCHAR *leaf, *guid_text;
     size_t env_used = 0;
@@ -85,14 +171,18 @@ int main(void) {
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits = {0};
     SIZE_T attribute_size = 0;
     BOOL attributes_initialized = FALSE, profile_created = FALSE;
+#ifdef KEYTUNE_PRODUCTION_VIEW
+    BOOL staged = FALSE, in_job = FALSE;
+    HANDLE worker_lock = INVALID_HANDLE_VALUE;
+    DWORD app_packages_policy = PROCESS_CREATION_ALL_APPLICATION_PACKAGES_OPT_OUT;
+    DWORD64 mitigations = PROCESS_CREATION_MITIGATION_POLICY_WIN32K_SYSTEM_CALL_DISABLE_ALWAYS_ON |
+        PROCESS_CREATION_MITIGATION_POLICY_PROHIBIT_DYNAMIC_CODE_ALWAYS_ON;
+#endif
 
     if (!len || len >= PATH_SIZE || FAILED(CoCreateGuid(&guid))) goto cleanup;
     leaf = wcsrchr(worker, L'\\');
     if (!leaf || (size_t)(leaf + 1 - worker) + ARRAYSIZE(WORKER_NAME) > PATH_SIZE) goto cleanup;
     wcscpy(leaf + 1, WORKER_NAME);
-    command[0] = L'"';
-    wcscpy(command + 1, worker);
-    wcscat(command, L"\"");
 
     /* A unique profile avoids accidentally reusing profile state across invocations. */
     guid_text = profile + wcslen(profile);
@@ -101,7 +191,7 @@ int main(void) {
     memmove(guid_text, guid_text + 1, 36 * sizeof(WCHAR));
     guid_text[36] = L'\0';
     CHECKPOINT(2);
-    profile_status = CreateAppContainerProfile(profile, L"KeyTune Portable Fixture", L"Test-only worker",
+    profile_status = CreateAppContainerProfile(profile, PROFILE_TITLE, PROFILE_DESCRIPTION,
                                                NULL, 0, &sid);
     if (FAILED(profile_status) || !sid) {
         SetLastError(FAILED(profile_status) ? (DWORD)profile_status : ERROR_INVALID_SID);
@@ -132,11 +222,11 @@ int main(void) {
         goto cleanup;
 
     CHECKPOINT(8);
-    InitializeProcThreadAttributeList(NULL, 4, 0, &attribute_size);
+    InitializeProcThreadAttributeList(NULL, ATTRIBUTE_COUNT, 0, &attribute_size);
     if (!attribute_size) goto cleanup;
     start.lpAttributeList = HeapAlloc(GetProcessHeap(), 0, attribute_size);
     if (!start.lpAttributeList ||
-        !InitializeProcThreadAttributeList(start.lpAttributeList, 4, 0, &attribute_size)) goto cleanup;
+        !InitializeProcThreadAttributeList(start.lpAttributeList, ATTRIBUTE_COUNT, 0, &attribute_size)) goto cleanup;
     attributes_initialized = TRUE;
     CHECKPOINT(9);
     if (!UpdateProcThreadAttribute(start.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
@@ -150,6 +240,17 @@ int main(void) {
     CHECKPOINT(12);
     if (!UpdateProcThreadAttribute(start.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST,
                                    &job, sizeof(job), NULL, NULL)) goto cleanup;
+
+#ifdef KEYTUNE_PRODUCTION_VIEW
+    CHECKPOINT(19);
+    if (!UpdateProcThreadAttribute(start.lpAttributeList, 0,
+            PROC_THREAD_ATTRIBUTE_ALL_APPLICATION_PACKAGES_POLICY, &app_packages_policy,
+            sizeof(app_packages_policy), NULL, NULL)) goto cleanup;
+    CHECKPOINT(20);
+    if (!UpdateProcThreadAttribute(start.lpAttributeList, 0,
+            PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY, &mitigations,
+            sizeof(mitigations), NULL, NULL)) goto cleanup;
+#endif
 
     start.StartupInfo.cb = sizeof(start);
     start.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
@@ -169,6 +270,36 @@ int main(void) {
         !add_environment(&env_used, L"SystemRoot=", windows_dir, L"") ||
         !add_environment(&env_used, L"TEMP=", container_dir, L"\\Temp") ||
         !add_environment(&env_used, L"TMP=", container_dir, L"\\Temp")) goto cleanup;
+#ifdef KEYTUNE_PRODUCTION_VIEW
+    CHECKPOINT(21);
+    DWORD attributes = GetFileAttributesW(worker);
+    if (attributes == INVALID_FILE_ATTRIBUTES ||
+        (attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)))
+        goto cleanup;
+    attributes = GetFileAttributesW(container_dir);
+    if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY) ||
+        (attributes & FILE_ATTRIBUTE_REPARSE_POINT))
+        goto cleanup;
+    const int path_size = swprintf(staged_worker, ARRAYSIZE(staged_worker), L"%ls\\%ls",
+                                   container_dir, WORKER_NAME);
+    if (path_size < 0 || (size_t)path_size >= ARRAYSIZE(staged_worker) ||
+        !CopyFileW(worker, staged_worker, TRUE))
+        goto cleanup;
+    staged = TRUE;
+    if (!set_worker_acl(staged_worker, sid_text)) goto cleanup;
+    worker_lock = CreateFileW(staged_worker, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                              FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    if (worker_lock == INVALID_HANDLE_VALUE) goto cleanup;
+    BY_HANDLE_FILE_INFORMATION staged_info;
+    if (!GetFileInformationByHandle(worker_lock, &staged_info) ||
+        (staged_info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)))
+        goto cleanup;
+    wcscpy(worker, staged_worker);
+#endif
+    command[0] = L'"';
+    wcscpy(command + 1, worker);
+    wcscat(command, L"\"");
+
     /* The JOB_LIST attaches atomically; harness cancellation cannot leave a
      * launched worker outside the kill-on-close job. */
     CHECKPOINT(14);
@@ -179,6 +310,10 @@ int main(void) {
 
     CHECKPOINT(15);
     if (!has_expected_token(process.hProcess, sid)) goto cleanup;
+#ifdef KEYTUNE_PRODUCTION_VIEW
+    CHECKPOINT(22);
+    if (!IsProcessInJob(process.hProcess, job, &in_job) || !in_job) goto cleanup;
+#endif
     CHECKPOINT(16);
     if (ResumeThread(process.hThread) != 1) goto cleanup;
     CHECKPOINT(17);
@@ -206,6 +341,10 @@ cleanup:
         if (inherited[i] && inherited[i] != INVALID_HANDLE_VALUE) CloseHandle(inherited[i]);
     if (attributes_initialized) DeleteProcThreadAttributeList(start.lpAttributeList);
     if (start.lpAttributeList) HeapFree(GetProcessHeap(), 0, start.lpAttributeList);
+#ifdef KEYTUNE_PRODUCTION_VIEW
+    if (worker_lock != INVALID_HANDLE_VALUE) CloseHandle(worker_lock);
+    if (staged) DeleteFileW(staged_worker);
+#endif
     if (container_dir) CoTaskMemFree(container_dir);
     if (sid_text) LocalFree(sid_text);
     if (sid) FreeSid(sid);

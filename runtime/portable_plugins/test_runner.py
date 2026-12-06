@@ -91,7 +91,36 @@ def execute(source, operation="search", args=None, *, wrong_id=False, silent=Fal
                 proc.kill()
 
 
+def execute_view(source, state=None):
+    request = json.dumps({"mode": "view", "input": state or {}}, ensure_ascii=False).encode("utf-8")
+    return subprocess.run([str(RUNNER)], input=str(len(source)).encode() + b"\n" +
+                          source + b"\n" + request + b"\n",
+                          capture_output=True, timeout=4, check=False)
+
+
 class RunnerProof(unittest.TestCase):
+    def test_shared_render_state_and_no_host_apis(self):
+        result = execute_view(b"""export function render({values}) {
+            return {version:1,id:'fixture',title:values.title,controls:[
+                {id:'result',kind:'label',label:typeof fetch + '/' + typeof require}
+            ]};
+        }""", {"event": None, "values": {"title": "Canção"}})
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(json.loads(result.stdout), {"type": "result", "value": {
+            "version": 1, "id": "fixture", "title": "Canção", "controls": [
+                {"id": "result", "kind": "label", "label": "undefined/undefined"}]}})
+
+    def test_view_disallows_async_imports_and_oversized_results(self):
+        for source in (
+            b"export async function render(){return {};}",
+            b"import {x} from './other'; export function render(){return x;}",
+            b"export function render(){return {x:'x'.repeat(33000)};}",
+        ):
+            with self.subTest(source=source):
+                result = execute_view(source)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(json.loads(result.stdout), ERROR)
+
     def test_search_and_browse_real_entry_module(self):
         search = execute(SAMPLE)
         browse = execute(SAMPLE, "browse", {"categoryId": "history"})
