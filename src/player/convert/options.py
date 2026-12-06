@@ -64,6 +64,11 @@ AUDIO_TO_VIDEO_FORMATS = ("mp4", "mkv", "webm")
 VIDEO_CONTAINER_FORMATS = ("mp4", "mkv", "webm", "avi", "mov")
 DEFAULT_VIDEO_FORMAT = "mp4"
 
+# Mesma faixa do tom na reprodução (Shift+] e Shift+[).
+PITCH_SEMITONES_MIN = -12
+PITCH_SEMITONES_MAX = 12
+PITCH_SEMITONES = tuple(range(PITCH_SEMITONES_MIN, PITCH_SEMITONES_MAX + 1))
+
 VIDEO_HEIGHTS = (1080, 720, 480)
 DEFAULT_VIDEO_HEIGHT = 720
 
@@ -115,6 +120,12 @@ def video_format_label(format_id: str) -> str:
 
 def bitrate_label(bitrate_kbps: int) -> str:
     return _("{bitrate} kbps").format(bitrate=bitrate_kbps)
+
+
+def pitch_label(semitones: int) -> str:
+    if semitones == 0:
+        return _("Tom original")
+    return _("{semitones:+d} semitons").format(semitones=semitones)
 
 
 def video_height_label(height: int) -> str:

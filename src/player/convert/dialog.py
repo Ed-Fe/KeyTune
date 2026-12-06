@@ -22,11 +22,13 @@ from .options import (
     MODE_VIDEO_TO_VIDEO,
     MODE_TARGET_KIND,
     KIND_AUDIO,
+    PITCH_SEMITONES,
     VIDEO_CONTAINER_FORMATS,
     VIDEO_HEIGHTS,
     audio_format_label,
     bitrate_label,
     mode_label,
+    pitch_label,
     video_format_label,
     video_height_label,
 )
@@ -48,7 +50,7 @@ def target_formats_for(mode: str, source_path: str, *, exclude_source: bool = Tr
 
 
 class ConvertDialog(wx.Dialog):
-    def __init__(self, parent, mode, source_path, *, other_directory="", item_count=1, settings=None):
+    def __init__(self, parent, mode, source_path, *, other_directory="", item_count=1, settings=None, pitch_semitones=0):
         super().__init__(
             parent,
             title=_("Converter mídia"),
@@ -134,6 +136,16 @@ class ConvertDialog(wx.Dialog):
             )
             self.cover_checkbox.SetValue(bool(self._remembered("convert_use_cover", True)))
             options_sizer.Add(self.cover_checkbox, 0, wx.ALL | wx.EXPAND, 6)
+
+        self.pitch_choice = add_choice_row(
+            panel,
+            options_sizer,
+            _("&Tom"),
+            _("Muda o tom do áudio em semitons, sem alterar a velocidade. O áudio é regravado."),
+            [pitch_label(semitones) for semitones in PITCH_SEMITONES],
+        )
+        start_pitch = int(pitch_semitones or 0)
+        self.pitch_choice.SetSelection(PITCH_SEMITONES.index(start_pitch if start_pitch in PITCH_SEMITONES else 0))
 
         self.destination_choice = add_choice_row(
             panel,
@@ -283,6 +295,7 @@ class ConvertDialog(wx.Dialog):
             sample_rate=sample_rate,
             video_height=height,
             use_cover=self.cover_checkbox.GetValue() if self.cover_checkbox else True,
+            pitch_semitones=PITCH_SEMITONES[self.pitch_choice.GetSelection()],
         )
 
     def _on_confirm(self, _event):

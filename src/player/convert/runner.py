@@ -77,14 +77,21 @@ def run_conversion(
     except OSError as exc:
         raise RuntimeError(_("Não foi possível usar a pasta de destino escolhida.")) from exc
 
-    output_path = unique_output_path(output_directory, default_output_stem(source_path), output_extension(request))
+    output_path = unique_output_path(
+        output_directory, default_output_stem(source_path, request.pitch_semitones), output_extension(request)
+    )
 
     with tempfile.TemporaryDirectory(prefix="keytune-convert-") as work_dir:
         cover_path = None
         if request.mode == MODE_AUDIO_TO_VIDEO and request.use_cover and info.cover_streams:
             cover_path = _extract_cover(ffmpeg_path, source_path, info.cover_streams[0], work_dir)
 
-        command = build_conversion_command(ffmpeg_path, request, info, output_path, cover_path=cover_path)
+        rubberband = True
+        if request.pitch_semitones:
+            rubberband = _has_rubberband(ffmpeg_path)
+        command = build_conversion_command(
+            ffmpeg_path, request, info, output_path, cover_path=cover_path, rubberband=rubberband
+        )
         _logger.info("Starting conversion (%s) to %s", request.mode, output_path.suffix)
         try:
             _run_ffmpeg(command, info.duration_seconds, progress_callback, cancel_token)
@@ -94,6 +101,24 @@ def run_conversion(
             raise
 
     return ConversionResult(path=str(output_path))
+
+
+def _has_rubberband(ffmpeg_path) -> bool:
+    """Se este FFmpeg tem o filtro ``rubberband``; sem ele vale o plano B do tom."""
+    try:
+        completed = subprocess.run(
+            [str(ffmpeg_path), "-hide_banner", "-filters"],
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=_COVER_TIMEOUT_SECONDS,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return any(line.split()[1:2] == ["rubberband"] for line in completed.stdout.splitlines())
 
 
 def _extract_cover(ffmpeg_path, source_path, cover_stream, work_dir):

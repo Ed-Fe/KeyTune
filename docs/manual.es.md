@@ -313,6 +313,7 @@ En el diálogo, además del formato, defines:
 
 - la calidad de los formatos con pérdida (128, 192, 256 o 320 kbps);
 - la frecuencia de muestreo (original, 44100 o 48000 Hz; Opus siempre usa 48000 Hz);
+- el **Tono**, de -12 a +12 semitonos (el valor predeterminado es el tono activo en el reproductor, que empieza en **Tono original**). Guarda una copia con el tono cambiado y la velocidad original, y el nombre del archivo lleva el tono, como "Canción (+2 semitonos).mp3". El audio se recodifica, así que los formatos con pérdida, como MP3, pierden algo de calidad; en vídeo solo se regraba el audio;
 - dónde guardar: **Misma carpeta del archivo original** (el valor predeterminado) u **Otra carpeta**, que habilita el campo de la carpeta y el botón **Elegir carpeta**.
 
 El diálogo recuerda tus últimas elecciones. El archivo original nunca se modifica ni se sobrescribe: si ya existe un archivo con el mismo nombre, el nuevo recibe « (1)», « (2)» y así sucesivamente.

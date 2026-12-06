@@ -8731,3 +8731,15 @@ msgstr "Reproducción automática: {status}."
 
 msgid "Curto e fácil de reconhecer."
 msgstr "Corto y fácil de reconocer."
+
+msgid "&Tom"
+msgstr "&Tono"
+
+msgid "({semitones:+d} semitons)"
+msgstr "({semitones:+d} semitonos)"
+
+msgid "Muda o tom do áudio em semitons, sem alterar a velocidade. O áudio é regravado."
+msgstr "Cambia el tono del audio en semitonos sin alterar la velocidad. El audio se recodifica."
+
+msgid "Tom original"
+msgstr "Tono original"

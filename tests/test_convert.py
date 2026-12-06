@@ -386,3 +386,39 @@ class RealFfmpegConversionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PitchCommandTests(unittest.TestCase):
+    def test_no_pitch_adds_no_filter(self):
+        request = _request(options.MODE_AUDIO_TO_AUDIO, "mp3")
+        command = build_conversion_command("ffmpeg", request, _info(AUDIO), "out.mp3")
+        self.assertNotIn("-af", command)
+
+    def test_rubberband_scale_follows_semitones(self):
+        request = _request(options.MODE_AUDIO_TO_AUDIO, "mp3", pitch_semitones=12)
+        command = build_conversion_command("ffmpeg", request, _info(AUDIO), "out.mp3")
+        self.assertEqual(_pairs(command, "-af"), ["rubberband=pitch=2.000000"])
+
+    def test_fallback_uses_sample_rate_and_atempo(self):
+        request = _request(options.MODE_AUDIO_TO_AUDIO, "mp3", pitch_semitones=12)
+        stream = StreamInfo(0, "audio", "mp3", sample_rate=44100)
+        command = build_conversion_command("ffmpeg", request, _info(stream), "out.mp3", rubberband=False)
+        self.assertEqual(_pairs(command, "-af"), ["asetrate=88200.000,aresample=44100,atempo=0.500000"])
+
+    def test_audio_to_video_gets_the_filter(self):
+        request = _request(options.MODE_AUDIO_TO_VIDEO, "mp4", pitch_semitones=-2)
+        command = build_conversion_command("ffmpeg", request, _info(AUDIO), "out.mp4")
+        self.assertEqual(len(_pairs(command, "-af")), 1)
+
+    def test_video_audio_is_reencoded_instead_of_copied(self):
+        video = StreamInfo(0, "video", "h264")
+        audio = StreamInfo(1, "audio", "aac")
+        request = _request(options.MODE_VIDEO_TO_VIDEO, "mkv", source_path="C:\v\f.mp4", pitch_semitones=2)
+        command = build_conversion_command("ffmpeg", request, _info(video, audio), "out.mkv")
+        self.assertEqual(_pairs(command, "-c:0"), ["copy"])
+        self.assertNotIn("copy", _pairs(command, "-c:1"))
+        self.assertEqual(len(_pairs(command, "-filter:1")), 1)
+
+    def test_output_name_mentions_the_pitch(self):
+        self.assertEqual(default_output_stem("faixa.mp3", 2), "faixa (+2 semitons)")
+        self.assertEqual(default_output_stem("faixa.mp3"), "faixa")

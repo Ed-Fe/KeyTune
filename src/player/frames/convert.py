@@ -235,6 +235,7 @@ class FrameConvertMixin(TaskProgressMixin):
             other_directory=self._convert_dialog_directory(),
             item_count=len(source_paths),
             settings=getattr(self, "settings", None),
+            pitch_semitones=getattr(self, "current_pitch_semitones", 0),
         )
         try:
             if dialog.ShowModal() != wx.ID_OK:
@@ -264,6 +265,7 @@ class FrameConvertMixin(TaskProgressMixin):
             source_path,
             other_directory=self._convert_dialog_directory(),
             settings=getattr(self, "settings", None),
+            pitch_semitones=getattr(self, "current_pitch_semitones", 0),
         )
         try:
             if dialog.ShowModal() != wx.ID_OK:

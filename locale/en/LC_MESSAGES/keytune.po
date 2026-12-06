@@ -8731,3 +8731,15 @@ msgstr "Autoplay: {status}."
 
 msgid "Curto e fácil de reconhecer."
 msgstr "Short and easy to recognize."
+
+msgid "&Tom"
+msgstr "&Pitch"
+
+msgid "({semitones:+d} semitons)"
+msgstr "({semitones:+d} semitones)"
+
+msgid "Muda o tom do áudio em semitons, sem alterar a velocidade. O áudio é regravado."
+msgstr "Changes the audio pitch in semitones without changing the speed. The audio is re-encoded."
+
+msgid "Tom original"
+msgstr "Original pitch"

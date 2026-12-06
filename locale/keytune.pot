@@ -736,6 +736,10 @@ msgid "&Tocar o vídeo do post"
 msgstr ""
 
 #: src/player/convert/dialog.py
+msgid "&Tom"
+msgstr ""
+
+#: src/player/convert/dialog.py
 msgid "&Usar a capa do álbum como imagem, se houver"
 msgstr ""
 
@@ -757,6 +761,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/channel_actions.py
 msgid "&Votar na enquete..."
+msgstr ""
+
+#: src/player/convert/plan.py
+msgid "({semitones:+d} semitons)"
 msgstr ""
 
 #: src/player/youtube_music/search.py
@@ -5866,6 +5874,10 @@ msgstr ""
 msgid "Mover o item atual para cima na playlist"
 msgstr ""
 
+#: src/player/convert/dialog.py
+msgid "Muda o tom do áudio em semitons, sem alterar a velocidade. O áudio é regravado."
+msgstr ""
+
 #: src/player/update/dialog.py
 msgid "Mudanças da atualização"
 msgstr ""
@@ -10108,6 +10120,10 @@ msgstr ""
 msgid "Todos os arquivos"
 msgstr ""
 
+#: src/player/convert/options.py
+msgid "Tom original"
+msgstr ""
+
 #: src/player/frames/playback/controls.py
 msgid "Tom: {pitch}."
 msgstr ""
@@ -11668,6 +11684,7 @@ msgstr ""
 msgid "{seconds} s"
 msgstr ""
 
+#: src/player/convert/options.py
 #: src/player/frames/playback/controls.py
 msgid "{semitones:+d} semitons"
 msgstr ""

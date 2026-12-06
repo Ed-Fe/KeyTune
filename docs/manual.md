@@ -313,6 +313,7 @@ No diálogo, além do formato, você define:
 
 - a qualidade dos formatos com perdas (128, 192, 256 ou 320 kbps);
 - a taxa de amostragem (original, 44100 ou 48000 Hz; o Opus sempre usa 48000 Hz);
+- o **Tom**, de -12 a +12 semitons (o padrão é o tom ativo no player, que começa em **Tom original**). Grava uma cópia com o tom mudado e a velocidade original, e o nome do arquivo ganha o tom, como "Música (+2 semitons).mp3". O áudio é recodificado, então formatos com perdas, como MP3, perdem um pouco de qualidade; em vídeo, só o áudio é regravado;
 - onde salvar: **Mesma pasta do arquivo original** (o padrão) ou **Outra pasta**, que habilita o campo da pasta e o botão **Escolher pasta**.
 
 O diálogo lembra as últimas escolhas. O arquivo original nunca é alterado nem sobrescrito: se já existir um arquivo com o mesmo nome, o novo ganha " (1)", " (2)" e assim por diante.

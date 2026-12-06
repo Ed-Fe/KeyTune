@@ -313,6 +313,7 @@ In the dialog, besides the format, you set:
 
 - the quality of lossy formats (128, 192, 256 or 320 kbps);
 - the sample rate (original, 44100 or 48000 Hz; Opus always uses 48000 Hz);
+- the **Pitch**, from -12 to +12 semitones (the default is the pitch active in the player, which starts at **Original pitch**). It saves a copy with the pitch changed and the original speed, and the file name gets the pitch, such as "Song (+2 semitones).mp3". The audio is re-encoded, so lossy formats such as MP3 lose a little quality; for video, only the audio is rewritten;
 - where to save: **Same folder as the original file** (the default) or **Another folder**, which enables the folder field and the **Choose folder** button.
 
 The dialog remembers your last choices. The original file is never changed or overwritten: if a file with the same name already exists, the new one gets " (1)", " (2)" and so on.

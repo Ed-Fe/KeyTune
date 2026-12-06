@@ -37,6 +37,24 @@ class ConvertRequest:
     video_height: int = DEFAULT_VIDEO_HEIGHT
     # Áudio para vídeo: usar a capa embutida como imagem, quando existir.
     use_cover: bool = True
+    # Mudança de tom do áudio, em semitons, sem alterar a velocidade (0 = original).
+    pitch_semitones: int = 0
+
+
+def pitch_filter(semitones: int, sample_rate: int = 0, *, rubberband: bool = True) -> str:
+    """Filtro de áudio do FFmpeg que muda o tom em *semitones*; vazio se for 0.
+
+    Usa o ``rubberband`` (o mesmo da reprodução). Sem ele, o plano B sobe a taxa
+    de amostragem (muda tom e velocidade) e devolve a velocidade com ``atempo``.
+    """
+    semitones = int(semitones or 0)
+    if not semitones:
+        return ""
+    scale = 2.0 ** (semitones / 12.0)
+    if rubberband:
+        return f"rubberband=pitch={scale:.6f}"
+    rate = int(sample_rate) if sample_rate and int(sample_rate) > 0 else 44100
+    return f"asetrate={rate * scale:.3f},aresample={rate},atempo={1 / scale:.6f}"
 
 
 # Formatos de áudio que aceitam uma capa embutida ao converter áudio para áudio.
@@ -92,8 +110,12 @@ def unique_output_path(directory, stem: str, extension: str) -> Path:
     return candidate
 
 
-def default_output_stem(source_path) -> str:
-    return os.path.splitext(os.path.basename(str(source_path)))[0] or "conversao"
+def default_output_stem(source_path, pitch_semitones: int = 0) -> str:
+    stem = os.path.splitext(os.path.basename(str(source_path)))[0] or "conversao"
+    if pitch_semitones:
+        # O nome diz o que mudou e não esbarra no arquivo original.
+        stem += " " + _("({semitones:+d} semitons)").format(semitones=int(pitch_semitones))
+    return stem
 
 
 def extract_cover_command(ffmpeg_path, source_path, cover_stream: StreamInfo, cover_path) -> list[str]:
@@ -113,13 +135,14 @@ def build_conversion_command(
     output_path,
     *,
     cover_path=None,
+    rubberband=True,
 ) -> list[str]:
     if request.mode in (MODE_AUDIO_TO_AUDIO, MODE_VIDEO_TO_AUDIO):
-        return _build_audio_command(ffmpeg_path, request, info, output_path)
+        return _build_audio_command(ffmpeg_path, request, info, output_path, rubberband)
     if request.mode == MODE_AUDIO_TO_VIDEO:
-        return _build_audio_to_video_command(ffmpeg_path, request, info, output_path, cover_path)
+        return _build_audio_to_video_command(ffmpeg_path, request, info, output_path, cover_path, rubberband)
     if request.mode == MODE_VIDEO_TO_VIDEO:
-        return _build_video_to_video_command(ffmpeg_path, request, info, output_path)
+        return _build_video_to_video_command(ffmpeg_path, request, info, output_path, rubberband)
     raise ValueError(f"Modo de conversão desconhecido: {request.mode}")
 
 
@@ -142,7 +165,7 @@ def _first_audio_stream(info: MediaInfo) -> StreamInfo:
     return audio_streams[0]
 
 
-def _build_audio_command(ffmpeg_path, request, info, output_path):
+def _build_audio_command(ffmpeg_path, request, info, output_path, rubberband=True):
     audio_stream = _first_audio_stream(info)
     command = [*_base_command(ffmpeg_path), "-i", str(request.source_path), "-map", f"0:{audio_stream.index}"]
 
@@ -159,12 +182,15 @@ def _build_audio_command(ffmpeg_path, request, info, output_path):
             command.extend(("-id3v2_version", "3"))
 
     command.extend(("-map_metadata", "0"))
+    pitch = pitch_filter(request.pitch_semitones, audio_stream.sample_rate, rubberband=rubberband)
+    if pitch:
+        command.extend(("-af", pitch))
     command.extend(_audio_codec_args(request.target_format, request.audio_bitrate_kbps, request.sample_rate))
     command.append(str(output_path))
     return command
 
 
-def _build_audio_to_video_command(ffmpeg_path, request, info, output_path, cover_path):
+def _build_audio_to_video_command(ffmpeg_path, request, info, output_path, cover_path, rubberband=True):
     audio_stream = _first_audio_stream(info)
     height = int(request.video_height)
     width = video_width_for_height(height)
@@ -196,6 +222,9 @@ def _build_audio_to_video_command(ffmpeg_path, request, info, output_path, cover
         command.extend(("-g", str(fps), "-c:a", "aac", "-b:a", "192k"))
         if request.target_format == "mp4":
             command.extend(("-movflags", "+faststart"))
+    pitch = pitch_filter(request.pitch_semitones, audio_stream.sample_rate, rubberband=rubberband)
+    if pitch:
+        command.extend(("-af", pitch))
     # A imagem se repete sem fim: o áudio dita a duração do vídeo.
     command.extend(("-shortest", str(output_path)))
     return command
@@ -207,7 +236,7 @@ def _can_copy(stream: StreamInfo, container: str) -> bool:
     return allowed is None or stream.codec_name in allowed
 
 
-def _build_video_to_video_command(ffmpeg_path, request, info, output_path):
+def _build_video_to_video_command(ffmpeg_path, request, info, output_path, rubberband=True):
     container = request.target_format
     video_streams = info.video_streams
     if not video_streams:
@@ -221,7 +250,15 @@ def _build_video_to_video_command(ffmpeg_path, request, info, output_path):
 
     for output_index, stream in enumerate(selected):
         command.extend(("-map", f"0:{stream.index}"))
-        if stream.codec_type == "subtitle" or _can_copy(stream, container):
+        # Mudar o tom exige recodificar o áudio: ele não pode ser só copiado.
+        pitch = (
+            pitch_filter(request.pitch_semitones, stream.sample_rate, rubberband=rubberband)
+            if stream.codec_type == "audio"
+            else ""
+        )
+        if pitch:
+            command.extend((f"-filter:{output_index}", pitch))
+        if stream.codec_type == "subtitle" or (not pitch and _can_copy(stream, container)):
             command.extend((f"-c:{output_index}", "copy"))
             # O Apple/QuickTime só reconhece HEVC marcado como hvc1.
             if stream.codec_name == "hevc" and container in ("mp4", "mov"):
@@ -272,7 +309,12 @@ def build_batch_requests(template: ConvertRequest, source_paths, *, same_folder:
             skipped += 1
             continue
         extension = os.path.splitext(str(path))[1].lstrip(".").lower()
-        if template.mode == MODE_VIDEO_TO_VIDEO and extension == template.target_format:
+        # Com mudança de tom o vídeo é regravado mesmo no mesmo formato.
+        if (
+            template.mode == MODE_VIDEO_TO_VIDEO
+            and extension == template.target_format
+            and not template.pitch_semitones
+        ):
             skipped += 1
             continue
         output_directory = os.path.dirname(str(path)) if same_folder else template.output_directory

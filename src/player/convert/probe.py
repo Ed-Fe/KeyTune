@@ -19,6 +19,8 @@ class StreamInfo:
     codec_name: str
     # Capa embutida (imagem presa a um áudio), que não é vídeo de verdade.
     attached_pic: bool = False
+    # Taxa de amostragem do áudio em Hz (0 se desconhecida).
+    sample_rate: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,12 +67,17 @@ def parse_probe_output(text: str) -> MediaInfo:
         except (TypeError, ValueError):
             continue
         disposition = raw_stream.get("disposition") or {}
+        try:
+            sample_rate = int(raw_stream.get("sample_rate") or 0)
+        except (TypeError, ValueError):
+            sample_rate = 0
         streams.append(
             StreamInfo(
                 index=index,
                 codec_type=str(raw_stream.get("codec_type") or ""),
                 codec_name=str(raw_stream.get("codec_name") or ""),
                 attached_pic=bool(disposition.get("attached_pic")),
+                sample_rate=sample_rate,
             )
         )
 
