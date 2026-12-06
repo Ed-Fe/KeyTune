@@ -5957,3 +5957,47 @@ msgstr "No se pudo abrir este enlace multimedia."
 #. download_error_stream_unsupported
 msgid "Não dá pra baixar esse tipo de transmissão."
 msgstr "No se puede descargar este tipo de transmisión."
+
+msgctxt "download_filename_number_playlist"
+msgid "Numerar na ordem da playlist"
+msgstr "Numerar según el orden de la lista"
+
+msgctxt "download_filename_custom"
+msgid "Personalizar nome do arquivo"
+msgstr "Personalizar el nombre del archivo"
+
+msgctxt "download_filename_template"
+msgid "Modelo do nome do arquivo"
+msgstr "Plantilla del nombre del archivo"
+
+msgctxt "download_filename_insert_field"
+msgid "Inserir campo"
+msgstr "Insertar campo"
+
+msgctxt "download_filename_preview"
+msgid "Prévia: %1$s"
+msgstr "Vista previa: %1$s"
+
+msgctxt "download_filename_preview_no_extension"
+msgid "Prévia: %1$s (o formato define a extensão)"
+msgstr "Vista previa: %1$s (el formato determina la extensión)"
+
+msgctxt "download_filename_field_number"
+msgid "Número"
+msgstr "Número"
+
+msgctxt "download_filename_field_artist"
+msgid "Artista"
+msgstr "Artista"
+
+msgctxt "download_filename_field_title"
+msgid "Título"
+msgstr "Título"
+
+msgctxt "download_filename_field_playlist"
+msgid "Playlist"
+msgstr "Lista de reproducción"
+
+msgctxt "download_filename_invalid"
+msgid "Modelo inválido. Use os campos disponíveis e não inclua pastas."
+msgstr "Plantilla no válida. Usa los campos disponibles y no incluyas carpetas."

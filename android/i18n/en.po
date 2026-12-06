@@ -5953,3 +5953,47 @@ msgstr "Could not open this media link."
 #. download_error_stream_unsupported
 msgid "Não dá pra baixar esse tipo de transmissão."
 msgstr "This kind of stream cannot be downloaded."
+
+msgctxt "download_filename_number_playlist"
+msgid "Numerar na ordem da playlist"
+msgstr "Number in playlist order"
+
+msgctxt "download_filename_custom"
+msgid "Personalizar nome do arquivo"
+msgstr "Customize filename"
+
+msgctxt "download_filename_template"
+msgid "Modelo do nome do arquivo"
+msgstr "Filename template"
+
+msgctxt "download_filename_insert_field"
+msgid "Inserir campo"
+msgstr "Insert field"
+
+msgctxt "download_filename_preview"
+msgid "Prévia: %1$s"
+msgstr "Preview: %1$s"
+
+msgctxt "download_filename_preview_no_extension"
+msgid "Prévia: %1$s (o formato define a extensão)"
+msgstr "Preview: %1$s (the format determines the extension)"
+
+msgctxt "download_filename_field_number"
+msgid "Número"
+msgstr "Number"
+
+msgctxt "download_filename_field_artist"
+msgid "Artista"
+msgstr "Artist"
+
+msgctxt "download_filename_field_title"
+msgid "Título"
+msgstr "Title"
+
+msgctxt "download_filename_field_playlist"
+msgid "Playlist"
+msgstr "Playlist"
+
+msgctxt "download_filename_invalid"
+msgid "Modelo inválido. Use os campos disponíveis e não inclua pastas."
+msgstr "Invalid template. Use the available fields and do not include folders."

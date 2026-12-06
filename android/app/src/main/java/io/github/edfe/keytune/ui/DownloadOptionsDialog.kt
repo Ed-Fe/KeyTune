@@ -7,9 +7,14 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
+import android.text.InputFilter
+import android.text.InputType
+import androidx.core.widget.doAfterTextChanged
+import androidx.appcompat.app.AlertDialog
 import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -21,6 +26,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.DownloadFilename
 import io.github.edfe.keytune.core.DownloadNames
 import io.github.edfe.keytune.download.DownloadAudioQuality
 import io.github.edfe.keytune.download.DownloadKind
@@ -51,6 +57,15 @@ class DownloadOptionsDialog : DialogFragment() {
     private lateinit var rate: Button
     private lateinit var folder: Button
     private lateinit var resetFolder: Button
+    private lateinit var filenameLabel: TextView
+    private lateinit var filenameEdit: EditText
+    private lateinit var insertField: Button
+    private lateinit var filenamePreview: TextView
+    private var customizeFilename = false
+    private var numberPlaylist = true
+    private var filenameTemplate = DownloadFilename.DEFAULT_TEMPLATE
+    private val wholeList get() = job?.listName != null
+    private val showNumber get() = editingDefaults || job?.requests?.any { it.playlistPosition != null } == true
     private var draftHasVideo = false
     private var alwaysAsk = true
     private val editingDefaults get() = arguments?.getBoolean(DEFAULTS) == true
@@ -87,6 +102,12 @@ class DownloadOptionsDialog : DialogFragment() {
             folderUri = (if (savedInstanceState != null) savedInstanceState.getString(FOLDER) else last[FOLDER] as? String)
                 ?.takeIf { hasWriteGrant(Uri.parse(it)) },
         )
+        numberPlaylist = savedInstanceState?.getBoolean(NUMBER)
+            ?: ((editingDefaults || wholeList) && prefs.getBoolean(NUMBER, true))
+        customizeFilename = savedInstanceState?.getBoolean(CUSTOM_NAME, false) ?: prefs.getBoolean(CUSTOM_NAME, false)
+        filenameTemplate = savedInstanceState?.getString(TEMPLATE)
+            ?: prefs.getString(TEMPLATE, null)?.takeIf(DownloadFilename::valid)
+            ?: DownloadFilename.DEFAULT_TEMPLATE
         alwaysAsk = savedInstanceState?.getBoolean(ASK, true) ?: prefs.getBoolean(ASK, true)
         draftHasVideo = editingDefaults || job?.videoAllowed == true
         draft = if (draftHasVideo) options else options.copy(kind = DownloadKind.AUDIO)
@@ -131,6 +152,7 @@ class DownloadOptionsDialog : DialogFragment() {
             draft = draft.copy(folderUri = null)
             render()
         }.apply { setText(R.string.download_options_default_folder) }
+        addFilenameOptions(content)
         content.addView(CheckBox(context).apply {
             setText(R.string.download_options_always_ask)
             isChecked = alwaysAsk
@@ -140,14 +162,27 @@ class DownloadOptionsDialog : DialogFragment() {
         return MaterialAlertDialogBuilder(context)
             .setTitle(if (job?.listName == null) R.string.download_options_title else R.string.download_all)
             .setView(ScrollView(context).apply { addView(content) })
-            .setPositiveButton(if (editingDefaults) R.string.tags_save else R.string.media_download) { _, _ -> confirm() }
+            .setPositiveButton(if (editingDefaults) R.string.tags_save else R.string.media_download, null)
             .setNegativeButton(R.string.cancel, null)
             .create()
     }
 
     override fun onStart() {
         super.onStart()
-        if (job == null && !editingDefaults) dismissAllowingStateLoss()
+        if (job == null && !editingDefaults) {
+            dismissAllowingStateLoss()
+            return
+        }
+        (dialog as? AlertDialog)?.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
+            if (customizeFilename && !DownloadFilename.valid(filenameTemplate)) {
+                filenameEdit.error = getString(R.string.download_filename_invalid)
+                filenameEdit.requestFocus()
+                window().announce(getString(R.string.download_filename_invalid), AnnounceKind.ERRORS)
+            } else {
+                confirm()
+                dismiss()
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -158,6 +193,9 @@ class DownloadOptionsDialog : DialogFragment() {
         outState.putInt(RATE, draft.sampleRate)
         outState.putString(FOLDER, draft.folderUri)
         outState.putBoolean(ASK, alwaysAsk)
+        outState.putBoolean(NUMBER, numberPlaylist)
+        outState.putBoolean(CUSTOM_NAME, customizeFilename)
+        outState.putString(TEMPLATE, filenameTemplate)
     }
 
     override fun onDismiss(dialog: android.content.DialogInterface) {
@@ -190,12 +228,111 @@ class DownloadOptionsDialog : DialogFragment() {
         rate.text = choiceLabel(R.string.conversion_rate, rateLabel(draft.sampleRate))
         folder.text = choiceLabel(R.string.download_options_choose_folder, downloads.folderText(null, draft))
         resetFolder.visibility = if (draft.folderUri == null) View.GONE else View.VISIBLE
+        renderFilename()
+    }
+
+    private fun addFilenameOptions(content: LinearLayout) {
+        val context = content.context
+        if (showNumber) content.addView(CheckBox(context).apply {
+            setText(R.string.download_filename_number_playlist)
+            isChecked = numberPlaylist
+            setOnCheckedChangeListener { _, numbered ->
+                numberPlaylist = numbered
+                renderFilename()
+            }
+        })
+        content.addView(CheckBox(context).apply {
+            setText(R.string.download_filename_custom)
+            isChecked = customizeFilename
+            setOnCheckedChangeListener { _, custom ->
+                customizeFilename = custom
+                renderFilename()
+            }
+        })
+        filenameLabel = TextView(context).apply { setText(R.string.download_filename_template) }
+        content.addView(filenameLabel)
+        filenameEdit = EditText(context).apply {
+            id = View.generateViewId()
+            filenameLabel.labelFor = id
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine(true)
+            filters = arrayOf(InputFilter.LengthFilter(DownloadFilename.MAX_TEMPLATE_LENGTH))
+            setText(filenameTemplate)
+            doAfterTextChanged {
+                filenameTemplate = it.toString()
+                error = null
+                renderFilename()
+            }
+        }
+        content.addView(filenameEdit)
+        insertField = addButton(content, ::pickFilenameField).apply { setText(R.string.download_filename_insert_field) }
+        filenamePreview = TextView(context).apply {
+            // Preview is read on demand rather than spoken on every keystroke.
+            isFocusable = true
+        }
+        content.addView(filenamePreview)
+    }
+
+    private fun pickFilenameField() {
+        val fields = buildList {
+            if (showNumber) add(DownloadFilename.Field.NUMBER to R.string.download_filename_field_number)
+            add(DownloadFilename.Field.ARTIST to R.string.download_filename_field_artist)
+            add(DownloadFilename.Field.TITLE to R.string.download_filename_field_title)
+            if (showNumber) add(DownloadFilename.Field.PLAYLIST to R.string.download_filename_field_playlist)
+        }
+        Dialogs.choose(requireContext(), getString(R.string.download_filename_insert_field),
+            fields.map { getString(it.second) }, -1) { index ->
+            val text = filenameEdit.text
+            val first = filenameEdit.selectionStart.takeIf { it >= 0 } ?: text.length
+            val last = filenameEdit.selectionEnd.takeIf { it >= 0 } ?: first
+            val insertion = "{${fields[index].first.token}}"
+            val from = minOf(first, last)
+            val to = maxOf(first, last)
+            if (text.length - (to - from) + insertion.length <= DownloadFilename.MAX_TEMPLATE_LENGTH) {
+                text.replace(from, to, insertion)
+                filenameEdit.requestFocus()
+                filenameEdit.setSelection(from + insertion.length)
+            }
+        }
+    }
+
+    private fun renderFilename() {
+        if (!::filenamePreview.isInitialized) return
+        val customVisibility = if (customizeFilename) View.VISIBLE else View.GONE
+        filenameLabel.visibility = customVisibility
+        filenameEdit.visibility = customVisibility
+        insertField.visibility = customVisibility
+        filenamePreview.visibility = if (customizeFilename || showNumber && numberPlaylist) View.VISIBLE else View.GONE
+        if (filenamePreview.visibility == View.GONE) return
+        if (customizeFilename && !DownloadFilename.valid(filenameTemplate)) {
+            filenamePreview.setText(R.string.download_filename_invalid)
+            return
+        }
+        val item = job?.requests?.firstOrNull()
+        val position = item?.playlistPosition ?: if (editingDefaults) {
+            DownloadFilename.PlaylistPosition(getString(R.string.tab_playlists), 1, 10)
+        } else null
+        val artist = item?.artist ?: getString(R.string.download_filename_field_artist)
+        val title = item?.title ?: getString(R.string.download_filename_field_title)
+        val template = filenameTemplate.takeIf { customizeFilename }
+        val stem = DownloadFilename.stem(template, numberPlaylist, position, artist, title)
+            ?: DownloadNames.baseName(artist, title)
+        val extension = if (draft.kind == DownloadKind.AUDIO) draft.audioQuality.extension else null
+        val example = extension?.let { "$stem.$it" } ?: stem
+        filenamePreview.text = getString(
+            if (extension == null) R.string.download_filename_preview_no_extension else R.string.download_filename_preview,
+            example,
+        )
     }
 
     private fun confirm() {
         val request = job
         if (request == null && !editingDefaults) return
-        val options = draft.copy(sampleRate = if (resamples) draft.sampleRate else 0)
+        val options = draft.copy(
+            sampleRate = if (resamples) draft.sampleRate else 0,
+            numberPlaylist = numberPlaylist,
+            filenameTemplate = filenameTemplate.takeIf { customizeFilename },
+        )
         prefs.edit().apply {
             if (draftHasVideo) putString(KIND, draft.kind.name)
             if (draft.kind == DownloadKind.AUDIO) {
@@ -204,6 +341,9 @@ class DownloadOptionsDialog : DialogFragment() {
             } else putInt(HEIGHT, draft.videoHeight)
             putString(FOLDER, draft.folderUri)
             putBoolean(ASK, alwaysAsk)
+            if (editingDefaults || wholeList) putBoolean(NUMBER, numberPlaylist)
+            putBoolean(CUSTOM_NAME, customizeFilename)
+            if (DownloadFilename.valid(filenameTemplate)) putString(TEMPLATE, filenameTemplate)
         }.apply()
         if (request == null) return
         DownloadActions.askNotificationsOnce(window())
@@ -273,6 +413,9 @@ class DownloadOptionsDialog : DialogFragment() {
         private const val RATE = "rate"
         private const val FOLDER = "folder"
         private const val ASK = "ask"
+        private const val NUMBER = "number_playlist"
+        private const val CUSTOM_NAME = "custom_filename"
+        private const val TEMPLATE = "filename_template"
         private const val DEFAULTS = "defaults"
         private val HEIGHTS = listOf(0, 2160, 1440, 1080, 720, 480, 360, 240, 144)
         private val RATES = listOf(0, 44100, 48000)
@@ -295,6 +438,10 @@ class DownloadOptionsDialog : DialogFragment() {
                 prefs.getInt(HEIGHT, 0).takeIf { it in HEIGHTS } ?: 0,
                 prefs.getInt(RATE, 0).takeIf { it in RATES } ?: 0,
                 folder,
+                numberPlaylist = false,
+                filenameTemplate = prefs.getString(TEMPLATE, null)?.takeIf {
+                    prefs.getBoolean(CUSTOM_NAME, false) && DownloadFilename.valid(it)
+                },
             )
         }
 

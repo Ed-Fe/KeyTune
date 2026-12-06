@@ -2231,11 +2231,11 @@ msgstr ""
 msgid "Álbum"
 msgstr ""
 
-#. keytube_kind_playlist
+#. keytube_kind_playlist, download_filename_field_playlist
 msgid "Playlist"
 msgstr ""
 
-#. keytube_kind_artist, tags_field_artist
+#. keytube_kind_artist, tags_field_artist, download_filename_field_artist
 msgid "Artista"
 msgstr ""
 
@@ -2543,7 +2543,7 @@ msgstr ""
 msgid "Editar tags de %1$d arquivos"
 msgstr ""
 
-#. tags_field_title
+#. tags_field_title, download_filename_field_title
 msgid "Título"
 msgstr ""
 
@@ -6049,6 +6049,38 @@ msgstr ""
 
 #. download_options_always_ask
 msgid "Sempre mostrar as opções ao baixar um item"
+msgstr ""
+
+#. download_filename_number_playlist
+msgid "Numerar na ordem da playlist"
+msgstr ""
+
+#. download_filename_custom
+msgid "Personalizar nome do arquivo"
+msgstr ""
+
+#. download_filename_template
+msgid "Modelo do nome do arquivo"
+msgstr ""
+
+#. download_filename_insert_field
+msgid "Inserir campo"
+msgstr ""
+
+#. download_filename_preview
+msgid "Prévia: %1$s"
+msgstr ""
+
+#. download_filename_preview_no_extension
+msgid "Prévia: %1$s (o formato define a extensão)"
+msgstr ""
+
+#. download_filename_field_number
+msgid "Número"
+msgstr ""
+
+#. download_filename_invalid
+msgid "Modelo inválido. Use os campos disponíveis e não inclua pastas."
 msgstr ""
 
 #. download_options_kind

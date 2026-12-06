@@ -13,6 +13,7 @@ import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.convert.MediaConversion
 import io.github.edfe.keytune.core.ConversionPlan
 import io.github.edfe.keytune.core.Cue
+import io.github.edfe.keytune.core.DownloadFilename
 import io.github.edfe.keytune.core.DownloadNames
 import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.keytube.KeyTubeException
@@ -69,6 +70,7 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
         /** true para links de páginas, em vez de um arquivo HTTP direto. */
         internal val resolvePage: Boolean = false,
         val videoAllowed: Boolean = videoId != null,
+        val playlistPosition: DownloadFilename.PlaylistPosition? = null,
     ) {
         /** O que identifica a mídia: dois pedidos com a mesma chave baixam a mesma coisa. */
         val key: String? get() = videoId ?: url
@@ -430,7 +432,11 @@ class MediaDownloads(private val context: Context, session: () -> String?) {
             }
 
             if (isCancelled(generation)) throw Cancelled()
-            val name = DownloadNames.fileName(request.artist, plan.resolvedTitle ?: request.title, extension)
+            val title = plan.resolvedTitle ?: request.title
+            val stem = DownloadFilename.stem(
+                options.filenameTemplate, options.numberPlaylist, request.playlistPosition, request.artist, title,
+            )
+            val name = if (stem == null) DownloadNames.fileName(request.artist, title, extension) else "$stem.$extension"
             try {
                 val destination = targets.create(name, mime, request.folder, options)
                 target = destination

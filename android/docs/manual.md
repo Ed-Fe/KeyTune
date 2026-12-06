@@ -82,6 +82,10 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   para áudio e `Download/KeyTune` para vídeo; no Android 8 e 9, os arquivos ficam na
   pasta do app. Você pode escolher outro destino no seletor do Android, sem mudar a
   pasta da Biblioteca. **Baixar tudo** põe os arquivos numa subpasta com o nome da lista.
+  No mesmo diálogo, **Numerar na ordem da playlist** inclui a posição original no nome do
+  arquivo e vem marcada ao baixar a playlist inteira. Com **Personalizar nome do arquivo**,
+  use **Inserir campo** ou digite um modelo como `{número} - {título}`. Confira a **Prévia**
+  antes de baixar. A extensão é escolhida pelo formato final.
   Volte à ação de um item na fila para saber o andamento ou cancelar. Na Biblioteca,
   **Abrir downloads** lista os arquivos concluídos. Autorizar notificações mostra o
   andamento com um botão de cancelar; sem essa autorização, o download ainda funciona.
