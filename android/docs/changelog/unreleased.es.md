@@ -8,7 +8,7 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 
 #### Plugins
 
-- **Plugins portátiles (vista previa en Android)**: en **Preferencias > Plugins**, abre la demostración integrada e inspecciona o guarda un paquete local `.ktplugin`. Los paquetes externos guardados quedan inactivos y no ejecutan código. El catálogo público aún no está habilitado.
+- **Catálogo de plugins**: en **Preferencias > Plugins**, busca e instala desde el catálogo o importa un archivo `.ktplugin`. Abre la **Calculadora de tiempo de escucha** para introducir la duración y la velocidad. El ejemplo **Pista actual** muestra el título y el artista con tu permiso.
 
 #### Biblioteca y playlists
 
@@ -53,6 +53,7 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 #### Actualizaciones y ayuda
 
 - **Opciones de descarga**: elige audio o video, formato o resolución y carpeta antes de añadir uno o varios elementos a la cola.
+- **Nombres de los archivos descargados**: numera las pistas en el orden de la lista o personaliza el nombre del archivo con una vista previa en el diálogo de descarga.
 - **Acciones del minirreproductor**: desde el título con TalkBack, reproduce, pausa, pasa a otra pista, vuelve a la anterior o cambia el favorito cuando esté disponible.
 - **Pista de audio de un video local**: elige una pista compatible en **Más opciones** sin reiniciar el video.
 

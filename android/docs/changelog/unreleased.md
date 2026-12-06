@@ -8,7 +8,7 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 
 #### Plugins
 
-- **Plugins portáteis (prévia no Android)**: em **Preferências > Plugins**, abra a demonstração integrada e inspecione ou guarde um pacote local `.ktplugin`. Pacotes externos guardados ficam inativos e não executam código. O catálogo público não foi habilitado.
+- **Marketplace de plugins**: em **Preferências > Plugins**, busque e instale pelo catálogo ou importe um arquivo `.ktplugin`. Abra a **Calculadora de tempo de escuta** para experimentar com uma duração e velocidade. O exemplo **Faixa atual** mostra o título e o artista com sua permissão.
 
 #### Biblioteca e playlists
 
@@ -53,6 +53,7 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 #### Atualizações e ajuda
 
 - **Opções ao baixar**: escolha áudio ou vídeo, formato ou resolução e pasta antes de colocar um item ou um lote na fila.
+- **Nomes dos arquivos baixados**: numere as faixas na ordem da playlist ou personalize o nome dos arquivos com uma prévia no diálogo de download.
 - **Ações do mini player**: no TalkBack, use as ações da linha do título para tocar, pausar, passar ou voltar uma faixa e alternar o favorito, quando disponíveis.
 - **Faixa de áudio do vídeo local**: escolha uma das faixas compatíveis em **Mais opções**, sem voltar ao início do vídeo.
 

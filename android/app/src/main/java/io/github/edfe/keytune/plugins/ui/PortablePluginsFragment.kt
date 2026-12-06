@@ -5,17 +5,24 @@ import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.github.edfe.keytune.BuildConfig
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.plugins.PluginCompatibility
+import io.github.edfe.keytune.plugins.PluginPlatform
+import io.github.edfe.keytune.plugins.PluginRuntime
+import io.github.edfe.keytune.plugins.PortableMarketplace
+import io.github.edfe.keytune.plugins.exec.PortablePlaybackSnapshot
 import io.github.edfe.keytune.plugins.exec.PortablePluginWorkerClient
 import io.github.edfe.keytune.plugins.install.PortablePluginPackage
 import io.github.edfe.keytune.plugins.install.PortablePluginStore
+import io.github.edfe.keytune.ui.Dialogs
 import io.github.edfe.keytune.ui.ListScreen
+import io.github.edfe.keytune.ui.MainActivity
 import io.github.edfe.keytune.ui.Row
 import io.github.edfe.keytune.ui.RowAction
 import java.io.File
@@ -26,7 +33,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Local package management preview. No installed package is loaded or granted capabilities. */
+/** Discover, inspect and manage portable plugins without activating any package on download. */
 class PortablePluginsFragment : ListScreen() {
     override val screenTitle: String get() = getString(R.string.portable_plugins_title)
 
@@ -41,6 +48,11 @@ class PortablePluginsFragment : ListScreen() {
     }
     private var installed = emptyList<PortablePluginStore.Installed>()
     private var status: String? = null
+    private var catalog: List<PortablePluginStore.Candidate>? = null
+    private var catalogLoading = false
+    private var catalogFailed = false
+    private var query = ""
+
     private var busy = false
     private var modal: AlertDialog? = null
 
@@ -48,6 +60,7 @@ class PortablePluginsFragment : ListScreen() {
         super.onViewCreated(view, savedInstanceState)
         setHeading(screenTitle)
         refresh()
+        refreshCatalog()
     }
 
     override fun onDestroyView() {
@@ -55,6 +68,7 @@ class PortablePluginsFragment : ListScreen() {
         modal = null
         status = null
         busy = false
+        catalogLoading = false
         super.onDestroyView()
     }
 
@@ -62,13 +76,8 @@ class PortablePluginsFragment : ListScreen() {
         if (!isViewReady) return
         val available = !busy
         showRows(buildList {
-            add(Row("plugin_preview", getString(R.string.portable_plugins_preview), getString(R.string.portable_plugins_preview_info)))
-            add(Row(
-                "plugin_demo", getString(R.string.portable_plugins_demo),
-                detail = getString(R.string.portable_plugins_demo_info),
-                clickLabel = getString(R.string.open).takeIf { available },
-                onClick = if (available) ::runDemo else null,
-            ))
+            add(Row("plugin_marketplace", getString(R.string.portable_plugins_marketplace), heading = true))
+            marketplaceRows(available)
             add(Row(
                 "plugin_import", getString(R.string.portable_plugins_import),
                 detail = getString(R.string.portable_plugins_import_info),
@@ -81,17 +90,127 @@ class PortablePluginsFragment : ListScreen() {
             if (installed.isEmpty() && !busy) add(Row("plugin_empty", getString(R.string.portable_plugins_none)))
             installed.forEach { packageInfo ->
                 val manifest = packageInfo.manifest
+                val runnable = canOpen(manifest)
                 add(Row(
                     "installed|${manifest.id}", manifest.name,
-                    detail = getString(R.string.portable_plugins_installed_row, manifest.author, manifest.version),
+                    detail = getString(if (runnable) R.string.portable_plugins_installed_row
+                        else R.string.portable_plugins_installed_unavailable, manifest.author, manifest.version),
                     clickLabel = getString(R.string.portable_plugins_details).takeIf { available },
                     onClick = if (available) ({ showDetails(packageInfo) }) else null,
-                    actions = if (available) listOf(RowAction(getString(R.string.portable_plugins_remove)) {
-                        confirmRemoval(packageInfo)
-                    }) else emptyList(),
+                    actions = if (available) buildList {
+                        if (runnable) add(RowAction(getString(R.string.portable_plugins_open)) { openPluginSession(packageInfo) })
+                        add(RowAction(getString(R.string.portable_plugins_remove)) { confirmRemoval(packageInfo) })
+                    } else emptyList(),
                 ))
             }
         }, "")
+    }
+
+    private fun MutableList<Row>.marketplaceRows(available: Boolean) {
+        val entries = catalog.orEmpty()
+        add(Row(
+            "plugin_search", getString(R.string.portable_plugins_search),
+            detail = query.takeIf(String::isNotEmpty).orEmpty(),
+            clickLabel = getString(R.string.portable_plugins_search).takeIf { available },
+            onClick = if (available) ::searchCatalog else null,
+        ))
+        add(Row(
+            "plugin_refresh", getString(R.string.portable_plugins_refresh_catalog),
+            clickLabel = getString(R.string.portable_plugins_refresh_catalog).takeIf { available && !catalogLoading },
+            onClick = if (available && !catalogLoading) ::refreshCatalog else null,
+        ))
+        when {
+            catalogLoading -> add(Row("plugin_catalog_status", getString(R.string.portable_plugins_catalog_loading)))
+            catalogFailed -> add(Row("plugin_catalog_status", getString(R.string.portable_plugins_catalog_error)))
+            catalog != null && entries.isEmpty() ->
+                add(Row("plugin_catalog_status", getString(R.string.portable_plugins_catalog_empty)))
+        }
+        val matches = entries.filter { PortableMarketplace.matches(it.entry, query) }
+        if (entries.isNotEmpty() && matches.isEmpty()) {
+            add(Row("plugin_no_matches", getString(R.string.portable_plugins_no_matches)))
+        }
+        matches.forEach { candidate ->
+            val entry = candidate.entry
+            val issue = candidate.runtimeIssue
+            val current = installed.firstOrNull { it.manifest.id == entry.id }
+            val currentVersion = current?.sha256 == entry.sha256
+            val trustedAddress = PortableMarketplace.isPackageUrl(entry.downloadUrl)
+            val download = available && !catalogFailed && !catalogLoading && !currentVersion &&
+                issue == null && trustedAddress
+            val action = if (current == null) R.string.portable_plugins_download else R.string.portable_plugins_update
+            val label = when {
+                currentVersion -> R.string.portable_plugins_catalog_installed
+                issue == PluginCompatibility.Issue.APP_VERSION -> R.string.portable_plugins_requires_update
+                issue != null || !trustedAddress -> R.string.portable_plugins_catalog_unsupported
+                else -> action
+            }
+            add(Row(
+                "catalog|${entry.id}", entry.name,
+                detail = listOf(entry.description, getString(R.string.portable_plugins_catalog_identity, entry.author, entry.version),
+                    getString(label)).filter(String::isNotBlank).joinToString("\n"),
+                clickLabel = getString(action).takeIf { download },
+                onClick = if (download) ({ downloadPlugin(candidate) }) else null,
+            ))
+        }
+    }
+
+    private fun refreshCatalog() {
+        if (!isViewReady || catalogLoading) return
+        catalogLoading = true
+        val localStore = store
+        render()
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                catalog = withContext(Dispatchers.IO) {
+                    localStore.discover(PortableMarketplace.catalogBytes(), PortableMarketplace.HOST_API,
+                        BuildConfig.VERSION_NAME, setOf(PluginRuntime.JAVASCRIPT))
+                }.sortedBy { it.entry.name.lowercase(java.util.Locale.ROOT) }
+                catalogFailed = false
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                catalogFailed = true
+            }
+            catalogLoading = false
+            render()
+            if (!isHidden && catalogFailed) announce(getString(R.string.portable_plugins_catalog_error), AnnounceKind.ERRORS)
+        }
+    }
+
+    private fun searchCatalog() {
+        Dialogs.askFields(
+            requireContext(), getString(R.string.portable_plugins_search),
+            getString(R.string.portable_plugins_search_help),
+            listOf(Dialogs.Field(getString(R.string.portable_plugins_search_term), initial = query)),
+        ) { values ->
+            query = values.single().take(160)
+            render()
+            if (catalog != null && !catalogFailed) {
+                val matches = catalog.orEmpty().count { PortableMarketplace.matches(it.entry, query) }
+                announce(if (matches == 0) getString(R.string.portable_plugins_no_matches)
+                    else getString(R.string.portable_plugins_catalog_results, matches))
+            }
+            null
+        }
+    }
+
+    private fun downloadPlugin(candidate: PortablePluginStore.Candidate) {
+        if (busy || catalogLoading || catalogFailed || candidate.runtimeIssue != null) return
+        val localStore = store
+        begin(R.string.portable_plugins_downloading)
+        onIo(
+            work = {
+                val bytes = PortableMarketplace.packageBytes(candidate.entry)
+                val review = bytes.inputStream().use { localStore.inspect(it, candidate) }
+                review to localStore.installed(review.manifest.id)
+            },
+            errorMessage = R.string.portable_plugins_download_error,
+        ) { (review, old) ->
+            finish()
+            if (isHidden) return@onIo
+            if (old?.sha256 == review.sha256) finish(R.string.portable_plugins_already_installed)
+            else confirmImport(review, old, fromCatalog = true)
+        }
     }
 
     private fun begin(@androidx.annotation.StringRes message: Int) {
@@ -172,10 +291,14 @@ class PortablePluginsFragment : ListScreen() {
     private fun confirmImport(
         review: PortablePluginPackage.Inspection,
         old: PortablePluginStore.Installed?,
+        fromCatalog: Boolean = false,
     ) {
         val message = buildString {
-            append(getString(R.string.portable_plugins_local_unverified))
+            append(getString(if (fromCatalog) R.string.portable_plugins_catalog_review else R.string.portable_plugins_local_unverified))
             if (old != null) append("\n\n").append(getString(R.string.portable_plugins_replaces, old.manifest.version))
+            if (!canOpen(review.manifest)) {
+                append("\n\n").append(getString(R.string.portable_plugins_cannot_open))
+            }
             append("\n\n").append(metadata(review.manifest, review.sha256))
         }
         showModal(
@@ -193,12 +316,23 @@ class PortablePluginsFragment : ListScreen() {
         )
     }
 
+    private fun canOpen(manifest: PortablePluginPackage.Manifest): Boolean =
+        PortablePluginStore.supportsView(manifest) &&
+            manifest.compatibility.apiVersion == PortableMarketplace.HOST_API &&
+            manifest.compatibility.issue(PluginPlatform.ANDROID, PortableMarketplace.HOST_API, BuildConfig.VERSION_NAME,
+                setOf(PluginRuntime.JAVASCRIPT)) == null
+
     private fun showDetails(item: PortablePluginStore.Installed) {
         showModal(
             MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.portable_plugins_details)
                 .setMessage(getString(R.string.portable_plugins_inactive) + "\n\n" + metadata(item.manifest, item.sha256))
                 .setNegativeButton(R.string.close, null)
+                .apply {
+                    if (canOpen(item.manifest)) setPositiveButton(R.string.portable_plugins_open) { _, _ ->
+                        view?.post { if (isViewReady && !isHidden && !busy) openPluginSession(item) }
+                    }
+                }
                 .setNeutralButton(R.string.portable_plugins_remove) { _, _ ->
                     // Run after the current Dialog has dismissed, without overriding its listener.
                     view?.post { if (isViewReady && !isHidden && !busy) confirmRemoval(item) }
@@ -254,26 +388,58 @@ class PortablePluginsFragment : ListScreen() {
         add(getString(R.string.portable_plugins_fingerprint, digest))
     }.joinToString("\n\n")
 
-    private fun runDemo() {
-        if (!isViewReady || busy) return
+    private fun openPluginSession(item: PortablePluginStore.Installed) {
+        if (!isViewReady || isHidden || busy || !canOpen(item.manifest)) return
+        if (PortablePluginStore.PLAYBACK_READ !in item.manifest.permissions) {
+            openPlugin(item)
+            return
+        }
+        showModal(MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.portable_permission_playback_read)
+            .setMessage(getString(R.string.portable_plugins_playback_question, item.manifest.name))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.portable_plugins_open) { _, _ ->
+                view?.post { openPlugin(item, playbackAllowed = true) }
+            })
+    }
+
+    private fun openPlugin(
+        item: PortablePluginStore.Installed,
+        event: Map<String, Any?>? = null,
+        values: Map<String, Any?> = emptyMap(),
+        playbackAllowed: Boolean = false,
+    ) {
+        if (!isViewReady || isHidden || busy || !canOpen(item.manifest)) return
         val appContext = requireContext().applicationContext
-        begin(R.string.portable_plugins_demo_loading)
+        val localStore = store
+        val playback = if (playbackAllowed && PortablePluginStore.PLAYBACK_READ in item.manifest.permissions) {
+            (activity as? MainActivity)?.hub?.controller?.takeIf { it.currentMediaItem != null }?.let {
+                val metadata = it.mediaMetadata
+                PortablePlaybackSnapshot.create(metadata.title, metadata.artist, it.isPlaying)
+            }
+        } else null
+        val input = JSONObject().put("event", event?.let { JSONObject(it) } ?: JSONObject.NULL)
+            .put("values", JSONObject(values)).toString()
+        begin(R.string.portable_plugins_opening)
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val raw = PortablePluginWorkerClient.runBuiltInDemo(appContext)
-                // Still validate the isolated worker's output; the host owns window and actions.
-                require(raw.length <= 4096)
-                if (!isHidden) showDemo(JSONObject(raw).nativeObject(1))
+                val raw = PortablePluginWorkerClient.runInstalledView(appContext, localStore, item.manifest.id, item.sha256, input, playback)
+                require(raw.length <= 32_768)
                 finish()
+                if (!isHidden) showPlugin(item, JSONObject(raw).nativeObject(1), playbackAllowed)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                finish(R.string.portable_plugins_demo_failed, failure = true)
+                finish(R.string.portable_plugins_open_failed, failure = true)
             }
         }
     }
 
-    private fun showDemo(raw: Map<String, Any?>) {
+    private fun showPlugin(
+        item: PortablePluginStore.Installed,
+        raw: Map<String, Any?>,
+        playbackAllowed: Boolean,
+    ) {
         val builder = MaterialAlertDialogBuilder(requireContext())
         val context = builder.context
         val pad = (24 * resources.displayMetrics.density).toInt()
@@ -281,16 +447,17 @@ class PortablePluginsFragment : ListScreen() {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad / 2, pad, pad / 2)
         }
-        val sample = PortableViewRenderer.populate(column, raw) { event ->
-            if (event["viewId"] == "portable-demo" && event["controlId"] == "preview" && event["type"] == "activate") {
-                // This is a local UI acknowledgement, not an invocation or capability grant.
-                announce(getString(R.string.portable_plugins_demo_action))
+        val values = mutableMapOf<String, Any?>()
+        val view = PortableViewRenderer.populate(column, raw) { event ->
+            val id = event["controlId"] as? String ?: return@populate
+            when (event["type"]) {
+                "change" -> values[id] = event["value"]
+                "activate" -> openPlugin(item, event, values.toMap(), playbackAllowed)
             }
         }
-        require(sample.id == "portable-demo")
-        column.addView(TextView(context).apply { setText(R.string.portable_plugins_demo_limit) })
+        view.controls.filter { it.value != null }.forEach { values[it.id] = it.value }
         showModal(
-            builder.setTitle(R.string.portable_plugins_demo)
+            builder.setTitle(view.title)
                 .setView(ScrollView(context).apply { addView(column) })
                 .setPositiveButton(R.string.close, null),
         )
@@ -319,7 +486,7 @@ class PortablePluginsFragment : ListScreen() {
                 List(value.length()) { nativeValue(value.get(it), depth + 1) }
             }
             value is Int || value is Boolean || value is String -> value
-            else -> throw IllegalArgumentException("Unexpected demo view data")
+            else -> throw IllegalArgumentException("Unexpected plugin view data")
         }
     }
 

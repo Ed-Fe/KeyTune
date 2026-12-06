@@ -8,7 +8,7 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 
 #### Plugins
 
-- **Portable plugins (Android preview)**: in **Preferences > Plugins**, open the built-in demo and inspect or save a local `.ktplugin` package. Saved third-party packages remain inactive and do not execute code. The public catalog is not enabled.
+- **Plugin marketplace**: in **Preferences > Plugins**, search and install from the catalog or import a `.ktplugin` file. Open the **Listening Time Calculator** to enter a duration and speed. The **Now Playing** example shows the current title and artist with your permission.
 
 #### Library and playlists
 
@@ -53,6 +53,7 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 #### Updates and help
 
 - **Download options**: select audio or video, format or resolution, and folder before queuing an item or batch.
+- **Downloaded file names**: number tracks in playlist order or customize the file name with a preview in the download dialog.
 - **Mini player actions**: use TalkBack actions on the title to play, pause, skip, go back or change the track’s favorite state when available.
 - **Local video audio track**: choose a supported track in **More options**, without restarting the video.
 

@@ -19,8 +19,17 @@ internal class PortablePluginStore(private val directory: File) {
     data class Candidate(val entry: PluginCatalog.Entry, val runtimeIssue: PluginCompatibility.Issue?)
     data class Consent(val sha256: String, val replaceSha256: String? = null)
     data class Installed(val manifest: PortablePluginPackage.Manifest, val sha256: String)
+    data class InstalledView(val source: ByteArray, val canReadPlayback: Boolean)
 
     companion object {
+        const val PLAYBACK_READ = "playback.read"
+        private val viewPermissions = setOf("ui.view")
+        private val playbackViewPermissions = viewPermissions + PLAYBACK_READ
+
+        fun supportsView(manifest: PortablePluginPackage.Manifest): Boolean =
+            manifest.origins.isEmpty() &&
+                (manifest.permissions == viewPermissions || manifest.permissions == playbackViewPermissions)
+
         private const val ARCHIVE_SUFFIX = ".ktplugin"
         private const val MAX_INSTALLED = 64
         private val lock = Any()
@@ -40,6 +49,18 @@ internal class PortablePluginStore(private val directory: File) {
     /** No URL is opened here. The supplied stream is caller-owned (e.g. from ACTION_OPEN_DOCUMENT). */
     fun inspect(input: InputStream, candidate: Candidate? = null): PortablePluginPackage.Inspection =
         PortablePluginPackage.inspect(input, candidate?.entry)
+
+    /** Execute only an explicitly chosen, still-installed digest, never a downloaded candidate. */
+    fun sourceForView(id: String, approvedSha256: String, appVersion: String): InstalledView = synchronized(lock) {
+        val inspection = requireNotNull(readInspection(target(id))) { "Plugin is not installed" }
+        val manifest = inspection.manifest
+        require(inspection.sha256 == approvedSha256) { "Installed plugin changed since it was selected" }
+        require(manifest.compatibility.issue(
+            PluginPlatform.ANDROID, "3.0", appVersion, setOf(PluginRuntime.JAVASCRIPT),
+        ) == null) { "Incompatible Android plugin" }
+        require(supportsView(manifest)) { "Unsupported Android plugin permissions" }
+        InstalledView(PortablePluginPackage.readEntrypoint(inspection), PLAYBACK_READ in manifest.permissions)
+    }
 
     fun installed(id: String): Installed? = synchronized(lock) {
         readInstalled(target(id))
@@ -99,7 +120,10 @@ internal class PortablePluginStore(private val directory: File) {
         require(Files.isDirectory(directory.toPath(), LinkOption.NOFOLLOW_LINKS)) { "Plugin storage must be a real app-private directory" }
     }
 
-    private fun readInstalled(file: File): Installed? {
+    private fun readInstalled(file: File): Installed? =
+        readInspection(file)?.let { Installed(it.manifest, it.sha256) }
+
+    private fun readInspection(file: File): PortablePluginPackage.Inspection? {
         if (!directory.exists()) return null
         requirePrivateDirectory()
         val path = file.toPath()
@@ -107,6 +131,6 @@ internal class PortablePluginStore(private val directory: File) {
         require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) { "Invalid entry in plugin storage" }
         val result = file.inputStream().use(PortablePluginPackage::inspect)
         require(file.name == result.manifest.id + ARCHIVE_SUFFIX) { "Installed plugin ID mismatch" }
-        return Installed(result.manifest, result.sha256)
+        return result
     }
 }

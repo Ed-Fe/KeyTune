@@ -6134,3 +6134,183 @@ msgstr "Analizar pistas para AutoDJ"
 
 msgid "Oferecer fontes de mídia"
 msgstr "Ofrecer fuentes multimedia"
+
+msgctxt "download_filename_number_playlist"
+msgid "Numerar na ordem da playlist"
+msgstr "Numerar según el orden de la lista"
+
+msgctxt "download_filename_custom"
+msgid "Personalizar nome do arquivo"
+msgstr "Personalizar el nombre del archivo"
+
+msgctxt "download_filename_template"
+msgid "Modelo do nome do arquivo"
+msgstr "Plantilla del nombre del archivo"
+
+msgctxt "download_filename_insert_field"
+msgid "Inserir campo"
+msgstr "Insertar campo"
+
+msgctxt "download_filename_preview"
+msgid "Prévia: %1$s"
+msgstr "Vista previa: %1$s"
+
+msgctxt "download_filename_preview_no_extension"
+msgid "Prévia: %1$s (o formato define a extensão)"
+msgstr "Vista previa: %1$s (el formato determina la extensión)"
+
+msgctxt "download_filename_field_number"
+msgid "Número"
+msgstr "Número"
+
+msgctxt "download_filename_field_artist"
+msgid "Artista"
+msgstr "Artista"
+
+msgctxt "download_filename_field_title"
+msgid "Título"
+msgstr "Título"
+
+msgctxt "download_filename_field_playlist"
+msgid "Playlist"
+msgstr "Lista de reproducción"
+
+msgctxt "download_filename_invalid"
+msgid "Modelo inválido. Use os campos disponíveis e não inclua pastas."
+msgstr "Plantilla no válida. Usa los campos disponibles y no incluyas carpetas."
+
+#: portable_plugins_preferences_detail
+msgid "Encontre, instale e gerencie plugins"
+msgstr "Busca, instala y administra plugins"
+
+#: portable_plugins_marketplace
+msgid "Catálogo de plugins"
+msgstr "Catálogo de plugins"
+
+#: portable_plugins_search
+msgid "Buscar no catálogo"
+msgstr "Buscar en el catálogo"
+
+#: portable_plugins_search_help
+msgid "Deixe em branco para ver todos os plugins do Android."
+msgstr "Deja el campo en blanco para ver todos los plugins de Android."
+
+#: portable_plugins_search_term
+msgid "Nome, autor ou palavra-chave"
+msgstr "Nombre, autor o palabra clave"
+
+#: portable_plugins_refresh_catalog
+msgid "Atualizar catálogo"
+msgstr "Actualizar catálogo"
+
+#: portable_plugins_catalog_loading
+msgid "Carregando o catálogo de plugins…"
+msgstr "Cargando el catálogo de plugins…"
+
+#: portable_plugins_catalog_error
+msgid "Não foi possível acessar o catálogo de plugins. Tente atualizar o catálogo."
+msgstr "No se pudo abrir el catálogo de plugins. Intenta actualizarlo."
+
+#: portable_plugins_catalog_empty
+msgid "O catálogo ainda não tem plugins disponíveis para Android."
+msgstr "El catálogo aún no tiene plugins disponibles para Android."
+
+#: portable_plugins_no_matches
+msgid "Nenhum plugin encontrado para essa busca."
+msgstr "No se encontraron plugins para esa búsqueda."
+
+#: portable_plugins_catalog_results
+msgid "Plugins encontrados: %1$d"
+msgstr "Plugins encontrados: %1$d"
+
+#: portable_plugins_catalog_identity
+msgid "Por %1$s. Versão %2$s."
+msgstr "De %1$s. Versión %2$s."
+
+#: portable_plugins_catalog_installed
+msgid "Versão já instalada."
+msgstr "Esta versión ya está instalada."
+
+#: portable_plugins_catalog_unsupported
+msgid "Não disponível nesta versão do Android do KeyTune."
+msgstr "No disponible en esta versión de KeyTune para Android."
+
+#: portable_plugins_requires_update
+msgid "Requer uma versão mais recente do KeyTune."
+msgstr "Requiere una versión más reciente de KeyTune."
+
+#: portable_plugins_download
+msgid "Baixar plugin"
+msgstr "Descargar plugin"
+
+#: portable_plugins_update
+msgid "Baixar outra versão"
+msgstr "Descargar otra versión"
+
+#: portable_plugins_downloading
+msgid "Baixando e verificando o plugin…"
+msgstr "Descargando y comprobando el plugin…"
+
+#: portable_plugins_download_error
+msgid "Não foi possível baixar ou verificar o pacote deste plugin. Nenhum arquivo foi instalado."
+msgstr "No se pudo descargar o comprobar este paquete. No se instaló ningún archivo."
+
+#: portable_plugins_catalog_review
+msgid "Pacote do catálogo. O conteúdo corresponde à impressão digital publicada. O plugin não será executado na instalação."
+msgstr "Paquete del catálogo. El contenido coincide con la huella publicada. El plugin no se ejecutará durante la instalación."
+
+#: portable_plugins_open
+msgid "Abrir plugin"
+msgstr "Abrir plugin"
+
+#: portable_plugins_opening
+msgid "Abrindo o plugin…"
+msgstr "Abriendo el plugin…"
+
+#: portable_plugins_open_failed
+msgid "Não foi possível abrir este plugin."
+msgstr "No se pudo abrir este plugin."
+
+#: portable_plugins_installed
+msgid "Plugins instalados"
+msgstr "Plugins instalados"
+
+#: portable_plugins_installed_row
+msgid "Por %1$s. Versão %2$s. Abra para usar."
+msgstr "De %1$s. Versión %2$s. Ábrelo para usarlo."
+
+#: portable_plugins_none
+msgid "Nenhum plugin instalado."
+msgstr "No hay plugins instalados."
+
+#: portable_plugins_local_unverified
+msgid "Arquivo local. O autor e a procedência não foram verificados. Instalar não executa o código nem concede permissões."
+msgstr "Archivo local. No se verificaron el autor ni la procedencia. Instalarlo no ejecuta código ni concede permisos."
+
+#: portable_plugins_install
+msgid "Instalar plugin"
+msgstr "Instalar plugin"
+
+#: portable_plugins_replace
+msgid "Substituir plugin"
+msgstr "Reemplazar plugin"
+
+#: portable_plugins_inactive
+msgid "Plugin instalado. Nenhuma permissão concedida."
+msgstr "Plugin instalado. No se concedieron permisos."
+
+#: portable_plugins_saved
+msgid "Plugin instalado. Abra para usar."
+msgstr "Plugin instalado. Ábrelo para usarlo."
+
+#: portable_plugins_installed_unavailable
+msgid "Por %1$s. Versão %2$s. Não pode ser aberto nesta versão do KeyTune."
+msgstr "De %1$s. Versión %2$s. No se puede abrir en esta versión de KeyTune."
+
+#: portable_plugins_cannot_open
+msgid "O KeyTune pode guardar o pacote, mas esta versão não pode abrir este plugin."
+msgstr "KeyTune puede guardar el paquete, pero esta versión no puede abrir el plugin."
+
+#: portable_plugins_playback_question
+msgid "Neste plugin, abrir permite ler o título, o artista e o estado da faixa atual enquanto a tela estiver aberta. Permitir a leitura para %1$s?"
+msgstr "Al abrir este plugin, puede leer el título, el artista y el estado de la pista actual mientras su pantalla esté abierta. ¿Permitir el acceso a %1$s?"

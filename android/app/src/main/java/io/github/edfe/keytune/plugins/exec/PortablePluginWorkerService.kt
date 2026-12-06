@@ -10,13 +10,12 @@ import android.os.Message
 import android.os.Messenger
 import android.os.Process
 import android.os.RemoteException
+import io.github.edfe.keytune.plugins.install.PortablePluginPackage
 import java.io.File
 
 /**
- * An isolated UID service with a fixed probe and a built-in demo. Requests carry two ints and a reply
- * endpoint: no Bundle, file descriptors, paths, source text, or host credentials are read.
- * Android's non-exported manifest boundary controls service binding; Messenger adds the kernel
- * caller UID so a forwarded binder does not let another app send a valid request.
+ * Android's non-exported service and Messenger sender UID gate bound requests. Only bounded
+ * source/input bytes enter the isolated UID; no paths, descriptors, host credentials or callbacks.
  */
 class PortablePluginWorkerService : Service() {
     private val endpoint = Messenger(Handler(Looper.getMainLooper(), ::handleMessage))
@@ -27,7 +26,7 @@ class PortablePluginWorkerService : Service() {
     private fun handleMessage(message: Message): Boolean = with(PortablePluginWorkerProtocol) {
         val hostUid = applicationInfo.uid
         val workerUid = Process.myUid()
-        if ((message.what != PROBE && message.what != DEMO) || message.arg1 == 0 || message.arg2 != VERSION ||
+        if ((message.what != PROBE && message.what != VIEW) || message.arg1 == 0 || message.arg2 != VERSION ||
             message.sendingUid != hostUid || workerUid == hostUid
         ) return@with true
         val recipient = message.replyTo ?: return@with true
@@ -38,14 +37,28 @@ class PortablePluginWorkerService : Service() {
         if (!appFiles.canRead() && !sentinel.canRead()) flags = flags or APP_FILE_DENIED
         val report = Message.obtain(
             null,
-            if (message.what == DEMO) DEMO_REPORT else REPORT,
+            when (message.what) {
+                VIEW -> VIEW_REPORT
+                else -> REPORT
+            },
             message.arg1,
             flags,
         )
-        if (message.what == DEMO && flags == SAFE_FLAGS) {
-            runBoundedDemo()?.takeIf { it.size in 1..MAX_DEMO_JSON_BYTES }?.let { json ->
-                report.data = Bundle().apply { putByteArray(KEY_VIEW, json) }
+        if (flags == SAFE_FLAGS) {
+            val view = when (message.what) {
+                VIEW -> {
+                    val data = message.peekData()
+                    val source = data?.getByteArray(KEY_SOURCE)
+                    val input = data?.getByteArray(KEY_INPUT)
+                    if (source != null && source.size in 1..PortablePluginPackage.MAX_ENTRYPOINT_BYTES &&
+                        input != null && input.size in 1..MAX_INPUT_BYTES
+                    ) runBounded { PortablePluginViewNative.evaluateView(source, input) }
+                        ?.takeIf { it.size in 1..MAX_VIEW_JSON_BYTES }
+                    else null
+                }
+                else -> null
             }
+            if (view != null) report.data = Bundle().apply { putByteArray(KEY_VIEW, view) }
         }
         try {
             recipient.send(report)
@@ -55,7 +68,7 @@ class PortablePluginWorkerService : Service() {
         true
     }
 
-    private fun runBoundedDemo(): ByteArray? {
+    private fun runBounded(evaluate: () -> ByteArray?): ByteArray? {
         // A native interruption budget protects normal execution; this independent
         // thread kills only the isolated worker if JNI fails to return in time.
         val watchdog = Thread({
@@ -65,12 +78,12 @@ class PortablePluginWorkerService : Service() {
             } catch (_: InterruptedException) {
                 // Normal completion.
             }
-        }, "portable-demo-watchdog").apply {
+        }, "portable-view-watchdog").apply {
             isDaemon = true
             start()
         }
         return try {
-            PortablePluginDemoNative.evaluateFixture()
+            evaluate()
         } catch (_: LinkageError) {
             null
         } finally {

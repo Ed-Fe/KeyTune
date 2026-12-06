@@ -3,6 +3,7 @@ package io.github.edfe.keytune.ui
 import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
+import io.github.edfe.keytune.core.DownloadFilename
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Cue
@@ -27,6 +28,11 @@ class KeyTubeListFragment : KeyTubeScreen() {
 
     private val kind: KeyTubeItem.Kind
         get() = runCatching { KeyTubeItem.Kind.valueOf(args.getString(ARG_KIND).orEmpty()) }.getOrDefault(KeyTubeItem.Kind.PLAYLIST)
+
+    override fun downloadPosition(index: Int): DownloadFilename.PlaylistPosition? =
+        if (kind == KeyTubeItem.Kind.PLAYLIST || kind == KeyTubeItem.Kind.ALBUM) {
+            DownloadFilename.PlaylistPosition(screenTitle, index + 1, items.size)
+        } else null
 
     /** O link do canal que esta tela mostra, quando ela é um canal do YouTube. */
     private val channelUrl: String?
@@ -241,7 +247,7 @@ class KeyTubeListFragment : KeyTubeScreen() {
                     ScreenAction(getString(R.string.add_to_queue)) { enqueue(items) },
                     ScreenAction(getString(R.string.add_to_playlist)) { PlaylistPicker.add(this, entriesOf(items)) },
                     ScreenAction(getString(R.string.download_all)) {
-                        DownloadActions.requestAll(main, items.mapNotNull(MediaItems::keyTube), screenTitle)
+                        DownloadActions.requestAll(main, items.map(MediaItems::keyTube), screenTitle)
                     },
                     findAction(),
                 )
