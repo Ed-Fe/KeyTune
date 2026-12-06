@@ -47,6 +47,24 @@ jobs:
             python runtime/portable_plugins/test_runner.py build/portable-proof/keytune-portable-proof
           }
 
+      - name: Exercise Windows AppContainer fixture
+        if: runner.os == 'Windows'
+        run: |
+          cmake -S runtime/portable_plugins/windows -B build/windows-launcher
+          cmake --build build/windows-launcher --config Release
+          $fixture = Join-Path $env:RUNNER_TEMP "keytune-fixture-$([guid]::NewGuid())"
+          New-Item -Type Directory $fixture | Out-Null
+          try {
+            Copy-Item build/windows-launcher/Release/keytune-portable-fixture-launcher.exe $fixture
+            Copy-Item build/portable-proof/Release/keytune-portable-proof.exe $fixture
+            icacls $fixture /grant '*S-1-15-2-1:(OI)(CI)(RX)'
+            if ($LASTEXITCODE) { throw 'Failed to grant fixture read/execute' }
+            python runtime/portable_plugins/windows/test_fixture.py (Join-Path $fixture keytune-portable-fixture-launcher.exe)
+            if ($LASTEXITCODE) { throw 'Isolated fixture failed' }
+          } finally {
+            Remove-Item -Force -Recurse $fixture
+          }
+
   android-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 25

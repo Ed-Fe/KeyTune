@@ -19,7 +19,15 @@ Windows e no Android. Ele decide URLs, seletores, paginação e o formato do res
 o host fornece HTTP e leitura do HTML. Rode o teste do contrato com
 `node --test examples/plugins/portable-source/plugin.test.mjs`. O Node serve só
 como banco de testes com respostas simuladas, não como sandbox nem runtime do app.
-O manifesto `keytune-plugin.preview.json` documenta o formato; ele ainda não é instalável.
+O manifesto `keytune-plugin.preview.json` documenta o formato. Para criar o mesmo pacote
+de teste nos dois hosts, rode:
+
+```sh
+python scripts/package_portable_fixture.py arquivo.ktplugin
+```
+
+O comando imprime o SHA-256 do pacote reproduzível. Ele não assina nem publica
+o arquivo. O pacote serve para testar a inspeção sem ativar código.
 
 ## Console de desenvolvimento: sem empacotar
 
