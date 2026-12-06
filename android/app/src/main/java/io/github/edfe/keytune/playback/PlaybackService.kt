@@ -575,6 +575,8 @@ class PlaybackService : MediaSessionService() {
             val title = item?.let { MediaItems.label(it.mediaMetadata) }.orEmpty().ifEmpty { getString(R.string.untitled) }
             val message = if (videoId != null) {
                 KeyTubeException.message(this@PlaybackService, error)
+            } else if (item?.let(MediaItems::externalWebUrl) != null && status != null) {
+                getString(R.string.web_stream_http_error, title, status.responseCode)
             } else {
                 getString(R.string.playback_error, title)
             }

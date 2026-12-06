@@ -2091,6 +2091,14 @@ msgstr ""
 msgid "Não deu para tocar %1$s."
 msgstr ""
 
+#. web_link_resolution_error
+msgid "Não deu para encontrar o áudio ou vídeo no link de %1$s."
+msgstr ""
+
+#. web_stream_http_error
+msgid "Não deu para carregar %1$s. O servidor retornou o erro HTTP %2$d."
+msgstr ""
+
 #. keytube_title
 msgid "KeyTube"
 msgstr ""
@@ -6281,4 +6289,240 @@ msgstr ""
 
 #. download_error_stream_unsupported
 msgid "Não dá pra baixar esse tipo de transmissão."
+msgstr ""
+
+#. portable_plugins_title
+msgid "Plugins"
+msgstr ""
+
+#. portable_plugins_preferences_detail
+msgid "Arquivos de plugins e demonstração portátil"
+msgstr ""
+
+#. portable_plugins_preview
+msgid "Prévia de plugins portáteis"
+msgstr ""
+
+#. portable_plugins_preview_info
+msgid "Nesta prévia, você pode guardar arquivos de plugins para teste. Só a demonstração integrada pode rodar. O catálogo online ainda não está disponível."
+msgstr ""
+
+#. portable_plugins_demo
+msgid "Testar plugin de exemplo"
+msgstr ""
+
+#. portable_plugins_demo_info
+msgid "Abre uma tela de exemplo produzida em um processo separado, sem acessar a rede."
+msgstr ""
+
+#. portable_plugins_import
+msgid "Instalar arquivo .ktplugin"
+msgstr ""
+
+#. portable_plugins_import_info
+msgid "Escolha um arquivo no aparelho e revise os dados e as permissões antes de guardar."
+msgstr ""
+
+#. portable_plugins_installed
+msgid "Arquivos instalados"
+msgstr ""
+
+#. portable_plugins_installed_row
+msgid "Por %1$s. Versão %2$s. Inativo."
+msgstr ""
+
+#. portable_plugins_none
+msgid "Nenhum arquivo de plugin instalado."
+msgstr ""
+
+#. portable_plugins_details
+msgid "Detalhes do plugin"
+msgstr ""
+
+#. portable_plugins_loading
+msgid "Carregando arquivos de plugins…"
+msgstr ""
+
+#. portable_plugins_storage_error
+msgid "Não foi possível atualizar a lista de plugins ou concluir a ação. Abra a tela de novo e tente novamente."
+msgstr ""
+
+#. portable_plugins_invalid
+msgid "Não foi possível ler o arquivo ou ele não é um pacote .ktplugin válido para Android."
+msgstr ""
+
+#. portable_plugins_inspecting
+msgid "Verificando o arquivo de plugin…"
+msgstr ""
+
+#. portable_plugins_already_installed
+msgid "Este mesmo arquivo de plugin já está instalado."
+msgstr ""
+
+#. portable_plugins_local_unverified
+msgid "Arquivo local. O autor e a procedência não foram verificados. Nenhuma permissão será concedida e o código não será executado."
+msgstr ""
+
+#. portable_plugins_replaces
+msgid "O novo arquivo substituirá a versão %1$s que está guardada neste aparelho."
+msgstr ""
+
+#. portable_plugins_review
+msgid "Revisar arquivo de plugin"
+msgstr ""
+
+#. portable_plugins_review_update
+msgid "Revisar substituição do plugin"
+msgstr ""
+
+#. portable_plugins_install
+msgid "Instalar sem ativar"
+msgstr ""
+
+#. portable_plugins_replace
+msgid "Substituir sem ativar"
+msgstr ""
+
+#. portable_plugins_inactive
+msgid "Arquivo instalado e inativo. Nenhuma permissão foi concedida."
+msgstr ""
+
+#. portable_plugins_remove
+msgid "Remover arquivo de plugin"
+msgstr ""
+
+#. portable_plugins_remove_question
+msgid "Remover %1$s, versão %2$s, dos arquivos do KeyTune?"
+msgstr ""
+
+#. portable_plugins_removing
+msgid "Removendo o arquivo de plugin…"
+msgstr ""
+
+#. portable_plugins_installing
+msgid "Guardando o arquivo de plugin…"
+msgstr ""
+
+#. portable_plugins_removed
+msgid "Arquivo de plugin removido."
+msgstr ""
+
+#. portable_plugins_saved
+msgid "Arquivo de plugin instalado, sem ativar."
+msgstr ""
+
+#. portable_plugins_identity
+msgid "%1$s. Autor declarado: %2$s. Versão: %3$s."
+msgstr ""
+
+#. portable_plugins_identifier
+msgid "Identificador: %1$s"
+msgstr ""
+
+#. portable_plugins_target
+msgid "API %1$s. Requer KeyTune %2$s ou mais recente."
+msgstr ""
+
+#. portable_plugins_no_requests
+msgid "Nenhuma"
+msgstr ""
+
+#. portable_plugins_permissions
+msgid "Permissões solicitadas, não concedidas:\n%1$s"
+msgstr ""
+
+#. portable_plugins_origins
+msgid "Endereços de rede solicitados:\n%1$s"
+msgstr ""
+
+#. portable_plugins_fingerprint
+msgid "Impressão digital SHA-256: %1$s"
+msgstr ""
+
+#. portable_plugins_demo_loading
+msgid "Abrindo a demonstração de plugin…"
+msgstr ""
+
+#. portable_plugins_demo_action
+msgid "Botão de demonstração acionado. Nenhum arquivo ou site foi acessado."
+msgstr ""
+
+#. portable_plugins_demo_limit
+msgid "Os controles servem para testar a interface. Eles não abrem sites nem executam ações do plugin."
+msgstr ""
+
+#. portable_plugins_demo_failed
+msgid "Não foi possível executar a demonstração de plugin com segurança."
+msgstr ""
+
+#. portable_permission_playback_read
+msgid "Ler o estado da reprodução"
+msgstr ""
+
+#. portable_permission_playback_control
+msgid "Controlar a reprodução"
+msgstr ""
+
+#. portable_permission_library_read
+msgid "Consultar a biblioteca"
+msgstr ""
+
+#. portable_permission_library_write
+msgid "Alterar a biblioteca"
+msgstr ""
+
+#. portable_permission_network
+msgid "Acessar a rede"
+msgstr ""
+
+#. portable_permission_filesystem_read
+msgid "Ler arquivos"
+msgstr ""
+
+#. portable_permission_filesystem_write
+msgid "Gravar arquivos"
+msgstr ""
+
+#. portable_permission_clipboard
+msgid "Ler ou alterar a área de transferência"
+msgstr ""
+
+#. portable_permission_notifications
+msgid "Mostrar avisos"
+msgstr ""
+
+#. portable_permission_menu
+msgid "Adicionar itens a menus"
+msgstr ""
+
+#. portable_permission_tab
+msgid "Adicionar abas"
+msgstr ""
+
+#. portable_permission_view
+msgid "Adicionar telas"
+msgstr ""
+
+#. portable_permission_settings
+msgid "Guardar configurações do plugin"
+msgstr ""
+
+#. portable_permission_youtube_read
+msgid "Consultar dados do YouTube Music"
+msgstr ""
+
+#. portable_permission_youtube_write
+msgid "Alterar dados do YouTube Music"
+msgstr ""
+
+#. portable_permission_ytdlp
+msgid "Usar o resolvedor yt-dlp"
+msgstr ""
+
+#. portable_permission_autodj
+msgid "Analisar faixas para o AutoDJ"
+msgstr ""
+
+#. portable_permission_media_source
+msgid "Oferecer fontes de mídia"
 msgstr ""

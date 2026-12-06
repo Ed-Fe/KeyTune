@@ -101,6 +101,13 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- Prova do processo separado: não instala nem executa código de plugins. -->
+        <service
+            android:name=".plugins.exec.PortablePluginWorkerService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":portable_plugin_worker" />
+
         <!-- A resposta do instalador de pacotes; só o sistema, pela PendingIntent do app, chega aqui. -->
         <receiver
             android:name=".update.UpdateInstallReceiver"

@@ -997,6 +997,14 @@ msgstr "Enfatiza el ritmo, el subgrave y el brillo electrónico."
 msgid "Não deu para tocar %1$s."
 msgstr "No se pudo reproducir %1$s."
 
+#. web_link_resolution_error
+msgid "Não deu para encontrar o áudio ou vídeo no link de %1$s."
+msgstr "No se pudo encontrar audio o vídeo en el enlace de %1$s."
+
+#. web_stream_http_error
+msgid "Não deu para carregar %1$s. O servidor retornou o erro HTTP %2$d."
+msgstr "No se pudo cargar %1$s. El servidor devolvió el error HTTP %2$d."
+
 #. keytube_title
 msgid "KeyTube"
 msgstr "KeyTube"
@@ -5949,3 +5957,180 @@ msgstr "No se pudo abrir este enlace multimedia."
 #. download_error_stream_unsupported
 msgid "Não dá pra baixar esse tipo de transmissão."
 msgstr "No se puede descargar este tipo de transmisión."
+
+msgid "Plugins"
+msgstr "Complementos"
+
+msgid "Arquivos de plugins e demonstração portátil"
+msgstr "Archivos de complementos y demostración portátil"
+
+msgid "Prévia de plugins portáteis"
+msgstr "Vista previa de complementos portátiles"
+
+msgid "Nesta prévia, você pode guardar arquivos de plugins para teste. Só a demonstração integrada pode rodar. O catálogo online ainda não está disponível."
+msgstr "En esta vista previa puedes guardar archivos de complementos para probar. Solo se puede ejecutar la demostración integrada. El catálogo en línea aún no está disponible."
+
+msgid "Testar plugin de exemplo"
+msgstr "Probar el complemento de ejemplo"
+
+msgid "Abre uma tela de exemplo produzida em um processo separado, sem acessar a rede."
+msgstr "Abre una pantalla de ejemplo producida en un proceso separado, sin acceder a la red."
+
+msgid "Instalar arquivo .ktplugin"
+msgstr "Instalar archivo .ktplugin"
+
+msgid "Escolha um arquivo no aparelho e revise os dados e as permissões antes de guardar."
+msgstr "Elige un archivo del dispositivo y revisa los datos y permisos antes de guardarlo."
+
+msgid "Arquivos instalados"
+msgstr "Archivos instalados"
+
+msgid "Por %1$s. Versão %2$s. Inativo."
+msgstr "Por %1$s. Versión %2$s. Inactivo."
+
+msgid "Nenhum arquivo de plugin instalado."
+msgstr "No hay archivos de complementos instalados."
+
+msgid "Detalhes do plugin"
+msgstr "Detalles del complemento"
+
+msgid "Carregando arquivos de plugins…"
+msgstr "Cargando archivos de complementos…"
+
+msgid "Não foi possível atualizar a lista de plugins ou concluir a ação. Abra a tela de novo e tente novamente."
+msgstr "No se pudo actualizar la lista de complementos o terminar la acción. Vuelve a abrir la pantalla e inténtalo otra vez."
+
+msgid "Não foi possível ler o arquivo ou ele não é um pacote .ktplugin válido para Android."
+msgstr "No se pudo leer el archivo o no es un paquete .ktplugin válido para Android."
+
+msgid "Verificando o arquivo de plugin…"
+msgstr "Verificando el archivo del complemento…"
+
+msgid "Este mesmo arquivo de plugin já está instalado."
+msgstr "Este mismo archivo de complemento ya está instalado."
+
+msgid "Arquivo local. O autor e a procedência não foram verificados. Nenhuma permissão será concedida e o código não será executado."
+msgstr "Archivo local. El autor y el origen no se han verificado. No se concederán permisos ni se ejecutará el código."
+
+msgid "O novo arquivo substituirá a versão %1$s que está guardada neste aparelho."
+msgstr "El archivo nuevo sustituirá la versión %1$s guardada en este dispositivo."
+
+msgid "Revisar arquivo de plugin"
+msgstr "Revisar archivo del complemento"
+
+msgid "Revisar substituição do plugin"
+msgstr "Revisar sustitución del complemento"
+
+msgid "Instalar sem ativar"
+msgstr "Instalar sin activar"
+
+msgid "Substituir sem ativar"
+msgstr "Sustituir sin activar"
+
+msgid "Arquivo instalado e inativo. Nenhuma permissão foi concedida."
+msgstr "Archivo instalado e inactivo. No se ha concedido ningún permiso."
+
+msgid "Remover arquivo de plugin"
+msgstr "Quitar archivo del complemento"
+
+msgid "Remover %1$s, versão %2$s, dos arquivos do KeyTune?"
+msgstr "¿Quitar %1$s, versión %2$s, de los archivos de KeyTune?"
+
+msgid "Removendo o arquivo de plugin…"
+msgstr "Quitando el archivo del complemento…"
+
+msgid "Guardando o arquivo de plugin…"
+msgstr "Guardando el archivo del complemento…"
+
+msgid "Arquivo de plugin removido."
+msgstr "Archivo del complemento eliminado."
+
+msgid "Arquivo de plugin instalado, sem ativar."
+msgstr "Archivo del complemento instalado sin activar."
+
+msgid "%1$s. Autor declarado: %2$s. Versão: %3$s."
+msgstr "%1$s. Autor declarado: %2$s. Versión: %3$s."
+
+msgid "Identificador: %1$s"
+msgstr "Identificador: %1$s"
+
+msgid "API %1$s. Requer KeyTune %2$s ou mais recente."
+msgstr "API %1$s. Requiere KeyTune %2$s o posterior."
+
+msgid "Nenhuma"
+msgstr "Ninguno"
+
+msgid "Permissões solicitadas, não concedidas:\n%1$s"
+msgstr "Permisos solicitados, no concedidos:\n%1$s"
+
+msgid "Endereços de rede solicitados:\n%1$s"
+msgstr "Orígenes de red solicitados:\n%1$s"
+
+msgid "Impressão digital SHA-256: %1$s"
+msgstr "Huella SHA-256: %1$s"
+
+msgid "Abrindo a demonstração de plugin…"
+msgstr "Abriendo la demostración del complemento…"
+
+msgid "Botão de demonstração acionado. Nenhum arquivo ou site foi acessado."
+msgstr "Botón de demostración activado. No se accedió a ningún archivo o sitio."
+
+msgid "Os controles servem para testar a interface. Eles não abrem sites nem executam ações do plugin."
+msgstr "Usa estos controles para probar la interfaz. No abren sitios ni ejecutan acciones del complemento."
+
+msgid "Não foi possível executar a demonstração de plugin com segurança."
+msgstr "No se pudo ejecutar la demostración del complemento de forma segura."
+
+msgid "Ler o estado da reprodução"
+msgstr "Leer el estado de la reproducción"
+
+msgid "Controlar a reprodução"
+msgstr "Controlar la reproducción"
+
+msgid "Consultar a biblioteca"
+msgstr "Consultar la biblioteca"
+
+msgid "Alterar a biblioteca"
+msgstr "Modificar la biblioteca"
+
+msgid "Acessar a rede"
+msgstr "Acceder a la red"
+
+msgid "Ler arquivos"
+msgstr "Leer archivos"
+
+msgid "Gravar arquivos"
+msgstr "Escribir archivos"
+
+msgid "Ler ou alterar a área de transferência"
+msgstr "Leer o modificar el portapapeles"
+
+msgid "Mostrar avisos"
+msgstr "Mostrar avisos"
+
+msgid "Adicionar itens a menus"
+msgstr "Añadir elementos a los menús"
+
+msgid "Adicionar abas"
+msgstr "Añadir pestañas"
+
+msgid "Adicionar telas"
+msgstr "Añadir pantallas"
+
+msgid "Guardar configurações do plugin"
+msgstr "Guardar la configuración del complemento"
+
+msgid "Consultar dados do YouTube Music"
+msgstr "Consultar datos de YouTube Music"
+
+msgid "Alterar dados do YouTube Music"
+msgstr "Modificar datos de YouTube Music"
+
+msgid "Usar o resolvedor yt-dlp"
+msgstr "Usar el resolutor yt-dlp"
+
+msgid "Analisar faixas para o AutoDJ"
+msgstr "Analizar pistas para AutoDJ"
+
+msgid "Oferecer fontes de mídia"
+msgstr "Ofrecer fuentes multimedia"

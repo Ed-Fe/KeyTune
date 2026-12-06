@@ -10,6 +10,7 @@ import io.github.edfe.keytune.data.Settings
 import io.github.edfe.keytune.keytube.KeyTubeStreams
 import io.github.edfe.keytune.keytube.YouTubeMusicAccount
 import io.github.edfe.keytune.library.LibraryRepository
+import io.github.edfe.keytune.plugins.exec.PortablePluginWorkerProtocol
 import io.github.edfe.keytune.podcasts.PodcastRepository
 import io.github.edfe.keytune.radio.RadioBrowserClient
 
@@ -40,6 +41,8 @@ class KeyTuneApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // O processo isolado também cria a Application, mas não pode abrir os dados do app.
+        if (!PortablePluginWorkerProtocol.hasHostPermissions(this)) return
         // As cores do papel de parede (Material You) no Android 12 ou mais novo; antes, as do tema.
         com.google.android.material.color.DynamicColors.applyToActivitiesIfAvailable(this)
         // O áudio do KeyTube usa a conta só quando o YouTube pede para confirmar que não é robô.

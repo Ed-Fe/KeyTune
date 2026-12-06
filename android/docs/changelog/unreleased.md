@@ -6,6 +6,10 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 
 ### Adicionado
 
+#### Plugins
+
+- **Plugins portáteis (prévia no Android)**: em **Preferências > Plugins**, abra a demonstração integrada e inspecione ou guarde um pacote local `.ktplugin`. Pacotes externos guardados ficam inativos e não executam código. O catálogo público não foi habilitado.
+
 #### Biblioteca e playlists
 
 - **Biblioteca**: escolha uma pasta do celular e navegue pelas pastas e pelos arquivos, com busca pelo nome em toda a biblioteca e **Classificar por** nome, data, tipo ou tamanho. Uma pasta toca com ou sem as subpastas, e as playlists M3U dela abrem, mesmo com caminhos do Windows.
