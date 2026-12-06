@@ -1273,9 +1273,9 @@ If the player cannot start when KeyTune opens, the same diagnostics run by thems
 
 ## Plugins and marketplace
 
-Open **Settings > Manage plugins...** to install a `.ktplugin` file or choose **Open marketplace**. Select a plugin, check the author, version, source, permissions and isolation and confirm with **Install and enable**. The manager also enables, disables and uninstalls plugins.
+Open **Plugins > Manage plugins...** to install a `.ktplugin` file or choose **Open marketplace**. Select a plugin, check the author, version, source, permissions and isolation and confirm with **Install and enable**. The manager also enables, disables and uninstalls plugins.
 
-The actions plugins add are in **Settings > Plugin actions**. Plugins can also offer tabs and screens. Install only code from authors you trust: running in a separate process is not a security sandbox. The verification badge indicates a provenance review, not a security guarantee.
+The actions plugins add are in **Plugins > Plugin actions**. Plugins can also offer tabs and screens. Install only code from authors you trust: running in a separate process is not a security sandbox. The verification badge indicates a provenance review, not a security guarantee.
 
 The [development and API 3.0 guide](plugins.en.md) covers the manifest, permissions, methods, events and publishing. It ships with the player and can be read offline; external links require internet.
 

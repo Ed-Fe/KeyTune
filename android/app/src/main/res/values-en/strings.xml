@@ -1661,6 +1661,7 @@
     <string name="open_media_link_invalid">Could not open this media link.</string>
     <string name="download_error_stream_unsupported">This kind of stream cannot be downloaded.</string>
     <string name="portable_plugins_title">Plugins</string>
+    <string name="portable_plugins_manage">Manage plugins</string>
     <string name="portable_plugins_preferences_detail">Find, install and manage plugins</string>
     <string name="portable_plugins_marketplace">Plugin marketplace</string>
     <string name="portable_plugins_search">Search marketplace</string>

@@ -644,10 +644,12 @@ class FrameUIMixin:
         self.menu_customize_keyboard_id = wx.NewIdRef()
         settings_menu.Append(self.menu_preferences_id, _("&Preferências\tCtrl+,"))
         settings_menu.Append(self.menu_customize_keyboard_id, _("Personalizar &teclado..."))
-        settings_menu.AppendSeparator()
-        settings_menu.Append(self.menu_manage_plugins_id, _("&Gerenciar plugins..."))
+
+        plugins_menu = wx.Menu()
+        plugins_menu.Append(self.menu_manage_plugins_id, _("&Gerenciar plugins..."))
+        plugins_menu.AppendSeparator()
         self.plugins_extensions_menu = wx.Menu()
-        settings_menu.AppendSubMenu(self.plugins_extensions_menu, _("Ações de p&lugins"))
+        plugins_menu.AppendSubMenu(self.plugins_extensions_menu, _("Ações de p&lugins"))
 
         help_menu = wx.Menu()
         self.menu_open_manual_id = wx.NewIdRef()
@@ -677,6 +679,7 @@ class FrameUIMixin:
         menu_bar.Append(library_menu, _("&Biblioteca"))
         menu_bar.Append(tabs_menu, _("A&bas"))
         menu_bar.Append(settings_menu, _("Con&figurações"))
+        menu_bar.Append(plugins_menu, _("&Plugins"))
         menu_bar.Append(help_menu, _("A&juda"))
         self.SetMenuBar(menu_bar)
         self._refresh_recent_menus()

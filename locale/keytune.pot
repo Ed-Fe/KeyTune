@@ -636,6 +636,10 @@ msgstr ""
 msgid "&Permissões solicitadas e aviso de segurança"
 msgstr ""
 
+#: src/player/frames/ui.py
+msgid "&Plugins"
+msgstr ""
+
 #: src/player/plugins/dialog.py
 msgid "&Plugins disponíveis:"
 msgstr ""
@@ -10406,6 +10410,10 @@ msgstr ""
 
 #: src/player/plugins/dialog.py
 msgid "Plugin instalado. O runtime portátil não está disponível nesta versão do Windows."
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "Plugin instalado. Para usar pelo código-fonte, prepare o runtime isolado uma vez e reabra o gerenciador: uv run python scripts/build_portable_plugin_runtime.py develop"
 msgstr ""
 
 #: src/player/plugins/dialog.py

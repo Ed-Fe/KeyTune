@@ -10769,3 +10769,9 @@ msgstr "Reproducir efectos de DJ durante las transiciones"
 
 msgid "Estilo da sequência e das transições. Ative o AutoDJ em Recursos adicionais."
 msgstr "Estilo de la secuencia y las transiciones. Activa AutoDJ en Recursos adicionales."
+
+msgid "&Plugins"
+msgstr "&Plugins"
+
+msgid "Plugin instalado. Para usar pelo código-fonte, prepare o runtime isolado uma vez e reabra o gerenciador: uv run python scripts/build_portable_plugin_runtime.py develop"
+msgstr "Plugin instalado. Para usarlo desde el código fuente, prepara el entorno aislado una vez y vuelve a abrir el administrador: uv run python scripts/build_portable_plugin_runtime.py develop"

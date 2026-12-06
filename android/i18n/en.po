@@ -6352,3 +6352,6 @@ msgstr "Podcast country"
 
 msgid "Seguir as rádios online (%1$s)"
 msgstr "Follow online radio (%1$s)"
+
+msgid "Gerenciar plugins"
+msgstr "Manage plugins"

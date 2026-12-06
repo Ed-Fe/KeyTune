@@ -6375,6 +6375,10 @@ msgstr ""
 msgid "Plugins"
 msgstr ""
 
+#. portable_plugins_manage
+msgid "Gerenciar plugins"
+msgstr ""
+
 #. portable_plugins_preferences_detail
 msgid "Encontre, instale e gerencie plugins"
 msgstr ""

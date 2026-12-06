@@ -1732,6 +1732,7 @@
     <string name="open_media_link_invalid">Não foi possível abrir esse link de mídia.</string>
     <string name="download_error_stream_unsupported">Não dá pra baixar esse tipo de transmissão.</string>
     <string name="portable_plugins_title">Plugins</string>
+    <string name="portable_plugins_manage">Gerenciar plugins</string>
     <string name="portable_plugins_preferences_detail">Encontre, instale e gerencie plugins</string>
     <string name="portable_plugins_marketplace">Catálogo de plugins</string>
     <string name="portable_plugins_search">Buscar no catálogo</string>

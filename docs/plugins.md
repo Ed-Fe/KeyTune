@@ -7,7 +7,11 @@ O KeyTune 2 possui uma API pública baseada em capacidades, descoberta por manif
 
 ## Plugins portáteis no Windows e no Android
 
-No Windows, abra o **Gerenciador de plugins**, escolha **Abrir marketplace** e instale o pacote. De volta à lista de instalados, selecione a versão portátil e use **Abrir plugin**. No Android, use **Preferências > Plugins > Buscar no catálogo**. Os plugins Python legados permanecem separados no Windows.
+No Windows, abra o **Gerenciador de plugins**, escolha **Abrir marketplace** e instale o pacote. De volta à lista de instalados, selecione a versão portátil e use **Abrir plugin**. Os plugins Python legados permanecem separados no Windows.
+
+No Android, toque na aba **Plugins** para abrir um plugin instalado. Use **Gerenciar plugins** nessa mesma aba para entrar no catálogo ou instalar um pacote.
+
+No Windows, o instalador e o ZIP portátil já trazem o runtime. Para rodar pelo código-fonte, instale CMake e as ferramentas C++ x64 do Visual Studio (MSVC). Na raiz do repositório, rode `uv sync` e depois `uv run python scripts/build_portable_plugin_runtime.py develop`. Abra normalmente com `uv run keytune`. Refaça o runtime quando o código nativo ou a versão do QuickJS mudarem; não precisa empacotar o aplicativo.
 
 Os dois apps aceitam o mesmo pacote JavaScript que declara `ui.view` para abrir uma tela nativa. Opcionalmente, o plugin pode pedir `playback.read`: você decide ao abrir a tela se deseja compartilhar título, artista e estado da reprodução. Não há acesso à rede, a arquivos ou ao controle do player nesse formato. Instalar um pacote não executa seu código.
 

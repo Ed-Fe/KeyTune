@@ -1273,9 +1273,9 @@ Si el reproductor no consigue iniciarse al abrir KeyTune, el mismo diagnóstico 
 
 ## Plugins y marketplace
 
-Abre **Configuración > Gestionar plugins...** para instalar un archivo `.ktplugin` o elegir **Abrir marketplace**. Selecciona un plugin, comprueba autor, versión, origen, permisos y aislamiento y confirma con **Instalar y activar**. El gestor también activa, desactiva y desinstala plugins.
+Abre **Plugins > Gestionar plugins...** para instalar un archivo `.ktplugin` o elegir **Abrir marketplace**. Selecciona un plugin, comprueba autor, versión, origen, permisos y aislamiento y confirma con **Instalar y activar**. El gestor también activa, desactiva y desinstala plugins.
 
-Las acciones que añaden los plugins están en **Configuración > Acciones de plugins**. Los plugins también pueden ofrecer pestañas y pantallas. Instala solo código de autores en quienes confíes: ejecutarse en un proceso aparte no es un sandbox de seguridad. El sello de verificación indica una revisión de procedencia, no una garantía de seguridad.
+Las acciones que añaden los plugins están en **Plugins > Acciones de plugins**. Los plugins también pueden ofrecer pestañas y pantallas. Instala solo código de autores en quienes confíes: ejecutarse en un proceso aparte no es un sandbox de seguridad. El sello de verificación indica una revisión de procedencia, no una garantía de seguridad.
 
 La [guía de desarrollo y API 3.0](plugins.es.md) incluye el manifiesto, los permisos, los métodos, los eventos y la publicación. Acompaña al reproductor y se puede leer sin conexión; los enlaces externos requieren internet.
 
