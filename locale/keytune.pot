@@ -1445,6 +1445,10 @@ msgstr ""
 msgid "A&valiação mínima (0 ignora)"
 msgstr ""
 
+#: src/player/plugins/dialog.py
+msgid "API: {version}"
+msgstr ""
+
 #: src/player/convert/options.py
 msgid "AVI"
 msgstr ""
@@ -3174,6 +3178,10 @@ msgstr ""
 
 #: src/player/equalizer/loudness.py
 msgid "Cada mídia toca com o volume original."
+msgstr ""
+
+#: src/player/plugins/manifest.py
+msgid "Cada origem deve usar HTTPS, sem caminho, credenciais ou curingas."
 msgstr ""
 
 #: src/player/frames/download.py
@@ -5269,6 +5277,10 @@ msgid "Este item não tem transcrição para mostrar."
 msgstr ""
 
 #: src/player/plugins/dialog.py
+msgid "Este pacote requer o runtime JavaScript isolado e não é executado pelo host Python."
+msgstr ""
+
+#: src/player/plugins/dialog.py
 msgid "Este plugin será executado dentro do processo do KeyTune e terá o mesmo acesso do aplicativo ao computador. Ative somente código de um autor em quem você confia plenamente."
 msgstr ""
 
@@ -5974,6 +5986,10 @@ msgstr ""
 msgid "Incluir mídias remotas"
 msgstr ""
 
+#: src/player/plugins/dialog.py
+msgid "Incompatível: {reason}"
+msgstr ""
+
 #: src/player/frames/ui.py
 msgid "Inde&xar pasta na biblioteca..."
 msgstr ""
@@ -6012,8 +6028,16 @@ msgstr ""
 msgid "Informações da sessão AutoDJ"
 msgstr ""
 
+#: src/player/plugins/manifest.py
+msgid "Informe até 32 origens HTTPS para o plugin."
+msgstr ""
+
 #: src/player/youtube_music/dialog.py
 msgid "Informe o nome e a privacidade da nova playlist."
+msgstr ""
+
+#: src/player/plugins/manifest.py
+msgid "Informe plataformas válidas, sem duplicatas."
 msgstr ""
 
 #: src/player/frames/youtube_music/lifecycle.py
@@ -6415,6 +6439,10 @@ msgstr ""
 
 #: src/player/interface_sounds/labels.py
 msgid "KeyTune fechado"
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "KeyTune mínimo: {version}"
 msgstr ""
 
 #: src/player/frames/tray.py
@@ -6973,6 +7001,10 @@ msgstr ""
 
 #: src/player/convert/dialog.py
 msgid "Mesma pasta do arquivo original ou outra pasta à sua escolha. O arquivo original nunca é alterado."
+msgstr ""
+
+#: src/player/plugins/marketplace.py
+msgid "Metadados de compatibilidade incompletos no catálogo."
 msgstr ""
 
 #: src/player/youtube_music/auth.py
@@ -8718,7 +8750,7 @@ msgid "O Node.js ou o pacote YouTube.js não pôde ser preparado."
 msgstr ""
 
 #: src/player/plugins/installer.py
-msgid "O SHA-256 do pacote não corresponde ao catálogo."
+msgid "O SHA-256 do pacote não corresponde ao esperado."
 msgstr ""
 
 #: src/player/youtube_music/sponsorblock.py
@@ -8994,6 +9026,10 @@ msgstr ""
 msgid "O endereço não trouxe um feed de podcast que o KeyTune consiga ler."
 msgstr ""
 
+#: src/player/plugins/manifest.py
+msgid "O entrypoint JavaScript deve ser um arquivo .mjs relativo ao pacote."
+msgstr ""
+
 #: src/player/plugins/installer.py
 msgid "O entrypoint declarado não existe no pacote."
 msgstr ""
@@ -9089,6 +9125,14 @@ msgstr ""
 
 #: src/player/plugins/manifest.py
 msgid "O manifesto deve ser um objeto JSON."
+msgstr ""
+
+#: src/player/plugins/marketplace.py
+msgid "O manifesto do pacote não corresponde à entrada do marketplace."
+msgstr ""
+
+#: src/player/plugins/installer.py
+msgid "O manifesto do plugin excede 64 KB."
 msgstr ""
 
 #: src/player/optional_resources.py
@@ -9192,10 +9236,6 @@ msgstr ""
 msgid "O pacote não contém {name} na raiz."
 msgstr ""
 
-#: src/player/plugins/dialog.py
-msgid "O pacote não corresponde ao plugin selecionado no marketplace."
-msgstr ""
-
 #: src/player/optional_resources.py
 msgid "O pacote {name} não passou na validação de integridade."
 msgstr ""
@@ -9230,6 +9270,10 @@ msgstr ""
 
 #: src/player/plugins/dialog.py
 msgid "O plugin não iniciou e voltou a ficar desativado: {error}"
+msgstr ""
+
+#: src/player/plugins/manifest.py
+msgid "O plugin não é compatível com {platform}."
 msgstr ""
 
 #: src/player/tags/dialog.py
@@ -9310,6 +9354,10 @@ msgstr ""
 
 #: src/player/youtube_music/feedback_manager.py
 msgid "O resultado selecionado não pode ser salvo no YouTube Music."
+msgstr ""
+
+#: src/player/plugins/manifest.py
+msgid "O runtime {runtime} ainda não está disponível nesta versão do KeyTune."
 msgstr ""
 
 #: src/player/autodj/service.py
@@ -9494,6 +9542,10 @@ msgstr ""
 msgid "Ocultar na bandeja do sistema"
 msgstr ""
 
+#: src/player/plugins/manifest.py
+msgid "Oferecer fontes de mídia para busca e navegação"
+msgstr ""
+
 #: src/player/radio/panel.py
 #: src/player/youtube_music/panel.py
 msgid "Onde buscar"
@@ -9559,8 +9611,24 @@ msgstr ""
 msgid "Origem"
 msgstr ""
 
+#: src/player/plugins/manifest.py
+msgid "Origem HTTPS duplicada no manifesto."
+msgstr ""
+
+#: src/player/plugins/manifest.py
+msgid "Origem HTTPS inválida no manifesto."
+msgstr ""
+
 #: src/player/plugins/dialog.py
 msgid "Origem: {source}"
+msgstr ""
+
+#: src/player/plugins/manifest.py
+msgid "Origens de rede exigem um plugin JavaScript com permissão de rede."
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "Origens de rede: {origins}"
 msgstr ""
 
 #: src/player/download/options.py
@@ -9986,6 +10054,10 @@ msgstr ""
 msgid "Pesquisando {query}."
 msgstr ""
 
+#: src/player/plugins/dialog.py
+msgid "Plataformas: {platforms}"
+msgstr ""
+
 #: src/player/diagnostics/checks.py
 msgid "Player"
 msgstr ""
@@ -10140,16 +10212,24 @@ msgstr ""
 msgid "Plugin em uso"
 msgstr ""
 
-#: src/player/plugins/service.py
+#: src/player/plugins/manifest.py
 msgid "Plugin requer API {api_version}; o KeyTune oferece {host_version}."
 msgstr ""
 
-#: src/player/plugins/service.py
+#: src/player/plugins/manifest.py
 msgid "Plugin requer KeyTune {required_version} ou posterior; esta versão é {app_version}."
 msgstr ""
 
 #: src/player/plugins/dialog.py
 msgid "Plugins"
+msgstr ""
+
+#: src/player/plugins/manifest.py
+msgid "Plugins JavaScript exigem o modo sandbox."
+msgstr ""
+
+#: src/player/plugins/manifest.py
+msgid "Plugins Python só são compatíveis com Windows."
 msgstr ""
 
 #: src/player/plugins/dialog.py
@@ -11160,6 +11240,14 @@ msgstr ""
 msgid "Runtime JavaScript do YouTube Music"
 msgstr ""
 
+#: src/player/plugins/manifest.py
+msgid "Runtime de plugin desconhecido."
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "Runtime: {runtime}"
+msgstr ""
+
 #: src/player/radio/languages.py
 msgid "Russo"
 msgstr ""
@@ -11278,6 +11366,10 @@ msgstr ""
 
 #: src/player/equalizer/effects.py
 msgid "Salão de show"
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "Sandbox"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -12561,7 +12653,15 @@ msgid "Versão"
 msgstr ""
 
 #: src/player/plugins/marketplace.py
+msgid "Versão de API inválida no catálogo."
+msgstr ""
+
+#: src/player/plugins/marketplace.py
 msgid "Versão de catálogo incompatível."
+msgstr ""
+
+#: src/player/plugins/marketplace.py
+msgid "Versão mínima do KeyTune inválida no catálogo."
 msgstr ""
 
 #: src/main.py

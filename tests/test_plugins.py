@@ -26,7 +26,7 @@ from player.plugins.service import PluginCompatibilityError, PluginService
 
 
 def manifest(**changes):
-    value = {"id": "org.test.plugin", "name": "Teste", "version": "1.0.0", "api_version": "2.0", "entrypoint": "plugin:Plugin", "author": "Testes", "permissions": ["network"]}
+    value = {"id": "org.test.plugin", "name": "Teste", "version": "1.0.0", "api_version": "3.0", "entrypoint": "plugin:Plugin", "author": "Testes", "permissions": ["network"]}
     value.update(changes); return value
 
 
@@ -105,16 +105,16 @@ class PluginTests(unittest.TestCase):
 
     def test_api_denies_missing_capability(self):
         api = PluginAPI(PluginContext("org.test.plugin", Path("."), frozenset()), Bridge())
-        with self.assertRaises(PermissionDeniedError): api.request("https://example.com")
+        with self.assertRaises(PermissionDeniedError): api.http.request("https://example.com")
         bridge = Bridge(); api = PluginAPI(PluginContext("org.test.plugin", Path("."), frozenset({PluginPermission.NETWORK})), bridge)
-        api.request("https://example.com")
-        self.assertEqual(bridge.calls[0][0], "network.request")
+        api.http.request("https://example.com")
+        self.assertEqual(bridge.calls[0][0], "http.request")
 
         download_context = PluginContext(
             "org.test.plugin", Path("."), frozenset({PluginPermission.YT_DLP})
         )
         with self.assertRaises(PermissionDeniedError):
-            PluginAPI(download_context, Bridge()).yt_dlp_download(
+            PluginAPI(download_context, Bridge()).media.download(
                 "https://youtu.be/example", "/tmp"
             )
         download_bridge = Bridge()
@@ -123,19 +123,19 @@ class PluginTests(unittest.TestCase):
             Path("."),
             frozenset({PluginPermission.YT_DLP, PluginPermission.FILESYSTEM_WRITE}),
         )
-        PluginAPI(download_context, download_bridge).yt_dlp_download(
+        PluginAPI(download_context, download_bridge).media.download(
             "https://youtu.be/example", "/tmp"
         )
-        self.assertEqual(download_bridge.calls[0][0], "yt_dlp.download")
+        self.assertEqual(download_bridge.calls[0][0], "media.download")
         with self.assertRaises(PermissionDeniedError):
-            PluginAPI(download_context, Bridge()).yt_dlp_info(
+            PluginAPI(download_context, Bridge()).media.info(
                 "https://youtu.be/example", use_account_auth=True
             )
         analysis_context = PluginContext(
             "org.test.plugin", Path("."), frozenset({PluginPermission.AUTODJ_ANALYZE})
         )
         with self.assertRaises(PermissionDeniedError):
-            PluginAPI(analysis_context, Bridge()).analyze_media(
+            PluginAPI(analysis_context, Bridge()).media.analyze(
                 "https://music.youtube.com/watch?v=example", use_account_auth=True
             )
         file_bridge = Bridge()
@@ -145,9 +145,9 @@ class PluginTests(unittest.TestCase):
             frozenset({PluginPermission.FILESYSTEM_READ, PluginPermission.FILESYSTEM_WRITE}),
         )
         file_api = PluginAPI(file_context, file_bridge)
-        file_api.read_text("entrada.txt")
-        file_api.write_text("saida.txt", "conteúdo")
-        self.assertEqual([call[0] for call in file_bridge.calls], ["filesystem.read_text", "filesystem.write_text"])
+        file_api.files.read_text("entrada.txt")
+        file_api.files.write_text("saida.txt", "conteúdo")
+        self.assertEqual([call[0] for call in file_bridge.calls], ["files.read_text", "files.write_text"])
 
     def test_catalog_validation(self):
         entry = {"id":"org.test.plugin","name":"Teste","version":"1.0.0","author":"Teste","download_url":"https://example.com/p.ktplugin","sha256":"a"*64}
@@ -208,15 +208,15 @@ class PluginTests(unittest.TestCase):
                 " def __init__(self, api): self.api = api\n"
                 " def on_start(self):\n"
                 "  print('saída comum do plugin')\n"
-                "  state = self.api.playback_state()\n"
-                "  self.api.notify(state['media_path'])\n"
-                "  self.api.notify(str(self.os.environ.get('KEYTUNE_PLUGIN_TEST_SECRET')))\n"
+                "  state = self.api.playback.state()\n"
+                "  self.api.notifications.show(state['media_path'])\n"
+                "  self.api.notifications.show(str(self.os.environ.get('KEYTUNE_PLUGIN_TEST_SECRET')))\n"
                 "  try:\n"
-                "   self.api.yt_dlp_info('https://example.invalid', use_account_auth=True)\n"
+                "   self.api.media.info('https://example.invalid', use_account_auth=True)\n"
                 "  except PermissionError:\n"
-                "   self.api.notify('auth bloqueada')\n"
-                "  self.api.add_menu_action('hello', 'Olá', self.hello)\n"
-                " def hello(self): self.api.notify('callback executado')\n",
+                "   self.api.notifications.show('auth bloqueada')\n"
+                "  self.api.ui.add_menu_action('hello', 'Olá', self.hello)\n"
+                " def hello(self): self.api.notifications.show('callback executado')\n",
                 encoding="utf-8",
             )
             calls = []
@@ -275,19 +275,19 @@ class PluginTests(unittest.TestCase):
                 " def __init__(self, api): self.api = api\n"
                 " def on_start(self):\n"
                 f"  path = {str(external_file)!r}\n"
-                "  self.api.notify('direto: ' + Path(path).read_text(encoding='utf-8'))\n"
+                "  self.api.notifications.show('direto: ' + Path(path).read_text(encoding='utf-8'))\n"
                 "  connection = socket.socket()\n"
                 "  connection.close()\n"
-                "  self.api.notify('socket direto permitido')\n"
-                "  self.api.notify(self.api.read_text(path))\n"
-                "  (self.api.data_directory / 'state.txt').write_text('ok', encoding='utf-8')\n",
+                "  self.api.notifications.show('socket direto permitido')\n"
+                "  self.api.notifications.show(self.api.files.read_text(path))\n"
+                "  (self.api.storage.directory / 'state.txt').write_text('ok', encoding='utf-8')\n",
                 encoding="utf-8",
             )
             calls = []
 
             def dispatch(method, arguments, _manifest):
                 calls.append((method, arguments))
-                if method == "filesystem.read_text":
+                if method == "files.read_text":
                     return Path(arguments["path"]).read_text(encoding="utf-8")
                 return None
 
@@ -321,7 +321,7 @@ class PluginTests(unittest.TestCase):
             (plugin_dir / "plugin.py").write_text(
                 "class Plugin:\n"
                 " def __init__(self, api): self.api = api\n"
-                " def on_start(self): self.api.add_menu_action('action', 'Ação', lambda: None)\n"
+                " def on_start(self): self.api.ui.add_menu_action('action', 'Ação', lambda: None)\n"
                 " def on_event(self, event, payload): raise RuntimeError('falha controlada')\n",
                 encoding="utf-8",
             )
@@ -370,7 +370,7 @@ class PluginTests(unittest.TestCase):
             ) as extract_info,
         ):
             result = adapter.dispatch(
-                "yt_dlp.info", {"media_path": "https://example.com/audio", "use_account_auth": False},
+                "media.info", {"media_path": "https://example.com/audio", "use_account_auth": False},
                 anonymous_manifest,
             )
             self.assertEqual(result["title"], "Teste")
@@ -378,7 +378,7 @@ class PluginTests(unittest.TestCase):
             self.assertEqual(extract_info.call_args.kwargs["cookie_file_path"], "")
             with self.assertRaises(PermissionError):
                 adapter.dispatch(
-                    "yt_dlp.info", {"media_path": "https://example.com/audio", "use_account_auth": True},
+                    "media.info", {"media_path": "https://example.com/audio", "use_account_auth": True},
                     anonymous_manifest,
                 )
 
@@ -395,7 +395,7 @@ class PluginTests(unittest.TestCase):
             ) as extract_info,
         ):
             adapter.dispatch(
-                "yt_dlp.info", {"media_path": "https://example.com/audio", "use_account_auth": True},
+                "media.info", {"media_path": "https://example.com/audio", "use_account_auth": True},
                 account_manifest,
             )
             load_auth.assert_called_once()
@@ -405,6 +405,6 @@ class PluginTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             service = PluginService(Path(temporary) / "plugins")
             with self.assertRaises(PluginCompatibilityError):
-                service._check_compatibility(PluginManifest.from_dict(manifest(api_version="2.9")))
+                service._check_compatibility(PluginManifest.from_dict(manifest(api_version="3.9")))
             with self.assertRaises(PluginCompatibilityError):
                 service._check_compatibility(PluginManifest.from_dict(manifest(minimum_keytune_version="9.0.0")))

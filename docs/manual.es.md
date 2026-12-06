@@ -1275,7 +1275,7 @@ Abre **Configuración > Gestionar plugins...** para instalar un archivo `.ktplug
 
 Las acciones que añaden los plugins están en **Configuración > Acciones de plugins**. Los plugins también pueden ofrecer pestañas y pantallas. Instala solo código de autores en quienes confíes: ejecutarse en un proceso aparte no es un sandbox de seguridad. El sello de verificación indica una revisión de procedencia, no una garantía de seguridad.
 
-La [guía de desarrollo y API 2.0](plugins.es.md) incluye el manifiesto, los permisos, los métodos, los eventos y la publicación. Acompaña al reproductor y se puede leer sin conexión; los enlaces externos requieren internet.
+La [guía de desarrollo y API 3.0](plugins.es.md) incluye el manifiesto, los permisos, los métodos, los eventos y la publicación. Acompaña al reproductor y se puede leer sin conexión; los enlaces externos requieren internet.
 
 ## Para desarrolladores
 

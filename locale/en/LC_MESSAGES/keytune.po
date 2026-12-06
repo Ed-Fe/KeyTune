@@ -10565,3 +10565,78 @@ msgstr "Expand this item in the tree and choose a topic to read the changes."
 
 msgid "O que mudou nesta versão"
 msgstr "What changed in this version"
+
+msgid "API: {version}"
+msgstr "API: {version}"
+
+msgid "Cada origem deve usar HTTPS, sem caminho, credenciais ou curingas."
+msgstr "Each origin must use HTTPS, without a path, credentials or wildcards."
+
+msgid "Este pacote requer o runtime JavaScript isolado e não é executado pelo host Python."
+msgstr "This package requires the isolated JavaScript runtime and does not run in the Python host."
+
+msgid "Incompatível: {reason}"
+msgstr "Incompatible: {reason}"
+
+msgid "Informe até 32 origens HTTPS para o plugin."
+msgstr "Specify up to 32 HTTPS origins for the plugin."
+
+msgid "Informe plataformas válidas, sem duplicatas."
+msgstr "Specify valid platforms with no duplicates."
+
+msgid "KeyTune mínimo: {version}"
+msgstr "Minimum KeyTune version: {version}"
+
+msgid "Metadados de compatibilidade incompletos no catálogo."
+msgstr "The catalog's compatibility information is incomplete."
+
+msgid "O entrypoint JavaScript deve ser um arquivo .mjs relativo ao pacote."
+msgstr "The JavaScript entry point must be an .mjs file relative to the package root."
+
+msgid "O manifesto do pacote não corresponde à entrada do marketplace."
+msgstr "The package manifest does not match the marketplace listing."
+
+msgid "O plugin não é compatível com {platform}."
+msgstr "This plugin is not compatible with {platform}."
+
+msgid "O runtime {runtime} ainda não está disponível nesta versão do KeyTune."
+msgstr "The {runtime} runtime is not yet available in this version of KeyTune."
+
+msgid "Oferecer fontes de mídia para busca e navegação"
+msgstr "Provide media sources for search and browsing"
+
+msgid "Origem HTTPS duplicada no manifesto."
+msgstr "Duplicate HTTPS origin in the manifest."
+
+msgid "Origem HTTPS inválida no manifesto."
+msgstr "Invalid HTTPS origin in the manifest."
+
+msgid "Origens de rede exigem um plugin JavaScript com permissão de rede."
+msgstr "Network origins require a JavaScript plugin with network permission."
+
+msgid "Origens de rede: {origins}"
+msgstr "Network origins: {origins}"
+
+msgid "Plataformas: {platforms}"
+msgstr "Platforms: {platforms}"
+
+msgid "Plugins JavaScript exigem o modo sandbox."
+msgstr "JavaScript plugins require sandbox mode."
+
+msgid "Plugins Python só são compatíveis com Windows."
+msgstr "Python plugins are only compatible with Windows."
+
+msgid "Runtime de plugin desconhecido."
+msgstr "Unknown plugin runtime."
+
+msgid "Runtime: {runtime}"
+msgstr "Runtime: {runtime}"
+
+msgid "Sandbox"
+msgstr "Sandbox"
+
+msgid "Versão de API inválida no catálogo."
+msgstr "Invalid API version in the catalog."
+
+msgid "Versão mínima do KeyTune inválida no catálogo."
+msgstr "Invalid minimum KeyTune version in the catalog."

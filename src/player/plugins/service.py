@@ -14,12 +14,11 @@ import sys
 import threading
 from typing import Any, Callable
 
-from ..constants import APP_VERSION
 from ..i18n import _
 from ..session import get_app_storage_dir
 from .api import API_VERSION, PluginAPI, PluginContext
-from .manifest import PluginManifest, PluginPermission
-from .host import METHOD_PERMISSIONS
+from .manifest import PluginManifest
+from .contract import WINDOWS_PLUGIN_HOST, authorize
 from .registry import InstalledPlugin, PluginRegistry
 
 
@@ -115,22 +114,9 @@ class PluginService:
         return runtime
 
     def _check_compatibility(self, manifest):
-        requested_api = _version_tuple(manifest.api_version, parts=2)
-        host_api = _version_tuple(API_VERSION, parts=2)
-        if requested_api[0] != host_api[0] or requested_api > host_api:
-            raise PluginCompatibilityError(
-                _("Plugin requer API {api_version}; o KeyTune oferece {host_version}.").format(
-                    api_version=manifest.api_version,
-                    host_version=API_VERSION,
-                )
-            )
-        if _version_tuple(manifest.minimum_keytune_version) > _version_tuple(APP_VERSION):
-            raise PluginCompatibilityError(
-                _("Plugin requer KeyTune {required_version} ou posterior; esta versão é {app_version}.").format(
-                    required_version=manifest.minimum_keytune_version,
-                    app_version=APP_VERSION,
-                )
-            )
+        error = manifest.compatibility_error(**WINDOWS_PLUGIN_HOST)
+        if error:
+            raise PluginCompatibilityError(error)
 
     def _start_in_process(self, runtime):
         manifest = runtime.installed.manifest
@@ -150,6 +136,7 @@ class PluginService:
         callback = getattr(runtime.instance, "on_start", None)
         if callback:
             callback()
+        runtime.ready.set()
 
     def _start_process(self, runtime):
         installed = runtime.installed
@@ -196,12 +183,15 @@ class PluginService:
                 line = process.stdout.readline(MAX_RPC_LINE_CHARS + 1)
                 if not line:
                     break
-                if len(line) > MAX_RPC_LINE_CHARS and not line.endswith("\n"):
+                if len(line.rstrip("\r\n")) > MAX_RPC_LINE_CHARS or (len(line) > MAX_RPC_LINE_CHARS and not line.endswith("\n")):
                     raise ValueError(_("A mensagem do plugin excede o limite de 4 MB."))
                 try:
                     message = json.loads(line)
                 except json.JSONDecodeError:
                     self._write_diagnostic_message(runtime, f"saída não protocolar ignorada: {line.rstrip()}")
+                    continue
+                if not isinstance(message, dict):
+                    self._write_diagnostic_message(runtime, "mensagem do plugin não é um objeto JSON")
                     continue
                 if message.get("type") == "ready":
                     runtime.ready.set()
@@ -211,21 +201,9 @@ class PluginService:
                 method = message.get("method", "")
                 request_id = message.get("id")
                 try:
-                    raw_required = METHOD_PERMISSIONS.get(method)
-                    required = (
-                        raw_required
-                        if isinstance(raw_required, frozenset)
-                        else frozenset({raw_required}) if raw_required is not None else frozenset()
-                    )
-                    if not required or not required.issubset(runtime.installed.granted_permissions):
-                        raise PermissionError(f"Operação não autorizada: {method}")
-                    if (
-                        method in {"yt_dlp.resolve", "yt_dlp.info", "yt_dlp.download", "autodj.analyze"}
-                        and message.get("arguments", {}).get("use_account_auth")
-                        and PluginPermission.YOUTUBE_MUSIC_READ not in runtime.installed.granted_permissions
-                    ):
-                        raise PermissionError("O uso da conta exige youtube_music.read.")
-                    result = self.host_dispatch(method, message.get("arguments", {}), runtime.installed.manifest)
+                    arguments = message.get("arguments", {})
+                    authorize(method, arguments, runtime.installed.granted_permissions)
+                    result = self.host_dispatch(method, arguments, runtime.installed.manifest)
                     if method == "ui.register_menu":
                         contribution = dict(result)
                         contribution["callback"] = lambda plugin_runtime=runtime, action_id=result["id"]: self.send_event(
@@ -433,14 +411,3 @@ class PluginService:
         self.logs_dir.mkdir(parents=True, exist_ok=True)
         with (self.logs_dir / f"{runtime.installed.manifest.id}.log").open("a", encoding="utf-8") as stream:
             stream.write(f"worker: {message}\n")
-
-
-def _version_tuple(value, parts=3):
-    core = str(value or "0").split("-", 1)[0].split("+", 1)[0]
-    values = []
-    for item in core.split(".")[:parts]:
-        try:
-            values.append(int(item))
-        except ValueError:
-            values.append(0)
-    return tuple((values + [0] * parts)[:parts])

@@ -10,20 +10,20 @@ class Plugin:
         self.api = api
 
     def on_start(self):
-        self.api.add_menu_action("announce-current", _("Anunciar faixa atual"), self.announce, submenu=_("Exemplos"))
-        self.api.add_menu_action("announce-library", _("Anunciar resumo da biblioteca"), self.announce_library, submenu=_("Exemplos"))
-        self.api.add_tab("now-playing", _("Exemplo: faixa atual"), self.create_now_playing_tab)
-        self.api.add_view("library-summary", _("Exemplo: resumo da biblioteca"), self.create_library_view)
-        starts = int(self.api.get_setting("starts", 0)) + 1
-        self.api.set_setting("starts", starts)
+        self.api.ui.add_menu_action("announce-current", _("Anunciar faixa atual"), self.announce, submenu=_("Exemplos"))
+        self.api.ui.add_menu_action("announce-library", _("Anunciar resumo da biblioteca"), self.announce_library, submenu=_("Exemplos"))
+        self.api.ui.add_tab("now-playing", _("Exemplo: faixa atual"), self.create_now_playing_tab)
+        self.api.ui.add_view("library-summary", _("Exemplo: resumo da biblioteca"), self.create_library_view)
+        starts = int(self.api.storage.get("starts", 0)) + 1
+        self.api.storage.set("starts", starts)
 
     def announce(self):
-        state = self.api.playback_state()
-        self.api.notify(state.get("media_path") or _("Nenhuma mídia em reprodução."))
+        state = self.api.playback.state()
+        self.api.notifications.show(state.get("media_path") or _("Nenhuma mídia em reprodução."))
 
     def announce_library(self):
-        playlists = self.api.playlists()
-        self.api.notify(_("{count} lista(s) carregada(s) na biblioteca.").format(count=len(playlists)))
+        playlists = self.api.library.playlists()
+        self.api.notifications.show(_("{count} lista(s) carregada(s) na biblioteca.").format(count=len(playlists)))
 
     def create_now_playing_tab(self, parent):
         panel = wx.Panel(parent)
@@ -36,7 +36,7 @@ class Plugin:
         announce = wx.Button(panel, label=_("&Anunciar faixa"))
 
         def update_state(_event=None):
-            state = self.api.playback_state()
+            state = self.api.playback.state()
             media = state.get("media_path") or _("Nenhuma mídia em reprodução.")
             try:
                 position = float(state.get("position") or 0)
@@ -65,7 +65,7 @@ class Plugin:
         refresh = wx.Button(panel, label=_("&Atualizar resumo"))
 
         def update_summary(_event=None):
-            playlists = self.api.playlists()
+            playlists = self.api.library.playlists()
             lines = [_("Listas carregadas: {count}").format(count=len(playlists))]
             for playlist in playlists:
                 lines.append(

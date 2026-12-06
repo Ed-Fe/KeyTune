@@ -1275,7 +1275,7 @@ Open **Settings > Manage plugins...** to install a `.ktplugin` file or choose **
 
 The actions plugins add are in **Settings > Plugin actions**. Plugins can also offer tabs and screens. Install only code from authors you trust: running in a separate process is not a security sandbox. The verification badge indicates a provenance review, not a security guarantee.
 
-The [development and API 2.0 guide](plugins.en.md) covers the manifest, permissions, methods, events and publishing. It ships with the player and can be read offline; external links require internet.
+The [development and API 3.0 guide](plugins.en.md) covers the manifest, permissions, methods, events and publishing. It ships with the player and can be read offline; external links require internet.
 
 ## For developers
 

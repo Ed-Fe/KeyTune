@@ -222,17 +222,19 @@ def _empty(*_args, **_kwargs):
 
 
 def _manifest():
-    return SimpleNamespace(
-        id="example",
-        name="Exemplo",
-        version="1.0",
-        author="Autor",
-        description="",
-        license="",
-        homepage="",
-        permissions=(),
-        isolation="process",
-    )
+    from player.plugins.manifest import PluginManifest
+
+    # Use the real manifest so the audit follows compatibility and consent fields.
+    return PluginManifest.from_dict({
+        "id": "org.keytune.audit",
+        "name": "Exemplo",
+        "version": "1.0.0",
+        "api_version": "3.0",
+        "entrypoint": "plugin:Plugin",
+        "author": "Autor",
+        "isolation": "process",
+        "permissions": ["playback.read"],
+    })
 
 
 def _changelog_entries():

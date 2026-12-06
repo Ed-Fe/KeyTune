@@ -9,12 +9,29 @@ import wx
 
 from ..i18n import _
 from ..reading_dialog import add_reading_field, create_reading_field
-from .installer import InstallationError, download_package, inspect_archive, install_archive, uninstall_plugin
+from .contract import WINDOWS_PLUGIN_HOST
+from .installer import InstallationError, download_package, install_archive, uninstall_plugin, verify_archive
 from .manifest import PERMISSION_DESCRIPTIONS
 from .marketplace import fetch_catalog
 
 
 _INSTALLATION_CANCELLED = object()
+
+def _platform_names(platforms):
+    return ", ".join(label for key, label in (("windows", "Windows"), ("android", "Android")) if key in platforms)
+
+
+def _runtime_name(runtime):
+    return "Python" if runtime == "python" else "JavaScript"
+
+
+def _isolation_name(manifest):
+    return {
+        "process": _("Processo separado"),
+        "in_process": _("No processo do player"),
+        "sandbox": _("Sandbox"),
+    }[manifest.isolation]
+
 
 
 def permission_summary(manifest):
@@ -24,6 +41,8 @@ def permission_summary(manifest):
 
 
 def security_notice(manifest):
+    if manifest.runtime == "javascript":
+        return _("Este pacote requer o runtime JavaScript isolado e não é executado pelo host Python.")
     if manifest.isolation == "in_process":
         return _(
             "Este plugin será executado dentro do processo do KeyTune e terá o mesmo acesso do aplicativo ao computador. "
@@ -42,9 +61,10 @@ def installation_summary(manifest, source):
         _("Versão: {version}").format(version=manifest.version),
         _("Autor: {author}").format(author=manifest.author),
         _("Origem: {source}").format(source=source),
-        _("Isolamento: {mode}").format(
-            mode=_("Processo separado") if manifest.isolation == "process" else _("No processo do player")
-        ),
+        _("Isolamento: {mode}").format(mode=_isolation_name(manifest)),
+        _("Plataformas: {platforms}").format(platforms=_platform_names(manifest.platforms)),
+        _("Runtime: {runtime}").format(runtime=_runtime_name(manifest.runtime)),
+        _("API: {version}").format(version=manifest.api_version),
     ]
     if manifest.description:
         details.append(_("Descrição: {description}").format(description=manifest.description))
@@ -52,6 +72,8 @@ def installation_summary(manifest, source):
         details.append(_("Licença: {license}").format(license=manifest.license))
     if manifest.homepage:
         details.append(_("Página: {homepage}").format(homepage=manifest.homepage))
+    if manifest.network_origins:
+        details.append(_("Origens de rede: {origins}").format(origins=", ".join(manifest.network_origins)))
     return _("{details}\n\nPermissões solicitadas:\n{permissions}\n\n{security_notice}").format(
         details="\n".join(details),
         permissions=permission_summary(manifest),
@@ -109,16 +131,25 @@ class InstallationConfirmationDialog(wx.Dialog):
         self.SetSizerAndFit(frame); self.SetMinSize((660, 460)); self.SetEscapeId(wx.ID_CANCEL); self.CentreOnParent()
 
 
-def marketplace_details(entry, installed_version=None):
+def marketplace_details(entry, installed_version=None, *, host=WINDOWS_PLUGIN_HOST):
     status = (
         _("Atualização disponível (versão instalada: {version})").format(version=installed_version)
         if installed_version and installed_version != entry.version
         else (_("Já instalado") if installed_version else _("Disponível para instalar"))
     )
+    error = entry.compatibility_error(**host)
+    if error:
+        status = _("Incompatível: {reason}").format(reason=error)
     details = [
         _("Versão: {version}").format(version=entry.version),
         _("Autor: {author}").format(author=entry.author),
+        _("Plataformas: {platforms}").format(platforms=_platform_names(entry.platforms)),
+        _("Runtime: {runtime}").format(runtime=_runtime_name(entry.runtime)),
     ]
+    if entry.api_version is not None:
+        details.append(_("API: {version}").format(version=entry.api_version))
+    if entry.minimum_keytune_version is not None:
+        details.append(_("KeyTune mínimo: {version}").format(version=entry.minimum_keytune_version))
     if entry.description:
         details.append(_("Descrição: {description}").format(description=entry.description))
     details.extend((
@@ -149,7 +180,8 @@ class MarketplaceDialog(wx.Dialog):
         install_button = wx.Button(panel, wx.ID_OK, _("&Instalar e ativar"))
         cancel_button = wx.Button(panel, wx.ID_CANCEL, _("&Cancelar"))
         install_button.SetDefault()
-        install_button.Enable(bool(self.entries))
+        self.install_button = install_button
+        install_button.Disable()
         buttons.AddButton(install_button)
         buttons.AddButton(cancel_button)
         buttons.Realize()
@@ -178,6 +210,7 @@ class MarketplaceDialog(wx.Dialog):
     def _update_details(self):
         entry = self.selected_entry()
         self.details.SetValue(marketplace_details(entry, self.installed_versions.get(entry.id)) if entry else "")
+        self.install_button.Enable(entry is not None and not entry.compatibility_error(**WINDOWS_PLUGIN_HOST))
 
 
 class PluginManagerDialog(wx.Dialog):
@@ -229,7 +262,7 @@ class PluginManagerDialog(wx.Dialog):
             else:
                 state = _("Ativado") if plugin.enabled else _("Desativado")
             self.items.SetItem(row, 2, state)
-            self.items.SetItem(row, 3, _("Processo separado") if plugin.manifest.isolation == "process" else _("No processo do player"))
+            self.items.SetItem(row, 3, _isolation_name(plugin.manifest))
 
     def _selected(self):
         index = self.items.GetFirstSelected()
@@ -255,6 +288,10 @@ class PluginManagerDialog(wx.Dialog):
         if not enable and not self._require_closed_plugin_screens(plugin.manifest.id):
             return
         if enable:
+            error = plugin.manifest.compatibility_error(**WINDOWS_PLUGIN_HOST)
+            if error:
+                wx.MessageBox(error, _("Plugins"), wx.OK | wx.ICON_WARNING, self)
+                return
             dialog = PermissionDialog(self, plugin.manifest)
             try:
                 if dialog.ShowModal() != wx.ID_OK: return
@@ -309,8 +346,13 @@ class PluginManagerDialog(wx.Dialog):
         finally:
             dialog.Destroy()
 
-    def _install_and_activate(self, package, *, source, expected_sha256=None, expected_plugin_id=None, expected_version=None):
-        pending_manifest = inspect_archive(package)
+    def _install_and_activate(self, package, *, source, entry=None):
+        pending_manifest, digest = verify_archive(package, expected_sha256=entry.sha256 if entry else None)
+        if entry:
+            entry.validate_manifest(pending_manifest)
+        error = pending_manifest.compatibility_error(**WINDOWS_PLUGIN_HOST)
+        if error:
+            raise InstallationError(error)
         if not self._require_closed_plugin_screens(pending_manifest.id):
             return None
         if not self._confirm_installation(pending_manifest, source):
@@ -319,9 +361,9 @@ class PluginManagerDialog(wx.Dialog):
         manifest = install_archive(
             package,
             self.service.plugins_dir,
-            expected_sha256=expected_sha256,
-            expected_plugin_id=expected_plugin_id,
-            expected_version=expected_version,
+            expected_sha256=digest,
+            expected_plugin_id=pending_manifest.id,
+            expected_version=pending_manifest.version,
         )
         self.service.registry.update(manifest.id, enabled=True, granted_permissions=manifest.permissions)
         self._refresh()
@@ -399,6 +441,10 @@ class PluginManagerDialog(wx.Dialog):
         finally: dialog.Destroy()
         if entry is None:
             return
+        error = entry.compatibility_error(**WINDOWS_PLUGIN_HOST)
+        if error:
+            wx.MessageBox(error, _("Marketplace de plugins"), wx.OK | wx.ICON_WARNING, self)
+            return
         if not self._require_closed_plugin_screens(entry.id):
             return
         self.marketplace.Disable(); threading.Thread(target=self._download_entry, args=(entry,), daemon=True).start()
@@ -406,12 +452,17 @@ class PluginManagerDialog(wx.Dialog):
     def _download_entry(self, entry):
         package = None
         try:
+            error = entry.compatibility_error(**WINDOWS_PLUGIN_HOST)
+            if error:
+                raise InstallationError(error)
             with tempfile.NamedTemporaryFile(prefix="keytune-plugin-", suffix=".ktplugin", delete=False) as stream:
                 package = Path(stream.name)
             download_package(entry.download_url, package)
-            manifest = inspect_archive(package)
-            if manifest.id != entry.id or manifest.version != entry.version:
-                raise InstallationError(_("O pacote não corresponde ao plugin selecionado no marketplace."))
+            manifest, _digest = verify_archive(package, expected_sha256=entry.sha256)
+            entry.validate_manifest(manifest)
+            error = manifest.compatibility_error(**WINDOWS_PLUGIN_HOST)
+            if error:
+                raise InstallationError(error)
         except Exception as exc:
             if package is not None:
                 package.unlink(missing_ok=True)
@@ -425,9 +476,7 @@ class PluginManagerDialog(wx.Dialog):
             result = self._install_and_activate(
                 package,
                 source=source,
-                expected_sha256=entry.sha256,
-                expected_plugin_id=entry.id,
-                expected_version=entry.version,
+                entry=entry,
             )
             cancelled = result is _INSTALLATION_CANCELLED
         except Exception as exc:
