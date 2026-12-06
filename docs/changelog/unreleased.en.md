@@ -44,6 +44,7 @@
 #### Library
 
 - **Tag editor**: `Ctrl+I` (or **File > Edit tags...**, also in the context menu of the lists) changes the title, artist, album, track number and cover of MP3, FLAC, Ogg, Opus and M4A files. With focus on a list, it edits the selection; on the player, the current media. With several files, an empty field keeps each file's value, and **Number the tracks in list order** numbers the selection. Only what changed is written. The file that is playing resumes from the same point after it is written.
+- **Edit tags (Windows and Android)**: use **Apply to** to edit all selected tracks or just one. Tick **Clear** to remove a field; leave it empty to keep it. On Android, expand the field to edit in the list.
 - **Year in review**: **Library > Year in review...** sums up your year in music from the history: most played tracks and artists, listening time, favorite month and weekday and the first track of the year.
 
 #### Accessibility and shortcuts

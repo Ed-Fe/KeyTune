@@ -398,9 +398,9 @@ As tags são as informações gravadas dentro do arquivo de música: título, ar
 3. Em **Capa**, deixe **Manter como está**, escolha **Remover a capa** ou use **Escolher imagem...** para pôr uma imagem JPEG ou PNG de até 10 MB.
 4. Pressione **Salvar** (ou `Enter`). `Esc` cancela sem gravar nada.
 
-Só o que você mudou é gravado. Deixar um campo vazio apaga aquela tag. Trocar ou remover a capa vale para todas as imagens gravadas no arquivo. As tags vão para o próprio arquivo, e não para uma cópia.
+Só o que você mudou é gravado. Deixar um campo vazio não muda a tag. Para apagá-la, marque **Limpar** ao lado do campo correspondente. Trocar ou remover a capa vale para todas as imagens gravadas no arquivo. As tags vão para o próprio arquivo, e não para uma cópia.
 
-**Vários arquivos.** Cada campo mostra o valor que todos têm. Quando os valores diferem, o campo abre vazio e o leitor de tela avisa; deixado vazio, cada arquivo fica com o seu. Um valor digitado vale para todos. **Numerar as faixas na ordem da lista** dá a cada arquivo o número da posição dele na seleção: o primeiro vira a faixa 1, o segundo a 2, e assim por diante. O total que o arquivo já tinha, como o 12 de `3/12`, continua. Arquivos de outros formatos ficam de fora, e o KeyTune diz quantos. Se algum arquivo não puder ser gravado, os outros são gravados mesmo assim, e a lista das falhas pode ser aberta e copiada, como nas conversões.
+**Vários arquivos.** Cada campo mostra o valor que todos têm. Quando os valores diferem, o campo abre vazio e o leitor de tela avisa; deixado vazio, cada arquivo fica com o seu. Um valor digitado vale para todos. Em **Aplicar a**, escolha uma faixa pelo nome para editar só o arquivo dela. **Numerar as faixas na ordem da lista** dá a cada arquivo o número da posição dele na seleção: o primeiro vira a faixa 1, o segundo a 2, e assim por diante. O total que o arquivo já tinha, como o 12 de `3/12`, continua. Arquivos de outros formatos ficam de fora, e o KeyTune diz quantos. Se algum arquivo não puder ser gravado, os outros são gravados mesmo assim, e a lista das falhas pode ser aberta e copiada, como nas conversões.
 
 **O arquivo que está tocando.** O KeyTune o solta antes de gravar e depois volta a tocá-lo do mesmo ponto, pausado se estava pausado. A playlist passa a mostrar o título e o artista novos.
 

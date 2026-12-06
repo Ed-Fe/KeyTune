@@ -44,6 +44,7 @@
 #### Biblioteca
 
 - **Editor de etiquetas**: `Ctrl+I` (o **Archivo > Editar etiquetas...**, también en el menú contextual de las listas) cambia el título, el artista, el álbum, el número de pista y la portada de archivos MP3, FLAC, Ogg, Opus y M4A. Con el foco en una lista, edita la selección; en el reproductor, el medio actual. Con varios archivos, un campo vacío conserva el valor de cada uno, y **Numerar las pistas en el orden de la lista** numera la selección. Solo se guarda lo que cambió. El archivo que está sonando vuelve desde el mismo punto después de guardarse.
+- **Editar etiquetas (Windows y Android)**: en **Aplicar a**, elige todas las pistas o solo una. Marca **Borrar** para quitar un campo; déjalo vacío para conservarlo. En Android, expande el campo para editarlo en la lista.
 - **Retrospectiva del año**: **Biblioteca > Retrospectiva del año...** resume tu año de música a partir del historial: pistas y artistas más escuchados, tiempo de escucha, el mes y el día favoritos y la primera pista del año.
 
 #### Accesibilidad y atajos

@@ -72,16 +72,16 @@ msgstr ""
 msgid "&Aplicar"
 msgstr ""
 
+#: src/player/tags/dialog.py
+msgid "&Aplicar a:"
+msgstr ""
+
 #: src/player/frames/ui.py
 msgid "&Arquivo"
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
 msgid "&Arquivo de conexão:"
-msgstr ""
-
-#: src/player/tags/dialog.py
-msgid "&Artista"
 msgstr ""
 
 #: src/player/plugins/dialog.py
@@ -144,6 +144,10 @@ msgstr ""
 
 #: src/player/manual/dialog.py
 msgid "&Buscar no manual:"
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "&Buscar plugins:"
 msgstr ""
 
 #: src/player/convert/dialog.py
@@ -347,6 +351,7 @@ msgstr ""
 #: src/player/manual/dialog.py
 #: src/player/playlists/queue_dialog.py
 #: src/player/plugins/dialog.py
+#: src/player/plugins/portable_view_dialog.py
 #: src/player/reading_dialog.py
 #: src/player/smart_library/search_dialog.py
 #: src/player/task_failures_dialog.py
@@ -421,6 +426,10 @@ msgstr ""
 
 #: src/player/frames/ui.py
 msgid "&Iniciar rádio desta faixa\tCtrl+R"
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "&Instalar"
 msgstr ""
 
 #: src/player/plugins/dialog.py
@@ -1032,6 +1041,11 @@ msgstr ""
 msgid "A dependência ytmusicapi não está instalada. Ative os Recursos adicionais nas Preferências para baixar e atualizar automaticamente."
 msgstr ""
 
+#: src/player/plugins/dialog.py
+#: src/player/plugins/portable_marketplace.py
+msgid "A entrada não pertence ao catálogo de plugins portáteis."
+msgstr ""
+
 #: src/player/youtube_music/auth.py
 msgid "A exportação de cookies do {browser} demorou demais e foi cancelada."
 msgstr ""
@@ -1441,6 +1455,10 @@ msgstr ""
 msgid "A&judar o SponsorBlock: enviar trechos novos e votar"
 msgstr ""
 
+#: src/player/tags/dialog.py
+msgid "A&rtista"
+msgstr ""
+
 #: src/player/frames/ui.py
 msgid "A&tualizar pastas indexadas"
 msgstr ""
@@ -1593,6 +1611,10 @@ msgstr ""
 msgid "Abrindo os Shorts."
 msgstr ""
 
+#: src/player/plugins/portable_view_dialog.py
+msgid "Abrindo plugin…"
+msgstr ""
+
 #: src/player/frames/podcasts/navigation.py
 #: src/player/frames/radio/navigation.py
 #: src/player/frames/youtube_music/chapters_transcript.py
@@ -1687,6 +1709,10 @@ msgstr ""
 
 #: src/player/frames/library_loader.py
 msgid "Abrir playlist"
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "Abrir plu&gin"
 msgstr ""
 
 #: src/player/frames/youtube_music/actions_menu.py
@@ -2137,6 +2163,10 @@ msgstr ""
 msgid "Aplicando a atualização."
 msgstr ""
 
+#: src/player/tags/dialog.py
+msgid "Aplicar a"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Aplicar crossfade ao trocar de fai&xa manualmente"
 msgstr ""
@@ -2456,6 +2486,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/browse.py
 msgid "Atualizando playlists e mixes do YouTube Music."
+msgstr ""
+
+#: src/player/plugins/portable_view_dialog.py
+msgid "Atualizando plugin…"
 msgstr ""
 
 #: src/player/frames/youtube_music/lifecycle.py
@@ -3122,6 +3156,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/channel_actions.py
 msgid "Buscar nos vídeos de {channel}:"
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "Buscar plugins no marketplace"
 msgstr ""
 
 #: src/player/podcasts/panel.py
@@ -4492,6 +4530,10 @@ msgid "Disponível apenas no Windows."
 msgstr ""
 
 #: src/player/plugins/dialog.py
+msgid "Disponível para abrir"
+msgstr ""
+
+#: src/player/plugins/dialog.py
 msgid "Disponível para instalar"
 msgstr ""
 
@@ -4687,6 +4729,10 @@ msgstr ""
 
 #: src/player/frames/commands/browser_commands.py
 msgid "Editar tags...\tCtrl+I"
+msgstr ""
+
+#: src/player/tags/dialog.py
+msgid "Edite todas as faixas ou escolha uma faixa específica."
 msgstr ""
 
 #: src/player/equalizer/panel.py
@@ -5286,6 +5332,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/chapters_transcript.py
 msgid "Este item não tem transcrição para mostrar."
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "Este pacote já está instalado."
 msgstr ""
 
 #: src/player/plugins/dialog.py
@@ -6119,6 +6169,10 @@ msgstr ""
 msgid "Instalado e respondendo."
 msgstr ""
 
+#: src/player/plugins/dialog.py
+msgid "Instalado, inativo"
+msgstr ""
+
 #: src/player/frames/convert.py
 #: src/player/frames/download.py
 msgid "Instalando o FFmpeg..."
@@ -6666,6 +6720,10 @@ msgstr ""
 msgid "Limpar arquivos recentes"
 msgstr ""
 
+#: src/player/tags/dialog.py
+msgid "Limpar artista"
+msgstr ""
+
 #: src/player/frames/ui.py
 msgid "Limpar bibliote&ca..."
 msgstr ""
@@ -6679,12 +6737,24 @@ msgstr ""
 msgid "Limpar histórico"
 msgstr ""
 
+#: src/player/tags/dialog.py
+msgid "Limpar número da faixa"
+msgstr ""
+
 #: src/player/frames/recents.py
 msgid "Limpar pastas recentes"
 msgstr ""
 
 #: src/player/frames/recents.py
 msgid "Limpar playlists recentes"
+msgstr ""
+
+#: src/player/tags/dialog.py
+msgid "Limpar título"
+msgstr ""
+
+#: src/player/tags/dialog.py
+msgid "Limpar álbum"
 msgstr ""
 
 #: src/player/frames/lyrics_panel.py
@@ -6961,6 +7031,10 @@ msgstr ""
 
 #: src/player/plugins/dialog.py
 msgid "Marketplace de plugins"
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "Marketplace de plugins portáteis"
 msgstr ""
 
 #: src/player/plugins/dialog.py
@@ -7428,6 +7502,14 @@ msgstr ""
 
 #: src/player/frames/library_tabs/item_removal.py
 msgid "Nenhum item válido selecionado."
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "Nenhum plugin corresponde à busca."
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "Nenhum plugin disponível no catálogo."
 msgstr ""
 
 #: src/player/frames/equalizer.py
@@ -7934,6 +8016,10 @@ msgstr ""
 msgid "Não foi possível abrir o navegador para mostrar a página solicitada."
 msgstr ""
 
+#: src/player/plugins/portable_view_dialog.py
+msgid "Não foi possível abrir o plugin. O pacote pode ter mudado ou o runtime isolado pode estar indisponível."
+msgstr ""
+
 #: src/player/about/dialog.py
 msgid "Não foi possível abrir o repositório do GitHub no navegador padrão."
 msgstr ""
@@ -8114,6 +8200,14 @@ msgstr ""
 
 #: src/player/frames/playback/subtitles.py
 msgid "Não foi possível carregar o arquivo de legenda."
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "Não foi possível carregar o catálogo de plugins para Windows."
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "Não foi possível carregar o catálogo de plugins portáteis."
 msgstr ""
 
 #: src/player/plugins/dialog.py
@@ -8970,6 +9064,10 @@ msgstr ""
 msgid "O campo verified deve ser verdadeiro ou falso."
 msgstr ""
 
+#: src/player/plugins/portable_marketplace.py
+msgid "O catálogo contém campos duplicados."
+msgstr ""
+
 #: src/player/plugins/marketplace.py
 msgid "O catálogo contém ids duplicados."
 msgstr ""
@@ -8984,6 +9082,10 @@ msgstr ""
 
 #: src/player/plugins/marketplace.py
 msgid "O catálogo não contém JSON válido."
+msgstr ""
+
+#: src/player/plugins/portable_marketplace.py
+msgid "O catálogo portátil contém uma entrada inválida."
 msgstr ""
 
 #: src/player/youtube_music/live_chat.py
@@ -9028,6 +9130,10 @@ msgstr ""
 
 #: src/player/plugins/installer.py
 msgid "O download excede o limite de 50 MB."
+msgstr ""
+
+#: src/player/plugins/portable_marketplace.py
+msgid "O download foi redirecionado para um endereço não permitido."
 msgstr ""
 
 #: src/player/plugins/installer.py
@@ -9171,6 +9277,10 @@ msgstr ""
 msgid "O manifesto do recurso adicional está incompleto."
 msgstr ""
 
+#: src/player/plugins/portable_marketplace.py
+msgid "O marketplace retornou um arquivo maior que o limite permitido."
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "O mesmo do KeyTune"
 msgstr ""
@@ -9270,6 +9380,10 @@ msgstr ""
 
 #: src/player/plugins/installer.py
 msgid "O pacote excede os limites de segurança."
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "O pacote mudou antes da confirmação."
 msgstr ""
 
 #: src/player/plugins/installer.py
@@ -9394,6 +9508,10 @@ msgstr ""
 
 #: src/player/youtube_music/feedback_manager.py
 msgid "O resultado selecionado não pode ser salvo no YouTube Music."
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "O runtime portátil ainda não está disponível nesta versão do Windows."
 msgstr ""
 
 #: src/player/plugins/manifest.py
@@ -9697,10 +9815,6 @@ msgstr ""
 
 #: src/player/frames/convert.py
 msgid "Os arquivos selecionados não foram encontrados."
-msgstr ""
-
-#: src/player/tags/dialog.py
-msgid "Os arquivos têm valores diferentes; vazio mantém o de cada um."
 msgstr ""
 
 #: src/player/youtube_music/dialog.py
@@ -10058,6 +10172,10 @@ msgstr ""
 msgid "Pergunta de confirmação"
 msgstr ""
 
+#: src/player/plugins/dialog.py
+msgid "Permissão de leitura da reprodução"
+msgstr ""
+
 #: src/player/plugins/manifest.py
 msgid "Permissão desconhecida: {error}"
 msgstr ""
@@ -10257,6 +10375,18 @@ msgstr ""
 msgid "Plugin em uso"
 msgstr ""
 
+#: src/player/plugins/dialog.py
+msgid "Plugin instalado, mas ainda não pode ser aberto nesta versão do KeyTune."
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "Plugin instalado. O runtime portátil não está disponível nesta versão do Windows."
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "Plugin instalado. Use Abrir plugin no Gerenciador de plugins."
+msgstr ""
+
 #: src/player/plugins/manifest.py
 msgid "Plugin requer API {api_version}; o KeyTune oferece {host_version}."
 msgstr ""
@@ -10266,6 +10396,7 @@ msgid "Plugin requer KeyTune {required_version} ou posterior; esta versão é {a
 msgstr ""
 
 #: src/player/plugins/dialog.py
+#: src/player/plugins/portable_view_dialog.py
 msgid "Plugins"
 msgstr ""
 
@@ -11364,6 +11495,10 @@ msgstr ""
 msgid "Rússia"
 msgstr ""
 
+#: src/player/plugins/dialog.py
+msgid "SHA-256: {digest}"
+msgstr ""
+
 #: src/player/equalizer/models.py
 msgid "Sala ampla"
 msgstr ""
@@ -11920,6 +12055,10 @@ msgstr ""
 msgid "Suaíli"
 msgstr ""
 
+#: src/player/plugins/dialog.py
+msgid "Substitui a versão instalada {version}."
+msgstr ""
+
 #: src/player/radio/languages.py
 msgid "Sueco"
 msgstr ""
@@ -12140,6 +12279,10 @@ msgstr ""
 msgid "Texto a procurar"
 msgstr ""
 
+#: src/player/plugins/portable_views.py
+msgid "Texto do plugin"
+msgstr ""
+
 #: src/player/frames/explorer.py
 #: src/player/youtube_music/panel.py
 msgid "Tipo"
@@ -12215,6 +12358,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Tocar faixas relacionadas ao fim da &playlist"
+msgstr ""
+
+#: src/player/tags/dialog.py
+msgid "Todas as faixas selecionadas"
 msgstr ""
 
 #: src/player/smart_library/history_dialog.py
@@ -12333,6 +12480,10 @@ msgstr ""
 msgid "Troca de faixa e SponsorBlock: faixa que começou e trechos pulados"
 msgstr ""
 
+#: src/player/tags/dialog.py
+msgid "Trocar de faixa descarta as alterações ainda não salvas. Continuar?"
+msgstr ""
+
 #: src/player/keyboard/shortcuts.py
 msgid "Trocar o modo do ReplayGain"
 msgstr ""
@@ -12379,6 +12530,10 @@ msgstr ""
 
 #: src/player/library/browser.py
 msgid "Título da playlist"
+msgstr ""
+
+#: src/player/plugins/portable_views.py
+msgid "Título da seção"
 msgstr ""
 
 #: src/player/radio/languages.py
@@ -12540,6 +12695,10 @@ msgstr ""
 
 #: src/player/update/service.py
 msgid "Validando integridade do pacote..."
+msgstr ""
+
+#: src/player/tags/dialog.py
+msgid "Vazio mantém o valor de cada faixa."
 msgstr ""
 
 #: src/player/diagnostics/checks.py
@@ -12714,6 +12873,7 @@ msgid "Versão de API inválida no catálogo."
 msgstr ""
 
 #: src/player/plugins/marketplace.py
+#: src/player/plugins/portable_marketplace.py
 msgid "Versão de catálogo incompatível."
 msgstr ""
 
@@ -13867,6 +14027,10 @@ msgstr ""
 msgid "{episode} — {podcast}"
 msgstr ""
 
+#: src/player/tags/dialog.py
+msgid "{field} (valores diferentes)"
+msgstr ""
+
 #: src/player/convert/options.py
 #: src/player/download/options.py
 msgid "{height}p"
@@ -14015,6 +14179,10 @@ msgstr ""
 msgid "{name} personalizado"
 msgstr ""
 
+#: src/player/plugins/dialog.py
+msgid "{name} pode ler o título, o artista e se a mídia está tocando enquanto esta tela estiver aberta. Nenhum caminho ou endereço é compartilhado. Abrir o plugin?"
+msgstr ""
+
 #: src/player/frames/radio/actions.py
 msgid "{name} removida das rádios favoritas."
 msgstr ""
@@ -14076,6 +14244,10 @@ msgstr ""
 
 #: src/player/frames/smart_library/resume.py
 msgid "{position} de {total}"
+msgstr ""
+
+#: src/player/tags/dialog.py
+msgid "{position}. {name}"
 msgstr ""
 
 #: src/player/frames/library_tabs/item_removal.py
@@ -14235,6 +14407,10 @@ msgstr ""
 
 #: src/player/changelog/dialog.py
 msgid "{version} ({date})"
+msgstr ""
+
+#: src/player/plugins/dialog.py
+msgid "{} (portátil)"
 msgstr ""
 
 #: src/player/youtube_music/models.py
