@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import threading
@@ -77,6 +78,31 @@ def _fixture_exchange(stdin, stdout):
     return dict(_RESULT["value"])
 
 
+
+_STAGE = {
+    1: "worker path", 2: "AppContainer profile", 3: "worker input pipe",
+    4: "worker output pipe", 5: "worker log sink", 6: "job creation",
+    7: "job limits", 8: "process attributes", 9: "AppContainer attributes",
+    10: "child-process policy", 11: "handle allow-list", 12: "job assignment",
+    13: "system environment", 14: "isolated process creation",
+    15: "AppContainer token validation", 16: "worker resume",
+    17: "worker wait", 18: "worker exit",
+}
+
+
+def _launcher_diagnostic(stderr, exit_code):
+    # The worker's stderr is redirected to NUL. Accept only a fixed numeric
+    # record from the trusted launcher; never include raw stderr in an error.
+    line = stderr.read(64)
+    record = re.fullmatch(rb"KTFS ([0-9]{1,2}) ([0-9]{1,10})\r?\n", line)
+    if record:
+        stage = _STAGE.get(int(record[1]))
+        code = int(record[2])
+        if stage and code <= 0xFFFFFFFF:
+            return f"Isolated fixture failed at {stage} (code {code:#010x})."
+    return f"Isolated fixture launcher exited with status {exit_code:#010x}."
+
+
 def run_windows_fixture(launcher: Path) -> dict:
     """Run the built-in synthetic operation, only through the native launcher."""
     if os.name != "nt":
@@ -88,7 +114,7 @@ def run_windows_fixture(launcher: Path) -> dict:
             raise FixtureFailed("Trusted fixture launcher is unavailable.")
         with subprocess.Popen(
             [str(launcher)], executable=str(launcher), close_fds=True, shell=False,
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             env={"SystemRoot": system_root}, cwd=str(Path(system_root) / "System32"),
             creationflags=subprocess.CREATE_NO_WINDOW,
         ) as proc:
@@ -104,9 +130,25 @@ def run_windows_fixture(launcher: Path) -> dict:
             timer = threading.Timer(6.0, kill_at_deadline)
             timer.start()
             try:
-                result = _fixture_exchange(proc.stdin, proc.stdout)
-                if proc.wait(timeout=1.0) != 0 or expired.is_set():
-                    raise FixtureFailed("The isolated fixture worker did not exit cleanly.")
+                try:
+                    result = _fixture_exchange(proc.stdin, proc.stdout)
+                except (OSError, FixtureFailed):
+                    try:
+                        status = proc.wait(timeout=0.75)
+                    except subprocess.TimeoutExpired:
+                        # Malformed protocol may leave the worker waiting on
+                        # the broker; don't wait indefinitely for diagnostics.
+                        raise FixtureFailed("The isolated fixture exchange did not complete.") from None
+                    if expired.is_set():
+                        raise FixtureFailed("The isolated fixture worker timed out.") from None
+                    if status != 0:
+                        raise FixtureFailed(_launcher_diagnostic(proc.stderr, status)) from None
+                    raise
+                status = proc.wait(timeout=1.0)
+                if expired.is_set():
+                    raise FixtureFailed("The isolated fixture worker timed out.")
+                if status != 0:
+                    raise FixtureFailed(_launcher_diagnostic(proc.stderr, status))
                 return result
             finally:
                 timer.cancel()

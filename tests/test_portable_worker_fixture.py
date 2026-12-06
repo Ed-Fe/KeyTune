@@ -37,6 +37,16 @@ class PortableWorkerFixtureTests(unittest.TestCase):
             with self.subTest(input=received[:25]), self.assertRaises(worker.FixtureFailed):
                 worker._fixture_exchange(io.BytesIO(), io.BytesIO(received))
 
+    def test_only_fixed_numeric_launcher_diagnostics_are_reported(self):
+        self.assertEqual(
+            worker._launcher_diagnostic(io.BytesIO(b"KTFS 14 5\r\n"), 125),
+            "Isolated fixture failed at isolated process creation (code 0x00000005).",
+        )
+        self.assertEqual(
+            worker._launcher_diagnostic(io.BytesIO(b"unexpected path or diagnostics"), 125),
+            "Isolated fixture launcher exited with status 0x0000007d.",
+        )
+
     def test_missing_windows_launcher_fails_closed(self):
         with self.assertRaises(worker.FixtureFailed):
             worker.run_windows_fixture(Path("does-not-exist.exe"))
