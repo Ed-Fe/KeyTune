@@ -36,8 +36,8 @@ class DiagnosticLoggingDialog(wx.Dialog):
         root.Add(group, 0, wx.ALL | wx.EXPAND, 10)
 
         buttons = self.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL)
-        self.FindWindowById(wx.ID_OK).SetLabel(_("&Salvar"))
-        self.FindWindowById(wx.ID_CANCEL).SetLabel(_("Cancelar"))
+        self.FindWindow(wx.ID_OK).SetLabel(_("&Salvar"))
+        self.FindWindow(wx.ID_CANCEL).SetLabel(_("Cancelar"))
         root.Add(buttons, 0, wx.ALL | wx.EXPAND, 10)
 
         self.SetSizer(root)
@@ -60,8 +60,8 @@ class DiagnosticLoggingDialog(wx.Dialog):
             )
 
     def _on_open_folder(self, _event):
-        path = get_log_dir()
         try:
+            path = get_log_dir()
             os.makedirs(path, exist_ok=True)
             if wx.LaunchDefaultApplication(path):
                 return
