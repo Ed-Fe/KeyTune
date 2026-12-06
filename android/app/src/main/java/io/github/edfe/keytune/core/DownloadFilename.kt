@@ -22,7 +22,8 @@ object DownloadFilename {
     const val DEFAULT_TEMPLATE = "{artista} - {título}"
     private const val MAX_STEM_LENGTH = 120
 
-    private val token = Regex("""\{([^{}]+)}""")
+    // Android uses ICU, which also requires escaping the closing literal brace.
+    private val token = Regex("""\{([^{}]+)\}""")
     private val separator = Regex("""[\s\p{Z}]+[-–—][\s\p{Z}]+|[\s\p{Z}]*[_.,;:|]+[\s\p{Z}]*""")
     private val forbidden = Regex("""[<>:"/\\|?*\x00-\x1f\x7f-\x9f]""")
     private val whitespace = Regex("""[\s\p{Z}]+""")
