@@ -313,7 +313,10 @@ def _build_screens():
     )
     from player.youtube_music.panel import YouTubeMusicTabPanel
 
-    plugin_service = SimpleNamespace(discover=_empty, runtimes={})
+    plugin_service = SimpleNamespace(
+        discover=_empty, runtimes={},
+        plugins_dir=PROJECT_ROOT / "build" / "accessibility-audit" / "plugins",
+    )
 
     def reading_dialog(parent):
         # ``show_reading_dialog`` is modal; its only field comes from ``add_reading_field``.
