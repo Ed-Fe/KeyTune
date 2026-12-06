@@ -1775,6 +1775,7 @@
     <string name="portable_plugins_permissions">Permissões solicitadas, não concedidas:\n%1$s</string>
     <string name="portable_plugins_origins">Endereços de rede solicitados:\n%1$s</string>
     <string name="portable_plugins_fingerprint">Impressão digital SHA-256: %1$s</string>
+    <string name="portable_plugins_playback_question">Neste plugin, abrir permite ler o título, o artista e o estado da faixa atual enquanto a tela estiver aberta. Permitir a leitura para %1$s?</string>
     <string name="portable_permission_playback_read">Ler o estado da reprodução</string>
     <string name="portable_permission_playback_control">Controlar a reprodução</string>
     <string name="portable_permission_library_read">Consultar a biblioteca</string>

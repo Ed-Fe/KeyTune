@@ -8,7 +8,7 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 
 #### Plugins
 
-- **Plugins portáteis (prévia no Android)**: em **Preferências > Plugins**, abra a demonstração integrada e inspecione ou guarde um pacote local `.ktplugin`. Pacotes externos guardados ficam inativos e não executam código. O catálogo público não foi habilitado.
+- **Marketplace de plugins**: em **Preferências > Plugins**, busque e instale pelo catálogo ou importe um arquivo `.ktplugin`. Abra a **Calculadora de tempo de escuta** para experimentar com uma duração e velocidade. O exemplo **Faixa atual** mostra o título e o artista com sua permissão.
 
 #### Biblioteca e playlists
 

@@ -6310,3 +6310,7 @@ msgstr "De %1$s. Versión %2$s. No se puede abrir en esta versión de KeyTune."
 #: portable_plugins_cannot_open
 msgid "O KeyTune pode guardar o pacote, mas esta versão não pode abrir este plugin."
 msgstr "KeyTune puede guardar el paquete, pero esta versión no puede abrir el plugin."
+
+#: portable_plugins_playback_question
+msgid "Neste plugin, abrir permite ler o título, o artista e o estado da faixa atual enquanto a tela estiver aberta. Permitir a leitura para %1$s?"
+msgstr "Al abrir este plugin, puede leer el título, el artista y el estado de la pista actual mientras su pantalla esté abierta. ¿Permitir el acceso a %1$s?"

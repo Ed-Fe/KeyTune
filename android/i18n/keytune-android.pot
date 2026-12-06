@@ -6551,6 +6551,10 @@ msgstr ""
 msgid "Impressão digital SHA-256: %1$s"
 msgstr ""
 
+#. portable_plugins_playback_question
+msgid "Neste plugin, abrir permite ler o título, o artista e o estado da faixa atual enquanto a tela estiver aberta. Permitir a leitura para %1$s?"
+msgstr ""
+
 #. portable_permission_playback_read
 msgid "Ler o estado da reprodução"
 msgstr ""

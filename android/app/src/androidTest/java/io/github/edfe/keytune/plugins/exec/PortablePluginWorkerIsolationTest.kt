@@ -72,7 +72,30 @@ class PortablePluginWorkerIsolationTest {
         assertNotNull(store.installed(installed.manifest.id))
     }
 
-    private fun packageBytes(): ByteArray = ByteArrayOutputStream().apply {
+    @Test
+    fun playbackSnapshotRequiresTheInstalledManifestPermission() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val snapshot = PortablePlaybackSnapshot.create("Café", "file:///private/path", true)
+        suspend fun render(permissions: String, supplied: PortablePlaybackSnapshot?): String {
+            val store = PortablePluginStore(storage.newFolder())
+            val inspection = store.inspect(packageBytes(permissions, playbackView = true).inputStream())
+            val installed = store.install(inspection, PortablePluginStore.Consent(inspection.sha256))
+            val input = """{"event":null,"values":{},"playback":{"title":"Untrusted input"}}"""
+            return JSONObject(PortablePluginWorkerClient.runInstalledView(
+                context, store, installed.manifest.id, installed.sha256, input, supplied,
+            )).getJSONArray("controls").getJSONObject(0).getString("label")
+        }
+
+        assertEquals("Not shared", render(""""ui.view"""", snapshot))
+        assertEquals("Not shared", render(""""ui.view","playback.read"""", null))
+        assertEquals("Café||true|artist,playing,title", render(""""ui.view","playback.read"""", snapshot))
+        assertTrue(runCatching { render(""""ui.view","playback.read","network"""", snapshot) }.isFailure)
+    }
+
+    private fun packageBytes(
+        permissions: String = """"ui.view"""",
+        playbackView: Boolean = false,
+    ): ByteArray = ByteArrayOutputStream().apply {
         ZipOutputStream(this).use { zip ->
             fun entry(name: String, text: String) {
                 zip.putNextEntry(ZipEntry(name))
@@ -82,9 +105,17 @@ class PortablePluginWorkerIsolationTest {
             entry("keytune-plugin.json", """
                 {"id":"org.keytune.runtime-fixture","name":"Native archive fixture","author":"KeyTune",
                 "version":"1.0.0","runtime":"javascript","platforms":["android"],"api_version":"3.0",
-                "minimum_keytune_version":"2.0.0","entrypoint":"plugin.mjs","permissions":["ui.view"]}
+                "minimum_keytune_version":"2.0.0","entrypoint":"plugin.mjs","permissions":[$permissions]}
             """.trimIndent())
-            entry("plugin.mjs", """
+            entry("plugin.mjs", if (playbackView) """
+                export function render({playback}) {
+                  const label = playback === null ? "Not shared" :
+                    [playback.title, playback.artist, playback.playing, Object.keys(playback).sort().join(",")].join("|");
+                  return {version:1,id:"native-fixture",title:"Native archive",controls:[
+                    {id:"summary",kind:"label",label}
+                  ]};
+                }
+            """.trimIndent() else """
                 export function render({event, values}) {
                   return {version:1,id:"native-fixture",title:"Native archive",controls:[
                     {id:"summary",kind:"label",label:event?.controlId === "submit" ? values.name : "Initial"}

@@ -16,11 +16,13 @@ import io.github.edfe.keytune.plugins.PluginCompatibility
 import io.github.edfe.keytune.plugins.PluginPlatform
 import io.github.edfe.keytune.plugins.PluginRuntime
 import io.github.edfe.keytune.plugins.PortableMarketplace
+import io.github.edfe.keytune.plugins.exec.PortablePlaybackSnapshot
 import io.github.edfe.keytune.plugins.exec.PortablePluginWorkerClient
 import io.github.edfe.keytune.plugins.install.PortablePluginPackage
 import io.github.edfe.keytune.plugins.install.PortablePluginStore
 import io.github.edfe.keytune.ui.Dialogs
 import io.github.edfe.keytune.ui.ListScreen
+import io.github.edfe.keytune.ui.MainActivity
 import io.github.edfe.keytune.ui.Row
 import io.github.edfe.keytune.ui.RowAction
 import java.io.File
@@ -96,7 +98,7 @@ class PortablePluginsFragment : ListScreen() {
                     clickLabel = getString(R.string.portable_plugins_details).takeIf { available },
                     onClick = if (available) ({ showDetails(packageInfo) }) else null,
                     actions = if (available) buildList {
-                        if (runnable) add(RowAction(getString(R.string.portable_plugins_open)) { openPlugin(packageInfo) })
+                        if (runnable) add(RowAction(getString(R.string.portable_plugins_open)) { openPluginSession(packageInfo) })
                         add(RowAction(getString(R.string.portable_plugins_remove)) { confirmRemoval(packageInfo) })
                     } else emptyList(),
                 ))
@@ -315,7 +317,7 @@ class PortablePluginsFragment : ListScreen() {
     }
 
     private fun canOpen(manifest: PortablePluginPackage.Manifest): Boolean =
-        manifest.permissions == setOf("ui.view") && manifest.origins.isEmpty() &&
+        PortablePluginStore.supportsView(manifest) &&
             manifest.compatibility.apiVersion == PortableMarketplace.HOST_API &&
             manifest.compatibility.issue(PluginPlatform.ANDROID, PortableMarketplace.HOST_API, BuildConfig.VERSION_NAME,
                 setOf(PluginRuntime.JAVASCRIPT)) == null
@@ -328,7 +330,7 @@ class PortablePluginsFragment : ListScreen() {
                 .setNegativeButton(R.string.close, null)
                 .apply {
                     if (canOpen(item.manifest)) setPositiveButton(R.string.portable_plugins_open) { _, _ ->
-                        view?.post { if (isViewReady && !isHidden && !busy) openPlugin(item) }
+                        view?.post { if (isViewReady && !isHidden && !busy) openPluginSession(item) }
                     }
                 }
                 .setNeutralButton(R.string.portable_plugins_remove) { _, _ ->
@@ -386,23 +388,45 @@ class PortablePluginsFragment : ListScreen() {
         add(getString(R.string.portable_plugins_fingerprint, digest))
     }.joinToString("\n\n")
 
+    private fun openPluginSession(item: PortablePluginStore.Installed) {
+        if (!isViewReady || isHidden || busy || !canOpen(item.manifest)) return
+        if (PortablePluginStore.PLAYBACK_READ !in item.manifest.permissions) {
+            openPlugin(item)
+            return
+        }
+        showModal(MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.portable_permission_playback_read)
+            .setMessage(getString(R.string.portable_plugins_playback_question, item.manifest.name))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.portable_plugins_open) { _, _ ->
+                view?.post { openPlugin(item, playbackAllowed = true) }
+            })
+    }
+
     private fun openPlugin(
         item: PortablePluginStore.Installed,
         event: Map<String, Any?>? = null,
         values: Map<String, Any?> = emptyMap(),
+        playbackAllowed: Boolean = false,
     ) {
         if (!isViewReady || isHidden || busy || !canOpen(item.manifest)) return
         val appContext = requireContext().applicationContext
         val localStore = store
+        val playback = if (playbackAllowed && PortablePluginStore.PLAYBACK_READ in item.manifest.permissions) {
+            (activity as? MainActivity)?.hub?.controller?.takeIf { it.currentMediaItem != null }?.let {
+                val metadata = it.mediaMetadata
+                PortablePlaybackSnapshot.create(metadata.title, metadata.artist, it.isPlaying)
+            }
+        } else null
         val input = JSONObject().put("event", event?.let { JSONObject(it) } ?: JSONObject.NULL)
             .put("values", JSONObject(values)).toString()
         begin(R.string.portable_plugins_opening)
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val raw = PortablePluginWorkerClient.runInstalledView(appContext, localStore, item.manifest.id, item.sha256, input)
+                val raw = PortablePluginWorkerClient.runInstalledView(appContext, localStore, item.manifest.id, item.sha256, input, playback)
                 require(raw.length <= 32_768)
                 finish()
-                if (!isHidden) showPlugin(item, JSONObject(raw).nativeObject(1))
+                if (!isHidden) showPlugin(item, JSONObject(raw).nativeObject(1), playbackAllowed)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
@@ -411,7 +435,11 @@ class PortablePluginsFragment : ListScreen() {
         }
     }
 
-    private fun showPlugin(item: PortablePluginStore.Installed, raw: Map<String, Any?>) {
+    private fun showPlugin(
+        item: PortablePluginStore.Installed,
+        raw: Map<String, Any?>,
+        playbackAllowed: Boolean,
+    ) {
         val builder = MaterialAlertDialogBuilder(requireContext())
         val context = builder.context
         val pad = (24 * resources.displayMetrics.density).toInt()
@@ -424,7 +452,7 @@ class PortablePluginsFragment : ListScreen() {
             val id = event["controlId"] as? String ?: return@populate
             when (event["type"]) {
                 "change" -> values[id] = event["value"]
-                "activate" -> openPlugin(item, event, values.toMap())
+                "activate" -> openPlugin(item, event, values.toMap(), playbackAllowed)
             }
         }
         view.controls.filter { it.value != null }.forEach { values[it.id] = it.value }

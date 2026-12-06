@@ -351,9 +351,8 @@ done:
     return code;
 }
 
-int main(int argc, char **argv)
+static int run_worker(void)
 {
-    (void)argv;
     size_t source_length = 0, length = 0;
     int result = 1;
 #ifdef _WIN32
@@ -361,9 +360,6 @@ int main(int argc, char **argv)
         _setmode(_fileno(stdout), _O_BINARY) < 0)
         return 1;
 #endif
-    /* No paths, environment variables, or command-line configuration. */
-    if (argc != 1)
-        return 1;
     char *source = read_source(&source_length);
     char *request = source ? read_line(MAX_JSON, &length) : NULL;
     JSRuntime *runtime = request ? JS_NewRuntime() : NULL;
@@ -394,3 +390,22 @@ int main(int argc, char **argv)
     }
     return result;
 }
+
+
+#ifdef _WIN32
+/* The AppContainer worker uses only redirected pipes, not a Win32 console. */
+int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line, int show)
+{
+    (void)instance;
+    (void)previous;
+    (void)show;
+    /* No paths, environment variables, or command-line configuration. */
+    return command_line && *command_line ? 1 : run_worker();
+}
+#else
+int main(int argc, char **argv)
+{
+    (void)argv;
+    return argc == 1 ? run_worker() : 1;
+}
+#endif

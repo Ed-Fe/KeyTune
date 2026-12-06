@@ -8,7 +8,7 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 
 #### Plugins
 
-- **Plugins portátiles (vista previa en Android)**: en **Preferencias > Plugins**, abre la demostración integrada e inspecciona o guarda un paquete local `.ktplugin`. Los paquetes externos guardados quedan inactivos y no ejecutan código. El catálogo público aún no está habilitado.
+- **Catálogo de plugins**: en **Preferencias > Plugins**, busca e instala desde el catálogo o importa un archivo `.ktplugin`. Abre la **Calculadora de tiempo de escucha** para introducir la duración y la velocidad. El ejemplo **Pista actual** muestra el título y el artista con tu permiso.
 
 #### Biblioteca y playlists
 

@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
+# Keep the restricted worker independent of redistributable CRT DLLs and
+# avoid requiring a Windows console or interactive window station.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 project(keytune_portable_plugin_proof LANGUAGES C)
 
 set(QUICKJS_SOURCE_DIR "" CACHE PATH "Verified source checkout of QuickJS-ng v0.18.0")
@@ -26,6 +29,7 @@ endif()
 add_executable(keytune-portable-proof runner.c)
 set_target_properties(keytune-portable-proof PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
 if(WIN32)
+    set_target_properties(keytune-portable-proof PROPERTIES WIN32_EXECUTABLE TRUE)
     target_compile_definitions(keytune-portable-proof PRIVATE WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0601)
 else()
     target_compile_definitions(keytune-portable-proof PRIVATE _POSIX_C_SOURCE=200809L)

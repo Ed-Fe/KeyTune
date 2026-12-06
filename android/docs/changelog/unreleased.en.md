@@ -8,7 +8,7 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 
 #### Plugins
 
-- **Portable plugins (Android preview)**: in **Preferences > Plugins**, open the built-in demo and inspect or save a local `.ktplugin` package. Saved third-party packages remain inactive and do not execute code. The public catalog is not enabled.
+- **Plugin marketplace**: in **Preferences > Plugins**, search and install from the catalog or import a `.ktplugin` file. Open the **Listening Time Calculator** to enter a duration and speed. The **Now Playing** example shows the current title and artist with your permission.
 
 #### Library and playlists
 

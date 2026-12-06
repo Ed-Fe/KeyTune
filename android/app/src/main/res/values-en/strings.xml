@@ -1704,6 +1704,7 @@
     <string name="portable_plugins_permissions">Requested permissions, not granted:\n%1$s</string>
     <string name="portable_plugins_origins">Requested network origins:\n%1$s</string>
     <string name="portable_plugins_fingerprint">SHA-256 fingerprint: %1$s</string>
+    <string name="portable_plugins_playback_question">Opening this plugin grants access to the current track title, artist, and playback state while its screen is open. Allow access for %1$s?</string>
     <string name="portable_permission_playback_read">Read playback state</string>
     <string name="portable_permission_playback_control">Control playback</string>
     <string name="portable_permission_library_read">Read the library</string>

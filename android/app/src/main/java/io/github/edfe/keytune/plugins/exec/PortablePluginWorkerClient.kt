@@ -41,13 +41,16 @@ internal object PortablePluginWorkerClient {
         id: String,
         sha256: String,
         inputJson: String = "{\"event\":null,\"values\":{}}",
+        playback: PortablePlaybackSnapshot? = null,
     ): String {
         require(inputJson.length <= PortablePluginWorkerProtocol.MAX_INPUT_BYTES)
-        val input = inputJson.encodeToByteArray(throwOnInvalidSequence = true)
-        require(input.size in 1..PortablePluginWorkerProtocol.MAX_INPUT_BYTES)
         StrictManifestJson.validate(inputJson)
-        val source = withContext(Dispatchers.IO) { store.sourceForView(id, sha256, BuildConfig.VERSION_NAME) }
-        return checkNotNull(request(context, PortablePluginWorkerProtocol.VIEW, source, input).viewJson)
+        val selected = withContext(Dispatchers.IO) { store.sourceForView(id, sha256, BuildConfig.VERSION_NAME) }
+        val input = JSONObject(inputJson)
+            .put("playback", if (selected.canReadPlayback) playback?.toJson() ?: JSONObject.NULL else JSONObject.NULL)
+            .toString().encodeToByteArray(throwOnInvalidSequence = true)
+        require(input.size in 1..PortablePluginWorkerProtocol.MAX_INPUT_BYTES)
+        return checkNotNull(request(context, PortablePluginWorkerProtocol.VIEW, selected.source, input).viewJson)
     }
 
     /** Binds only the explicit private service, performs a single request, and always unbinds. */
