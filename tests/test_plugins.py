@@ -91,6 +91,7 @@ class PluginTests(unittest.TestCase):
         }]}))[0]
         dialog = PluginManagerDialog.__new__(PluginManagerDialog)
         dialog._marketplace_entries = [entry]
+        dialog._can_present = lambda: True
         dialog._install_and_activate = lambda *_args, **_kwargs: _INSTALLATION_CANCELLED
         dialog._show_marketplace = Mock()
         dialog.marketplace = SimpleNamespace(Enable=Mock())

@@ -1,6 +1,7 @@
 package io.github.edfe.keytune.ui
 
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.DownloadFilename
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.M3uEntry
@@ -34,6 +35,9 @@ abstract class KeyTubeScreen : ListScreen() {
 
     /** Tocar uma linha toca a lista inteira a partir dela (playlists) ou só ela (busca). */
     protected open val playsWholeList: Boolean = true
+
+    /** Search/results are standalone items; only real playlists expose a source position. */
+    protected open fun downloadPosition(index: Int): DownloadFilename.PlaylistPosition? = null
 
     /** Se a lista é a das playlists da conta, que dá para excluir do YouTube Music. */
     protected open val ownsPlaylists: Boolean = false
@@ -203,7 +207,10 @@ abstract class KeyTubeScreen : ListScreen() {
                 clickLabel = getString(if (playsWholeList) R.string.play_from_here else R.string.play),
                 onClick = { playFrom(item) },
                 actions = MediaItems.keyTube(item)?.let { media ->
-                    TrackActions.base(this, media, play = { playFrom(item) }, duration = item.durationSeconds * 1000L)
+                    TrackActions.base(
+                        this, media, play = { playFrom(item) }, duration = item.durationSeconds * 1000L,
+                        downloadPosition = downloadPosition(index),
+                    )
                 }.orEmpty() + extraActions(item),
             )
         }

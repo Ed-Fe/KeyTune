@@ -19,7 +19,7 @@ internal object PortablePluginPackage {
     private const val MAX_EXPANDED_BYTES = 8 * 1024 * 1024
     private const val MAX_MEMBERS = 128
     private const val MAX_MANIFEST_BYTES = 64 * 1024
-    private const val MAX_ENTRYPOINT_BYTES = 256 * 1024
+    internal const val MAX_ENTRYPOINT_BYTES = 256 * 1024
     private const val MANIFEST_NAME = "keytune-plugin.json"
 
     internal val idPattern = Regex("[a-z0-9][a-z0-9._-]{2,63}")
@@ -112,6 +112,31 @@ internal object PortablePluginPackage {
         }
         return Inspection(manifest, digest, expected != null, bytes.copyOf())
     }
+
+    /** Read just the manifest-selected source from an already verified immutable archive. */
+    internal fun readEntrypoint(inspection: Inspection): ByteArray =
+        ZipInputStream(ByteArrayInputStream(inspection.snapshot())).use { zip ->
+            while (true) {
+                val entry = requireNotNull(zip.nextEntry) { "Missing verified plugin entrypoint" }
+                if (entry.name == inspection.manifest.entrypoint) {
+                    val source = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = zip.read(buffer)
+                        if (count < 0) break
+                        require(count <= MAX_ENTRYPOINT_BYTES - source.size())
+                        source.write(buffer, 0, count)
+                    }
+                    return@use source.toByteArray().also {
+                        require(it.isNotEmpty() && it.none { byte -> byte == 0.toByte() })
+                        it.decodeToString(throwOnInvalidSequence = true)
+                    }
+                }
+                zip.closeEntry()
+            }
+            @Suppress("UNREACHABLE_CODE")
+            error("Missing verified plugin entrypoint")
+        }
 
     private fun parseManifest(bytes: ByteArray): Manifest {
         val raw = bytes.decodeToString(throwOnInvalidSequence = true)

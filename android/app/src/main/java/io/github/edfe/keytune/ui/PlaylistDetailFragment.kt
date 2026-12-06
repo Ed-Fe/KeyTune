@@ -5,6 +5,7 @@ import android.view.View
 import androidx.core.os.bundleOf
 import androidx.media3.common.MediaItem
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.DownloadFilename
 import io.github.edfe.keytune.core.M3uEntry
 import io.github.edfe.keytune.core.PlaylistResume
 import io.github.edfe.keytune.data.Playlist
@@ -65,7 +66,10 @@ class PlaylistDetailFragment : ListScreen() {
                 clickLabel = getString(R.string.play_from_here),
                 onClick = { playFrom(index) },
                 actions = buildList {
-                    addAll(TrackActions.base(this@PlaylistDetailFragment, item(entry), play = { playFrom(index) }))
+                    addAll(TrackActions.base(
+                        this@PlaylistDetailFragment, item(entry), play = { playFrom(index) },
+                        downloadPosition = DownloadFilename.PlaylistPosition(current.name, index + 1, count),
+                    ))
                     if (index > 0) add(RowAction(getString(R.string.move_up)) { move(index, index - 1) })
                     if (index < count - 1) add(RowAction(getString(R.string.move_down)) { move(index, index + 1) })
                     add(RowAction(getString(R.string.remove_from_playlist)) { removeEntry(index) })

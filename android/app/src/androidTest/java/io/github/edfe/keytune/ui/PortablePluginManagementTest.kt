@@ -21,9 +21,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class PortablePluginsPreviewTest {
+class PortablePluginManagementTest {
     @Test
-    fun settingsExposesPluginDemoImportAndAnInactiveLocalPackage() {
+    fun settingsExposesMarketplaceImportAndInstalledPackage() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val store = PortablePluginStore(File(context.noBackupFilesDir, PortablePluginsFragment.STORE_DIRECTORY))
@@ -55,14 +55,14 @@ class PortablePluginsPreviewTest {
                 }
                 val rows = requireNotNull(installedRows) { "Local plugin did not appear" }
                 scenario.onActivity { activity ->
-                    val preview = rows.single { it.id == "plugin_preview" }
-                    assertEquals(activity.getString(R.string.portable_plugins_preview_info), preview.detail)
-                    assertNotNull(rows.single { it.id == "plugin_demo" }.onClick)
+                    assertTrue(rows.single { it.id == "plugin_marketplace" }.heading)
+                    assertNotNull(rows.single { it.id == "plugin_search" }.onClick)
+                    assertFalse(rows.any { it.id == "plugin_demo" })
                     assertNotNull(rows.single { it.id == "plugin_import" }.onClick)
                     assertTrue(rows.single { it.id == "plugin_installed" }.heading)
                     val packageRow = rows.single { it.id == "installed|org.keytune.previewtest" }
                     assertEquals("Inert preview fixture", packageRow.title)
-                    assertEquals(activity.getString(R.string.portable_plugins_installed_row, "Test author", "1.0.0"), packageRow.detail)
+                    assertEquals(activity.getString(R.string.portable_plugins_installed_unavailable, "Test author", "1.0.0"), packageRow.detail)
                     assertEquals(listOf(activity.getString(R.string.portable_plugins_remove)), packageRow.actions.map { it.label })
                     assertFalse(File(context.noBackupFilesDir, PortablePluginsFragment.STORE_DIRECTORY + "/plugin.mjs").exists())
                 }

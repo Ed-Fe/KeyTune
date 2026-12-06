@@ -6130,3 +6130,179 @@ msgstr "Analyze tracks for AutoDJ"
 
 msgid "Oferecer fontes de mídia"
 msgstr "Provide media sources"
+
+msgctxt "download_filename_number_playlist"
+msgid "Numerar na ordem da playlist"
+msgstr "Number in playlist order"
+
+msgctxt "download_filename_custom"
+msgid "Personalizar nome do arquivo"
+msgstr "Customize filename"
+
+msgctxt "download_filename_template"
+msgid "Modelo do nome do arquivo"
+msgstr "Filename template"
+
+msgctxt "download_filename_insert_field"
+msgid "Inserir campo"
+msgstr "Insert field"
+
+msgctxt "download_filename_preview"
+msgid "Prévia: %1$s"
+msgstr "Preview: %1$s"
+
+msgctxt "download_filename_preview_no_extension"
+msgid "Prévia: %1$s (o formato define a extensão)"
+msgstr "Preview: %1$s (the format determines the extension)"
+
+msgctxt "download_filename_field_number"
+msgid "Número"
+msgstr "Number"
+
+msgctxt "download_filename_field_artist"
+msgid "Artista"
+msgstr "Artist"
+
+msgctxt "download_filename_field_title"
+msgid "Título"
+msgstr "Title"
+
+msgctxt "download_filename_field_playlist"
+msgid "Playlist"
+msgstr "Playlist"
+
+msgctxt "download_filename_invalid"
+msgid "Modelo inválido. Use os campos disponíveis e não inclua pastas."
+msgstr "Invalid template. Use the available fields and do not include folders."
+
+#: portable_plugins_preferences_detail
+msgid "Encontre, instale e gerencie plugins"
+msgstr "Find, install and manage plugins"
+
+#: portable_plugins_marketplace
+msgid "Catálogo de plugins"
+msgstr "Plugin marketplace"
+
+#: portable_plugins_search
+msgid "Buscar no catálogo"
+msgstr "Search marketplace"
+
+#: portable_plugins_search_help
+msgid "Deixe em branco para ver todos os plugins do Android."
+msgstr "Leave blank to see all Android plugins."
+
+#: portable_plugins_search_term
+msgid "Nome, autor ou palavra-chave"
+msgstr "Name, author or keyword"
+
+#: portable_plugins_refresh_catalog
+msgid "Atualizar catálogo"
+msgstr "Refresh marketplace"
+
+#: portable_plugins_catalog_loading
+msgid "Carregando o catálogo de plugins…"
+msgstr "Loading the plugin marketplace…"
+
+#: portable_plugins_catalog_error
+msgid "Não foi possível acessar o catálogo de plugins. Tente atualizar o catálogo."
+msgstr "Could not load the plugin marketplace. Try refreshing it."
+
+#: portable_plugins_catalog_empty
+msgid "O catálogo ainda não tem plugins disponíveis para Android."
+msgstr "The marketplace does not have Android plugins yet."
+
+#: portable_plugins_no_matches
+msgid "Nenhum plugin encontrado para essa busca."
+msgstr "No plugins matched your search."
+
+#: portable_plugins_catalog_results
+msgid "Plugins encontrados: %1$d"
+msgstr "Plugins found: %1$d"
+
+#: portable_plugins_catalog_identity
+msgid "Por %1$s. Versão %2$s."
+msgstr "By %1$s. Version %2$s."
+
+#: portable_plugins_catalog_installed
+msgid "Versão já instalada."
+msgstr "This version is already installed."
+
+#: portable_plugins_catalog_unsupported
+msgid "Não disponível nesta versão do Android do KeyTune."
+msgstr "Not available in this version of KeyTune for Android."
+
+#: portable_plugins_requires_update
+msgid "Requer uma versão mais recente do KeyTune."
+msgstr "Requires a newer version of KeyTune."
+
+#: portable_plugins_download
+msgid "Baixar plugin"
+msgstr "Download plugin"
+
+#: portable_plugins_update
+msgid "Baixar outra versão"
+msgstr "Download another version"
+
+#: portable_plugins_downloading
+msgid "Baixando e verificando o plugin…"
+msgstr "Downloading and checking the plugin…"
+
+#: portable_plugins_download_error
+msgid "Não foi possível baixar ou verificar o pacote deste plugin. Nenhum arquivo foi instalado."
+msgstr "Could not download or verify this plugin package. Nothing was installed."
+
+#: portable_plugins_catalog_review
+msgid "Pacote do catálogo. O conteúdo corresponde à impressão digital publicada. O plugin não será executado na instalação."
+msgstr "Marketplace package. The contents match the published fingerprint. The plugin will not run during installation."
+
+#: portable_plugins_open
+msgid "Abrir plugin"
+msgstr "Open plugin"
+
+#: portable_plugins_opening
+msgid "Abrindo o plugin…"
+msgstr "Opening the plugin…"
+
+#: portable_plugins_open_failed
+msgid "Não foi possível abrir este plugin."
+msgstr "Could not open this plugin."
+
+#: portable_plugins_installed
+msgid "Plugins instalados"
+msgstr "Installed plugins"
+
+#: portable_plugins_installed_row
+msgid "Por %1$s. Versão %2$s. Abra para usar."
+msgstr "By %1$s. Version %2$s. Open to use."
+
+#: portable_plugins_none
+msgid "Nenhum plugin instalado."
+msgstr "No plugins installed."
+
+#: portable_plugins_local_unverified
+msgid "Arquivo local. O autor e a procedência não foram verificados. Instalar não executa o código nem concede permissões."
+msgstr "Local file. Its author and provenance were not verified. Installing it does not run code or grant permissions."
+
+#: portable_plugins_install
+msgid "Instalar plugin"
+msgstr "Install plugin"
+
+#: portable_plugins_replace
+msgid "Substituir plugin"
+msgstr "Replace plugin"
+
+#: portable_plugins_inactive
+msgid "Plugin instalado. Nenhuma permissão concedida."
+msgstr "Plugin installed. No permissions granted."
+
+#: portable_plugins_saved
+msgid "Plugin instalado. Abra para usar."
+msgstr "Plugin installed. Open to use."
+
+#: portable_plugins_installed_unavailable
+msgid "Por %1$s. Versão %2$s. Não pode ser aberto nesta versão do KeyTune."
+msgstr "By %1$s. Version %2$s. Cannot open in this version of KeyTune."
+
+#: portable_plugins_cannot_open
+msgid "O KeyTune pode guardar o pacote, mas esta versão não pode abrir este plugin."
+msgstr "KeyTune can store this package, but this version cannot open the plugin."

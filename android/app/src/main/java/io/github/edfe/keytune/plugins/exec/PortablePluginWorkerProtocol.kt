@@ -5,16 +5,19 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Process
 
-/** Probe and fixed-demo IPC only. No installed-package or arbitrary program execution. */
+/** Bounded isolated-view evaluation; there are no host capability requests. */
 internal object PortablePluginWorkerProtocol {
     const val ACTION_PROBE = "io.github.edfe.keytune.plugins.exec.PROBE_ISOLATION"
     const val PROBE = 1
     const val REPORT = 2
-    const val DEMO = 3
-    const val DEMO_REPORT = 4
-    const val KEY_VIEW = "portable_demo_view"
-    const val MAX_DEMO_JSON_BYTES = 4096
-    const val VERSION = 1
+    const val VIEW = 5
+    const val VIEW_REPORT = 6
+    const val KEY_VIEW = "portable_view"
+    const val KEY_SOURCE = "portable_source"
+    const val KEY_INPUT = "portable_input"
+    const val MAX_INPUT_BYTES = 32 * 1024
+    const val MAX_VIEW_JSON_BYTES = 32 * 1024
+    const val VERSION = 2
     const val DIFFERENT_UID = 1
     const val NETWORK_DENIED = 2
     const val APP_FILE_DENIED = 4

@@ -168,6 +168,13 @@ class AppSettingsTests(unittest.TestCase):
         self.assertEqual(restored_settings.download_sample_rate, 0)
         self.assertEqual(restored_settings.download_directory, "")
         self.assertTrue(restored_settings.download_always_ask)
+        self.assertTrue(restored_settings.download_number_playlist)
+        self.assertEqual(restored_settings.download_name_pattern, "")
+
+    def test_invalid_download_name_pattern_is_ignored_in_preferences(self):
+        restored = AppSettings.from_dict({"download_name_pattern": "../{title}", "download_number_playlist": "no"})
+        self.assertEqual(restored.download_name_pattern, "")
+        self.assertTrue(restored.download_number_playlist)
 
     def test_download_settings_round_trip(self):
         settings = AppSettings(
@@ -177,6 +184,8 @@ class AppSettingsTests(unittest.TestCase):
             download_sample_rate=48000,
             download_directory="D:\\Downloads",
             download_always_ask=False,
+            download_number_playlist=False,
+            download_name_pattern="{número} - {título}",
         )
 
         restored_settings = AppSettings.from_dict(settings.to_dict())
@@ -187,6 +196,8 @@ class AppSettingsTests(unittest.TestCase):
         self.assertEqual(restored_settings.download_sample_rate, 48000)
         self.assertEqual(restored_settings.download_directory, "D:\\Downloads")
         self.assertFalse(restored_settings.download_always_ask)
+        self.assertFalse(restored_settings.download_number_playlist)
+        self.assertEqual(restored_settings.download_name_pattern, "{número} - {título}")
 
     def test_invalid_download_settings_fall_back_to_the_defaults(self):
         restored_settings = AppSettings.from_dict(

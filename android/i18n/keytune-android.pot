@@ -2231,11 +2231,11 @@ msgstr ""
 msgid "Álbum"
 msgstr ""
 
-#. keytube_kind_playlist
+#. keytube_kind_playlist, download_filename_field_playlist
 msgid "Playlist"
 msgstr ""
 
-#. keytube_kind_artist, tags_field_artist
+#. keytube_kind_artist, tags_field_artist, download_filename_field_artist
 msgid "Artista"
 msgstr ""
 
@@ -2543,7 +2543,7 @@ msgstr ""
 msgid "Editar tags de %1$d arquivos"
 msgstr ""
 
-#. tags_field_title
+#. tags_field_title, download_filename_field_title
 msgid "Título"
 msgstr ""
 
@@ -6051,6 +6051,38 @@ msgstr ""
 msgid "Sempre mostrar as opções ao baixar um item"
 msgstr ""
 
+#. download_filename_number_playlist
+msgid "Numerar na ordem da playlist"
+msgstr ""
+
+#. download_filename_custom
+msgid "Personalizar nome do arquivo"
+msgstr ""
+
+#. download_filename_template
+msgid "Modelo do nome do arquivo"
+msgstr ""
+
+#. download_filename_insert_field
+msgid "Inserir campo"
+msgstr ""
+
+#. download_filename_preview
+msgid "Prévia: %1$s"
+msgstr ""
+
+#. download_filename_preview_no_extension
+msgid "Prévia: %1$s (o formato define a extensão)"
+msgstr ""
+
+#. download_filename_field_number
+msgid "Número"
+msgstr ""
+
+#. download_filename_invalid
+msgid "Modelo inválido. Use os campos disponíveis e não inclua pastas."
+msgstr ""
+
 #. download_options_kind
 msgid "Tipo de download"
 msgstr ""
@@ -6296,23 +6328,103 @@ msgid "Plugins"
 msgstr ""
 
 #. portable_plugins_preferences_detail
-msgid "Arquivos de plugins e demonstração portátil"
+msgid "Encontre, instale e gerencie plugins"
 msgstr ""
 
-#. portable_plugins_preview
-msgid "Prévia de plugins portáteis"
+#. portable_plugins_marketplace
+msgid "Catálogo de plugins"
 msgstr ""
 
-#. portable_plugins_preview_info
-msgid "Nesta prévia, você pode guardar arquivos de plugins para teste. Só a demonstração integrada pode rodar. O catálogo online ainda não está disponível."
+#. portable_plugins_search
+msgid "Buscar no catálogo"
 msgstr ""
 
-#. portable_plugins_demo
-msgid "Testar plugin de exemplo"
+#. portable_plugins_search_help
+msgid "Deixe em branco para ver todos os plugins do Android."
 msgstr ""
 
-#. portable_plugins_demo_info
-msgid "Abre uma tela de exemplo produzida em um processo separado, sem acessar a rede."
+#. portable_plugins_search_term
+msgid "Nome, autor ou palavra-chave"
+msgstr ""
+
+#. portable_plugins_refresh_catalog
+msgid "Atualizar catálogo"
+msgstr ""
+
+#. portable_plugins_catalog_loading
+msgid "Carregando o catálogo de plugins…"
+msgstr ""
+
+#. portable_plugins_catalog_error
+msgid "Não foi possível acessar o catálogo de plugins. Tente atualizar o catálogo."
+msgstr ""
+
+#. portable_plugins_catalog_empty
+msgid "O catálogo ainda não tem plugins disponíveis para Android."
+msgstr ""
+
+#. portable_plugins_no_matches
+msgid "Nenhum plugin encontrado para essa busca."
+msgstr ""
+
+#. portable_plugins_catalog_results
+msgid "Plugins encontrados: %1$d"
+msgstr ""
+
+#. portable_plugins_catalog_identity
+msgid "Por %1$s. Versão %2$s."
+msgstr ""
+
+#. portable_plugins_catalog_installed
+msgid "Versão já instalada."
+msgstr ""
+
+#. portable_plugins_catalog_unsupported
+msgid "Não disponível nesta versão do Android do KeyTune."
+msgstr ""
+
+#. portable_plugins_requires_update
+msgid "Requer uma versão mais recente do KeyTune."
+msgstr ""
+
+#. portable_plugins_download
+msgid "Baixar plugin"
+msgstr ""
+
+#. portable_plugins_update
+msgid "Baixar outra versão"
+msgstr ""
+
+#. portable_plugins_downloading
+msgid "Baixando e verificando o plugin…"
+msgstr ""
+
+#. portable_plugins_download_error
+msgid "Não foi possível baixar ou verificar o pacote deste plugin. Nenhum arquivo foi instalado."
+msgstr ""
+
+#. portable_plugins_catalog_review
+msgid "Pacote do catálogo. O conteúdo corresponde à impressão digital publicada. O plugin não será executado na instalação."
+msgstr ""
+
+#. portable_plugins_open
+msgid "Abrir plugin"
+msgstr ""
+
+#. portable_plugins_opening
+msgid "Abrindo o plugin…"
+msgstr ""
+
+#. portable_plugins_open_failed
+msgid "Não foi possível abrir este plugin."
+msgstr ""
+
+#. portable_plugins_installed_unavailable
+msgid "Por %1$s. Versão %2$s. Não pode ser aberto nesta versão do KeyTune."
+msgstr ""
+
+#. portable_plugins_cannot_open
+msgid "O KeyTune pode guardar o pacote, mas esta versão não pode abrir este plugin."
 msgstr ""
 
 #. portable_plugins_import
@@ -6324,15 +6436,15 @@ msgid "Escolha um arquivo no aparelho e revise os dados e as permissões antes d
 msgstr ""
 
 #. portable_plugins_installed
-msgid "Arquivos instalados"
+msgid "Plugins instalados"
 msgstr ""
 
 #. portable_plugins_installed_row
-msgid "Por %1$s. Versão %2$s. Inativo."
+msgid "Por %1$s. Versão %2$s. Abra para usar."
 msgstr ""
 
 #. portable_plugins_none
-msgid "Nenhum arquivo de plugin instalado."
+msgid "Nenhum plugin instalado."
 msgstr ""
 
 #. portable_plugins_details
@@ -6360,7 +6472,7 @@ msgid "Este mesmo arquivo de plugin já está instalado."
 msgstr ""
 
 #. portable_plugins_local_unverified
-msgid "Arquivo local. O autor e a procedência não foram verificados. Nenhuma permissão será concedida e o código não será executado."
+msgid "Arquivo local. O autor e a procedência não foram verificados. Instalar não executa o código nem concede permissões."
 msgstr ""
 
 #. portable_plugins_replaces
@@ -6376,15 +6488,15 @@ msgid "Revisar substituição do plugin"
 msgstr ""
 
 #. portable_plugins_install
-msgid "Instalar sem ativar"
+msgid "Instalar plugin"
 msgstr ""
 
 #. portable_plugins_replace
-msgid "Substituir sem ativar"
+msgid "Substituir plugin"
 msgstr ""
 
 #. portable_plugins_inactive
-msgid "Arquivo instalado e inativo. Nenhuma permissão foi concedida."
+msgid "Plugin instalado. Nenhuma permissão concedida."
 msgstr ""
 
 #. portable_plugins_remove
@@ -6408,7 +6520,7 @@ msgid "Arquivo de plugin removido."
 msgstr ""
 
 #. portable_plugins_saved
-msgid "Arquivo de plugin instalado, sem ativar."
+msgid "Plugin instalado. Abra para usar."
 msgstr ""
 
 #. portable_plugins_identity
@@ -6437,22 +6549,6 @@ msgstr ""
 
 #. portable_plugins_fingerprint
 msgid "Impressão digital SHA-256: %1$s"
-msgstr ""
-
-#. portable_plugins_demo_loading
-msgid "Abrindo a demonstração de plugin…"
-msgstr ""
-
-#. portable_plugins_demo_action
-msgid "Botão de demonstração acionado. Nenhum arquivo ou site foi acessado."
-msgstr ""
-
-#. portable_plugins_demo_limit
-msgid "Os controles servem para testar a interface. Eles não abrem sites nem executam ações do plugin."
-msgstr ""
-
-#. portable_plugins_demo_failed
-msgid "Não foi possível executar a demonstração de plugin com segurança."
 msgstr ""
 
 #. portable_permission_playback_read

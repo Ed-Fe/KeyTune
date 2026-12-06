@@ -29,7 +29,7 @@
 -dontwarn org.jetbrains.annotations.**
 -dontwarn com.google.errorprone.annotations.**
 
-# The isolated demo's statically named JNI entry point is the only method exported.
--keep class io.github.edfe.keytune.plugins.exec.PortablePluginDemoNative {
-    public static native byte[] evaluateFixture();
+# Statically named JNI entry points for the isolated portable view worker.
+-keep class io.github.edfe.keytune.plugins.exec.PortablePluginViewNative {
+    public static native byte[] evaluateView(byte[], byte[]);
 }

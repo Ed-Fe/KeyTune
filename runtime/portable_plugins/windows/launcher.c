@@ -4,6 +4,7 @@
 #define _WIN32_WINNT 0x0A00
 #include <windows.h>
 #include <userenv.h>
+#include <sddl.h>
 #include <objbase.h>
 #include <wchar.h>
 #include <string.h>
@@ -47,15 +48,30 @@ static BOOL duplicate_std_handle(DWORD selector, HANDLE *result) {
     return DuplicateHandle(current, original, current, result, 0, TRUE, DUPLICATE_SAME_ACCESS);
 }
 
-static WCHAR worker[PATH_SIZE], command[PATH_SIZE + 4], system_dir[PATH_SIZE];
-static WCHAR environment[PATH_SIZE + 32];
+static WCHAR worker[PATH_SIZE], command[PATH_SIZE + 4], windows_dir[PATH_SIZE];
+static WCHAR environment[32767];
+
+static BOOL add_environment(size_t *used, const WCHAR *key, const WCHAR *value, const WCHAR *suffix) {
+    size_t key_len = wcslen(key), value_len = wcslen(value), suffix_len = wcslen(suffix);
+    if (*used + key_len + value_len + suffix_len + 2 > ARRAYSIZE(environment)) {
+        SetLastError(ERROR_BUFFER_OVERFLOW);
+        return FALSE;
+    }
+    wcscpy(environment + *used, key);
+    wcscat(environment + *used, value);
+    wcscat(environment + *used, suffix);
+    *used += key_len + value_len + suffix_len + 1;
+    environment[*used] = L'\0';
+    return TRUE;
+}
 
 int main(void) {
     GUID guid;
     WCHAR profile[80] = L"KeyTune.Portable.Fixture.";
     DWORD len = GetModuleFileNameW(NULL, worker, PATH_SIZE);
     WCHAR *leaf, *guid_text;
-    DWORD system_len;
+    size_t env_used = 0;
+    LPWSTR sid_text = NULL, container_dir = NULL;
     DWORD exit_code = LAUNCHER_FAILURE, stage = 1, diagnostic_code;
     HRESULT profile_status;
     DWORD child_policy = PROCESS_CREATION_CHILD_PROCESS_RESTRICTED;
@@ -141,17 +157,24 @@ int main(void) {
     start.StartupInfo.hStdOutput = inherited[1];
     start.StartupInfo.hStdError = inherited[2];
     CHECKPOINT(13);
-    system_len = GetSystemDirectoryW(system_dir, PATH_SIZE);
-    if (!system_len || system_len >= PATH_SIZE) goto cleanup;
-    len = GetSystemWindowsDirectoryW(environment + 11, PATH_SIZE);
-    if (!len || len >= PATH_SIZE) goto cleanup;
-    memcpy(environment, L"SystemRoot=", 11 * sizeof(WCHAR)); /* zero-initialized double terminator */
+    if (!ConvertSidToStringSidW(sid, &sid_text)) goto cleanup;
+    profile_status = GetAppContainerFolderPath(sid_text, &container_dir);
+    if (FAILED(profile_status) || !container_dir || !*container_dir) {
+        SetLastError(FAILED(profile_status) ? (DWORD)profile_status : ERROR_PATH_NOT_FOUND);
+        goto cleanup;
+    }
+    len = GetSystemWindowsDirectoryW(windows_dir, PATH_SIZE);
+    if (!len || len >= PATH_SIZE ||
+        !add_environment(&env_used, L"LOCALAPPDATA=", container_dir, L"") ||
+        !add_environment(&env_used, L"SystemRoot=", windows_dir, L"") ||
+        !add_environment(&env_used, L"TEMP=", container_dir, L"\\Temp") ||
+        !add_environment(&env_used, L"TMP=", container_dir, L"\\Temp")) goto cleanup;
     /* The JOB_LIST attaches atomically; harness cancellation cannot leave a
      * launched worker outside the kill-on-close job. */
     CHECKPOINT(14);
     if (!CreateProcessW(worker, command, NULL, NULL, TRUE,
                         CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT |
-                        EXTENDED_STARTUPINFO_PRESENT, environment, system_dir,
+                        EXTENDED_STARTUPINFO_PRESENT, environment, container_dir,
                         &start.StartupInfo, &process)) goto cleanup;
 
     CHECKPOINT(15);
@@ -183,6 +206,8 @@ cleanup:
         if (inherited[i] && inherited[i] != INVALID_HANDLE_VALUE) CloseHandle(inherited[i]);
     if (attributes_initialized) DeleteProcThreadAttributeList(start.lpAttributeList);
     if (start.lpAttributeList) HeapFree(GetProcessHeap(), 0, start.lpAttributeList);
+    if (container_dir) CoTaskMemFree(container_dir);
+    if (sid_text) LocalFree(sid_text);
     if (sid) FreeSid(sid);
     if (profile_created) DeleteAppContainerProfile(profile);
     return (int)exit_code;

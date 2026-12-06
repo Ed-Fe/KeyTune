@@ -224,3 +224,26 @@ def remove_inactive(store: Path, plugin_id: str, *, approved_sha256: str) -> boo
             raise PackageError("installed plugin changed after approval")
         target.unlink()
         return True
+
+
+def list_inactive(store: Path, *, keytune_version: str) -> list[InactivePackage]:
+    """Discover portable archives without adding them to the Python plugin registry."""
+    with _STORE_LOCK:
+        try:
+            info = store.lstat()
+        except FileNotFoundError:
+            return []
+        if not _is_real(info, stat.S_ISDIR):
+            raise PackageError("invalid plugin storage")
+        packages = []
+        for target in sorted(store.glob("*.ktplugin"))[:MAX_INSTALLED]:
+            try:
+                expected = _current_digest(target)
+                with target.open("rb") as handle:
+                    payload = handle.read(MAX_ARCHIVE_BYTES + 1)
+                package = inspect_package(payload, keytune_version=keytune_version)
+                if package.sha256 == expected and target.name == package.manifest.id + ".ktplugin":
+                    packages.append(package)
+            except (OSError, ValueError):
+                continue
+        return packages
