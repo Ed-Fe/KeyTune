@@ -1,0 +1,15 @@
+{
+  "id": "org.keytune.example.public-archive",
+  "name": "Arquivo de demonstração",
+  "author": "KeyTune",
+  "minimum_keytune_version": "3.0.0",
+  "isolation": "sandbox",
+  "version": "0.1.0",
+  "api_version": "3.0",
+  "runtime": "javascript",
+  "entrypoint": "plugin.mjs",
+  "platforms": ["windows", "android"],
+  "permissions": ["media.source", "network"],
+  "network_origins": ["https://archive.example"],
+  "sources": [{"id": "archive", "label": "Arquivo de demonstração", "operations": ["search", "browse"]}]
+}

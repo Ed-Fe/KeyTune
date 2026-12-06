@@ -6,13 +6,17 @@ from dataclasses import dataclass, field
 from enum import Enum
 import re
 from typing import Any
+from urllib.parse import urlsplit
 
 from ..i18n import _
 
 
 PLUGIN_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,63}$")
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
-API_VERSION_RE = re.compile(r"^\d+\.\d+$")
+API_VERSION_RE = re.compile(r"^[0-9]{1,6}\.[0-9]{1,6}$")
+JS_ENTRYPOINT_RE = re.compile(r"(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.mjs")
+PLATFORMS = frozenset({"windows", "android"})
+RUNTIMES = frozenset({"python", "javascript"})
 
 
 class ManifestError(ValueError):
@@ -37,6 +41,7 @@ class PluginPermission(str, Enum):
     YOUTUBE_MUSIC_WRITE = "youtube_music.write"
     YT_DLP = "yt_dlp"
     AUTODJ_ANALYZE = "autodj.analyze"
+    MEDIA_SOURCE = "media.source"
 
 
 PERMISSION_DESCRIPTIONS = {
@@ -44,6 +49,7 @@ PERMISSION_DESCRIPTIONS = {
     PluginPermission.PLAYBACK_CONTROL: _("Controlar reprodução, volume, fila e troca de faixa"),
     PluginPermission.LIBRARY_READ: _("Consultar a biblioteca carregada, playlists e metadados"),
     PluginPermission.LIBRARY_WRITE: _("Alterar biblioteca, playlists, favoritos e avaliações"),
+    PluginPermission.MEDIA_SOURCE: _("Oferecer fontes de mídia para busca e navegação"),
     PluginPermission.NETWORK: _("Acessar a internet e outros serviços de rede"),
     PluginPermission.FILESYSTEM_READ: _("Usar a API do KeyTune para ler arquivos externos"),
     PluginPermission.FILESYSTEM_WRITE: _("Usar a API do KeyTune para criar ou alterar arquivos externos"),
@@ -60,6 +66,73 @@ PERMISSION_DESCRIPTIONS = {
 }
 
 
+def parse_target(runtime: Any, platforms: Any) -> tuple[str, frozenset[str]]:
+    if not isinstance(runtime, str) or runtime not in RUNTIMES:
+        raise ManifestError(_("Runtime de plugin desconhecido."))
+    if (
+        not isinstance(platforms, list) or not platforms or len(platforms) > len(PLATFORMS)
+        or any(not isinstance(item, str) or item not in PLATFORMS for item in platforms)
+        or len(set(platforms)) != len(platforms)
+    ):
+        raise ManifestError(_("Informe plataformas válidas, sem duplicatas."))
+    targets = frozenset(platforms)
+    if runtime == "python" and targets != {"windows"}:
+        raise ManifestError(_("Plugins Python só são compatíveis com Windows."))
+    return runtime, targets
+
+
+def parse_network_origins(value: Any) -> tuple[str, ...]:
+    if not isinstance(value, list) or len(value) > 32:
+        raise ManifestError(_("Informe até 32 origens HTTPS para o plugin."))
+    origins: list[str] = []
+    for item in value:
+        if not isinstance(item, str) or not re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?", item):
+            raise ManifestError(_("Cada origem deve usar HTTPS, sem caminho, credenciais ou curingas."))
+        try:
+            url = urlsplit(item)
+            host = url.hostname or ""
+            labels = host.split(".")
+            if len(host) > 253 or any(
+                not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label) for label in labels
+            ) or url.port == 0:
+                raise ValueError()
+            origin = f"https://{host}" + (f":{url.port}" if url.port not in (None, 443) else "")
+        except ValueError as exc:
+            raise ManifestError(_("Origem HTTPS inválida no manifesto.")) from exc
+        if origin in origins:
+            raise ManifestError(_("Origem HTTPS duplicada no manifesto."))
+        origins.append(origin)
+    return tuple(sorted(origins))
+
+
+def compatibility_error(
+    *, runtime: str, platforms: frozenset[str], requested_api: str | None,
+    minimum_keytune_version: str | None, platform: str, api_version: str,
+    keytune_version: str, runtimes: frozenset[str],
+) -> str | None:
+    if platform not in platforms:
+        return _("O plugin não é compatível com {platform}.").format(platform=platform)
+    if runtime not in runtimes:
+        return _("O runtime {runtime} ainda não está disponível nesta versão do KeyTune.").format(runtime=runtime)
+    if requested_api is not None:
+        requested = tuple(map(int, requested_api.split(".")))
+        supported = tuple(map(int, api_version.split(".")))
+        if requested[0] != supported[0] or requested > supported:
+            return _("Plugin requer API {api_version}; o KeyTune oferece {host_version}.").format(
+                api_version=requested_api, host_version=api_version,
+            )
+    if minimum_keytune_version is not None:
+        # Match the existing host's numeric version comparison.
+        def version_parts(value):
+            prefix = re.match(r"^[0-9]+\.[0-9]+\.[0-9]+", value)
+            return tuple(map(int, prefix[0].split("."))) if prefix else (0, 0, 0)
+        if version_parts(minimum_keytune_version) > version_parts(keytune_version):
+            return _("Plugin requer KeyTune {required_version} ou posterior; esta versão é {app_version}.").format(
+                required_version=minimum_keytune_version, app_version=keytune_version,
+            )
+    return None
+
+
 @dataclass(frozen=True)
 class PluginManifest:
     id: str
@@ -74,6 +147,15 @@ class PluginManifest:
     permissions: frozenset[PluginPermission] = field(default_factory=frozenset)
     isolation: str = "process"
     minimum_keytune_version: str = "2.0.0"
+    runtime: str = "python"
+    platforms: frozenset[str] = frozenset({"windows"})
+    network_origins: tuple[str, ...] = ()
+
+    def compatibility_error(self, **host) -> str | None:
+        return compatibility_error(
+            runtime=self.runtime, platforms=self.platforms,
+            requested_api=self.api_version, minimum_keytune_version=self.minimum_keytune_version, **host,
+        )
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "PluginManifest":
@@ -95,15 +177,27 @@ class PluginManifest:
         minimum_keytune_version = str(value.get("minimum_keytune_version", "2.0.0")).strip()
         if not VERSION_RE.fullmatch(minimum_keytune_version):
             raise ManifestError(_("minimum_keytune_version deve seguir o versionamento semântico."))
+        runtime = value.get("runtime", "python")
+        runtime, platforms = parse_target(runtime, value.get("platforms", ["windows"] if runtime == "python" else None))
         entrypoint = str(value["entrypoint"]).strip()
-        if not re.fullmatch(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*:[A-Za-z_]\w*", entrypoint):
+        if runtime == "python" and not re.fullmatch(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*:[A-Za-z_]\w*", entrypoint):
             raise ManifestError(_("O entrypoint deve usar o formato modulo:objeto."))
+        if runtime == "javascript" and not JS_ENTRYPOINT_RE.fullmatch(entrypoint):
+            raise ManifestError(_("O entrypoint JavaScript deve ser um arquivo .mjs relativo ao pacote."))
         try:
-            permissions = frozenset(PluginPermission(item) for item in value.get("permissions", []))
+            raw_permissions = value.get("permissions", [])
+            if not isinstance(raw_permissions, list):
+                raise TypeError("permissions")
+            permissions = frozenset(PluginPermission(item) for item in raw_permissions)
         except (TypeError, ValueError) as exc:
             raise ManifestError(_("Permissão desconhecida: {error}").format(error=exc)) from exc
-        isolation = str(value.get("isolation", "process"))
-        if isolation not in {"process", "in_process"}:
+        network_origins = parse_network_origins(value.get("network_origins", []))
+        if network_origins and (runtime != "javascript" or PluginPermission.NETWORK not in permissions):
+            raise ManifestError(_("Origens de rede exigem um plugin JavaScript com permissão de rede."))
+        isolation = value.get("isolation", "sandbox" if runtime == "javascript" else "process")
+        if runtime == "javascript" and isolation != "sandbox":
+            raise ManifestError(_("Plugins JavaScript exigem o modo sandbox."))
+        if runtime == "python" and isolation not in ("process", "in_process"):
             raise ManifestError(_("isolation deve ser process ou in_process."))
         return cls(
             id=plugin_id,
@@ -118,6 +212,9 @@ class PluginManifest:
             permissions=permissions,
             isolation=isolation,
             minimum_keytune_version=minimum_keytune_version,
+            runtime=runtime,
+            platforms=platforms,
+            network_origins=network_origins,
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -129,4 +226,7 @@ class PluginManifest:
             "permissions": sorted(item.value for item in self.permissions),
             "isolation": self.isolation,
             "minimum_keytune_version": self.minimum_keytune_version,
+            "runtime": self.runtime,
+            "platforms": sorted(self.platforms),
+            "network_origins": list(self.network_origins),
         }

@@ -352,7 +352,7 @@ Detalhes que vale saber:
 
 - **Sem diálogo.** Desmarque **Sempre mostrar este diálogo ao baixar** para que os próximos downloads comecem direto, com as opções da aba **Download** das Preferências.
 - **Qualidade indisponível.** Se a qualidade escolhida não existir para aquela mídia, o KeyTune baixa na original e avisa.
-- **Nome do arquivo.** O arquivo leva o mesmo nome que o KeyTune mostra para a faixa (`Artista — Título.mp3`). Um download nunca substitui um arquivo que já está na pasta: se o nome existir, o novo ganha " (2)", " (3)" e assim por diante.
+- **Nome do arquivo.** No diálogo, marque **Numerar na ordem da playlist** para incluir a posição original no começo do nome, como `01 - Artista - Música.mp3`. A opção vem marcada ao baixar a playlist inteira. Para escolher outra ordem dos campos, marque **Personalizar nome do arquivo** e use **Inserir campo** ou digite um modelo, como `{número} - {título}`. Confira a **Prévia** antes de baixar. O KeyTune acrescenta a extensão de acordo com o formato final. Sem essas opções, o arquivo leva o mesmo nome que o KeyTune mostra para a faixa (`Artista — Título.mp3`). Um download nunca substitui um arquivo que já está na pasta: se o nome existir, o novo ganha " (2)", " (3)" e assim por diante.
 - **Andamento.** Pressione `Ctrl+Shift+B` de novo durante um download para ouvir o andamento ou cancelar.
 - **FFmpeg.** Converter o áudio (MP3, FLAC, M4A de um site que não o tenha pronto, ou outra taxa de amostragem) e baixar vídeo em alta resolução exigem o FFmpeg. Se ele não for encontrado, o KeyTune pergunta se pode baixá-lo (cerca de 90 MB). Se você recusar, o download segue na qualidade original, sem conversão. Um FFmpeg já instalado no sistema também é usado.
 
@@ -1283,7 +1283,7 @@ Abra **Configurações > Gerenciar plugins** para instalar um arquivo `.ktplugin
 
 As ações que os plugins adicionam ficam em **Configurações > Ações de plugins**. Plugins também podem oferecer abas e telas. Instale só código de autores em quem você confia: rodar em processo separado não é uma sandbox de segurança. O selo de verificação indica revisão de procedência, não garantia de segurança.
 
-O [guia de desenvolvimento e API 2.0](plugins.md) traz manifesto, permissões, métodos, eventos e publicação. Ele acompanha o player e pode ser lido offline; links externos exigem internet.
+O [guia de desenvolvimento e API 3.0](plugins.md) traz manifesto, permissões, métodos, eventos e publicação. Ele acompanha o player e pode ser lido offline; links externos exigem internet.
 
 ## Para desenvolvedores
 

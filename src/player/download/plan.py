@@ -10,7 +10,7 @@ entregar sozinho.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from urllib.parse import parse_qs, urlparse
 
 from ..i18n import _
@@ -37,6 +37,8 @@ class DownloadChoice:
     video_quality: str
     sample_rate: int
     directory: str
+    number_playlist: bool = False
+    name_pattern: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,6 +183,11 @@ class DownloadItem:
     title: str = ""
     # Subpasta, dentro da pasta de destino, para onde o item vai (a playlist ou o álbum dele).
     folder: str = ""
+    position: int = 0
+    playlist_size: int = 0
+    playlist: str = ""
+    artist: str = ""
+    name_title: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -198,18 +205,23 @@ def select_download_items(entries) -> DownloadSelection:
     não deve ser baixada duas vezes, mas cada playlist fica completa na pasta dela.
     """
     items: list[DownloadItem] = []
-    seen: set[str] = set()
+    seen: set[tuple[str, str]] = set()
     skipped = 0
-    for media_path, title, *rest in entries:
-        folder = str(rest[0] or "") if rest else ""
-        url = download_source_url(media_path)
+    for entry in entries:
+        if isinstance(entry, DownloadItem):
+            item = entry
+        else:
+            media_path, title, *rest = entry
+            item = DownloadItem(media_path, str(title or "").strip(), str(rest[0] or "") if rest else "")
+        url = download_source_url(item.url)
+        folder = item.folder
         if not url:
             skipped += 1
             continue
         if (url, folder) in seen:
             continue
         seen.add((url, folder))
-        items.append(DownloadItem(url=url, title=str(title or "").strip(), folder=folder))
+        items.append(replace(item, url=url))
     return DownloadSelection(items=tuple(items), skipped=skipped)
 
 

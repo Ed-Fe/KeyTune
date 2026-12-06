@@ -106,8 +106,9 @@ class DownloadOptionsPanel(wx.Panel):
         directory = self.directory_ctrl.GetValue().strip()
         return "" if directory == default_download_directory() else directory
 
-    def _on_option_changed(self, _event):
+    def _on_option_changed(self, event):
         self._refresh_enabled_controls()
+        event.Skip()
 
     def _refresh_enabled_controls(self):
         audio_selected = DOWNLOAD_KINDS[self.kind_choice.GetSelection()] == DOWNLOAD_KIND_AUDIO

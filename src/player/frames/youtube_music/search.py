@@ -1,4 +1,4 @@
-from ...download.plan import download_source_url, safe_folder_name, unique_folder_name
+from ...download.plan import DownloadItem, download_source_url, safe_folder_name, unique_folder_name
 from ...i18n import _, ngettext
 import wx
 
@@ -13,12 +13,12 @@ from ...announcements import ANNOUNCE_CONFIRMATIONS, ANNOUNCE_ERRORS, ANNOUNCE_P
 
 class SearchMixin:
     def _youtube_music_search_download_entries(self, search_results=None):
-        """``(endereço, título)`` dos resultados selecionados que podem ser baixados."""
+        """Resultados avulsos da busca, conservando artista/canal quando informado."""
         if search_results is None:
             search_results = self._selected_youtube_music_search_results()
         # Só faixas e vídeos têm um endereço direto; playlists e álbuns são abertos antes de baixar.
         return [
-            (result.playback_url, result.title)
+            DownloadItem(result.playback_url, result.title, artist=getattr(result, "owner_title", ""))
             for result in search_results
             if getattr(result, "playback_url", "")
         ]
@@ -68,7 +68,9 @@ class SearchMixin:
                 self,
             )
 
-        return self._run_youtube_music_background_task(worker, self.download_media_entries, on_error=on_error)
+        return self._run_youtube_music_background_task(
+            worker, lambda entries: self.download_media_entries(entries, number_by_default=True), on_error=on_error,
+        )
 
     def _youtube_music_download_entries_with_folders(self, search_results):
         """``(endereço, título, subpasta)``: as faixas de cada playlist ou álbum na pasta dele, os avulsos sem pasta."""
@@ -78,7 +80,8 @@ class SearchMixin:
             if not self._is_downloadable_youtube_music_list(search_result):
                 playback_url = str(getattr(search_result, "playback_url", "") or "").strip()
                 if playback_url:
-                    entries.append((playback_url, search_result.title, ""))
+                    entries.append(DownloadItem(playback_url, search_result.title,
+                                                artist=getattr(search_result, "owner_title", "")))
                 continue
             try:
                 item_urls, item_labels, _expanded, _skipped = self._prepare_youtube_music_search_results_for_playlist(
@@ -89,7 +92,16 @@ class SearchMixin:
                 continue
             # Duas listas com o mesmo nome não se misturam: a segunda vira "nome (2)".
             folder = unique_folder_name(safe_folder_name(search_result.title), used_folders)
-            entries.extend((url, label, folder) for url, label in zip(item_urls, item_labels))
+            for index, (url, label) in enumerate(zip(item_urls, item_labels), 1):
+                # Music playlist labels come from track_display_label; YouTube uses
+                # choice_label (title first), which cannot supply a separate artist.
+                artist, separator, title = label.partition(" — ") if (
+                    search_result.source != YOUTUBE_SEARCH_SOURCE_YOUTUBE
+                ) else ("", "", "")
+                entries.append(DownloadItem(
+                    url, label, folder, position=index, playlist_size=len(item_urls),
+                    playlist=search_result.title, artist=artist if separator else "", name_title=title,
+                ))
 
         if not entries:
             raise RuntimeError(_("A seleção atual não tem faixas que possam ser baixadas."))

@@ -8,6 +8,10 @@
 - **Canal de actualización alfa**: en **Preferencias > General**, en el grupo **Actualizaciones**, **Canal de actualización** elige entre **Estable**, el predeterminado, y **Alfa (versiones de prueba)**. En alfa, KeyTune ofrece también las versiones de prueba, publicadas cuando cambia la plataforma, y elige la versión estable o alfa más reciente que trae el archivo correcto. Pueden tener errores, y KeyTune lo avisa al cambiar de canal. En estable, nada cambia: las versiones de prueba nunca se ofrecen.
 - **Historial por temas**: en la actualización y en **Ayuda > Historial de cambios**, abre un tema del árbol con la flecha derecha y lee su texto con Tab o Intro.
 
+#### Descargas
+
+- **Nombres de los archivos descargados**: numera las pistas en el orden de la lista o personaliza el nombre del archivo con una vista previa en el diálogo de descarga.
+
 #### KeyTube
 
 - **Conectar la cuenta con el navegador de KeyTune (Windows)**: el diálogo **Conectar a YouTube** tiene el nuevo modo **Iniciar sesión con el navegador de KeyTune**. KeyTune abre Chrome, Brave o Edge en un perfil aparte, en music.youtube.com; inicias sesión en la cuenta y cierras la ventana para terminar. Guarda solo las cookies de YouTube, borra el perfil y vuelve al frente. Funciona en Windows, donde la exportación directa de esos navegadores suele fallar, no necesita extensión y la conexión dura como un `cookies.txt` exportado de una ventana privada.

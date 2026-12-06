@@ -352,7 +352,7 @@ Cosas que conviene saber:
 
 - **Sin diálogo.** Desmarca **Mostrar siempre este diálogo al descargar** para que las próximas descargas empiecen directamente, con las opciones de la pestaña **Descarga** de las Preferencias.
 - **Calidad no disponible.** Si la calidad elegida no existe para ese medio, KeyTune descarga en la original y te avisa.
-- **Nombre del archivo.** El archivo recibe el mismo nombre que KeyTune muestra para la pista (`Artista — Título.mp3`). Una descarga nunca reemplaza un archivo que ya está en la carpeta: si el nombre existe, el nuevo recibe « (2)», « (3)» y así sucesivamente.
+- **Nombre del archivo.** En el diálogo de descarga, marca **Numerar en el orden de la lista** para poner la posición original al principio del nombre, como en `01 - Artista - Canción.mp3`. Está activado al descargar toda la lista. Para cambiar el orden de los campos, marca **Personalizar nombre del archivo** y usa **Insertar campo** o escribe una plantilla como `{number} - {title}`. Consulta la **Vista previa** antes de descargar. KeyTune añade la extensión del formato final. Sin estas opciones, el archivo recibe el mismo nombre que KeyTune muestra para la pista (`Artista — Título.mp3`). Una descarga nunca reemplaza un archivo que ya está en la carpeta: si el nombre existe, el nuevo recibe « (2)», « (3)» y así sucesivamente.
 - **Progreso.** Pulsa `Ctrl+Shift+B` otra vez durante una descarga para oír el progreso o cancelar.
 - **FFmpeg.** Convertir el audio (MP3, FLAC, M4A de un sitio que no lo tenga listo, u otra frecuencia de muestreo) y descargar vídeo en alta resolución exigen FFmpeg. Si no se encuentra, KeyTune pregunta si puede descargarlo (unos 90 MB). Si lo rechazas, la descarga continúa en la calidad original, sin conversión. También se usa un FFmpeg ya instalado en el sistema.
 
@@ -1275,7 +1275,7 @@ Abre **Configuración > Gestionar plugins...** para instalar un archivo `.ktplug
 
 Las acciones que añaden los plugins están en **Configuración > Acciones de plugins**. Los plugins también pueden ofrecer pestañas y pantallas. Instala solo código de autores en quienes confíes: ejecutarse en un proceso aparte no es un sandbox de seguridad. El sello de verificación indica una revisión de procedencia, no una garantía de seguridad.
 
-La [guía de desarrollo y API 2.0](plugins.es.md) incluye el manifiesto, los permisos, los métodos, los eventos y la publicación. Acompaña al reproductor y se puede leer sin conexión; los enlaces externos requieren internet.
+La [guía de desarrollo y API 3.0](plugins.es.md) incluye el manifiesto, los permisos, los métodos, los eventos y la publicación. Acompaña al reproductor y se puede leer sin conexión; los enlaces externos requieren internet.
 
 ## Para desarrolladores
 

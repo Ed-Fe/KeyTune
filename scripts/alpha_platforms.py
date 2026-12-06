@@ -25,10 +25,10 @@ SHARED_PATHS = {
 }
 
 
-def android_only_workflow_change(before: str, after: str) -> bool:
-    """Limit the workflow diff to its Android build job; unknown layouts are shared."""
+def _only_workflow_job_changed(before: str, after: str, job: str) -> bool:
+    """Limit the workflow diff to its named job; unknown layouts are shared."""
     def outside_job(text: str) -> tuple[str, str] | None:
-        start = re.search(r"(?m)^  build-android:[ 	]*$", text)
+        start = re.search(rf"(?m)^  {re.escape(job)}:[ 	]*$", text)
         if start is None:
             return None
         rest = text[start.end():]
@@ -41,18 +41,31 @@ def android_only_workflow_change(before: str, after: str) -> bool:
     return before != after and unchanged is not None and unchanged == outside_job(after)
 
 
+def android_only_workflow_change(before: str, after: str) -> bool:
+    return _only_workflow_job_changed(before, after, "build-android")
+
+
+def windows_only_workflow_change(before: str, after: str) -> bool:
+    return _only_workflow_job_changed(before, after, "build-release")
+
+
 def indicators(
     paths: set[str], *, version_changed: bool, android_only_workflow: bool = False,
+    windows_only_workflow: bool = False,
 ) -> dict[str, bool]:
     # The planner and its tests don't change what goes into an APK or installer.
     include_android_job = android_only_workflow and RELEASE_WORKFLOW in paths
-    if include_android_job:
+    include_windows_job = windows_only_workflow and RELEASE_WORKFLOW in paths
+    if include_android_job or include_windows_job:
         paths = paths - {RELEASE_WORKFLOW}
+    # Android consumes committed Android XML, not the desktop gettext catalogs.
+    # If a desktop fallback affects Android, Android CI requires the regenerated
+    # XML to be committed, so that change is also detected by its android/ path.
     shared = version_changed or bool(paths & SHARED_PATHS) or any(
-        path.startswith(("locale/", "docs/credits")) for path in paths
+        path.startswith("docs/credits") for path in paths
     )
-    windows = shared or any(
-        path.startswith(("src/", "installer/", "third_party/", "docs/changelog/", "docs/manual", "docs/plugins"))
+    windows = shared or include_windows_job or any(
+        path.startswith(("src/", "installer/", "locale/", "third_party/", "docs/changelog/", "docs/manual", "docs/plugins", "runtime/portable_plugins/"))
         or (path.startswith("scripts/") and path != ALPHA_PLANNER and not path.endswith("audit_ui_accessibility.py"))
         or path in {"pyproject.toml", "uv.lock", ".python-version", "LICENSE"}
         for path in paths
@@ -99,17 +112,18 @@ def platform_changed(platform: str, base_tag: str | None, head: str) -> bool:
         read_app_version(git("show", f"{base}:{CONSTANTS}"))
         != read_app_version(git("show", f"{head}:{CONSTANTS}"))
     )
-    android_only_workflow = False
+    android_only_workflow = windows_only_workflow = False
     if RELEASE_WORKFLOW in paths:
         try:
-            android_only_workflow = android_only_workflow_change(
-                git("show", f"{base}:{RELEASE_WORKFLOW}"),
-                git("show", f"{head}:{RELEASE_WORKFLOW}"),
-            )
+            before = git("show", f"{base}:{RELEASE_WORKFLOW}")
+            after = git("show", f"{head}:{RELEASE_WORKFLOW}")
+            android_only_workflow = android_only_workflow_change(before, after)
+            windows_only_workflow = windows_only_workflow_change(before, after)
         except subprocess.CalledProcessError:
             pass  # Missing, renamed or new workflows must be treated as shared.
     return indicators(
         paths, version_changed=changed_version, android_only_workflow=android_only_workflow,
+        windows_only_workflow=windows_only_workflow,
     )[platform]
 
 

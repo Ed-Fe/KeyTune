@@ -28,9 +28,11 @@ from ..download.ffmpeg import (
     find_ffmpeg_directory,
     install_managed_ffmpeg,
 )
+from ..download.names import preferred_stem
 from ..download.options import DOWNLOAD_KIND_VIDEO, resolve_download_directory
 from ..download.plan import (
     DownloadChoice,
+    DownloadItem,
     build_download_plan,
     describe_format_difference,
     describe_quality_difference,
@@ -48,6 +50,7 @@ from ..i18n import _
 from ..library.playlist_io import is_remote_media_path
 from ..log import get_logger
 from ..task_failures_dialog import offer_task_failures
+from ..youtube_music.playlists import extract_playlist_id_from_source
 from .playback.live import is_live_media
 from .selection import SCOPE_EXPLORER, SCOPE_PODCASTS, SCOPE_SEARCH, focused_list_scope, selected_list_entries
 from .task_progress import TaskProgressMixin
@@ -156,15 +159,46 @@ class FrameDownloadMixin(TaskProgressMixin):
                 self._announce(_("Esta mídia já está no seu computador."), ANNOUNCE_ERRORS)
             return
 
-        self._begin_download([(media_path, self._current_download_media_title())])
+        state = self._get_active_playlist_state()
+        known_music = bool(extract_playlist_id_from_source(getattr(state, "source_path", None)))
+        item = self._playlist_download_item(media_path, self._current_download_media_title(), 0, 0, "",
+                                            music_labels=known_music)
+        self._begin_download([item])
 
     def on_download_selection(self, _event=None):
         """Baixa os itens selecionados na lista da aba atual."""
-        entries = selected_list_entries(self)
+        entries = self._download_selection_entries()
         if not entries:
             self._announce(_("Nenhum item selecionado para baixar."), ANNOUNCE_ERRORS)
             return
         self._begin_download(entries)
+
+    def _download_selection_entries(self):
+        state = self._get_playlist_state()
+        browser = getattr(self, "_get_browser_panel", lambda: None)()
+        selected_indexes = getattr(browser, "get_selected_indexes", None)
+        if state is None or getattr(state, "is_folder_tab", False) or not callable(selected_indexes):
+            return selected_list_entries(self)
+
+        items = state.items
+        labels = getattr(state, "browser_item_labels", ())
+        known_music = bool(extract_playlist_id_from_source(getattr(state, "source_path", None)))
+        # A lista da aba exibe state.items sem reordenar. A URL sozinha não
+        # distingue duas ocorrências da mesma faixa na playlist.
+        return [
+            self._playlist_download_item(
+                items[index], labels[index] if index < len(labels) and labels[index] else os.path.basename(items[index]),
+                index + 1, len(items), state.title, music_labels=known_music,
+            )
+            for index in selected_indexes() if 0 <= index < len(items) and items[index]
+        ]
+
+    @staticmethod
+    def _playlist_download_item(path, label, position, size, playlist, *, music_labels=False):
+        # Only playlist entries from YouTube Music use the known "artist — title" label.
+        artist, separator, title = str(label).partition(" — ") if music_labels else ("", "", "")
+        return DownloadItem(path, label, position=position, playlist_size=size, playlist=playlist,
+                            artist=artist if separator else "", name_title=title)
 
     def on_download_playlist(self, _event=None):
         """Baixa todos os itens da playlist da aba atual, numa pasta com o nome dela."""
@@ -174,19 +208,23 @@ class FrameDownloadMixin(TaskProgressMixin):
             return
 
         labels = list(getattr(state, "browser_item_labels", None) or [])
+        known_music = bool(extract_playlist_id_from_source(getattr(state, "source_path", None)))
         entries = [
-            (path, labels[index] if index < len(labels) else "")
+            self._playlist_download_item(
+                path, labels[index] if index < len(labels) else "", index + 1, len(state.items), state.title,
+                music_labels=known_music,
+            )
             for index, path in enumerate(state.items)
         ]
-        self._begin_download(entries, folder_name=safe_folder_name(state.title))
+        self._begin_download(entries, folder_name=safe_folder_name(state.title), number_by_default=True)
 
-    def download_media_entries(self, entries, *, folder_name=""):
-        """Baixa ``(caminho ou URL, título[, subpasta])`` vindos de outras telas, como a aba do YouTube Music."""
-        self._begin_download(list(entries), folder_name=folder_name)
+    def download_media_entries(self, entries, *, folder_name="", number_by_default=False):
+        """Baixa DownloadItem ou tuplas vindas de outras telas, como a aba do YouTube Music."""
+        self._begin_download(list(entries), folder_name=folder_name, number_by_default=number_by_default)
 
     # -- Fluxo -------------------------------------------------------------------
 
-    def _begin_download(self, entries, *, folder_name=""):
+    def _begin_download(self, entries, *, folder_name="", number_by_default=False):
         if self._download_in_progress():
             self._offer_to_cancel_download()
             return
@@ -201,7 +239,8 @@ class FrameDownloadMixin(TaskProgressMixin):
 
         count = len(selection.items)
         title = selection.items[0].title if count == 1 else ""
-        choice = self._choose_download_options(title, count)
+        sample = next((item for item in selection.items if item.position), selection.items[0])
+        choice = self._choose_download_options(title, count, sample=sample, number_by_default=number_by_default)
         if choice is None:
             return
 
@@ -236,9 +275,10 @@ class FrameDownloadMixin(TaskProgressMixin):
             return str(labels[index] or "").strip()
         return ""
 
-    def _choose_download_options(self, media_title, item_count=1):
+    def _choose_download_options(self, media_title, item_count=1, *, sample=None, number_by_default=False):
         """Devolve o :class:`DownloadChoice` a baixar, ou None se o usuário desistir."""
         settings = self.settings
+        default_numbering = number_by_default and settings.download_number_playlist
         if not settings.download_always_ask:
             return DownloadChoice(
                 kind=settings.download_kind,
@@ -246,19 +286,25 @@ class FrameDownloadMixin(TaskProgressMixin):
                 video_quality=settings.download_video_quality,
                 sample_rate=settings.download_sample_rate,
                 directory=resolve_download_directory(settings.download_directory),
+                number_playlist=default_numbering,
+                name_pattern=settings.download_name_pattern,
             )
 
-        dialog = DownloadDialog(self, settings, media_title=media_title, item_count=item_count)
+        dialog = DownloadDialog(self, settings, media_title=media_title, item_count=item_count,
+                                sample=sample, number_by_default=default_numbering)
         try:
             if dialog.ShowModal() != wx.ID_OK:
                 return None
             choice = dialog.get_choice()
-            self._remember_download_choice(choice, dialog.get_directory_setting(), dialog.always_ask())
+            self._remember_download_choice(
+                choice, dialog.get_directory_setting(), dialog.always_ask(),
+                whole_playlist=number_by_default and bool(sample and sample.position),
+            )
         finally:
             dialog.Destroy()
         return choice
 
-    def _remember_download_choice(self, choice, directory_setting, always_ask):
+    def _remember_download_choice(self, choice, directory_setting, always_ask, *, whole_playlist=False):
         # A última escolha vira o padrão das Preferências, então o próximo
         # diálogo já abre como o usuário deixou.
         settings = self.settings
@@ -268,6 +314,9 @@ class FrameDownloadMixin(TaskProgressMixin):
         settings.download_sample_rate = choice.sample_rate
         settings.download_directory = directory_setting
         settings.download_always_ask = always_ask
+        settings.download_name_pattern = choice.name_pattern
+        if whole_playlist:
+            settings.download_number_playlist = choice.number_playlist
         self._save_settings()
 
     def _confirm_batch_download(self, selection, choice, folder_name):
@@ -397,8 +446,8 @@ class FrameDownloadMixin(TaskProgressMixin):
                 used_stems = used_stems_by_directory.get(directory)
                 if used_stems is None:
                     used_stems = used_stems_by_directory[directory] = _existing_file_stems(directory)
-                # O arquivo leva o mesmo nome que o KeyTune mostra para o item.
-                jobs.append((item, directory, unique_file_stem(download_file_stem(item.title), used_stems)))
+                stem = preferred_stem(item, choice, download_file_stem(item.title))
+                jobs.append((item, directory, unique_file_stem(stem, used_stems)))
 
             single = len(jobs) == 1
             stopped = threading.Event()

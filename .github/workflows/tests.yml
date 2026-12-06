@@ -45,3 +45,14 @@ jobs:
         # comandos como o Get-FileHash.
         shell: powershell
         run: uv run python -m unittest discover -s tests
+
+      - name: Set up Node for the portable plugin contract
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Portable plugin examples
+        run: |
+          uv run python -m unittest discover -s examples/plugins/portable-source -v
+          node --test examples/plugins/portable-source/plugin.test.mjs
+          node --test tests/test_plugin_dev.mjs
