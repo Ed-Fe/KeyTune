@@ -4,6 +4,13 @@ Languages: [English](plugins.en.md) · [Português](plugins.md) · [Español](pl
 
 KeyTune 2 provides a public, permission-based API, manifest discovery, an accessible manager, verified packages, and a marketplace maintained through GitHub pull requests.
 
+
+## Portable plugins on Windows and Android
+
+On Windows, open **Plugin Manager**, choose **Open marketplace**, and install the package. Back in the installed list, select the portable version and use **Open plugin**. On Android, use **Preferences > Plugins > Search marketplace**. Legacy Python plugins remain separate on Windows.
+
+Both apps accept the same JavaScript package declaring `ui.view` for a native view. A plugin may also ask for `playback.read`; when opening the view you decide whether to share the track title, artist, and playback state. These plugins cannot access the network, files, or player controls. Installing does not run plugin code.
+
 ## Creating a plugin
 
 A `.ktplugin` package is a ZIP with `keytune-plugin.json` at its root:

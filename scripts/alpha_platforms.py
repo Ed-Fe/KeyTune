@@ -58,11 +58,14 @@ def indicators(
     include_windows_job = windows_only_workflow and RELEASE_WORKFLOW in paths
     if include_android_job or include_windows_job:
         paths = paths - {RELEASE_WORKFLOW}
+    # Android consumes committed Android XML, not the desktop gettext catalogs.
+    # If a desktop fallback affects Android, Android CI requires the regenerated
+    # XML to be committed, so that change is also detected by its android/ path.
     shared = version_changed or bool(paths & SHARED_PATHS) or any(
-        path.startswith(("locale/", "docs/credits")) for path in paths
+        path.startswith("docs/credits") for path in paths
     )
     windows = shared or include_windows_job or any(
-        path.startswith(("src/", "installer/", "third_party/", "docs/changelog/", "docs/manual", "docs/plugins", "runtime/portable_plugins/"))
+        path.startswith(("src/", "installer/", "locale/", "third_party/", "docs/changelog/", "docs/manual", "docs/plugins", "runtime/portable_plugins/"))
         or (path.startswith("scripts/") and path != ALPHA_PLANNER and not path.endswith("audit_ui_accessibility.py"))
         or path in {"pyproject.toml", "uv.lock", ".python-version", "LICENSE"}
         for path in paths
