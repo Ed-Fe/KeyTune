@@ -36,6 +36,15 @@ android {
     namespace = "io.github.edfe.keytune"
     compileSdk = 37
 
+    // Fixture-only isolated JavaScript demo. r28 generates 16 KB-compatible ELF segments.
+    ndkVersion = "28.2.13676358"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/portable_demo/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
     defaultConfig {
         applicationId = "io.github.edfe.keytune"
         minSdk = 26

@@ -51,7 +51,7 @@ jobs:
         run: |
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdk" --licenses > /dev/null || true
-          "$sdk" --install "platforms;android-37.0"
+          "$sdk" --install "platforms;android-37.0" "ndk;28.2.13676358" "cmake;3.22.1"
 
 
       - name: Check translations
@@ -154,7 +154,7 @@ jobs:
         run: |
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdk" --licenses > /dev/null || true
-          "$sdk" --install "platforms;android-37.0"
+          "$sdk" --install "platforms;android-37.0" "ndk;28.2.13676358" "cmake;3.22.1"
 
 
       - name: Enable KVM

@@ -6,6 +6,10 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 
 ### Added
 
+#### Plugins
+
+- **Portable plugins (Android preview)**: in **Preferences > Plugins**, open the built-in demo and inspect or save a local `.ktplugin` package. Saved third-party packages remain inactive and do not execute code. The public catalog is not enabled.
+
 #### Library and playlists
 
 - **Library**: choose a folder on your phone and browse its folders and files, with search by name across the whole library and **Sort by** name, date, type or size. A folder plays with or without its subfolders, and its M3U playlists open, even with Windows paths.

@@ -32,7 +32,10 @@ The launcher creates a fresh AppContainer profile with no declared
 capabilities, gives the worker just the two intended pipe directions and a
 null log sink, and uses a minimal environment. The process starts suspended,
 already assigned to a kill-on-close job. It checks the worker token before
-resuming. The job allows one process and caps CPU time and committed process
+resuming. The trusted launcher receives only the Windows directory and the
+caller's `LOCALAPPDATA` to locate the new profile. Its explicit worker
+environment does not copy the caller's environment. The job allows one process
+and caps CPU time and committed process
 memory independently of the engine. The launcher and Python harness each
 enforce a wall deadline; failure has no less-isolated fallback. The only
 brokered response is one static fixture; no network request is made.

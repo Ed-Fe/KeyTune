@@ -5953,3 +5953,180 @@ msgstr "Could not open this media link."
 #. download_error_stream_unsupported
 msgid "Não dá pra baixar esse tipo de transmissão."
 msgstr "This kind of stream cannot be downloaded."
+
+msgid "Plugins"
+msgstr "Plugins"
+
+msgid "Arquivos de plugins e demonstração portátil"
+msgstr "Plugin files and portable demo"
+
+msgid "Prévia de plugins portáteis"
+msgstr "Portable plugins preview"
+
+msgid "Nesta prévia, você pode guardar arquivos de plugins para teste. Só a demonstração integrada pode rodar. O catálogo online ainda não está disponível."
+msgstr "In this preview, you can store plugin files for testing. Only the built-in demo can run. The online catalog is not available yet."
+
+msgid "Testar plugin de exemplo"
+msgstr "Try the sample plugin"
+
+msgid "Abre uma tela de exemplo produzida em um processo separado, sem acessar a rede."
+msgstr "Open a sample screen produced in a separate process without network access."
+
+msgid "Instalar arquivo .ktplugin"
+msgstr "Install a .ktplugin file"
+
+msgid "Escolha um arquivo no aparelho e revise os dados e as permissões antes de guardar."
+msgstr "Choose a file on your device and review its details and permissions before saving it."
+
+msgid "Arquivos instalados"
+msgstr "Installed files"
+
+msgid "Por %1$s. Versão %2$s. Inativo."
+msgstr "By %1$s. Version %2$s. Inactive."
+
+msgid "Nenhum arquivo de plugin instalado."
+msgstr "No plugin files installed."
+
+msgid "Detalhes do plugin"
+msgstr "Plugin details"
+
+msgid "Carregando arquivos de plugins…"
+msgstr "Loading plugin files…"
+
+msgid "Não foi possível atualizar a lista de plugins ou concluir a ação. Abra a tela de novo e tente novamente."
+msgstr "Could not update the plugin list or finish the action. Open this screen again and retry."
+
+msgid "Não foi possível ler o arquivo ou ele não é um pacote .ktplugin válido para Android."
+msgstr "The file could not be read or is not a valid .ktplugin package for Android."
+
+msgid "Verificando o arquivo de plugin…"
+msgstr "Checking the plugin file…"
+
+msgid "Este mesmo arquivo de plugin já está instalado."
+msgstr "This exact plugin file is already installed."
+
+msgid "Arquivo local. O autor e a procedência não foram verificados. Nenhuma permissão será concedida e o código não será executado."
+msgstr "Local file. The author and source are not verified. No permissions will be granted and the code will not run."
+
+msgid "O novo arquivo substituirá a versão %1$s que está guardada neste aparelho."
+msgstr "The new file will replace version %1$s stored on this device."
+
+msgid "Revisar arquivo de plugin"
+msgstr "Review plugin file"
+
+msgid "Revisar substituição do plugin"
+msgstr "Review plugin replacement"
+
+msgid "Instalar sem ativar"
+msgstr "Install without activating"
+
+msgid "Substituir sem ativar"
+msgstr "Replace without activating"
+
+msgid "Arquivo instalado e inativo. Nenhuma permissão foi concedida."
+msgstr "File installed and inactive. No permissions have been granted."
+
+msgid "Remover arquivo de plugin"
+msgstr "Remove plugin file"
+
+msgid "Remover %1$s, versão %2$s, dos arquivos do KeyTune?"
+msgstr "Remove %1$s, version %2$s, from KeyTune’s files?"
+
+msgid "Removendo o arquivo de plugin…"
+msgstr "Removing the plugin file…"
+
+msgid "Guardando o arquivo de plugin…"
+msgstr "Saving the plugin file…"
+
+msgid "Arquivo de plugin removido."
+msgstr "Plugin file removed."
+
+msgid "Arquivo de plugin instalado, sem ativar."
+msgstr "Plugin file installed without activation."
+
+msgid "%1$s. Autor declarado: %2$s. Versão: %3$s."
+msgstr "%1$s. Declared author: %2$s. Version: %3$s."
+
+msgid "Identificador: %1$s"
+msgstr "ID: %1$s"
+
+msgid "API %1$s. Requer KeyTune %2$s ou mais recente."
+msgstr "API %1$s. Requires KeyTune %2$s or later."
+
+msgid "Nenhuma"
+msgstr "None"
+
+msgid "Permissões solicitadas, não concedidas:\n%1$s"
+msgstr "Requested permissions, not granted:\n%1$s"
+
+msgid "Endereços de rede solicitados:\n%1$s"
+msgstr "Requested network origins:\n%1$s"
+
+msgid "Impressão digital SHA-256: %1$s"
+msgstr "SHA-256 fingerprint: %1$s"
+
+msgid "Abrindo a demonstração de plugin…"
+msgstr "Opening the plugin demo…"
+
+msgid "Botão de demonstração acionado. Nenhum arquivo ou site foi acessado."
+msgstr "Demo button activated. No files or websites were accessed."
+
+msgid "Os controles servem para testar a interface. Eles não abrem sites nem executam ações do plugin."
+msgstr "Use these controls to test the interface. They do not open websites or run plugin actions."
+
+msgid "Não foi possível executar a demonstração de plugin com segurança."
+msgstr "The plugin demo could not run safely."
+
+msgid "Ler o estado da reprodução"
+msgstr "Read playback state"
+
+msgid "Controlar a reprodução"
+msgstr "Control playback"
+
+msgid "Consultar a biblioteca"
+msgstr "Read the library"
+
+msgid "Alterar a biblioteca"
+msgstr "Modify the library"
+
+msgid "Acessar a rede"
+msgstr "Access the network"
+
+msgid "Ler arquivos"
+msgstr "Read files"
+
+msgid "Gravar arquivos"
+msgstr "Write files"
+
+msgid "Ler ou alterar a área de transferência"
+msgstr "Read or modify the clipboard"
+
+msgid "Mostrar avisos"
+msgstr "Show notifications"
+
+msgid "Adicionar itens a menus"
+msgstr "Add menu items"
+
+msgid "Adicionar abas"
+msgstr "Add tabs"
+
+msgid "Adicionar telas"
+msgstr "Add screens"
+
+msgid "Guardar configurações do plugin"
+msgstr "Save plugin settings"
+
+msgid "Consultar dados do YouTube Music"
+msgstr "Read YouTube Music data"
+
+msgid "Alterar dados do YouTube Music"
+msgstr "Modify YouTube Music data"
+
+msgid "Usar o resolvedor yt-dlp"
+msgstr "Use the yt-dlp resolver"
+
+msgid "Analisar faixas para o AutoDJ"
+msgstr "Analyze tracks for AutoDJ"
+
+msgid "Oferecer fontes de mídia"
+msgstr "Provide media sources"

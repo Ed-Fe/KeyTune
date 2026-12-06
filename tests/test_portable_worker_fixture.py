@@ -47,6 +47,15 @@ class PortableWorkerFixtureTests(unittest.TestCase):
             "Isolated fixture launcher exited with status 0x0000007d.",
         )
 
+    def test_launcher_receives_only_profile_and_system_paths(self):
+        profile = {"SystemRoot": r"C:\Windows", "LOCALAPPDATA": r"C:\Users\ci\AppData\Local"}
+        self.assertEqual(
+            worker._launcher_environment(dict(profile, CI_TOKEN="never inherited", PATH="not needed")),
+            profile,
+        )
+        with self.assertRaises(worker.FixtureFailed):
+            worker._launcher_environment({"SystemRoot": profile["SystemRoot"]})
+
     def test_missing_windows_launcher_fails_closed(self):
         with self.assertRaises(worker.FixtureFailed):
             worker.run_windows_fixture(Path("does-not-exist.exe"))

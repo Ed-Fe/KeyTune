@@ -18,18 +18,29 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
 
 /** Host endpoint for the fixture-only service. Not used by the production plugin UI. */
 internal object PortablePluginWorkerClient {
     data class Probe(val workerUid: Int, val networkPermissionDenied: Boolean, val appFileDenied: Boolean)
 
+    private data class Reply(val probe: Probe, val demoJson: String?)
+
     private const val DEADLINE_MS = 5_000L
     private val random = SecureRandom()
 
+    suspend fun runFixtureProbe(context: Context): Probe = request(context, demo = false).probe
+
+    /** Execute only the APK's fixed demo; never accepts source, a package, or permissions. */
+    suspend fun runBuiltInDemo(context: Context): String =
+        checkNotNull(request(context, demo = true).demoJson)
+
     /** Binds only the explicit private service, performs a single request, and always unbinds. */
-    suspend fun runFixtureProbe(context: Context): Probe = withContext(Dispatchers.Main.immediate) {
+    private suspend fun request(context: Context, demo: Boolean): Reply = withContext(Dispatchers.Main.immediate) {
         with(PortablePluginWorkerProtocol) {
             val app = context.applicationContext
+            // Make the worker's app-private directory check meaningful on fresh installs.
+            check(!demo || app.filesDir.canRead()) { "Host files directory is unavailable" }
             val intent = Intent(app, PortablePluginWorkerService::class.java).setAction(ACTION_PROBE)
             val hostUid = Process.myUid()
             val nonce = generateSequence { random.nextInt() }.first { it != 0 }
@@ -46,21 +57,27 @@ internal object PortablePluginWorkerClient {
                         }
                         val replies = Messenger(Handler(Looper.getMainLooper()) { response ->
                             if (!finished && continuation.isActive &&
-                                response.what == REPORT && response.arg1 == nonce
+                                response.what == (if (demo) DEMO_REPORT else REPORT) && response.arg1 == nonce
                             ) {
                                 if (response.sendingUid <= 0 || response.sendingUid == hostUid ||
                                     response.arg2 != SAFE_FLAGS
                                 ) {
                                     fail("Portable plugin worker is not isolated")
                                 } else {
-                                    finished = true
-                                    continuation.resume(
-                                        Probe(
-                                            workerUid = response.sendingUid,
-                                            networkPermissionDenied = response.arg2 and NETWORK_DENIED != 0,
-                                            appFileDenied = response.arg2 and APP_FILE_DENIED != 0,
-                                        ),
-                                    )
+                                    val json = if (demo) decodeDemo(response) else null
+                                    if (demo && json == null) {
+                                        fail("Portable plugin demo did not return a view")
+                                    } else {
+                                        finished = true
+                                        continuation.resume(Reply(
+                                            Probe(
+                                                workerUid = response.sendingUid,
+                                                networkPermissionDenied = response.arg2 and NETWORK_DENIED != 0,
+                                                appFileDenied = response.arg2 and APP_FILE_DENIED != 0,
+                                            ),
+                                            demoJson = json,
+                                        ))
+                                    }
                                 }
                             }
                             true
@@ -69,7 +86,7 @@ internal object PortablePluginWorkerClient {
                             override fun onServiceConnected(name: ComponentName, binder: IBinder) {
                                 if (finished || !continuation.isActive) return
                                 try {
-                                    val message = Message.obtain(null, PROBE, nonce, VERSION)
+                                    val message = Message.obtain(null, if (demo) DEMO else PROBE, nonce, VERSION)
                                     message.replyTo = replies
                                     Messenger(binder).send(message)
                                 } catch (e: RemoteException) {
@@ -110,6 +127,18 @@ internal object PortablePluginWorkerClient {
                     }
                 }
             }
+        }
+    }
+
+    private fun decodeDemo(response: Message): String? = with(PortablePluginWorkerProtocol) {
+        try {
+            val bytes = response.peekData()?.getByteArray(KEY_VIEW) ?: return@with null
+            if (bytes.size !in 1..MAX_DEMO_JSON_BYTES) return@with null
+            val json = bytes.decodeToString(throwOnInvalidSequence = true)
+            val view = JSONObject(json)
+            json.takeIf { view.getInt("version") == 1 && view.getString("id") == "portable-demo" }
+        } catch (_: Exception) {
+            null
         }
     }
 }

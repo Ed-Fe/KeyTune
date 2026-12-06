@@ -103,19 +103,33 @@ def _launcher_diagnostic(stderr, exit_code):
     return f"Isolated fixture launcher exited with status {exit_code:#010x}."
 
 
+def _launcher_environment(environment):
+    # CreateProcessW resolves the newly created AppContainer profile under the
+    # calling launcher's LOCALAPPDATA. This is only for the trusted launcher;
+    # the isolated worker still gets the native launcher's explicit block.
+    try:
+        system_root = environment["SystemRoot"]
+        local_app_data = environment["LOCALAPPDATA"]
+    except KeyError:
+        raise FixtureFailed("Windows fixture requires SystemRoot and LOCALAPPDATA.") from None
+    if not system_root or not local_app_data:
+        raise FixtureFailed("Windows fixture requires SystemRoot and LOCALAPPDATA.")
+    return {"SystemRoot": system_root, "LOCALAPPDATA": local_app_data}
+
+
 def run_windows_fixture(launcher: Path) -> dict:
     """Run the built-in synthetic operation, only through the native launcher."""
     if os.name != "nt":
         raise FixtureFailed("Windows fixture launcher requires Windows.")
     try:
         launcher = Path(launcher).resolve(strict=True)
-        system_root = os.environ["SystemRoot"]
+        environment = _launcher_environment(os.environ)
         if launcher.name != "keytune-portable-fixture-launcher.exe" or not launcher.is_file():
             raise FixtureFailed("Trusted fixture launcher is unavailable.")
         with subprocess.Popen(
             [str(launcher)], executable=str(launcher), close_fds=True, shell=False,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            env={"SystemRoot": system_root}, cwd=str(Path(system_root) / "System32"),
+            env=environment, cwd=str(Path(environment["SystemRoot"]) / "System32"),
             creationflags=subprocess.CREATE_NO_WINDOW,
         ) as proc:
             expired = threading.Event()

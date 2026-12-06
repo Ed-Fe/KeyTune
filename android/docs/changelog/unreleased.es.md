@@ -6,6 +6,10 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 
 ### Agregado
 
+#### Plugins
+
+- **Plugins portátiles (vista previa en Android)**: en **Preferencias > Plugins**, abre la demostración integrada e inspecciona o guarda un paquete local `.ktplugin`. Los paquetes externos guardados quedan inactivos y no ejecutan código. El catálogo público aún no está habilitado.
+
 #### Biblioteca y playlists
 
 - **Biblioteca**: elige una carpeta del teléfono y recorre sus carpetas y archivos, con búsqueda por nombre en toda la biblioteca y **Clasificar por** nombre, fecha, tipo o tamaño. Una carpeta se reproduce con o sin sus subcarpetas, y sus playlists M3U se abren, incluso con rutas de Windows.

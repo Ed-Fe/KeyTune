@@ -8,6 +8,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -38,5 +40,15 @@ class PortablePluginWorkerIsolationTest {
         } finally {
             sentinel.delete()
         }
+    }
+    @Test
+    fun nativeBuiltInDemoComputesViewInIsolatedWorker() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val raw = PortablePluginWorkerClient.runBuiltInDemo(context)
+        assertTrue(raw.toByteArray(Charsets.UTF_8).size <= PortablePluginWorkerProtocol.MAX_DEMO_JSON_BYTES)
+        val view = JSONObject(raw)
+        assertEquals("portable-demo", view.getString("id"))
+        assertEquals("Demonstração de plugin", view.getString("title"))
+        assertEquals("2 itens de exemplo", view.getJSONArray("controls").getJSONObject(1).getString("label"))
     }
 }
