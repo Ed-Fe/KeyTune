@@ -23,6 +23,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.extractor.metadata.id3.InternalFrame
@@ -48,8 +49,11 @@ import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.core.RepeatModes
 import io.github.edfe.keytune.core.ResumePolicy
 import io.github.edfe.keytune.core.Shortcuts
+import io.github.edfe.keytune.keytube.KeyTubeExtractor
+import io.github.edfe.keytune.net.YtDlpResolver
 import io.github.edfe.keytune.keytube.KeyTubeException
 import io.github.edfe.keytune.keytube.KeyTubeStreams
+import io.github.edfe.keytune.keytube.StreamHeaders
 import io.github.edfe.keytune.keytube.YouTubeLinks
 import io.github.edfe.keytune.ui.MainActivity
 import java.util.concurrent.Callable
@@ -117,6 +121,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var autoDjSession: AutoDjSessionController
     private lateinit var queueRestorer: QueueRestorer
     private lateinit var shortFade: ShortFade
+    private val localAudioTracks = LocalAudioTracks(this)
     private lateinit var subtitleReader: SubtitleReader
     /** Procura as legendas ao lado dos vídeos fora da linha principal. */
     private val subtitleSearch = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
@@ -129,6 +134,10 @@ class PlaybackService : MediaSessionService() {
     private lateinit var dataSources: DataSource.Factory
     /** O vídeo do KeyTube que já ganhou um link novo depois de um erro, para não tentar sem parar. */
     private var retriedVideoId: String? = null
+    private var alternateVideoId: String? = null
+    private var retryMediaId: String? = null
+    private var formatCorrections = 0
+    private var webRefreshed = false
     /**
      * Os vídeos do KeyTube que estão na fila. Com "Mostrar o vídeo" ligado, só eles pedem ao
      * YouTube o arquivo com imagem; as músicas continuam só com o áudio, como no Windows.
@@ -152,6 +161,16 @@ class PlaybackService : MediaSessionService() {
         // faixa que entra lê o que o outro já tinha baixado dela.
         dataSources = StreamCache.factory(this, DefaultDataSource.Factory(this))
         KeyTubeStreams.wantsVideo = { videoId -> settings.showVideo && videoId in queuedVideos }
+        val resolverContext = applicationContext
+        KeyTubeStreams.alternate = { videoId, video ->
+            val mode = if (video) YtDlpResolver.Mode.PLAYBACK else YtDlpResolver.Mode.PLAYBACK_AUDIO
+            val result = YtDlpResolver.resolveBlocking(resolverContext, YouTubeLinks.extractorUrl(videoId), mode)
+            val stream = result.primary
+            val now = System.currentTimeMillis()
+            val expires = minOf(StreamHeaders.expiresAtMs(stream.url, now), now + 5 * 60_000L)
+            KeyTubeExtractor.ResolvedAudio(stream.url, PlaybackStreamPolicy.safeHeaders(stream.headers), expires,
+                isLive = result.isLive, fromFallback = true, isHls = stream.isHls)
+        }
         // Dois players iguais, e o serviço vê sempre o que toca: no crossfade, a faixa que entra
         // toca no outro e passa a ser a do serviço, sem trocar de player no meio (Crossfader).
         players = SwitchingPlayer(buildPlayer(handlesAudioFocus = true), buildPlayer(handlesAudioFocus = false))
@@ -271,6 +290,8 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         KeyTubeStreams.wantsVideo = { false }
+        KeyTubeStreams.alternate = null
+        alternateVideoId?.let(KeyTubeStreams::stopForcingAlternate)
         sleepTimer.release()
         chapters.release()
         history.release()
@@ -373,6 +394,11 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.CHAPTER_PREVIOUS -> chapters.previous()
                 PlaybackCommands.CHAPTER_GO -> chapters.goTo(args.getInt(PlaybackCommands.ARG_INDEX, -1))
                 PlaybackCommands.CHAPTERS_REQUEST -> chapters.request()
+                PlaybackCommands.SET_LOCAL_AUDIO_TRACK -> localAudioTracks.select(
+                    player,
+                    args.getInt(PlaybackCommands.ARG_AUDIO_TRACK_REVISION, -1),
+                    args.getInt(PlaybackCommands.ARG_INDEX, -1),
+                )
                 PlaybackCommands.EQ_APPLY -> {
                     equalizer.apply()
                     publishState()
@@ -418,6 +444,9 @@ class PlaybackService : MediaSessionService() {
             // A duração aparece quando a mídia carrega, mesmo que a passagem de uma
             // faixa para a outra não passe por STATE_READY de novo.
             recordDuration()
+            if (events.contains(Player.EVENT_TRACKS_CHANGED) || events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+                if (localAudioTracks.refresh(player)) publishState()
+            }
         }
 
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
@@ -451,7 +480,14 @@ class PlaybackService : MediaSessionService() {
             // saía desce depressa, ou para já se estava pausada), para a faixa nova ser vista sem
             // ele: ela volta ao ponto onde parou e o locutor não espera.
             crossfader.itemChanged()
-            retriedVideoId = null
+            if (retryMediaId != mediaItem?.mediaId) {
+                retryMediaId = mediaItem?.mediaId
+                retriedVideoId = null
+                formatCorrections = 0
+                webRefreshed = false
+                alternateVideoId?.let(KeyTubeStreams::stopForcingAlternate)
+                alternateVideoId = null
+            }
             liveReconnect.cancel()
             pendingRestoreNotice = null
             radioTitle.clear()
@@ -461,6 +497,10 @@ class PlaybackService : MediaSessionService() {
             sponsorBlock.onItemChanged(mediaItem)
             relatedAutoplay.onItemChanged()
             subtitleReader.onItemChanged()
+            if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
+                localAudioTracks.itemChanged(player)
+                publishState()
+            }
             onPlaylistMaybeChanged()
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && !inAutoDjSession()) applyNewListModes()
             rememberPlaylistPoint(mediaItem, player.currentMediaItemIndex, player.currentPosition, force = true)
@@ -481,28 +521,62 @@ class PlaybackService : MediaSessionService() {
         override fun onPlayerError(error: PlaybackException) {
             val item = player.currentMediaItem
             val videoId = item?.let { YouTubeLinks.videoId(it.mediaId) }
-            // Um link de playlist que se revelou ao vivo: toca de novo como lista HLS.
-            if (item != null && videoId != null && KeyTubeStreams.isLive(videoId) &&
-                item.localConfiguration?.mimeType != MimeTypes.APPLICATION_M3U8
-            ) {
-                player.replaceMediaItem(player.currentMediaItemIndex, MediaItems.asLive(item))
+            val causes = generateSequence<Throwable>(error) { it.cause }.take(12).toList()
+            val changed = causes.filterIsInstance<PlaybackStreamPolicy.FormatChanged>().firstOrNull()
+            if (item != null && changed != null && formatCorrections < 2) {
+                formatCorrections++
+                val switched = MediaItems.withResolvedStreamFormat(item, changed.hls, changed.live, transient = videoId != null)
+                val index = player.currentMediaItemIndex
+                val resumeAt = player.currentPosition
+                player.replaceMediaItem(index, switched)
+                if (changed.live) player.seekToDefaultPosition(index) else player.seekTo(index, resumeAt)
                 player.prepare()
                 return
             }
-            // O endereço do áudio do YouTube vence; um 403 pede um endereço novo, uma vez.
-            if (videoId != null && videoId != retriedVideoId &&
-                error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
-            ) {
+
+            val status = causes.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
+            val retryStatus = status?.let { PlaybackStreamPolicy.retryableYouTubeStatus(it.responseCode, it.dataSpec.uri.host) } == true
+            val onAlternate = videoId != null && (alternateVideoId == videoId || KeyTubeStreams.usedAlternate(videoId) ||
+                KeyTubeStreams.failedAlternate(error))
+            val webPage = item?.takeIf(MediaItems::isExternalWebPage)?.let(MediaItems::externalWebUrl)
+            if (webPage != null && !webRefreshed && (status?.responseCode == 404 || status?.responseCode == 410)) {
+                webRefreshed = true
+                WebMediaStreams.invalidate(webPage)
+                player.prepare()
+                return
+            }
+
+            // Um endereço expira: tenta primeiro renovar o link nativo, uma vez. Não tenta
+            // outro extrator ao receber uma resposta de autenticação ou acesso negado.
+            if (videoId != null && !onAlternate && videoId != retriedVideoId && retryStatus) {
                 retriedVideoId = videoId
                 KeyTubeStreams.invalidate(videoId)
                 player.prepare()
                 return
             }
-            // Uma rádio ou live que caiu por erro de rede volta sozinha, três vezes, como no Windows.
-            if (item != null && liveReconnect.onError(item, error.errorCode)) return
+            val canAlternate = if (status != null || error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) {
+                retryStatus
+            } else alternateCanHelp(error.errorCode)
+            if (videoId != null && !onAlternate && changed == null && canAlternate &&
+                KeyTubeStreams.allowsAlternate(KeyTubeException.reasonOf(error)) && !KeyTubeStreams.isLive(videoId)
+            ) {
+                alternateVideoId = videoId
+                KeyTubeStreams.requestAlternate(videoId)
+                player.prepare()
+                return
+            }
+            if (onAlternate && videoId != null) {
+                // A tentativa alternativa já foi gasta. A próxima visita resolve um link novo.
+                alternateVideoId = videoId
+                KeyTubeStreams.discardAlternate(videoId)
+            }
+            // Uma rádio ou live nativa que caiu por erro de rede volta sozinha, três vezes.
+            if (item != null && !onAlternate && changed == null && liveReconnect.onError(item, error.errorCode)) return
             val title = item?.let { MediaItems.label(it.mediaMetadata) }.orEmpty().ifEmpty { getString(R.string.untitled) }
             val message = if (videoId != null) {
                 KeyTubeException.message(this@PlaybackService, error)
+            } else if (item?.let(MediaItems::externalWebUrl) != null && status != null) {
+                getString(R.string.web_stream_http_error, title, status.responseCode)
             } else {
                 getString(R.string.playback_error, title)
             }
@@ -685,8 +759,22 @@ class PlaybackService : MediaSessionService() {
      * player que toca a faixa do serviço tem o foco de áudio e para com os fones desconectados
      * ([SwitchingPlayer.swap] passa os dois de um para o outro).
      */
+    private fun alternateCanHelp(code: Int): Boolean = when (code) {
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+        PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE,
+        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+        PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
+        PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED -> true
+        else -> false
+    }
+
     private fun buildPlayer(handlesAudioFocus: Boolean): ExoPlayer = ExoPlayer.Builder(this, EffectsRenderersFactory(this))
-        .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
+        .setMediaSourceFactory(WebMediaStreams.mediaSources(applicationContext, DefaultMediaSourceFactory(dataSources)) { expectedHls ->
+            StreamCache.factory(applicationContext, DefaultDataSource.Factory(applicationContext), expectedHls)
+        })
         .setAudioAttributes(AUDIO_ATTRIBUTES, handlesAudioFocus)
         .setHandleAudioBecomingNoisy(handlesAudioFocus)
         .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -939,6 +1027,7 @@ class PlaybackService : MediaSessionService() {
             putString(PlaybackCommands.EXTRA_NOTICE_KIND, noticeKind.key)
             sleepTimer.putState(this)
             chapters.putState(this)
+            localAudioTracks.putState(this)
             equalizer.putState(this)
             if (::sponsorBlock.isInitialized) sponsorBlock.putState(this)
             if (::autoDjSession.isInitialized) autoDjSession.putState(this)

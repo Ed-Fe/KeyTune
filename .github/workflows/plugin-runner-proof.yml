@@ -1,0 +1,149 @@
+name: Portable plugin runner proof
+
+on:
+  pull_request:
+    paths:
+      - "runtime/portable_plugins/**"
+      - "examples/plugins/portable-source/**"
+      - ".github/workflows/plugin-runner-proof.yml"
+      - "scripts/build_portable_plugin_runtime.py"
+      - "scripts/check_portable_plugin_runtime.py"
+      - "src/player/plugins/portable_windows_runtime.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: quickjs-ng/quickjs
+          ref: d7215b0ad3fc2c562e8317fd9bca058fd4863804
+          path: .quickjs
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the experimental fixture-only runner
+        run: |
+          $quickjs = (Resolve-Path .quickjs).Path
+          cmake -S runtime/portable_plugins -B build/portable-proof "-DQUICKJS_SOURCE_DIR=$quickjs"
+          cmake --build build/portable-proof --config Release --target keytune-portable-proof
+      - name: Exercise the runner through a fixture-only broker
+        run: |
+          if ($env:RUNNER_OS -eq "Windows") {
+            python runtime/portable_plugins/test_runner.py build/portable-proof/Release/keytune-portable-proof.exe
+          } else {
+            python runtime/portable_plugins/test_runner.py build/portable-proof/keytune-portable-proof
+          }
+
+      - name: Exercise Windows AppContainer fixture
+        if: runner.os == 'Windows'
+        run: |
+          cmake -S runtime/portable_plugins/windows -B build/windows-launcher
+          cmake --build build/windows-launcher --config Release
+          $fixture = Join-Path $env:RUNNER_TEMP "keytune-fixture-$([guid]::NewGuid())"
+          New-Item -Type Directory $fixture | Out-Null
+          try {
+            Copy-Item build/windows-launcher/Release/keytune-portable-fixture-launcher.exe $fixture
+            Copy-Item build/portable-proof/Release/keytune-portable-proof.exe $fixture
+            icacls $fixture /grant '*S-1-15-2-1:(OI)(CI)(RX)'
+            if ($LASTEXITCODE) { throw 'Failed to grant fixture read/execute' }
+            python runtime/portable_plugins/windows/test_fixture.py (Join-Path $fixture keytune-portable-fixture-launcher.exe)
+            if ($LASTEXITCODE) { throw 'Isolated fixture failed' }
+          } finally {
+            Remove-Item -Force -Recurse $fixture
+          }
+
+      - name: Exercise production Windows portable view isolation
+        if: runner.os == 'Windows'
+        run: |
+          cmake --build build/portable-proof --config Release --target keytune-portable-view-launcher keytune-portable-view-worker
+          if ($LASTEXITCODE) { throw 'Production portable view build failed' }
+          python runtime/portable_plugins/windows/test_production_view.py build/portable-proof/Release/keytune-portable-view-launcher.exe
+          if ($LASTEXITCODE) { throw 'Production portable view isolation failed' }
+
+  windows-runtime-package:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Build the exact production Windows runtime package
+        run: python scripts/build_portable_plugin_runtime.py build --build-dir build/portable-view --staging build/portable-view-stage
+      - name: Run the staged production launcher via the application bridge
+        run: python scripts/check_portable_plugin_runtime.py --staging build/portable-view-stage
+
+  android-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: quickjs-ng/quickjs
+          ref: d7215b0ad3fc2c562e8317fd9bca058fd4863804
+          path: .quickjs
+          persist-credentials: false
+      - name: Build for KeyTune's Android ABIs
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$sdk/sdkmanager" --licenses >/dev/null || true
+          "$sdk/sdkmanager" --install 'ndk;28.2.13676358' platform-tools emulator 'system-images;android-35;google_apis_ps16k;x86_64'
+          ndk="$ANDROID_HOME/ndk/28.2.13676358"
+          for abi in arm64-v8a x86_64; do
+            cmake -S runtime/portable_plugins -B "build/proof-$abi" \
+              "-DCMAKE_TOOLCHAIN_FILE=$ndk/build/cmake/android.toolchain.cmake" \
+              "-DANDROID_ABI=$abi" -DANDROID_PLATFORM=26 \
+              "-DQUICKJS_SOURCE_DIR=$GITHUB_WORKSPACE/.quickjs" -DCMAKE_BUILD_TYPE=Release
+            cmake --build "build/proof-$abi" --target keytune-portable-proof --parallel 3
+            "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" \
+              -lW "build/proof-$abi/keytune-portable-proof" |
+              python3 -c 'import sys; a = [int(s.split()[-1], 16) for s in sys.stdin if s.strip().startswith("LOAD ")]; assert a and min(a) >= 16384, a'
+          done
+      - name: Exercise the same runner on Android with 16 KB pages
+        timeout-minutes: 12
+        run: |
+          sudo chmod a+rw /dev/kvm
+          unset ANDROID_SDK_HOME
+          export ANDROID_USER_HOME="$RUNNER_TEMP/plugin-proof-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force \
+            --name plugin-proof --path "$ANDROID_AVD_HOME/plugin-proof.avd" \
+            --package 'system-images;android-35;google_apis_ps16k;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx plugin-proof
+          "$ANDROID_HOME/emulator/emulator" -avd plugin-proof -no-window -no-audio -no-boot-anim \
+            -no-snapshot -no-metrics -gpu swiftshader_indirect </dev/null >"$RUNNER_TEMP/plugin-emulator.log" 2>&1 &
+          trap 'status=$?; if [ "$status" != 0 ]; then tail -n 100 "$RUNNER_TEMP/plugin-emulator.log"; fi; adb emu kill || true' EXIT
+          timeout 180 adb wait-for-device
+          timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          size="$(adb shell getconf PAGE_SIZE | tr -d '\r')"
+          echo "PAGE_SIZE=$size"
+          test "$size" = 16384
+          adb push build/proof-x86_64/keytune-portable-proof /data/local/tmp/keytune-portable-proof
+          adb shell chmod 0755 /data/local/tmp/keytune-portable-proof
+          printf '%s\n' '#!/usr/bin/env bash' 'exec adb shell -T /data/local/tmp/keytune-portable-proof' >"$RUNNER_TEMP/android-proof-runner"
+          chmod +x "$RUNNER_TEMP/android-proof-runner"
+          python3 runtime/portable_plugins/test_runner.py "$RUNNER_TEMP/android-proof-runner"

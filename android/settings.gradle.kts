@@ -20,3 +20,13 @@ dependencyResolutionManagement {
 
 rootProject.name = "KeyTune"
 include(":app")
+
+
+// Checkout with git submodule update --init. Using source keeps the audited fork commit
+// and all of its native payloads pinned without a second artifact repository.
+includeBuild("vendor/youtubedl-android-next") {
+    dependencySubstitution {
+        substitute(module("io.github.edfe.ytdlp:resolver")).using(project(":main-lib"))
+        substitute(module("io.github.edfe.ytdlp:natives-x86_64")).using(project(":natives-x86_64"))
+    }
+}

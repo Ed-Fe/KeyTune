@@ -1,6 +1,7 @@
 package io.github.edfe.keytune.ui
 
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.plugins.ui.PortablePluginsFragment
 
 /**
  * As preferências do app, por categorias, como as abas das Preferências do Windows: a
@@ -36,6 +37,7 @@ class PreferencesFragment : PreferencesCategoryFragment() {
         categoryRow(KEYTUBE, getString(R.string.keytube_title), getString(R.string.prefs_keytube_detail)),
         categoryRow(RADIO_PODCASTS, getString(R.string.prefs_radio_podcasts), getString(R.string.prefs_radio_podcasts_detail)),
         categoryRow(AUTODJ, getString(R.string.prefs_autodj), getString(R.string.prefs_autodj_detail)),
+        categoryRow(PLUGINS, getString(R.string.portable_plugins_title), getString(R.string.portable_plugins_preferences_detail)),
         Row(
             id = "audio",
             title = getString(R.string.equalizer_title),
@@ -64,6 +66,7 @@ class PreferencesFragment : PreferencesCategoryFragment() {
         const val GENERAL = "general"
         const val PLAYBACK = "playback"
         const val AUTODJ = "autodj"
+        const val PLUGINS = "plugins"
         const val KEYTUBE = "keytube"
         const val RADIO_PODCASTS = "radio_podcasts"
 
@@ -75,6 +78,7 @@ class PreferencesFragment : PreferencesCategoryFragment() {
             GENERAL -> GeneralPreferencesFragment()
             PLAYBACK -> PlaybackPreferencesFragment()
             AUTODJ -> AutoDjPreferencesFragment()
+            PLUGINS -> PortablePluginsFragment()
             KEYTUBE -> KeyTubePreferencesFragment()
             RADIO_PODCASTS -> RadioPodcastPreferencesFragment()
             else -> PreferencesFragment()

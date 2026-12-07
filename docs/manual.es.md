@@ -352,7 +352,7 @@ Cosas que conviene saber:
 
 - **Sin diálogo.** Desmarca **Mostrar siempre este diálogo al descargar** para que las próximas descargas empiecen directamente, con las opciones de la pestaña **Descarga** de las Preferencias.
 - **Calidad no disponible.** Si la calidad elegida no existe para ese medio, KeyTune descarga en la original y te avisa.
-- **Nombre del archivo.** El archivo recibe el mismo nombre que KeyTune muestra para la pista (`Artista — Título.mp3`). Una descarga nunca reemplaza un archivo que ya está en la carpeta: si el nombre existe, el nuevo recibe « (2)», « (3)» y así sucesivamente.
+- **Nombre del archivo.** En el diálogo de descarga, marca **Numerar en el orden de la lista** para poner la posición original al principio del nombre, como en `01 - Artista - Canción.mp3`. Está activado al descargar toda la lista. Para cambiar el orden de los campos, marca **Personalizar nombre del archivo** y usa **Insertar campo** o escribe una plantilla como `{number} - {title}`. Consulta la **Vista previa** antes de descargar. KeyTune añade la extensión del formato final. Sin estas opciones, el archivo recibe el mismo nombre que KeyTune muestra para la pista (`Artista — Título.mp3`). Una descarga nunca reemplaza un archivo que ya está en la carpeta: si el nombre existe, el nuevo recibe « (2)», « (3)» y así sucesivamente.
 - **Progreso.** Pulsa `Ctrl+Shift+B` otra vez durante una descarga para oír el progreso o cancelar.
 - **FFmpeg.** Convertir el audio (MP3, FLAC, M4A de un sitio que no lo tenga listo, u otra frecuencia de muestreo) y descargar vídeo en alta resolución exigen FFmpeg. Si no se encuentra, KeyTune pregunta si puede descargarlo (unos 90 MB). Si lo rechazas, la descarga continúa en la calidad original, sin conversión. También se usa un FFmpeg ya instalado en el sistema.
 
@@ -398,9 +398,9 @@ Las etiquetas son la información guardada dentro del archivo de música: títul
 3. En **Portada**, deja **Dejar como está**, elige **Quitar la portada** o usa **Elegir imagen...** para poner una imagen JPEG o PNG de hasta 10 MB.
 4. Pulsa **Guardar** (o `Enter`). `Esc` cancela sin guardar nada.
 
-Solo se guarda lo que cambiaste. Dejar un campo vacío borra esa etiqueta. Cambiar o quitar la portada se aplica a todas las imágenes guardadas en el archivo. Las etiquetas van al propio archivo, no a una copia.
+Solo se guarda lo que cambiaste. Dejar un campo vacío mantiene esa etiqueta. Para borrarla, marca **Borrar** junto a ese campo. Cambiar o quitar la portada se aplica a todas las imágenes guardadas en el archivo. Las etiquetas van al propio archivo, no a una copia.
 
-**Varios archivos.** Cada campo muestra el valor que todos comparten. Cuando los valores difieren, el campo se abre vacío y el lector de pantalla lo avisa; si lo dejas vacío, cada archivo conserva el suyo. Un valor escrito vale para todos. **Numerar las pistas en el orden de la lista** da a cada archivo el número de su posición en la selección: el primero pasa a ser la pista 1, el segundo la 2, y así sucesivamente. El total que ya tenía el archivo, como el 12 de `3/12`, se mantiene. Los archivos de otros formatos quedan fuera, y KeyTune dice cuántos. Si algún archivo no se puede guardar, los demás se guardan igualmente, y la lista de fallos se puede abrir y copiar, como en las conversiones.
+**Varios archivos.** En **Aplicar a**, elige una pista por nombre para editar solo su archivo. Cada campo muestra el valor que todos comparten. Cuando los valores difieren, el campo se abre vacío y el lector de pantalla lo avisa; si lo dejas vacío, cada archivo conserva el suyo. Un valor escrito vale para todos. **Numerar las pistas en el orden de la lista** da a cada archivo el número de su posición en la selección: el primero pasa a ser la pista 1, el segundo la 2, y así sucesivamente. El total que ya tenía el archivo, como el 12 de `3/12`, se mantiene. Los archivos de otros formatos quedan fuera, y KeyTune dice cuántos. Si algún archivo no se puede guardar, los demás se guardan igualmente, y la lista de fallos se puede abrir y copiar, como en las conversiones.
 
 **El archivo que está sonando.** KeyTune lo suelta antes de guardar y luego vuelve a reproducirlo desde el mismo punto, en pausa si estaba en pausa. La playlist pasa a mostrar el título y el artista nuevos.
 
@@ -1229,7 +1229,7 @@ Cuando hay una versión nueva, la aplicación muestra las notas de la release, e
 
 En la versión portátil, el archivo descargado es `KeyTune-Portable.zip`. `KeyTuneUpdater.exe` sustituye los archivos de la carpeta después de que el reproductor se cierra y no usa el instalador. Si falla la sustitución de archivos, el actualizador intenta restaurar y volver a abrir la versión anterior. Consulta [Versión portátil](#version-portatil).
 
-Para leer qué cambió en cada versión, incluidas las anteriores, usa **Ayuda > Historial de cambios**: elige la versión en la lista y lee el texto justo debajo.
+Para leer qué cambió en cada versión, incluidas las anteriores, usa **Ayuda > Historial de cambios**: elige una versión en el árbol, expándela con la flecha derecha y elige un tema. Tab o Intro lleva al texto a la derecha. El diálogo de actualización usa el mismo árbol.
 
 ### Recibir versiones de prueba (canal alfa)
 
@@ -1275,7 +1275,7 @@ Abre **Configuración > Gestionar plugins...** para instalar un archivo `.ktplug
 
 Las acciones que añaden los plugins están en **Configuración > Acciones de plugins**. Los plugins también pueden ofrecer pestañas y pantallas. Instala solo código de autores en quienes confíes: ejecutarse en un proceso aparte no es un sandbox de seguridad. El sello de verificación indica una revisión de procedencia, no una garantía de seguridad.
 
-La [guía de desarrollo y API 2.0](plugins.es.md) incluye el manifiesto, los permisos, los métodos, los eventos y la publicación. Acompaña al reproductor y se puede leer sin conexión; los enlaces externos requieren internet.
+La [guía de desarrollo y API 3.0](plugins.es.md) incluye el manifiesto, los permisos, los métodos, los eventos y la publicación. Acompaña al reproductor y se puede leer sin conexión; los enlaces externos requieren internet.
 
 ## Para desarrolladores
 

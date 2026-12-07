@@ -1,4 +1,6 @@
 from pathlib import Path
+from dataclasses import replace
+import os
 import sys
 import threading
 from types import SimpleNamespace
@@ -178,9 +180,44 @@ class BatchEntryPointTests(unittest.TestCase):
         with patch.object(download_frame.wx, "MessageBox", return_value=download_frame.wx.YES):
             frame.on_download_playlist()
 
-        items, _choice, _install, folder_name = frame.started[0]
-        self.assertEqual(len(items), 3)
+        items, choice, _install, folder_name = frame.started[0]
+        self.assertEqual([item.position for item in items], [1, 2, 3])
+        self.assertTrue(choice.number_playlist)
         self.assertEqual(folder_name, "Rock_ _Hits_")
+
+    def test_whole_playlist_preserves_positions_after_filter_and_dedupe(self):
+        first, last = WATCH.format("abc"), WATCH.format("xyz")
+        frame = _Frame(playlist_items=[first, "local.mp3", first, last])
+        with patch.object(download_frame.wx, "MessageBox", return_value=download_frame.wx.YES):
+            frame.on_download_playlist()
+        items, choice, _install, _folder = frame.started[0]
+        self.assertTrue(choice.number_playlist)
+        self.assertEqual([(item.position, item.playlist_size) for item in items], [(1, 4), (4, 4)])
+
+    def test_selection_exposes_original_position_without_enabling_numbering(self):
+        playlist = [WATCH.format(i) for i in ("a", "b", "c", "d")]
+        frame = _Frame(playlist_items=playlist)
+        frame._get_browser_panel = lambda: SimpleNamespace(get_selected_indexes=lambda: [2])
+        frame.on_download_selection()
+        items, choice, _install, _folder = frame.started[0]
+        self.assertFalse(choice.number_playlist)
+        self.assertEqual((items[0].position, items[0].playlist_size), (3, 4))
+
+    def test_selecting_a_later_repeated_row_uses_its_position_not_first_match(self):
+        repeated = WATCH.format("same")
+        frame = _Frame(playlist_items=[repeated, WATCH.format("other"), repeated])
+        frame._get_browser_panel = lambda: SimpleNamespace(get_selected_indexes=lambda: [2])
+        frame.on_download_selection()
+        self.assertEqual(frame.started[0][0][0].position, 3)
+
+    def test_selection_does_not_reset_saved_whole_playlist_numbering(self):
+        frame = _Frame()
+        choice = DownloadChoice("audio", "original", "best", 0, ".", name_pattern="{título}")
+        frame._remember_download_choice(choice, "", True)
+        self.assertTrue(frame.settings.download_number_playlist)
+        self.assertEqual(frame.settings.download_name_pattern, "{título}")
+        frame._remember_download_choice(choice, "", True, whole_playlist=True)
+        self.assertFalse(frame.settings.download_number_playlist)
 
     def test_a_folder_tab_or_empty_playlist_has_nothing_to_download(self):
         frame = _Frame()
@@ -204,12 +241,14 @@ class _WorkerFrame(_Frame):
     """Roda o worker de verdade, com as chamadas de interface executadas na hora."""
 
     def run_worker(
-        self, items, run_download_side_effect, *, install_ffmpeg=False, folder_name="Lista", parallel=1
+        self, items, run_download_side_effect, *, install_ffmpeg=False, folder_name="Lista", parallel=1,
+        name_pattern="", number_playlist=False,
     ):
         token = DownloadCancelToken()
         self._download_token = token
         self._download_batch_total = len(items)
-        choice = DownloadChoice("audio", "original", "best", 0, "D:\\Musicas")
+        choice = DownloadChoice("audio", "original", "best", 0, "D:\\Musicas",
+                                name_pattern=name_pattern, number_playlist=number_playlist)
         fake_auth = SimpleNamespace(cookie_header="", yt_dlp_http_headers={})
         with patch.object(download_frame.wx, "CallAfter", side_effect=lambda fn, *args: fn(*args)), patch(
             "player.youtube_music.dependencies.ensure_yt_dlp_executable_available"
@@ -230,6 +269,15 @@ class BatchWorkerTests(unittest.TestCase):
     def setUp(self):
         self.items = [DownloadItem(WATCH.format(i), f"Faixa {i}") for i in ("a1", "b2", "c3")]
 
+    def test_numbered_custom_names_reach_the_downloader_and_keep_collision_rules(self):
+        frame = _WorkerFrame()
+        item = replace(self.items[0], position=7, playlist_size=110, artist="Cantora", name_title="Canção")
+        with patch.object(download_frame, "_existing_file_stems", return_value={"007 - canção"}):
+            _token, downloader = frame.run_worker(
+                [item], [_result("x")], name_pattern="{número} - {título}", number_playlist=True,
+            )
+        self.assertEqual(downloader.call_args.kwargs["file_stem"], "007 - Canção (2)")
+
     def test_downloads_every_item_into_the_playlist_folder_and_summarizes(self):
         frame = _WorkerFrame()
 
@@ -237,7 +285,7 @@ class BatchWorkerTests(unittest.TestCase):
 
         self.assertEqual(run_download.call_count, 3)
         directories = {call.args[1].directory for call in run_download.call_args_list}
-        self.assertEqual(directories, {"D:\\Musicas\\Lista"})
+        self.assertEqual(directories, {os.path.join(r"D:\Musicas", "Lista")})
         self.assertFalse(frame._download_in_progress())
         self.assertIn("3", frame.announcements[-1])
         self.assertNotIn("falharam", frame.announcements[-1])
@@ -250,17 +298,18 @@ class BatchWorkerTests(unittest.TestCase):
             DownloadItem(WATCH.format("c3"), "Faixa c3"),
         ]
         results = [
-            DownloadResult(paths=("D:\Musicas\Rock\a.webm",)),
-            DownloadResult(paths=("D:\Musicas\Pop\b.webm",)),
-            DownloadResult(paths=("D:\Musicas\c.webm",)),
+            DownloadResult(paths=(os.path.join(r"D:\Musicas", "Rock", "a.webm"),)),
+            DownloadResult(paths=(os.path.join(r"D:\Musicas", "Pop", "b.webm"),)),
+            DownloadResult(paths=(os.path.join(r"D:\Musicas", "c.webm"),)),
         ]
 
         _token, run_download = frame.run_worker(items, results, folder_name="")
 
         directories = [call.args[1].directory for call in run_download.call_args_list]
-        self.assertEqual(directories, ["D:\Musicas\Rock", "D:\Musicas\Pop", "D:\Musicas"])
+        self.assertEqual(directories, [os.path.join(r"D:\Musicas", "Rock"), os.path.join(r"D:\Musicas", "Pop"),
+                                       r"D:\Musicas"])
         # O resumo cita a pasta escolhida, que contém as subpastas.
-        self.assertTrue(frame.announcements[-1].rstrip(".").endswith("D:\Musicas"), frame.announcements[-1])
+        self.assertTrue(frame.announcements[-1].rstrip(".").endswith(r"D:\Musicas"), frame.announcements[-1])
 
     def test_a_failing_item_does_not_stop_the_rest(self):
         frame = _WorkerFrame()

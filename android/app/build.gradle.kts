@@ -34,7 +34,16 @@ val missingReleaseSigning: List<String> = listOf(
 
 android {
     namespace = "io.github.edfe.keytune"
-    compileSdk = 36
+    compileSdk = 37
+
+    // Fixture-only isolated JavaScript demo. r28 generates 16 KB-compatible ELF segments.
+    ndkVersion = "28.2.13676358"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/portable_demo/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.edfe.keytune"
@@ -45,6 +54,8 @@ android {
         buildConfigField("String", "UPDATE_REPOSITORY_OWNER", "\"$updateOwner\"")
         buildConfigField("String", "UPDATE_REPOSITORY_NAME", "\"$updateName\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // FFmpegKit supports these ABIs; do not create a misleading 32-bit APK via yt-dlp's payload.
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     signingConfigs {
@@ -87,6 +98,11 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+    }
+
+    packaging {
+        // Python is an executable in nativeLibraryDir, not a JNI library loaded from inside the APK.
+        jniLibs.useLegacyPackaging = true
     }
 
     androidResources {
@@ -160,6 +176,9 @@ androidComponents {
 }
 
 dependencies {
+    implementation("io.github.edfe.ytdlp:resolver")
+    runtimeOnly("io.github.edfe.ytdlp:natives-x86_64")
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.recyclerview)
@@ -171,11 +190,13 @@ dependencies {
     implementation(libs.material)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)
+    implementation(libs.media3.datasource.okhttp)
     // O índice do cache das músicas do KeyTube (StreamCache).
     implementation(libs.media3.database)
     implementation(libs.media3.session)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.newpipe.extractor)
+    implementation(libs.ffmpeg.kit)
     // As tags dos arquivos (o Ctrl+I do Windows, que lá usa a mutagen).
     implementation(libs.jaudiotagger)
 

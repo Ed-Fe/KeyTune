@@ -37,13 +37,22 @@ jobs:
         working-directory: android
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install the resolver SDK
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdk" --licenses > /dev/null || true
+          "$sdk" --install "platforms;android-37.0" "ndk;28.2.13676358" "cmake;3.22.1"
+
 
       - name: Check translations
         run: |
@@ -131,13 +140,22 @@ jobs:
         working-directory: android
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install the resolver SDK
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdk" --licenses > /dev/null || true
+          "$sdk" --install "platforms;android-37.0" "ndk;28.2.13676358" "cmake;3.22.1"
+
 
       - name: Enable KVM
         run: |
@@ -151,6 +169,11 @@ jobs:
       - name: Build app and tests
         # Também baixa o que os testes no emulador usam; tenta de novo se o Maven Central falhar.
         run: scripts/gradle_retry.sh assembleDebug assembleDebugAndroidTest assembleRelease
+
+      - name: Check APK alignment for 16 KB devices
+        run: |
+          zipalign="$(ls -d "$ANDROID_HOME"/build-tools/*/zipalign | sort -V | tail -1)"
+          "$zipalign" -c -P 16 -v 4 app/build/outputs/apk/release/app-release.apk
 
       - name: Start emulator
         timeout-minutes: 15

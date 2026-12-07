@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-from .manifest import PluginManifest, PluginPermission
+from .contract import authorize
+from .manifest import PluginManifest
 
 MAX_NETWORK_RESPONSE_BYTES = 2 * 1024 * 1024
 MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024
@@ -28,56 +29,13 @@ def json_value(value):
     return str(value)
 
 
-METHOD_PERMISSIONS = {
-    "playback.state": PluginPermission.PLAYBACK_READ,
-    "playback.control": PluginPermission.PLAYBACK_CONTROL,
-    "library.search": PluginPermission.LIBRARY_READ,
-    "library.playlists": PluginPermission.LIBRARY_READ,
-    "library.active_playlist": PluginPermission.LIBRARY_READ,
-    "library.add_to_playlist": PluginPermission.LIBRARY_WRITE,
-    "youtube_music.account": PluginPermission.YOUTUBE_MUSIC_READ,
-    "youtube_music.search": PluginPermission.YOUTUBE_MUSIC_READ,
-    "youtube_music.playlists": PluginPermission.YOUTUBE_MUSIC_READ,
-    "youtube_music.playlist": PluginPermission.YOUTUBE_MUSIC_READ,
-    "youtube_music.rate": PluginPermission.YOUTUBE_MUSIC_WRITE,
-    "youtube_music.create_playlist": PluginPermission.YOUTUBE_MUSIC_WRITE,
-    "youtube_music.add_tracks": PluginPermission.YOUTUBE_MUSIC_WRITE,
-    "yt_dlp.resolve": frozenset({PluginPermission.YT_DLP}),
-    "yt_dlp.info": frozenset({PluginPermission.YT_DLP}),
-    "yt_dlp.download": frozenset({PluginPermission.YT_DLP, PluginPermission.FILESYSTEM_WRITE}),
-    "autodj.analyze": PluginPermission.AUTODJ_ANALYZE,
-    "notifications.show": PluginPermission.NOTIFICATIONS,
-    "network.request": PluginPermission.NETWORK,
-    "filesystem.read_text": PluginPermission.FILESYSTEM_READ,
-    "filesystem.write_text": PluginPermission.FILESYSTEM_WRITE,
-    "clipboard.read_text": PluginPermission.CLIPBOARD,
-    "clipboard.write_text": PluginPermission.CLIPBOARD,
-    "settings.get": PluginPermission.SETTINGS,
-    "settings.set": PluginPermission.SETTINGS,
-    "ui.register_menu": PluginPermission.UI_MENU,
-}
-
-
 class PluginHostAdapter:
     def __init__(self, frame, plugin_data_dir):
         self.frame = frame
         self.plugin_data_dir = Path(plugin_data_dir)
 
     def dispatch(self, method: str, arguments: dict, manifest: PluginManifest):
-        raw_required = METHOD_PERMISSIONS.get(method)
-        if raw_required is None:
-            raise NotImplementedError(f"Método de plugin desconhecido: {method}")
-        required = raw_required if isinstance(raw_required, frozenset) else frozenset({raw_required})
-        missing = required.difference(manifest.permissions)
-        if missing:
-            names = ", ".join(sorted(permission.value for permission in missing))
-            raise PermissionError(f"O plugin não declarou: {names}.")
-        if (
-            method in {"yt_dlp.resolve", "yt_dlp.info", "yt_dlp.download", "autodj.analyze"}
-            and arguments.get("use_account_auth")
-            and PluginPermission.YOUTUBE_MUSIC_READ not in manifest.permissions
-        ):
-            raise PermissionError("O uso da conta exige youtube_music.read.")
+        authorize(method, arguments, manifest.permissions)
         handler = getattr(self, "_" + method.replace(".", "_"))
         return json_value(handler(arguments, manifest))
 
@@ -204,7 +162,7 @@ class PluginHostAdapter:
             [str(item) for item in arguments.get("video_ids", [])],
         )
 
-    def _yt_dlp_resolve(self, arguments, _manifest):
+    def _media_resolve(self, arguments, _manifest):
         from ..youtube_music.streams import resolve_stream_playback
 
         resolved = resolve_stream_playback(
@@ -214,7 +172,7 @@ class PluginHostAdapter:
         # Authentication headers are deliberately not exposed to plugins.
         return {"stream_url": resolved.stream_url, "title": resolved.display_title, "artist": resolved.display_artist}
 
-    def _yt_dlp_info(self, arguments, _manifest):
+    def _media_info(self, arguments, _manifest):
         from ..youtube_music.auth import load_saved_playback_auth
         from ..youtube_music.yt_dlp_runtime import extract_info, find_all_available_javascript_runtimes
 
@@ -232,7 +190,7 @@ class PluginHostAdapter:
         )
         return response.data
 
-    def _yt_dlp_download(self, arguments, _manifest):
+    def _media_download(self, arguments, _manifest):
         from ..youtube_music.auth import load_saved_playback_auth
         from ..youtube_music.yt_dlp_runtime import download_media, find_all_available_javascript_runtimes
 
@@ -249,7 +207,7 @@ class PluginHostAdapter:
             js_runtimes=find_all_available_javascript_runtimes(),
         )
 
-    def _autodj_analyze(self, arguments, _manifest):
+    def _media_analyze(self, arguments, _manifest):
         from ..youtube_music.streams import resolve_stream_playback
         from ..youtube_music.youtubejs_runtime import stream_resolution_context
 
@@ -272,7 +230,7 @@ class PluginHostAdapter:
     def _notifications_show(self, arguments, _manifest):
         self.frame._announce(str(arguments.get("message", "")))
 
-    def _network_request(self, arguments, _manifest):
+    def _http_request(self, arguments, _manifest):
         url = str(arguments.get("url", ""))
         if not url.startswith(("https://", "http://")):
             raise ValueError("Somente URLs HTTP e HTTPS são permitidas.")
@@ -288,7 +246,7 @@ class PluginHostAdapter:
             return {"status": response.status, "headers": dict(response.headers.items()), "body": payload.decode("utf-8", errors="replace")}
 
     @staticmethod
-    def _filesystem_read_text(arguments, _manifest):
+    def _files_read_text(arguments, _manifest):
         path = Path(str(arguments.get("path", ""))).expanduser()
         if not path.is_file():
             raise FileNotFoundError(f"Arquivo não encontrado: {path}")
@@ -298,7 +256,7 @@ class PluginHostAdapter:
         return path.read_text(encoding=str(arguments.get("encoding", "utf-8")))
 
     @staticmethod
-    def _filesystem_write_text(arguments, _manifest):
+    def _files_write_text(arguments, _manifest):
         path = Path(str(arguments.get("path", ""))).expanduser()
         if not str(path).strip():
             raise ValueError("O caminho de destino é obrigatório.")
@@ -349,10 +307,10 @@ class PluginHostAdapter:
         except (OSError, json.JSONDecodeError):
             return {}
 
-    def _settings_get(self, arguments, manifest):
+    def _storage_get(self, arguments, manifest):
         return self._settings(manifest).get(str(arguments.get("key", "")), arguments.get("default"))
 
-    def _settings_set(self, arguments, manifest):
+    def _storage_set(self, arguments, manifest):
         values = self._settings(manifest)
         values[str(arguments.get("key", ""))] = arguments.get("value")
         path = self._settings_path(manifest)

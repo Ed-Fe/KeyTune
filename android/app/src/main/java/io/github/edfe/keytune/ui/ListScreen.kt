@@ -103,6 +103,13 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
      */
     open val handlesBack: Boolean get() = canGoBack && !isHidden
 
+    /** O botão da barra consulta a lista que está à vista, não um callback de outra tela. */
+    fun goBackWithinScreen(): Boolean {
+        if (!isViewReady || !handlesBack) return false
+        onBack()
+        return true
+    }
+
     /** O que o Voltar faz quando [setCanGoBack] está ligado. */
     protected open fun onBack() {}
 
@@ -440,6 +447,15 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
     /** O endereço (o mediaId) do que está tocando, ou null sem nada. */
     protected val currentMediaId: String?
         get() = main.hub.controller?.currentMediaItem?.mediaId?.takeIf { it.isNotEmpty() }
+
+    /** Ctrl+Shift+K respeita o arquivo local com foco, quando a tela tem esta ação. */
+    fun openFocusedConversion(): Boolean {
+        if (!isViewReady || !binding.list.hasFocus()) return false
+        val label = getString(R.string.conversion_title)
+        val action = adapter.rows.firstOrNull { it.id == adapter.focusedRowId }?.actions?.firstOrNull { it.label == label }
+        action?.run?.invoke()
+        return action != null
+    }
 
     /**
      * O detalhe de uma linha de mídia: "Tocando" quando é ela que toca, o favorito e as

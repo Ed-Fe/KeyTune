@@ -17,6 +17,8 @@ data class SavedQueueItem(
     val playlistId: String? = null,
     /** Rádio e transmissão ao vivo: voltam do começo, não de uma posição. */
     val live: Boolean = false,
+    val externalWeb: Boolean = false,
+    val externalWebPage: Boolean = false,
 )
 
 /** A fila, a faixa atual e onde ela estava, como a sessão que o Windows restaura ao iniciar. */

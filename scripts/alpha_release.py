@@ -1,6 +1,6 @@
 """Prepara uma versão alfa para o workflow de release (canal alfa).
 
-Dois comandos, chamados pelo ``.github/workflows/release-windows.yml`` quando
+Comandos chamados pelo ``.github/workflows/release-windows.yml`` quando
 há um push no branch ``alpha``:
 
 ``version``
@@ -20,6 +20,9 @@ há um push no branch ``alpha``:
     ``.android.es.md``) a partir de ``android/docs/changelog/unreleased*.md``,
     que o app do celular mostra no lugar das notas do Windows.
 
+``stamp``
+    Grava no executável Windows a versão já calculada pelo job de planejamento.
+
 O cálculo fica em ``src/player/update/channels.py``, o mesmo módulo que o app
 usa para comparar versões, carregado direto pelo caminho do arquivo.
 """
@@ -36,6 +39,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CONSTANTS_PATH = PROJECT_ROOT / "src" / "player" / "constants.py"
+INSTALLER_PATH = PROJECT_ROOT / "installer" / "keytune.iss"
 CHANNELS_PATH = PROJECT_ROOT / "src" / "player" / "update" / "channels.py"
 CHANGELOG_DIR = PROJECT_ROOT / "docs" / "changelog"
 ANDROID_CHANGELOG_DIR = PROJECT_ROOT / "android" / "docs" / "changelog"
@@ -143,13 +147,31 @@ def command_version(args) -> int:
 def command_notes(args) -> int:
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    notes = build_notes(args.version, args.commit, CHANGELOG_DIR)
+    body_dir = ANDROID_CHANGELOG_DIR if args.platform == "android" else CHANGELOG_DIR
+    notes = build_notes(args.version, args.commit, body_dir)
     (output_dir / "release-body.md").write_text(notes[""], encoding="utf-8")
-    for language in ("en", "es"):
-        (output_dir / f"release-notes.{language}.md").write_text(notes[language], encoding="utf-8")
+    if args.platform != "android":
+        for language in ("en", "es"):
+            (output_dir / f"release-notes.{language}.md").write_text(notes[language], encoding="utf-8")
     # As do Android têm nome próprio, que o app do Windows ignora (ele procura release-notes.<idioma>.md).
-    for language, text in build_notes(args.version, args.commit, ANDROID_CHANGELOG_DIR, skip_missing=True).items():
-        (output_dir / android_notes_name(language)).write_text(text, encoding="utf-8")
+    if args.platform != "windows":
+        for language, text in build_notes(args.version, args.commit, ANDROID_CHANGELOG_DIR, skip_missing=True).items():
+            (output_dir / android_notes_name(language)).write_text(text, encoding="utf-8")
+    return 0
+
+
+def command_stamp(args) -> int:
+    constants_text = CONSTANTS_PATH.read_text(encoding="utf-8")
+    CONSTANTS_PATH.write_text(replace_app_version(constants_text, args.version), encoding="utf-8")
+    return 0
+
+
+def command_check_stable(args) -> int:
+    version = args.version
+    app = read_app_version(CONSTANTS_PATH.read_text(encoding="utf-8"))
+    installer = re.search(r'^\s*#define\s+AppVersion\s+"([^"]+)"', INSTALLER_PATH.read_text(encoding="utf-8"), re.MULTILINE)
+    if installer is None or app != version or installer.group(1) != version:
+        raise SystemExit(f"A tag estável {version} deve bater com APP_VERSION e AppVersion do instalador.")
     return 0
 
 
@@ -180,7 +202,16 @@ def parse_args(argv=None):
     notes_parser.add_argument("--version", required=True)
     notes_parser.add_argument("--commit", default="")
     notes_parser.add_argument("--output-dir", required=True)
+    notes_parser.add_argument("--platform", choices=("both", "windows", "android"), default="both")
     notes_parser.set_defaults(handler=command_notes)
+
+    stamp_parser = subparsers.add_parser("stamp", help="Grava a versão alfa calculada pelo planejamento.")
+    stamp_parser.add_argument("--version", required=True)
+    stamp_parser.set_defaults(handler=command_stamp)
+
+    stable_parser = subparsers.add_parser("check-stable", help="Confere a versão da tag, do app e do instalador.")
+    stable_parser.add_argument("--version", required=True)
+    stable_parser.set_defaults(handler=command_check_stable)
     return parser.parse_args(argv)
 
 

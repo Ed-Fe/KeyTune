@@ -352,7 +352,7 @@ Detalhes que vale saber:
 
 - **Sem diálogo.** Desmarque **Sempre mostrar este diálogo ao baixar** para que os próximos downloads comecem direto, com as opções da aba **Download** das Preferências.
 - **Qualidade indisponível.** Se a qualidade escolhida não existir para aquela mídia, o KeyTune baixa na original e avisa.
-- **Nome do arquivo.** O arquivo leva o mesmo nome que o KeyTune mostra para a faixa (`Artista — Título.mp3`). Um download nunca substitui um arquivo que já está na pasta: se o nome existir, o novo ganha " (2)", " (3)" e assim por diante.
+- **Nome do arquivo.** No diálogo, marque **Numerar na ordem da playlist** para incluir a posição original no começo do nome, como `01 - Artista - Música.mp3`. A opção vem marcada ao baixar a playlist inteira. Para escolher outra ordem dos campos, marque **Personalizar nome do arquivo** e use **Inserir campo** ou digite um modelo, como `{número} - {título}`. Confira a **Prévia** antes de baixar. O KeyTune acrescenta a extensão de acordo com o formato final. Sem essas opções, o arquivo leva o mesmo nome que o KeyTune mostra para a faixa (`Artista — Título.mp3`). Um download nunca substitui um arquivo que já está na pasta: se o nome existir, o novo ganha " (2)", " (3)" e assim por diante.
 - **Andamento.** Pressione `Ctrl+Shift+B` de novo durante um download para ouvir o andamento ou cancelar.
 - **FFmpeg.** Converter o áudio (MP3, FLAC, M4A de um site que não o tenha pronto, ou outra taxa de amostragem) e baixar vídeo em alta resolução exigem o FFmpeg. Se ele não for encontrado, o KeyTune pergunta se pode baixá-lo (cerca de 90 MB). Se você recusar, o download segue na qualidade original, sem conversão. Um FFmpeg já instalado no sistema também é usado.
 
@@ -398,9 +398,9 @@ As tags são as informações gravadas dentro do arquivo de música: título, ar
 3. Em **Capa**, deixe **Manter como está**, escolha **Remover a capa** ou use **Escolher imagem...** para pôr uma imagem JPEG ou PNG de até 10 MB.
 4. Pressione **Salvar** (ou `Enter`). `Esc` cancela sem gravar nada.
 
-Só o que você mudou é gravado. Deixar um campo vazio apaga aquela tag. Trocar ou remover a capa vale para todas as imagens gravadas no arquivo. As tags vão para o próprio arquivo, e não para uma cópia.
+Só o que você mudou é gravado. Deixar um campo vazio não muda a tag. Para apagá-la, marque **Limpar** ao lado do campo correspondente. Trocar ou remover a capa vale para todas as imagens gravadas no arquivo. As tags vão para o próprio arquivo, e não para uma cópia.
 
-**Vários arquivos.** Cada campo mostra o valor que todos têm. Quando os valores diferem, o campo abre vazio e o leitor de tela avisa; deixado vazio, cada arquivo fica com o seu. Um valor digitado vale para todos. **Numerar as faixas na ordem da lista** dá a cada arquivo o número da posição dele na seleção: o primeiro vira a faixa 1, o segundo a 2, e assim por diante. O total que o arquivo já tinha, como o 12 de `3/12`, continua. Arquivos de outros formatos ficam de fora, e o KeyTune diz quantos. Se algum arquivo não puder ser gravado, os outros são gravados mesmo assim, e a lista das falhas pode ser aberta e copiada, como nas conversões.
+**Vários arquivos.** Cada campo mostra o valor que todos têm. Quando os valores diferem, o campo abre vazio e o leitor de tela avisa; deixado vazio, cada arquivo fica com o seu. Um valor digitado vale para todos. Em **Aplicar a**, escolha uma faixa pelo nome para editar só o arquivo dela. **Numerar as faixas na ordem da lista** dá a cada arquivo o número da posição dele na seleção: o primeiro vira a faixa 1, o segundo a 2, e assim por diante. O total que o arquivo já tinha, como o 12 de `3/12`, continua. Arquivos de outros formatos ficam de fora, e o KeyTune diz quantos. Se algum arquivo não puder ser gravado, os outros são gravados mesmo assim, e a lista das falhas pode ser aberta e copiada, como nas conversões.
 
 **O arquivo que está tocando.** O KeyTune o solta antes de gravar e depois volta a tocá-lo do mesmo ponto, pausado se estava pausado. A playlist passa a mostrar o título e o artista novos.
 
@@ -1237,7 +1237,7 @@ Quando há versão nova, o aplicativo mostra as notas da release, o nome do arqu
 
 Na versão portátil, o arquivo baixado é o `KeyTune-Portable.zip`. O `KeyTuneUpdater.exe` troca os arquivos da pasta depois que o player fecha e não usa o instalador. Se a troca falhar, o atualizador tenta restaurar e reabrir a versão anterior. Veja [Versão portátil](#versao-portatil).
 
-Para ler o que mudou em cada versão, inclusive nas anteriores, use **Ajuda > Histórico de mudanças**: escolha a versão na lista e leia o texto logo abaixo.
+Para ler o que mudou em cada versão, inclusive nas anteriores, use **Ajuda > Histórico de mudanças**: escolha a versão na árvore, expanda com a seta direita e escolha um tópico. Tab ou Enter leva ao texto, à direita. A caixa de atualização usa a mesma árvore.
 
 ### Receber versões de teste (canal alfa)
 
@@ -1283,7 +1283,7 @@ Abra **Configurações > Gerenciar plugins** para instalar um arquivo `.ktplugin
 
 As ações que os plugins adicionam ficam em **Configurações > Ações de plugins**. Plugins também podem oferecer abas e telas. Instale só código de autores em quem você confia: rodar em processo separado não é uma sandbox de segurança. O selo de verificação indica revisão de procedência, não garantia de segurança.
 
-O [guia de desenvolvimento e API 2.0](plugins.md) traz manifesto, permissões, métodos, eventos e publicação. Ele acompanha o player e pode ser lido offline; links externos exigem internet.
+O [guia de desenvolvimento e API 3.0](plugins.md) traz manifesto, permissões, métodos, eventos e publicação. Ele acompanha o player e pode ser lido offline; links externos exigem internet.
 
 ## Para desenvolvedores
 

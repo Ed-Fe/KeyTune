@@ -222,17 +222,19 @@ def _empty(*_args, **_kwargs):
 
 
 def _manifest():
-    return SimpleNamespace(
-        id="example",
-        name="Exemplo",
-        version="1.0",
-        author="Autor",
-        description="",
-        license="",
-        homepage="",
-        permissions=(),
-        isolation="process",
-    )
+    from player.plugins.manifest import PluginManifest
+
+    # Use the real manifest so the audit follows compatibility and consent fields.
+    return PluginManifest.from_dict({
+        "id": "org.keytune.audit",
+        "name": "Exemplo",
+        "version": "1.0.0",
+        "api_version": "3.0",
+        "entrypoint": "plugin:Plugin",
+        "author": "Autor",
+        "isolation": "process",
+        "permissions": ["playback.read"],
+    })
 
 
 def _changelog_entries():
@@ -255,7 +257,7 @@ def _update_info():
         latest_version="1.0.1",
         release_name="1.0.1",
         release_page_url="https://example.invalid",
-        release_notes="Notas.",
+        release_notes="### Adicionado\n\n#### Reprodução\n\n- Um recurso novo.",
         archive_name="KeyTune-Setup.exe",
         archive_url="https://example.invalid/KeyTune-Setup.exe",
         archive_size_bytes=1,
@@ -287,6 +289,7 @@ def _build_screens():
         PermissionDialog,
         PluginManagerDialog,
     )
+    from player.plugins.portable_view_dialog import PortableViewDialog
     from player.preferences.audio_output_dialog import AudioOutputDialog
     from player.preferences.dialog import PreferencesDialog
     from player.preferences.models import AppSettings
@@ -311,7 +314,36 @@ def _build_screens():
     )
     from player.youtube_music.panel import YouTubeMusicTabPanel
 
-    plugin_service = SimpleNamespace(discover=_empty, runtimes={})
+    plugin_service = SimpleNamespace(
+        discover=_empty, runtimes={},
+        plugins_dir=PROJECT_ROOT / "build" / "accessibility-audit" / "plugins",
+    )
+
+    def portable_view_dialog(parent):
+        # Drive the production view result handler. Never start or bundle a
+        # runtime for audit; the dialog doesn't run until it is shown.
+        dialog = PortableViewDialog(
+            parent, SimpleNamespace(), PROJECT_ROOT, SimpleNamespace(
+                manifest=SimpleNamespace(name="Plugin portátil de auditoria")
+            ), frame=parent, playback_allowed=False,
+        )
+        dialog._finish({
+            "version": 1, "id": "audit", "title": "Tela de auditoria",
+            "controls": [
+                {"id": "heading", "kind": "heading", "label": "Reprodução"},
+                {"id": "label", "kind": "label", "label": "Nenhuma mídia"},
+                {"id": "filter", "kind": "text", "label": "Filtrar faixas"},
+                {"id": "confirm", "kind": "checkbox", "label": "Incluir álbuns"},
+                {"id": "refresh", "kind": "button", "label": "Atualizar faixa"},
+                {"id": "choice", "kind": "select", "label": "Ordem das faixas", "value": "title",
+                 "options": [{"id": "title", "label": "Título"}]},
+                {"id": "results", "kind": "list", "label": "Faixas encontradas",
+                 "options": [{"id": "track", "label": "Faixa"}]},
+            ],
+        }, None)
+        if dialog.scroll is None:
+            raise RuntimeError("Portable view controls were not rendered")
+        return dialog
 
     def reading_dialog(parent):
         # ``show_reading_dialog`` is modal; its only field comes from ``add_reading_field``.
@@ -388,6 +420,7 @@ def _build_screens():
         ),
         "PortableUpdateDialog": lambda parent: _ProgressDialog(parent).dialog,
         "PluginManagerDialog": lambda parent: PluginManagerDialog(parent, plugin_service),
+        "PortableViewDialog": portable_view_dialog,
         "PreferencesDialog": lambda parent: PreferencesDialog(parent, AppSettings()),
         "QuickPlayerPanel": lambda parent: QuickPlayerPanel(parent),
         "QueueManagerDialog": lambda parent: QueueManagerDialog(

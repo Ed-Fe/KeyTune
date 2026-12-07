@@ -84,6 +84,7 @@ from ..convert.options import (
     VIDEO_CONTAINER_FORMATS,
     VIDEO_HEIGHTS as CONVERT_VIDEO_HEIGHTS,
 )
+from ..download.names import InvalidNamePattern, parse_pattern
 from ..download.options import (
     DEFAULT_DOWNLOAD_ALWAYS_ASK,
     DEFAULT_DOWNLOAD_AUDIO_QUALITY,
@@ -211,6 +212,8 @@ class AppSettings:
     # Vazio significa a pasta padrão (Downloads/KeyTune), resolvida na hora do download.
     download_directory: str = ""
     download_always_ask: bool = DEFAULT_DOWNLOAD_ALWAYS_ASK
+    download_number_playlist: bool = True
+    download_name_pattern: str = ""
     # Última escolha feita no diálogo de conversão, oferecida de novo na próxima.
     convert_audio_format: str = DEFAULT_AUDIO_FORMAT
     convert_audio_bitrate: int = DEFAULT_AUDIO_BITRATE
@@ -355,6 +358,8 @@ class AppSettings:
             "download_sample_rate": self.download_sample_rate,
             "download_directory": self.download_directory,
             "download_always_ask": self.download_always_ask,
+            "download_number_playlist": self.download_number_playlist,
+            "download_name_pattern": self.download_name_pattern,
             "convert_audio_format": self.convert_audio_format,
             "convert_audio_bitrate": self.convert_audio_bitrate,
             "convert_sample_rate": self.convert_sample_rate,
@@ -579,6 +584,17 @@ class AppSettings:
         )
         settings.download_directory = str(data.get("download_directory") or "").strip()
         settings.download_always_ask = bool(data.get("download_always_ask", settings.download_always_ask))
+        number_playlist = data.get("download_number_playlist")
+        if isinstance(number_playlist, bool):
+            settings.download_number_playlist = number_playlist
+        name_pattern = data.get("download_name_pattern")
+        if isinstance(name_pattern, str) and name_pattern:
+            try:
+                parse_pattern(name_pattern)
+            except InvalidNamePattern:
+                pass
+            else:
+                settings.download_name_pattern = name_pattern
         for name, choices in (
             ("convert_audio_format", AUDIO_FORMAT_IDS),
             ("convert_audio_bitrate", AUDIO_BITRATES),

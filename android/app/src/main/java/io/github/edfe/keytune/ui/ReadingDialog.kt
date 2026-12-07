@@ -10,10 +10,13 @@ import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.SimpleItemAnimator
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AboutDocs
 import io.github.edfe.keytune.core.LinkText
 
 /**
@@ -25,7 +28,13 @@ import io.github.edfe.keytune.core.LinkText
  */
 object ReadingDialog {
     /** Uma linha da caixa: um parágrafo, ou um título com [heading]. */
-    data class Line(val text: String, val heading: Boolean = false)
+    data class Line(
+        val text: String,
+        val heading: Boolean = false,
+        val id: Int = -1,
+        val depth: Int = 0,
+        val expanded: Boolean? = null,
+    )
 
     /** Um botão a mais na caixa, ao lado do Fechar (o "Ir para o canal" de um vídeo, por exemplo). */
     data class Extra(val label: String, val action: () -> Unit)
@@ -35,6 +44,29 @@ object ReadingDialog {
         show(context, title, LinkText.paragraphs(text).map { Line(it) }, extra)
 
     fun show(context: Context, title: String, lines: List<Line>, extra: Extra? = null) {
+        showLines(context, title, lines, extra)
+    }
+
+    /** O mesmo leitor por tópicos nas notas da atualização e no histórico instalado. */
+    fun showChangelog(context: Context, title: String, markdown: String, emptyMessage: String) {
+        val topics = AboutDocs.changelogTopics(markdown, keepLinks = true)
+        val open = mutableSetOf<Int>()
+        fun rows() = AboutDocs.visibleTopics(topics, open).map {
+            Line(it.line.text, it.line.heading, it.id, it.depth, it.expanded)
+        }
+        showLines(context, title, rows().ifEmpty { listOf(Line(emptyMessage)) }, onToggle = { id ->
+            if (!open.add(id)) open.remove(id)
+            rows()
+        })
+    }
+
+    private fun showLines(
+        context: Context,
+        title: String,
+        lines: List<Line>,
+        extra: Extra? = null,
+        onToggle: ((Int) -> List<Line>)? = null,
+    ) {
         val builder = MaterialAlertDialogBuilder(context)
         val themed = builder.context
         val padding = (themed.resources.displayMetrics.density * 24).toInt()
@@ -43,7 +75,8 @@ object ReadingDialog {
         // Uma lista que recicla as linhas: uma transcrição do YouTube tem milhares delas.
         val list = RecyclerView(themed).apply {
             layoutManager = LinearLayoutManager(themed)
-            adapter = LineAdapter(context, shown, padding / 3)
+            adapter = LineAdapter(context, shown, padding / 3, onToggle)
+            (itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
             setPadding(padding, padding / 3, padding, 0)
             clipToPadding = false
         }
@@ -56,7 +89,8 @@ object ReadingDialog {
 
     /**
      * A linha da caixa. O rótulo do toque duplo ([clickLabel]) fica nela, e o TalkBack só o
-     * ouve quando a linha tem link: uma linha reciclada sem link não fala "abrir o link".
+     * ouve em linhas com ação: um tópico ou parágrafo com link. Uma linha reciclada
+     * sem ação não conserva o rótulo da anterior.
      */
     private class LineView(context: Context) : AppCompatTextView(context) {
         var clickLabel: String? = null
@@ -79,9 +113,24 @@ object ReadingDialog {
 
     private class LineAdapter(
         private val opener: Context,
-        private val lines: List<Line>,
+        private var lines: List<Line>,
         private val gap: Int,
+        private val onToggle: ((Int) -> List<Line>)?,
     ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        private fun toggle(id: Int) {
+            val old = lines
+            val new = onToggle?.invoke(id) ?: return
+            lines = new
+            // A linha acionada não sai nem muda de id: o foco fica nela.
+            DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+                override fun getOldListSize() = old.size
+                override fun getNewListSize() = new.size
+                override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int) =
+                    old[oldItemPosition].id == new[newItemPosition].id
+                override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int) =
+                    old[oldItemPosition] == new[newItemPosition]
+            }, false).dispatchUpdatesTo(this)
+        }
         override fun getItemCount() = lines.size
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder =
@@ -105,13 +154,26 @@ object ReadingDialog {
                 if (line.heading) com.google.android.material.R.style.TextAppearance_Material3_TitleMedium else com.google.android.material.R.style.TextAppearance_Material3_BodyLarge,
             )
             view.text = text
-            view.setPadding(0, if (line.heading) gap * 2 else gap / 2, 0, gap / 2)
+            view.setPaddingRelative(line.depth * gap, if (line.heading) gap * 2 else gap / 2, 0, gap / 2)
             ViewCompat.setAccessibilityHeading(view, line.heading)
-            if (links.isEmpty()) {
+            val state = line.expanded?.let { opener.getString(if (it) R.string.changelog_expanded else R.string.changelog_collapsed) }
+            ViewCompat.setStateDescription(view, state)
+            if (line.expanded != null) {
+                view.setOnClickListener { toggle(line.id) }
+                view.clickLabel = opener.getString(if (line.expanded) R.string.changelog_collapse else R.string.changelog_expand)
+                view.isFocusable = true
+                val indicator = if (line.expanded) "▾ " else "▸ "
+                view.text = SpannableStringBuilder(indicator).append(text)
+                view.contentDescription = text.toString()
+            } else if (links.isEmpty()) {
+                view.contentDescription = null
+                view.isFocusable = false
                 view.setOnClickListener(null)
                 view.isClickable = false
                 view.clickLabel = null
             } else {
+                view.contentDescription = null
+                view.isFocusable = true
                 view.setOnClickListener { openLinks(opener, links) }
                 view.clickLabel = opener.getString(if (links.size == 1) R.string.reading_open_link else R.string.reading_choose_link)
             }

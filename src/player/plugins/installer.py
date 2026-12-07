@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 import shutil
@@ -60,22 +61,52 @@ def _safe_members(archive: zipfile.ZipFile):
         yield info
 
 
-def inspect_archive(path: str | Path) -> PluginManifest:
+def _inspect_zip(archive: zipfile.ZipFile) -> PluginManifest:
+    names = {item.filename for item in _safe_members(archive) if not item.is_dir()}
+    if MANIFEST_NAME not in names:
+        raise InstallationError(_("O pacote não contém {name} na raiz.").format(name=MANIFEST_NAME))
+    if archive.getinfo(MANIFEST_NAME).file_size > 64 * 1024:
+        raise InstallationError(_("O manifesto do plugin excede 64 KB."))
+    manifest = PluginManifest.from_dict(json.loads(archive.read(MANIFEST_NAME)))
+    if manifest.runtime == "python":
+        module = manifest.entrypoint.split(":", 1)[0].replace(".", "/")
+        has_entrypoint = f"{module}.py" in names or f"{module}/__init__.py" in names
+    else:
+        has_entrypoint = manifest.entrypoint in names
+    if not has_entrypoint:
+        raise InstallationError(_("O entrypoint declarado não existe no pacote."))
+    return manifest
+
+
+def _archive_bytes(path: str | Path) -> bytes:
     try:
-        with zipfile.ZipFile(path) as archive:
-            names = {item.filename for item in _safe_members(archive)}
-            if MANIFEST_NAME not in names:
-                raise InstallationError(_("O pacote não contém {name} na raiz.").format(name=MANIFEST_NAME))
-            manifest = PluginManifest.from_dict(json.loads(archive.read(MANIFEST_NAME)))
-            module_name = manifest.entrypoint.split(":", 1)[0]
-            module_path = module_name.replace(".", "/")
-            if f"{module_path}.py" not in names and f"{module_path}/__init__.py" not in names:
-                raise InstallationError(_("O entrypoint declarado não existe no pacote."))
-            return manifest
-    except (OSError, zipfile.BadZipFile, json.JSONDecodeError, UnicodeDecodeError, ValueError) as exc:
-        if isinstance(exc, InstallationError):
-            raise
+        with Path(path).open("rb") as source:
+            content = source.read(MAX_ARCHIVE_BYTES + 1)
+    except OSError as exc:
         raise InstallationError(_("Pacote de plugin inválido: {error}").format(error=exc)) from exc
+    if len(content) > MAX_ARCHIVE_BYTES:
+        raise InstallationError(_("O pacote excede o limite de 50 MB."))
+    return content
+
+
+def _verify_content(content: bytes, expected_sha256: str | None) -> tuple[PluginManifest, str]:
+    digest = hashlib.sha256(content).hexdigest()
+    if expected_sha256 is not None and digest != expected_sha256.lower():
+        raise InstallationError(_("O SHA-256 do pacote não corresponde ao esperado."))
+    try:
+        with zipfile.ZipFile(BytesIO(content)) as archive:
+            return _inspect_zip(archive), digest
+    except (OSError, zipfile.BadZipFile, ValueError) as exc:
+        raise InstallationError(_("Pacote de plugin inválido: {error}").format(error=exc)) from exc
+
+
+def verify_archive(path: str | Path, *, expected_sha256: str | None = None) -> tuple[PluginManifest, str]:
+    """Return metadata and a checksum for the same archive snapshot."""
+    return _verify_content(_archive_bytes(path), expected_sha256)
+
+
+def inspect_archive(path: str | Path) -> PluginManifest:
+    return verify_archive(path)[0]
 
 
 def install_archive(
@@ -86,13 +117,10 @@ def install_archive(
     expected_plugin_id: str | None = None,
     expected_version: str | None = None,
 ) -> PluginManifest:
-    source = Path(path)
-    if source.stat().st_size > MAX_ARCHIVE_BYTES:
-        raise InstallationError(_("O pacote excede o limite de 50 MB."))
-    digest = hashlib.sha256(source.read_bytes()).hexdigest()
-    if expected_sha256 and digest.lower() != expected_sha256.lower():
-        raise InstallationError(_("O SHA-256 do pacote não corresponde ao catálogo."))
-    manifest = inspect_archive(source)
+    # Verify and extract the exact same immutable bytes, even if a local file changes
+    # between approval and publication into the installed-plugin directory.
+    content = _archive_bytes(path)
+    manifest, _digest = _verify_content(content, expected_sha256)
     if expected_plugin_id and manifest.id != expected_plugin_id:
         raise InstallationError(_("O id do pacote não corresponde à entrada selecionada no catálogo."))
     if expected_version and manifest.version != expected_version:
@@ -102,7 +130,7 @@ def install_archive(
     destination = destination_root / manifest.id
     with tempfile.TemporaryDirectory(prefix=f".{manifest.id}-", dir=destination_root) as temporary:
         staging = Path(temporary)
-        with zipfile.ZipFile(source) as archive:
+        with zipfile.ZipFile(BytesIO(content)) as archive:
             archive.extractall(staging, members=_safe_members(archive))
         backup = destination_root / f".{manifest.id}.backup"
         if backup.exists():

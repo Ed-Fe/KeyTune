@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="mini_action_play_pause" type="id" />
+    <item name="mini_action_previous" type="id" />
+    <item name="mini_action_next" type="id" />
+    <item name="mini_action_favorite" type="id" />
+</resources>

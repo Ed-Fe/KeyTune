@@ -352,7 +352,7 @@ Things worth knowing:
 
 - **No dialog.** Uncheck **Always show this dialog when downloading** so the next downloads start right away, with the options from the **Download** tab in Preferences.
 - **Quality not available.** If the chosen quality does not exist for that media, KeyTune downloads the original quality and tells you.
-- **File name.** The file gets the same name KeyTune shows for the track (`Artist — Title.mp3`). A download never replaces a file that is already in the folder: if the name exists, the new one gets " (2)", " (3)" and so on.
+- **File name.** In the download dialog, select **Number in playlist order** to put the original position at the start of the name, as in `01 - Artist - Song.mp3`. This is selected by default for a whole playlist. To rearrange the fields, select **Customize file name** and use **Insert field** or enter a template such as `{number} - {title}`. Check the **Preview** before downloading. KeyTune adds the extension for the final format. With both options off, the file gets the same name KeyTune shows for the track (`Artist — Title.mp3`). A download never replaces a file that is already in the folder: if the name exists, the new one gets " (2)", " (3)" and so on.
 - **Progress.** Press `Ctrl+Shift+B` again during a download to hear the progress or cancel.
 - **FFmpeg.** Converting the audio (MP3, FLAC, M4A from a site that doesn't have it ready, or another sample rate) and downloading high-resolution video require FFmpeg. If it isn't found, KeyTune asks whether it can download it (about 90 MB). If you refuse, the download continues in the original quality, without conversion. An FFmpeg already installed on the system is also used.
 
@@ -398,9 +398,9 @@ Tags are the information stored inside a music file: title, artist, album, track
 3. In **Cover**, leave **Keep as it is**, choose **Remove the cover** or use **Choose image...** to add a JPEG or PNG image of up to 10 MB.
 4. Press **Save** (or `Enter`). `Esc` cancels without writing anything.
 
-Only what you changed is written. Leaving a field empty deletes that tag. Replacing or removing the cover applies to every image stored in the file. The tags go into the file itself, not into a copy.
+Only what you changed is written. Leaving a field empty keeps its tag unchanged. To remove it, tick **Clear** next to that field. Replacing or removing the cover applies to every image stored in the file. The tags go into the file itself, not into a copy.
 
-**Several files.** Each field shows the value they all share. When the values differ, the field opens empty and the screen reader says so; left empty, each file keeps its own. A value you type applies to all of them. **Number the tracks in list order** gives each file the number of its position in the selection: the first becomes track 1, the second track 2, and so on. The total the file already had, like the 12 in `3/12`, stays. Files in other formats are left out, and KeyTune says how many. If a file can't be written, the others are written anyway, and the list of failures can be opened and copied, as with conversions.
+**Several files.** Each field shows the value they all share. When the values differ, the field opens empty and the screen reader says so; left empty, each file keeps its own. A value you type applies to all of them. Under **Apply to**, choose a track by name to edit only that file. **Number the tracks in list order** gives each file the number of its position in the selection: the first becomes track 1, the second track 2, and so on. The total the file already had, like the 12 in `3/12`, stays. Files in other formats are left out, and KeyTune says how many. If a file can't be written, the others are written anyway, and the list of failures can be opened and copied, as with conversions.
 
 **The file that is playing.** KeyTune releases it before writing and then plays it again from the same point, paused if it was paused. The playlist then shows the new title and artist.
 
@@ -1229,7 +1229,7 @@ When there is a new version, the app shows the release notes, the file name and 
 
 On the portable version, the downloaded file is `KeyTune-Portable.zip`. `KeyTuneUpdater.exe` replaces the files in the folder after the player closes and does not use the installer. If file replacement fails, the updater tries to restore and reopen the previous version. See [Portable version](#portable-version).
 
-To read what changed in each version, including earlier ones, use **Help > Change history**: choose the version in the list and read the text just below it.
+To read what changed in each version, including earlier ones, use **Help > Change history**: choose a version in the tree, expand it with Right Arrow, and select a topic. Tab or Enter goes to the text on the right. The update dialog uses the same tree.
 
 ### Get test builds (alpha channel)
 
@@ -1275,7 +1275,7 @@ Open **Settings > Manage plugins...** to install a `.ktplugin` file or choose **
 
 The actions plugins add are in **Settings > Plugin actions**. Plugins can also offer tabs and screens. Install only code from authors you trust: running in a separate process is not a security sandbox. The verification badge indicates a provenance review, not a security guarantee.
 
-The [development and API 2.0 guide](plugins.en.md) covers the manifest, permissions, methods, events and publishing. It ships with the player and can be read offline; external links require internet.
+The [development and API 3.0 guide](plugins.en.md) covers the manifest, permissions, methods, events and publishing. It ships with the player and can be read offline; external links require internet.
 
 ## For developers
 

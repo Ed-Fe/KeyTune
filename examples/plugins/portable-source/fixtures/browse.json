@@ -1,0 +1,7 @@
+{
+  "items": [
+    {"id": "lecture-01", "title": "Introdução & história", "url": "/watch/lecture-01"},
+    {"id": "lecture-02", "title": "Os instrumentos", "url": "/watch/lecture-02"}
+  ],
+  "next": "/category?id=history&page=2"
+}

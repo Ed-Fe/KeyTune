@@ -13,6 +13,7 @@ import androidx.media3.common.MediaMetadata
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Cue
+import io.github.edfe.keytune.core.DownloadFilename
 import io.github.edfe.keytune.core.M3uEntry
 import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.core.PositionText
@@ -48,6 +49,7 @@ object TrackActions {
         duration: Long? = null,
         extraInfo: List<String> = emptyList(),
         copyLink: Boolean = true,
+        downloadPosition: DownloadFilename.PlaylistPosition? = null,
     ): List<RowAction> = buildList {
         val context = screen.requireContext()
         val main = screen.activity as? MainActivity
@@ -76,8 +78,11 @@ object TrackActions {
         main?.let { window -> addAll(KeyTubeAccountActions.rowActions(window, item)) }
         if (main != null) {
             io.github.edfe.keytune.download.MediaDownloads.requestOf(item)?.let { request ->
-                add(RowAction(context.getString(R.string.media_download)) { DownloadActions.request(main, request) })
+                add(RowAction(context.getString(R.string.media_download)) { DownloadActions.request(main, request.copy(playlistPosition = downloadPosition)) })
             }
+        }
+        if (main != null && ConversionInput.addressOf(item) != null) {
+            add(RowAction(context.getString(R.string.conversion_title)) { ConversionFragment.open(main, item) })
         }
         if (main != null) addAll(linkActions(main, item, copy = copyLink))
         add(RowAction(context.getString(R.string.track_info)) { showInfo(screen, item, duration, extraInfo) })

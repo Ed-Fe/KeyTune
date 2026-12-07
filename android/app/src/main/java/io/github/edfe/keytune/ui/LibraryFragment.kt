@@ -3,7 +3,6 @@ package io.github.edfe.keytune.ui
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.media3.common.MediaItem
 import io.github.edfe.keytune.core.AnnounceKind
@@ -11,6 +10,8 @@ import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.playback.Cues
 import kotlinx.coroutines.Job
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.LibrarySearch
+import io.github.edfe.keytune.core.LibrarySearch.Scope
 import io.github.edfe.keytune.core.LibrarySort
 import io.github.edfe.keytune.core.M3u
 import io.github.edfe.keytune.core.M3uEntry
@@ -34,6 +35,7 @@ class LibraryFragment : ListScreen() {
     private var trail: FolderTrail<LibraryEntry>? = null
     private var children: List<LibraryEntry> = emptyList()
     private var searchQuery: String? = null
+    private var searchScope = Scope.ALL
     /** Tudo o que a busca achou, na classificação escolhida; a lista mostra os primeiros. */
     private var searchMatches: List<LibraryEntry> = emptyList()
     /** A leitura da pasta ou a busca em andamento; uma nova cancela a anterior. */
@@ -49,28 +51,15 @@ class LibraryFragment : ListScreen() {
         }
         trail = null
         searchQuery = null
+        searchScope = Scope.ALL
+        if (isViewReady) clearSearchText()
         openRoot()
-    }
-
-    private val backCallback = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() {
-            if (searchQuery != null) {
-                clearSearch()
-            } else {
-                goUp()
-            }
-        }
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        requireActivity().onBackPressedDispatcher.addCallback(this, backCallback)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         enableSearch(getString(R.string.library_search_hint)) { query -> search(query) }
-        if (trail == null) openRoot() else load(focusIndex = null)
+        if (trail == null) openRoot() else showCurrentFolderOrSearch()
         // O que toca e os marcadores mudam as linhas no lugar, sem ler a pasta de novo.
         watchRowState { refreshRowState() }
     }
@@ -84,17 +73,12 @@ class LibraryFragment : ListScreen() {
         }
     }
 
-    override fun onHiddenChanged(hidden: Boolean) {
-        super.onHiddenChanged(hidden)
-        updateBack()
+    override fun onBack() {
+        if (searchQuery != null) clearSearch() else goUp()
     }
 
-    override val handlesBack: Boolean get() = backCallback.isEnabled
-
     private fun updateBack() {
-        backCallback.isEnabled = !isHidden && (trail?.canGoUp == true || searchQuery != null)
-        // O Voltar do alto da tela aparece enquanto há uma pasta para onde voltar.
-        (activity as? MainActivity)?.refreshNavigation()
+        setCanGoBack(trail?.canGoUp == true || searchQuery != null)
     }
 
     private fun openRoot() {
@@ -109,15 +93,30 @@ class LibraryFragment : ListScreen() {
             return
         }
         trail = FolderTrail(root)
-        load(focusIndex = null)
+        showCurrentFolderOrSearch()
+    }
+
+    private fun showCurrentFolderOrSearch() {
+        val query = searchQuery
+        if (query == null) load(focusIndex = null)
+        else {
+            binding.searchInput.setText(query)
+            search(query)
+        }
     }
 
     private fun showNoFolder() {
         if (!isViewReady) return
+        loadJob?.cancel()
+        trail = null
+        children = emptyList()
+        searchQuery = null
+        searchScope = Scope.ALL
+        searchMatches = emptyList()
         binding.searchRow.visibility = View.GONE
         setHeading(getString(R.string.library_no_folder_heading))
         setActions(listOf(ScreenAction(getString(R.string.library_choose_folder)) { pickFolder.launch(null) }))
-        showRows(emptyList(), getString(R.string.library_no_folder_text))
+        showRows(listOf(downloadsRow(), Row(id = "library_description", title = getString(R.string.library_no_folder_text))), "")
         updateBack()
     }
 
@@ -155,13 +154,16 @@ class LibraryFragment : ListScreen() {
      * pasta, atualizar e, por último, Localizar.
      */
     private fun folderActions(): List<ScreenAction> = listOf(
+        searchScopeAction(),
         ScreenAction(getString(R.string.library_play_folder)) { playFolder(recursive = false) },
         ScreenAction(getString(R.string.library_play_with_subfolders)) { playFolder(recursive = true) },
         ScreenAction(getString(R.string.add_to_playlist)) { currentFolderTo(Mode.PLAYLIST_ADD) },
         ScreenAction(getString(R.string.library_create_playlist)) { currentFolderTo(Mode.PLAYLIST_CREATE) },
     ) + sortActions() + listOf(
+        ScreenAction(getString(R.string.conversion_folder_action)) { ConversionFragment.openFolder(main, children) },
         ScreenAction(getString(R.string.tags_edit_folder)) { editFolderTags() },
         ScreenAction(getString(R.string.library_change_folder)) { pickFolder.launch(app.library.rootUri) },
+        ScreenAction(getString(R.string.library_open_downloads), ::openDownloads),
         ScreenAction(getString(R.string.refresh)) {
             app.library.invalidate()
             load(focusIndex = null)
@@ -233,12 +235,25 @@ class LibraryFragment : ListScreen() {
     private fun showFolder(focusIndex: Int?, focusId: String? = null) {
         val rows = mutableListOf<Row>()
         trail?.parent?.let { parent -> rows += upRow(parent.name) { goUp() } }
+        if (trail?.parent == null) rows += downloadsRow()
         val playing = currentMediaId
         children.forEach { entry -> rows += rowFor(entry, playing) }
         val empty = getString(R.string.library_folder_empty)
         // Uma subpasta vazia: o aviso vem depois da Pasta acima, em vez de sumir.
         if (children.isEmpty() && rows.isNotEmpty()) rows += Row(id = "status", title = empty)
         showRows(rows, empty, indexOfRow(rows, focusId) ?: focusIndex)
+    }
+
+    private fun downloadsRow(): Row = folderRow(
+        id = "library_downloads",
+        title = getString(R.string.library_open_downloads),
+        open = ::openDownloads,
+    )
+
+    private fun openDownloads() {
+        asParent() // Guarda a linha atual para o foco voltar quando o usuário fechar Downloads.
+        Cues.play(Cue.OPEN)
+        main.push(DownloadsFragment())
     }
 
     /** A linha de um item da pasta; [playing] é o endereço do que toca, para a linha dele dizer "Tocando". */
@@ -435,40 +450,66 @@ class LibraryFragment : ListScreen() {
 
     private fun search(query: String) {
         val text = query.trim()
-        if (text.isEmpty()) {
+        val scope = searchScope
+        val terms = LibrarySearch.terms(text)
+        if (terms.isEmpty() && scope == Scope.ALL) {
             clearSearch()
             return
         }
         searchQuery = text
         searchMatches = emptyList()
         loadJob?.cancel()
-        setHeading(getString(R.string.search_results_for, text))
+        setHeading(if (text.isEmpty()) scopeLabel(scope) else getString(R.string.search_results_for, text))
         setActions(searchActions())
         showRows(emptyList(), getString(R.string.loading))
         updateBack()
         loadJob = background(
-            work = {
-                val needle = text.lowercase()
-                app.library.index().files.filter { it.name.lowercase().contains(needle) }
-            },
+            work = { app.library.index().files.filter { LibrarySearch.matches(it.relativePath, terms) } },
             onError = {
-                if (searchQuery == text) showRows(emptyList(), getString(R.string.library_folder_error))
+                if (searchQuery == text && searchScope == scope) showRows(emptyList(), getString(R.string.library_folder_error))
             },
         ) { matches ->
-            if (searchQuery != text) return@background
+            if (searchQuery != text || searchScope != scope) return@background
             // Classifica na chegada, com o que estiver escolhido agora (a pessoa pode ter mudado no meio).
             searchMatches = sorted(matches)
-            showSearchResults(focusIndex = 0)
-            announce(getString(R.string.search_count, matches.size.coerceAtMost(MAX_RESULTS)))
+            val count = showSearchResults(focusIndex = 0)
+            announce(getString(R.string.search_count, count))
         }
     }
 
+    private fun scopeLabel(scope: Scope) = getString(when (scope) {
+        Scope.ALL -> R.string.library_search_all
+        Scope.FAVORITES -> R.string.smart_favorites
+        Scope.RATED -> R.string.library_search_rated
+        Scope.HISTORY -> R.string.smart_history
+    })
+
+    private fun searchScopeAction() =
+        ScreenAction(getString(R.string.library_search_filter_value, scopeLabel(searchScope))) {
+            val scopes = Scope.entries
+            Dialogs.choose(
+                requireContext(), getString(R.string.library_search_filter), scopes.map(::scopeLabel), scopes.indexOf(searchScope),
+            ) { which ->
+                if (!isViewReady) return@choose
+                val newScope = scopes[which]
+                if (newScope == searchScope) return@choose
+                searchScope = newScope
+                search(binding.searchInput.text?.toString().orEmpty())
+            }
+        }
+
     private fun searchActions(): List<ScreenAction> =
-        listOf(ScreenAction(getString(R.string.clear_search)) { clearSearch() }) + sortActions()
+        listOf(searchScopeAction(), ScreenAction(getString(R.string.clear_search)) { clearSearch() }) + sortActions()
 
     /** Os resultados da busca, na classificação escolhida, até [MAX_RESULTS]. */
-    private fun showSearchResults(focusIndex: Int?) {
-        val found = searchMatches.take(MAX_RESULTS)
+    private fun showSearchResults(focusIndex: Int?): Int {
+        val found = if (searchScope == Scope.ALL) searchMatches.take(MAX_RESULTS) else {
+            val marked = LibrarySearch.markedLocations(searchScope, app.libraryMarks.marks)
+            searchMatches.asSequence()
+                .filter { it.isPlayable && it.uri.toString() in marked }
+                .take(MAX_RESULTS)
+                .toList()
+        }
         val playing = currentMediaId
         val rows = found.map { entry ->
             val base = rowFor(entry, playing)
@@ -487,12 +528,14 @@ class LibraryFragment : ListScreen() {
             }
         }
         showRows(rows, getString(R.string.search_nothing_found), focusIndex)
+        return found.size
     }
 
     private fun clearSearch() {
         // Sair da busca (Voltar ou Limpar busca) é voltar à pasta de antes, com o mesmo som.
         if (searchQuery != null) Cues.play(Cue.BACK)
         searchQuery = null
+        searchScope = Scope.ALL
         searchMatches = emptyList()
         clearSearchText()
         if (trail == null) openRoot() else load(focusIndex = null)

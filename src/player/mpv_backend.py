@@ -817,6 +817,14 @@ class MPVPlayer:
         except (TypeError, ValueError):
             return -1
 
+    def get_public_playback_labels(self) -> tuple[str, str]:
+        """Tagged display metadata only; do not fall back to paths or URLs."""
+        raw = self._get_runtime_property("metadata", default={})
+        if not isinstance(raw, dict):
+            return "", ""
+        tags = {key.casefold(): value for key, value in raw.items() if isinstance(key, str) and isinstance(value, str)}
+        return tags.get("icy-title") or tags.get("title", ""), tags.get("artist", "")
+
     def get_current_media_title(self) -> str:
         metadata_candidates = (
             self._get_runtime_property("metadata/by-key/icy-title", default=""),

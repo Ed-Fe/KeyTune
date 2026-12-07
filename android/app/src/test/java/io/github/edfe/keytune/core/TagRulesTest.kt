@@ -68,10 +68,37 @@ class TagRulesTest {
     }
 
     @Test
-    fun emptyingASharedFieldRemovesIt() {
+    fun emptyingASharedFieldKeepsIt() {
         val files = listOf(FileTags("a", artist = "Banda"), FileTags("b", artist = "Banda"))
-        val plan = TagRules.plan(files, mapOf(Field.ARTIST to ""))
-        assertEquals(listOf(mapOf(Field.ARTIST to ""), mapOf(Field.ARTIST to "")), plan.map { it.second.fields })
+        assertEquals(emptyList<Any>(), TagRules.plan(files, mapOf(Field.ARTIST to "  ")))
+    }
+
+    @Test
+    fun explicitClearRemovesMixedValuesWithoutTouchingOtherFields() {
+        val files = listOf(
+            FileTags("a", artist = "Um", title = "Primeira", album = "Disco"),
+            FileTags("b", artist = "Outro", title = "Segunda", album = "Disco"),
+            FileTags("c", title = "Terceira", album = "Disco"),
+        )
+        val plan = TagRules.plan(files, emptyMap(), clearFields = setOf(Field.ARTIST))
+        assertEquals(
+            listOf("a" to mapOf(Field.ARTIST to ""), "b" to mapOf(Field.ARTIST to "")),
+            plan.map { it.first.id to it.second.fields },
+        )
+    }
+
+    @Test
+    fun editOnlyTheSelectedTrack() {
+        val files = listOf(FileTags("a", artist = "Um", track = "01"), FileTags("b", artist = "Outro", track = "02"))
+        val plan = TagRules.plan(listOf(files[1]), mapOf(Field.ARTIST to "Novo", Field.TRACK to "02"))
+        assertEquals(listOf("b" to mapOf(Field.ARTIST to "Novo")), plan.map { it.first.id to it.second.fields })
+    }
+
+    @Test
+    fun numberingTakesPrecedenceOverExplicitClear() {
+        val files = listOf(FileTags("a", track = "7/12"), FileTags("b", track = "3"))
+        val plan = TagRules.plan(files, emptyMap(), numberInOrder = true, clearFields = setOf(Field.TRACK))
+        assertEquals(listOf(mapOf(Field.TRACK to "1/12"), mapOf(Field.TRACK to "2")), plan.map { it.second.fields })
     }
 
     @Test

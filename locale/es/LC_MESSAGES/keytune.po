@@ -10568,3 +10568,177 @@ msgstr "Radio actualizada con {count} canciones."
 
 msgid "Falha ao reproduzir {name}. Pulando para a próxima..."
 msgstr "No se pudo reproducir {name}. Saltando a la siguiente..."
+
+msgid "Abra este item na árvore e escolha um tópico para ler as mudanças."
+msgstr "Expande este elemento del árbol y elige un tema para leer los cambios."
+
+msgid "O que mudou nesta versão"
+msgstr "Qué cambió en esta versión"
+
+msgid "API: {version}"
+msgstr "API: {version}"
+
+msgid "Cada origem deve usar HTTPS, sem caminho, credenciais ou curingas."
+msgstr "Cada origen debe usar HTTPS, sin ruta, credenciales ni comodines."
+
+msgid "Este pacote requer o runtime JavaScript isolado e não é executado pelo host Python."
+msgstr "Este paquete requiere el entorno aislado de JavaScript y no se ejecuta en el entorno de Python."
+
+msgid "Incompatível: {reason}"
+msgstr "Incompatible: {reason}"
+
+msgid "Informe até 32 origens HTTPS para o plugin."
+msgstr "Especifica hasta 32 orígenes HTTPS para el complemento."
+
+msgid "Informe plataformas válidas, sem duplicatas."
+msgstr "Especifica plataformas válidas, sin duplicados."
+
+msgid "KeyTune mínimo: {version}"
+msgstr "Versión mínima de KeyTune: {version}"
+
+msgid "Metadados de compatibilidade incompletos no catálogo."
+msgstr "La información de compatibilidad del catálogo está incompleta."
+
+msgid "O entrypoint JavaScript deve ser um arquivo .mjs relativo ao pacote."
+msgstr "El punto de entrada de JavaScript debe ser un archivo .mjs relativo a la raíz del paquete."
+
+msgid "O manifesto do pacote não corresponde à entrada do marketplace."
+msgstr "El manifiesto del paquete no coincide con la entrada del catálogo."
+
+msgid "O plugin não é compatível com {platform}."
+msgstr "Este complemento no es compatible con {platform}."
+
+msgid "O runtime {runtime} ainda não está disponível nesta versão do KeyTune."
+msgstr "El entorno de {runtime} aún no está disponible en esta versión de KeyTune."
+
+msgid "Oferecer fontes de mídia para busca e navegação"
+msgstr "Ofrecer fuentes multimedia para buscar y explorar"
+
+msgid "Origem HTTPS duplicada no manifesto."
+msgstr "Origen HTTPS duplicado en el manifiesto."
+
+msgid "Origem HTTPS inválida no manifesto."
+msgstr "Origen HTTPS no válido en el manifiesto."
+
+msgid "Origens de rede exigem um plugin JavaScript com permissão de rede."
+msgstr "Los orígenes de red requieren un complemento JavaScript con permiso de red."
+
+msgid "Origens de rede: {origins}"
+msgstr "Orígenes de red: {origins}"
+
+msgid "Plataformas: {platforms}"
+msgstr "Plataformas: {platforms}"
+
+msgid "Plugins JavaScript exigem o modo sandbox."
+msgstr "Los complementos JavaScript requieren el modo aislado."
+
+msgid "Plugins Python só são compatíveis com Windows."
+msgstr "Los complementos de Python solo son compatibles con Windows."
+
+msgid "Runtime de plugin desconhecido."
+msgstr "Entorno de ejecución del complemento desconocido."
+
+msgid "Runtime: {runtime}"
+msgstr "Entorno: {runtime}"
+
+msgid "Sandbox"
+msgstr "Entorno aislado"
+
+msgid "Versão de API inválida no catálogo."
+msgstr "Versión de la API no válida en el catálogo."
+
+msgid "Versão mínima do KeyTune inválida no catálogo."
+msgstr "Versión mínima de KeyTune no válida en el catálogo."
+
+msgid "A extensão do arquivo é escolhida automaticamente."
+msgstr "La extensión del archivo se elige automáticamente."
+
+msgid "Artista"
+msgstr "Artista"
+
+msgid "Digite um modelo de nome válido."
+msgstr "Introduce un modelo de nombre válido."
+
+msgid "Inserir campo"
+msgstr "Insertar campo"
+
+msgid "Modelo do nome do arquivo"
+msgstr "Modelo de nombre de archivo"
+
+msgid "Nome do arquivo"
+msgstr "Nombre del archivo"
+
+msgid "Numerar na ordem da playlist"
+msgstr "Numerar en el orden de la lista"
+
+msgid "Número"
+msgstr "Número"
+
+msgid "O modelo deve ter apenas o nome do arquivo, sem pastas."
+msgstr "El modelo debe contener solo el nombre del archivo, sin carpetas."
+
+msgid "O modelo tem um campo desconhecido."
+msgstr "El modelo tiene un campo desconocido."
+
+msgid "Personalizar nome do arquivo"
+msgstr "Personalizar el nombre del archivo"
+
+msgid "Prévia"
+msgstr "Vista previa"
+
+msgid "Título"
+msgstr "Título"
+
+msgid "Título da mídia"
+msgstr "Título del contenido"
+
+msgid "número"
+msgstr "número"
+
+msgid "título"
+msgstr "título"
+
+msgid "{artista} - {título}"
+msgstr "{artista} - {título}"
+
+msgid "{name} (extensão do original)"
+msgstr "{name} (extensión original)"
+
+msgid "Aplicar a"
+msgstr "Aplicar a"
+
+msgid "Todas as faixas selecionadas"
+msgstr "Todas las pistas seleccionadas"
+
+msgid "Limpar título"
+msgstr "Borrar título"
+
+msgid "Limpar artista"
+msgstr "Borrar artista"
+
+msgid "Limpar álbum"
+msgstr "Borrar álbum"
+
+msgid "Limpar número da faixa"
+msgstr "Borrar número de pista"
+
+msgid "Trocar de faixa descarta as alterações ainda não salvas. Continuar?"
+msgstr "Cambiar de pista descarta los cambios sin guardar. ¿Continuar?"
+
+msgid "&Aplicar a:"
+msgstr "A&plicar a:"
+
+msgid "A&rtista"
+msgstr "A&rtista"
+
+msgid "Edite todas as faixas ou escolha uma faixa específica."
+msgstr "Edita todas las pistas o elige una pista concreta."
+
+msgid "{position}. {name}"
+msgstr "{position}. {name}"
+
+msgid "{field} (valores diferentes)"
+msgstr "{field} (valores diferentes)"
+
+msgid "Vazio mantém o valor de cada faixa."
+msgstr "Si lo dejas vacío, cada pista conserva su valor."

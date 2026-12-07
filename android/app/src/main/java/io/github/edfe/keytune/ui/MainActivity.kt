@@ -1,6 +1,7 @@
 package io.github.edfe.keytune.ui
 
 import android.os.Bundle
+import android.text.InputType
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -9,17 +10,29 @@ import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.MimeTypes
 import androidx.media3.session.MediaController
 import androidx.media3.common.Player
+import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Announcements
 import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.StartScreens
+import io.github.edfe.keytune.core.WebMediaLink
 import io.github.edfe.keytune.databinding.ActivityMainBinding
 import io.github.edfe.keytune.playback.Cues
+import io.github.edfe.keytune.keytube.YouTubeLinks
 import io.github.edfe.keytune.playback.MediaItems
+import io.github.edfe.keytune.playback.WebMediaStreams
+import io.github.edfe.keytune.net.WebPlaylistImport
 import io.github.edfe.keytune.update.UpdateInstaller
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * A janela do app: a barra do alto, a linha de avisos, o conteúdo, o mini player e as
@@ -32,6 +45,11 @@ import io.github.edfe.keytune.update.UpdateInstaller
  */
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
+    private lateinit var miniActions: MiniPlayerActions
+    /** O último destino já enfileirado, mas que ainda não entrou pela transação do FragmentManager. */
+    private var pendingScreen: Fragment? = null
+    private var openMediaJob: Job? = null
+    private val marksChanged: () -> Unit = { hub.controller?.let(::updateMiniPlayer) }
     lateinit var hub: PlayerHub
         private set
     /** As atualizações: a verificação de quando o app abre e a das Preferências. */
@@ -75,7 +93,10 @@ class MainActivity : AppCompatActivity() {
         binding.toolbar.inflateMenu(R.menu.main)
         // O botão do canto esquerdo: o Voltar, que só aparece quando há para onde voltar.
         binding.toolbar.setNavigationOnClickListener {
-            if (canGoBack()) onBackPressedDispatcher.onBackPressed()
+            val visible = visibleFragment() as? ListScreen
+            if (visible?.goBackWithinScreen() != true && supportFragmentManager.backStackEntryCount > 0) {
+                onBackPressedDispatcher.onBackPressed()
+            }
         }
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -87,6 +108,11 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_keytube -> {
                     rememberReturnAnchor(item.itemId)
                     if (visibleFragment() !is KeyTubeFragment) push(KeyTubeFragment())
+                    true
+                }
+                R.id.action_open_media_link -> {
+                    Dialogs.askText(this, getString(R.string.open_media_link), getString(R.string.open_media_address),
+                        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI) { openMediaLink(it) }
                     true
                 }
                 R.id.action_settings -> {
@@ -103,12 +129,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.bottomNav.setOnItemSelectedListener { item ->
-            showTab(item.itemId)
-            true
-        }
+        binding.bottomNav.setOnItemSelectedListener { item -> showTab(item.itemId) }
         binding.bottomNav.setOnItemReselectedListener { showTab(it.itemId) }
         supportFragmentManager.addOnBackStackChangedListener {
+            if (pendingScreen?.isAdded != false) pendingScreen = null
             refreshTitle()
             if (supportFragmentManager.backStackEntryCount == 0) focusReturnAnchor()
         }
@@ -118,6 +142,7 @@ class MainActivity : AppCompatActivity() {
             rememberReturnAnchor(R.id.miniTitle)
             openPlayer()
         }
+        miniActions = MiniPlayerActions(binding.miniTitle, ::performMiniAction)
         binding.miniPlayPause.setOnClickListener {
             hub.run { player -> if (player.mediaItemCount > 0) togglePlayPause(player) }
         }
@@ -157,12 +182,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        val app = application as KeyTuneApp
+        app.libraryMarks.addListener(marksChanged)
         hub.connect()
-        (application as io.github.edfe.keytune.KeyTuneApp).downloads.announcer = downloadAnnouncer
+        app.downloads.announcer = downloadAnnouncer
     }
 
     override fun onStop() {
-        val downloads = (application as io.github.edfe.keytune.KeyTuneApp).downloads
+        val app = application as KeyTuneApp
+        app.libraryMarks.removeListener(marksChanged)
+        miniActions.update()
+        val downloads = app.downloads
         // Só larga os avisos se ainda são desta janela: outra janela do app pode tê-los pegado.
         if (downloads.announcer === downloadAnnouncer) downloads.announcer = null
         hub.release()
@@ -190,11 +220,81 @@ class MainActivity : AppCompatActivity() {
         if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         // Um arquivo do aparelho aberto por outro app toca aqui; o resto pode ser link do YouTube.
         if (ExternalFiles.handles(intent)) {
+            openMediaJob?.cancel()
             ExternalFiles.open(this, intent)
             return
         }
         val link = KeyTubeLinks.linkOf(intent) ?: return
-        KeyTubeLinks.open(this, link, fromOtherApp = true)
+        openMediaLink(link, fromOtherApp = true)
+    }
+
+    private fun openMediaLink(text: String, fromOtherApp: Boolean = false) {
+        openMediaJob?.cancel()
+        val address = text.trim()
+        // Keep the existing routing for YouTube channels, playlists and videos.
+        val native = runCatching { YouTubeLinks.target(address) }.getOrNull()
+        val link = WebMediaLink.parse(address)
+        val explicitlyWeb = address.startsWith("http://", true) || address.startsWith("https://", true)
+        if (link == null && (native == null || explicitlyWeb)) {
+            announce(getString(R.string.open_media_link_invalid), AnnounceKind.ERRORS)
+            return
+        }
+        if (native != null || link?.let { WebMediaLink.isYouTube(it.host) } == true) {
+            KeyTubeLinks.open(this, address, fromOtherApp)
+            return
+        }
+        val source = link ?: return
+        if (source.kind == WebMediaLink.Kind.PLAYLIST) {
+            openWebPlaylist(source)
+            return
+        }
+        val page = source.kind == WebMediaLink.Kind.PAGE
+        if (page) announce(getString(R.string.keytube_opening, source.host))
+        openMediaJob = lifecycleScope.launch {
+            val result = try {
+                if (page) WebMediaStreams.prepare(applicationContext, source.url) else null
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                announce(getString(R.string.web_link_resolution_error, source.host), AnnounceKind.ERRORS)
+                return@launch
+            }
+            val title = result?.title?.takeIf { it.isNotBlank() } ?: source.host
+            val hls = source.kind == WebMediaLink.Kind.HLS || result?.primary?.isHls == true
+            val video = source.kind in setOf(WebMediaLink.Kind.VIDEO, WebMediaLink.Kind.HLS) ||
+                result?.primary?.hasVideo == true
+            // Use explicit HLS MIME for extracted pages; other media is sniffed by Media3.
+            val item = MediaItems.externalWeb(source.url, title, if (hls) MimeTypes.APPLICATION_M3U8 else null, page, video)
+            hub.play(listOf(item), 0)
+            announce(getString(R.string.keytube_opening, title))
+        }
+    }
+
+    private fun openWebPlaylist(source: WebMediaLink.Link) {
+        announce(getString(R.string.loading), AnnounceKind.PROGRESS)
+        val app = application as KeyTuneApp
+        openMediaJob = lifecycleScope.launch {
+            try {
+                val imported = withContext(Dispatchers.IO) { WebPlaylistImport.load(source) }
+                if (imported.hls) {
+                    val item = MediaItems.externalWeb(imported.address, imported.name, MimeTypes.APPLICATION_M3U8,
+                        needsResolver = false, video = true)
+                    hub.play(listOf(item))
+                    return@launch
+                }
+                if (imported.entries.isEmpty()) {
+                    announce(getString(R.string.playlist_nothing_to_play), AnnounceKind.ERRORS)
+                    return@launch
+                }
+                val playlist = withContext(Dispatchers.IO) { app.playlists.create(imported.name, imported.entries) }
+                    ?: throw java.io.IOException("Unable to save playlist")
+                push(PlaylistDetailFragment.create(playlist.id))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                announce(getString(R.string.playlist_file_error), AnnounceKind.ERRORS)
+            }
+        }
     }
 
     /**
@@ -260,7 +360,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Mostra uma aba. Telas de detalhe abertas por cima de outra aba são fechadas. */
-    fun showTab(menuId: Int) {
+    fun showTab(menuId: Int): Boolean {
+        val manager = supportFragmentManager
+        if (manager.isStateSaved) return false
+        // Uma tela pedida no mesmo quadro também faz parte da pilha que a aba vai fechar.
+        if (pendingScreen != null) manager.executePendingTransactions()
+        // Trocar de aba fecha toda a pilha, inclusive uma conversão coberta por outra tela.
+        for (conversion in manager.fragments.asReversed().filterIsInstance<ConversionFragment>()) {
+            if (!conversion.isAdded) continue
+            val deferred = conversion.confirmCancel {
+                if (!manager.isStateSaved && conversion.isAdded) switchTab(menuId)
+            }
+            if (deferred) return false // Mantém a aba marcada até a confirmação.
+        }
+        switchTab(menuId)
+        return true
+    }
+
+    private fun switchTab(menuId: Int) {
         // Trocar de aba não é voltar: o foco fica onde o toque levou.
         returnAnchor = null
         pendingReturnFocus?.let(binding.root::removeCallbacks)
@@ -289,10 +406,15 @@ class MainActivity : AppCompatActivity() {
     /** Abre uma tela de detalhe por cima da atual; o Voltar a fecha. */
     fun push(fragment: Fragment) {
         val manager = supportFragmentManager
-        val current = visibleFragment()
+        if (manager.isStateSaved) return
+        val queued = pendingScreen
+        // Dois toques rápidos não empilham Downloads, KeyTube ou outra tela sem argumentos.
+        if (queued != null && queued.javaClass == fragment.javaClass && queued.arguments == null && fragment.arguments == null) return
+        val current = queued ?: visibleFragment()
         val transaction = manager.beginTransaction().setReorderingAllowed(true)
         current?.let(transaction::hide)
         transaction.add(R.id.content, fragment).addToBackStack(null).commit()
+        pendingScreen = fragment
     }
 
     fun visibleFragment(): Fragment? =
@@ -338,7 +460,7 @@ class MainActivity : AppCompatActivity() {
         // O equalizador, o KeyTube e as Preferências ficam só nas abas (no começo delas e
         // dentro das pastas): numa tela aberta por cima (as Preferências, o player, o
         // KeyTube), a barra tem o Voltar e o que é da própria tela.
-        val onTab = supportFragmentManager.backStackEntryCount == 0
+        val onTab = tabs.any { it.tag == visible?.tag }
         menu.findItem(R.id.action_equalizer)?.isVisible = onTab
         menu.findItem(R.id.action_keytube)?.isVisible = onTab && visible !is KeyTubeFragment
         menu.findItem(R.id.action_settings)?.isVisible = onTab && !isPreferencesRoot(visible)
@@ -395,12 +517,53 @@ class MainActivity : AppCompatActivity() {
     private fun updateMiniPlayer(player: Player) {
         val hasMedia = player.mediaItemCount > 0
         binding.miniPlayer.isVisible = hasMedia && visibleFragment() !is NowPlayingFragment
-        if (!hasMedia) return
+        if (!hasMedia) {
+            miniActions.update()
+            return
+        }
         val title = MediaItems.label(player.mediaMetadata).ifEmpty { getString(R.string.untitled) }
         binding.miniTitle.text = title
         binding.miniTitle.contentDescription = getString(R.string.mini_player_title, title)
-        val playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED
+        val playing = player.wantsToPlay
         binding.miniPlayPause.text = getString(if (playing) R.string.pause else R.string.play)
+        val item = player.currentMediaItem?.takeIf(LibraryMarkActions::applies)
+        val marks = (application as KeyTuneApp).libraryMarks
+        miniActions.update(
+            playing = playing.takeIf { player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE) },
+            previous = canSkipMini(player, previous = true),
+            next = canSkipMini(player, previous = false),
+            favorite = item?.let { marks.marks.isFavorite(it.mediaId) },
+        )
+    }
+
+    private fun canSkipMini(player: Player, previous: Boolean): Boolean = if (previous) {
+        player.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM) && player.hasPreviousMediaItem()
+    } else {
+        player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) && player.hasNextMediaItem()
+    }
+
+    private fun performMiniAction(action: MiniPlayerActions.Action): Boolean {
+        val player = hub.controller ?: return false
+        if (!binding.miniPlayer.isVisible || player.mediaItemCount == 0) return false
+        when (action) {
+            MiniPlayerActions.Action.PLAY_PAUSE -> {
+                if (!player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) return false
+                togglePlayPause(player)
+            }
+            MiniPlayerActions.Action.PREVIOUS -> {
+                if (!canSkipMini(player, previous = true)) return false
+                player.seekToPreviousMediaItem()
+            }
+            MiniPlayerActions.Action.NEXT -> {
+                if (!canSkipMini(player, previous = false)) return false
+                player.seekToNextMediaItem()
+            }
+            MiniPlayerActions.Action.FAVORITE -> {
+                val item = player.currentMediaItem?.takeIf(LibraryMarkActions::applies) ?: return false
+                announce(LibraryMarkActions.toggleFavorite(this, item))
+            }
+        }
+        return true
     }
 
     companion object {

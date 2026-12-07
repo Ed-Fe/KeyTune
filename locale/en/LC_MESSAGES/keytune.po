@@ -10568,3 +10568,177 @@ msgstr "Radio updated with {count} tracks."
 
 msgid "Falha ao reproduzir {name}. Pulando para a próxima..."
 msgstr "Could not play {name}. Skipping to the next one..."
+
+msgid "Abra este item na árvore e escolha um tópico para ler as mudanças."
+msgstr "Expand this item in the tree and choose a topic to read the changes."
+
+msgid "O que mudou nesta versão"
+msgstr "What changed in this version"
+
+msgid "API: {version}"
+msgstr "API: {version}"
+
+msgid "Cada origem deve usar HTTPS, sem caminho, credenciais ou curingas."
+msgstr "Each origin must use HTTPS, without a path, credentials or wildcards."
+
+msgid "Este pacote requer o runtime JavaScript isolado e não é executado pelo host Python."
+msgstr "This package requires the isolated JavaScript runtime and does not run in the Python host."
+
+msgid "Incompatível: {reason}"
+msgstr "Incompatible: {reason}"
+
+msgid "Informe até 32 origens HTTPS para o plugin."
+msgstr "Specify up to 32 HTTPS origins for the plugin."
+
+msgid "Informe plataformas válidas, sem duplicatas."
+msgstr "Specify valid platforms with no duplicates."
+
+msgid "KeyTune mínimo: {version}"
+msgstr "Minimum KeyTune version: {version}"
+
+msgid "Metadados de compatibilidade incompletos no catálogo."
+msgstr "The catalog's compatibility information is incomplete."
+
+msgid "O entrypoint JavaScript deve ser um arquivo .mjs relativo ao pacote."
+msgstr "The JavaScript entry point must be an .mjs file relative to the package root."
+
+msgid "O manifesto do pacote não corresponde à entrada do marketplace."
+msgstr "The package manifest does not match the marketplace listing."
+
+msgid "O plugin não é compatível com {platform}."
+msgstr "This plugin is not compatible with {platform}."
+
+msgid "O runtime {runtime} ainda não está disponível nesta versão do KeyTune."
+msgstr "The {runtime} runtime is not yet available in this version of KeyTune."
+
+msgid "Oferecer fontes de mídia para busca e navegação"
+msgstr "Provide media sources for search and browsing"
+
+msgid "Origem HTTPS duplicada no manifesto."
+msgstr "Duplicate HTTPS origin in the manifest."
+
+msgid "Origem HTTPS inválida no manifesto."
+msgstr "Invalid HTTPS origin in the manifest."
+
+msgid "Origens de rede exigem um plugin JavaScript com permissão de rede."
+msgstr "Network origins require a JavaScript plugin with network permission."
+
+msgid "Origens de rede: {origins}"
+msgstr "Network origins: {origins}"
+
+msgid "Plataformas: {platforms}"
+msgstr "Platforms: {platforms}"
+
+msgid "Plugins JavaScript exigem o modo sandbox."
+msgstr "JavaScript plugins require sandbox mode."
+
+msgid "Plugins Python só são compatíveis com Windows."
+msgstr "Python plugins are only compatible with Windows."
+
+msgid "Runtime de plugin desconhecido."
+msgstr "Unknown plugin runtime."
+
+msgid "Runtime: {runtime}"
+msgstr "Runtime: {runtime}"
+
+msgid "Sandbox"
+msgstr "Sandbox"
+
+msgid "Versão de API inválida no catálogo."
+msgstr "Invalid API version in the catalog."
+
+msgid "Versão mínima do KeyTune inválida no catálogo."
+msgstr "Invalid minimum KeyTune version in the catalog."
+
+msgid "A extensão do arquivo é escolhida automaticamente."
+msgstr "The file extension is selected automatically."
+
+msgid "Artista"
+msgstr "Artist"
+
+msgid "Digite um modelo de nome válido."
+msgstr "Enter a valid filename pattern."
+
+msgid "Inserir campo"
+msgstr "Insert field"
+
+msgid "Modelo do nome do arquivo"
+msgstr "Filename pattern"
+
+msgid "Nome do arquivo"
+msgstr "Filename"
+
+msgid "Numerar na ordem da playlist"
+msgstr "Number in playlist order"
+
+msgid "Número"
+msgstr "Number"
+
+msgid "O modelo deve ter apenas o nome do arquivo, sem pastas."
+msgstr "Enter a filename pattern only, without folders."
+
+msgid "O modelo tem um campo desconhecido."
+msgstr "The pattern has an unknown field."
+
+msgid "Personalizar nome do arquivo"
+msgstr "Customize filename"
+
+msgid "Prévia"
+msgstr "Preview"
+
+msgid "Título"
+msgstr "Title"
+
+msgid "Título da mídia"
+msgstr "Media title"
+
+msgid "número"
+msgstr "number"
+
+msgid "título"
+msgstr "title"
+
+msgid "{artista} - {título}"
+msgstr "{artist} - {title}"
+
+msgid "{name} (extensão do original)"
+msgstr "{name} (original extension)"
+
+msgid "Aplicar a"
+msgstr "Apply to"
+
+msgid "Todas as faixas selecionadas"
+msgstr "All selected tracks"
+
+msgid "Limpar título"
+msgstr "Clear title"
+
+msgid "Limpar artista"
+msgstr "Clear artist"
+
+msgid "Limpar álbum"
+msgstr "Clear album"
+
+msgid "Limpar número da faixa"
+msgstr "Clear track number"
+
+msgid "Trocar de faixa descarta as alterações ainda não salvas. Continuar?"
+msgstr "Switching tracks discards unsaved changes. Continue?"
+
+msgid "&Aplicar a:"
+msgstr "A&pply to:"
+
+msgid "A&rtista"
+msgstr "&Artist"
+
+msgid "Edite todas as faixas ou escolha uma faixa específica."
+msgstr "Edit all tracks or choose a specific track."
+
+msgid "{position}. {name}"
+msgstr "{position}. {name}"
+
+msgid "{field} (valores diferentes)"
+msgstr "{field} (different values)"
+
+msgid "Vazio mantém o valor de cada faixa."
+msgstr "Leaving this blank keeps each track's value."

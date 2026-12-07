@@ -340,27 +340,23 @@ class EqualizerFragment : ListScreen() {
     }
 
     /** Escolher um preset já liga o equalizador: é para ouvir o preset. */
-    private fun usePreset(preset: Preset, message: String? = null) {
+    private fun usePreset(preset: Preset) {
         val wasOn = choice().enabled
         saveChoice(EqualizerChoice(enabled = true, presetId = preset.id))
         apply()
         val name = EqualizerLabels.presetName(requireContext(), preset)
-        // Criar um preset é uma confirmação; trocar de preset, uma mudança de estado, como ligar.
-        if (message != null) {
-            announce(message, AnnounceKind.CONFIRMATIONS)
-        } else {
-            announce(if (wasOn) getString(R.string.equalizer_preset_applied, name) else getString(R.string.equalizer_on, name), AnnounceKind.MODES)
-        }
+        announce(if (wasOn) getString(R.string.equalizer_preset_applied, name) else getString(R.string.equalizer_on, name), AnnounceKind.MODES)
     }
 
-    /** Cria um preset plano e abre o editor nele, como a janela "Novo preset" do Windows. */
-    private fun newPreset() {
-        names.ask(getString(R.string.equalizer_new_title), names.suggest(getString(R.string.equalizer_custom_name))) { name ->
-            val created = app.equalizerPresets.create(name, 0.0, emptyList())
-            usePreset(created, getString(R.string.equalizer_created, name))
-            openEditor(created)
-        }
+    /** Abre o mesmo editor de criação, com as bandas planas ou copiadas. */
+    private fun openDraft(title: String, suggestion: String, source: Preset? = null) {
+        returnFocusId = "preset"
+        val playlist = target()?.takeIf { ownChoice(it) != null }
+        main.push(EqualizerPresetFragment.forDraft(title, suggestion, source, playlist?.id))
     }
+
+    private fun newPreset() =
+        openDraft(getString(R.string.equalizer_new_title), names.suggest(getString(R.string.equalizer_custom_name)))
 
     /**
      * Excluir, como o botão do Windows: o geral e as playlists que usavam o preset voltam ao
@@ -375,17 +371,13 @@ class EqualizerFragment : ListScreen() {
         }
     }
 
-    /** Duplicar, ou Salvar cópia num embutido: cria o preset com as bandas do ativo e abre o editor. */
+    /** Duplicar ou Salvar cópia abre o editor com as bandas do ativo, sem salvá-las antes. */
     private fun duplicatePreset() {
         val preset = current()
         val base = EqualizerLabels.presetName(requireContext(), preset)
         val suggestion = names.suggest(if (preset.isBuiltin) getString(R.string.equalizer_custom_copy, base) else base)
         val title = getString(if (preset.isBuiltin) R.string.equalizer_save_copy_title else R.string.equalizer_duplicate_title, base)
-        names.ask(title, suggestion) { name ->
-            val created = app.equalizerPresets.create(name, preset.preampDb, preset.bandGainsDb)
-            usePreset(created, getString(R.string.equalizer_created, name))
-            openEditor(created)
-        }
+        openDraft(title, suggestion, preset)
     }
 
     private fun chooseEffect() {

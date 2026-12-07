@@ -56,8 +56,7 @@ object Updates {
         val release: Release? = try {
             if (normalized == UpdateChannels.ALPHA) {
                 // Uma alfa só vale com o APK e o .sha256 já enviados: o GitHub mostra a release antes.
-                val list = JSONArray(fetchText("$base?per_page=$ALPHA_RELEASES_PAGE_SIZE", JSON))
-                UpdateChannels.pickRelease((0 until list.length()).mapNotNull { list.optJSONObject(it)?.let(::parseRelease) }, normalized, ::hasApk)
+                latestAlphaWithApk(base)
             } else {
                 // /latest nunca aponta para uma pré-release; mesmo assim o canal estável confere.
                 UpdateChannels.pickRelease(listOf(parseRelease(JSONObject(fetchText("$base/latest", JSON)))), normalized)
@@ -119,7 +118,20 @@ object Updates {
         return target
     }
 
-    private fun hasApk(release: Release): Boolean = release.asset(APK_NAME) != null && release.asset(CHECKSUM_NAME) != null
+    private fun latestAlphaWithApk(base: String): Release? {
+        var page = 1
+        while (true) {
+            val list = JSONArray(fetchText("$base?per_page=$ALPHA_RELEASES_PAGE_SIZE&page=$page", JSON))
+            val releases = (0 until list.length()).mapNotNull { list.optJSONObject(it)?.let(::parseRelease) }
+            val release = UpdateChannels.pickRelease(releases, UpdateChannels.ALPHA, ::hasApk)
+            if (release != null || list.length() < ALPHA_RELEASES_PAGE_SIZE) return release
+            page++
+        }
+    }
+
+    private fun hasApk(release: Release): Boolean =
+        release.asset(APK_NAME)?.url?.isNotBlank() == true &&
+            release.asset(CHECKSUM_NAME)?.url?.isNotBlank() == true
 
     /** As notas em Markdown, como a release as publica; a caixa de atualização as divide em linhas. */
     private fun localizedNotes(release: Release, language: String): String {
