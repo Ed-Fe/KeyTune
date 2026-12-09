@@ -10,6 +10,7 @@ from ...constants import CROSSFADE_TIMER_INTERVAL_MS, SHORT_FADE_MS, SHORT_FADE_
 from ...library import is_audio_playback_media
 from ...log import get_logger
 from ...replaygain import REPLAYGAIN_OFF, normalize_replaygain_mode
+from ...volume_boost import clamp_user_volume, volume_boost_limit
 from .helpers import is_youtube_music_media
 from .monitor import monitoring_enabled, playback_output_volume, track_output_volume
 from ...announcements import ANNOUNCE_TRACK_CHANGE
@@ -872,7 +873,7 @@ class CrossfadeMixin:
                 track_output_volume(self)
                 if monitored else self.current_volume * getattr(self, "_announcer_gain", 1.0)
             )
-            start_volume = max(0, min(100, int(start_level)))
+            start_volume = clamp_user_volume(int(start_level), volume_boost_limit(getattr(self, "settings", None)))
         except (TypeError, ValueError):
             start_volume = 0
 
@@ -892,6 +893,10 @@ class CrossfadeMixin:
                     volume = start_volume
                     if monitored or monitoring_enabled(getattr(self, "settings", None)):
                         volume = max(0, min(100, track_output_volume(self)))
+                    else:
+                        volume = clamp_user_volume(
+                            track_output_volume(self), volume_boost_limit(getattr(self, "settings", None))
+                        )
                     fade_volume = int(round(volume * (1.0 - step / steps)))
                     self._apply_volume_to_player(player_key, fade_volume)
                 if step < steps:

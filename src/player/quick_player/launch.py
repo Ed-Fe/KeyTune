@@ -3,6 +3,7 @@
 import os
 
 from ..constants import AUDIO_ONLY_EXTENSIONS, DEFAULT_VOLUME, VIDEO_EXTENSIONS
+from ..volume_boost import clamp_user_volume, volume_boost_limit
 
 
 def quick_player_paths(paths, settings):
@@ -41,7 +42,7 @@ def initial_volume(settings, session_payload):
         saved_volume = int(session_payload.get("volume", default_volume))
     except (TypeError, ValueError):
         return default_volume
-    return max(0, min(100, saved_volume))
+    return clamp_user_volume(saved_volume, volume_boost_limit(settings))
 
 
 def format_time_ms(milliseconds):

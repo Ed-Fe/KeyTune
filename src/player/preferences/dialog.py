@@ -282,6 +282,17 @@ class PreferencesDialog(wx.Dialog):
         self.volume_step_ctrl = self._add_spin(
             box, sizer, _("Passo de vo&lume"), _("Quanto o volume muda a cada seta para cima ou para baixo."), 1, 25
         )
+        self.volume_boost_limit_ctrl = self._add_spin(
+            box,
+            sizer,
+            _("Amplificação &máxima (%)"),
+            _(
+                "Até onde o volume pode passar de 100%. "
+                "O extra de cada faixa para no pico dela, sem estourar. 100 desliga a amplificação."
+            ),
+            100,
+            200,
+        )
 
         box, sizer = self._create_group(page, page_sizer, _("Avanço e transição entre faixas"))
         self.seek_step_ctrl = self._add_spin(
@@ -1227,6 +1238,7 @@ class PreferencesDialog(wx.Dialog):
         self.autodj_profile_choice.SetSelection(AUTODJ_PROFILES.index(settings.autodj_profile))
         self.autodj_beats_choice.SetSelection(AUTODJ_BEAT_COUNTS.index(settings.autodj_beats))
         self.volume_step_ctrl.SetValue(settings.volume_step)
+        self.volume_boost_limit_ctrl.SetValue(getattr(settings, "volume_boost_limit", 200))
         self.seek_step_ctrl.SetValue(settings.seek_step_seconds)
         self.play_opened_files_alone_checkbox.SetValue(settings.play_opened_files_alone)
         self.shuffle_new_playlists_checkbox.SetValue(settings.shuffle_new_playlists)
@@ -1377,6 +1389,7 @@ class PreferencesDialog(wx.Dialog):
         settings.autodj_profile = AUTODJ_PROFILES[self.autodj_profile_choice.GetSelection()]
         settings.autodj_beats = AUTODJ_BEAT_COUNTS[self.autodj_beats_choice.GetSelection()]
         settings.volume_step = int(self.volume_step_ctrl.GetValue())
+        settings.volume_boost_limit = int(self.volume_boost_limit_ctrl.GetValue())
         settings.seek_step_seconds = int(self.seek_step_ctrl.GetValue())
         settings.shuffle_new_playlists = self.shuffle_new_playlists_checkbox.GetValue()
         settings.play_opened_files_alone = self.play_opened_files_alone_checkbox.GetValue()

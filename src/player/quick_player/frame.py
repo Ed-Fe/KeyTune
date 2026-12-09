@@ -13,10 +13,11 @@ from ..audio_output import is_selectable_audio_output_device_id, normalize_audio
 from ..constants import APP_TITLE, LARGE_SEEK_STEP_MS, PROGRESS_GAUGE_RANGE, PROGRESS_TIMER_INTERVAL_MS
 from ..i18n import _, ngettext
 from ..log import get_logger
-from ..mpv_backend import PlayerEventType, create_player_instance
+from ..mpv_backend import MPVPlayer, PlayerEventType, create_player_instance
 from ..playback_handover import AdoptedPlayback
 from ..session import load_session
 from .launch import format_time_ms, initial_volume, quick_player_paths
+from ..volume_boost import clamp_user_volume, describe_volume, volume_boost_limit
 from .panel import QuickPlayerPanel
 from ..announcements import ANNOUNCE_CONFIRMATIONS, ANNOUNCE_ERRORS, ANNOUNCE_PLAYBACK, ANNOUNCE_SPEED_PITCH
 from ..announcements import should_speak as should_speak_announcement
@@ -144,7 +145,8 @@ class QuickPlayerFrame(wx.Frame):
         event_manager = player.event_manager()
         event_manager.event_attach(PlayerEventType.MEDIA_PLAYER_END_REACHED, self._post, self._on_media_end)
         event_manager.event_attach(PlayerEventType.MEDIA_PLAYER_ERROR, self._post, self._on_media_error)
-        player.audio_set_volume(self._volume)
+        player.set_track_peak_listener(lambda peak, known: wx.CallAfter(self._on_track_peak, peak, known))
+        self._apply_volume()
         self._apply_default_equalizer()
         self.progress_timer.Start(PROGRESS_TIMER_INTERVAL_MS)
         self._play_current()
@@ -299,10 +301,27 @@ class QuickPlayerFrame(wx.Frame):
         self._update_time()
         self._announce(_("Fim do arquivo."), ANNOUNCE_PLAYBACK)
 
+    def _apply_volume(self):
+        self._volume = clamp_user_volume(self._volume, volume_boost_limit(self.settings))
+        player = self._player
+        if player is None:
+            return
+        if isinstance(player, MPVPlayer):
+            player.apply_output_volume(self._volume)
+        else:
+            player.audio_set_volume(min(100, int(self._volume)))
+
+    def _on_track_peak(self, peak, known):
+        if not known or self._volume <= 100:
+            return
+        from ..volume_boost import peak_limits_boost
+
+        if peak is None or peak_limits_boost(peak, self._volume):
+            self._announce_volume()
+
     def _change_volume(self, delta):
-        self._volume = max(0, min(100, self._volume + delta))
-        if self._player is not None:
-            self._player.audio_set_volume(self._volume)
+        self._volume = clamp_user_volume(self._volume + delta, volume_boost_limit(self.settings))
+        self._apply_volume()
 
     def _set_playback_rate(self, rate):
         self._playback_rate = max(PLAYBACK_RATE_MIN, min(PLAYBACK_RATE_MAX, round(rate, 2)))
@@ -356,7 +375,10 @@ class QuickPlayerFrame(wx.Frame):
         self.announcer.speak(message)
 
     def _announce_volume(self):
-        self._announce(f"{self._volume}%.")
+        player = self._player
+        known = bool(player is not None and callable(getattr(player, "track_peak_known", None)) and player.track_peak_known())
+        peak = player.track_peak() if known else None
+        self._announce(describe_volume(self._volume, peak, peak_known=known))
 
     def _announce_time(self):
         current_ms, length_ms = self._playback_position()
@@ -392,7 +414,12 @@ class QuickPlayerFrame(wx.Frame):
             status_parts.append(
                 _("Item {current} de {total}.").format(current=self._index + 1, total=len(self._paths))
             )
-        status_parts.append(_("Volume {volume}%.").format(volume=self._volume))
+        if self._volume <= 100:
+            status_parts.append(_("Volume {volume}%.").format(volume=self._volume))
+        else:
+            player = self._player
+            known = bool(player is not None and player.track_peak_known())
+            status_parts.append(describe_volume(self._volume, player.track_peak() if known else None, peak_known=known))
         if self._playback_rate != 1.0:
             status_parts.append(_("Velocidade {rate}.").format(rate=f"{self._playback_rate:g}x"))
         self._announce(" ".join(status_parts))

@@ -2026,6 +2026,10 @@ msgstr ""
 msgid "Além de tocar arquivos locais, o KeyTune tem alguns recursos que podem ser úteis:\n\nPlaylists: crie, salve e reabra playlists em abas separadas, com embaralhar e modos de repetição configuráveis.\n\nEqualizador: ajuste a resposta de frequência da reprodução e salve seus próprios presets pelo menu Reprodução.\n\nYouTube Music (opcional): conecte sua conta para abrir suas playlists, curtir faixas e tocar conteúdo relacionado automaticamente ao fim de uma playlist.\n\nPreferências: em Configurações > Preferências é possível ajustar volume padrão, crossfade, restauração de sessão, anúncios do leitor de tela e mais."
 msgstr ""
 
+#: src/player/preferences/dialog.py
+msgid "Amplificação &máxima (%)"
+msgstr ""
+
 #: src/player/radio/languages.py
 msgid "Amárico"
 msgstr ""
@@ -2598,6 +2602,10 @@ msgstr ""
 
 #: src/player/youtube_music/streams.py
 msgid "Atualize os recursos adicionais do YouTube Music e tente novamente. Faixas que exigem uma conta podem não estar disponíveis nos perfis de reprodução compatíveis."
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Até onde o volume pode passar de 100%. O extra de cada faixa para no pico dela, sem estourar. 100 desliga a amplificação."
 msgstr ""
 
 #: src/player/radio/directory_dialog.py
@@ -9398,6 +9406,10 @@ msgstr ""
 msgid "O passo a passo completo está no manual, na seção Conectar a conta."
 msgstr ""
 
+#: src/player/volume_boost.py
+msgid "O pico desta faixa não permite mais amplificação."
+msgstr ""
+
 #: src/player/diagnostics/dialog.py
 msgid "O player não iniciou"
 msgstr ""
@@ -11782,6 +11794,10 @@ msgstr ""
 msgid "Sem o FFmpeg, só serve arquivo WAV de 16 bits."
 msgstr ""
 
+#: src/player/volume_boost.py
+msgid "Sem o pico desta faixa, a amplificação fica em 100%."
+msgstr ""
+
 #: src/player/smart_library/smart_playlist_dialog.py
 msgid "Sem tocar há mais tempo"
 msgstr ""
@@ -13015,6 +13031,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Volume &padrão"
+msgstr ""
+
+#: src/player/volume_boost.py
+msgid "Volume amplificado: {volume}%."
 msgstr ""
 
 #: src/player/preferences/dialog.py

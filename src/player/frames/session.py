@@ -1,4 +1,5 @@
 from ..constants import DEFAULT_VOLUME
+from ..volume_boost import clamp_user_volume, volume_boost_limit
 from ..playlists import TAB_TYPE_FOLDER, PlaylistState
 from ..i18n import _
 from ..session import DEFAULT_MONITOR_VOLUME, load_session, save_session, session_monitor_volume
@@ -86,7 +87,7 @@ class FrameSessionMixin:
         if adopted is not None:
             saved_volume = adopted.volume
 
-        self.current_volume = max(0, min(100, saved_volume))
+        self.current_volume = clamp_user_volume(saved_volume, volume_boost_limit(self.settings))
         if adopted is None:
             self._apply_current_volume()
 

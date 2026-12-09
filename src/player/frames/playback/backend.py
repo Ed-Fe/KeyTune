@@ -9,9 +9,10 @@ import wx
 
 from ...autodj.sound_effects import transition_sound_path
 from ...log import get_logger
-from ...mpv_backend import PlayerEventType, create_player_instance
+from ...mpv_backend import MPVPlayer, PlayerEventType, create_player_instance
 from ...equalizer.loudness import build_mpv_normalization_filter
 from ...replaygain import normalize_replaygain_mode
+from ...volume_boost import peak_limits_boost
 from ...silence_skip import build_silence_detect_filter
 from .helpers import is_youtube_music_media
 from .live import is_live_media
@@ -185,6 +186,11 @@ class PlayerBackendMixin:
             self._on_media_player_playing,
             player_key,
         )
+        set_track_peak_listener = getattr(player, "set_track_peak_listener", None)
+        if callable(set_track_peak_listener):
+            set_track_peak_listener(
+                lambda peak, known, player_key=player_key: self._on_track_peak_changed(player_key, peak, known)
+            )
         event_manager.event_attach(
             PlayerEventType.MEDIA_PLAYER_ERROR,
             self._on_media_player_error,
@@ -424,6 +430,21 @@ class PlayerBackendMixin:
         self._cancel_crossfade_transition(stop_incoming=True, stop_outgoing=False, invalidate_requests=False)
         self._announce(_("Não foi possível iniciar a próxima faixa para o crossfade."), ANNOUNCE_ERRORS)
 
+    def _on_track_peak_changed(self, player_key, peak, known):
+        """O pico chegou fora da interface. Se o volume amplificado não couber, avisa."""
+
+        def announce():
+            if player_key != getattr(self, "_active_player_key", None):
+                return
+            if not known or getattr(self, "current_volume", 0) <= 100:
+                return
+            if peak is None or peak_limits_boost(peak, self.current_volume):
+                announce_volume = getattr(self, "_announce_current_volume", None)
+                if callable(announce_volume):
+                    announce_volume()
+
+        wx.CallAfter(announce)
+
     def _smtc_refresh_if_active(self, player_key):
         if player_key != getattr(self, "_active_player_key", None):
             return
@@ -437,7 +458,10 @@ class PlayerBackendMixin:
             return False
 
         try:
-            player.audio_set_volume(max(0, min(100, int(volume))))
+            if isinstance(player, MPVPlayer):
+                player.apply_output_volume(volume)
+            else:
+                player.audio_set_volume(max(0, min(100, int(volume))))
         except Exception:
             return False
 

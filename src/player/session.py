@@ -5,6 +5,9 @@ import os
 
 _logger = logging.getLogger("keytune.session")
 SESSION_FILE_NAME = "session.json"
+# Pico medido por arquivo (caminho, tamanho e data). Não é preferência nem a
+# sessão da janela: é cache do que o ffmpeg já leu, para não medir de novo.
+VOLUME_PEAK_CACHE_FILE_NAME = "volume_peaks.json"
 APP_STORAGE_DIR = "KeyTune"
 DEFAULT_MONITOR_VOLUME = 50
 _LEGACY_APP_STORAGE_DIR = APP_STORAGE_DIR + "".join(("V", "L", "C"))
@@ -57,6 +60,45 @@ def load_session():
     except (json.JSONDecodeError, OSError) as exc:
         _logger.warning("Failed to load session from %s: %s", session_path, exc)
         return None
+
+
+def _volume_peak_cache_path():
+    return os.path.join(get_app_storage_dir(), VOLUME_PEAK_CACHE_FILE_NAME)
+
+
+def load_volume_peak_cache():
+    """Mapa identidade do arquivo → pico linear. Vazio se o cache não existe ou está inválido."""
+    cache_path = _volume_peak_cache_path()
+    if not os.path.exists(cache_path):
+        return {}
+    try:
+        with open(cache_path, "r", encoding="utf-8") as cache_file:
+            payload = json.load(cache_file)
+    except (json.JSONDecodeError, OSError) as exc:
+        _logger.warning("Failed to load volume peak cache from %s: %s", cache_path, exc)
+        return {}
+    entries = payload.get("entries") if isinstance(payload, dict) else None
+    if not isinstance(entries, dict):
+        return {}
+    cleaned = {}
+    for key, value in entries.items():
+        try:
+            peak = float(value)
+        except (TypeError, ValueError):
+            continue
+        if peak > 0:
+            cleaned[str(key)] = peak
+    return cleaned
+
+
+def save_volume_peak_cache(entries):
+    cache_path = _volume_peak_cache_path()
+    payload = {"entries": {str(key): float(value) for key, value in dict(entries).items()}}
+    try:
+        with open(cache_path, "w", encoding="utf-8") as cache_file:
+            json.dump(payload, cache_file, ensure_ascii=False, indent=2)
+    except (OSError, TypeError, ValueError) as exc:
+        _logger.error("Failed to save volume peak cache to %s: %s", cache_path, exc)
 
 
 def save_session(payload):
