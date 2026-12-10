@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import atexit
 import contextlib
+import json
 import os
 import subprocess
 import threading
@@ -136,12 +137,16 @@ def install_youtubejs_dependencies(*, force=False, progress_callback=None):
 
 
 def youtubejs_dependency_versions():
-    versions = {}
-    for resource_name in ("node", "youtubejs"):
-        manifest = read_optional_resource_manifest(resource_name)
-        resource_versions = manifest.get("versions") if isinstance(manifest, dict) else None
-        if isinstance(resource_versions, dict):
-            versions.update(resource_versions)
+    manifest = read_optional_resource_manifest("node")
+    node_versions = manifest.get("versions")
+    versions = dict(node_versions) if isinstance(node_versions, dict) else {}
+    try:
+        package = json.loads((_youtubejs_package_dir() / "package.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return versions
+    version = package.get("version") if isinstance(package, dict) else None
+    if isinstance(version, str) and version:
+        versions["YouTube.js"] = version
     return versions
 
 
@@ -194,7 +199,14 @@ def validate_youtubejs_dependencies() -> None:
         raise RuntimeError(_("O Node.js ou o pacote YouTube.js não pôde ser preparado."))
 
     commands = [[node_executable, "--check", str(script)] for script in _worker_scripts(resolver_dir)]
-    commands.append([node_executable, "--input-type=module", "--eval", "await import('youtubei.js')"])
+    commands.append(
+        [
+            node_executable,
+            "--input-type=module",
+            "--eval",
+            "await import('youtubei.js'); await import('googlevideo/sabr-stream'); await import('googlevideo/utils')",
+        ]
+    )
     for command in commands:
         try:
             completed = subprocess.run(
@@ -322,7 +334,7 @@ def _youtubejs_script_dir() -> Path:
 
 def _youtubejs_resolver_dir() -> Path:
     source_dir = Path(__file__).resolve().parent / "youtubejs"
-    if os.path.isdir(source_dir / "node_modules" / "youtubei.js"):
+    if all(os.path.isdir(source_dir / "node_modules" / name) for name in ("youtubei.js", "googlevideo")):
         return source_dir
     try:
         managed_dir = get_optional_resource_dir("youtubejs")

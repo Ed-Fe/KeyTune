@@ -2,6 +2,7 @@
 
 import { clientFor } from "../lib/clients.mjs";
 import { requireVideoId } from "../lib/text.mjs";
+import { prepareSabrAudio } from "./sabr_audio.mjs";
 import { registerStream } from "./stream_proxy.mjs";
 
 const PROBE_TIMEOUT_MS = 4_000;
@@ -25,9 +26,10 @@ async function measuredLength(format, streamUrl) {
   return contentLength;
 }
 
-// O ANDROID_VR responde com o áudio cifrado. O YouTube.js decifra essa URL;
-// ela só é recusada se o arquivo vier cortado.
+// A primeira consulta, pelo MWEB, pode oferecer SABR ou áudio direto. Se não
+// entregar uma faixa utilizável, tente o áudio cifrado do ANDROID_VR.
 const ATTEMPTS = [
+  { client: "MWEB", pick: audioFormat },
   { client: "ANDROID_VR", pick: audioFormat },
 ];
 
@@ -63,6 +65,13 @@ async function directFormat(innertube, videoId) {
   for (const { client, pick } of ATTEMPTS) {
     try {
       const info = await innertube.getBasicInfo(videoId, { client });
+      if (client === "MWEB" && info.streaming_data?.server_abr_streaming_url) {
+        try {
+          return { info, stream: await prepareSabrAudio(innertube, info, videoId) };
+        } catch (error) {
+          failures.push(`SABR: ${error instanceof Error ? error.message : error}`);
+        }
+      }
       const format = pick(info);
       const streamUrl = await format.decipher(innertube.session.player);
       if (!streamUrl) {
@@ -78,7 +87,10 @@ async function directFormat(innertube, videoId) {
         failures.push(`${client}: o YouTube cortou o arquivo`);
         continue;
       }
-      return { info, format, streamUrl, contentLength };
+      return {
+        info,
+        stream: { url: streamUrl, contentLength, contentType: String(format.mime_type || "audio/mp4").split(";", 1)[0] },
+      };
     } catch (error) {
       failures.push(`${client}: ${error instanceof Error ? error.message : error}`);
     }
@@ -89,14 +101,10 @@ async function directFormat(innertube, videoId) {
 export async function resolve(request) {
   const videoId = requireVideoId(request);
   const innertube = await clientFor();
-  const { info, format, streamUrl, contentLength } = await directFormat(innertube, videoId);
+  const { info, stream } = await directFormat(innertube, videoId);
 
   return {
-    stream_url: await registerStream({
-      url: streamUrl,
-      contentLength,
-      contentType: String(format.mime_type || "audio/mp4").split(";", 1)[0],
-    }),
+    stream_url: await registerStream(stream),
     title: info.basic_info?.title || "",
     artist: info.basic_info?.author || info.basic_info?.channel?.name || "",
   };

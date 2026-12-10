@@ -109,7 +109,10 @@ class YouTubeJSRuntimeTests(unittest.TestCase):
         commands = [call.args[0] for call in run.call_args_list]
         checked = [pathlib.Path(command[-1]).name for command in commands if "--check" in command]
         self.assertEqual(checked, ["actions.mjs", "text.mjs", "resolve.mjs"])
-        self.assertIn("await import('youtubei.js')", commands[-1])
+        import_check = commands[-1][-1]
+        self.assertIn("await import('youtubei.js')", import_check)
+        self.assertIn("await import('googlevideo/sabr-stream')", import_check)
+        self.assertIn("await import('googlevideo/utils')", import_check)
 
     @patch("player.youtube_music.youtubejs_runtime.os.path.isfile", return_value=True)
     @patch("player.youtube_music.youtubejs_runtime.os.path.isdir", return_value=False)
