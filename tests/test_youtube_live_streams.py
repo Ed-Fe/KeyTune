@@ -143,8 +143,9 @@ class ResolveLiveStreamTests(unittest.TestCase):
             ("player.youtube_music.streams.find_all_available_javascript_runtimes",
              {"return_value": {"node": "C:/fake/node.exe"}}),
             ("player.youtube_music.streams.ensure_yt_dlp_executable_available", {}),
+            ("player.youtube_music.streams.youtubejs_resolver_enabled", {"return_value": True}),
             ("player.youtube_music.streams.resolve_youtubejs_stream",
-             {"side_effect": RuntimeError("YouTube.js indisponível no teste")}),
+             {"side_effect": RuntimeError("YouTube.js timed out")}),
             ("player.youtube_music.streams.load_saved_playback_auth",
              {"return_value": YouTubeMusicPlaybackAuth()}),
         ):
