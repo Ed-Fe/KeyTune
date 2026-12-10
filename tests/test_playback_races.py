@@ -519,6 +519,26 @@ class PlaybackRaceTests(unittest.TestCase):
         frame._handle_player_end_reached("primary")
         frame._handle_media_end.assert_called_once_with()
 
+    def test_end_from_the_track_we_skipped_does_not_skip_again(self):
+        class Frame(PlayerBackendMixin, PlaybackEngineMixin):
+            pass
+
+        frame = Frame()
+        frame._active_player_key = "primary"
+        frame._crossfade_state = None
+        frame._handle_media_end = Mock()
+        frame._playback_request_serial = 3
+        frame._pending_playback_request_serial = None
+        player = Mock()
+        player.playback_epoch.return_value = 4
+        frame._players = {"primary": player}
+
+        frame._handle_player_end_reached("primary", 3)
+        frame._handle_media_end.assert_not_called()
+
+        frame._handle_player_end_reached("primary", 4)
+        frame._handle_media_end.assert_called_once_with()
+
     def test_failure_after_previous_track_ended_does_not_claim_it_keeps_playing(self):
         frame = PlaybackEngineMixin()
         state = PlaylistState(title="Playlist")

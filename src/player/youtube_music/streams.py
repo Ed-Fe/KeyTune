@@ -43,6 +43,26 @@ from ..i18n import _
 _logger = get_logger(__name__)
 
 
+def _is_youtubejs_connection_error(exc: BaseException) -> bool:
+    """O yt-dlp só substitui o YouTube.js quando a rede ou o processo dele cai."""
+    message = " ".join(str(exc).split()).casefold()
+    if not message:
+        return False
+    if _is_transient_network_error(message):
+        return True
+    return any(
+        marker in message
+        for marker in (
+            "processo do youtube.js foi encerrado",
+            "econnrefused",
+            "econnreset",
+            "enotfound",
+            "fetch failed",
+            "socket",
+        )
+    )
+
+
 YTDLP_STREAM_SOCKET_TIMEOUT_SECONDS = 20
 YTDLP_STREAM_NETWORK_ATTEMPTS = 2
 YTDLP_STREAM_NETWORK_RETRY_DELAY_SECONDS = 0.5
@@ -194,13 +214,20 @@ def resolve_stream_playback(
         except PlaybackRequestSupersededError:
             raise
         except Exception as exc:
+            if is_current_resolution_cancelled():
+                raise PlaybackRequestSupersededError("Playback request superseded.") from exc
+            if not _is_youtubejs_connection_error(exc):
+                _logger.warning(
+                    "YouTube.js stream resolution failed after %.2f second(s): %s",
+                    time.monotonic() - youtubejs_started_at,
+                    sanitize_sensitive_text(exc),
+                )
+                raise
             _logger.warning(
-                "YouTube.js stream resolution failed after %.2f second(s); falling back to yt-dlp: %s",
+                "YouTube.js connection failed after %.2f second(s); falling back to yt-dlp: %s",
                 time.monotonic() - youtubejs_started_at,
                 sanitize_sensitive_text(exc),
             )
-            if is_current_resolution_cancelled():
-                raise PlaybackRequestSupersededError("Playback request superseded.") from exc
 
     ensure_yt_dlp_executable_available()
 

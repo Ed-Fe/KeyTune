@@ -61,7 +61,7 @@ class YouTubeMusicStreamsTests(unittest.TestCase):
         self.addCleanup(self._ensure_patch.stop)
         self._youtubejs_patch = patch(
             "player.youtube_music.streams.resolve_youtubejs_stream",
-            side_effect=RuntimeError("YouTube.js indisponível no teste"),
+            side_effect=RuntimeError("YouTube.js timed out"),
         )
         self._youtubejs_patch.start()
         self.addCleanup(self._youtubejs_patch.stop)
@@ -110,6 +110,35 @@ class YouTubeMusicStreamsTests(unittest.TestCase):
             user_agent="Mozilla/5.0 Teste",
         )
         self._ensure_mock.assert_not_called()
+
+    def test_youtubejs_format_failure_does_not_fall_back_to_ytdlp(self):
+        with patch("player.youtube_music.streams.load_saved_playback_auth", return_value=YouTubeMusicPlaybackAuth()), patch(
+            "player.youtube_music.streams.youtubejs_resolver_enabled", return_value=True
+        ), patch(
+            "player.youtube_music.streams.resolve_youtubejs_stream",
+            side_effect=RuntimeError("ANDROID_VR: sem formato de áudio"),
+        ), patch(
+            "player.youtube_music.streams.ensure_yt_dlp_executable_available",
+            side_effect=RuntimeError("yt-dlp"),
+        ) as ensure_ytdlp:
+            with self.assertRaisesRegex(RuntimeError, "sem formato de áudio"):
+                resolve_stream_playback("https://www.youtube.com/watch?v=abc123DEF45")
+            with self.assertRaisesRegex(RuntimeError, "sem formato de áudio"):
+                resolve_stream_playback("https://www.youtube.com/watch?v=abc123DEF45")
+        ensure_ytdlp.assert_not_called()
+
+    def test_youtubejs_connection_failure_uses_ytdlp(self):
+        with patch("player.youtube_music.streams.load_saved_playback_auth", return_value=YouTubeMusicPlaybackAuth()), patch(
+            "player.youtube_music.streams.youtubejs_resolver_enabled", return_value=True
+        ), patch(
+            "player.youtube_music.streams.resolve_youtubejs_stream",
+            side_effect=RuntimeError("YouTube.js timed out"),
+        ), patch(
+            "player.youtube_music.streams.ensure_yt_dlp_executable_available",
+            side_effect=RuntimeError("yt-dlp"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "yt-dlp"):
+                resolve_stream_playback("https://www.youtube.com/watch?v=abc123DEF45")
 
     def test_missing_javascript_runtime_error_message_matches_expected_text(self):
         self.assertTrue(

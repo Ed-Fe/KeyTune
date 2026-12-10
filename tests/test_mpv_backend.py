@@ -272,9 +272,13 @@ class MPVPlayerTests(unittest.TestCase):
         end_reached = self._count_end_reached(player)
 
         self._set_eof_reached(core, True)
-        # Advancing to the next track reloads and clears the end state.
+        # Advancing to the next track reloads. A True left over from the
+        # previous file is not another end; the new file has to leave eof first.
         player.set_media(mpv_backend.MPVMedia(path="next.mp3"))
         player.play()
+        self._set_eof_reached(core, True)
+        self.assertEqual(len(end_reached), 1)
+        self._set_eof_reached(core, False)
         self._set_eof_reached(core, True)
 
         self.assertEqual(len(end_reached), 2)
@@ -582,6 +586,31 @@ class MPVPlayerTests(unittest.TestCase):
 
         self.assertEqual(core.time_pos, 32.0)
         self.assertFalse(core.pause)
+
+    def test_get_time_uses_playback_time_when_time_pos_stays_at_zero(self):
+        player = mpv_backend.MPVPlayer(video_output_enabled=False)
+        media = mpv_backend.MPVMedia(path="https://example.test/audio")
+        player.set_media(media)
+        player.play()
+
+        core = self.fake_module.created_players[0]
+        core.time_pos = 0
+        core.duration = 268
+        core.playback_time = 58.4
+
+        self.assertEqual(player.get_time(), 58400)
+        self.assertEqual(player.get_length(), 268000)
+
+    def test_get_time_keeps_time_pos_when_it_advances(self):
+        player = mpv_backend.MPVPlayer(video_output_enabled=False)
+        player.set_media(mpv_backend.MPVMedia(path="song.mp3"))
+        player.play()
+
+        core = self.fake_module.created_players[0]
+        core.time_pos = 12.2
+        core.playback_time = 40.0
+
+        self.assertEqual(player.get_time(), 12200)
 
     def test_snapshot_returns_none_when_no_media_loaded(self):
         player = mpv_backend.MPVPlayer(video_output_enabled=False)

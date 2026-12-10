@@ -4,7 +4,7 @@ import { clientFor } from "../lib/clients.mjs";
 import { requireVideoId } from "../lib/text.mjs";
 import { registerStream } from "./stream_proxy.mjs";
 
-const PROBE_TIMEOUT_MS = 15_000;
+const PROBE_TIMEOUT_MS = 4_000;
 
 async function measuredLength(format, streamUrl) {
   let contentLength = Number(format.content_length) || Number(new URL(streamUrl).searchParams.get("clen")) || 0;
@@ -25,20 +25,16 @@ async function measuredLength(format, streamUrl) {
   return contentLength;
 }
 
-// Do que já sabemos que toca inteiro para o que ainda é uma aposta: o ANDROID com o vídeo
-// 360p (itag 18) vem primeiro; o áudio puro do YTMUSIC e do MWEB só entra se ele falhar.
-// Esses clientes costumam exigir um PO token e o YouTube corta o arquivo depois dos
-// primeiros blocos, por isso cada candidato é conferido antes de ser aceito.
+// O ANDROID_VR responde com o áudio cifrado. O YouTube.js decifra essa URL;
+// ela só é recusada se o arquivo vier cortado.
 const ATTEMPTS = [
-  { client: "ANDROID", pick: (info) => info.chooseFormat({ itag: 18 }) },
-  { client: "YTMUSIC", pick: audioOnly },
-  { client: "MWEB", pick: audioOnly },
+  { client: "ANDROID_VR", pick: audioFormat },
 ];
 
-function audioOnly(info) {
-  const formats = (info.streaming_data?.adaptive_formats || []).filter((f) => f.has_audio && !f.has_video);
-  const aac = formats.filter((f) => String(f.mime_type || "").startsWith("audio/mp4"));
-  const best = (list) => list.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+function audioFormat(info) {
+  const formats = (info.streaming_data?.adaptive_formats || []).filter((format) => format.has_audio && !format.has_video);
+  const aac = formats.filter((format) => String(format.mime_type || "").startsWith("audio/mp4"));
+  const best = (list) => list.sort((left, right) => (right.bitrate || 0) - (left.bitrate || 0))[0];
   const format = best(aac) || best(formats);
   if (!format) {
     throw new Error("sem formato de áudio");

@@ -75,6 +75,9 @@
 
 #### KeyTube
 
+- **Tiempo al pulsar T**: en algunas pistas de YouTube el tiempo hablado se quedaba en 0:00 con la música ya en marcha. Cuando la posición del archivo no se mueve, T usa el reloj de la reproducción.
+- **Avanzar una pista**: el final atrasado de la pista que acabas de dejar ya no avanza la lista otra vez.
+- **Apertura por YouTube.js**: la pista de YouTube Music se abre por YouTube.js. yt-dlp solo entra si falla la conexión con YouTube.js.
 - **Saltar una pista de YouTube Music con crossfade**: con el crossfade en el cambio manual activado, saltar a una pista aún no cargada podía dejar a KeyTune varios segundos sin cambiar el título ni anunciar nada, y había que pulsar `Inicio` y `Espacio` para destrabarlo. Ahora la pista entra directo cuando todavía hay que cargarla; mientras un crossfade espera, `Espacio` o `Inicio` devuelven la selección a la pista que sigue sonando.
 
 #### Accesibilidad

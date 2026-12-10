@@ -301,8 +301,9 @@ class PlayerBackendMixin:
         except (TypeError, ValueError):
             return None
 
-    def _on_media_end_reached(self, _event, player_key):
-        wx.CallAfter(self._handle_player_end_reached, player_key)
+    def _on_media_end_reached(self, event, player_key):
+        end_epoch = event if isinstance(event, int) else None
+        wx.CallAfter(self._handle_player_end_reached, player_key, end_epoch)
 
     def _on_media_player_playing(self, _event, player_key):
         wx.CallAfter(self._handle_player_started, player_key)
@@ -312,7 +313,18 @@ class PlayerBackendMixin:
         error_detail = str(getattr(event, "detail", "") or "").strip()
         wx.CallAfter(self._handle_player_error, player_key, error_detail)
 
-    def _handle_player_end_reached(self, player_key):
+    def _handle_player_end_reached(self, player_key, end_epoch=None):
+        player = self._managed_player(player_key) if hasattr(self, "_managed_player") else None
+        current_epoch = player.playback_epoch() if player is not None and hasattr(player, "playback_epoch") else None
+        if end_epoch is not None and current_epoch is not None and end_epoch != current_epoch:
+            _logger.debug(
+                "Ignoring end from an earlier load on slot %r (end=%s, current=%s).",
+                player_key,
+                end_epoch,
+                current_epoch,
+            )
+            return
+
         pending_adoption = getattr(self, "_pending_adopted_playback", None)
         if pending_adoption is not None:
             # The inherited media ended before it was tied to a playlist.

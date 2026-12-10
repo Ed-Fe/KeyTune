@@ -231,6 +231,12 @@ def _spawn_worker(script_name):
             raise RuntimeError(_("O resolvedor experimental YouTube.js não está instalado."))
 
         creation_flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+        # Os módulos são os do código-fonte. O pacote youtubei.js fica no recurso
+        # instalado; o Node só o acha se NODE_PATH apontar para esse node_modules.
+        script_dir = _youtubejs_script_dir()
+        resolver_script = script_dir / script_name
+        env = os.environ.copy()
+        env["NODE_PATH"] = str(youtubejs_package.parent)
         return subprocess.Popen(
             [node_executable, str(resolver_script), _youtubejs_cache_dir()],
             stdin=subprocess.PIPE,
@@ -239,7 +245,8 @@ def _spawn_worker(script_name):
             text=True,
             encoding="utf-8",
             errors="replace",
-            cwd=str(resolver_dir),
+            cwd=str(script_dir),
+            env=env,
             creationflags=creation_flags,
         )
 
@@ -299,6 +306,18 @@ def _youtubejs_cache_dir():
         cache_dir = os.path.join(base_dir, "KeyTune", "youtubejs-cache")
     os.makedirs(cache_dir, exist_ok=True)
     return cache_dir
+
+
+def _youtubejs_script_dir() -> Path:
+    """Os módulos .mjs que o processo executa.
+
+    No desenvolvimento eles ficam junto do código. O pacote instalado é só o
+    youtubei.js; sem isto o app continua rodando a cópia antiga do recurso.
+    """
+    source_dir = Path(__file__).resolve().parent / "youtubejs"
+    if (source_dir / _PLAYBACK_SCRIPT).is_file() and (source_dir / _ACTIONS_SCRIPT).is_file():
+        return source_dir
+    return _youtubejs_resolver_dir()
 
 
 def _youtubejs_resolver_dir() -> Path:
