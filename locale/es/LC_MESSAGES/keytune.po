@@ -10560,6 +10560,15 @@ msgstr "El navegador de KeyTune ya está abierto para que inicies sesión. Termi
 msgid "Lendo a conta do navegador..."
 msgstr "Leyendo la cuenta del navegador..."
 
+msgid "Nova rádio com {count} músicas; completando em segundo plano..."
+msgstr "Nueva radio con {count} canciones; completando en segundo plano..."
+
+msgid "Rádio atualizada com {count} músicas."
+msgstr "Radio actualizada con {count} canciones."
+
+msgid "Falha ao reproduzir {name}. Pulando para a próxima..."
+msgstr "No se pudo reproducir {name}. Saltando a la siguiente..."
+
 msgid "Abra este item na árvore e escolha um tópico para ler as mudanças."
 msgstr "Expande este elemento del árbol y elige un tema para leer los cambios."
 

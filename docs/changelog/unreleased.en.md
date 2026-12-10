@@ -76,6 +76,9 @@
 
 #### KeyTube
 
+- **Time announced with T**: on some YouTube tracks the spoken time stayed at 0:00 while the music was already playing. When the file position does not move, T uses the playback clock.
+- **Skipping one track**: a late end from the track you just left no longer advances the playlist again.
+- **Opening through YouTube.js**: a YouTube Music track opens through YouTube.js. yt-dlp is used only when the connection to YouTube.js fails.
 - **Skipping a YouTube Music track with crossfade**: with crossfade on manual track changes turned on, skipping to a track not yet loaded could leave KeyTune for several seconds without changing the title or announcing anything, and you had to press `Home` and `Space` to get it going. Now the track starts right away when it still has to be loaded; while a crossfade is waiting, `Space` or `Home` move the selection back to the track that keeps playing.
 
 #### Accessibility

@@ -76,6 +76,9 @@
 
 #### KeyTube
 
+- **Tempo ao apertar T**: em algumas faixas do YouTube o tempo falado ficava em 0:00 com a música já andando. Quando a posição do arquivo não se mexe, o T usa o relógio da reprodução.
+- **Avançar uma faixa**: o fim atrasado da faixa que você acabou de deixar não avança mais a playlist outra vez.
+- **Abertura pelo YouTube.js**: a faixa do YouTube Music abre pelo YouTube.js. O yt-dlp só entra se a conexão com o YouTube.js cair.
 - **Pular faixa do YouTube Music com crossfade**: com o crossfade na troca manual ligado, pular para uma faixa ainda não carregada podia deixar o KeyTune vários segundos sem trocar o título nem anunciar nada, e era preciso apertar `Home` e `Espaço` para destravar. Agora a faixa entra direto quando ainda precisa ser carregada; com o crossfade em andamento, `Espaço` ou `Home` voltam a seleção para a faixa que continua tocando.
 
 #### Acessibilidade

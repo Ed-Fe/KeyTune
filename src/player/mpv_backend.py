@@ -147,6 +147,12 @@ class MPVPlayer:
         # ``eof-reached`` property; this tracks its last value so we only react
         # to the transition into the "reached end" state.
         self._eof_reached_state = False
+        # Sobe a cada carga ou parada. O fim da faixa carrega o valor da hora
+        # em que aconteceu; um fim atrasado da faixa anterior não vale mais.
+        self._playback_epoch = 0
+        # Depois de pular, o MPV ainda pode dizer que a faixa antiga acabou.
+        # Isso só volta a valer quando ``eof-reached`` passa por falso na nova.
+        self._ignore_eof_until_false = False
         self._subtitle_epoch = 0
         self._audio_filters_applied = False
         # Pular silêncio: a velocidade do usuário fica em ``_base_rate`` e o
@@ -315,7 +321,7 @@ class MPVPlayer:
             # track keeps working if ``keep-open`` is ever turned off. Guard
             # against the eof-reached observer having already reported this same
             # end so we never advance twice.
-            if is_eof and not self._eof_reached_state:
+            if is_eof and not self._eof_reached_state and not self._ignore_eof_until_false:
                 self._needs_load = True
                 self._eof_reached_state = True
                 self._emit_natural_end(event)
@@ -332,6 +338,7 @@ class MPVPlayer:
 
         @self._player.event_callback("file-loaded")
         def _on_file_loaded(event):
+            self._release_eof_ignore_if_clear()
             media = self._media
             if media is not None and media.audio_track_id is not None:
                 tracks = self.list_audio_tracks()
@@ -351,13 +358,17 @@ class MPVPlayer:
         # end-of-track signal. We emit only on the False/None -> True edge.
         def _on_eof_reached(_property_name, value):
             reached = bool(value)
-            if reached and not self._eof_reached_state:
-                self._eof_reached_state = True
-                self._needs_load = True
-                _logger.debug("eof-reached became True; emitting end-of-track.")
-                self._emit_natural_end(None)
-            elif not reached:
+            if not reached:
                 self._eof_reached_state = False
+                self._ignore_eof_until_false = False
+                return
+            if self._ignore_eof_until_false or self._eof_reached_state:
+                self._eof_reached_state = True
+                return
+            self._eof_reached_state = True
+            self._needs_load = True
+            _logger.debug("eof-reached became True; emitting end-of-track.")
+            self._emit_natural_end(self._playback_epoch)
 
         try:
             self._player.observe_property("eof-reached", _on_eof_reached)
@@ -463,6 +474,26 @@ class MPVPlayer:
         with self._silence_lock:
             return self._silence_skip_active()
 
+    def playback_epoch(self) -> int:
+        """Identifica a carga atual. Um fim de faixa de uma carga anterior não combina."""
+        return int(self._playback_epoch)
+
+    def _begin_replacement(self) -> None:
+        """A faixa que estava tocando deixa de poder encerrar a playlist."""
+        self._playback_epoch += 1
+        self._ignore_eof_until_false = True
+        self._eof_reached_state = True
+
+    def _release_eof_ignore_if_clear(self) -> None:
+        try:
+            raw = self._player.eof_reached
+        except Exception:
+            return
+        if raw is None or bool(raw):
+            return
+        self._ignore_eof_until_false = False
+        self._eof_reached_state = False
+
     def _emit_natural_end(self, event):
         media = self._media
         if media is not None and media.is_live:
@@ -564,8 +595,13 @@ class MPVPlayer:
             else:
                 self._player.pause = False
             # A fresh load clears any previous end-of-track state so the next
-            # eof-reached transition is detected.
-            self._eof_reached_state = False
+            # eof-reached transition is detected. A True left over from the
+            # file we just replaced is ignored until the property goes false.
+            if self._loaded_media_path or self._eof_reached_state:
+                self._begin_replacement()
+            else:
+                self._playback_epoch += 1
+                self._eof_reached_state = False
             # The A-B loop points are options in MPV and would survive into the
             # next file; they belong to the media they were marked on.
             self.clear_ab_loop()
@@ -598,7 +634,7 @@ class MPVPlayer:
         self._player.pause = True
 
     def stop(self):
-        self._eof_reached_state = False
+        self._begin_replacement()
         self._update_silence_state(lambda tracker: tracker.mark_discontinuity())
         try:
             self._player.stop()
@@ -893,17 +929,28 @@ class MPVPlayer:
                     pass
         return adjusted
 
-    def get_time(self):
+    def _position_seconds(self, property_name):
         try:
-            time_pos = self._player.time_pos
-        except Exception:
-            return -1
+            raw = self._get_runtime_property(property_name, default=None)
+            if raw is None:
+                return None
+            return max(0.0, float(raw))
+        except (TypeError, ValueError):
+            return None
+
+    def get_time(self):
+        # ``time-pos`` is the seek position. On some network streams it stays at
+        # 0 while audio plays and ``duration`` is already known; ``playback-time``
+        # is the clock the listener hears. Prefer it only in that case so seeks
+        # and local files keep using ``time-pos``.
+        time_pos = self._position_seconds("time-pos")
+        if time_pos is None or time_pos < 0.5:
+            playback_time = self._position_seconds("playback-time")
+            if playback_time is not None and (time_pos is None or playback_time > time_pos + 0.5):
+                return int(round(playback_time * 1000))
         if time_pos is None:
             return -1
-        try:
-            return int(round(float(time_pos) * 1000))
-        except (TypeError, ValueError):
-            return -1
+        return int(round(time_pos * 1000))
 
     def get_public_playback_labels(self) -> tuple[str, str]:
         """Tagged display metadata only; do not fall back to paths or URLs."""
