@@ -11,7 +11,6 @@ from ...playlists.queue_dialog import QueueManagerDialog
 from ...preferences import AudioOutputDialog, PreferencesDialog
 from ...restart import request_restart
 from ...announcements import ANNOUNCE_CONFIRMATIONS, ANNOUNCE_ERRORS, ANNOUNCE_PLAYBACK
-from ...volume_boost import clamp_user_volume, volume_boost_limit
 
 _logger = get_logger(__name__)
 
@@ -57,10 +56,6 @@ class AppCommandsMixin:
 
         if self.current_volume == previous_settings.default_volume:
             self.current_volume = self.settings.default_volume
-            self._apply_current_volume()
-        limited_volume = clamp_user_volume(self.current_volume, volume_boost_limit(self.settings))
-        if limited_volume != self.current_volume:
-            self.current_volume = limited_volume
             self._apply_current_volume()
 
         if self.settings.disable_video_output != previous_settings.disable_video_output:

@@ -1,14 +1,5 @@
 from ...constants import PROGRESS_GAUGE_RANGE, REPEAT_OFF
 from ...easter_eggs import MaxVolumeCounter, max_volume_message
-from ...volume_boost import (
-    clamp_user_volume,
-    describe_volume,
-    peak_limit_message,
-    peak_limits_boost,
-    safe_boost_gain,
-    unknown_peak_message,
-    volume_boost_limit,
-)
 from ...i18n import _
 from .live import is_live_media
 from .announcer import cut_track_announcement, reset_track_announcement
@@ -181,34 +172,13 @@ class PlaybackControlsMixin:
         counter = getattr(self, "_max_volume_counter", None)
         if counter is None:
             counter = self._max_volume_counter = MaxVolumeCounter()
-        limit = volume_boost_limit(getattr(self, "settings", None))
-        previous_volume = self.current_volume
-        reached_fifth_attempt = counter.feed(previous_volume, delta, maximum=limit)
-        self.current_volume = clamp_user_volume(previous_volume + delta, limit)
+        reached_fifth_attempt = counter.feed(self.current_volume, delta)
+        self.current_volume = max(0, min(100, self.current_volume + delta))
         self._apply_current_volume()
         if announce:
             self._announce_current_volume()
-        elif delta > 0 and self.current_volume > 100:
-            self._announce_volume_boost_limit(previous_volume)
         if reached_fifth_attempt:
             self._announce(max_volume_message())
-
-    def _track_peak_state(self):
-        player = getattr(self, "player", None)
-        known = bool(callable(getattr(player, "track_peak_known", None)) and player.track_peak_known())
-        peak = player.track_peak() if known and callable(getattr(player, "track_peak", None)) else None
-        return peak, known
-
-    def _announce_volume_boost_limit(self, previous_volume):
-        """Avisa quando subir o volume não aumenta o som, porque o pico da faixa segurou."""
-        peak, known = self._track_peak_state()
-        if not known:
-            return
-        if peak is None:
-            self._announce(unknown_peak_message())
-            return
-        if peak_limits_boost(peak, self.current_volume) and safe_boost_gain(peak, self.current_volume) <= safe_boost_gain(peak, previous_volume) + 1e-6:
-            self._announce(peak_limit_message())
 
     def _format_playback_rate(self, rate):
         return f"{rate:g}x"
@@ -433,18 +403,11 @@ class PlaybackControlsMixin:
             _("{current} de {total}. {percent}%.").format(current=current_label, total=total_label, percent=percentage),
         )
 
-    def _playback_volume_status(self):
-        if self.current_volume <= 100:
-            return _("Volume {volume}%.").format(volume=self.current_volume)
-        peak, known = self._track_peak_state()
-        return describe_volume(self.current_volume, peak, peak_known=known)
-
     def _announce_current_volume(self):
         if monitoring_enabled(getattr(self, "settings", None)):
             self._announce(self._monitor_and_broadcast_volume_status())
         else:
-            peak, known = self._track_peak_state()
-            self._announce(describe_volume(self.current_volume, peak, peak_known=known))
+            self._announce(f"{self.current_volume}%.")
 
     def _append_sleep_timer_status(self, status_parts):
         sleep_timer_sentence = getattr(self, "_sleep_timer_status_sentence", None)
@@ -519,7 +482,7 @@ class PlaybackControlsMixin:
         status_parts.append(
             self._monitor_and_broadcast_volume_status()
             if monitoring_enabled(getattr(self, "settings", None))
-            else self._playback_volume_status()
+            else _("Volume {volume}%.").format(volume=self.current_volume)
         )
         status_parts.extend(self._status_setting_parts(state))
         if current_tab and current_tab is not state:

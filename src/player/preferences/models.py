@@ -114,7 +114,6 @@ from ..equalizer.dynamics import DEFAULT_COMPRESSOR_MODE, normalize_compressor_m
 from ..equalizer.effects import DEFAULT_EFFECT, normalize_effect
 from ..equalizer.loudness import DEFAULT_VOLUME_NORMALIZATION_ENABLED
 from ..replaygain import DEFAULT_REPLAYGAIN_MODE, normalize_replaygain_mode
-from ..volume_boost import DEFAULT_VOLUME_BOOST_LIMIT, normalize_volume_boost_limit
 from ..equalizer.models import DEFAULT_EQUALIZER_PRESET_ID, EqualizerPreset
 
 
@@ -167,8 +166,6 @@ class AppSettings:
     autodj_profile: str = DEFAULT_AUTODJ_PROFILE
     autodj_beats: int = DEFAULT_AUTODJ_BEATS
     volume_step: int = VOLUME_STEP
-    # Teto do volume do usuário. 100 deixa o comportamento antigo; até 200 amplifica sem passar do pico.
-    volume_boost_limit: int = DEFAULT_VOLUME_BOOST_LIMIT
     seek_step_seconds: int = SEEK_STEP_MS // 1000
     shuffle_new_playlists: bool = DEFAULT_NEW_PLAYLIST_SHUFFLE
     repeat_mode_new_playlists: str = REPEAT_OFF
@@ -323,7 +320,6 @@ class AppSettings:
             "autodj_profile": self.autodj_profile,
             "autodj_beats": self.autodj_beats,
             "volume_step": self.volume_step,
-            "volume_boost_limit": self.volume_boost_limit,
             "seek_step_seconds": self.seek_step_seconds,
             "shuffle_new_playlists": self.shuffle_new_playlists,
             "repeat_mode_new_playlists": self.repeat_mode_new_playlists,
@@ -482,9 +478,6 @@ class AppSettings:
             data.get("autodj_beats"), AUTODJ_BEAT_COUNTS, settings.autodj_beats
         )
         settings.volume_step = _clamp_int(data.get("volume_step"), minimum=1, maximum=25, fallback=settings.volume_step)
-        settings.volume_boost_limit = normalize_volume_boost_limit(
-            data.get("volume_boost_limit", settings.volume_boost_limit)
-        )
         settings.seek_step_seconds = _clamp_int(
             data.get("seek_step_seconds"),
             minimum=1,

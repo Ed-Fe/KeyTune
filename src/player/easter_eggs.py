@@ -49,8 +49,8 @@ class MaxVolumeCounter:
     def __init__(self):
         self._attempts = 0
 
-    def feed(self, volume: int, delta: int, maximum: int = 100) -> bool:
-        if volume == maximum and delta > 0:
+    def feed(self, volume: int, delta: int) -> bool:
+        if volume == 100 and delta > 0:
             self._attempts += 1
             return self._attempts == 5
         self._attempts = 0
