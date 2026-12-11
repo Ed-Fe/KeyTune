@@ -75,6 +75,7 @@
 
 #### KeyTube
 
+- **Búsqueda al cerrar KeyTube**: cerrar la pestaña borra la búsqueda, lo que abriste desde ella y el texto del campo. Al abrirla de nuevo, esa búsqueda no vuelve. Las otras listas siguen donde estaban.
 - **Tiempo al pulsar T**: en algunas pistas de YouTube el tiempo hablado se quedaba en 0:00 con la música ya en marcha. Cuando la posición del archivo no se mueve, T usa el reloj de la reproducción.
 - **Avanzar una pista**: el final atrasado de la pista que acabas de dejar ya no avanza la lista otra vez.
 - **Apertura de las pistas de YouTube Music**: YouTube.js había dejado de abrir las pistas, porque YouTube empezó a pedir una prueba de que no eres un robot y a cortar el archivo, y cada pista esperaba de 8 a 9 segundos a yt-dlp. Ahora pide el audio de la misma forma que yt-dlp y la pista se abre en menos de 1 segundo. yt-dlp entra cuando YouTube.js no puede: transmisiones en directo, videos con restricción de edad, videos para niños, o cuando YouTube bloquea YouTube.js. Tras 3 fallos seguidos, KeyTune usa solo yt-dlp durante 5 minutos, en vez de esperar a que YouTube.js falle en cada pista. La búsqueda anticipada de la siguiente pista tampoco compite ya por el procesador con la pista que pediste.

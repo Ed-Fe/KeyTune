@@ -12,7 +12,7 @@ from player.youtube_music.playlists import build_youtube_watch_url
 from ... import interface_sounds
 from ...i18n import _
 from .comments import CommentsContext
-from .navigation import YouTubeResultsView
+from .navigation import VIEW_KIND_SEARCH, YouTubeResultsView
 from ...announcements import ANNOUNCE_CONFIRMATIONS, ANNOUNCE_ERRORS, ANNOUNCE_PROGRESS
 
 
@@ -172,7 +172,9 @@ class ChannelActionsMixin:
             return youtube_channel_search.channel_search_page(channel.browse_id, query, start, count)
 
         view = YouTubeResultsView(
-            title=youtube_channel_search.channel_search_view_title(query, channel.title), fetch_page=fetch_page
+            title=youtube_channel_search.channel_search_view_title(query, channel.title),
+            kind=VIEW_KIND_SEARCH,
+            fetch_page=fetch_page,
         )
         self._announce(_("Pesquisando {query}.").format(query=query), ANNOUNCE_PROGRESS)
         return self._load_youtube_music_results_view(

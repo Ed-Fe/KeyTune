@@ -75,6 +75,7 @@
 
 #### KeyTube
 
+- **Busca ao fechar o KeyTube**: fechar a aba apaga a pesquisa, o que foi aberto a partir dela e o texto do campo. Ao abrir de novo, essa busca não volta. As outras listas continuam de onde estavam.
 - **Tempo ao apertar T**: em algumas faixas do YouTube o tempo falado ficava em 0:00 com a música já andando. Quando a posição do arquivo não se mexe, o T usa o relógio da reprodução.
 - **Avançar uma faixa**: o fim atrasado da faixa que você acabou de deixar não avança mais a playlist outra vez.
 - **Abertura das faixas do YouTube Music**: o YouTube.js tinha deixado de abrir as faixas, porque o YouTube passou a pedir uma prova de que não é robô e a cortar o arquivo, e cada faixa esperava de 8 a 9 segundos pelo yt-dlp. Agora ele pede o áudio do mesmo jeito que o yt-dlp e a faixa abre em menos de 1 segundo. O yt-dlp entra quando o YouTube.js não consegue: transmissões ao vivo, vídeos com restrição de idade, vídeos para crianças, ou quando o YouTube barrar o YouTube.js. Depois de 3 falhas seguidas, o KeyTune usa só o yt-dlp por 5 minutos, em vez de esperar o YouTube.js falhar a cada faixa. A busca antecipada da próxima faixa também não disputa mais o processador com a faixa que você pediu.

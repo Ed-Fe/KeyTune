@@ -180,7 +180,8 @@ class LifecycleMixin:
         self._auto_load_youtube_music_library_if_needed()
 
     def _on_youtube_music_tab_closed(self):
-        self._remember_youtube_music_place()
+        if not self._discard_youtube_music_search():
+            self._remember_youtube_music_place()
         self._on_youtube_music_screen_closed()
 
     def _remember_youtube_music_place(self):

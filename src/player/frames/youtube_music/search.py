@@ -5,7 +5,7 @@ import wx
 from player.youtube_music.models import YOUTUBE_SEARCH_SOURCE_YOUTUBE, get_search_scope_option
 from player.youtube_music.playlists import looks_like_link
 
-from .navigation import YouTubeResultsView
+from .navigation import VIEW_KIND_SEARCH, YouTubeResultsView
 
 from ...playlists import PlaylistState
 from ...announcements import ANNOUNCE_CONFIRMATIONS, ANNOUNCE_ERRORS, ANNOUNCE_PROGRESS
@@ -493,6 +493,8 @@ class SearchMixin:
 
         view = YouTubeResultsView(
             title=_("Busca por {query}").format(query=query),
+            kind=VIEW_KIND_SEARCH,
+            query=query,
             fetch_page=fetch_page,
         )
         return self._load_youtube_music_results_view(
