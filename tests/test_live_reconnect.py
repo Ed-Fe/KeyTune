@@ -175,6 +175,7 @@ class LiveStartFailureTests(unittest.TestCase):
         frame._set_player_loaded_media_path = Mock()
         frame._announce = Mock()
         frame._set_status_message = Mock()
+        frame._update_title = Mock()
         frame._update_time_bar = Mock()
         frame._refresh_playlist_browser = Mock()
         frame._schedule_live_reconnect = Mock()

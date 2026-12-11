@@ -25,6 +25,8 @@ from player.youtube_music.live_streams import (
 )
 from player.youtube_music.service import YouTubeMusicService
 from player.youtube_music.streams import ResolvedStreamPlayback, resolve_stream_playback
+from player.youtube_music.youtubejs_health import youtubejs_health
+from player.youtube_music.youtubejs_worker import YouTubeJSFallbackError
 
 LIVE_URL = "https://www.youtube.com/watch?v=abc123DEF45"
 
@@ -139,13 +141,17 @@ class SelectLiveFormatTests(unittest.TestCase):
 class ResolveLiveStreamTests(unittest.TestCase):
     def setUp(self):
         configure_youtube_dependency_management(managed_install_enabled=False, auto_update_enabled=True)
+        # Cada teste começa com o YouTube.js fora da pausa por falhas seguidas.
+        youtubejs_health.reset()
+        self.addCleanup(youtubejs_health.reset)
         for target, kwargs in (
             ("player.youtube_music.streams.find_all_available_javascript_runtimes",
              {"return_value": {"node": "C:/fake/node.exe"}}),
             ("player.youtube_music.streams.ensure_yt_dlp_executable_available", {}),
             ("player.youtube_music.streams.youtubejs_resolver_enabled", {"return_value": True}),
+            # Como o YouTube.js responde a uma live: ele não a abre e manda para o yt-dlp.
             ("player.youtube_music.streams.resolve_youtubejs_stream",
-             {"side_effect": RuntimeError("YouTube.js timed out")}),
+             {"side_effect": YouTubeJSFallbackError("O YouTube.js não abre transmissões ao vivo.", "live")}),
             ("player.youtube_music.streams.load_saved_playback_auth",
              {"return_value": YouTubeMusicPlaybackAuth()}),
         ):

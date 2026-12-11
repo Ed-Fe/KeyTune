@@ -39,10 +39,15 @@ class PlaybackEngineMixin:
 
     def _resolve_playback_request_details(self, request):
         request_serial = request.get("serial")
+        allow_youtubejs = request.get("allow_youtubejs")
+        if request.get("expect_live") or request.get("live_reconnect"):
+            # Já se sabe que é uma transmissão ao vivo, que o YouTube.js não abre:
+            # vai direto ao yt-dlp, sem esperar o YouTube.js falhar primeiro.
+            allow_youtubejs = False
         with stream_resolution_context(
             channel="playback",
             is_cancelled=lambda: request_serial != self._playback_request_serial,
-            allow_youtubejs=request.get("allow_youtubejs"),
+            allow_youtubejs=allow_youtubejs,
         ):
             return self._resolve_media_for_playback_details(request["media_path"])
 
@@ -467,6 +472,19 @@ class PlaybackEngineMixin:
                 self._refresh_playlist_browser()
             else:
                 self._set_player_loaded_media_path(player_key, None)
+                if not (
+                    request.get("crossfade")
+                    or request.get("live_ended")
+                    or request.get("live_reconnect")
+                ):
+                    # Nothing to go back to: the selection stays on the track
+                    # that failed, and nothing is playing. _play_media no longer
+                    # refreshes the UI before loading, so do it here or the
+                    # title keeps naming the track that was stopped.
+                    state.was_playing = False
+                    self._update_title()
+                    self._update_time_bar()
+                    self._refresh_playlist_browser()
             if request.get("crossfade"):
                 if self._fallback_pending_crossfade_to_regular_playback():
                     return

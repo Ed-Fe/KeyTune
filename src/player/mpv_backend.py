@@ -18,16 +18,6 @@ from .audio_output import (
 from .log import get_logger
 from .mpv_runtime import ensure_c_numeric_locale
 from .replaygain import mpv_replaygain_value, remove_filter_from_chain, track_list_has_replaygain
-from .volume_boost import (
-    VOLUME_BOOST_LABEL,
-    cached_file_peak,
-    chain_with_volume_boost,
-    is_local_media_file,
-    measure_file_peak,
-    peak_from_track_list,
-    remember_file_peak,
-    safe_boost_gain,
-)
 from .silence_skip import (
     SILENCE_DETECT_LABEL,
     SilenceTracker,
@@ -40,14 +30,8 @@ _logger = get_logger(__name__)
 
 
 def _has_commandable_label(filter_chain: str) -> bool:
-    """Whether the chain has a labelled filter other than the silence detector.
-
-    The volume boost is labelled so ``af-command`` can change its gain without
-    rebuilding the chain. Rewriting the same chain would restart the equalizer
-    and the normalizer, so that label is not a reason to write ``af`` again.
-    """
-    reduced = filter_chain.replace(f"@{SILENCE_DETECT_LABEL}:", "").replace(f"@{VOLUME_BOOST_LABEL}:", "")
-    return "@" in reduced
+    """Whether the chain has a labelled filter other than the silence detector."""
+    return "@" in filter_chain.replace(f"@{SILENCE_DETECT_LABEL}:", "")
 
 _mpv_module = None
 
@@ -171,16 +155,6 @@ class MPVPlayer:
         self._media_has_replaygain = False
         # Até o MPV abrir a mídia nova, o valor acima ainda é o da anterior.
         self._media_replaygain_known = False
-        # Amplificação acima de 100%. O pico fica desconhecido até a tag ou a
-        # medição; enquanto isso o ganho extra é 1 (não estoura).
-        self._output_volume_percent = 100.0
-        self._volume_boost_gain = 1.0
-        self._track_peak = None
-        self._track_peak_known = False
-        self._peak_path = None
-        self._peak_scan_token = 0
-        self._peak_scan_started_token = None
-        self._track_peak_listener = None
         player_kwargs = {
             "input_default_bindings": False,
             "input_vo_keyboard": False,
@@ -333,7 +307,6 @@ class MPVPlayer:
             # Só depois de abrir o arquivo o MPV diz se ele tem ReplayGain. A
             # cadeia só é reescrita quando isso muda o que ela deve ter.
             self._refresh_replaygain_for_media()
-            self._refresh_track_peak_for_media()
             self._event_manager.emit(PlayerEventType.MEDIA_PLAYER_PLAYING, event)
 
         @self._player.event_callback("file-loaded")
@@ -606,7 +579,6 @@ class MPVPlayer:
             # next file; they belong to the media they were marked on.
             self.clear_ab_loop()
             self._media_replaygain_known = False
-            self._forget_track_peak()
             # Uma carga nova esquece a fala anterior. Pausa e retomada não
             # passam por aqui, então não repetem a legenda.
             self._subtitle_epoch += 1
@@ -655,70 +627,10 @@ class MPVPlayer:
             return False
 
     def audio_set_volume(self, volume):
-        # 0–100 continua sendo o volume do MPV. Acima disso, ``apply_output_volume``.
         try:
             self._player.volume = max(0, min(100, int(volume)))
         except Exception:
             pass
-
-    def apply_output_volume(self, volume):
-        """Aplica o volume do usuário. Até 100% só no MPV; acima, no filtro de pico."""
-        try:
-            volume = float(volume)
-        except (TypeError, ValueError):
-            return
-        if volume < 0 or volume != volume:
-            volume = 0.0
-        self._output_volume_percent = volume
-        self.audio_set_volume(volume)
-        peak = self._track_peak if self._track_peak_known else None
-        self.set_volume_boost_gain(safe_boost_gain(peak, volume))
-
-    def set_track_peak_listener(self, callback):
-        """Chamado com ``(pico, conhecido)`` quando o pico da faixa muda. Pode ser outra thread."""
-        self._track_peak_listener = callback
-
-    def track_peak(self):
-        return self._track_peak if self._track_peak_known else None
-
-    def track_peak_known(self) -> bool:
-        return bool(self._track_peak_known)
-
-    def set_volume_boost_gain(self, gain: float):
-        """Ganho linear do filtro de amplificação. 1 tira o filtro da cadeia."""
-        try:
-            gain = float(gain)
-        except (TypeError, ValueError):
-            gain = 1.0
-        if gain < 1.0 or gain != gain:
-            gain = 1.0
-        gain = round(gain, 6)
-        with self._filter_lock:
-            previous = self._volume_boost_gain
-            same_chain = chain_with_volume_boost(getattr(self, "_audio_filter_chain", "") or "", gain) == (
-                getattr(self, "_audio_filter_chain", None) or ""
-            )
-            if abs(gain - previous) < 5e-7 and same_chain:
-                return
-            self._volume_boost_gain = gain
-            # Mudar só o número reescreveria o equalizador inteiro. O comando
-            # atualiza o filtro que já está na cadeia.
-            if previous > 1.0 and gain > 1.0 and self._chain_has_volume_boost():
-                if self.command_audio_filter(VOLUME_BOOST_LABEL, "volume", f"{gain:.6f}"):
-                    self._audio_filter_chain = chain_with_volume_boost(self._audio_filter_chain or "", gain)
-                    return
-            self._rewrite_filters_if_changed()
-
-    def _chain_has_volume_boost(self) -> bool:
-        return f"@{VOLUME_BOOST_LABEL}:" in str(getattr(self, "_audio_filter_chain", "") or "")
-
-    def _forget_track_peak(self):
-        self._peak_scan_token += 1
-        self._peak_path = None
-        self._track_peak = None
-        self._track_peak_known = False
-        self._peak_scan_started_token = None
-        self.set_volume_boost_gain(1.0)
 
     def audio_set_mute(self, muted):
         # A propriedade mute do mpv é separada do volume: silenciar não mexe no volume do usuário.
@@ -1032,7 +944,7 @@ class MPVPlayer:
         chain = self._requested_audio_filter_chain or ""
         if self._replaygain_mode != "no" and self._media_has_replaygain and self._replaygain_replaces:
             chain = remove_filter_from_chain(chain, self._replaygain_replaces)
-        return chain_with_volume_boost(chain, self._volume_boost_gain)
+        return chain
 
     def _write_audio_filters(self, filter_chain: str):
         filter_chain = filter_chain or ""
@@ -1073,9 +985,6 @@ class MPVPlayer:
                 _logger.warning("Could not set MPV replaygain to %s", value)
                 return
             self._replaygain_mode = value
-            # O pico seguro muda com o ganho do ReplayGain. Relê a tag.
-            self._peak_path = None
-            self._refresh_track_peak_for_media()
             self._rewrite_filters_if_changed()
 
     def get_replaygain_mode(self) -> str:
@@ -1097,80 +1006,12 @@ class MPVPlayer:
             self._rewrite_filters_if_changed()
 
     def _rewrite_filters_if_changed(self):
-        """Reescreve a cadeia só se o que o MPV deve tocar mudou: reescrever à toa reinicia os filtros."""
+        """Reescreve a cadeia só se a parte do ReplayGain mudou: reescrever à toa reinicia os filtros."""
+        if self._requested_audio_filter_chain is None:
+            return
         effective = self._effective_audio_filter_chain()
         if effective != (getattr(self, "_audio_filter_chain", None) or ""):
             self._write_audio_filters(effective)
-
-    def _refresh_track_peak_for_media(self):
-        path = str(self._loaded_media_path or "")
-        if path != self._peak_path:
-            self._peak_scan_token += 1
-            self._peak_path = path
-            self._track_peak = None
-            self._track_peak_known = False
-            self._peak_scan_started_token = None
-        token = self._peak_scan_token
-        try:
-            track_list = self._player.track_list
-        except Exception:
-            track_list = None
-        peak = peak_from_track_list(track_list, self._replaygain_mode)
-        if peak is not None:
-            self._peak_scan_token += 1
-            self._publish_track_peak(peak, True)
-            return
-        if self._track_peak_known or self._peak_scan_started_token == token:
-            return
-        cached = cached_file_peak(path)
-        if cached is not None:
-            self._publish_track_peak(cached, True)
-            return
-        if not is_local_media_file(path):
-            # Sem tag e sem arquivo para medir: não amplifica.
-            self._publish_track_peak(None, True)
-            return
-        self._peak_scan_started_token = token
-        self._publish_track_peak(None, False)
-        threading.Thread(
-            target=self._scan_file_peak,
-            args=(path, token),
-            name="keytune-volume-peak",
-            daemon=True,
-        ).start()
-
-    def _scan_file_peak(self, path, token):
-        peak = measure_file_peak(path)
-        if token != self._peak_scan_token or path != str(self._loaded_media_path or ""):
-            return
-        if peak is not None:
-            remember_file_peak(path, peak)
-        self._publish_track_peak(peak, True)
-
-    def _publish_track_peak(self, peak, known):
-        listener = None
-        with self._filter_lock:
-            self._track_peak = peak
-            self._track_peak_known = bool(known)
-            self._apply_boost_for_output_volume_locked()
-            listener = self._track_peak_listener
-        if listener is None:
-            return
-        try:
-            listener(self._track_peak if self._track_peak_known else None, self._track_peak_known)
-        except Exception:
-            _logger.exception("Error in track peak listener")
-
-    def _apply_boost_for_output_volume_locked(self):
-        peak = self._track_peak if self._track_peak_known else None
-        self._volume_boost_gain = round(safe_boost_gain(peak, self._output_volume_percent), 6)
-        if self._volume_boost_gain > 1.0 and self._chain_has_volume_boost():
-            updated = chain_with_volume_boost(self._audio_filter_chain or "", self._volume_boost_gain)
-            if updated != (self._audio_filter_chain or ""):
-                if self.command_audio_filter(VOLUME_BOOST_LABEL, "volume", f"{self._volume_boost_gain:.6f}"):
-                    self._audio_filter_chain = updated
-                    return
-        self._rewrite_filters_if_changed()
 
     # ------------------------------------------------------------------
     # Repetição A-B

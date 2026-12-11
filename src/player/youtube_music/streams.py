@@ -30,8 +30,10 @@ from .yt_dlp_runtime import extract_info as extract_yt_dlp_info
 from .yt_dlp_runtime import find_all_available_javascript_runtimes
 from .yt_dlp_runtime import find_incompatible_javascript_runtimes
 from .audio_tracks import yt_dlp_formats_for_selector
+from .youtubejs_health import youtubejs_health
 from .youtubejs_runtime import (
     PlaybackRequestSupersededError,
+    YouTubeJSFallbackError,
     current_allow_youtubejs_override,
     is_current_resolution_cancelled,
     resolve_stream as resolve_youtubejs_stream,
@@ -43,8 +45,31 @@ from ..i18n import _
 _logger = get_logger(__name__)
 
 
+def _should_fall_back_to_ytdlp(exc: BaseException) -> bool:
+    """O yt-dlp substitui o YouTube.js só quando vale a pena.
+
+    Vale quando a conexão com o YouTube.js cai, quando ele demora demais ou não
+    está instalado, e nos vídeos que ele não abre: transmissões ao vivo e
+    vídeos com restrição de idade. Qualquer outro erro (vídeo removido, sem
+    formato...) falha na hora, sem esperar o yt-dlp.
+    """
+    if isinstance(exc, (YouTubeJSFallbackError, TimeoutError)):
+        return True
+    return _is_youtubejs_connection_error(exc)
+
+
+def _youtubejs_fallback_reason(exc: BaseException) -> str:
+    """Por que o yt-dlp assumiu: o motivo que o YouTube.js deu, ou a queda de conexão."""
+    reason = str(getattr(exc, "reason", "") or "")
+    if reason:
+        return reason
+    if isinstance(exc, TimeoutError):
+        return "timeout"
+    return "connection"
+
+
 def _is_youtubejs_connection_error(exc: BaseException) -> bool:
-    """O yt-dlp só substitui o YouTube.js quando a rede ou o processo dele cai."""
+    """A rede ou o processo do YouTube.js caiu."""
     message = " ".join(str(exc).split()).casefold()
     if not message:
         return False
@@ -189,7 +214,12 @@ def resolve_stream_playback(
         else (bool(allow_youtubejs) and bool(allow_youtubejs_override))
     )
 
-    if effective_allow_youtubejs and not audio_track and youtubejs_resolver_enabled():
+    if (
+        effective_allow_youtubejs
+        and not audio_track
+        and youtubejs_resolver_enabled()
+        and not youtubejs_health.is_paused()
+    ):
         youtubejs_started_at = time.monotonic()
         try:
             youtubejs_stream = resolve_youtubejs_stream(
@@ -197,6 +227,7 @@ def resolve_stream_playback(
                 cookie_header="",
                 user_agent=playback_auth.user_agent if use_saved_auth else "",
             )
+            youtubejs_health.record_success()
             _logger.info(
                 "YouTube.js resolved the stream in %.2f second(s)",
                 time.monotonic() - youtubejs_started_at,
@@ -216,18 +247,21 @@ def resolve_stream_playback(
         except Exception as exc:
             if is_current_resolution_cancelled():
                 raise PlaybackRequestSupersededError("Playback request superseded.") from exc
-            if not _is_youtubejs_connection_error(exc):
+            if not _should_fall_back_to_ytdlp(exc):
                 _logger.warning(
                     "YouTube.js stream resolution failed after %.2f second(s): %s",
                     time.monotonic() - youtubejs_started_at,
                     sanitize_sensitive_text(exc),
                 )
                 raise
+            fallback_reason = _youtubejs_fallback_reason(exc)
             _logger.warning(
-                "YouTube.js connection failed after %.2f second(s); falling back to yt-dlp: %s",
+                "YouTube.js could not resolve the stream after %.2f second(s) (%s); falling back to yt-dlp: %s",
                 time.monotonic() - youtubejs_started_at,
+                fallback_reason,
                 sanitize_sensitive_text(exc),
             )
+            youtubejs_health.record_failure(fallback_reason)
 
     ensure_yt_dlp_executable_available()
 

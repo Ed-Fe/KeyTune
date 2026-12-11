@@ -338,7 +338,11 @@ def extract_info(
     quiet: bool = True,
     no_warnings: bool = False,
 ) -> YtDlpJsonResponse:
-    from .youtubejs_runtime import PlaybackRequestSupersededError, is_current_resolution_cancelled
+    from .youtubejs_runtime import (
+        PlaybackRequestSupersededError,
+        current_worker_channel,
+        is_current_resolution_cancelled,
+    )
 
     executable_path = find_yt_dlp_executable_path()
     if executable_path is None:
@@ -374,6 +378,12 @@ def extract_info(
     )
 
     timeout_seconds = max(5, int(socket_timeout_seconds or 0) + 20)
+    creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    if current_worker_channel() == "prefetch":
+        # A busca antecipada não deve roubar o processador da faixa que está
+        # tocando ou carregando. No Windows, o Deno/Node que o yt-dlp abre para
+        # o desafio do YouTube herda a prioridade baixa.
+        creation_flags |= getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
     try:
         process = subprocess.Popen(
             command,
@@ -382,7 +392,7 @@ def extract_info(
             text=True,
             encoding="utf-8",
             errors="replace",
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            creationflags=creation_flags,
         )
     except FileNotFoundError as exc:
         raise RuntimeError(_("Não foi possível iniciar o executável yt-dlp.")) from exc

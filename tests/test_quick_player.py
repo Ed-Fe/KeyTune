@@ -66,9 +66,7 @@ class QuickPlayerVolumeTests(unittest.TestCase):
         settings = AppSettings(default_volume=80, restore_session_on_startup=True)
 
         self.assertEqual(initial_volume(settings, {"volume": 35}), 35)
-        self.assertEqual(initial_volume(settings, {"volume": 150}), 150)
-        self.assertEqual(initial_volume(settings, {"volume": 400}), 200)
-        self.assertEqual(initial_volume(AppSettings(volume_boost_limit=100, restore_session_on_startup=True), {"volume": 150}), 100)
+        self.assertEqual(initial_volume(settings, {"volume": 400}), 100)
 
     def test_falls_back_to_the_default_volume(self):
         restoring = AppSettings(default_volume=80, restore_session_on_startup=True)

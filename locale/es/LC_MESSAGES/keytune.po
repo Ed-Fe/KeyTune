@@ -8630,6 +8630,9 @@ msgstr "El proceso del plugin terminó antes de completar el inicio."
 msgid "O processo do plugin terminou com código {code}."
 msgstr "El proceso del plugin terminó con el código {code}."
 
+msgid "O processo do YouTube.js não pôde ser iniciado."
+msgstr "No se pudo iniciar el proceso de YouTube.js."
+
 msgid "O resolvedor experimental YouTube.js não está instalado."
 msgstr "El resolvedor experimental YouTube.js no está instalado."
 

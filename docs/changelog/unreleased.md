@@ -23,7 +23,6 @@
 
 #### Reprodução e AutoDJ
 
-- **Volume acima de 100%**: em **Preferências > Reprodução**, **Amplificação máxima (%)** (100 a 200; 100 desliga) deixa o volume passar de 100%. O trecho de 0 a 100% continua igual. O extra de cada faixa para no pico dela, para não estourar: uma faixa gravada baixa sobe mais, uma que já está no máximo fica em 100%. O pico vem da tag ReplayGain, ou o KeyTune mede o arquivo uma vez com o FFmpeg e guarda o resultado. Sem pico, como numa rádio, não há amplificação. `V` e `S` dizem quando o volume está amplificado e quando o pico da faixa já segurou o ganho.
 - **Repetição A-B**: `L` marca o início de um trecho, `L` de novo marca o fim e o trecho passa a repetir, e mais um `L` desliga. `Shift+L` repete do marcador em que a mídia está até o próximo. Enquanto o trecho repete, a próxima faixa não começa, nem o crossfade. Os itens estão em **Reprodução > Capítulos, marcadores e repetição A-B**.
 - **Modo locutor**: em **Preferências > Reprodução**, no grupo **Locutor**, uma voz anuncia cada música por cima do começo, com a música abaixando aos poucos. Com crossfade ou AutoDJ, a voz espera a transição acabar. Dá para escolher o motor de fala, a voz, a velocidade e o volume, e ouvir um exemplo.
 - **AutoDJ por playlist**: **Reprodução > AutoDJ > AutoDJ desta playlist...** (também em `Shift+F10` sobre a lista) liga ou desliga o AutoDJ só naquela playlist e escolhe o perfil, a duração da transição, os efeitos de DJ e o crossfade dela. O que não for mudado segue as preferências. Ao trocar de aba, o leitor de tela diz o AutoDJ da playlist que tem configuração própria. A escolha volta com o player e vai junto ao salvar a playlist.
@@ -78,7 +77,7 @@
 
 - **Tempo ao apertar T**: em algumas faixas do YouTube o tempo falado ficava em 0:00 com a música já andando. Quando a posição do arquivo não se mexe, o T usa o relógio da reprodução.
 - **Avançar uma faixa**: o fim atrasado da faixa que você acabou de deixar não avança mais a playlist outra vez.
-- **Abertura pelo YouTube.js**: a faixa do YouTube Music abre pelo YouTube.js. O yt-dlp só entra se a conexão com o YouTube.js cair.
+- **Abertura das faixas do YouTube Music**: o YouTube.js tinha deixado de abrir as faixas, porque o YouTube passou a pedir uma prova de que não é robô e a cortar o arquivo, e cada faixa esperava de 8 a 9 segundos pelo yt-dlp. Agora ele pede o áudio do mesmo jeito que o yt-dlp e a faixa abre em menos de 1 segundo. O yt-dlp entra quando o YouTube.js não consegue: transmissões ao vivo, vídeos com restrição de idade, vídeos para crianças, ou quando o YouTube barrar o YouTube.js. Depois de 3 falhas seguidas, o KeyTune usa só o yt-dlp por 5 minutos, em vez de esperar o YouTube.js falhar a cada faixa. A busca antecipada da próxima faixa também não disputa mais o processador com a faixa que você pediu.
 - **Pular faixa do YouTube Music com crossfade**: com o crossfade na troca manual ligado, pular para uma faixa ainda não carregada podia deixar o KeyTune vários segundos sem trocar o título nem anunciar nada, e era preciso apertar `Home` e `Espaço` para destravar. Agora a faixa entra direto quando ainda precisa ser carregada; com o crossfade em andamento, `Espaço` ou `Home` voltam a seleção para a faixa que continua tocando.
 
 #### Acessibilidade

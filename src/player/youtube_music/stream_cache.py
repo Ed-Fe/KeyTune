@@ -4,8 +4,11 @@ from urllib.parse import parse_qs, urlparse
 
 from .playlists import is_youtube_music_media as is_youtube_music_media_fn
 from .streams import ResolvedStreamPlayback
-from .youtubejs_runtime import stream_resolution_context
+from .youtubejs_runtime import stream_resolution_context, wait_for_playback_resolutions
 from ..log import get_logger
+
+# Quanto a busca antecipada espera a faixa atual achar o link antes de seguir mesmo assim.
+PREFETCH_WAIT_FOR_PLAYBACK_SECONDS = 30.0
 
 
 _logger = get_logger(__name__)
@@ -142,6 +145,8 @@ class YouTubeMusicStreamCache:
 
         def worker():
             try:
+                # A faixa que o usuário pediu busca o link primeiro; a próxima espera.
+                wait_for_playback_resolutions(PREFETCH_WAIT_FOR_PLAYBACK_SECONDS)
                 with stream_resolution_context(channel="prefetch"):
                     resolved = resolve_fn(cache_key)
                 self.cache_stream_playback(cache_key, resolved)
