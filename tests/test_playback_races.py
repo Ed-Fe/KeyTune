@@ -500,6 +500,56 @@ class PlaybackRaceTests(unittest.TestCase):
         self.assertEqual(len(started), 1 + MAX_CONSECUTIVE_AUTO_SKIPS)
         self.assertEqual(frame._announce.call_args.args[0], "Não foi possível reproduzir a mídia.")
 
+    def test_shuffle_previous_after_a_skipped_failure_returns_to_the_track_heard(self):
+        class Frame(PlaylistPlaybackMixin, PlayerBackendMixin, PlaybackEngineMixin):
+            pass
+
+        frame = Frame()
+        state = PlaylistState(title="Playlist")
+        state.set_items(["a.mp3", "b_broken.mp3", "c.mp3", "d.mp3"])
+        state.shuffle_enabled = True
+        state.playback_order = [0, 1, 2, 3]
+        state.playback_order_position = 0
+        state.shuffle_history = [state.items[0]]
+        state.shuffle_history_cursor = 0
+        frame._get_playlist_state = lambda _idx=None: state
+        frame._get_active_playlist_state = frame._get_playlist_state
+        frame._get_active_playlist_index = lambda: 0
+        frame._resolve_playlist_state_index = lambda _s: 0
+        frame._block_sensitive_action_during_youtube_music = lambda *_args, **_kw: False
+        frame._active_player_key = "primary"
+        frame._crossfade_state = None
+        frame._player_loaded_media_path = lambda _key=None: state.current_media_path
+        frame._managed_player = lambda _key=None: None
+        frame._media_label = lambda path: path
+        frame.player = Mock()
+        frame.player.get_media.return_value = None
+        frame.settings = SimpleNamespace(crossfade_on_manual_track_change=False)
+        for name in (
+            "_announce", "_set_status_message", "_cancel_crossfade_transition", "_set_active_playlist",
+            "_refresh_active_runtime_stream_title",
+        ):
+            setattr(frame, name, Mock())
+        started = []
+
+        def start(media_path, **kwargs):
+            started.append(media_path)
+            frame._player_request_contexts = {"primary": {"media_path": media_path, **kwargs}}
+
+        frame._queue_media_start = start
+
+        # A tocava; Próximo escolhe B, que falha e é pulada para C.
+        frame._play_adjacent_item(1)
+        frame._handle_player_started("primary")
+        frame._handle_player_error("primary", "")
+        self.assertEqual(started, ["b_broken.mp3", "c.mp3"])
+
+        # Anterior volta para A, que foi ouvida, e não para B.
+        frame._play_adjacent_item(-1)
+        self.assertEqual(started[-1], "a.mp3")
+        frame._play_adjacent_item(1)
+        self.assertEqual(started[-1], "c.mp3")
+
     def test_track_ending_while_the_next_one_loads_does_not_skip_it(self):
         class Frame(PlayerBackendMixin, PlaybackEngineMixin):
             pass
@@ -558,3 +608,156 @@ class PlaybackRaceTests(unittest.TestCase):
         self.assertEqual(state.current_media_path, "a.mp3")
         self.assertFalse(state.was_playing)
         self.assertEqual(frame._announce.call_args.args[0], "Não foi possível iniciar a mídia: erro.")
+
+    def _broken_playlist_frame(self, items):
+        class Frame(PlaylistPlaybackMixin, PlayerBackendMixin, PlaybackEngineMixin):
+            pass
+
+        frame = Frame()
+        state = PlaylistState(title="Playlist")
+        state.set_items(list(items))
+        frame._get_playlist_state = lambda _idx=None: state
+        frame._get_active_playlist_state = frame._get_playlist_state
+        frame._get_active_playlist_index = lambda: 0
+        frame._resolve_playlist_state_index = lambda _s: 0
+        frame._block_sensitive_action_during_youtube_music = lambda *_args, **_kw: False
+        frame._active_player_key = "primary"
+        frame._crossfade_state = None
+        frame._player_loaded_media_path = lambda _key=None: state.current_media_path
+        frame._managed_player = lambda _key=None: None
+        frame._media_label = lambda path: path
+        frame.player = Mock()
+        frame.player.get_media.return_value = None
+        frame.settings = SimpleNamespace(crossfade_on_manual_track_change=False)
+        for name in (
+            "_announce", "_set_status_message", "_cancel_crossfade_transition", "_set_active_playlist",
+            "_refresh_active_runtime_stream_title",
+        ):
+            setattr(frame, name, Mock())
+        started = []
+
+        def start(media_path, **kwargs):
+            started.append(media_path)
+            frame._player_request_contexts = {"primary": {"media_path": media_path, **kwargs}}
+
+        frame._queue_media_start = start
+        return frame, state, started
+
+    def test_error_in_the_middle_of_a_playing_track_is_reported_not_skipped(self):
+        frame, state, started = self._broken_playlist_frame(["a.mp3", "b.mp3", "c.mp3"])
+        # Chegou a "b" com Anterior: a direção gravada é para trás.
+        state.select_index(2)
+        frame._play_adjacent_item(-1)
+        self.assertEqual(started, ["b.mp3"])
+        frame._handle_player_started("primary")
+        # Já tocava havia um minuto quando a rede caiu.
+        frame._player_request_contexts["primary"]["started_at"] -= 60
+        frame._handle_player_error("primary", "")
+
+        self.assertEqual(started, ["b.mp3"])
+        self.assertEqual(state.current_media_path, "b.mp3")
+        self.assertEqual(frame._announce.call_args.args[0], "Não foi possível reproduzir a mídia.")
+
+    def test_error_right_after_opening_still_skips(self):
+        frame, state, started = self._broken_playlist_frame(["a.mp3", "b.mp3", "c.mp3"])
+        frame._play_adjacent_item(1)
+        frame._handle_player_started("primary")
+        frame._handle_player_error("primary", "")
+        self.assertEqual(started, ["b.mp3", "c.mp3"])
+
+    def test_failure_with_nowhere_to_skip_leaves_the_shuffle_history_untouched(self):
+        frame, state, _started = self._broken_playlist_frame(["a.mp3", "b.mp3"])
+        state.shuffle_enabled = True
+        state.playback_order = [0, 1]
+        state.playback_order_position = 1
+        state.current_index = 1
+        state.current_media_path = "b.mp3"
+        state.shuffle_history = ["a.mp3", "b.mp3"]
+        state.shuffle_history_cursor = 1
+
+        self.assertFalse(frame._recover_after_playback_failure(0, "b.mp3", direction=1))
+
+        self.assertEqual(state.shuffle_history, ["a.mp3", "b.mp3"])
+        self.assertEqual(state.shuffle_history_cursor, 1)
+        self.assertEqual(state.current_media_path, "b.mp3")
+        # Anterior continua voltando para a faixa ouvida antes.
+        self.assertEqual(state.peek_in_playback_order(-1), "a.mp3")
+
+    def test_http_403_retry_mark_is_cleared_once_the_track_plays(self):
+        frame = PlayerBackendMixin()
+        frame._active_player_key = "secondary"
+        frame._crossfade_state = None
+        frame._player_request_contexts = {"primary": {"media_path": "https://music.youtube.com/watch?v=x"}}
+        frame._http_403_ytdlp_retried_media = {("primary", "https://music.youtube.com/watch?v=x")}
+
+        frame._handle_player_started("primary")
+
+        self.assertEqual(frame._http_403_ytdlp_retried_media, set())
+
+    def test_failure_with_nothing_to_go_back_to_refreshes_title_and_list(self):
+        class Frame(PlaylistPlaybackMixin, PlaybackEngineMixin):
+            pass
+
+        frame = Frame()
+        state = PlaylistState(title="Playlist")
+        state.set_items(["a.mp3", "broken.mp3"])
+        frame._get_playlist_state = lambda _idx=None: state
+        frame._get_active_playlist_state = frame._get_playlist_state
+        frame._resolve_playlist_state_index = lambda _s: 0
+        frame._get_active_playlist_index = lambda: 0
+        frame._active_player_key = "primary"
+        frame._playback_request_serial = 1
+        frame._pending_playback_request_serial = 1
+        frame._player_loaded_media_paths = {"primary": "broken.mp3"}
+        frame._player_loaded_media_path = lambda k=None: frame._player_loaded_media_paths.get(k or "primary")
+        frame._set_player_loaded_media_path = lambda k, p: frame._player_loaded_media_paths.__setitem__(k, p)
+        frame._media_paths_match = lambda p1, p2: p1 == p2
+        frame._media_label = lambda p: p
+        frame._announce = Mock()
+        frame._set_status_message = Mock()
+        for name in ("_update_title", "_update_time_bar", "_refresh_playlist_browser", "_stop_player"):
+            setattr(frame, name, Mock())
+        state.select_index(1)
+        state.was_playing = True
+
+        # O MPV já tinha começado a abrir a faixa (a anterior foi parada) e não há para onde pular.
+        frame._finish_media_start(
+            {
+                "serial": 1,
+                "tab_index": 0,
+                "media_path": "broken.mp3",
+                "player_key": "primary",
+                "backend_mutated": True,
+                "auto_skip_direction": 0,
+            },
+            False,
+            "erro",
+        )
+
+        self.assertFalse(state.was_playing)
+        frame._update_title.assert_called()
+        frame._refresh_playlist_browser.assert_called()
+        self.assertIsNone(frame._player_loaded_media_paths["primary"])
+
+    def test_a_known_live_skips_youtubejs_and_goes_straight_to_ytdlp(self):
+        from player.youtube_music.youtubejs_runtime import current_allow_youtubejs_override
+
+        frame = PlaybackEngineMixin()
+        frame._playback_request_serial = 3
+        seen = {}
+
+        def resolve(_media_path):
+            seen["allow_youtubejs"] = current_allow_youtubejs_override()
+            return ("https://example.com/live.m3u8", {}, "", "", True)
+
+        frame._resolve_media_for_playback_details = resolve
+        for flags in ({"expect_live": True}, {"live_reconnect": True}):
+            with self.subTest(**flags):
+                seen.clear()
+                frame._resolve_playback_request_details({"serial": 3, "media_path": "live", **flags})
+                self.assertIs(seen["allow_youtubejs"], False)
+
+        seen.clear()
+        frame._resolve_playback_request_details({"serial": 3, "media_path": "faixa"})
+        self.assertIsNone(seen["allow_youtubejs"])
+

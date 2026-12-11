@@ -807,7 +807,7 @@ class CrossfadeMixin:
             if player is not None:
                 update_filter(player, 0.0, 0.0)
 
-    def _fallback_pending_crossfade_to_regular_playback(self):
+    def _fallback_pending_crossfade_to_regular_playback(self, allow_youtubejs=None):
         crossfade_state = getattr(self, "_crossfade_state", None)
         if not crossfade_state or crossfade_state.get("phase") != "pending":
             return False
@@ -835,6 +835,7 @@ class CrossfadeMixin:
             tab_index=tab_index,
             announce_message=announce_message,
             revert_snapshot=revert_snapshot,
+            allow_youtubejs=allow_youtubejs,
         )
         return True
 

@@ -1,0 +1,48 @@
+name: visionOS client check
+
+# O YouTube.js do KeyTune pede o áudio como o cliente visionOS do yt-dlp
+# (src/player/youtube_music/youtubejs/lib/visionos.mjs). Quando o YouTube passa a
+# recusar esses dados, o yt-dlp costuma mudar primeiro. Toda semana este workflow
+# compara os dois e abre uma issue se o yt-dlp mudou; enquanto ninguém atualiza, as
+# faixas continuam tocando pelo yt-dlp, só mais devagar.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 9 * * 1"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Compare with yt-dlp
+        id: compare
+        shell: bash
+        run: |
+          set +e
+          python3 scripts/check_visionos_client.py > report.md
+          status=$?
+          cat report.md
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          # 2: não deu para comparar (o yt-dlp reorganizou o arquivo, a rede caiu): falha o job.
+          [ "$status" -ne 2 ]
+
+      - name: Open an issue when yt-dlp changed
+        if: steps.compare.outputs.status == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "YouTube.js: update the visionOS client to match yt-dlp"
+        run: |
+          existing=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq 'length')
+          if [ "$existing" -gt 0 ]; then
+            echo "An open issue already tracks this."
+            exit 0
+          fi
+          gh issue create --title "$TITLE" --body-file report.md

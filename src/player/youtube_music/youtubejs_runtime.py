@@ -17,6 +17,7 @@ import atexit
 import contextlib
 import json
 import os
+import shutil
 import subprocess
 import threading
 from pathlib import Path
@@ -25,8 +26,9 @@ from dataclasses import dataclass
 from .auth import sanitize_sensitive_text
 from .content_locale import youtubejs_locale
 from .yt_dlp_runtime import find_all_available_javascript_runtimes
-from .youtubejs_worker import NodeWorker
+from .youtubejs_worker import NodeWorker, RequestCancelledError, YouTubeJSFallbackError
 from ..i18n import _
+from ..log import get_logger
 from ..optional_resources import (
     get_optional_resource_dir,
     install_optional_resource,
@@ -54,9 +56,16 @@ _WRITE_ACTIONS = frozenset(
         "post_vote",
     }
 )
+_logger = get_logger(__name__)
 _PLAYBACK_SCRIPT = "resolve.mjs"
+# Motivos que o resolve.mjs informa quando o vídeo é de um tipo que só o yt-dlp abre.
+_FALLBACK_REASONS = frozenset({"live", "age", "timeout", "blocked"})
 _ACTIONS_SCRIPT = "actions.mjs"
 _resolution_context = threading.local()
+# Quantas buscas de link da faixa que o usuário pediu estão em andamento; a
+# busca antecipada da próxima faixa espera por elas para não disputar o processador.
+_playback_resolutions = 0
+_playback_resolutions_idle = threading.Condition()
 
 
 class PlaybackRequestSupersededError(RuntimeError):
@@ -74,12 +83,40 @@ def stream_resolution_context(*, channel=None, is_cancelled=None, allow_youtubej
         _resolution_context.is_cancelled = is_cancelled
     if allow_youtubejs is not None:
         _resolution_context.allow_youtubejs = bool(allow_youtubejs)
+    counts_as_playback = channel == "playback"
+    if counts_as_playback:
+        _enter_playback_resolution()
     try:
         yield
     finally:
+        if counts_as_playback:
+            _leave_playback_resolution()
         _resolution_context.channel = previous_channel
         _resolution_context.is_cancelled = previous_is_cancelled
         _resolution_context.allow_youtubejs = previous_allow_youtubejs
+
+
+def _enter_playback_resolution():
+    global _playback_resolutions
+    with _playback_resolutions_idle:
+        _playback_resolutions += 1
+
+
+def _leave_playback_resolution():
+    global _playback_resolutions
+    with _playback_resolutions_idle:
+        _playback_resolutions = max(0, _playback_resolutions - 1)
+        if not _playback_resolutions:
+            _playback_resolutions_idle.notify_all()
+
+
+def wait_for_playback_resolutions(timeout: float) -> bool:
+    """Espera até nenhuma faixa pedida pelo usuário estar buscando o link.
+
+    Devolve ``False`` se o tempo acabar antes; quem espera segue mesmo assim.
+    """
+    with _playback_resolutions_idle:
+        return _playback_resolutions_idle.wait_for(lambda: not _playback_resolutions, timeout=timeout)
 
 
 def current_worker_channel() -> str:
@@ -159,7 +196,11 @@ def resolve_stream(media_url, *, cookie_header="", user_agent=""):
         }
     )
     if response.get("error"):
-        raise RuntimeError(sanitize_sensitive_text(response["error"]))
+        message = sanitize_sensitive_text(response["error"])
+        reason = str(response.get("reason") or "")
+        if reason in _FALLBACK_REASONS:
+            raise YouTubeJSFallbackError(message, reason)
+        raise RuntimeError(message)
 
     stream_url = str(response.get("stream_url") or "").strip()
     if not stream_url:
@@ -240,29 +281,43 @@ def _spawn_worker(script_name):
         resolver_script = resolver_dir / script_name
         youtubejs_package = _youtubejs_package_dir()
         if not node_executable or not os.path.isfile(resolver_script) or not os.path.isdir(youtubejs_package):
-            raise RuntimeError(_("O resolvedor experimental YouTube.js não está instalado."))
+            raise YouTubeJSFallbackError(
+                _("O resolvedor experimental YouTube.js não está instalado."), "unavailable"
+            )
 
         creation_flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
         # Os módulos são os do código-fonte. O pacote youtubei.js fica no recurso
         # instalado; o Node só o acha se NODE_PATH apontar para esse node_modules.
-        script_dir = _youtubejs_script_dir()
+        try:
+            script_dir = _youtubejs_script_dir(resolver_dir)
+        except OSError as exc:
+            raise YouTubeJSFallbackError(
+                _("O processo do YouTube.js não pôde ser iniciado."), "unavailable"
+            ) from exc
         resolver_script = script_dir / script_name
-        env = os.environ.copy()
-        env["NODE_PATH"] = str(youtubejs_package.parent)
-        return subprocess.Popen(
-            [node_executable, str(resolver_script), _youtubejs_cache_dir()],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            cwd=str(script_dir),
-            env=env,
-            creationflags=creation_flags,
-        )
+        try:
+            return _start_node(node_executable, resolver_script, script_dir, os.environ.copy(), creation_flags)
+        except OSError as exc:
+            raise YouTubeJSFallbackError(
+                _("O processo do YouTube.js não pôde ser iniciado."), "unavailable"
+            ) from exc
 
     return spawn
+
+
+def _start_node(node_executable, resolver_script, script_dir, env, creation_flags):
+    return subprocess.Popen(
+        [node_executable, str(resolver_script), _youtubejs_cache_dir()],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=str(script_dir),
+        env=env,
+        creationflags=creation_flags,
+    )
 
 
 _playback_worker = NodeWorker("playback", _spawn_worker(_PLAYBACK_SCRIPT), sanitize=sanitize_sensitive_text)
@@ -295,7 +350,7 @@ def _request_worker(request):
             replay_safe=action not in _WRITE_ACTIONS,
             is_cancelled=is_current_resolution_cancelled if is_playback else None,
         )
-    except TimeoutError as exc:
+    except RequestCancelledError as exc:
         raise PlaybackRequestSupersededError("Playback request superseded.") from exc
 
 
@@ -303,6 +358,9 @@ def _stop_worker():
     """Encerra os dois processos (os componentes vão ser trocados, por exemplo)."""
     _playback_worker.stop()
     _actions_worker.stop()
+    # Se o recurso for trocado, a cópia dos scripts do código some com ele.
+    with _source_scripts_lock:
+        _source_scripts_synced.clear()
 
 
 def _youtubejs_cache_dir():
@@ -320,16 +378,66 @@ def _youtubejs_cache_dir():
     return cache_dir
 
 
-def _youtubejs_script_dir() -> Path:
-    """Os módulos .mjs que o processo executa.
+# Arquivos e pastas dos scripts que o processo do YouTube.js executa.
+_WORKER_FILES = (_PLAYBACK_SCRIPT, _ACTIONS_SCRIPT)
+_WORKER_FOLDERS = ("lib", "handlers", "playback")
+# Pasta, dentro do recurso instalado, que recebe a cópia dos scripts do código-fonte.
+_SOURCE_SCRIPTS_FOLDER = "source-scripts"
+_source_scripts_lock = threading.Lock()
+_source_scripts_synced: set[str] = set()
 
-    No desenvolvimento eles ficam junto do código. O pacote instalado é só o
-    youtubei.js; sem isto o app continua rodando a cópia antiga do recurso.
+
+def _youtubejs_script_dir(resolver_dir: Path) -> Path:
+    """A pasta dos módulos .mjs que o processo executa.
+
+    No desenvolvimento os módulos mais novos ficam junto do código, mas ali não
+    há ``node_modules``. Módulos .mjs ignoram o ``NODE_PATH``: o Node só acha o
+    youtubei.js subindo as pastas a partir do script. Por isso os scripts do
+    código são copiados para uma pasta dentro do recurso instalado, onde o
+    ``node_modules`` fica logo acima. No app instalado não há scripts no código,
+    e o recurso é usado como está.
     """
     source_dir = Path(__file__).resolve().parent / "youtubejs"
-    if (source_dir / _PLAYBACK_SCRIPT).is_file() and (source_dir / _ACTIONS_SCRIPT).is_file():
+    resolver_dir = Path(resolver_dir)
+    if not all((source_dir / name).is_file() for name in _WORKER_FILES):
+        return resolver_dir
+    if source_dir.resolve() == resolver_dir.resolve():
         return source_dir
-    return _youtubejs_resolver_dir()
+    target_dir = resolver_dir / _SOURCE_SCRIPTS_FOLDER
+    with _source_scripts_lock:
+        # Uma cópia por execução do KeyTune: os dois processos (reprodução e
+        # ações) usam a mesma, e uma edição nos scripts vale ao reabrir o app.
+        if str(target_dir) not in _source_scripts_synced:
+            try:
+                _copy_source_scripts(source_dir, target_dir)
+            except OSError as exc:
+                # Sem a cópia, os scripts do recurso instalado ainda funcionam.
+                _logger.warning("Could not copy the YouTube.js source scripts; using the installed ones: %s", exc)
+                return resolver_dir
+            _source_scripts_synced.add(str(target_dir))
+    return target_dir
+
+
+def _copy_source_scripts(source_dir: Path, target_dir: Path) -> None:
+    """Copia os scripts por cima da cópia anterior, arquivo por arquivo.
+
+    No Windows, renomear ou apagar a pasta inteira falha com "acesso negado"
+    quando algo ainda olha para ela (o antivírus, o OneDrive, um Node antigo).
+    Sobrescrever arquivos funciona; só os que sumiram do código são apagados.
+    """
+    wanted = {Path(name) for name in _WORKER_FILES}
+    for folder in _WORKER_FOLDERS:
+        folder_dir = source_dir / folder
+        if folder_dir.is_dir():
+            wanted.update(path.relative_to(source_dir) for path in folder_dir.rglob("*") if path.is_file())
+    for relative in sorted(wanted):
+        destination = target_dir / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source_dir / relative, destination)
+    for existing in target_dir.rglob("*"):
+        if existing.is_file() and existing.relative_to(target_dir) not in wanted:
+            with contextlib.suppress(OSError):
+                existing.unlink()
 
 
 def _youtubejs_resolver_dir() -> Path:

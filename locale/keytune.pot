@@ -9450,6 +9450,10 @@ msgstr ""
 msgid "O processo do YouTube.js não passou na validação: {detail}"
 msgstr ""
 
+#: src/player/youtube_music/youtubejs_runtime.py
+msgid "O processo do YouTube.js não pôde ser iniciado."
+msgstr ""
+
 #: src/player/youtube_music/youtubejs_worker.py
 msgid "O processo do YouTube.js não respondeu."
 msgstr ""

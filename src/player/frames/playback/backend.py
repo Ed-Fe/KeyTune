@@ -2,6 +2,7 @@ import contextlib
 import queue
 import sys
 import threading
+import time
 
 
 from ...i18n import _
@@ -21,6 +22,11 @@ from ...announcements import ANNOUNCE_ERRORS
 
 
 _logger = get_logger(__name__)
+
+# Um erro nesta janela depois de a faixa começar ainda é falha de abertura
+# (o MPV acusa o "tocando" antes de descobrir que o arquivo está corrompido).
+# Depois disso, a faixa estava tocando de verdade: o erro é avisado, não pulado.
+EARLY_PLAYBACK_FAILURE_WINDOW_S = 5.0
 
 
 class PlayerBackendMixin:
@@ -353,7 +359,33 @@ class PlayerBackendMixin:
         _logger.debug("End reached on active slot %r; handling media end.", player_key)
         self._handle_media_end()
 
+    def _mark_player_request_started(self, player_key):
+        request_contexts = getattr(self, "_player_request_contexts", None)
+        context = request_contexts.get(player_key) if isinstance(request_contexts, dict) else None
+        if not isinstance(context, dict):
+            return
+        context.setdefault("started_at", time.monotonic())
+        # A faixa tocou: um 403 futuro nela merece uma nova tentativa.
+        retried_keys = getattr(self, "_http_403_ytdlp_retried_media", None)
+        if isinstance(retried_keys, set):
+            retried_keys.discard((player_key, context.get("media_path")))
+
+    def _player_failed_before_starting(self, player_key, media_path):
+        """True when the failing media had not really started playing yet.
+
+        A track that was already playing and then hits an error (a dropped
+        connection, say) is reported, not skipped: skipping is for tracks
+        that never managed to start, or that failed right after opening.
+        """
+        request_contexts = getattr(self, "_player_request_contexts", None)
+        context = request_contexts.get(player_key) if isinstance(request_contexts, dict) else None
+        if not isinstance(context, dict) or context.get("media_path") != media_path:
+            return False
+        started_at = context.get("started_at")
+        return started_at is None or time.monotonic() - started_at < EARLY_PLAYBACK_FAILURE_WINDOW_S
+
     def _handle_player_started(self, player_key):
+        self._mark_player_request_started(player_key)
         if player_key == getattr(self, "_active_player_key", None):
             self._loaded_media_ended = False
             self._refresh_active_runtime_stream_title(force=True)
@@ -455,7 +487,10 @@ class PlayerBackendMixin:
                         auto_clear_ms=0,
                     )
                 if crossfade_state and crossfade_state.get("incoming_key") == player_key:
-                    if self._fallback_pending_crossfade_to_regular_playback():
+                    # O mesmo pedido sem o YouTube.js: senão ele devolve o mesmo link recusado.
+                    if self._fallback_pending_crossfade_to_regular_playback(
+                        allow_youtubejs=False if cached_resolver == "youtubejs" else None
+                    ):
                         return
                 elif player_key == getattr(self, "_active_player_key", None):
                     state = self._get_playlist_state(tab_index)
@@ -483,11 +518,15 @@ class PlayerBackendMixin:
                 return
             if player_key == getattr(self, "_active_player_key", None):
                 recover = getattr(self, "_recover_after_playback_failure", None)
-                if callable(recover) and recover(
-                    tab_index,
-                    media_path,
-                    direction=direction,
-                    revert_snapshot=revert_snapshot,
+                if (
+                    callable(recover)
+                    and self._player_failed_before_starting(player_key, media_path)
+                    and recover(
+                        tab_index,
+                        media_path,
+                        direction=direction,
+                        revert_snapshot=revert_snapshot,
+                    )
                 ):
                     return
                 message = _("Não foi possível reproduzir a mídia.")

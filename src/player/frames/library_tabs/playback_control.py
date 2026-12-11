@@ -374,6 +374,15 @@ class PlaylistPlaybackMixin:
         failures = int(getattr(self, "_consecutive_playback_failures", 0) or 0)
         max_auto_skips = min(MAX_CONSECUTIVE_AUTO_SKIPS, max(0, state.item_count - 1))
         if direction and failures < max_auto_skips:
+            # Se não houver para onde pular, tudo o que mexermos abaixo volta
+            # ao que era: a seleção fica na faixa que falhou, e o histórico também.
+            take_snapshot = getattr(state, "snapshot_playback_position", None)
+            before_skip = take_snapshot() if callable(take_snapshot) else None
+            # No aleatório, a faixa que falhou não foi ouvida: sai do histórico
+            # para que Anterior volte à que tocou antes dela.
+            forget_failed = getattr(state, "forget_failed_shuffle_entry", None)
+            if callable(forget_failed):
+                forget_failed(media_path, direction)
             target = state.move_in_playback_order(direction, wrap=state.repeat_mode == REPEAT_ALL)
             if target and target != media_path:
                 if hasattr(self, "_set_status_message"):
@@ -391,6 +400,8 @@ class PlaylistPlaybackMixin:
                 # automáticos seguidos se somam.
                 self._consecutive_playback_failures = failures + 1
                 return True
+            if before_skip is not None:
+                state.restore_playback_position(before_skip)
 
         self._consecutive_playback_failures = 0
         self._pending_track_rollback_snapshot = None
@@ -620,7 +631,7 @@ class PlaylistPlaybackMixin:
         preferred_index = state.current_index if state.current_index >= 0 else 0
         state.reset_playback_order(preferred_index=preferred_index)
         if state.shuffle_enabled and state.items and 0 <= preferred_index < len(state.items):
-            state.shuffle_history = [preferred_index]
+            state.shuffle_history = [state.items[preferred_index]]
             state.shuffle_history_cursor = 0
         else:
             state.shuffle_history = []

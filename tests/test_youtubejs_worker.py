@@ -120,6 +120,14 @@ class NodeWorkerTests(unittest.TestCase):
         self.assertEqual(len(spawner.processes), 1)
         self.assertIsNone(spawner.processes[0].returncode)
 
+    def test_a_timeout_is_reported_as_a_reason_to_try_ytdlp(self):
+        from player.youtube_music.youtubejs_worker import YouTubeJSFallbackError
+
+        worker, _spawner = self.worker(lambda _request, _respond: None)
+        with self.assertRaises(YouTubeJSFallbackError) as raised:
+            worker.request({"value": "travado"}, timeout=0.1, replay_safe=True)
+        self.assertEqual(raised.exception.reason, "timeout")
+
     def test_a_late_answer_to_a_request_that_gave_up_is_ignored(self):
         held = []
 
