@@ -1,8 +1,11 @@
 """Histórico local de reprodução.
 
 Cada entrada registra uma reprodução: qual mídia, quando, em que ponto parou e
-de onde veio (playlist local, pasta, YouTube Music). O histórico é aparado a um
-limite configurável para não crescer sem fim.
+de onde veio (playlist local, pasta, mídia remota). O tipo mostrado na caixa
+(arquivo local, vídeo do YouTube, rádio…) não vem daqui: é deduzido do endereço
+em ``media_type.py``, para valer também para entradas antigas.
+
+O histórico é aparado a um limite configurável para não crescer sem fim.
 """
 
 import time
@@ -12,11 +15,12 @@ from .models import HistoryEntry, HistorySummary, media_path_key
 
 DEFAULT_HISTORY_LIMIT = 500
 
-# Modos de visualização oferecidos pela caixa do histórico.
+# Modos de visualização oferecidos pela caixa do histórico, na ordem do campo
+# "Ver". Recentes é o padrão: uma linha por mídia, a ouvida por último no topo.
+HISTORY_VIEW_RECENT = "recent"
 HISTORY_VIEW_ALL = "all"
-HISTORY_VIEW_GROUPED = "grouped"
 HISTORY_VIEW_MOST_PLAYED = "most_played"
-HISTORY_VIEWS = (HISTORY_VIEW_ALL, HISTORY_VIEW_GROUPED, HISTORY_VIEW_MOST_PLAYED)
+HISTORY_VIEWS = (HISTORY_VIEW_RECENT, HISTORY_VIEW_ALL, HISTORY_VIEW_MOST_PLAYED)
 
 SOURCE_LOCAL = "local"
 SOURCE_FOLDER = "folder"
@@ -121,23 +125,25 @@ class HistoryStore:
     def grouped(self, limit=DEFAULT_HISTORY_LIMIT, query="", most_played_first=False):
         """Uma linha por mídia, com quantas vezes tocou e quando foi a última.
 
-        Ouvir a mesma faixa quarenta vezes gera quarenta entradas na lista
-        completa e empurra o resto para fora; agrupado, o histórico rende muito
-        mais dentro do mesmo limite.
+        É a base dos modos Recentes e Mais tocadas: ouvir a mesma faixa quarenta
+        vezes gera quarenta entradas na lista completa, mas aqui ela só sobe
+        para o topo. Empates no mesmo segundo ficam com a reprodução gravada
+        por último.
         """
         normalized_limit = self._normalize_limit(limit)
 
         conditions, parameters = self._filter_conditions(query)
         where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
         order_by = (
-            "play_count DESC, last_played_epoch DESC"
+            "play_count DESC, last_played_epoch DESC, last_entry_id DESC"
             if most_played_first
-            else "last_played_epoch DESC"
+            else "last_played_epoch DESC, last_entry_id DESC"
         )
 
         rows = self._database.query(
             "SELECT media.media_path AS media_path, media.label AS label, "
             "COUNT(history.id) AS play_count, MAX(history.played_epoch) AS last_played_epoch, "
+            "MAX(history.id) AS last_entry_id, "
             "media.resume_position_ms AS position_ms, media.duration_ms AS duration_ms, "
             "'' AS source, media.favorite AS favorite, media.rating AS rating "
             "FROM history JOIN media ON media.id = history.media_id "
@@ -161,7 +167,7 @@ class HistoryStore:
         return int(row["total"]) if row is not None else 0
 
     def remove_media_entries(self, media_path):
-        """Apaga todas as reproduções de uma mídia (usado nos modos agrupados)."""
+        """Apaga todas as reproduções de uma mídia (modos Recentes e Mais tocadas)."""
         key = media_path_key(media_path)
         if not key:
             return False

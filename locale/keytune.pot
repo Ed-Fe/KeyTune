@@ -51,6 +51,10 @@ msgstr ""
 msgid "&Abrir...\tCtrl+O"
 msgstr ""
 
+#: src/player/smart_library/history_dialog.py
+msgid "&Adicionar à fila"
+msgstr ""
+
 #: src/player/frames/explorer.py
 msgid "&Adicionar à playlist sem tocar\tShift+Enter"
 msgstr ""
@@ -709,14 +713,6 @@ msgstr ""
 
 #: src/player/keyboard/dialog.py
 msgid "&Remover atalho"
-msgstr ""
-
-#: src/player/smart_library/history_dialog.py
-msgid "&Remover do histórico"
-msgstr ""
-
-#: src/player/smart_library/history_dialog.py
-msgid "&Remover entrada"
 msgstr ""
 
 #: src/player/bookmarks/dialog.py
@@ -1812,7 +1808,6 @@ msgstr ""
 msgid "Adicionar à &Fila de Reprodução\tCtrl+Shift+F"
 msgstr ""
 
-#: src/player/smart_library/history_dialog.py
 #: src/player/smart_library/search_dialog.py
 msgid "Adicionar à &fila"
 msgstr ""
@@ -1859,10 +1854,6 @@ msgstr ""
 
 #: src/player/smart_library/retrospective.py
 msgid "Agosto"
-msgstr ""
-
-#: src/player/smart_library/history_dialog.py
-msgid "Agrupado por mídia"
 msgstr ""
 
 #: src/player/portable_update.py
@@ -3232,6 +3223,10 @@ msgstr ""
 
 #: src/player/frames/download.py
 msgid "Cada playlist ou álbum fica em uma subpasta com o nome dele."
+msgstr ""
+
+#: src/player/smart_library/history_dialog.py
+msgid "Cada reprodução em uma linha, da mais nova para a mais antiga."
 msgstr ""
 
 #: src/player/radio/panel.py
@@ -9777,10 +9772,6 @@ msgstr ""
 msgid "Ordenação da playlist inteligente"
 msgstr ""
 
-#: src/player/smart_library/history_dialog.py
-msgid "Origem"
-msgstr ""
-
 #: src/player/plugins/manifest.py
 msgid "Origem HTTPS duplicada no manifesto."
 msgstr ""
@@ -10930,6 +10921,14 @@ msgstr ""
 msgid "Re&gistrar como player padrão"
 msgstr ""
 
+#: src/player/smart_library/history_dialog.py
+msgid "Re&mover do histórico"
+msgstr ""
+
+#: src/player/smart_library/history_dialog.py
+msgid "Re&mover entrada"
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Reabre as abas da última sessão."
 msgstr ""
@@ -10968,6 +10967,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/channel_actions.py
 msgid "Receber todas as notificações"
+msgstr ""
+
+#: src/player/smart_library/history_dialog.py
+msgid "Recentes"
 msgstr ""
 
 #: src/player/youtube_music/folders.py
@@ -11257,10 +11260,6 @@ msgstr ""
 
 #: src/player/smart_library/smart_playlist_dialog.py
 msgid "Reproduções mínimas"
-msgstr ""
-
-#: src/player/smart_library/history_dialog.py
-msgid "Reproduções recentes, da mais nova para a mais antiga."
 msgstr ""
 
 #: src/player/youtube_music/models.py
@@ -12300,6 +12299,7 @@ msgid "Texto do plugin"
 msgstr ""
 
 #: src/player/frames/explorer.py
+#: src/player/smart_library/history_dialog.py
 #: src/player/youtube_music/panel.py
 msgid "Tipo"
 msgstr ""
@@ -12586,11 +12586,11 @@ msgid "Uma imagem JPEG ou PNG para a capa."
 msgstr ""
 
 #: src/player/smart_library/history_dialog.py
-msgid "Uma linha por mídia, da mais tocada para a menos tocada."
+msgid "Uma linha por item, do mais recente para o mais antigo. Ouvir de novo leva o item para o topo."
 msgstr ""
 
 #: src/player/smart_library/history_dialog.py
-msgid "Uma linha por mídia, da que tocou mais recentemente para a mais antiga."
+msgid "Uma linha por item, do mais tocado para o menos tocado."
 msgstr ""
 
 #: src/player/frames/playback/engine.py
@@ -13173,7 +13173,7 @@ msgstr ""
 msgid "YouTube"
 msgstr ""
 
-#: src/player/smart_library/history_dialog.py
+#: src/player/smart_library/history_format.py
 #: src/player/youtube_music/folders.py
 msgid "YouTube Music"
 msgstr ""
@@ -13252,6 +13252,10 @@ msgstr ""
 msgid "arquivo"
 msgstr ""
 
+#: src/player/smart_library/history_format.py
+msgid "arquivo local"
+msgstr ""
+
 #: src/player/download/dialog.py
 #: src/player/youtube_music/models.py
 msgid "artista"
@@ -13296,7 +13300,7 @@ msgstr ""
 msgid "crescente"
 msgstr ""
 
-#: src/player/smart_library/history_dialog.py
+#: src/player/smart_library/history_format.py
 msgid "data desconhecida"
 msgstr ""
 
@@ -13334,6 +13338,10 @@ msgstr ""
 
 #: src/player/frames/autodj.py
 msgid "diferença de BPM acima do limite seguro"
+msgstr ""
+
+#: src/player/smart_library/history_format.py
+msgid "domingo"
 msgstr ""
 
 #: src/player/frames/playback/subtitles.py
@@ -13375,7 +13383,7 @@ msgstr ""
 
 #: src/player/frames/smart_library/marks.py
 #: src/player/frames/smart_library/ratings.py
-#: src/player/smart_library/history_dialog.py
+#: src/player/smart_library/history_format.py
 #: src/player/smart_library/search_dialog.py
 msgid "favorito"
 msgstr ""
@@ -13386,6 +13394,10 @@ msgstr ""
 
 #: src/player/youtube_music/streams.py
 msgid "formatos SABR sem URL direta"
+msgstr ""
+
+#: src/player/smart_library/history_format.py
+msgid "hoje, {time}"
 msgstr ""
 
 #: src/player/tags/editor.py
@@ -13417,6 +13429,10 @@ msgstr ""
 msgid "ligados"
 msgstr ""
 
+#: src/player/smart_library/history_format.py
+msgid "link"
+msgstr ""
+
 #: src/player/plugins/manifest.py
 msgid "minimum_keytune_version deve seguir o versionamento semântico."
 msgstr ""
@@ -13425,7 +13441,6 @@ msgstr ""
 msgid "mix personalizada"
 msgstr ""
 
-#: src/player/smart_library/history_dialog.py
 #: src/player/smart_library/search_dialog.py
 msgid "mídia remota"
 msgstr ""
@@ -13470,8 +13485,8 @@ msgstr ""
 msgid "número"
 msgstr ""
 
-#: src/player/smart_library/history_dialog.py
-msgid "pasta"
+#: src/player/smart_library/history_format.py
+msgid "ontem, {time}"
 msgstr ""
 
 #: src/player/frames/playback/controls.py
@@ -13489,15 +13504,12 @@ msgstr[1] ""
 msgid "playlist"
 msgstr ""
 
-#: src/player/smart_library/history_dialog.py
-msgid "playlist local"
-msgstr ""
-
 #: src/player/frames/autodj.py
 msgid "playlist original"
 msgstr ""
 
 #: src/player/frames/podcasts/actions.py
+#: src/player/smart_library/history_format.py
 msgid "podcast"
 msgstr ""
 
@@ -13517,6 +13529,14 @@ msgstr ""
 msgid "pública"
 msgstr ""
 
+#: src/player/smart_library/history_format.py
+msgid "quarta-feira"
+msgstr ""
+
+#: src/player/smart_library/history_format.py
+msgid "quinta-feira"
+msgstr ""
+
 #: src/player/frames/smart_library/ratings.py
 msgid "reproduzido {count} vez"
 msgid_plural "reproduzido {count} vezes"
@@ -13529,6 +13549,14 @@ msgstr ""
 
 #: src/player/frames/youtube_music/dependencies.py
 msgid "runtime JavaScript"
+msgstr ""
+
+#: src/player/smart_library/history_format.py
+msgid "rádio"
+msgstr ""
+
+#: src/player/smart_library/history_format.py
+msgid "segunda-feira"
 msgstr ""
 
 #: src/player/smart_library/smart_playlist_dialog.py
@@ -13557,8 +13585,16 @@ msgstr[1] ""
 msgid "seu comentário"
 msgstr ""
 
+#: src/player/smart_library/history_format.py
+msgid "sexta-feira"
+msgstr ""
+
 #: src/player/youtube_music/streams.py
 msgid "somente formatos de imagem"
+msgstr ""
+
+#: src/player/smart_library/history_format.py
+msgid "sábado"
 msgstr ""
 
 #: src/player/smart_library/smart_playlist_dialog.py
@@ -13571,6 +13607,10 @@ msgstr ""
 
 #: src/player/frames/playback/controls.py
 msgid "tempo desconhecido"
+msgstr ""
+
+#: src/player/smart_library/history_format.py
+msgid "terça-feira"
 msgstr ""
 
 #: src/player/smart_library/smart_playlist_dialog.py
@@ -13628,6 +13668,10 @@ msgstr ""
 
 #: src/player/youtube_music/streams.py
 msgid "vídeo com restrição de idade"
+msgstr ""
+
+#: src/player/smart_library/history_format.py
+msgid "vídeo do YouTube"
 msgstr ""
 
 #: src/player/youtube_music/posts.py
@@ -13757,7 +13801,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/player/frames/smart_library/marks.py
-#: src/player/smart_library/history_dialog.py
+#: src/player/smart_library/history_format.py
 #: src/player/smart_library/search_dialog.py
 msgid "{count} estrela"
 msgid_plural "{count} estrelas"
@@ -13840,6 +13884,12 @@ msgid_plural "{count} itens marcados como favoritos."
 msgstr[0] ""
 msgstr[1] ""
 
+#: src/player/smart_library/history_dialog.py
+msgid "{count} item no histórico."
+msgid_plural "{count} itens no histórico."
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/player/frames/commands/app_commands.py
 msgid "{count} itens adicionados à fila de reprodução."
 msgstr ""
@@ -13897,12 +13947,6 @@ msgstr[1] ""
 #: src/player/frames/youtube_music/browse.py
 msgid "{count} mix."
 msgid_plural "{count} mixes."
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/player/smart_library/history_dialog.py
-msgid "{count} mídia no histórico."
-msgid_plural "{count} mídias no histórico."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -14004,7 +14048,7 @@ msgid_plural "{count} tópicos encontrados."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/player/smart_library/history_dialog.py
+#: src/player/smart_library/history_format.py
 msgid "{count} vez"
 msgid_plural "{count} vezes"
 msgstr[0] ""
@@ -14021,6 +14065,10 @@ msgstr ""
 #: src/player/frames/playback/controls.py
 #: src/player/quick_player/frame.py
 msgid "{current} de {total}. {percent}%."
+msgstr ""
+
+#: src/player/smart_library/history_format.py
+msgid "{day}/{month}/{year} {time}"
 msgstr ""
 
 #: src/player/plugins/dialog.py
@@ -14423,6 +14471,10 @@ msgstr ""
 
 #: src/player/changelog/dialog.py
 msgid "{version} ({date})"
+msgstr ""
+
+#: src/player/smart_library/history_format.py
+msgid "{weekday}, {time}"
 msgstr ""
 
 #: src/player/plugins/dialog.py
