@@ -10833,6 +10833,9 @@ msgstr "Choose the folder for the copy"
 msgid "Deixe pelo menos um efeito marcado para salvar a cópia."
 msgstr "Leave at least one effect checked to save the copy."
 
+msgid "Não foi possível escolher um nome livre para a cópia."
+msgstr "Could not choose a free name for the copy."
+
 msgid "Escolha uma pasta de destino para a cópia."
 msgstr "Choose a destination folder for the copy."
 

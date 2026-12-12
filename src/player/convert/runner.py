@@ -168,7 +168,3 @@ def remove_quietly(path: Path):
             os.remove(path)
     except OSError:
         pass
-
-
-# Nome antigo, ainda usado pelos testes.
-_run_ffmpeg = run_ffmpeg

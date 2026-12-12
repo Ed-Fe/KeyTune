@@ -10,6 +10,8 @@ from ..i18n import _
 
 
 PROBE_TIMEOUT_SECONDS = 30
+# Medir a taxa de bits lê o arquivo inteiro: um audiolivro longo leva mais.
+MEASURE_TIMEOUT_SECONDS = 120
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,7 +33,8 @@ class StreamInfo:
 class MediaInfo:
     duration_seconds: float
     streams: tuple[StreamInfo, ...]
-    # Taxa de bits do arquivo inteiro em bits/s (0 se desconhecida).
+    # Taxa de bits do arquivo inteiro em bits/s (0 se desconhecida); inclui a
+    # capa e o contêiner.
     bit_rate: int = 0
     # Tags do arquivo e das faixas de áudio, como pares (nome, valor); o nome
     # mantém a grafia original e a busca em ``tag`` ignora maiúsculas.
@@ -168,3 +171,40 @@ def probe_media(ffprobe_path, source_path) -> MediaInfo:
     if completed.returncode != 0:
         raise RuntimeError(_("O arquivo não pôde ser lido. Ele pode estar corrompido ou em um formato sem suporte."))
     return parse_probe_output(completed.stdout)
+
+
+def measure_stream_bit_rate(ffprobe_path, source_path, stream_index: int, duration_seconds: float) -> int:
+    """Taxa de bits real (bits/s) da faixa *stream_index*, somando os pacotes dela.
+
+    Serve para o Opus e outros que não dizem a taxa no cabeçalho: a do arquivo
+    inteiro contaria a capa e o contêiner. Devolve 0 se não der para medir.
+    """
+    if duration_seconds <= 0:
+        return 0
+    command = [
+        str(ffprobe_path),
+        "-v", "error",
+        "-select_streams", str(int(stream_index)),
+        "-show_entries", "packet=size",
+        "-of", "csv=p=0",
+        str(source_path),
+    ]
+    try:
+        completed = subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=MEASURE_TIMEOUT_SECONDS,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return 0
+    if completed.returncode != 0:
+        return 0
+    total_bytes = sum(_positive_int(line.strip(" ,")) for line in completed.stdout.splitlines())
+    if total_bytes <= 0:
+        return 0
+    return int(total_bytes * 8 / duration_seconds)

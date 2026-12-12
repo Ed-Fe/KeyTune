@@ -3913,6 +3913,7 @@ msgstr ""
 
 #: src/player/convert/runner.py
 #: src/player/frames/convert.py
+#: src/player/save_copy/runner.py
 msgid "Conversão cancelada."
 msgstr ""
 
@@ -8413,6 +8414,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/live_chat.py
 msgid "Não foi possível enviar a mensagem."
+msgstr ""
+
+#: src/player/save_copy/output_file.py
+msgid "Não foi possível escolher um nome livre para a cópia."
 msgstr ""
 
 #: src/player/portable_update.py
