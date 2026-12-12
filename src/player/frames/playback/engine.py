@@ -35,7 +35,10 @@ class PlaybackEngineMixin:
         return self._playback_request_serial
 
     def _media_start_is_pending(self):
-        return getattr(self, "_pending_playback_request_serial", None) == self._playback_request_serial
+        # The UI is built (and the time bar drawn) before the backend creates
+        # the request serials: nothing can be pending yet.
+        pending_serial = getattr(self, "_pending_playback_request_serial", None)
+        return pending_serial is not None and pending_serial == getattr(self, "_playback_request_serial", None)
 
     def _active_player_start_is_pending(self):
         """Uma mídia nova ainda está abrindo no player ativo, fora de um crossfade.
