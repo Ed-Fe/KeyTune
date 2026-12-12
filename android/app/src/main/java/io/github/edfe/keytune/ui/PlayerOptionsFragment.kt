@@ -27,7 +27,8 @@ import io.github.edfe.keytune.playback.repeatLabel
  * Mais opções do player, em duas partes:
  *
  * - Reprodução: os modos, que valem para tudo o que toca (velocidade, tom, repetição,
- *   aleatório, reprodução automática, pular silêncio, temporizador, equalizador e AutoDJ);
+ *   aleatório, reprodução automática, pular silêncio, temporizador, equalizador e AutoDJ),
+ *   e, logo abaixo do tom, salvar uma cópia do arquivo com os efeitos atuais;
  * - Mídia atual: o que se faz com o que está tocando (marcadores, repetição A-B, capítulos,
  *   playlist, favorito e avaliação, rádio e conta do YouTube Music, baixar, copiar e
  *   compartilhar o link, comentários, letra, tags e informações).
@@ -44,6 +45,8 @@ class PlayerOptionsFragment : ListScreen() {
     }
     private val stateListener: (Bundle) -> Unit = { refresh() }
     private val connectionListener: (MediaController) -> Unit = { refresh() }
+    /** O andamento da cópia com os efeitos atuais, no detalhe da linha dela. */
+    private val effectCopyListener: () -> Unit = { refresh() }
 
     /** O que a tela mostrou por último: os eventos do player são muitos, e a lista só é refeita quando ela muda. */
     private var shown: List<String>? = null
@@ -59,6 +62,7 @@ class PlayerOptionsFragment : ListScreen() {
         main.hub.addPlayerListener(listener)
         main.hub.addStateListener(stateListener)
         main.hub.addConnectionListener(connectionListener)
+        EffectCopyRun.addListener(effectCopyListener)
         if (main.hub.controller == null) showRows(emptyList(), getString(R.string.loading))
     }
 
@@ -78,6 +82,7 @@ class PlayerOptionsFragment : ListScreen() {
         main.hub.removePlayerListener(listener)
         main.hub.removeStateListener(stateListener)
         main.hub.removeConnectionListener(connectionListener)
+        EffectCopyRun.removeListener(effectCopyListener)
         super.onDestroyView()
     }
 
@@ -122,6 +127,7 @@ class PlayerOptionsFragment : ListScreen() {
                 onClick = { withPlayer(::chooseSpeed) },
             ),
             pitchRow(Shortcuts.semitones(player.playbackParameters.pitch)),
+            saveCopyRow(),
             Row(
                 id = "repeat",
                 title = getString(R.string.repeat_title),
@@ -232,6 +238,21 @@ class PlayerOptionsFragment : ListScreen() {
         val safe = semitones.coerceIn(Shortcuts.PITCH_MIN, Shortcuts.PITCH_MAX)
         withPlayer { it.playbackParameters = PlaybackParameters(it.playbackParameters.speed, Shortcuts.pitchScale(safe)) }
         replaceRow(pitchRow(safe))
+    }
+
+    // --- Salvar cópia com os efeitos atuais -----------------------------------------
+
+    /** Enquanto a cópia anda, o detalhe diz quanto já foi, e tocar na linha oferece cancelar. */
+    private fun saveCopyRow(): Row {
+        val title = getString(R.string.effect_copy_title)
+        val detail = EffectCopyRun.progress?.let { EffectCopyRun.progressText(requireContext(), it) }.orEmpty()
+        return Row(
+            id = "save_copy",
+            title = title,
+            detail = detail,
+            clickLabel = title,
+            onClick = { if (!EffectCopyFlow.reportRunning(main)) withCurrent { current -> EffectCopyFlow.open(main, current) } },
+        )
     }
 
     // --- Temporizador ----------------------------------------------------------------

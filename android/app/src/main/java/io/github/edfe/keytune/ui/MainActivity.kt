@@ -177,7 +177,7 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
-    /** Os avisos dos downloads, falados por esta janela enquanto ela está à vista. */
+    /** Os avisos dos downloads e da cópia com efeitos, falados por esta janela enquanto ela está à vista. */
     private val downloadAnnouncer: (String, AnnounceKind) -> Unit = { text, kind -> announce(text, kind) }
 
     override fun onStart() {
@@ -186,6 +186,7 @@ class MainActivity : AppCompatActivity() {
         app.libraryMarks.addListener(marksChanged)
         hub.connect()
         app.downloads.announcer = downloadAnnouncer
+        EffectCopyRun.announcer = downloadAnnouncer
     }
 
     override fun onStop() {
@@ -195,6 +196,7 @@ class MainActivity : AppCompatActivity() {
         val downloads = app.downloads
         // Só larga os avisos se ainda são desta janela: outra janela do app pode tê-los pegado.
         if (downloads.announcer === downloadAnnouncer) downloads.announcer = null
+        if (EffectCopyRun.announcer === downloadAnnouncer) EffectCopyRun.announcer = null
         hub.release()
         super.onStop()
     }
