@@ -60,13 +60,13 @@ class SmartLibraryHistoryMixin:
         )
         return True
 
-    def _remove_history_entry(self, entry, grouped):
-        """Remove uma reprodução, ou todas as da mídia nos modos agrupados."""
+    def _remove_history_entry(self, entry, per_media):
+        """Remove uma reprodução, ou todas as da mídia em Recentes e Mais tocadas."""
         service = self._smart_library()
         if service is None:
             return False
 
-        if grouped:
+        if per_media:
             return service.remove_history_for_media(entry.media_path)
 
         return service.remove_history_entry(entry.entry_id)

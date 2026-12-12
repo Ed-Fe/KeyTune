@@ -183,6 +183,39 @@ class YouTubeMusicYtDlpRuntimeTests(unittest.TestCase):
 
             process.kill.assert_called_once()
 
+    def test_extract_info_raises_a_typed_timeout_in_any_language(self):
+        from player import i18n
+
+        self.addCleanup(i18n.setup_translation, "pt_BR")
+        self.assertEqual(i18n.setup_translation("en"), "en")
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            executable = pathlib.Path(temporary_dir) / yt_dlp_runtime.YTDLP_EXECUTABLE_NAME
+            executable.touch()
+            released = threading.Event()
+            process = Mock()
+            process.poll.return_value = None
+            process.kill.side_effect = released.set
+            process.wait.return_value = -9
+            process.communicate.side_effect = lambda: (released.wait(timeout=3), ("", ""))[1]
+            clock = iter([0.0] + [1000.0] * 50)
+            try:
+                with patch(
+                    "player.youtube_music.yt_dlp_runtime.find_yt_dlp_executable_path",
+                    return_value=executable,
+                ), patch("player.youtube_music.yt_dlp_runtime.subprocess.Popen", return_value=process), patch(
+                    "player.youtube_music.yt_dlp_runtime.time.monotonic", side_effect=lambda: next(clock)
+                ):
+                    with self.assertRaises(yt_dlp_runtime.YtDlpTimeoutError) as raised:
+                        yt_dlp_runtime.extract_info("https://music.youtube.com/watch?v=abc123DEF45")
+            finally:
+                released.set()
+
+        self.assertIn("took too long", str(raised.exception))
+        # Quem já tratava o tempo esgotado como RuntimeError continua tratando.
+        self.assertIsInstance(raised.exception, RuntimeError)
+        self.assertIsInstance(raised.exception, TimeoutError)
+        process.kill.assert_called()
+
     def test_extract_info_skips_spawning_process_if_already_cancelled(self):
         from player.youtube_music.youtubejs_runtime import (
             PlaybackRequestSupersededError,

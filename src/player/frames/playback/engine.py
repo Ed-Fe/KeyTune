@@ -37,6 +37,26 @@ class PlaybackEngineMixin:
     def _media_start_is_pending(self):
         return getattr(self, "_pending_playback_request_serial", None) == self._playback_request_serial
 
+    def _active_player_start_is_pending(self):
+        """Uma mídia nova ainda está abrindo no player ativo, fora de um crossfade.
+
+        Até ela entrar, o player continua com a anterior (tocando, pausada ou no
+        fim): o que ele diz de posição e duração não é da mídia que a playlist
+        já mostra como atual.
+        """
+        if self._media_start_is_pending():
+            contexts = getattr(self, "_player_request_contexts", None)
+            context = contexts.get(getattr(self, "_active_player_key", None)) if isinstance(contexts, dict) else None
+            return (
+                isinstance(context, dict)
+                and not context.get("crossfade")
+                and context.get("serial") == self._pending_playback_request_serial
+            )
+        # O pedido já foi entregue ao player, mas o MPV ainda está abrindo o
+        # arquivo: até lá a posição e a duração ainda não são da mídia nova.
+        is_loading = getattr(getattr(self, "player", None), "is_loading", None)
+        return callable(is_loading) and is_loading() is True
+
     def _resolve_playback_request_details(self, request):
         request_serial = request.get("serial")
         allow_youtubejs = request.get("allow_youtubejs")
@@ -301,15 +321,15 @@ class PlaybackEngineMixin:
             "auto_skip_direction": int(auto_skip_direction or 0),
         }
         self._pending_playback_request_serial = request["serial"]
-        if not hasattr(self, "_player_request_contexts"):
-            self._player_request_contexts = {}
-        self._player_request_contexts[target_player_key] = {
-            "serial": request["serial"],
-            "tab_index": tab_index,
-            "media_path": media_path,
-            "auto_skip_direction": int(auto_skip_direction or 0),
-            "revert_snapshot": revert_snapshot,
-        }
+        self._remember_player_request_context(
+            target_player_key,
+            serial=request["serial"],
+            tab_index=tab_index,
+            media_path=media_path,
+            crossfade=crossfade,
+            auto_skip_direction=auto_skip_direction,
+            revert_snapshot=revert_snapshot,
+        )
         if (
             not crossfade
             and is_youtube_music_media(media_path)
@@ -321,6 +341,29 @@ class PlaybackEngineMixin:
             )
         self._start_media_resolution(request)
         return request
+
+    def _remember_player_request_context(
+        self,
+        player_key,
+        *,
+        serial,
+        tab_index,
+        media_path,
+        crossfade=False,
+        auto_skip_direction=0,
+        revert_snapshot=None,
+    ):
+        """Guarda de onde veio a mídia do slot: um erro nela sabe se e para onde pular."""
+        if not isinstance(getattr(self, "_player_request_contexts", None), dict):
+            self._player_request_contexts = {}
+        self._player_request_contexts[player_key] = {
+            "serial": serial,
+            "tab_index": tab_index,
+            "media_path": media_path,
+            "crossfade": bool(crossfade),
+            "auto_skip_direction": int(auto_skip_direction or 0),
+            "revert_snapshot": revert_snapshot,
+        }
 
     def _toggle_video_output(self):
         self.settings.disable_video_output = self._video_output_enabled()

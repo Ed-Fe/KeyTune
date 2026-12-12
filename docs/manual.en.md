@@ -464,15 +464,19 @@ Favorite status and rating appear next to the name, in the list itself, for exam
 
 ### Playback history
 
-`Ctrl+Shift+H` opens the **Playback history**. The **View** field chooses between three views, and the columns change with it:
+The history shows what you listened to and watched in KeyTune, from the most recent to the oldest, like YouTube's history. It covers music and videos from the library, YouTube and YouTube Music, podcast episodes and radio stations.
 
-- **All plays**: one line for each time the media played, with when it played, where it stopped and the source (local playlist, folder, remote media or YouTube Music).
-- **Grouped by media**: one line per media item, with how many times it played, the last time and the marks.
-- **Most played**: the same grouping, from the most played to the least played.
+Press `Ctrl+Shift+H` (or **Library > Playback history...**). The dialog opens on **Recent**, with the focus on the newest item. The **View** field chooses between three views, and the columns change with it:
 
-**Filter by text** narrows the list. `Enter` (or **Play**) plays again, and **Add to queue** queues it. **Remove entry** takes one play out of the list without deleting the media from the index; in the grouped views the button becomes **Remove from history** and deletes all plays of that media. **Clear history** erases everything, with confirmation.
+- **Recent**: one line per item. Playing it again moves it to the top instead of repeating the line. The columns are **When**, **Type** and **Plays**.
+- **All plays**: one line for each time the item played, with **When**, **Stopped at** and **Type**.
+- **Most played**: one line per item, from the most played to the least played, with the **Plays**, the **Last time** and the **Marks**.
 
-A track only enters the history after playing long enough to count as listened, and the oldest entries drop out when the history goes over the limit in the preferences.
+**When** gives the day in words up to a week back, for example "today, 14:32", "yesterday, 09:10" or "Monday, 20:15"; after that, the date. **Type** is local file, YouTube video, YouTube Music, podcast, radio or link.
+
+**Filter by text** narrows the list. `Enter` (or **Play**) plays again, and **Add to queue** queues it. In **Recent** and **Most played**, **Remove from history** deletes every play of that item; in **All plays** the button becomes **Remove entry** and takes out only the selected play. Neither deletes the media from the index. **Clear history** erases everything, with confirmation.
+
+An item only enters the history after playing long enough to count as listened (20 seconds or a quarter of its length, whichever comes first), and the oldest entries drop out when the history goes over the limit in the preferences.
 
 This history is local and has no relation to **Save what I listened to and watched in the YouTube history**, which records to your YouTube account.
 

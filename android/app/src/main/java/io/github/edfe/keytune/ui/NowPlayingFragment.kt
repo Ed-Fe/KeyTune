@@ -44,6 +44,8 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
     private var descriptionRequest = 0
     /** Com o foco do TalkBack na barra, ela não anda sozinha: senão ele leria o tempo a cada segundo. */
     private var seekFocused = false
+    /** De que mídia a barra está falando. Se a mídia ou a duração mudam, a barra muda mesmo com o foco nela. */
+    private var barContent: BarContent? = null
     /** As ações do bloco do título no menu do TalkBack, e se foram montadas com "Pausar". */
     private val infoActionIds = mutableListOf<Int>()
     private var infoActionsPlaying: Boolean? = null
@@ -175,6 +177,9 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         unbindVideo()
         main.hub.removePlayerListener(playerListener)
         main.hub.removeConnectionListener(connectionListener)
+        // Uma barra nova começa sem foco e sem saber de que mídia falava a antiga.
+        seekFocused = false
+        barContent = null
         _binding = null
         super.onDestroyView()
     }
@@ -232,6 +237,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         binding.nowDetail.isVisible = false
         binding.nowQueuePlace.isVisible = false
         binding.nowPosition.text = ""
+        barContent = null
         setControlsEnabled(false)
         binding.updateYouTubeShortcuts(null, signedIn = false)
         setInfoActions(null)
@@ -331,7 +337,17 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
             else -> getString(R.string.position_text, PositionText.format(position), PositionText.format(duration))
         }
         binding.nowPosition.text = text
-        if (seekFocused) return
+        val content = BarContent(
+            index = player.currentMediaItemIndex,
+            mediaId = player.currentMediaItem?.mediaId,
+            durationMs = if (live) C.TIME_UNSET else duration,
+            live = live,
+        )
+        // Com o foco na barra, só o tempo da mesma mídia fica parado. Outra mídia (ou a
+        // duração que só agora ficou conhecida) atualiza a barra: senão ela seguiria com a
+        // duração e a posição da anterior.
+        if (seekFocused && content == barContent) return
+        barContent = content
         if (!userSeeking) {
             val max = if (duration == C.TIME_UNSET || live) 0 else (duration / 1000).toInt()
             if (binding.seek.max != max) binding.seek.max = max
@@ -392,6 +408,9 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
     }
 
     private fun announce(text: String) = main.announce(text)
+
+    /** O que a barra mostra: a mídia da fila, a duração dela e se é ao vivo. */
+    private data class BarContent(val index: Int, val mediaId: String?, val durationMs: Long, val live: Boolean)
 
     private companion object {
         const val TICK_MS = 1_000L

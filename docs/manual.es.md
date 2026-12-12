@@ -464,15 +464,19 @@ El favorito y la valoración aparecen junto al nombre, en la propia lista, por e
 
 ### Historial de reproducción
 
-`Ctrl+Shift+H` abre el **Historial de reproducción**. El campo **Ver** elige entre tres vistas, y las columnas cambian con ella:
+El historial muestra lo que escuchaste y viste en KeyTune, de lo más reciente a lo más antiguo, como el historial de YouTube. Entran la música y los vídeos de la biblioteca, YouTube y YouTube Music, los episodios de podcast y las radios.
 
-- **Todas las reproducciones**: una línea por cada vez que sonó el medio, con cuándo sonó, dónde se detuvo y el origen (playlist local, carpeta, medio remoto o YouTube Music).
-- **Agrupado por medio**: una línea por medio, con cuántas veces sonó, la última vez y las marcas.
-- **Más reproducidas**: la misma agrupación, de la más reproducida a la menos reproducida.
+Pulsa `Ctrl+Shift+H` (o **Biblioteca > Historial de reproducción...**). El cuadro se abre en **Recientes**, con el foco en el elemento más nuevo. El campo **Ver** elige entre tres vistas, y las columnas cambian con ella:
 
-**Filtrar por texto** reduce la lista. `Enter` (o **Reproducir**) vuelve a reproducir, y **Agregar a la cola** pone en cola. **Quitar la entrada** saca una reproducción de la lista sin borrar el medio del índice; en las vistas agrupadas el botón pasa a ser **Quitar del historial** y borra todas las reproducciones de ese medio. **Vaciar el historial** borra todo, con confirmación.
+- **Recientes**: una línea por elemento. Volver a escucharlo lo lleva arriba en vez de repetir la línea. Las columnas son **Cuándo**, **Tipo** y **Reproducciones**.
+- **Todas las reproducciones**: una línea por cada vez que sonó el elemento, con **Cuándo**, **Se detuvo en** y **Tipo**.
+- **Más reproducidas**: una línea por elemento, del más reproducido al menos reproducido, con las **Reproducciones**, la **Última vez** y las **Marcas**.
 
-Una pista solo entra en el historial después de sonar lo bastante para contar como escuchada, y las entradas más antiguas salen cuando el historial supera el límite de las preferencias.
+**Cuándo** dice el día con palabras hasta una semana atrás, por ejemplo "hoy, 14:32", "ayer, 09:10" o "lunes, 20:15"; después, la fecha. **Tipo** es archivo local, vídeo de YouTube, YouTube Music, podcast, radio o enlace.
+
+**Filtrar por texto** reduce la lista. `Enter` (o **Reproducir**) vuelve a reproducir, y **Añadir a la cola** pone en cola. En **Recientes** y **Más reproducidas**, **Quitar del historial** borra todas las reproducciones de ese elemento; en **Todas las reproducciones** el botón pasa a ser **Quitar la entrada** y saca solo la reproducción seleccionada. Ninguno borra el medio del índice. **Vaciar el historial** borra todo, con confirmación.
+
+Un elemento solo entra en el historial después de sonar lo bastante para contar como escuchado (20 segundos o un cuarto de su duración, lo que llegue antes), y las entradas más antiguas salen cuando el historial supera el límite de las preferencias.
 
 Este historial es local y no tiene relación con **Guardar lo que escuché y vi en el historial de YouTube**, que se registra en tu cuenta de YouTube.
 

@@ -203,6 +203,8 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs.nio)
 
     testImplementation(libs.junit)
+    // O org.json de verdade nos testes: o do android.jar só devolve valores vazios.
+    testImplementation(libs.json)
 
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.runner)

@@ -42,6 +42,7 @@ def access_key(label):
 
 MENU_BAR = ["&Arquivo", "&Reprodução", "&Exibir", "&Biblioteca", "A&bas", "Con&figurações", "A&juda"]
 LYRICS_PANEL = ["&Copiar letra completa", "Ler a &linha atual"]
+HISTORY_DIALOG = ["&Ver", "&Filtrar por texto", "&Reproduzir", "&Limpar histórico", "F&echar"]
 AUTODJ_PANEL = ["Trocar pró&xima", "&Recalcular sequência", "&Pausar preparação", "&Encerrar AutoDJ"]
 
 # (screen, labels added by the shortcut pass, other labels with a key on that screen)
@@ -138,6 +139,18 @@ SCREENS = [
             "&Salvar",
             "&Cancelar",
         ],
+    ),
+    # The remove button reads "Re&mover do histórico" in Recentes and Mais
+    # tocadas and "Re&mover entrada" in Todas as reproduções.
+    (
+        "Histórico de reprodução (Recentes, Mais tocadas)",
+        ["&Adicionar à fila", "Re&mover do histórico"] + HISTORY_DIALOG,
+        [],
+    ),
+    (
+        "Histórico de reprodução (Todas as reproduções)",
+        ["&Adicionar à fila", "Re&mover entrada"] + HISTORY_DIALOG,
+        [],
     ),
     (
         "Painel de letras",

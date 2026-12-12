@@ -185,6 +185,23 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   (favoritas, nota mínima, pasta, não tocadas há N dias, tocadas pelo menos N vezes,
   nunca tocadas, sem as da internet, ordem e limite), com criar, editar, apagar, tocar
   e tocar em ordem aleatória. As regras ficam guardadas e a lista se refaz ao abrir.
+- **Histórico de reprodução:** o que você ouviu e assistiu, do mais recente para o mais
+  antigo, como o histórico do YouTube: músicas e vídeos da biblioteca, o KeyTube,
+  episódios de podcast e rádios. Abre pelo botão **Histórico** da barra do alto, entre o
+  KeyTube e as Preferências, em toda aba; também pela linha **Histórico de reprodução**
+  do grupo **Biblioteca inteligente**, na aba Playlists, e por `Ctrl+Shift+H` no teclado
+  físico. Abre em **Recentes**, com uma linha por item: ouvir de novo leva o item para o
+  topo em vez de repetir a linha. Cada dia tem um título (**Hoje**, **Ontem**, o dia da
+  semana até uma semana atrás e depois a data), então dá para pular de um dia para outro
+  navegando por títulos no TalkBack. O detalhe da linha diz o artista, o tipo (arquivo
+  local, vídeo do YouTube, YouTube Music, podcast, rádio ou link), a hora e, quando tocou
+  mais de uma vez, quantas vezes. **Ver**, nas ações da tela, troca para **Todas as
+  reproduções** (uma linha por vez que tocou, também separada por dia) ou **Mais
+  tocadas**. O toque toca a lista dali em diante. No menu da linha, **Remover do
+  histórico** apaga todas as reproduções do item, e em **Todas as reproduções**
+  **Remover entrada** tira só aquela. As ações da tela têm também a **Retrospectiva do
+  ano** e **Apagar o histórico**. Um item entra depois de tocar 20 segundos ou um quarto
+  da duração, o que vier antes; uma rádio, depois de 20 segundos tocando.
 - **Acessibilidade:** como a guia do Windows, em três telas. **Avisos falados** tem
   **Ativar anúncios de acessibilidade** e, com ele ligado, cada categoria (reprodução,
   troca de faixa, velocidade, modos, progresso, confirmações,

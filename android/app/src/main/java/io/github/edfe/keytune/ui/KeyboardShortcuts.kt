@@ -201,7 +201,7 @@ class KeyboardShortcuts(private val window: MainActivity) {
                 val stars = Shortcuts.ratingOf(action) ?: 0
                 player.currentMediaItem?.let { announce(LibraryMarkActions.rate(window, it, stars)) }
             }
-            Action.HISTORY -> window.push(SmartListFragment.create(SmartListFragment.HISTORY))
+            Action.HISTORY -> window.openHistory()
             Action.CONTINUE_LISTENING -> window.push(SmartListFragment.create(SmartListFragment.CONTINUE))
             Action.KEYTUBE_RADIO -> withMedia { player ->
                 player.currentMediaItem?.let { KeyTubeAccountActions.startRadio(window, it) }

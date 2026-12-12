@@ -74,6 +74,11 @@
 - **Ver capítulos del medio actual**: ahora sirve para cualquier medio con capítulos, tiene el atajo `Ctrl+Alt+P` y abre la lista en una ventana, sin salir del reproductor. Antes, solo funcionaba con vídeos de YouTube y abría la pestaña de KeyTube.
 - **Búsqueda de letras**: LRCLIB ahora se consulta por el artista, el título y la duración de la pista, y los adornos de los títulos de video, como *(Official Video)*, quedan fuera. Así se encuentra la versión correcta de la canción más a menudo.
 
+#### Biblioteca
+
+- **Historial de reproducción como el de YouTube**: `Ctrl+Shift+H` se abre en la nueva vista **Recientes**, con una línea por elemento y el más reciente arriba. Volver a escucharlo lo sube en vez de repetir la línea. Sustituye a **Agrupado por medio**. La columna **Cuándo** dice "hoy", "ayer" o el día de la semana hasta una semana atrás, y la columna **Tipo**, en lugar de **Origen**, dice si es archivo local, vídeo de YouTube, YouTube Music, podcast, radio o enlace. Antes, todo vídeo de YouTube aparecía como YouTube Music y los podcasts como medio remoto.
+- **Teclas y foco en el historial**: **Añadir a la cola** pasó a `Alt+A` y **Quitar** a `Alt+Q`, porque dos letras se repetían. Cambiar la vista en el campo **Ver** ya no lleva el foco a la lista, así que puedes recorrer las vistas con las flechas.
+
 ### Corregido
 
 #### KeyTube
@@ -81,8 +86,15 @@
 - **Búsqueda al cerrar KeyTube**: cerrar la pestaña borra la búsqueda, lo que abriste desde ella y el texto del campo. Al abrirla de nuevo, esa búsqueda no vuelve. Las otras listas siguen donde estaban.
 - **Tiempo al pulsar T**: en algunas pistas de YouTube el tiempo hablado se quedaba en 0:00 con la música ya en marcha. Cuando la posición del archivo no se mueve, T usa el reloj de la reproducción.
 - **Avanzar una pista**: el final atrasado de la pista que acabas de dejar ya no avanza la lista otra vez.
-- **Apertura de las pistas de YouTube Music**: YouTube.js había dejado de abrir las pistas, porque YouTube empezó a pedir una prueba de que no eres un robot y a cortar el archivo, y cada pista esperaba de 8 a 9 segundos a yt-dlp. Ahora pide el audio de la misma forma que yt-dlp y la pista se abre en menos de 1 segundo. yt-dlp entra cuando YouTube.js no puede: transmisiones en directo, videos con restricción de edad, videos para niños, o cuando YouTube bloquea YouTube.js. Tras 3 fallos seguidos, KeyTune usa solo yt-dlp durante 5 minutos, en vez de esperar a que YouTube.js falle en cada pista. La búsqueda anticipada de la siguiente pista tampoco compite ya por el procesador con la pista que pediste.
+- **Apertura de las pistas de YouTube Music**: YouTube.js había dejado de abrir las pistas, porque YouTube empezó a pedir una prueba de que no eres un robot y a cortar el archivo, y cada pista esperaba de 8 a 9 segundos a yt-dlp. Ahora pide el audio de la misma forma que yt-dlp y la pista se abre en menos de 1 segundo. yt-dlp entra cuando YouTube.js no puede: transmisiones en directo, videos con restricción de edad, o cuando YouTube bloquea YouTube.js o deja de responder. Tras 3 fallos seguidos, KeyTune usa solo yt-dlp durante 5 minutos, en vez de esperar a que YouTube.js falle en cada pista. La búsqueda anticipada de la siguiente pista tampoco compite ya por el procesador con la pista que pediste.
+- **yt-dlp que tarda en responder**: con KeyTune en inglés o español, cuando yt-dlp tardaba demasiado en abrir una pista de YouTube, no lo volvía a intentar y la pista fallaba. Ahora lo intenta una vez más en cualquier idioma, como ya hacía en portugués.
 - **Saltar una pista de YouTube Music con crossfade**: con el crossfade en el cambio manual activado, saltar a una pista aún no cargada podía dejar a KeyTune varios segundos sin cambiar el título ni anunciar nada, y había que pulsar `Inicio` y `Espacio` para destrabarlo. Ahora la pista entra directo cuando todavía hay que cargarla; mientras un crossfade espera, `Espacio` o `Inicio` devuelven la selección a la pista que sigue sonando.
+
+#### Reproducción y AutoDJ
+
+- **Tiempo al cambiar de medio**: al abrir otro enlace u otra pista, la barra de tiempo y la `T` seguían con la posición y la duración del medio anterior hasta que empezaba el nuevo. Mientras el nuevo carga, la barra dice **Tiempo: cargando el medio.** y la `T` avisa que todavía está cargando.
+- **Pista que falla al reproducirse**: con el crossfade activado, una pista que fallaba al entrar detenía la playlist en vez de saltar a la siguiente. Ahora, al avanzar por la playlist, sola o con **Siguiente** y **Anterior**, una pista que no llega a sonar, o que suena menos de 5 segundos y se detiene, se salta en el mismo sentido, hasta 5 seguidas. Esto vale también para la pista que entra con el crossfade, antes o durante la transición, y para un stream que se abre y se traba esperando la red. Una pista que ya sonaba desde hace más tiempo y se cae no se salta: KeyTune avisa del error.
+- **Anterior en modo aleatorio**: **Anterior** saltaba a un punto cualquiera del orden en vez de volver a la pista que escuchaste antes. Ahora vuelve por las pistas escuchadas y, en la primera, se queda ahí; con **Repetir playlist**, sigue a la última pista del orden aleatorio.
 
 #### Accesibilidad
 

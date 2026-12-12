@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
+import io.github.edfe.keytune.core.MediaKind
 import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.core.PodcastEpisode
 import io.github.edfe.keytune.core.PodcastShow
@@ -73,9 +74,51 @@ object MediaItems {
             val name = title?.takeIf { it.isNotBlank() } ?: location
             return build(YouTubeLinks.watchUrl(videoId), null, metadata(title = title, displayTitle = name, type = MediaMetadata.MEDIA_TYPE_MUSIC))
         }
+        return build(location, null, metadata(displayTitle = title ?: fallbackName(location), type = MediaMetadata.MEDIA_TYPE_MUSIC))
+    }
+
+    /** O nome de um endereço sem título: o do arquivo, sem a extensão. */
+    private fun fallbackName(location: String): String {
         val lastSegment = Uri.decode(location.substringBefore('?').trimEnd('/')).substringAfterLast('/').substringAfterLast(':')
-        val fallback = MediaTypes.baseName(lastSegment).ifEmpty { location }
-        return build(location, null, metadata(displayTitle = title ?: fallback, type = MediaMetadata.MEDIA_TYPE_MUSIC))
+        return MediaTypes.baseName(lastSegment).ifEmpty { location }
+    }
+
+    /**
+     * Uma mídia de volta do histórico (ou de uma lista da biblioteca inteligente) com o tipo
+     * guardado: uma rádio volta como rádio e um episódio como episódio, não como música; um
+     * vídeo do YouTube volta como vídeo. Sem tipo, é uma linha de playlist ([fromLocation]).
+     */
+    fun fromHistory(location: String, title: String?, artist: String?, kind: MediaKind?): MediaItem {
+        val name = title?.takeIf { it.isNotBlank() }
+        val by = artist?.takeIf { it.isNotBlank() }
+        return when (kind) {
+            MediaKind.RADIO -> (name ?: fallbackName(location)).let { station ->
+                build(location, null, metadata(title = station, displayTitle = station, station = station, type = MediaMetadata.MEDIA_TYPE_RADIO_STATION))
+            }
+            MediaKind.PODCAST -> build(
+                location,
+                null,
+                metadata(title = name, displayTitle = name ?: fallbackName(location), artist = by, type = MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE),
+            )
+            MediaKind.YOUTUBE_VIDEO, MediaKind.YOUTUBE_MUSIC -> YouTubeLinks.videoId(location)?.let { videoId ->
+                val type = if (kind == MediaKind.YOUTUBE_VIDEO) MediaMetadata.MEDIA_TYPE_VIDEO else MediaMetadata.MEDIA_TYPE_MUSIC
+                build(YouTubeLinks.watchUrl(videoId), null, metadata(title = name, displayTitle = name ?: location, artist = by, type = type))
+            } ?: fromLocation(location, name)
+            MediaKind.LOCAL, MediaKind.LINK, null -> fromLocation(location, name)
+        }
+    }
+
+    /** O tipo que o histórico guarda para [item]. */
+    fun kindOf(item: MediaItem): MediaKind {
+        val type = item.mediaMetadata.mediaType
+        return when {
+            type == MediaMetadata.MEDIA_TYPE_RADIO_STATION -> MediaKind.RADIO
+            type == MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE -> MediaKind.PODCAST
+            externalWebUrl(item) != null -> MediaKind.LINK
+            YouTubeLinks.videoId(item.mediaId) != null ->
+                if (type == MediaMetadata.MEDIA_TYPE_VIDEO) MediaKind.YOUTUBE_VIDEO else MediaKind.YOUTUBE_MUSIC
+            else -> MediaKind.infer(item.mediaId)
+        }
     }
 
     fun radio(station: RadioStation): MediaItem =
