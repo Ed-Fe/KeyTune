@@ -196,8 +196,8 @@ class SmartLibraryServiceTests(unittest.TestCase):
 
         self.assertEqual(len(self.service.history_for_view("all")), 4)
 
-        grouped = self.service.history_for_view("grouped")
-        self.assertEqual(len(grouped), 2)
+        recent = self.service.history_for_view("recent")
+        self.assertEqual(len(recent), 2)
 
         most_played = self.service.history_for_view("most_played")
         self.assertEqual([entry.display_label for entry in most_played], ["Estrada", "Canção"])
@@ -207,6 +207,49 @@ class SmartLibraryServiceTests(unittest.TestCase):
         self.drain()
 
         self.assertEqual(self.service.history_for_view("inventado"), [])
+        # "Agrupado por mídia" virou Recentes; o valor antigo não é mais um modo.
+        self.assertEqual(self.service.history_for_view("grouped"), [])
+
+    def test_recent_view_keeps_one_row_per_media_with_the_last_played_on_top(self):
+        road = self.write_media(("Rock", "Estrada.mp3"))
+        song = self.write_media(("Pop", "Cancao.mp3"))
+        night = self.write_media(("Jazz", "Noite.mp3"))
+        # Todas no mesmo segundo: o desempate é a ordem em que foram gravadas.
+        for path, label in ((road, "Estrada"), (song, "Canção"), (night, "Noite"), (road, "Estrada")):
+            self.service.record_playback(path, label=label)
+        self.drain()
+
+        recent = self.service.history_for_view("recent")
+
+        self.assertEqual([entry.display_label for entry in recent], ["Estrada", "Noite", "Canção"])
+        self.assertEqual([entry.play_count for entry in recent], [2, 1, 1])
+
+    def test_playing_again_moves_the_media_to_the_top_of_recent(self):
+        road = self.write_media(("Rock", "Estrada.mp3"))
+        song = self.write_media(("Pop", "Cancao.mp3"))
+        self.service.record_playback(road, label="Estrada")
+        self.service.record_playback(song, label="Canção")
+        self.drain()
+        self.assertEqual(
+            [entry.display_label for entry in self.service.history_for_view("recent")], ["Canção", "Estrada"]
+        )
+
+        self.service.record_playback(road, label="Estrada")
+        self.drain()
+
+        self.assertEqual(
+            [entry.display_label for entry in self.service.history_for_view("recent")], ["Estrada", "Canção"]
+        )
+        self.assertEqual(len(self.service.history_for_view("all")), 3)
+
+    def test_recent_view_respects_the_text_filter(self):
+        self.service.record_playback(self.write_media(("Rock", "Estrada.mp3")), label="Estrada")
+        self.service.record_playback(self.write_media(("Pop", "Cancao.mp3")), label="Canção")
+        self.drain()
+
+        filtered = self.service.history_for_view("recent", query="estrada")
+
+        self.assertEqual([entry.display_label for entry in filtered], ["Estrada"])
 
     def test_removing_the_history_of_a_media_clears_its_group(self):
         path = self.write_media(("Rock", "Estrada.mp3"))
@@ -216,7 +259,8 @@ class SmartLibraryServiceTests(unittest.TestCase):
 
         self.assertTrue(self.service.remove_history_for_media(path))
 
-        self.assertEqual(self.service.history_for_view("grouped"), [])
+        self.assertEqual(self.service.history_for_view("recent"), [])
+        self.assertEqual(self.service.history_for_view("all"), [])
 
     def test_pending_resumes_lists_what_is_half_finished(self):
         episode = self.write_media(("Podcasts", "episodio.mp3"))
@@ -258,7 +302,7 @@ class SmartLibraryServiceTests(unittest.TestCase):
         self.assertEqual(self.service.statistics()["media"], 0)
         self.assertEqual(self.service.pending_resumes(), [])
         self.assertEqual(self.service.grouped_history(), [])
-        self.assertEqual(self.service.history_for_view("grouped"), [])
+        self.assertEqual(self.service.history_for_view("recent"), [])
         self.assertFalse(self.service.remove_history_for_media(path))
         self.assertEqual(self.service.smart_playlist_media(None), [])
 

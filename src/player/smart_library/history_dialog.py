@@ -2,12 +2,14 @@
 
 Três modos de visualização, escolhidos no campo **Ver**:
 
+- **Recentes** (padrão): uma linha por mídia, a ouvida por último no topo;
+  ouvir de novo leva o item para o topo em vez de repetir a linha.
 - **Todas as reproduções**: uma linha por vez que a mídia tocou.
-- **Agrupado por mídia**: uma linha por mídia, com a contagem e a última vez.
-- **Mais tocadas**: o mesmo agrupamento, ordenado pela contagem.
+- **Mais tocadas**: uma linha por mídia, ordenada pela contagem.
 
 As colunas mudam junto com o modo, para que o leitor de tela sempre anuncie o
-que aquela coluna realmente contém.
+que aquela coluna realmente contém. Os textos de cada coluna vêm de
+``history_format.py``; esta caixa só monta a lista.
 """
 
 import time
@@ -16,7 +18,14 @@ import wx
 
 from ..accessibility import attach_named_accessible
 from ..i18n import _, ngettext
-from .history import HISTORY_VIEW_ALL, HISTORY_VIEW_GROUPED, HISTORY_VIEW_MOST_PLAYED
+from .history import HISTORY_VIEW_ALL, HISTORY_VIEW_MOST_PLAYED, HISTORY_VIEW_RECENT
+from .history_format import (
+    format_marks,
+    format_media_type,
+    format_play_count,
+    format_played_when,
+    format_position,
+)
 
 
 PLAYBACK_HISTORY_DIALOG_TITLE = _("Histórico de reprodução")
@@ -24,55 +33,86 @@ PLAYBACK_HISTORY_DIALOG_TITLE = _("Histórico de reprodução")
 HISTORY_ACTION_PLAY = "play"
 HISTORY_ACTION_ENQUEUE = "enqueue"
 
-_SOURCE_LABELS = {
-    "local": _("playlist local"),
-    "folder": _("pasta"),
-    "remote": _("mídia remota"),
-    "youtube_music": _("YouTube Music"),
-}
+# Modos na ordem do campo "Ver"; o primeiro é o que a caixa abre.
+_VIEW_ORDER = (HISTORY_VIEW_RECENT, HISTORY_VIEW_ALL, HISTORY_VIEW_MOST_PLAYED)
+# Modos em que cada linha representa uma mídia (e não uma reprodução).
+_PER_MEDIA_VIEWS = (HISTORY_VIEW_RECENT, HISTORY_VIEW_MOST_PLAYED)
 
 
-def format_played_epoch(played_epoch):
-    try:
-        normalized_epoch = int(played_epoch or 0)
-    except (TypeError, ValueError):
-        normalized_epoch = 0
-
-    if normalized_epoch <= 0:
-        return _("data desconhecida")
-
-    return time.strftime("%d/%m/%Y %H:%M", time.localtime(normalized_epoch))
+def _view_label(view):
+    labels = {
+        HISTORY_VIEW_RECENT: _("Recentes"),
+        HISTORY_VIEW_ALL: _("Todas as reproduções"),
+        HISTORY_VIEW_MOST_PLAYED: _("Mais tocadas"),
+    }
+    return labels[view]
 
 
-def format_position(position_ms, duration_ms):
-    def as_clock(milliseconds):
-        total_seconds = max(0, int(milliseconds or 0) // 1000)
-        hours, remainder = divmod(total_seconds, 3600)
-        minutes, seconds = divmod(remainder, 60)
-        if hours:
-            return f"{hours}:{minutes:02}:{seconds:02}"
-        return f"{minutes}:{seconds:02}"
+def _view_columns(view):
+    """Títulos e larguras das colunas de cada modo, na ordem da lista."""
+    if view == HISTORY_VIEW_RECENT:
+        return (
+            (_("Item"), 260),
+            (_("Quando"), 160),
+            (_("Tipo"), 130),
+            (_("Reproduções"), 100),
+        )
+    if view == HISTORY_VIEW_ALL:
+        return (
+            (_("Item"), 260),
+            (_("Quando"), 160),
+            (_("Parou em"), 110),
+            (_("Tipo"), 130),
+        )
+    return (
+        (_("Item"), 260),
+        (_("Reproduções"), 100),
+        (_("Última vez"), 160),
+        (_("Marcadores"), 140),
+    )
 
-    if not position_ms:
-        return ""
 
-    if duration_ms and duration_ms > 0:
-        return f"{as_clock(position_ms)} / {as_clock(duration_ms)}"
+def _row_cells(view, entry, now):
+    """Textos das colunas depois de "Item" para uma linha do modo."""
+    if view == HISTORY_VIEW_RECENT:
+        return (
+            format_played_when(entry.last_played_epoch, now),
+            format_media_type(entry.media_path),
+            format_play_count(entry.play_count),
+        )
+    if view == HISTORY_VIEW_ALL:
+        return (
+            format_played_when(entry.played_epoch, now),
+            format_position(entry.position_ms, entry.duration_ms),
+            format_media_type(entry.media_path),
+        )
+    return (
+        format_play_count(entry.play_count),
+        format_played_when(entry.last_played_epoch, now),
+        format_marks(entry.favorite, entry.rating),
+    )
 
-    return as_clock(position_ms)
+
+def _view_description(view):
+    if view == HISTORY_VIEW_ALL:
+        return _("Cada reprodução em uma linha, da mais nova para a mais antiga.")
+    if view == HISTORY_VIEW_MOST_PLAYED:
+        return _("Uma linha por item, do mais tocado para o menos tocado.")
+    return _("Uma linha por item, do mais recente para o mais antigo. Ouvir de novo leva o item para o topo.")
 
 
-def format_source(source):
-    return _SOURCE_LABELS.get(str(source or ""), "")
-
-
-def format_play_count(play_count):
-    try:
-        normalized_count = int(play_count or 0)
-    except (TypeError, ValueError):
-        normalized_count = 0
-
-    return ngettext("{count} vez", "{count} vezes", normalized_count).format(count=normalized_count)
+def _status_text(view, count):
+    if view == HISTORY_VIEW_ALL:
+        return ngettext(
+            "{count} reprodução no histórico.",
+            "{count} reproduções no histórico.",
+            count,
+        ).format(count=count)
+    return ngettext(
+        "{count} item no histórico.",
+        "{count} itens no histórico.",
+        count,
+    ).format(count=count)
 
 
 class PlaybackHistoryDialog(wx.Dialog):
@@ -91,20 +131,13 @@ class PlaybackHistoryDialog(wx.Dialog):
         self._chosen_action = HISTORY_ACTION_PLAY
         self._rendered_view = None
 
-        self._view_values = (HISTORY_VIEW_ALL, HISTORY_VIEW_GROUPED, HISTORY_VIEW_MOST_PLAYED)
-        view_labels = [
-            _("Todas as reproduções"),
-            _("Agrupado por mídia"),
-            _("Mais tocadas"),
-        ]
-
         root_sizer = wx.BoxSizer(wx.VERTICAL)
 
-        self.description_label = wx.StaticText(self, label=self._description_for_view(HISTORY_VIEW_ALL))
+        self.description_label = wx.StaticText(self, label=_view_description(_VIEW_ORDER[0]))
         self.description_label.Wrap(520)
 
         view_label = wx.StaticText(self, label=_("&Ver"))
-        self.view_choice = wx.Choice(self, choices=view_labels)
+        self.view_choice = wx.Choice(self, choices=[_view_label(view) for view in _VIEW_ORDER])
         self.view_choice.SetSelection(0)
         self.view_choice.SetName(_("Modo de visualização do histórico"))
 
@@ -129,8 +162,8 @@ class PlaybackHistoryDialog(wx.Dialog):
 
         button_sizer = wx.BoxSizer(wx.HORIZONTAL)
         self.play_button = wx.Button(self, wx.ID_OK, _("&Reproduzir"))
-        self.enqueue_button = wx.Button(self, wx.ID_ANY, _("Adicionar à &fila"))
-        self.remove_button = wx.Button(self, wx.ID_ANY, _("&Remover entrada"))
+        self.enqueue_button = wx.Button(self, wx.ID_ANY, _("&Adicionar à fila"))
+        self.remove_button = wx.Button(self, wx.ID_ANY, _("Re&mover do histórico"))
         self.clear_button = wx.Button(self, wx.ID_ANY, _("&Limpar histórico"))
         self.close_button = wx.Button(self, wx.ID_CANCEL, _("F&echar"))
         button_sizer.Add(self.play_button, 0, wx.RIGHT, 8)
@@ -171,9 +204,9 @@ class PlaybackHistoryDialog(wx.Dialog):
     # ------------------------------------------------------------------
     def selected_view(self):
         selection = self.view_choice.GetSelection()
-        if not 0 <= selection < len(self._view_values):
-            return HISTORY_VIEW_ALL
-        return self._view_values[selection]
+        if not 0 <= selection < len(_VIEW_ORDER):
+            return _VIEW_ORDER[0]
+        return _VIEW_ORDER[selection]
 
     def get_selected_entry(self):
         selection = self.history_list.GetFirstSelected()
@@ -184,15 +217,8 @@ class PlaybackHistoryDialog(wx.Dialog):
     def get_chosen_action(self):
         return self._chosen_action
 
-    def _is_grouped_view(self):
-        return self.selected_view() in (HISTORY_VIEW_GROUPED, HISTORY_VIEW_MOST_PLAYED)
-
-    def _description_for_view(self, view):
-        if view == HISTORY_VIEW_GROUPED:
-            return _("Uma linha por mídia, da que tocou mais recentemente para a mais antiga.")
-        if view == HISTORY_VIEW_MOST_PLAYED:
-            return _("Uma linha por mídia, da mais tocada para a menos tocada.")
-        return _("Reproduções recentes, da mais nova para a mais antiga.")
+    def _is_per_media_view(self):
+        return self.selected_view() in _PER_MEDIA_VIEWS
 
     # ------------------------------------------------------------------
     def _rebuild_columns(self, view):
@@ -201,34 +227,16 @@ class PlaybackHistoryDialog(wx.Dialog):
 
         self._rendered_view = view
         self.history_list.ClearAll()
-        if view == HISTORY_VIEW_ALL:
-            self.history_list.InsertColumn(0, _("Item"), width=250)
-            self.history_list.InsertColumn(1, _("Quando"), width=140)
-            self.history_list.InsertColumn(2, _("Parou em"), width=110)
-            self.history_list.InsertColumn(3, _("Origem"), width=120)
-            return
-
-        self.history_list.InsertColumn(0, _("Item"), width=250)
-        self.history_list.InsertColumn(1, _("Reproduções"), width=110)
-        self.history_list.InsertColumn(2, _("Última vez"), width=140)
-        self.history_list.InsertColumn(3, _("Marcadores"), width=140)
-
-    def _entry_marks(self, entry):
-        parts = []
-        if entry.favorite:
-            parts.append(_("favorito"))
-        if entry.rating > 0:
-            parts.append(
-                ngettext("{count} estrela", "{count} estrelas", entry.rating).format(count=entry.rating)
-            )
-        return ", ".join(parts)
+        for column, (title, width) in enumerate(_view_columns(view)):
+            self.history_list.InsertColumn(column, title, width=self.FromDIP(width))
 
     def _on_view_changed(self, _event):
-        self.description_label.SetLabel(self._description_for_view(self.selected_view()))
+        self.description_label.SetLabel(_view_description(self.selected_view()))
         self.description_label.Wrap(520)
         self.Layout()
+        # O foco fica no campo Ver: com as setas, a pessoa passa pelas vistas sem
+        # ser levada para a lista a cada uma. Tab chega à lista.
         self.refresh()
-        self.history_list.SetFocus()
 
     def refresh(self, preserve_position=None):
         view = self.selected_view()
@@ -241,17 +249,13 @@ class PlaybackHistoryDialog(wx.Dialog):
         self._rebuild_columns(view)
         self.history_list.DeleteAllItems()
 
+        # Um "agora" só para a lista inteira: todas as linhas contam "hoje" e
+        # "ontem" a partir do mesmo instante.
+        now = time.time()
         for row_index, entry in enumerate(self._entries):
             self.history_list.InsertItem(row_index, entry.display_label)
-            if view == HISTORY_VIEW_ALL:
-                self.history_list.SetItem(row_index, 1, format_played_epoch(entry.played_epoch))
-                self.history_list.SetItem(row_index, 2, format_position(entry.position_ms, entry.duration_ms))
-                self.history_list.SetItem(row_index, 3, format_source(entry.source))
-                continue
-
-            self.history_list.SetItem(row_index, 1, format_play_count(entry.play_count))
-            self.history_list.SetItem(row_index, 2, format_played_epoch(entry.last_played_epoch))
-            self.history_list.SetItem(row_index, 3, self._entry_marks(entry))
+            for column, text in enumerate(_row_cells(view, entry, now), start=1):
+                self.history_list.SetItem(row_index, column, text)
 
         if self._entries:
             target_row = 0
@@ -259,22 +263,7 @@ class PlaybackHistoryDialog(wx.Dialog):
                 target_row = max(0, min(int(preserve_position), len(self._entries) - 1))
             self.history_list.Select(target_row)
             self.history_list.Focus(target_row)
-            if view == HISTORY_VIEW_ALL:
-                self.status_label.SetLabel(
-                    ngettext(
-                        "{count} reprodução no histórico.",
-                        "{count} reproduções no histórico.",
-                        len(self._entries),
-                    ).format(count=len(self._entries))
-                )
-            else:
-                self.status_label.SetLabel(
-                    ngettext(
-                        "{count} mídia no histórico.",
-                        "{count} mídias no histórico.",
-                        len(self._entries),
-                    ).format(count=len(self._entries))
-                )
+            self.status_label.SetLabel(_status_text(view, len(self._entries)))
         else:
             self.status_label.SetLabel(_("O histórico está vazio."))
 
@@ -286,7 +275,7 @@ class PlaybackHistoryDialog(wx.Dialog):
         self.enqueue_button.Enable(has_selection)
         self.remove_button.Enable(has_selection and callable(self._on_remove))
         self.remove_button.SetLabel(
-            _("&Remover do histórico") if self._is_grouped_view() else _("&Remover entrada")
+            _("Re&mover do histórico") if self._is_per_media_view() else _("Re&mover entrada")
         )
         self.clear_button.Enable(bool(self._entries) and callable(self._on_clear))
 
@@ -321,10 +310,11 @@ class PlaybackHistoryDialog(wx.Dialog):
             return
 
         selected_row = self.history_list.GetFirstSelected()
-        grouped = self._is_grouped_view()
-        # Agrupado, cada linha representa todas as reproduções daquela mídia, e
-        # é isso que sai; na lista completa, sai só a reprodução selecionada.
-        if not self._on_remove(entry, grouped):
+        per_media = self._is_per_media_view()
+        # Em Recentes e Mais tocadas, cada linha representa todas as reproduções
+        # daquela mídia, e é isso que sai; na lista completa, sai só a
+        # reprodução selecionada.
+        if not self._on_remove(entry, per_media):
             self._speak(_("Não foi possível remover esta entrada do histórico."))
             return
 

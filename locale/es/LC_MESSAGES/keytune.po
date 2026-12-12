@@ -142,7 +142,7 @@ msgid "&Lembrar a posição de mídias longas"
 msgstr "&Recordar la posición de los medios largos"
 
 msgid "&Limpar histórico"
-msgstr "&Vaciar el historial"
+msgstr "Vaciar el &historial"
 
 msgid "&Limpar histórico de reprodução"
 msgstr "Vaciar el historia&l de reproducción"
@@ -3349,6 +3349,9 @@ msgstr "tiempo desconocido"
 
 msgid "Tempo personalizado (minutos)"
 msgstr "Tiempo personalizado (minutos)"
+
+msgid "Tempo: carregando a mídia."
+msgstr "Tiempo: cargando el medio."
 
 msgid "Tempo: nenhuma mídia carregada."
 msgstr "Tiempo: ningún medio cargado."
@@ -10745,6 +10748,80 @@ msgstr "{field} (valores diferentes)"
 
 msgid "Vazio mantém o valor de cada faixa."
 msgstr "Si lo dejas vacío, cada pista conserva su valor."
+
+msgid "Recentes"
+msgstr "Recientes"
+
+msgid "Uma linha por item, do mais recente para o mais antigo. Ouvir de novo leva o item para o topo."
+msgstr "Una fila por elemento, del más reciente al más antiguo. Volver a escucharlo lo sube al principio."
+
+msgid "Cada reprodução em uma linha, da mais nova para a mais antiga."
+msgstr "Cada reproducción en una fila, de la más reciente a la más antigua."
+
+msgid "Uma linha por item, do mais tocado para o menos tocado."
+msgstr "Una fila por elemento, del más reproducido al menos reproducido."
+
+msgid "{count} item no histórico."
+msgid_plural "{count} itens no histórico."
+msgstr[0] "{count} elemento en el historial."
+msgstr[1] "{count} elementos en el historial."
+
+msgid "&Adicionar à fila"
+msgstr "&Añadir a la cola"
+
+msgid "Re&mover do histórico"
+msgstr "&Quitar del historial"
+
+msgid "Re&mover entrada"
+msgstr "&Quitar la entrada"
+
+msgid "hoje, {time}"
+msgstr "hoy, {time}"
+
+msgid "ontem, {time}"
+msgstr "ayer, {time}"
+
+msgid "{weekday}, {time}"
+msgstr "{weekday}, {time}"
+
+msgid "{day}/{month}/{year} {time}"
+msgstr "{day}/{month}/{year} {time}"
+
+msgid "segunda-feira"
+msgstr "lunes"
+
+msgid "terça-feira"
+msgstr "martes"
+
+msgid "quarta-feira"
+msgstr "miércoles"
+
+msgid "quinta-feira"
+msgstr "jueves"
+
+msgid "sexta-feira"
+msgstr "viernes"
+
+msgid "sábado"
+msgstr "sábado"
+
+msgid "domingo"
+msgstr "domingo"
+
+msgid "arquivo local"
+msgstr "archivo local"
+
+msgid "vídeo do YouTube"
+msgstr "vídeo de YouTube"
+
+msgid "rádio"
+msgstr "radio"
+
+msgid "link"
+msgstr "enlace"
+
+msgid "{name}."
+msgstr "{name}."
 
 msgid "País das &rádios"
 msgstr "País de las &radios"

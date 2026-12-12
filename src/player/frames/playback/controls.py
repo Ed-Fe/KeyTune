@@ -83,6 +83,15 @@ class PlaybackControlsMixin:
         if not hasattr(self, "progress_label") or not hasattr(self, "progress_gauge"):
             return
 
+        start_is_pending = getattr(self, "_active_player_start_is_pending", None)
+        if callable(start_is_pending) and start_is_pending():
+            # O player ainda tem a mídia anterior; os números dela não valem
+            # para a que a playlist já mostra.
+            self._set_progress_label(_("Tempo: carregando a mídia."))
+            self._set_progress_gauge_value(0)
+            self._maybe_refresh_player_visual_hints()
+            return
+
         media = self.player.get_media() if hasattr(self, "player") else None
         if media is None:
             self._set_progress_label(_("Tempo: nenhuma mídia carregada."))
@@ -372,6 +381,11 @@ class PlaybackControlsMixin:
         self._announce(_("Não é possível avançar ou voltar em uma transmissão ao vivo."), ANNOUNCE_ERRORS)
 
     def _announce_playback_time(self):
+        start_is_pending = getattr(self, "_active_player_start_is_pending", None)
+        if callable(start_is_pending) and start_is_pending():
+            self._announce(_("A mídia ainda está carregando."), ANNOUNCE_ERRORS)
+            return
+
         media = self.player.get_media()
         if not media:
             self._announce(_("Nenhuma mídia carregada."), ANNOUNCE_ERRORS)
@@ -442,20 +456,29 @@ class PlaybackControlsMixin:
         if not media_path:
             status_parts.append(_("Nenhuma mídia tocando agora."))
         else:
-            playback_state = _("tocando") if self.player.is_playing() else _("pausado")
-            status_parts.append(
-                _("{name}, {state}.").format(name=self._media_label(media_path), state=playback_state)
-            )
-            radio_now_playing_sentence = getattr(self, "_radio_now_playing_sentence", None)
-            if callable(radio_now_playing_sentence) and radio_now_playing_sentence():
-                status_parts.append(radio_now_playing_sentence())
+            start_is_pending = getattr(self, "_active_player_start_is_pending", None)
+            loading = callable(start_is_pending) and start_is_pending()
+            if loading:
+                # Tocando, pausado e o que a rádio diz ainda são da mídia anterior.
+                status_parts.append(_("{name}.").format(name=self._media_label(media_path)))
+            else:
+                playback_state = _("tocando") if self.player.is_playing() else _("pausado")
+                status_parts.append(
+                    _("{name}, {state}.").format(name=self._media_label(media_path), state=playback_state)
+                )
+                radio_now_playing_sentence = getattr(self, "_radio_now_playing_sentence", None)
+                if callable(radio_now_playing_sentence) and radio_now_playing_sentence():
+                    status_parts.append(radio_now_playing_sentence())
 
-            current_time = self.player.get_time()
+            current_time = -1 if loading else self.player.get_time()
             if current_time is None or current_time < 0:
                 current_time = 0
 
-            total_time = self.player.get_length()
-            if is_live_media(self.player.get_media()):
+            total_time = -1 if loading else self.player.get_length()
+            if loading:
+                # O player ainda tem a mídia anterior: o tempo dela não é desta.
+                status_parts.append(_("A mídia ainda está carregando."))
+            elif is_live_media(self.player.get_media()):
                 status_parts.append(_("Transmissão ao vivo."))
             elif total_time is not None and total_time > 0:
                 percentage = int(max(0, min(100, round((current_time / total_time) * 100))))

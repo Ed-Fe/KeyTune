@@ -8,10 +8,13 @@ import androidx.core.os.bundleOf
 import androidx.media3.common.MediaItem
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.HistoryDays
 import io.github.edfe.keytune.core.LibraryMarks
+import io.github.edfe.keytune.core.MediaKind
 import io.github.edfe.keytune.core.PositionText
 import io.github.edfe.keytune.core.Retrospective
 import io.github.edfe.keytune.playback.MediaItems
+import java.time.Instant
 import java.time.LocalDate
 import java.time.Month
 import java.time.DayOfWeek
@@ -22,25 +25,31 @@ import java.util.Locale
 /**
  * As listas da biblioteca inteligente do Windows: Continuar ouvindo (`Ctrl+Shift+R`),
  * Favoritas, Mais bem avaliadas, Mais tocadas e o Histórico de reprodução
- * (`Ctrl+Shift+H`), com as três vistas do Windows, o filtro e a Retrospectiva do ano.
+ * (`Ctrl+Shift+H` e o botão Histórico da barra do alto), com as três vistas (Recentes, Todas
+ * as reproduções e Mais tocadas), o filtro e a Retrospectiva do ano. Em Recentes e em Todas
+ * as reproduções, cada dia é um cabeçalho (Hoje, Ontem, o dia da semana, a data), para o
+ * TalkBack pular de um dia para o outro.
  *
- * Tocar numa linha toca a lista inteira dali em diante, como abrir a playlist no Windows;
- * o menu da linha tem as ações de sempre de uma faixa.
+ * Tocar numa linha toca a lista inteira dali em diante (só as mídias, sem os cabeçalhos),
+ * como abrir a playlist no Windows; o menu da linha tem as ações de sempre de uma faixa.
  */
 class SmartListFragment : ListScreen() {
     private val kind: String get() = arguments?.getString(ARG_KIND) ?: HISTORY
-    private var historyView = HISTORY_ALL
+    private var historyView = HISTORY_RECENT
     private var query = ""
+
+    /** Se esta tela é o histórico de reprodução (a barra do alto não o abre de novo por cima). */
+    val isHistory: Boolean get() = kind == HISTORY
 
     override val screenTitle: String get() = title(requireContext(), kind)
 
     private val changed: () -> Unit = { refresh() }
 
-    /** Os ids das linhas à vista, para achar onde estava uma linha que sai. */
+    /** Os ids das mídias à vista (sem os cabeçalhos dos dias), para achar a vizinha de uma linha que sai. */
     private var shownIds: List<String> = emptyList()
 
-    /** Onde pôr o foco na próxima vez que a lista for refeita: na vizinha da linha que saiu. */
-    private var pendingFocus: Int? = null
+    /** A linha que recebe o foco na próxima vez que a lista for refeita: a vizinha da que saiu. */
+    private var pendingFocusId: String? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -72,49 +81,94 @@ class SmartListFragment : ListScreen() {
         val label: String,
         val detail: String,
         val extraActions: List<RowAction> = emptyList(),
+        val artist: String = "",
+        val kind: MediaKind? = null,
+        /** Quando tocou (a última vez, em Recentes): diz em que dia a linha fica. */
+        val playedAt: Long = 0,
     )
 
     private fun refresh(focusIndex: Int? = null) {
         if (!isViewReady) return
-        val focus = focusIndex ?: pendingFocus
-        pendingFocus = null
-        val entries = when (kind) {
+        val focusId = pendingFocusId
+        pendingFocusId = null
+        val listed = when (kind) {
             CONTINUE -> continueEntries()
             FAVORITES -> marks.favorites().map { recordEntry(it) }
             RATED -> marks.rated().map { recordEntry(it) }
             MOST_PLAYED -> marks.grouped(mostPlayedFirst = true).map { summaryEntry(it) }
             else -> historyEntries()
         }
-        setHeading(heading(entries.size))
-        setActions(screenActions(entries))
-        val items = entries.map { item(it) }
-        val rows = entries.mapIndexed { index, entry ->
-            Row(
-                id = entry.id,
-                title = entry.label,
-                detail = entry.detail,
-                clickLabel = getString(R.string.play_from_here),
-                onClick = { main.hub.play(items, index) },
-                actions = buildList {
-                    addAll(TrackActions.base(this@SmartListFragment, items[index], play = { main.hub.play(items, index) }))
-                    addAll(entry.extraActions)
-                },
-            )
+        // Os dias viram cabeçalhos; as mídias seguem a ordem em que aparecem na tela.
+        val days: List<Pair<Row?, List<Entry>>> = if (showsDays()) {
+            val zone = ZoneId.systemDefault()
+            HistoryDays.group(listed, { it.playedAt }, Instant.now(), zone).map { dayRow(it, zone) to it.items }
+        } else {
+            listOf(null to listed)
         }
-        shownIds = rows.map { it.id }
+        val entries = days.flatMap { it.second }
+        val items = entries.map { item(it) }
+        setHeading(heading(entries.size))
+        setActions(screenActions(entries, items))
+        var index = 0
+        val rows = buildList {
+            for ((dayHeading, dayEntries) in days) {
+                if (dayHeading != null) add(dayHeading)
+                for (entry in dayEntries) add(mediaRow(entry, items, index++))
+            }
+        }
+        shownIds = entries.map { it.id }
+        // Ao trocar de vista ou de filtro, o foco vai para a primeira mídia: os cabeçalhos dos dias
+        // não recebem foco pelo teclado.
+        val focus = focusIndex?.let { if (it == 0) rows.indexOfFirst { row -> !row.heading }.coerceAtLeast(0) else it }
+            ?: focusId?.let { id -> rows.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
         showRows(rows, emptyText(), focus)
     }
 
+    /** A linha de uma mídia; [index] é a posição dela entre as mídias da lista, sem os cabeçalhos. */
+    private fun mediaRow(entry: Entry, items: List<MediaItem>, index: Int) = Row(
+        id = entry.id,
+        title = entry.label,
+        detail = entry.detail,
+        clickLabel = getString(R.string.play_from_here),
+        onClick = { main.hub.play(items, index) },
+        actions = buildList {
+            addAll(TrackActions.base(this@SmartListFragment, items[index], play = { main.hub.play(items, index) }))
+            addAll(entry.extraActions)
+        },
+    )
+
+    private fun showsDays(): Boolean = kind == HISTORY && historyView != HISTORY_MOST_PLAYED
+
+    private fun dayRow(group: HistoryDays.Group<Entry>, zone: ZoneId) = Row(
+        id = "day_${group.date}",
+        title = dayText(group.label, group.date.atStartOfDay(zone).toInstant().toEpochMilli()),
+        heading = true,
+    )
+
+    private fun dayText(label: HistoryDays.Label, startOfDay: Long): String {
+        val locale = locale(requireContext())
+        return when (label) {
+            HistoryDays.Label.Today -> getString(R.string.history_today)
+            HistoryDays.Label.Yesterday -> getString(R.string.history_yesterday)
+            is HistoryDays.Label.Weekday -> capitalized(label.day.getDisplayName(TextStyle.FULL, locale), locale)
+            is HistoryDays.Label.Date -> DateUtils.formatDateTime(
+                requireContext(),
+                startOfDay,
+                DateUtils.FORMAT_SHOW_DATE or (if (label.showYear) DateUtils.FORMAT_SHOW_YEAR else DateUtils.FORMAT_NO_YEAR),
+            )
+        }
+    }
+
     /**
-     * Antes de tirar a linha [id]: o foco do TalkBack vai para a que tomar o lugar dela (ou a
-     * anterior, se era a última), e não para o topo da lista.
+     * Antes de tirar a linha [id]: o foco do TalkBack vai para a mídia que tomar o lugar dela
+     * (ou a anterior, se era a última), e não para o topo da lista nem para o cabeçalho de um dia.
      */
     private fun keepFocusAfterRemoving(id: String) {
         val index = shownIds.indexOf(id)
-        if (index >= 0) pendingFocus = index.coerceAtMost(shownIds.size - 2).coerceAtLeast(0)
+        if (index >= 0) pendingFocusId = shownIds.getOrNull(index + 1) ?: shownIds.getOrNull(index - 1)
     }
 
-    private fun item(entry: Entry): MediaItem = MediaItems.fromLocation(entry.location, entry.label.ifEmpty { null })
+    private fun item(entry: Entry): MediaItem = MediaItems.fromHistory(entry.location, entry.label, entry.artist, entry.kind)
 
     private fun heading(count: Int): String = when {
         kind == HISTORY -> getString(R.string.history_view_heading, viewLabel(historyView), count)
@@ -149,6 +203,8 @@ class SmartListFragment : ListScreen() {
                 location = location,
                 label = label,
                 detail = stopped,
+                artist = record?.artist.orEmpty(),
+                kind = record?.kind,
                 extraActions = listOf(
                     RowAction(getString(R.string.smart_forget_position)) {
                         keepFocusAfterRemoving("resume_$location")
@@ -172,50 +228,88 @@ class SmartListFragment : ListScreen() {
             getString(R.string.info_favorite).takeIf { record.favorite && kind != FAVORITES },
             LibraryMarkActions.ratingText(requireContext(), record.rating).takeIf { record.rating > 0 },
         ).joinToString(", "),
+        artist = record.artist,
+        kind = record.kind,
     )
 
     // --- Histórico -------------------------------------------------------------
 
     private fun historyEntries(): List<Entry> = when (historyView) {
-        HISTORY_GROUPED -> marks.grouped(query).map { summaryEntry(it) }
         HISTORY_MOST_PLAYED -> marks.grouped(query, mostPlayedFirst = true).map { summaryEntry(it) }
-        else -> marks.recent(query).map { entry ->
-            Entry(
-                id = "history_${entry.id}",
-                location = entry.location,
-                label = entry.label.ifEmpty { entry.location },
-                detail = listOfNotNull(entry.artist.ifEmpty { null }, playedAt(entry.playedAt)).joinToString(", "),
-                extraActions = listOf(
-                    RowAction(getString(R.string.history_remove)) {
-                        keepFocusAfterRemoving("history_${entry.id}")
-                        app.libraryMarks.change { it.removeEntry(entry.id) }
-                        // Sem mudança (já não estava lá), nada refaz a lista: o foco guardado não fica para depois.
-                        pendingFocus = null
-                        announce(getString(R.string.history_removed))
-                    },
-                ),
-            )
-        }
+        HISTORY_ALL -> marks.recent(query).map { playEntry(it) }
+        else -> marks.grouped(query).map { recentEntry(it) }
     }
 
+    /** Uma reprodução, em Todas as reproduções: o artista, o tipo e a hora. */
+    private fun playEntry(entry: LibraryMarks.HistoryEntry): Entry = Entry(
+        id = "history_${entry.id}",
+        location = entry.location,
+        label = entry.label.ifEmpty { entry.location },
+        detail = listOfNotNull(entry.artist.ifEmpty { null }, kindText(entry.kind), timeOf(entry.playedAt)).joinToString(", "),
+        extraActions = listOf(removeAction("history_${entry.id}", getString(R.string.history_remove)) { it.removeEntry(entry.id) }),
+        artist = entry.artist,
+        kind = entry.kind,
+        playedAt = entry.playedAt,
+    )
+
+    /** Uma mídia, em Recentes: o artista, o tipo, a hora da última vez e quantas vezes tocou. */
+    private fun recentEntry(summary: LibraryMarks.HistorySummary): Entry = Entry(
+        id = "summary_${summary.location}",
+        location = summary.location,
+        label = summary.label.ifEmpty { summary.location },
+        detail = listOfNotNull(
+            summary.artist.ifEmpty { null },
+            kindText(summary.kind),
+            timeOf(summary.lastPlayedAt),
+            getString(R.string.history_times, summary.playCount).takeIf { summary.playCount > 1 },
+        ).joinToString(", "),
+        extraActions = listOf(
+            removeAction("summary_${summary.location}", getString(R.string.history_remove_all)) { it.removeMedia(summary.location) },
+        ),
+        artist = summary.artist,
+        kind = summary.kind,
+        playedAt = summary.lastPlayedAt,
+    )
+
+    /** Uma mídia, em Mais tocadas: quantas vezes tocou e quando foi a última. */
     private fun summaryEntry(summary: LibraryMarks.HistorySummary): Entry = Entry(
         id = "summary_${summary.location}",
         location = summary.location,
         label = summary.label.ifEmpty { summary.location },
         detail = listOfNotNull(
             summary.artist.ifEmpty { null },
+            kindText(summary.kind),
             getString(R.string.history_plays_last, summary.playCount, playedAt(summary.lastPlayedAt)),
         ).joinToString(", "),
         extraActions = listOf(
-            RowAction(getString(R.string.history_remove_all)) {
-                keepFocusAfterRemoving("summary_${summary.location}")
-                app.libraryMarks.change { it.removeMedia(summary.location) }
-                // Sem mudança (já não estava lá), nada refaz a lista: o foco guardado não fica para depois.
-                pendingFocus = null
-                announce(getString(R.string.history_removed))
-            },
+            removeAction("summary_${summary.location}", getString(R.string.history_remove_all)) { it.removeMedia(summary.location) },
         ),
+        artist = summary.artist,
+        kind = summary.kind,
+        playedAt = summary.lastPlayedAt,
     )
+
+    private fun removeAction(id: String, label: String, remove: (LibraryMarks) -> Boolean) = RowAction(label) {
+        keepFocusAfterRemoving(id)
+        app.libraryMarks.change(remove)
+        // Sem mudança (já não estava lá), nada refaz a lista: o foco guardado não fica para depois.
+        pendingFocusId = null
+        announce(getString(R.string.history_removed))
+    }
+
+    private fun kindText(kind: MediaKind): String = getString(
+        when (kind) {
+            MediaKind.LOCAL -> R.string.history_kind_local
+            MediaKind.YOUTUBE_VIDEO -> R.string.history_kind_youtube_video
+            MediaKind.YOUTUBE_MUSIC -> R.string.history_kind_youtube_music
+            MediaKind.PODCAST -> R.string.history_kind_podcast
+            MediaKind.RADIO -> R.string.history_kind_radio
+            MediaKind.LINK -> R.string.history_kind_link
+        },
+    )
+
+    /** A hora, no formato de 12 ou 24 horas do aparelho; o dia está no cabeçalho. */
+    private fun timeOf(epochMs: Long): String = DateUtils.formatDateTime(requireContext(), epochMs, DateUtils.FORMAT_SHOW_TIME)
 
     private fun playedAt(epochMs: Long): String =
         DateUtils.formatDateTime(
@@ -226,9 +320,9 @@ class SmartListFragment : ListScreen() {
 
     private fun viewLabel(value: String): String = getString(
         when (value) {
-            HISTORY_GROUPED -> R.string.history_view_grouped
+            HISTORY_ALL -> R.string.history_view_all
             HISTORY_MOST_PLAYED -> R.string.history_view_most_played
-            else -> R.string.history_view_all
+            else -> R.string.history_view_recent
         },
     )
 
@@ -236,8 +330,8 @@ class SmartListFragment : ListScreen() {
      * Tocar, aleatório e fila, como em toda lista, depois as ações próprias desta lista. O
      * Localizar fica nas listas sem a caixa de filtro (o histórico tem a dele), antes de Limpar.
      */
-    private fun screenActions(entries: List<Entry>): List<ScreenAction> = buildList {
-        if (entries.isNotEmpty()) addAll(ListPlay.screenActions(this@SmartListFragment, ListPlay.now(entries.map { item(it) })))
+    private fun screenActions(entries: List<Entry>, items: List<MediaItem>): List<ScreenAction> = buildList {
+        if (entries.isNotEmpty()) addAll(ListPlay.screenActions(this@SmartListFragment, ListPlay.now(items)))
         if (kind != HISTORY) add(findAction())
         when (kind) {
             HISTORY -> {
@@ -250,7 +344,7 @@ class SmartListFragment : ListScreen() {
     }
 
     private fun chooseView() {
-        val values = listOf(HISTORY_ALL, HISTORY_GROUPED, HISTORY_MOST_PLAYED)
+        val values = listOf(HISTORY_RECENT, HISTORY_ALL, HISTORY_MOST_PLAYED)
         Dialogs.choose(requireContext(), getString(R.string.history_change_view), values.map(::viewLabel), values.indexOf(historyView)) { index ->
             historyView = values[index]
             refresh(focusIndex = 0)
@@ -289,8 +383,8 @@ class SmartListFragment : ListScreen() {
         const val RATED = "rated"
         const val MOST_PLAYED = "most_played"
         const val HISTORY = "history"
+        private const val HISTORY_RECENT = "recent"
         private const val HISTORY_ALL = "all"
-        private const val HISTORY_GROUPED = "grouped"
         private const val HISTORY_MOST_PLAYED = "most_played"
 
         fun create(kind: String) = SmartListFragment().apply { arguments = bundleOf(ARG_KIND to kind) }
@@ -326,17 +420,23 @@ class SmartListFragment : ListScreen() {
                 }
         }
 
-        /** As mídias de uma lista, na ordem em que ela as mostra (o histórico, do mais recente). */
+        /**
+         * As mídias de uma lista, na ordem em que ela as mostra (o histórico, como a vista
+         * Recentes: uma vez cada mídia, da tocada por último), com o tipo guardado.
+         */
         fun items(app: KeyTuneApp, kind: String): List<MediaItem> {
             val marks = app.libraryMarks.marks
-            val found: List<Pair<String, String>> = when (kind) {
-                CONTINUE -> app.resume.keysNewestFirst().filter { app.resume.get(it) != null }.map { it to marks.record(it)?.label.orEmpty() }
-                FAVORITES -> marks.favorites().map { it.location to it.label }
-                RATED -> marks.rated().map { it.location to it.label }
-                MOST_PLAYED -> marks.grouped(mostPlayedFirst = true).map { it.location to it.label }
-                else -> marks.recent().map { it.location to it.label }
+            fun record(location: String): MediaItem =
+                marks.record(location).let { MediaItems.fromHistory(location, it?.label, it?.artist, it?.kind) }
+            fun summary(media: LibraryMarks.HistorySummary): MediaItem =
+                MediaItems.fromHistory(media.location, media.label, media.artist, media.kind)
+            return when (kind) {
+                CONTINUE -> app.resume.keysNewestFirst().filter { app.resume.get(it) != null }.map(::record)
+                FAVORITES -> marks.favorites().map { record(it.location) }
+                RATED -> marks.rated().map { record(it.location) }
+                MOST_PLAYED -> marks.grouped(mostPlayedFirst = true).map(::summary)
+                else -> marks.grouped().map(::summary)
             }
-            return found.map { (location, label) -> MediaItems.fromLocation(location, label.ifEmpty { null }) }
         }
 
         /** A Retrospectiva do ano, como no Windows: escolhe o ano quando há mais de um. */

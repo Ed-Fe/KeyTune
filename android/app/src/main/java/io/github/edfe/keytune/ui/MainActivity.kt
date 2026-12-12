@@ -39,10 +39,11 @@ import kotlinx.coroutines.withContext
  * A janela do app: a barra do alto, a linha de avisos, o conteúdo, o mini player e as
  * abas de baixo. Cada aba é uma tela que fica guardada; as telas de detalhe (uma
  * playlist, os episódios de um podcast) entram por cima e saem com o Voltar. O KeyTube
- * (YouTube Music), as Preferências e o equalizador abrem pela barra do alto, porque as abas
- * de baixo vão até cinco: os três ficam juntos, à direita, em toda a aba, e só nela. O canto
- * esquerdo é só do Voltar, que aparece quando há para onde voltar: um botão que muda de
- * função no mesmo lugar fazia o TalkBack dizer "Equalizador" logo depois do Voltar.
+ * (YouTube Music), o histórico de reprodução, as Preferências e o equalizador abrem pela
+ * barra do alto, porque as abas de baixo vão até cinco: os quatro ficam juntos, à direita,
+ * em toda a aba, e só nela. O canto esquerdo é só do Voltar, que aparece quando há para onde
+ * voltar: um botão que muda de função no mesmo lugar fazia o TalkBack dizer "Equalizador"
+ * logo depois do Voltar.
  */
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
@@ -110,6 +111,11 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_keytube -> {
                     rememberReturnAnchor(item.itemId)
                     if (visibleFragment() !is KeyTubeFragment) push(KeyTubeFragment())
+                    true
+                }
+                R.id.action_history -> {
+                    rememberReturnAnchor(item.itemId)
+                    openHistory()
                     true
                 }
                 R.id.action_open_media_link -> {
@@ -320,6 +326,12 @@ class MainActivity : AppCompatActivity() {
         if (visibleFragment() !is EqualizerFragment) push(EqualizerFragment())
     }
 
+    /** Abre o histórico de reprodução por cima da tela atual, se ele ainda não está aberto. */
+    fun openHistory() {
+        val visible = visibleFragment()
+        if (visible !is SmartListFragment || !visible.isHistory) push(SmartListFragment.create(SmartListFragment.HISTORY))
+    }
+
     private fun isPreferencesRoot(fragment: Fragment?): Boolean =
         fragment is PreferencesFragment && fragment.arguments == null
 
@@ -459,12 +471,13 @@ class MainActivity : AppCompatActivity() {
         // A barra do alto não oferece a tela em que já se está; a conta só aparece no
         // KeyTube, no canto direito, com o nome dela no rótulo que o TalkBack lê.
         val menu = binding.toolbar.menu
-        // O equalizador, o KeyTube e as Preferências ficam só nas abas (no começo delas e
-        // dentro das pastas): numa tela aberta por cima (as Preferências, o player, o
-        // KeyTube), a barra tem o Voltar e o que é da própria tela.
+        // O equalizador, o KeyTube, o histórico e as Preferências ficam só nas abas (no
+        // começo delas e dentro das pastas): numa tela aberta por cima (as Preferências, o
+        // player, o KeyTube, o histórico), a barra tem o Voltar e o que é da própria tela.
         val onTab = tabs.any { it.tag == visible?.tag }
         menu.findItem(R.id.action_equalizer)?.isVisible = onTab
         menu.findItem(R.id.action_keytube)?.isVisible = onTab && visible !is KeyTubeFragment
+        menu.findItem(R.id.action_history)?.isVisible = onTab
         menu.findItem(R.id.action_settings)?.isVisible = onTab && !isPreferencesRoot(visible)
         refreshNavigation()
         hub.controller?.let(::updateMiniPlayer)

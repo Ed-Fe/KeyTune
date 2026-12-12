@@ -73,6 +73,11 @@
 - **Ver capítulos da mídia atual**: agora vale para qualquer mídia com capítulos, tem o atalho `Ctrl+Alt+P` e abre a lista numa janela, sem sair do player. Antes, só funcionava com vídeos do YouTube e abria a aba do KeyTube.
 - **Busca de letras**: o LRCLIB agora é consultado pelo artista, pelo título e pela duração da faixa, e enfeites de título de vídeo, como *(Official Video)*, ficam de fora. Isso acha a versão certa da música com mais frequência.
 
+#### Biblioteca
+
+- **Histórico de reprodução como o do YouTube**: `Ctrl+Shift+H` abre na nova visão **Recentes**, com uma linha por item e o mais recente no topo. Ouvir de novo leva o item para cima em vez de repetir a linha. Ela substitui **Agrupado por mídia**. A coluna **Quando** diz "hoje", "ontem" ou o dia da semana até uma semana atrás, e a coluna **Tipo**, no lugar de **Origem**, diz se é arquivo local, vídeo do YouTube, YouTube Music, podcast, rádio ou link. Antes, todo vídeo do YouTube aparecia como YouTube Music e os podcasts como mídia remota.
+- **Teclas e foco no histórico**: **Adicionar à fila** passou para `Alt+A` e **Remover** para `Alt+M`, porque duas letras se repetiam. Trocar a visão no campo **Ver** não leva mais o foco para a lista, então dá para passar pelas visões com as setas.
+
 ### Corrigido
 
 #### KeyTube
@@ -80,8 +85,15 @@
 - **Busca ao fechar o KeyTube**: fechar a aba apaga a pesquisa, o que foi aberto a partir dela e o texto do campo. Ao abrir de novo, essa busca não volta. As outras listas continuam de onde estavam.
 - **Tempo ao apertar T**: em algumas faixas do YouTube o tempo falado ficava em 0:00 com a música já andando. Quando a posição do arquivo não se mexe, o T usa o relógio da reprodução.
 - **Avançar uma faixa**: o fim atrasado da faixa que você acabou de deixar não avança mais a playlist outra vez.
-- **Abertura das faixas do YouTube Music**: o YouTube.js tinha deixado de abrir as faixas, porque o YouTube passou a pedir uma prova de que não é robô e a cortar o arquivo, e cada faixa esperava de 8 a 9 segundos pelo yt-dlp. Agora ele pede o áudio do mesmo jeito que o yt-dlp e a faixa abre em menos de 1 segundo. O yt-dlp entra quando o YouTube.js não consegue: transmissões ao vivo, vídeos com restrição de idade, vídeos para crianças, ou quando o YouTube barrar o YouTube.js. Depois de 3 falhas seguidas, o KeyTune usa só o yt-dlp por 5 minutos, em vez de esperar o YouTube.js falhar a cada faixa. A busca antecipada da próxima faixa também não disputa mais o processador com a faixa que você pediu.
+- **Abertura das faixas do YouTube Music**: o YouTube.js tinha deixado de abrir as faixas, porque o YouTube passou a pedir uma prova de que não é robô e a cortar o arquivo, e cada faixa esperava de 8 a 9 segundos pelo yt-dlp. Agora ele pede o áudio do mesmo jeito que o yt-dlp e a faixa abre em menos de 1 segundo. O yt-dlp entra quando o YouTube.js não consegue: transmissões ao vivo, vídeos com restrição de idade, ou quando o YouTube barrar o YouTube.js ou ele parar de responder. Depois de 3 falhas seguidas, o KeyTune usa só o yt-dlp por 5 minutos, em vez de esperar o YouTube.js falhar a cada faixa. A busca antecipada da próxima faixa também não disputa mais o processador com a faixa que você pediu.
+- **yt-dlp que demora a responder**: com o KeyTune em inglês ou espanhol, quando o yt-dlp demorava demais para abrir uma faixa do YouTube, ele não tentava de novo e a faixa falhava. Agora ele tenta mais uma vez em qualquer idioma, como já fazia em português.
 - **Pular faixa do YouTube Music com crossfade**: com o crossfade na troca manual ligado, pular para uma faixa ainda não carregada podia deixar o KeyTune vários segundos sem trocar o título nem anunciar nada, e era preciso apertar `Home` e `Espaço` para destravar. Agora a faixa entra direto quando ainda precisa ser carregada; com o crossfade em andamento, `Espaço` ou `Home` voltam a seleção para a faixa que continua tocando.
+
+#### Reprodução e AutoDJ
+
+- **Tempo ao trocar de mídia**: ao abrir outro link ou outra faixa, a barra de tempo e o `T` continuavam com a posição e a duração da mídia anterior até a nova começar. Enquanto a nova carrega, a barra diz **Tempo: carregando a mídia.** e o `T` avisa que ela ainda está carregando.
+- **Faixa que falha ao tocar**: com o crossfade ligado, uma faixa que falhava ao entrar parava a playlist em vez de pular para a próxima. Agora, ao avançar pela playlist, sozinha ou com **Próxima** e **Anterior**, uma faixa que não chega a tocar, ou que toca menos de 5 segundos e para, é pulada no mesmo sentido, até 5 seguidas. Isso vale também para a faixa que entra no crossfade, antes ou durante a transição, e para um stream que abre e trava esperando a rede. Uma faixa que já tocava havia mais tempo e cai não é pulada: o KeyTune avisa o erro.
+- **Anterior no modo aleatório**: **Anterior** saltava para um ponto qualquer da ordem em vez de voltar à faixa que você ouviu antes. Agora volta pelas faixas ouvidas e, na primeira delas, para ali; com **Repetir playlist**, segue para a última faixa da ordem aleatória.
 
 #### Acessibilidade
 

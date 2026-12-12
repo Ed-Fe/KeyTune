@@ -58,8 +58,13 @@ _WRITE_ACTIONS = frozenset(
 )
 _logger = get_logger(__name__)
 _PLAYBACK_SCRIPT = "resolve.mjs"
-# Motivos que o resolve.mjs informa quando o vídeo é de um tipo que só o yt-dlp abre.
-_FALLBACK_REASONS = frozenset({"live", "age", "timeout", "blocked"})
+# Motivos que o resolve.mjs informa quando o yt-dlp pode abrir o que ele não abriu: o
+# vídeo é de um tipo que só o yt-dlp abre ("live", "age"), o YouTube recusou o acesso
+# anônimo ou o cliente ("blocked"), ele ou a rede demorou ("timeout"), a rede caiu em
+# todas as tentativas ("connection") ou o cliente do YouTube.js não abriu
+# ("unavailable"). Os que não dependem do vídeo contam no youtubejs_health. Um erro sem
+# motivo é do vídeo e falha na hora: o texto dele nunca decide.
+_FALLBACK_REASONS = frozenset({"live", "age", "timeout", "blocked", "unavailable", "connection"})
 _ACTIONS_SCRIPT = "actions.mjs"
 _resolution_context = threading.local()
 # Quantas buscas de link da faixa que o usuário pediu estão em andamento; a
@@ -286,8 +291,9 @@ def _spawn_worker(script_name):
             )
 
         creation_flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-        # Os módulos são os do código-fonte. O pacote youtubei.js fica no recurso
-        # instalado; o Node só o acha se NODE_PATH apontar para esse node_modules.
+        # No desenvolvimento os módulos vêm do código-fonte, mas o pacote youtubei.js
+        # fica no recurso instalado: o _youtubejs_script_dir copia os scripts para
+        # dentro dele, onde o Node acha o node_modules subindo as pastas.
         try:
             script_dir = _youtubejs_script_dir(resolver_dir)
         except OSError as exc:

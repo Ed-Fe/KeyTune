@@ -155,6 +155,16 @@ class MPVPlayer:
         self._media_has_replaygain = False
         # Até o MPV abrir a mídia nova, o valor acima ainda é o da anterior.
         self._media_replaygain_known = False
+        # Entre o ``loadfile`` e o ``file-loaded``, ``time-pos`` e ``duration``
+        # ainda podem ser os da mídia anterior. Nesse meio-tempo a posição e a
+        # duração são desconhecidas (veja ``get_time`` e ``get_length``).
+        self._file_loading = False
+        # A entrada da playlist do MPV que o último ``loadfile`` criou, e a do
+        # último ``start-file``. Um ``file-loaded`` ou um erro que chega da
+        # mídia anterior depois de pedida a nova não encerra a carga da nova.
+        # Sem os números (MPV antigo), cada evento vale para a carga atual.
+        self._requested_entry_id = None
+        self._started_entry_id = None
         player_kwargs = {
             "input_default_bindings": False,
             "input_vo_keyboard": False,
@@ -267,6 +277,9 @@ class MPVPlayer:
                 error_reason,
             )
 
+            if is_error and self._is_stale_entry(self._event_entry_id(event)):
+                _logger.debug("Ignoring an error from a media that was already replaced.")
+                return
             if is_error:
                 media = self._media
                 media_path = str(getattr(media, "path", "") or "")
@@ -280,6 +293,7 @@ class MPVPlayer:
                     " | ".join(self._recent_mpv_messages) or "(none)",
                 )
                 self._recent_mpv_messages.clear()
+                self._file_loading = False
                 self._loaded_media_path = None
                 self._needs_load = True
                 self._eof_reached_state = False
@@ -311,6 +325,10 @@ class MPVPlayer:
 
         @self._player.event_callback("file-loaded")
         def _on_file_loaded(event):
+            if self._is_stale_entry(self._started_entry_id):
+                # Ainda é a mídia anterior: a nova vem com o próximo ``start-file``.
+                return
+            self._file_loading = False
             self._release_eof_ignore_if_clear()
             media = self._media
             if media is not None and media.audio_track_id is not None:
@@ -376,6 +394,7 @@ class MPVPlayer:
 
         @self._player.event_callback("start-file")
         def _on_new_file(_event):
+            self._started_entry_id = self._event_entry_id(_event)
             self._silence_media_kind = None
             self._update_silence_state(lambda tracker: tracker.start_new_media())
 
@@ -450,6 +469,33 @@ class MPVPlayer:
     def playback_epoch(self) -> int:
         """Identifica a carga atual. Um fim de faixa de uma carga anterior não combina."""
         return int(self._playback_epoch)
+
+    @staticmethod
+    def _event_entry_id(event):
+        """O número da entrada da playlist que um evento do MPV traz, se trouxer."""
+        data = getattr(event, "data", None)
+        value = getattr(data, "playlist_entry_id", None)
+        if value is None and isinstance(data, dict):
+            value = data.get("playlist_entry_id")
+        try:
+            return int(value) if value is not None else None
+        except (TypeError, ValueError):
+            return None
+
+    def _playlist_entry_id_at(self, index: int):
+        try:
+            value = self._player[f"playlist/{index}/id"]
+        except Exception:
+            return None
+        try:
+            return int(value) if value is not None else None
+        except (TypeError, ValueError):
+            return None
+
+    def _is_stale_entry(self, entry_id) -> bool:
+        """O evento é de uma entrada anterior à que o último ``loadfile`` criou."""
+        requested = self._requested_entry_id
+        return requested is not None and entry_id is not None and entry_id != requested
 
     def _begin_replacement(self) -> None:
         """A faixa que estava tocando deixa de poder encerrar a playlist."""
@@ -582,7 +628,14 @@ class MPVPlayer:
             # Uma carga nova esquece a fala anterior. Pausa e retomada não
             # passam por aqui, então não repetem a legenda.
             self._subtitle_epoch += 1
-            self._player.loadfile(media.path, "replace", **loadfile_options)
+            self._file_loading = True
+            self._requested_entry_id = None
+            try:
+                self._player.loadfile(media.path, "replace", **loadfile_options)
+            except Exception:
+                self._file_loading = False
+                raise
+            self._requested_entry_id = self._playlist_entry_id_at(0)
             self._loaded_media_path = media.path
             self._needs_load = False
             return
@@ -850,11 +903,17 @@ class MPVPlayer:
         except (TypeError, ValueError):
             return None
 
+    def is_loading(self) -> bool:
+        """O MPV recebeu a mídia, mas ainda não terminou de abri-la."""
+        return bool(self._file_loading)
+
     def get_time(self):
         # ``time-pos`` is the seek position. On some network streams it stays at
         # 0 while audio plays and ``duration`` is already known; ``playback-time``
         # is the clock the listener hears. Prefer it only in that case so seeks
         # and local files keep using ``time-pos``.
+        if self._file_loading:
+            return -1
         time_pos = self._position_seconds("time-pos")
         if time_pos is None or time_pos < 0.5:
             playback_time = self._position_seconds("playback-time")
@@ -889,6 +948,8 @@ class MPVPlayer:
         # duration. A live has no length, and callers treat "unknown" (-1) as
         # "no end to crossfade into, prefetch for, or resume from".
         if self._media is not None and self._media.is_live:
+            return -1
+        if self._file_loading:
             return -1
         try:
             duration = self._player.duration
