@@ -105,6 +105,7 @@ class GeneralPreferencesFragment : PreferencesCategoryFragment() {
             StartScreens.PLAYLISTS -> R.string.tab_playlists
             StartScreens.RADIOS -> R.string.tab_radios
             StartScreens.PODCASTS -> R.string.tab_podcasts
+            StartScreens.PLUGINS -> R.string.portable_plugins_title
             StartScreens.KEYTUBE -> R.string.keytube_title
             StartScreens.LAST -> R.string.prefs_start_last
             else -> R.string.tab_library

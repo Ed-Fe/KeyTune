@@ -17,6 +17,7 @@ from player.frames.podcasts.actions import PodcastActionsMixin
 from player.frames.podcasts.lifecycle import PodcastLifecycleMixin
 from player.frames.podcasts.navigation import PodcastNavigationMixin, PodcastResultsView
 from player.frames.podcasts.now_playing import PodcastNowPlayingMixin
+from player.frames.radio.lifecycle import RadioLifecycleMixin
 from player.podcasts.folders import FOLDER_COUNTRY, FOLDER_SHOW
 from player.podcasts.models import PodcastEpisode, PodcastFolderItem, PodcastResultPage, PodcastShow
 
@@ -129,6 +130,33 @@ class _PodcastsFrame(PodcastLifecycleMixin, PodcastNavigationMixin, PodcastActio
 
     def _media_label(self, _media_path):
         return "Rótulo"
+
+
+class PodcastRadioCountryTests(unittest.TestCase):
+    class Frame(RadioLifecycleMixin, PodcastLifecycleMixin):
+        def __init__(self, podcast_country):
+            self.settings = SimpleNamespace(radio_country_code="PT", radio_country_name="Portugal",
+                                            podcast_country_code=podcast_country)
+            self._save_settings = Mock()
+            self._apply_radio_region_change = Mock()
+            self._announce = Mock()
+            self._podcast_view_stack = [object()]
+            self._podcast_home_view = Mock(return_value=object())
+            self._cancel_podcast_task = Mock()
+            self._refresh_podcasts_screen = Mock()
+
+    def test_setting_radio_country_refreshes_a_following_podcast_catalog(self):
+        frame = self.Frame("")
+        frame._set_radio_country("BR", "Brasil")
+        self.assertEqual(frame._podcast_region(), ("BR", "Brasil"))
+        self.assertEqual(frame.settings.podcast_country_code, "")
+        frame._refresh_podcasts_screen.assert_called_once()
+
+    def test_setting_radio_country_does_not_override_an_explicit_podcast_country(self):
+        frame = self.Frame("US")
+        frame._set_radio_country("BR", "Brasil")
+        self.assertEqual(frame._podcast_region()[0], "US")
+        frame._refresh_podcasts_screen.assert_not_called()
 
 
 class PodcastCountryNavigationTests(unittest.TestCase):

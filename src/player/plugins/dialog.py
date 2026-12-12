@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 import tempfile
 import threading
 import wx
 
+from .. import interface_sounds
 from ..constants import APP_VERSION
 from ..i18n import _
-from ..reading_dialog import add_reading_field, create_reading_field
+from ..reading_dialog import add_reading_field, create_reading_field, show_reading_dialog
 from .contract import WINDOWS_PLUGIN_HOST
 from .installer import InstallationError, download_package, install_archive, uninstall_plugin, verify_archive
 from .manifest import PERMISSION_DESCRIPTIONS, PluginPermission
@@ -339,6 +341,7 @@ class PluginManagerDialog(wx.Dialog):
             return
         allowed = PluginPermission.PLAYBACK_READ in package.manifest.permissions
         if allowed:
+            interface_sounds.play_for(self.GetParent(), interface_sounds.SOUND_QUESTION)
             answer = wx.MessageBox(
                 _("{name} pode ler o título, o artista e se a mídia está tocando enquanto esta tela estiver aberta. Nenhum caminho ou endereço é compartilhado. Abrir o plugin?").format(name=package.manifest.name),
                 _("Permissão de leitura da reprodução"), wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, self,
@@ -470,7 +473,14 @@ class PluginManagerDialog(wx.Dialog):
 
     def _on_permissions(self, _event):
         plugin = self._selected()
-        if plugin: wx.MessageBox(permission_summary(plugin.manifest), _("Permissões do plugin"), wx.OK | wx.ICON_INFORMATION, self)
+        if not plugin:
+            return
+        show_reading_dialog(
+            self,
+            title=_("Permissões do plugin"),
+            label=_("&Permissões solicitadas e aviso de segurança"),
+            text=f"{plugin.manifest.name}\n\n{permission_summary(plugin.manifest)}\n\n{security_notice(plugin.manifest)}",
+        )
 
     def _on_install(self, _event):
         chooser = wx.FileDialog(self, _("Instalar pacote de plugin"), wildcard=_("Plugin do KeyTune (*.ktplugin)|*.ktplugin|Todos os arquivos|*.*"), style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST)
@@ -625,7 +635,13 @@ class PluginManagerDialog(wx.Dialog):
         if self._can_open_portable(installed):
             message = _("Plugin instalado. Use Abrir plugin no Gerenciador de plugins.")
         elif not self.portable_runtime_available:
-            message = _("Plugin instalado. O runtime portátil não está disponível nesta versão do Windows.")
+            if getattr(sys, "frozen", False):
+                message = _("Plugin instalado. O runtime portátil não está disponível nesta versão do Windows.")
+            else:
+                message = _(
+                    "Plugin instalado. Para usar pelo código-fonte, prepare o runtime isolado uma vez e reabra o gerenciador: "
+                    "uv run python scripts/build_portable_plugin_runtime.py develop"
+                )
         else:
             message = _("Plugin instalado, mas ainda não pode ser aberto nesta versão do KeyTune.")
         wx.MessageBox(message, _("Marketplace de plugins"), wx.OK | wx.ICON_INFORMATION, self)

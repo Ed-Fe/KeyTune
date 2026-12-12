@@ -2,7 +2,6 @@ from dataclasses import replace
 import wx
 
 import os
-import subprocess
 import sys
 
 from ..audio_output import is_selectable_audio_output_device_id, normalize_audio_output_device_id
@@ -10,8 +9,6 @@ from ..audio_output import is_selectable_audio_output_device_id, normalize_audio
 from ..constants import (
     AUTODJ_BEAT_COUNTS,
     AUTODJ_PROFILES,
-    LOGGING_LEVEL_LABELS,
-    LOGGING_LEVELS,
     MAX_CROSSFADE_SECONDS,
     MAX_SMART_LIBRARY_CACHE_LIMIT,
     MAX_SMART_LIBRARY_HISTORY_LIMIT,
@@ -42,7 +39,6 @@ from ..interface_sounds.custom import CustomSoundError, import_custom_sound
 from ..accessibility import strip_mnemonic
 from ..announcements import announcement_labels
 from ..interface_sounds.labels import sound_labels
-from ..log import get_log_dir
 from ..monitor_output import monitor_conflict_message, same_monitor_device, wasapi_endpoint_id
 from ..session import DEFAULT_MONITOR_VOLUME
 from ..widgets import (
@@ -100,8 +96,7 @@ class PreferencesDialog(wx.Dialog):
         self._build_smart_library_tab()
         self._build_download_tab()
         self._build_keytube_tab()
-        self._build_radio_tab()
-        self._build_podcasts_tab()
+        self._build_radio_podcasts_tab()
         self._build_additional_resources_tab()
         equalize_row_controls(self.notebook)
 
@@ -212,22 +207,6 @@ class PreferencesDialog(wx.Dialog):
             _("O alfa recebe versões de teste a cada mudança, que podem ter erros."),
             [UPDATE_CHANNEL_LABELS[channel] for channel in UPDATE_CHANNELS],
         )
-
-        box, sizer = self._create_group(page, page_sizer, _("Registro de logs"))
-        self.logging_enabled_checkbox = self._add_checkbox(
-            box, sizer, _("Registrar &logs de diagnóstico"), _("Grava um arquivo de log, útil para relatar problemas.")
-        )
-        self.logging_enabled_checkbox.Bind(wx.EVT_CHECKBOX, self._on_toggle_logging_enabled)
-        self.logging_level_choice = self._add_choice(
-            box,
-            sizer,
-            _("&Nível de detalhe"),
-            _("Quanto mais detalhado, maior o arquivo."),
-            [LOGGING_LEVEL_LABELS[lvl] for lvl in LOGGING_LEVELS],
-        )
-        open_log_folder_button = wx.Button(box, label=_("Abrir pasta de l&ogs"))
-        open_log_folder_button.Bind(wx.EVT_BUTTON, self._on_open_log_folder)
-        sizer.Add(open_log_folder_button, 0, wx.ALL, ROW_BORDER)
 
         self.notebook.AddPage(page, _("Geral"), select=True)
 
@@ -369,7 +348,31 @@ class PreferencesDialog(wx.Dialog):
 
         if sys.platform == "win32":
             self._build_monitor_group(page, page_sizer)
+        self._build_autodj_group(page, page_sizer)
         self.notebook.AddPage(page, _("Reprodução"))
+
+    def _build_autodj_group(self, page, page_sizer):
+        box, sizer = self._create_group(page, page_sizer, _("AutoDJ"))
+        self.autodj_profile_choice = self._add_choice(
+            box,
+            sizer,
+            _("Perfil do AutoD&J"),
+            _("Estilo da sequência e das transições. Ative o AutoDJ em Recursos adicionais."),
+            [AUTODJ_PROFILE_LABELS[profile] for profile in AUTODJ_PROFILES],
+        )
+        self.autodj_beats_choice = self._add_choice(
+            box,
+            sizer,
+            _("Duração da transição do AutoDJ"),
+            _("Batidas de sobreposição entre duas faixas."),
+            [_("{count} batidas").format(count=count) for count in AUTODJ_BEAT_COUNTS],
+        )
+        self.autodj_transition_sounds_checkbox = self._add_checkbox(
+            box,
+            sizer,
+            _("Tocar efeitos de DJ nas transições"),
+            _("Um efeito curto no início de cada transição."),
+        )
 
     def _build_announcer_group(self, page, page_sizer):
         box, sizer = self._create_group(page, page_sizer, _("Locutor"))
@@ -836,12 +839,12 @@ class PreferencesDialog(wx.Dialog):
         self.sponsorblock_mode_choice.Enable(enabled)
         self.sponsorblock_categories_list.Enable(enabled)
 
-    def _build_radio_tab(self):
+    def _build_radio_podcasts_tab(self):
         page, page_sizer = self._create_tab_page()
 
         from ..youtube_music.content_locale import CONTENT_REGIONS
 
-        box, sizer = self._create_group(page, page_sizer, _("Região"))
+        box, sizer = self._create_group(page, page_sizer, _("Rádios online"))
         self._radio_country_choices = [("", _("Automático (seguir o sistema)"))] + list(CONTENT_REGIONS)
         saved_radio_code = str(getattr(self._settings, "radio_country_code", "") or "").strip().upper()
         if saved_radio_code and saved_radio_code not in {code for code, _label in self._radio_country_choices}:
@@ -851,26 +854,21 @@ class PreferencesDialog(wx.Dialog):
         self.radio_country_choice = self._add_choice(
             box,
             sizer,
-            _("&Meu país"),
+            _("País das &rádios"),
             _("País do início da aba e da busca. Outros países: menu de ações do país, na aba."),
             [label for _code, label in self._radio_country_choices],
         )
 
-        self.notebook.AddPage(page, _("Rádios online"))
-
-    def _build_podcasts_tab(self):
-        from ..youtube_music.content_locale import CONTENT_REGIONS
-
-        page, page_sizer = self._create_tab_page()
+        box, sizer = self._create_group(page, page_sizer, _("Podcasts"))
         self._podcast_country_codes = [""] + [code for code, _label in CONTENT_REGIONS]
         self.podcast_country_choice = self._add_choice(
-            page,
-            page_sizer,
-            _("&País do catálogo"),
+            box,
+            sizer,
+            _("País dos &podcasts"),
             _("Define o país da busca e da lista de podcasts mais populares."),
             [_("Seguir as rádios online")] + [label for _code, label in CONTENT_REGIONS],
         )
-        self.notebook.AddPage(page, _("Podcasts"))
+        self.notebook.AddPage(page, _("Rádios e podcasts"))
 
     def _build_additional_resources_tab(self):
         page, page_sizer = self._create_tab_page()
@@ -908,27 +906,6 @@ class PreferencesDialog(wx.Dialog):
             _("Baixar recursos e ativar &AutoDJ"),
             _("Baixa as bibliotecas de análise de áudio: librosa, NumPy, SciPy, Numba e PyAV."),
         )
-        self.autodj_profile_choice = self._add_choice(
-            box,
-            sizer,
-            _("&Perfil do AutoDJ"),
-            _("Estilo da sequência e das transições."),
-            [AUTODJ_PROFILE_LABELS[profile] for profile in AUTODJ_PROFILES],
-        )
-        self.autodj_beats_choice = self._add_choice(
-            box,
-            sizer,
-            _("Duração da &transição do AutoDJ"),
-            _("Batidas de sobreposição entre duas faixas."),
-            [_("{count} batidas").format(count=count) for count in AUTODJ_BEAT_COUNTS],
-        )
-        self.autodj_transition_sounds_checkbox = self._add_checkbox(
-            box,
-            sizer,
-            _("Tocar efeitos de &DJ nas transições"),
-            _("Um efeito curto no início de cada transição."),
-        )
-
         self.youtube_music_manage_dependencies_checkbox.Bind(
             wx.EVT_CHECKBOX,
             self._on_toggle_youtube_music_manage_dependencies,
@@ -1075,25 +1052,6 @@ class PreferencesDialog(wx.Dialog):
             return
         self._play_interface_sound_at(index)
 
-    def _on_toggle_logging_enabled(self, _event):
-        self._refresh_logging_controls()
-        if self.logging_enabled_checkbox.GetValue():
-            self._announce_from_parent(_("Registro de logs ativado. Nível de detalhe disponível."))
-        else:
-            self._announce_from_parent(_("Registro de logs desativado. Nível de detalhe indisponível."))
-
-    def _refresh_logging_controls(self):
-        enabled = self.logging_enabled_checkbox.GetValue()
-        self.logging_level_choice.Enable(enabled)
-
-    def _on_open_log_folder(self, _event):
-        log_dir = get_log_dir()
-        os.makedirs(log_dir, exist_ok=True)
-        if sys.platform == "win32":
-            os.startfile(log_dir)
-        else:
-            subprocess.Popen(["xdg-open", log_dir])
-
     @staticmethod
     def _choice_index(codes, code):
         """A posição de *code* na lista da caixa; a primeira (o padrão) quando ele não está lá."""
@@ -1118,7 +1076,6 @@ class PreferencesDialog(wx.Dialog):
             self._announce_from_parent(_("Integração com o YouTube desativada. Opções dos componentes indisponíveis."))
 
     def _on_toggle_autodj_resource(self, _event):
-        self._refresh_additional_resources_controls()
         if self.autodj_enabled_checkbox.GetValue():
             self._announce_from_parent(_("AutoDJ selecionado. As bibliotecas serão baixadas após a confirmação."))
         else:
@@ -1132,9 +1089,8 @@ class PreferencesDialog(wx.Dialog):
             self._announce_from_parent(_("Atualização automática desativada. Intervalo de atualização indisponível."))
 
     def _refresh_additional_resources_controls(self):
-        # Só habilita ou desabilita, e só o que está nesta guia: as opções da
-        # guia KeyTube ficam sempre ao alcance do teclado, mesmo antes de a
-        # integração ser ativada.
+        # As opções da guia KeyTube ficam ao alcance do teclado mesmo antes
+        # de ativar a integração.
         managed_dependencies_enabled = self.youtube_music_manage_dependencies_checkbox.GetValue()
         # Abrir o KeyTube ao iniciar só faz sentido com a integração ativa.
         self.open_keytube_on_startup_checkbox.Enable(managed_dependencies_enabled)
@@ -1146,11 +1102,6 @@ class PreferencesDialog(wx.Dialog):
         ):
             control.Enable(managed_dependencies_enabled)
         self.youtube_music_dependency_update_interval_ctrl.Enable(managed_dependencies_enabled and auto_update_enabled)
-
-        autodj_enabled = self.autodj_enabled_checkbox.GetValue()
-        self.autodj_transition_sounds_checkbox.Enable(autodj_enabled)
-        self.autodj_profile_choice.Enable(autodj_enabled)
-        self.autodj_beats_choice.Enable(autodj_enabled)
 
     def _audio_output_choice_labels(self):
         self._audio_output_choice_ids = [""]
@@ -1269,13 +1220,6 @@ class PreferencesDialog(wx.Dialog):
         self.youtube_audio_language_choice.SetSelection(
             self._choice_index(self._youtube_audio_language_codes, settings.youtube_audio_language)
         )
-        self.logging_enabled_checkbox.SetValue(settings.logging_enabled)
-        try:
-            logging_level_index = list(LOGGING_LEVELS).index(settings.logging_level)
-        except ValueError:
-            logging_level_index = list(LOGGING_LEVELS).index("WARNING")
-        self.logging_level_choice.SetSelection(logging_level_index)
-        self._refresh_logging_controls()
         self.update_channel_choice.SetSelection(
             self._choice_index(list(UPDATE_CHANNELS), getattr(settings, "update_channel", UPDATE_CHANNEL_STABLE))
         )
@@ -1461,10 +1405,6 @@ class PreferencesDialog(wx.Dialog):
         settings.download_directory = self.download_options_panel.get_directory_setting()
         settings.download_always_ask = self.download_always_ask_checkbox.GetValue()
 
-        settings.logging_enabled = self.logging_enabled_checkbox.GetValue()
-        selected_level_index = self.logging_level_choice.GetSelection()
-        if 0 <= selected_level_index < len(LOGGING_LEVELS):
-            settings.logging_level = LOGGING_LEVELS[selected_level_index]
         selected_channel_index = self.update_channel_choice.GetSelection()
         if 0 <= selected_channel_index < len(UPDATE_CHANNELS):
             settings.update_channel = UPDATE_CHANNELS[selected_channel_index]

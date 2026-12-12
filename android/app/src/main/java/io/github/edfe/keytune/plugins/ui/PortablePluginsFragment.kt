@@ -12,6 +12,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.edfe.keytune.BuildConfig
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
+import io.github.edfe.keytune.core.Cue
+import io.github.edfe.keytune.playback.Cues
 import io.github.edfe.keytune.plugins.PluginCompatibility
 import io.github.edfe.keytune.plugins.PluginPlatform
 import io.github.edfe.keytune.plugins.PluginRuntime
@@ -23,6 +25,7 @@ import io.github.edfe.keytune.plugins.install.PortablePluginStore
 import io.github.edfe.keytune.ui.Dialogs
 import io.github.edfe.keytune.ui.ListScreen
 import io.github.edfe.keytune.ui.MainActivity
+import io.github.edfe.keytune.ui.ReadingDialog
 import io.github.edfe.keytune.ui.Row
 import io.github.edfe.keytune.ui.RowAction
 import java.io.File
@@ -36,6 +39,8 @@ import org.json.JSONObject
 /** Discover, inspect and manage portable plugins without activating any package on download. */
 class PortablePluginsFragment : ListScreen() {
     override val screenTitle: String get() = getString(R.string.portable_plugins_title)
+
+    private val launcherOnly: Boolean get() = arguments?.getBoolean(ARG_LAUNCHER) == true
 
     private val store: PortablePluginStore
         get() = PortablePluginStore(File(requireContext().noBackupFilesDir, STORE_DIRECTORY))
@@ -60,7 +65,12 @@ class PortablePluginsFragment : ListScreen() {
         super.onViewCreated(view, savedInstanceState)
         setHeading(screenTitle)
         refresh()
-        refreshCatalog()
+        if (!launcherOnly) refreshCatalog()
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (launcherOnly && !hidden && isViewReady && !busy) refresh()
     }
 
     override fun onDestroyView() {
@@ -76,15 +86,17 @@ class PortablePluginsFragment : ListScreen() {
         if (!isViewReady) return
         val available = !busy
         showRows(buildList {
-            add(Row("plugin_marketplace", getString(R.string.portable_plugins_marketplace), heading = true))
-            marketplaceRows(available)
-            add(Row(
-                "plugin_import", getString(R.string.portable_plugins_import),
-                detail = getString(R.string.portable_plugins_import_info),
-                clickLabel = getString(R.string.open).takeIf { available },
-                // .ktplugin is not a registered MIME in every document provider.
-                onClick = if (available) ({ picker.launch(arrayOf("*/*")) }) else null,
-            ))
+            if (!launcherOnly) {
+                add(Row("plugin_marketplace", getString(R.string.portable_plugins_marketplace), heading = true))
+                marketplaceRows(available)
+                add(Row(
+                    "plugin_import", getString(R.string.portable_plugins_import),
+                    detail = getString(R.string.portable_plugins_import_info),
+                    clickLabel = getString(R.string.open).takeIf { available },
+                    // .ktplugin is not a registered MIME in every document provider.
+                    onClick = if (available) ({ picker.launch(arrayOf("*/*")) }) else null,
+                ))
+            }
             status?.let { add(Row("plugin_status", it)) }
             add(Row("plugin_installed", getString(R.string.portable_plugins_installed), heading = true))
             if (installed.isEmpty() && !busy) add(Row("plugin_empty", getString(R.string.portable_plugins_none)))
@@ -95,12 +107,22 @@ class PortablePluginsFragment : ListScreen() {
                     "installed|${manifest.id}", manifest.name,
                     detail = getString(if (runnable) R.string.portable_plugins_installed_row
                         else R.string.portable_plugins_installed_unavailable, manifest.author, manifest.version),
-                    clickLabel = getString(R.string.portable_plugins_details).takeIf { available },
-                    onClick = if (available) ({ showDetails(packageInfo) }) else null,
+                    clickLabel = getString(if (runnable) R.string.portable_plugins_open else R.string.portable_plugins_details)
+                        .takeIf { available },
+                    onClick = if (!available) null else ({
+                        if (runnable) openPluginSession(packageInfo) else showDetails(packageInfo)
+                    }),
                     actions = if (available) buildList {
-                        if (runnable) add(RowAction(getString(R.string.portable_plugins_open)) { openPluginSession(packageInfo) })
+                        if (runnable) add(RowAction(getString(R.string.portable_plugins_details)) { showDetails(packageInfo) })
                         add(RowAction(getString(R.string.portable_plugins_remove)) { confirmRemoval(packageInfo) })
                     } else emptyList(),
+                ))
+            }
+            if (launcherOnly && available) {
+                add(Row(
+                    "plugin_manage", getString(R.string.portable_plugins_manage),
+                    clickLabel = getString(R.string.open),
+                    onClick = { main.push(PortablePluginsFragment()) },
                 ))
             }
         }, "")
@@ -301,10 +323,10 @@ class PortablePluginsFragment : ListScreen() {
             }
             append("\n\n").append(metadata(review.manifest, review.sha256))
         }
+        Cues.play(Cue.QUESTION)
         showModal(
-            MaterialAlertDialogBuilder(requireContext())
+            ReadingDialog.setPlainText(MaterialAlertDialogBuilder(requireContext()), message)
                 .setTitle(if (old == null) R.string.portable_plugins_review else R.string.portable_plugins_review_update)
-                .setMessage(message)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(if (old == null) R.string.portable_plugins_install else R.string.portable_plugins_replace) { _, _ ->
                     if (!isViewReady || isHidden || busy) return@setPositiveButton
@@ -324,9 +346,11 @@ class PortablePluginsFragment : ListScreen() {
 
     private fun showDetails(item: PortablePluginStore.Installed) {
         showModal(
-            MaterialAlertDialogBuilder(requireContext())
+            ReadingDialog.setPlainText(
+                MaterialAlertDialogBuilder(requireContext()),
+                getString(R.string.portable_plugins_inactive) + "\n\n" + metadata(item.manifest, item.sha256),
+            )
                 .setTitle(R.string.portable_plugins_details)
-                .setMessage(getString(R.string.portable_plugins_inactive) + "\n\n" + metadata(item.manifest, item.sha256))
                 .setNegativeButton(R.string.close, null)
                 .apply {
                     if (canOpen(item.manifest)) setPositiveButton(R.string.portable_plugins_open) { _, _ ->
@@ -341,6 +365,7 @@ class PortablePluginsFragment : ListScreen() {
     }
 
     private fun confirmRemoval(item: PortablePluginStore.Installed) {
+        Cues.play(Cue.QUESTION)
         showModal(
             MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.portable_plugins_remove)
@@ -394,6 +419,7 @@ class PortablePluginsFragment : ListScreen() {
             openPlugin(item)
             return
         }
+        Cues.play(Cue.QUESTION)
         showModal(MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.portable_permission_playback_read)
             .setMessage(getString(R.string.portable_plugins_playback_question, item.manifest.name))
@@ -491,6 +517,12 @@ class PortablePluginsFragment : ListScreen() {
     }
 
     companion object {
+        private const val ARG_LAUNCHER = "launcher"
+
+        fun launcher() = PortablePluginsFragment().apply {
+            arguments = Bundle().apply { putBoolean(ARG_LAUNCHER, true) }
+        }
+
         internal const val STORE_DIRECTORY = "portable-plugin-preview-archives"
         private val permissionLabels = mapOf(
             "playback.read" to R.string.portable_permission_playback_read,
