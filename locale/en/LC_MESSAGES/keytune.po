@@ -10530,8 +10530,17 @@ msgstr "The time to sign in ran out and KeyTune closed the browser. Try again an
 msgid "O {browser} fechou logo ao abrir, sem mostrar a janela do login. Feche todas as janelas do {browser} e tente de novo."
 msgstr "{browser} closed right after opening, without showing the sign-in window. Close all {browser} windows and try again."
 
-msgid "Não consegui ler os cookies do {browser} depois do login. Tente de novo."
-msgstr "Couldn't read the cookies from {browser} after sign-in. Try again."
+msgid "O {browser} fechou sozinho quando o KeyTune o reabriu, sem janela, para pegar a sessão."
+msgstr "{browser} closed on its own when KeyTune reopened it, without a window, to pick up the session."
+
+msgid "O {browser} foi reaberto, sem janela, para entregar a sessão, mas não respondeu em {seconds} segundos."
+msgstr "{browser} was reopened, without a window, to hand over the session, but didn't respond within {seconds} seconds."
+
+msgid "Você entrou na conta, mas o KeyTune não conseguiu pegar a sessão do {browser}. {what_happened}\n\nFeche todas as janelas do {browser} e tente de novo. Se continuar falhando, conecte pelo modo Exportar do navegador instalado ou Informar manualmente, com um arquivo cookies.txt."
+msgstr "You signed in, but KeyTune couldn't pick up the session from {browser}. {what_happened}\n\nClose all {browser} windows and try again. If it keeps failing, connect with the Export from installed browser or Enter manually mode, using a cookies.txt file."
+
+msgid "A conexão com o {browser} caiu enquanto o KeyTune lia os cookies."
+msgstr "The connection to {browser} dropped while KeyTune was reading the cookies."
 
 msgid "Nenhum cookie válido do YouTube foi encontrado após o login."
 msgstr "No valid YouTube cookies were found after sign-in."

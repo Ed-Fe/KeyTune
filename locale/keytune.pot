@@ -1017,6 +1017,10 @@ msgstr ""
 msgid "A conexão com a transmissão ao vivo foi perdida. Reconectando."
 msgstr ""
 
+#: src/player/youtube_music/browser_login.py
+msgid "A conexão com o {browser} caiu enquanto o KeyTune lia os cookies."
+msgstr ""
+
 #: src/player/frames/youtube_music/auth.py
 msgid "A conta do YouTube foi desconectada desta instalação."
 msgstr ""
@@ -8024,10 +8028,6 @@ msgstr ""
 msgid "Não consegui abrir o {browser}. Tente de novo."
 msgstr ""
 
-#: src/player/youtube_music/browser_login.py
-msgid "Não consegui ler os cookies do {browser} depois do login. Tente de novo."
-msgstr ""
-
 #: src/player/frames/radio/directory.py
 msgid "Não dá para saber se o cadastro de {name} foi gravado. Procure a rádio antes de tentar de novo."
 msgstr ""
@@ -9806,6 +9806,14 @@ msgstr ""
 
 #: src/player/youtube_music/browser_login.py
 msgid "O {browser} fechou logo ao abrir, sem mostrar a janela do login. Feche todas as janelas do {browser} e tente de novo."
+msgstr ""
+
+#: src/player/youtube_music/browser_login.py
+msgid "O {browser} fechou sozinho quando o KeyTune o reabriu, sem janela, para pegar a sessão."
+msgstr ""
+
+#: src/player/youtube_music/browser_login.py
+msgid "O {browser} foi reaberto, sem janela, para entregar a sessão, mas não respondeu em {seconds} segundos."
 msgstr ""
 
 #: src/player/youtube_music/auth.py
@@ -13170,6 +13178,10 @@ msgstr ""
 
 #: src/player/frames/podcasts/actions.py
 msgid "Você assina este podcast."
+msgstr ""
+
+#: src/player/youtube_music/browser_login.py
+msgid "Você entrou na conta, mas o KeyTune não conseguiu pegar a sessão do {browser}. {what_happened}\n\nFeche todas as janelas do {browser} e tente de novo. Se continuar falhando, conecte pelo modo Exportar do navegador instalado ou Informar manualmente, com um arquivo cookies.txt."
 msgstr ""
 
 #: src/player/frames/youtube_music/channel_actions.py

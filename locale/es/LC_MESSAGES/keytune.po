@@ -10530,8 +10530,17 @@ msgstr "Se acabó el tiempo para iniciar sesión y KeyTune cerró el navegador. 
 msgid "O {browser} fechou logo ao abrir, sem mostrar a janela do login. Feche todas as janelas do {browser} e tente de novo."
 msgstr "{browser} se cerró justo al abrirse, sin mostrar la ventana de inicio de sesión. Cierra todas las ventanas de {browser} e inténtalo de nuevo."
 
-msgid "Não consegui ler os cookies do {browser} depois do login. Tente de novo."
-msgstr "No se pudieron leer las cookies de {browser} después de iniciar sesión. Inténtalo de nuevo."
+msgid "O {browser} fechou sozinho quando o KeyTune o reabriu, sem janela, para pegar a sessão."
+msgstr "{browser} se cerró solo cuando KeyTune lo volvió a abrir, sin ventana, para tomar la sesión."
+
+msgid "O {browser} foi reaberto, sem janela, para entregar a sessão, mas não respondeu em {seconds} segundos."
+msgstr "{browser} se volvió a abrir, sin ventana, para entregar la sesión, pero no respondió en {seconds} segundos."
+
+msgid "Você entrou na conta, mas o KeyTune não conseguiu pegar a sessão do {browser}. {what_happened}\n\nFeche todas as janelas do {browser} e tente de novo. Se continuar falhando, conecte pelo modo Exportar do navegador instalado ou Informar manualmente, com um arquivo cookies.txt."
+msgstr "Iniciaste sesión, pero KeyTune no pudo tomar la sesión de {browser}. {what_happened}\n\nCierra todas las ventanas de {browser} e inténtalo de nuevo. Si sigue fallando, conéctate con el modo Extraer del navegador instalado o Introducir manualmente, con un archivo cookies.txt."
+
+msgid "A conexão com o {browser} caiu enquanto o KeyTune lia os cookies."
+msgstr "La conexión con {browser} se cortó mientras KeyTune leía las cookies."
 
 msgid "Nenhum cookie válido do YouTube foi encontrado após o login."
 msgstr "No se encontraron cookies válidas de YouTube después de iniciar sesión."
