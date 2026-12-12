@@ -595,7 +595,9 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onTracksChanged(tracks: Tracks) {
-            equalizer.setReplayGain(replayGainOf(tracks))
+            equalizer.setReplayGain(replayGainOf(tracks), player.currentMediaItem?.mediaId)
+            // As tags da faixa vão no estado, para a cópia com os efeitos saber do ReplayGain.
+            publishState()
         }
 
         override fun onAudioSessionIdChanged(audioSessionId: Int) {

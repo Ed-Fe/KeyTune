@@ -31,10 +31,12 @@ object PlayerStateText {
         return format.format(speed.toDouble()) + "x"
     }
 
-    /** "Tom original" ou os semitons com o sinal, como "+2 semitons". */
-    fun pitchText(context: Context, semitones: Int): String =
-        if (semitones == 0) context.getString(R.string.pitch_original)
-        else context.getString(R.string.pitch_semitones, (if (semitones > 0) "+" else "") + semitones)
+    /** "Tom original" ou os semitons com o sinal, como "+2 semitons" e "-1 semitom". */
+    fun pitchText(context: Context, semitones: Int): String {
+        if (semitones == 0) return context.getString(R.string.pitch_original)
+        val signed = (if (semitones > 0) "+" else "") + semitones
+        return context.getString(if (abs(semitones) == 1) R.string.pitch_semitone else R.string.pitch_semitones, signed)
+    }
 
     /**
      * Os minutos que faltam no temporizador, arredondados para cima: com 4 minutos e meio,

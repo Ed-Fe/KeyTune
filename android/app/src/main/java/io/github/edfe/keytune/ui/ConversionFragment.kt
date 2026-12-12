@@ -1,7 +1,6 @@
 package io.github.edfe.keytune.ui
 
 import android.app.Activity
-import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
@@ -23,12 +22,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Conversão local: as opções do Windows, com destino limitado à pasta autorizada. */
 class ConversionFragment : ListScreen() {
     override val screenTitle: String get() = getString(R.string.conversion_title)
-    private val preferences get() = requireContext().getSharedPreferences("media_conversion", 0)
+    private val preferences get() = requireContext().getSharedPreferences(OutputFolders.PREFERENCES, 0)
     private var inputs: List<ConversionInput> = emptyList()
     private var loading = true
     private var mode: Mode? = null
@@ -54,12 +52,10 @@ class ConversionFragment : ListScreen() {
         if (response.resultCode != Activity.RESULT_OK) return@registerForActivityResult
         val data = response.data ?: return@registerForActivityResult
         val tree = data.data ?: return@registerForActivityResult
-        val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-        if (flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION == 0) {
+        if (!OutputFolders.keepGrant(requireContext(), data, tree)) {
             announce(getString(R.string.conversion_folder_denied), AnnounceKind.ERRORS)
             return@registerForActivityResult
         }
-        runCatching { requireContext().contentResolver.takePersistableUriPermission(tree, flags) }
         explicitTree = tree
         validSessionTree = tree
         render()
@@ -259,11 +255,7 @@ class ConversionFragment : ListScreen() {
         else -> value.uppercase(java.util.Locale.ROOT)
     }
 
-    private fun folderLabel(tree: Uri): String = runCatching {
-        DocumentsContract.getTreeDocumentId(tree).substringAfterLast('/').substringAfterLast(':').ifBlank {
-            getString(R.string.conversion_folder_selected)
-        }
-    }.getOrDefault(getString(R.string.conversion_folder_selected))
+    private fun folderLabel(tree: Uri): String = OutputFolders.label(requireContext(), tree)
 
     private fun openPicker(autoStart: Boolean = false) {
         startAfterPick = autoStart
@@ -271,11 +263,7 @@ class ConversionFragment : ListScreen() {
             mode?.let(::inputsFor)?.mapNotNull { it.parentId }?.distinct()?.singleOrNull()
                 ?.let { DocumentsContract.buildDocumentUri(ConversionInput.EXTERNAL, it) }
         } else explicitTree
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION,
-        )
-        if (initial != null) intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, initial)
+        val intent = OutputFolders.pickerIntent(initial)
         if (sameFolder) announce(getString(R.string.conversion_pick_original))
         try {
             pickFolder.launch(intent)
@@ -285,25 +273,11 @@ class ConversionFragment : ListScreen() {
         }
     }
 
-    private fun writableTrees() = requireContext().contentResolver.persistedUriPermissions
-        .filter { it.isWritePermission }.map { it.uri }
+    private fun writableTrees() = OutputFolders.writableTrees(requireContext())
 
     private fun destination(context: android.content.Context, source: ConversionInput, grants: List<Uri>, explicit: Uri?, useSame: Boolean): Uri? {
         if (!useSame) return explicit
-        if (source.uri.scheme == "file") {
-            val allowed = runCatching {
-                val parent = source.uri.path?.let { File(it).canonicalFile.parentFile } ?: return@runCatching null
-                val roots = listOfNotNull(context.filesDir, context.getExternalFilesDir(null))
-                Uri.fromFile(parent).takeIf {
-                    roots.any { root ->
-                        val directory = root.canonicalPath
-                        parent.path == directory || parent.path.startsWith("$directory${File.separator}")
-                    }
-                }
-            }.getOrNull()
-            if (allowed != null) return allowed
-        }
-        return source.parentId?.let { ConversionInput.writableFolder(context, it, grants) } ?: explicit?.takeIf { source.parentId == null }
+        return OutputFolders.sameFolder(context, source, grants) ?: explicit?.takeIf { source.parentId == null }
     }
 
     private fun start() {
@@ -429,7 +403,7 @@ class ConversionFragment : ListScreen() {
         private const val STATE_HEIGHT = "height"
         private const val STATE_SAME = "same_folder"
         private const val STATE_START_AFTER_PICK = "start_after_pick"
-        private const val STATE_TREE = "tree"
+        private const val STATE_TREE = OutputFolders.KEY_TREE
         private const val MAX_FILES = 500
 
         private fun create(uris: List<String>, names: List<String>, mimes: List<String>) = ConversionFragment().apply {

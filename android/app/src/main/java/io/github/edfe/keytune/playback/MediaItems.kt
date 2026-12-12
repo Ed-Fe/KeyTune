@@ -9,6 +9,7 @@ import io.github.edfe.keytune.core.MediaKind
 import io.github.edfe.keytune.core.MediaTypes
 import io.github.edfe.keytune.core.PodcastEpisode
 import io.github.edfe.keytune.core.PodcastShow
+import io.github.edfe.keytune.core.WebMediaLink
 import io.github.edfe.keytune.keytube.KeyTubeItem
 import io.github.edfe.keytune.keytube.YouTubeLinks
 import io.github.edfe.keytune.radio.RadioStation
@@ -104,9 +105,17 @@ object MediaItems {
                 val type = if (kind == MediaKind.YOUTUBE_VIDEO) MediaMetadata.MEDIA_TYPE_VIDEO else MediaMetadata.MEDIA_TYPE_MUSIC
                 build(YouTubeLinks.watchUrl(videoId), null, metadata(title = name, displayTitle = name ?: location, artist = by, type = type))
             } ?: fromLocation(location, name)
-            MediaKind.LOCAL, MediaKind.LINK, null -> fromLocation(location, name)
+            // A link plays again the way "Open link" plays it: a page through the resolver
+            // (yt-dlp), not as if the page address were the audio itself.
+            MediaKind.LINK -> WebMediaLink.reopen(location)?.let { link ->
+                externalWeb(link.url, name ?: fallbackWebName(link.url), if (link.hls) MimeTypes.APPLICATION_M3U8 else null, link.page, link.video)
+            } ?: fromLocation(location, name)
+            MediaKind.LOCAL, null -> fromLocation(location, name)
         }
     }
+
+    /** The name of a page with no title: its site, as "Open link" announces it. */
+    private fun fallbackWebName(url: String): String = WebMediaLink.parse(url)?.host ?: fallbackName(url)
 
     /** O tipo que o histórico guarda para [item]. */
     fun kindOf(item: MediaItem): MediaKind {
