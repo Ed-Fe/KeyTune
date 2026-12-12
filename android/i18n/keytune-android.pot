@@ -3408,11 +3408,11 @@ msgid "Histórico"
 msgstr ""
 
 #. history_remove
-msgid "Remover do histórico"
+msgid "Remover entrada"
 msgstr ""
 
 #. history_remove_all
-msgid "Remover todas as reproduções desta mídia"
+msgid "Remover do histórico"
 msgstr ""
 
 #. history_removed

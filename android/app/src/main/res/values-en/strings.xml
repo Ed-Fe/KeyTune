@@ -879,8 +879,8 @@
     <string name="history_kind_radio">radio</string>
     <string name="history_kind_link">link</string>
     <string name="history_action">History</string>
-    <string name="history_remove">Remove from history</string>
-    <string name="history_remove_all">Remove all plays of this media</string>
+    <string name="history_remove">Remove entry</string>
+    <string name="history_remove_all">Remove from history</string>
     <string name="history_removed">Removed from history.</string>
     <string name="history_clear">Clear history</string>
     <string name="history_clear_message">Delete the whole playback history?</string>

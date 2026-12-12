@@ -448,15 +448,19 @@ Favorito e avaliação aparecem ao lado do nome, na própria lista, por exemplo 
 
 ### Histórico de reprodução
 
-`Ctrl+Shift+H` abre o **Histórico de reprodução**. O campo **Ver** escolhe entre três visões, e as colunas mudam junto:
+O histórico mostra o que você ouviu e assistiu no KeyTune, do mais recente para o mais antigo, como o histórico do YouTube. Entram músicas e vídeos da biblioteca, o YouTube e o YouTube Music, os episódios de podcast e as rádios.
 
-- **Todas as reproduções**: uma linha por vez que a mídia tocou, com quando tocou, onde parou e a origem (playlist local, pasta, mídia remota ou YouTube Music).
-- **Agrupado por mídia**: uma linha por mídia, com quantas vezes tocou, a última vez e os marcadores.
-- **Mais tocadas**: o mesmo agrupamento, da mais tocada para a menos tocada.
+Pressione `Ctrl+Shift+H` (ou **Biblioteca > Histórico de reprodução...**). A caixa abre em **Recentes**, com o foco no item mais novo. O campo **Ver** escolhe entre três visões, e as colunas mudam junto:
 
-**Filtrar por texto** reduz a lista. `Enter` (ou **Reproduzir**) toca de novo, e **Adicionar à fila** enfileira. **Remover entrada** tira uma reprodução da lista sem apagar a mídia do índice; nas visões agrupadas o botão vira **Remover do histórico** e apaga todas as reproduções daquela mídia. **Limpar histórico** apaga tudo, com confirmação.
+- **Recentes**: uma linha por item. Ouvir de novo leva o item para o topo em vez de repetir a linha. As colunas são **Quando**, **Tipo** e **Reproduções**.
+- **Todas as reproduções**: uma linha por vez que o item tocou, com **Quando**, **Parou em** e **Tipo**.
+- **Mais tocadas**: uma linha por item, do mais tocado para o menos tocado, com as **Reproduções**, a **Última vez** e os **Marcadores**.
 
-Uma faixa só entra no histórico depois de tocar o bastante para contar como ouvida, e as entradas mais antigas saem quando o histórico passa do limite das preferências.
+**Quando** diz o dia em palavras até uma semana atrás, por exemplo "hoje, 14:32", "ontem, 09:10" ou "segunda-feira, 20:15"; depois disso, a data. **Tipo** é arquivo local, vídeo do YouTube, YouTube Music, podcast, rádio ou link.
+
+**Filtrar por texto** reduz a lista. `Enter` (ou **Reproduzir**) toca de novo, e **Adicionar à fila** enfileira. Em **Recentes** e **Mais tocadas**, **Remover do histórico** apaga todas as reproduções daquele item; em **Todas as reproduções**, o botão vira **Remover entrada** e tira só a reprodução selecionada. Nenhum dos dois apaga a mídia do índice. **Limpar histórico** apaga tudo, com confirmação.
+
+Um item só entra no histórico depois de tocar o bastante para contar como ouvido (20 segundos ou um quarto da duração, o que vier antes), e as entradas mais antigas saem quando o histórico passa do limite das preferências.
 
 Este histórico é local e não tem relação com **Salvar o que ouvi e assisti no histórico do YouTube**, que registra na sua conta do YouTube.
 

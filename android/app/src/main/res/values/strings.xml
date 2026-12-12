@@ -915,8 +915,8 @@
     <string name="history_kind_radio">rádio</string>
     <string name="history_kind_link">link</string>
     <string name="history_action">Histórico</string>
-    <string name="history_remove">Remover do histórico</string>
-    <string name="history_remove_all">Remover todas as reproduções desta mídia</string>
+    <string name="history_remove">Remover entrada</string>
+    <string name="history_remove_all">Remover do histórico</string>
     <string name="history_removed">Removido do histórico.</string>
     <string name="history_clear">Apagar o histórico</string>
     <string name="history_clear_message">Deseja apagar todo o histórico de reprodução?</string>

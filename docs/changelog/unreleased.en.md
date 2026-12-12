@@ -71,6 +71,11 @@
 - **View chapters of the current media**: it now works for any media with chapters, has the `Ctrl+Alt+P` shortcut and opens the list in a window, without leaving the player. Before, it only worked with YouTube videos and opened the KeyTube tab.
 - **Lyrics search**: LRCLIB is now queried by the artist, the title and the length of the track, and video title decorations such as *(Official Video)* are left out. This finds the right version of the song more often.
 
+#### Library
+
+- **Playback history like YouTube's**: `Ctrl+Shift+H` opens on the new **Recent** view, with one line per item and the most recent on top. Playing it again moves the item up instead of repeating the line. It replaces **Grouped by media**. The **When** column says "today", "yesterday" or the weekday up to a week back, and the **Type** column, in place of **Source**, says whether it is a local file, YouTube video, YouTube Music, podcast, radio or link. Before, every YouTube video showed as YouTube Music and podcasts as remote media.
+- **Keys and focus in the history**: **Add to queue** moved to `Alt+A` and **Remove** to `Alt+M`, because two letters were repeated. Changing the view in the **View** field no longer moves the focus to the list, so you can go through the views with the arrow keys.
+
 ### Fixed
 
 #### KeyTube

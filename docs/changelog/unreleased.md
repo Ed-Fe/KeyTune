@@ -71,6 +71,11 @@
 - **Ver capítulos da mídia atual**: agora vale para qualquer mídia com capítulos, tem o atalho `Ctrl+Alt+P` e abre a lista numa janela, sem sair do player. Antes, só funcionava com vídeos do YouTube e abria a aba do KeyTube.
 - **Busca de letras**: o LRCLIB agora é consultado pelo artista, pelo título e pela duração da faixa, e enfeites de título de vídeo, como *(Official Video)*, ficam de fora. Isso acha a versão certa da música com mais frequência.
 
+#### Biblioteca
+
+- **Histórico de reprodução como o do YouTube**: `Ctrl+Shift+H` abre na nova visão **Recentes**, com uma linha por item e o mais recente no topo. Ouvir de novo leva o item para cima em vez de repetir a linha. Ela substitui **Agrupado por mídia**. A coluna **Quando** diz "hoje", "ontem" ou o dia da semana até uma semana atrás, e a coluna **Tipo**, no lugar de **Origem**, diz se é arquivo local, vídeo do YouTube, YouTube Music, podcast, rádio ou link. Antes, todo vídeo do YouTube aparecia como YouTube Music e os podcasts como mídia remota.
+- **Teclas e foco no histórico**: **Adicionar à fila** passou para `Alt+A` e **Remover** para `Alt+M`, porque duas letras se repetiam. Trocar a visão no campo **Ver** não leva mais o foco para a lista, então dá para passar pelas visões com as setas.
+
 ### Corrigido
 
 #### KeyTube

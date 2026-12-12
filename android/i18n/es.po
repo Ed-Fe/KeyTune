@@ -3238,12 +3238,12 @@ msgid "Histórico"
 msgstr "Historial"
 
 #. history_remove
-msgid "Remover do histórico"
-msgstr "Quitar del historial"
+msgid "Remover entrada"
+msgstr "Quitar la entrada"
 
 #. history_remove_all
-msgid "Remover todas as reproduções desta mídia"
-msgstr "Quitar todas las reproducciones de este medio"
+msgid "Remover do histórico"
+msgstr "Quitar del historial"
 
 #. history_removed
 msgid "Removido do histórico."

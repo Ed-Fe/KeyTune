@@ -234,8 +234,9 @@ class PlaybackHistoryDialog(wx.Dialog):
         self.description_label.SetLabel(_view_description(self.selected_view()))
         self.description_label.Wrap(520)
         self.Layout()
+        # O foco fica no campo Ver: com as setas, a pessoa passa pelas vistas sem
+        # ser levada para a lista a cada uma. Tab chega à lista.
         self.refresh()
-        self.history_list.SetFocus()
 
     def refresh(self, preserve_position=None):
         view = self.selected_view()
