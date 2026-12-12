@@ -137,7 +137,8 @@ class YouTubeJSFallbackError(RuntimeError):
     (restrição de idade), ``"blocked"`` (o YouTube recusou o acesso anônimo
     ou o cliente), ``"timeout"`` (o YouTube.js demorou demais),
     ``"unavailable"`` (o YouTube.js não está instalado ou não abriu) ou
-    ``"connection"`` (o processo do YouTube.js morreu ou parou de responder).
+    ``"connection"`` (o processo do YouTube.js morreu ou parou de responder, ou
+    a rede caiu em todas as tentativas dele).
     O motivo é um código fixo, e não o texto da mensagem, que muda com o
     idioma do KeyTune.
     """

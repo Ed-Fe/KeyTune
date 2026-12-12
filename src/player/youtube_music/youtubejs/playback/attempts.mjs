@@ -1,6 +1,6 @@
 // A ordem em que os clientes do YouTube são tentados e o que dizer ao KeyTune quando
 // nenhum entrega o áudio. Nada aqui fala com a rede nem importa o youtubei.js: quem
-// tenta cada cliente é o resolve_stream.mjs, e os testes passam tentativas de mentira.
+// tenta cada cliente é o client_attempts.mjs, e os testes passam tentativas de mentira.
 //
 // O erro final leva um motivo ("reason") quando o yt-dlp ainda pode abrir o vídeo, e o
 // KeyTune então tenta por ele. Sem motivo, o problema é do vídeo, e a faixa falha na hora.
@@ -58,6 +58,31 @@ export function isClientRefusal(error) {
   return Number.isInteger(error?.httpStatus);
 }
 
+// Códigos de erro de rede do Node e do undici (o fetch do Node), na causa do erro.
+const NETWORK_CODE = /^(ECONN|ENOTFOUND|ENETUNREACH|EHOSTUNREACH|EAI_AGAIN|EPIPE|ETIMEDOUT|UND_ERR_)/;
+const TIMEOUT_CODE = /^(ETIMEDOUT|UND_ERR_(CONNECT|HEADERS|BODY)_TIMEOUT)$/;
+
+// A rede caiu antes de o YouTube responder: "timeout" (o tempo do pedido acabou),
+// "connection" (o fetch não completou) ou "" (não foi a rede). O fetch do Node rejeita
+// com TypeError "fetch failed" e o código de rede na causa; o AbortSignal.timeout rejeita
+// com um erro chamado "TimeoutError".
+export function networkFailure(error) {
+  let connection = false;
+  for (let current = error, depth = 0; current && depth < 5; current = current.cause, depth += 1) {
+    if (current.name === "TimeoutError" || current.name === "AbortError") {
+      return "timeout";
+    }
+    const code = String(current.code || "");
+    if (TIMEOUT_CODE.test(code)) {
+      return "timeout";
+    }
+    if (NETWORK_CODE.test(code) || (current instanceof TypeError && current.message === "fetch failed")) {
+      connection = true;
+    }
+  }
+  return connection ? "connection" : "";
+}
+
 function messageOf(error) {
   return error instanceof Error ? error.message : String(error);
 }
@@ -75,13 +100,27 @@ export class AttemptLog {
     // Algum cliente recebeu o vídeo como reproduzível (OK). Então o vídeo existe, e um
     // estado de vídeo vindo de outro cliente é só uma limitação daquele cliente.
     this.playable = false;
+    // As falhas de rede ("timeout" ou "connection"), uma por falha que foi só a rede.
+    this.network = [];
   }
 
-  fail(message, { blocked = false, refused = false, videoError = false } = {}) {
+  fail(message, { blocked = false, refused = false, videoError = false, network = "" } = {}) {
     this.failures.push(message);
     this.blocked ||= blocked;
     this.refused ||= refused;
     this.videoError ||= videoError;
+    if (network) {
+      this.network.push(network);
+    }
+  }
+
+  // Toda tentativa caiu na rede: nenhum cliente teve uma resposta com que trabalhar, e
+  // nada falou do vídeo. Vale "timeout" se todas esgotaram o tempo; senão, "connection".
+  get networkReason() {
+    if (!this.network.length || this.network.length !== this.failures.length || this.videoError) {
+      return "";
+    }
+    return this.network.every((reason) => reason === "timeout") ? "timeout" : "connection";
   }
 
   sawPlayable() {
@@ -96,12 +135,15 @@ export class AttemptLog {
   // Nenhum cliente entregou o áudio. O bloqueio vale como antes: o yt-dlp abre o vídeo.
   // A recusa do visionOS só vale se o problema não for do vídeo (videoFault), porque um
   // vídeo removido ou privado também falharia no yt-dlp, depois de mais alguns segundos.
+  // Se só a rede falhou, o motivo diz isso, e o KeyTune tenta pelo yt-dlp: o texto da
+  // mensagem junta as falhas de todos os clientes e não serve para decidir.
   error() {
     const message = `O YouTube.js não retornou uma URL direta de mídia: ${this.failures.join("; ")}.`;
     if (this.blocked || (this.refused && !this.videoFault)) {
       return fallbackError("blocked", message);
     }
-    return new Error(message);
+    const network = this.networkReason;
+    return network ? fallbackError(network, message) : new Error(message);
   }
 
   // O cliente do YouTube.js (o que baixa o script do player) não abriu. Isso não depende
@@ -117,7 +159,8 @@ export class AttemptLog {
 // então a primeira faixa depois de abrir o KeyTune não espera por eles. O cliente só é
 // aberto (*openClient*) se o visionOS não entregar o áudio, e então *otherClients* tenta
 // os demais. *visionos* e *otherClients* devolvem { info, stream } ou nada, e registram
-// as falhas no *log*; um erro com motivo (ao vivo, idade) encerra tudo na hora.
+// as falhas no *log* (as tentativas de verdade ficam no client_attempts.mjs); um erro com
+// motivo (ao vivo, idade) encerra tudo na hora.
 export async function firstStream(videoId, { visionos, openClient, otherClients }) {
   const log = new AttemptLog();
   try {
@@ -129,7 +172,7 @@ export async function firstStream(videoId, { visionos, openClient, otherClients 
     if (error?.reason) {
       throw error;
     }
-    log.fail(`visionOS: ${messageOf(error)}`, { refused: isClientRefusal(error) });
+    log.fail(`visionOS: ${messageOf(error)}`, { refused: isClientRefusal(error), network: networkFailure(error) });
   }
   let innertube;
   try {

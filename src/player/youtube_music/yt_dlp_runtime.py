@@ -44,6 +44,14 @@ class JavascriptRuntimeInfo:
     supported: bool
 
 
+class YtDlpTimeoutError(RuntimeError, TimeoutError):
+    """O yt-dlp passou do tempo e foi interrompido.
+
+    Quem repete o pedido olha o tipo, e não a mensagem, que muda com o idioma do
+    KeyTune. Continua sendo um ``RuntimeError`` para quem já tratava assim.
+    """
+
+
 @dataclass(frozen=True, slots=True)
 class YtDlpJsonResponse:
     data: dict | list | None
@@ -424,7 +432,7 @@ def extract_info(
         if reader.is_alive():
             _terminate_process(process)
             reader.join(timeout=1)
-            raise RuntimeError(_("O yt-dlp demorou demais para responder e foi interrompido."))
+            raise YtDlpTimeoutError(_("O yt-dlp demorou demais para responder e foi interrompido."))
     except PlaybackRequestSupersededError:
         raise
     except BaseException:
