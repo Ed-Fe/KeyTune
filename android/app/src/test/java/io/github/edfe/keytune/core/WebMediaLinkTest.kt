@@ -37,4 +37,21 @@ class WebMediaLinkTest {
         assertFalse(WebMediaLink.isYouTube("youtube.com.example"))
         assertFalse(WebMediaLink.isYouTube("notyoutube.com"))
     }
+
+    @Test fun aLinkFromTheHistoryPlaysAgainTheWayOpenLinkPlaysIt() {
+        val page = WebMediaLink.reopen("https://soundcloud.com/artist/song")!!
+        assertTrue(page.page)
+        assertFalse(page.hls)
+        assertEquals("https://soundcloud.com/artist/song", page.url)
+        val hls = WebMediaLink.reopen("https://radio.example/live.m3u8?token=a")!!
+        assertFalse(hls.page)
+        assertTrue(hls.hls)
+        assertTrue(hls.video)
+        assertFalse(WebMediaLink.reopen("https://cdn.example/song.mp3")!!.page)
+        assertTrue(WebMediaLink.reopen("https://cdn.example/movie.mp4")!!.video)
+        // YouTube plays through KeyTube; a playlist file and a local file aren't reopened here.
+        assertNull(WebMediaLink.reopen("https://www.youtube.com/watch?v=abcdefghijk"))
+        assertNull(WebMediaLink.reopen("https://example.org/radio.m3u"))
+        assertNull(WebMediaLink.reopen("content://media/external/audio/media/1"))
+    }
 }
