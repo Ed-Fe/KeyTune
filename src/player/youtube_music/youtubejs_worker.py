@@ -134,8 +134,12 @@ class YouTubeJSFallbackError(RuntimeError):
     """O YouTube.js não serve para este pedido, mas o yt-dlp pode servir.
 
     *reason* diz por quê: ``"live"`` (transmissão ao vivo), ``"age"``
-    (restrição de idade), ``"timeout"`` (o YouTube.js demorou demais) ou
-    ``"unavailable"`` (o YouTube.js não está instalado ou não abriu).
+    (restrição de idade), ``"blocked"`` (o YouTube recusou o acesso anônimo
+    ou o cliente), ``"timeout"`` (o YouTube.js demorou demais),
+    ``"unavailable"`` (o YouTube.js não está instalado ou não abriu) ou
+    ``"connection"`` (o processo do YouTube.js morreu ou parou de responder).
+    O motivo é um código fixo, e não o texto da mensagem, que muda com o
+    idioma do KeyTune.
     """
 
     def __init__(self, message, reason):
@@ -196,7 +200,7 @@ class NodeWorker:
                 if attempt or (callable(is_cancelled) and is_cancelled()):
                     if callable(is_cancelled) and is_cancelled():
                         raise RequestCancelledError("Request cancelled.") from None
-                    raise RuntimeError(_("O processo do YouTube.js não respondeu.")) from None
+                    raise self._no_answer_error() from None
                 continue
             try:
                 if callable(is_cancelled):
@@ -223,9 +227,9 @@ class NodeWorker:
                 self._drop(connection)
                 if replay_safe and not attempt:
                     continue
-                raise RuntimeError(self._exit_message(connection))
+                raise YouTubeJSFallbackError(self._exit_message(connection), "connection")
             return outcome
-        raise RuntimeError(_("O processo do YouTube.js não respondeu."))
+        raise self._no_answer_error()
 
     def _count_timeout(self, connection):
         with connection.lock:
@@ -243,6 +247,10 @@ class NodeWorker:
 
     def _timeout_message(self, connection):
         return self._with_detail(_("O YouTube.js demorou demais para responder."), connection)
+
+    @staticmethod
+    def _no_answer_error():
+        return YouTubeJSFallbackError(_("O processo do YouTube.js não respondeu."), "connection")
 
     def _exit_message(self, connection):
         return self._with_detail(_("O processo do YouTube.js foi encerrado."), connection)

@@ -79,7 +79,11 @@ export async function requestVisionosPlayer(videoId, { renew = false, fetchFunct
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
+    // O status vai junto: um erro HTTP aqui é o YouTube recusando o cliente (ver
+    // playback/attempts.mjs), e não uma resposta sobre o vídeo.
+    const error = new Error(`HTTP ${response.status}`);
+    error.httpStatus = response.status;
+    throw error;
   }
   return response.json();
 }

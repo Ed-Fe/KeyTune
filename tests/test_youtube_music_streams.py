@@ -232,6 +232,46 @@ class YouTubeMusicStreamsTests(unittest.TestCase):
                 resolve_stream_playback("https://music.youtube.com/watch?v=abc123DEF45")
             self.assertEqual(youtubejs.call_count, 4)
 
+    def test_a_dead_youtubejs_process_goes_to_ytdlp_in_any_language(self):
+        from player.youtube_music.youtubejs_worker import YouTubeJSFallbackError
+
+        for message in (
+            "O processo do YouTube.js não respondeu.",
+            "The YouTube.js process did not respond.",
+            "The YouTube.js process was closed.",
+            "El proceso de YouTube.js se cerró.",
+        ):
+            with self.subTest(message=message):
+                used_ytdlp, _raised = self._resolve_after_youtubejs_error(
+                    YouTubeJSFallbackError(message, "connection")
+                )
+                self.assertTrue(used_ytdlp)
+
+    def test_repeated_dead_processes_pause_youtubejs(self):
+        from player.youtube_music.youtubejs_worker import YouTubeJSFallbackError
+
+        for _ in range(3):
+            self._resolve_after_youtubejs_error(
+                YouTubeJSFallbackError("The YouTube.js process was closed.", "connection")
+            )
+        self.assertTrue(youtubejs_health.is_paused())
+
+    def test_a_youtubejs_client_that_did_not_open_goes_to_ytdlp(self):
+        from player.youtube_music.youtubejs_worker import YouTubeJSFallbackError
+
+        used_ytdlp, _raised = self._resolve_after_youtubejs_error(
+            YouTubeJSFallbackError("O YouTube.js não abriu: YouTube.js: fetch failed.", "unavailable")
+        )
+        self.assertTrue(used_ytdlp)
+
+    def test_a_translated_message_alone_no_longer_counts_as_a_connection_error(self):
+        # A queda do processo chega com o motivo "connection"; só o texto não basta,
+        # porque ele muda com o idioma do KeyTune.
+        self.assertFalse(
+            youtube_music_streams._is_youtubejs_connection_error(RuntimeError("O processo do YouTube.js foi encerrado."))
+        )
+        self.assertTrue(youtube_music_streams._is_youtubejs_connection_error(RuntimeError("TypeError: fetch failed")))
+
     def test_lives_do_not_pause_youtubejs(self):
         from player.youtube_music.youtubejs_worker import YouTubeJSFallbackError
 

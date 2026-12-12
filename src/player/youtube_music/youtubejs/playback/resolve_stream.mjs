@@ -3,6 +3,7 @@
 import { clientFor } from "../lib/clients.mjs";
 import { requireVideoId } from "../lib/text.mjs";
 import { asVideoInfo, pickVisionosAudio, requestVisionosPlayer } from "../lib/visionos.mjs";
+import { fallbackError, fallbackReason, firstStream, statusVerdict } from "./attempts.mjs";
 import { prepareSabrAudio } from "./sabr_audio.mjs";
 import { registerStream } from "./stream_proxy.mjs";
 
@@ -25,38 +26,6 @@ async function measuredLength(format, streamUrl) {
   contentLength = Number(contentRange.split("/").pop()) || 0;
   await probe.body?.cancel();
   return contentLength;
-}
-
-// Vídeos que o YouTube.js não abre, mas o yt-dlp abre: o KeyTune os manda
-// direto para o yt-dlp quando o erro traz um destes motivos.
-const AGE_STATUSES = new Set(["AGE_CHECK_REQUIRED", "AGE_VERIFICATION_REQUIRED", "CONTENT_CHECK_REQUIRED"]);
-const AGE_REASON = /\b(age|idade|edad)\b/i;
-// "Sign in to confirm you're not a bot": o YouTube barrou o acesso anônimo.
-const BOT_REASON = /\bbot\b|robô|robot/i;
-
-function fallbackReason(info) {
-  const basic = info.basic_info || {};
-  const playability = info.playability_status || {};
-  const status = String(playability.status || "").toUpperCase();
-  if (basic.is_live || basic.is_upcoming || basic.is_post_live_dvr || status === "LIVE_STREAM_OFFLINE") {
-    return "live";
-  }
-  if (AGE_STATUSES.has(status)) {
-    return "age";
-  }
-  if (status === "LOGIN_REQUIRED" && AGE_REASON.test(String(playability.reason || ""))) {
-    return "age";
-  }
-  if (status === "LOGIN_REQUIRED" && BOT_REASON.test(String(playability.reason || ""))) {
-    return "blocked";
-  }
-  return "";
-}
-
-function fallbackError(reason, message) {
-  const error = new Error(message);
-  error.reason = reason;
-  return error;
 }
 
 // A primeira consulta, pelo MWEB, pode oferecer SABR ou áudio direto. Se não
@@ -95,7 +64,8 @@ async function playsThrough(streamUrl, contentLength) {
 
 // O visionOS vem primeiro: é o cliente que o yt-dlp usa e o único que, hoje, recebe o
 // áudio inteiro sem PO token. Se o YouTube recusar, as tentativas seguintes continuam.
-async function visionosAttempt(videoId) {
+// Um erro HTTP do pedido sobe daqui e o firstStream o anota como recusa do cliente.
+async function visionosAttempt(videoId, log) {
   let player = await requestVisionosPlayer(videoId);
   if (fallbackReason(asVideoInfo(player)) === "blocked") {
     // A sessão de visitante pode ter sido marcada: uma nova, uma vez só.
@@ -110,43 +80,38 @@ async function visionosAttempt(videoId) {
     throw fallbackError(reason, "O YouTube.js não abre vídeos com restrição de idade.");
   }
   if (reason === "blocked") {
-    return { blocked: true, failure: "visionOS: o YouTube pediu para provar que não é um robô" };
+    log.fail("visionOS: o YouTube pediu para provar que não é um robô", { blocked: true });
+    return null;
   }
-  if (info.playability_status.status !== "OK") {
-    return { failure: `visionOS: ${info.playability_status.status || "sem resposta"}` };
+  const verdict = statusVerdict(info);
+  if (verdict !== "ok") {
+    log.fail(`visionOS: ${info.playability_status.status || "sem resposta"}`, {
+      refused: verdict === "refused",
+      videoError: verdict === "video",
+    });
+    return null;
   }
+  log.sawPlayable();
   const audio = pickVisionosAudio(player);
   if (!audio) {
-    return { failure: "visionOS: sem áudio com URL pronta" };
+    // O vídeo abriu (OK), mas sem áudio com URL pronta: o YouTube mudou o que entrega a
+    // este cliente, o que não diz nada do vídeo.
+    log.fail("visionOS: sem áudio com URL pronta", { refused: true });
+    return null;
   }
   const contentLength = await measuredLength({ content_length: audio.contentLength }, audio.url);
   if (!contentLength) {
-    return { failure: "visionOS: sem tamanho" };
+    log.fail("visionOS: sem tamanho");
+    return null;
   }
   if (!(await playsThrough(audio.url, contentLength))) {
-    return { blocked: true, failure: "visionOS: o YouTube cortou o arquivo" };
+    log.fail("visionOS: o YouTube cortou o arquivo", { blocked: true });
+    return null;
   }
   return { info, stream: { ...audio, contentLength } };
 }
 
-async function directFormat(innertube, videoId) {
-  const failures = [];
-  // O YouTube barrou o modo anônimo (pede prova de que não é robô ou corta o
-  // arquivo). Não é culpa do vídeo: o yt-dlp ainda consegue abri-lo.
-  let blocked = false;
-  try {
-    const attempt = await visionosAttempt(videoId);
-    if (attempt.stream) {
-      return attempt;
-    }
-    blocked = Boolean(attempt.blocked);
-    failures.push(attempt.failure);
-  } catch (error) {
-    if (error?.reason) {
-      throw error;
-    }
-    failures.push(`visionOS: ${error instanceof Error ? error.message : error}`);
-  }
+async function otherClients(innertube, videoId, log) {
   for (const { client, pick } of ATTEMPTS) {
     try {
       const info = await innertube.getBasicInfo(videoId, { client });
@@ -158,31 +123,37 @@ async function directFormat(innertube, videoId) {
         throw fallbackError(reason, "O YouTube.js não abre vídeos com restrição de idade.");
       }
       if (reason === "blocked") {
-        blocked = true;
-        failures.push(`${client}: o YouTube pediu para provar que não é um robô`);
+        log.fail(`${client}: o YouTube pediu para provar que não é um robô`, { blocked: true });
         continue;
+      }
+      const verdict = statusVerdict(info);
+      if (verdict === "video") {
+        log.fail(`${client}: ${info.playability_status?.status}`, { videoError: true });
+        continue;
+      }
+      if (verdict === "ok") {
+        log.sawPlayable();
       }
       if (client === "MWEB" && info.streaming_data?.server_abr_streaming_url) {
         try {
           return { info, stream: await prepareSabrAudio(innertube, info, videoId) };
         } catch (error) {
-          failures.push(`SABR: ${error instanceof Error ? error.message : error}`);
+          log.fail(`SABR: ${error instanceof Error ? error.message : error}`);
         }
       }
       const format = pick(info);
       const streamUrl = await format.decipher(innertube.session.player);
       if (!streamUrl) {
-        failures.push(`${client}: sem URL`);
+        log.fail(`${client}: sem URL`);
         continue;
       }
       const contentLength = await measuredLength(format, streamUrl);
       if (!contentLength) {
-        failures.push(`${client}: sem tamanho`);
+        log.fail(`${client}: sem tamanho`);
         continue;
       }
       if (!(await playsThrough(streamUrl, contentLength))) {
-        blocked = true;
-        failures.push(`${client}: o YouTube cortou o arquivo`);
+        log.fail(`${client}: o YouTube cortou o arquivo`, { blocked: true });
         continue;
       }
       return {
@@ -193,17 +164,15 @@ async function directFormat(innertube, videoId) {
       if (error?.reason) {
         throw error;
       }
-      failures.push(`${client}: ${error instanceof Error ? error.message : error}`);
+      log.fail(`${client}: ${error instanceof Error ? error.message : error}`);
     }
   }
-  const message = `O YouTube.js não retornou uma URL direta de mídia: ${failures.join("; ")}.`;
-  throw blocked ? fallbackError("blocked", message) : new Error(message);
+  return null;
 }
 
 export async function resolve(request) {
   const videoId = requireVideoId(request);
-  const innertube = await clientFor();
-  const { info, stream } = await directFormat(innertube, videoId);
+  const { info, stream } = await firstStream(videoId, { visionos: visionosAttempt, openClient: clientFor, otherClients });
 
   return {
     stream_url: await registerStream(stream),
