@@ -45,7 +45,7 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   **Curtir** (com a conta conectada), **Comentários**, **Descrição** e **Compartilhar**.
   A descrição abre na caixa de leitura sem parar a mídia. **Reprodução** tem velocidade
   (de 0,25x a 3x, de 0,25 em 0,25, como no Windows), tom (de -12 a +12 semitons, com
-  voltar ao tom original), modo de repetição, aleatório, reprodução automática, pular
+  voltar ao tom original), **Salvar cópia com os efeitos atuais**, modo de repetição, aleatório, reprodução automática, pular
   silêncio, temporizador, equalizador e AutoDJ. **Mídia atual** tem marcadores,
   repetição A-B, capítulos (quando a mídia tem), adicionar a uma playlist, **Favorito**,
   **Avaliação**, nas mídias do YouTube **Iniciar rádio desta faixa** e, com a conta,
@@ -164,7 +164,8 @@ instalação e os primeiros passos estão no [README](../README.pt-BR.md).
   letra, Ctrl+I edita as tags (arquivos da biblioteca) e Ctrl+Shift+C copia o link
   ("Link da mídia atual copiado."). Ctrl+Alt+ponto e Ctrl+Alt+vírgula passam ao próximo
   preset do equalizador e ao anterior, dizendo o nome e a posição, Ctrl+G abre a busca da
-  biblioteca e Ctrl+Alt+V liga ou desliga **Mostrar o vídeo**. Como no Windows, as setas
+  biblioteca, Ctrl+Alt+V liga ou desliga **Mostrar o vídeo** e Ctrl+Alt+S salva uma cópia
+  com os efeitos atuais. Como no Windows, as setas
   andam na mídia e mudam o volume sem falar nada; T fala o tempo e V, o volume.
 - **Abrir com o KeyTune:** áudio, vídeo e playlists M3U abertos pelo gerenciador de
   arquivos ou por outro app tocam direto; da playlist toca o que estiver na biblioteca
@@ -419,3 +420,25 @@ Escolha **Mesma pasta do arquivo original** ou **Outra pasta**. O Android pode p
 que você autorize a pasta no seletor do sistema. A conversão não altera o original e
 não substitui outro arquivo. Para acompanhar ou parar, volte à tela da conversão e
 use **Cancelar**; a tela informa quantos arquivos terminaram e quais falharam.
+
+## Salvar uma cópia com os efeitos
+
+Achou o tom ou a velocidade certa para uma música? Em **Mais opções**, na parte
+**Reprodução**, logo abaixo de **Tom**, **Salvar cópia com os efeitos atuais** grava uma
+cópia do arquivo que está tocando com o som que você está ouvindo: tom, velocidade,
+equalizador, efeito especial, normalização de volume, compressor e ReplayGain. No
+teclado físico, `Ctrl+Alt+S` faz o mesmo. O crossfade, o AutoDJ, pular silêncio e o
+volume não entram na cópia.
+
+A caixa **Salvar cópia** mostra uma caixa de seleção marcada para cada efeito ligado,
+como **Tom: +2 semitons** ou **Equalizador: Rock**; desmarque o que não quer na cópia.
+O botão **Escolher pasta de saída** diz para onde a cópia vai: a pasta do arquivo
+original, quando o KeyTune pode gravar nela, ou a última pasta escolhida. Toque nele
+para escolher outra no seletor do sistema e depois em **Salvar**.
+
+A cópia fica no mesmo formato e na mesma qualidade da original, com a capa e as tags,
+e o nome e o título ganham o que mudou, como `Música (tom +2, 1,25x).mp3`. O original
+nunca é alterado nem substituído. O andamento aparece na própria linha de **Mais
+opções**; tocar nela ou pressionar `Ctrl+Alt+S` de novo oferece cancelar. Com nenhum
+efeito ligado, o KeyTune avisa e não abre a caixa. Só arquivos do aparelho podem ser
+copiados assim; baixe antes o que vem da internet.

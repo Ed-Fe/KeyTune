@@ -27,6 +27,7 @@ The YouTube features depend on how YouTube works internally. When it changes, so
 - **Physical keyboard**: the same keys as on Windows, and `F1` shows their list.
 
 - **Convert media**: convert local files in KeyTune, as on Windows. Change the audio format, extract audio from video, make a video with cover art or a black background, or change a video container. The original file stays untouched.
+- **Save a copy with the current effects**: in **More options**, below **Pitch** (or `Ctrl+Alt+S` on a physical keyboard), saves a copy of the file that is playing with the pitch, speed, equalizer and other effects that are on, in the same format and quality, as on Windows. You can uncheck effects and choose the folder. The original is never changed.
 - **Create and duplicate presets**: the name, preamp and bands are now on the same screen. A preset is created only when you select **Save preset**.
 - **Library search**: find files by name or folder, with or without accents and in any word order. Filter by favorites, rated media or local history.
 

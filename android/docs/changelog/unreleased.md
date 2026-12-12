@@ -27,6 +27,7 @@ Os recursos do YouTube dependem de como o YouTube funciona por dentro. Quando el
 - **Teclado físico**: as mesmas teclas do Windows, e `F1` mostra a lista delas.
 
 - **Converter mídia**: converta arquivos locais pelo KeyTune, como no Windows. Dá para mudar o formato do áudio, extrair áudio de vídeos, criar vídeo com capa ou fundo preto e trocar o contêiner de um vídeo. O arquivo original fica intacto.
+- **Salvar cópia com os efeitos atuais**: em **Mais opções**, abaixo de **Tom** (ou `Ctrl+Alt+S` no teclado físico), grava uma cópia do arquivo que está tocando com o tom, a velocidade, o equalizador e os outros efeitos ligados, no mesmo formato e na mesma qualidade, como no Windows. Dá para desmarcar efeitos e escolher a pasta. O original não é alterado.
 - **Criar e duplicar presets**: nome, pré-amplificação e bandas agora ficam na mesma tela. O preset só é criado ao escolher **Salvar preset**.
 - **Busca na Biblioteca**: encontre arquivos pelo nome ou pela pasta, sem precisar acertar os acentos ou a ordem das palavras. Filtre por favoritas, mídias avaliadas ou histórico local.
 
