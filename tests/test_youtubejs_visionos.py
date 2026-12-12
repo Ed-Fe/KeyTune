@@ -1,5 +1,6 @@
-"""O pedido como visionOS (lib/visionos.mjs) e a ordem das tentativas
-(playback/attempts.mjs), rodando no Node de verdade, sem rede."""
+"""O pedido como visionOS (lib/visionos.mjs), a ordem das tentativas
+(playback/attempts.mjs) e cada cliente tentado (playback/client_attempts.mjs),
+rodando no Node de verdade, sem rede."""
 
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[1]
 YOUTUBEJS_DIR = PROJECT_ROOT / "src" / "player" / "youtube_music" / "youtubejs"
 MODULE = (YOUTUBEJS_DIR / "lib" / "visionos.mjs").as_uri()
 ATTEMPTS_MODULE = (YOUTUBEJS_DIR / "playback" / "attempts.mjs").as_uri()
+CLIENT_ATTEMPTS_MODULE = (YOUTUBEJS_DIR / "playback" / "client_attempts.mjs").as_uri()
 
 
 def run_node(body, module=MODULE):
@@ -291,6 +293,261 @@ class ResolveAttemptsTests(unittest.TestCase):
                 "SOMETHING_NEW": "refused",
             },
         )
+
+    def test_network_failures(self):
+        result = run_attempts(
+            """
+            const cases = {
+              fetchFailed: new TypeError("fetch failed", { cause: Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }) }),
+              bareFetchFailed: new TypeError("fetch failed"),
+              dns: Object.assign(new Error("getaddrinfo ENOTFOUND www.youtube.com"), { code: "ENOTFOUND" }),
+              abortTimeout: new DOMException("The operation was aborted due to timeout", "TimeoutError"),
+              connectTimeout: new TypeError("fetch failed", { cause: Object.assign(new Error("Connect Timeout Error"), { code: "UND_ERR_CONNECT_TIMEOUT" }) }),
+              http: httpError(400),
+              noFormat: new Error("sem formato de áudio"),
+              timeoutWords: new Error("The operation was aborted due to timeout"),
+              otherTypeError: new TypeError("Cannot read properties of undefined"),
+            };
+            console.log(JSON.stringify(Object.fromEntries(Object.entries(cases).map(([name, error]) => [name, v.networkFailure(error)]))));
+            """
+        )
+        self.assertEqual(
+            result,
+            {
+                "fetchFailed": "connection",
+                "bareFetchFailed": "connection",
+                "dns": "connection",
+                "abortTimeout": "timeout",
+                "connectTimeout": "timeout",
+                "http": "",
+                "noFormat": "",
+                # Só as palavras não bastam: o erro tem de ser de rede de verdade.
+                "timeoutWords": "",
+                "otherTypeError": "",
+            },
+        )
+
+
+def run_client_attempts(body):
+    """Roda *body* com o attempts.mjs em ``v`` e o client_attempts.mjs em ``c``.
+
+    ``resolveWith({ player, clients, openFails, probes })`` roda o ``firstStream`` com as
+    tentativas de verdade: *player* é a lista de respostas (ou erros) do pedido do
+    visionOS, *clients* dá a resposta (ou o erro) de cada cliente do YouTube.js.
+    """
+    prelude = f"""
+    const c = await import({json.dumps(CLIENT_ATTEMPTS_MODULE)});
+    """ + """
+    const outcome = async (promise) => {
+      try { const found = await promise; return { stream: found.stream }; }
+      catch (error) { return { reason: error.reason || "", message: error.message }; }
+    };
+    const httpError = (code) => Object.assign(new Error(`HTTP ${code}`), { httpStatus: code });
+    const fetchFailed = () => new TypeError("fetch failed", { cause: Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }) });
+    const timedOut = () => new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    const goodProbes = { measuredLength: async () => 1000, playsThrough: async () => true };
+    // Respostas cruas do visionOS.
+    const visionosAudio = { playabilityStatus: { status: "OK" }, streamingData: { adaptiveFormats: [
+      { mimeType: 'audio/webm; codecs="opus"', bitrate: 160000, url: "https://g/visionos", contentLength: "1000" },
+    ] } };
+    const visionosCipherOnly = { playabilityStatus: { status: "OK" }, streamingData: { adaptiveFormats: [
+      { mimeType: 'audio/webm; codecs="opus"', bitrate: 160000, signatureCipher: "s=cifrado" },
+    ] } };
+    const visionosStatus = (value, reason = "") => ({ playabilityStatus: { status: value, reason } });
+    // Respostas no formato do YouTube.js, para os outros clientes.
+    const clientStatus = (value) => ({ basic_info: {}, playability_status: { status: value, reason: "" } });
+    const clientNoAudio = () => ({ ...clientStatus("OK"), streaming_data: { adaptive_formats: [] } });
+    const clientAudio = (url) => ({ ...clientStatus("OK"), streaming_data: { adaptive_formats: [
+      { has_audio: true, has_video: false, mime_type: "audio/mp4", bitrate: 1, content_length: "1000", decipher: async () => url },
+    ] } });
+    const calls = { player: [], clients: [], opened: 0, sabr: 0 };
+    const answer = async (value) => { if (value instanceof Error || value instanceof DOMException) throw value; return value; };
+    async function resolveWith({ player = [], clients = {}, openFails = null, probes = goodProbes, sabr = null }) {
+      let asked = 0;
+      const requestPlayer = async (id, options = {}) => { calls.player.push(options.renew ? "renew" : "first"); return answer(player[asked++]); };
+      const innertube = {
+        session: { player: {} },
+        getBasicInfo: async (id, { client }) => { calls.clients.push(client); return answer(clients[client]); },
+      };
+      const prepareSabr = async () => { calls.sabr += 1; return answer(sabr); };
+      return outcome(v.firstStream("abc123DEF45", {
+        visionos: (id, log) => c.visionosAttempt(id, log, { requestPlayer, probes }),
+        openClient: async () => { calls.opened += 1; if (openFails) throw openFails; return innertube; },
+        otherClients: (client, id, log) => c.otherClients(client, id, log, { prepareSabr, probes }),
+      }));
+    }
+    """
+    return run_node(prelude + body, module=ATTEMPTS_MODULE)
+
+
+@unittest.skipUnless(shutil.which("node"), "precisa do Node.js")
+class ClientAttemptsTests(unittest.TestCase):
+    """As tentativas de verdade, com o pedido do player e os clientes de mentira."""
+
+    def test_visionos_with_a_ready_audio_url_plays_without_opening_the_client(self):
+        result = run_client_attempts(
+            """
+            const found = await resolveWith({ player: [visionosAudio] });
+            console.log(JSON.stringify({ ...found, calls }));
+            """
+        )
+        self.assertEqual(result["stream"]["url"], "https://g/visionos")
+        self.assertEqual(result["calls"]["opened"], 0)
+
+    def test_a_bot_check_renews_the_visitor_session_once(self):
+        result = run_client_attempts(
+            """
+            const bot = visionosStatus("LOGIN_REQUIRED", "Sign in to confirm you’re not a bot");
+            const found = await resolveWith({ player: [bot, visionosAudio] });
+            console.log(JSON.stringify({ ...found, calls }));
+            """
+        )
+        self.assertEqual(result["calls"]["player"], ["first", "renew"])
+        self.assertEqual(result["stream"]["url"], "https://g/visionos")
+
+    def test_visionos_ok_without_a_ready_audio_url_is_a_refusal(self):
+        # O vídeo abriu, mas o visionOS não trouxe áudio com URL pronta, e nenhum outro
+        # cliente tocou: o YouTube recusou o cliente, e o yt-dlp tenta.
+        result = run_client_attempts(
+            """
+            console.log(JSON.stringify(await resolveWith({
+              player: [visionosCipherOnly],
+              clients: { MWEB: clientNoAudio(), ANDROID_VR: clientNoAudio() },
+            })));
+            """
+        )
+        self.assertEqual(result["reason"], "blocked")
+        self.assertIn("sem áudio com URL pronta", result["message"])
+
+    def test_visionos_with_an_empty_status_is_a_refusal(self):
+        result = run_client_attempts(
+            """
+            console.log(JSON.stringify(await resolveWith({
+              player: [visionosStatus("")],
+              clients: { MWEB: clientNoAudio(), ANDROID_VR: clientNoAudio() },
+            })));
+            """
+        )
+        self.assertEqual(result["reason"], "blocked")
+
+    def test_a_video_status_from_visionos_fails_fast_when_the_client_does_not_open(self):
+        result = run_client_attempts(
+            """
+            console.log(JSON.stringify(await resolveWith({ player: [visionosStatus("ERROR")], openFails: fetchFailed() })));
+            """
+        )
+        self.assertEqual(result["reason"], "")
+
+    def test_a_video_status_from_the_other_clients_fails_fast_after_a_visionos_refusal(self):
+        result = run_client_attempts(
+            """
+            const results = {};
+            for (const value of ["ERROR", "UNPLAYABLE", "LOGIN_REQUIRED"]) {
+              results[value] = await resolveWith({
+                player: [httpError(400)],
+                clients: { MWEB: clientStatus(value), ANDROID_VR: clientStatus(value) },
+              });
+            }
+            console.log(JSON.stringify(results));
+            """
+        )
+        for value in ("ERROR", "UNPLAYABLE", "LOGIN_REQUIRED"):
+            with self.subTest(value=value):
+                self.assertEqual(result[value]["reason"], "")
+                self.assertIn(f"MWEB: {value}", result[value]["message"])
+
+    def test_a_client_that_got_the_video_as_playable_clears_another_clients_video_status(self):
+        result = run_client_attempts(
+            """
+            console.log(JSON.stringify(await resolveWith({
+              player: [visionosStatus("")],
+              clients: { MWEB: clientNoAudio(), ANDROID_VR: clientStatus("UNPLAYABLE") },
+            })));
+            """
+        )
+        self.assertEqual(result["reason"], "blocked")
+
+    def test_the_other_clients_play_when_visionos_does_not(self):
+        result = run_client_attempts(
+            """
+            const found = await resolveWith({
+              player: [visionosStatus("")],
+              clients: { MWEB: clientNoAudio(), ANDROID_VR: clientAudio("https://g/android") },
+            });
+            console.log(JSON.stringify({ ...found, calls }));
+            """
+        )
+        self.assertEqual(result["stream"]["url"], "https://g/android")
+        self.assertEqual(result["calls"]["clients"], ["MWEB", "ANDROID_VR"])
+
+    def test_mweb_sabr_is_prepared_by_the_given_function(self):
+        result = run_client_attempts(
+            """
+            const sabrInfo = { ...clientStatus("OK"), streaming_data: { server_abr_streaming_url: "https://g/sabr", adaptive_formats: [] } };
+            const found = await resolveWith({ player: [visionosStatus("")], clients: { MWEB: sabrInfo }, sabr: { url: "sabr" } });
+            console.log(JSON.stringify({ ...found, calls }));
+            """
+        )
+        self.assertEqual(result["stream"], {"url": "sabr"})
+        self.assertEqual(result["calls"]["sabr"], 1)
+
+    def test_a_live_seen_by_another_client_ends_the_attempts(self):
+        result = run_client_attempts(
+            """
+            const live = { basic_info: { is_live: true }, playability_status: { status: "OK" } };
+            const found = await resolveWith({ player: [visionosStatus("")], clients: { MWEB: live } });
+            console.log(JSON.stringify({ ...found, calls }));
+            """
+        )
+        self.assertEqual(result["reason"], "live")
+        self.assertEqual(result["calls"]["clients"], ["MWEB"])
+
+    def test_only_network_failures_go_to_ytdlp_with_a_network_reason(self):
+        result = run_client_attempts(
+            """
+            const results = {};
+            results.connection = await resolveWith({
+              player: [fetchFailed()],
+              clients: { MWEB: fetchFailed(), ANDROID_VR: timedOut() },
+            });
+            results.timeout = await resolveWith({
+              player: [timedOut()],
+              clients: { MWEB: timedOut(), ANDROID_VR: timedOut() },
+            });
+            // O visionOS respondeu, mas a sondagem do arquivo caiu na rede.
+            const failingFetch = async () => { throw timedOut(); };
+            results.probe = await resolveWith({
+              player: [{ ...visionosAudio, streamingData: { adaptiveFormats: [{ ...visionosAudio.streamingData.adaptiveFormats[0], contentLength: "0" }] } }],
+              clients: { MWEB: timedOut(), ANDROID_VR: timedOut() },
+              probes: c.probesWith(failingFetch),
+            });
+            console.log(JSON.stringify(results));
+            """
+        )
+        self.assertEqual(result["connection"]["reason"], "connection")
+        self.assertEqual(result["timeout"]["reason"], "timeout")
+        self.assertEqual(result["probe"]["reason"], "timeout")
+
+    def test_a_network_failure_next_to_a_client_answer_still_fails_fast(self):
+        # O texto junta as falhas de todos os clientes; uma falha de rede no meio delas
+        # não faz o KeyTune ir ao yt-dlp se outro cliente respondeu sobre o vídeo.
+        result = run_client_attempts(
+            """
+            const results = {};
+            results.noAudio = await resolveWith({
+              player: [timedOut()],
+              clients: { MWEB: clientNoAudio(), ANDROID_VR: clientNoAudio() },
+            });
+            results.video = await resolveWith({
+              player: [fetchFailed()],
+              clients: { MWEB: fetchFailed(), ANDROID_VR: clientStatus("ERROR") },
+            });
+            console.log(JSON.stringify(results));
+            """
+        )
+        self.assertEqual(result["noAudio"]["reason"], "")
+        self.assertIn("timeout", result["noAudio"]["message"])
+        self.assertEqual(result["video"]["reason"], "")
 
 
 if __name__ == "__main__":

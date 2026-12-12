@@ -26,6 +26,7 @@ from .live_streams import (
     select_live_format,
 )
 from .playlists import is_youtube_music_media
+from .yt_dlp_runtime import YtDlpTimeoutError
 from .yt_dlp_runtime import extract_info as extract_yt_dlp_info
 from .yt_dlp_runtime import find_all_available_javascript_runtimes
 from .yt_dlp_runtime import find_incompatible_javascript_runtimes
@@ -48,48 +49,25 @@ _logger = get_logger(__name__)
 def _should_fall_back_to_ytdlp(exc: BaseException) -> bool:
     """O yt-dlp substitui o YouTube.js só quando vale a pena.
 
-    Vale quando a conexão com o YouTube.js cai, quando ele demora demais ou não
-    está instalado, e nos vídeos que ele não abre: transmissões ao vivo e
-    vídeos com restrição de idade. Qualquer outro erro (vídeo removido, sem
-    formato...) falha na hora, sem esperar o yt-dlp.
+    Vale quando o YouTube.js informa um motivo (``YouTubeJSFallbackError``): a
+    conexão ou o processo caiu, ele demorou demais ou não está instalado, o
+    YouTube o recusou, ou o vídeo é de um tipo que ele não abre (ao vivo, com
+    restrição de idade). Um erro sem motivo (vídeo removido, sem formato...)
+    falha na hora, sem esperar o yt-dlp. O texto do erro não decide: o Node junta
+    nele as falhas de todos os clientes, e quem sabe se foi só a rede é o
+    ``attempts.mjs``, que então manda o motivo ``"connection"`` ou ``"timeout"``.
     """
-    if isinstance(exc, (YouTubeJSFallbackError, TimeoutError)):
-        return True
-    return _is_youtubejs_connection_error(exc)
+    return isinstance(exc, (YouTubeJSFallbackError, TimeoutError))
 
 
 def _youtubejs_fallback_reason(exc: BaseException) -> str:
-    """Por que o yt-dlp assumiu: o motivo que o YouTube.js deu, ou a queda de conexão."""
+    """Por que o yt-dlp assumiu: o motivo que o YouTube.js deu, ou o tempo esgotado."""
     reason = str(getattr(exc, "reason", "") or "")
     if reason:
         return reason
     if isinstance(exc, TimeoutError):
         return "timeout"
     return "connection"
-
-
-def _is_youtubejs_connection_error(exc: BaseException) -> bool:
-    """A rede caiu no meio do pedido do YouTube.js.
-
-    Os marcadores são os erros de rede do Node, que vêm sempre em inglês. A queda
-    do próprio processo chega como ``YouTubeJSFallbackError`` com o motivo
-    ``"connection"``, e não por aqui: o texto dessa mensagem muda com o idioma.
-    """
-    message = " ".join(str(exc).split()).casefold()
-    if not message:
-        return False
-    if _is_transient_network_error(message):
-        return True
-    return any(
-        marker in message
-        for marker in (
-            "econnrefused",
-            "econnreset",
-            "enotfound",
-            "fetch failed",
-            "socket",
-        )
-    )
 
 
 YTDLP_STREAM_SOCKET_TIMEOUT_SECONDS = 20
@@ -138,7 +116,6 @@ _JAVASCRIPT_RUNTIME_REQUIRED_MARKERS = (
 _TRANSIENT_NETWORK_ERROR_MARKERS = (
     "connection aborted",
     "connection reset",
-    "demorou demais",
     "failed to resolve",
     "getaddrinfo failed",
     "name resolution",
@@ -365,9 +342,8 @@ def resolve_stream_playback(
                             raise LiveNotStartedError() from exc
                         if is_current_resolution_cancelled():
                             raise PlaybackRequestSupersededError("Playback request superseded.") from exc
-                        if (
-                            network_attempt + 1 >= YTDLP_STREAM_NETWORK_ATTEMPTS
-                            or not _is_transient_network_error(local_last_error)
+                        if network_attempt + 1 >= YTDLP_STREAM_NETWORK_ATTEMPTS or not (
+                            isinstance(exc, YtDlpTimeoutError) or _is_transient_network_error(local_last_error)
                         ):
                             break
                         _logger.warning("Transient yt-dlp network failure; retrying the same profile")

@@ -244,7 +244,7 @@ class YouTubeJSRuntimeTests(unittest.TestCase):
     def test_live_age_and_timeout_reasons_become_a_fallback_error(self):
         from player.youtube_music.youtubejs_worker import YouTubeJSFallbackError
 
-        for reason in ("live", "age", "timeout", "blocked", "unavailable"):
+        for reason in ("live", "age", "timeout", "blocked", "unavailable", "connection"):
             with self.subTest(reason=reason), patch.object(
                 youtubejs_runtime, "_request_worker", return_value={"error": "não abre", "reason": reason}
             ):
@@ -255,7 +255,12 @@ class YouTubeJSRuntimeTests(unittest.TestCase):
     def test_an_error_without_a_fallback_reason_stays_a_plain_failure(self):
         from player.youtube_music.youtubejs_worker import YouTubeJSFallbackError
 
-        for response in ({"error": "sem formato de áudio"}, {"error": "removido", "reason": "outro"}):
+        for response in (
+            {"error": "sem formato de áudio"},
+            {"error": "removido", "reason": "outro"},
+            # Sem motivo, as palavras de rede no texto não decidem nada.
+            {"error": "visionOS: The operation was aborted due to timeout; MWEB: sem formato de áudio"},
+        ):
             with self.subTest(response=response), patch.object(
                 youtubejs_runtime, "_request_worker", return_value=response
             ):
