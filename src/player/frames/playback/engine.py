@@ -44,15 +44,18 @@ class PlaybackEngineMixin:
         fim): o que ele diz de posição e duração não é da mídia que a playlist
         já mostra como atual.
         """
-        if not self._media_start_is_pending():
-            return False
-        contexts = getattr(self, "_player_request_contexts", None)
-        context = contexts.get(getattr(self, "_active_player_key", None)) if isinstance(contexts, dict) else None
-        return (
-            isinstance(context, dict)
-            and not context.get("crossfade")
-            and context.get("serial") == self._pending_playback_request_serial
-        )
+        if self._media_start_is_pending():
+            contexts = getattr(self, "_player_request_contexts", None)
+            context = contexts.get(getattr(self, "_active_player_key", None)) if isinstance(contexts, dict) else None
+            return (
+                isinstance(context, dict)
+                and not context.get("crossfade")
+                and context.get("serial") == self._pending_playback_request_serial
+            )
+        # O pedido já foi entregue ao player, mas o MPV ainda está abrindo o
+        # arquivo: até lá a posição e a duração ainda não são da mídia nova.
+        is_loading = getattr(getattr(self, "player", None), "is_loading", None)
+        return callable(is_loading) and is_loading() is True
 
     def _resolve_playback_request_details(self, request):
         request_serial = request.get("serial")

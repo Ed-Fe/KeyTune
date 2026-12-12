@@ -14280,6 +14280,10 @@ msgstr ""
 msgid "{name}, {where}, imagem"
 msgstr ""
 
+#: src/player/frames/playback/controls.py
+msgid "{name}."
+msgstr ""
+
 #: src/player/frames/library_tabs/playback_control.py
 msgid "{name}. Item {current} de {total}."
 msgstr ""

@@ -633,6 +633,40 @@ class MPVPlayerTests(unittest.TestCase):
         core.duration = 30.0
         self.assertEqual((player.get_time(), player.get_length()), (500, 30000))
 
+    def test_a_late_file_loaded_from_the_previous_entry_does_not_end_the_new_load(self):
+        player, core = self._make_player_with_loaded_media("a.mp3")
+        core.callbacks["start-file"](self._entry_event(1))
+        setattr(core, "playlist/0/id", 2)
+        player.set_media(mpv_backend.MPVMedia(path="b.mp3"))
+        player.play()
+
+        # O ``file-loaded`` da entrada 1 ainda estava na fila de eventos.
+        core.callbacks["file-loaded"](object())
+        self.assertTrue(player.is_loading())
+        self.assertEqual(player.get_time(), -1)
+
+        core.callbacks["start-file"](self._entry_event(2))
+        core.callbacks["file-loaded"](object())
+        self.assertFalse(player.is_loading())
+
+    def test_a_late_error_from_the_previous_entry_is_ignored(self):
+        player, core = self._make_player_with_loaded_media("a.mp3")
+        setattr(core, "playlist/0/id", 2)
+        player.set_media(mpv_backend.MPVMedia(path="b.mp3"))
+        player.play()
+        errors = []
+        player.event_manager().event_attach(mpv_backend.PlayerEventType.MEDIA_PLAYER_ERROR, errors.append)
+
+        end_event = type("_EndEvent", (), {"reason": _FakeMPVModule.MpvEventEndFile.ERROR, "playlist_entry_id": 1})()
+        core.callbacks["end-file"](type("_Event", (), {"data": end_event})())
+
+        self.assertEqual(errors, [])
+        self.assertTrue(player.is_loading())
+
+    @staticmethod
+    def _entry_event(entry_id):
+        return type("_Event", (), {"data": type("_Start", (), {"playlist_entry_id": entry_id})()})()
+
     def test_a_failed_load_does_not_keep_the_position_unknown_forever(self):
         player, core = self._make_player_with_loaded_media("a.mp3")
         player.set_media(mpv_backend.MPVMedia(path="b.mp3"))

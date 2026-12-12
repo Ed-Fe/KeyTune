@@ -32,6 +32,7 @@ class _Frame(PlaybackEngineMixin, PlaybackControlsMixin, FrameSessionMixin):
         self.player.get_time.return_value = 151000
         self.player.get_length.return_value = 245000
         self.player.is_playing.return_value = False
+        self.player.is_loading.return_value = False
         self.progress_label = Mock()
         self.progress_gauge = Mock()
         self._maybe_refresh_player_visual_hints = Mock()
@@ -132,6 +133,40 @@ class TimeBarAfterMediaSwitchTests(unittest.TestCase):
         frame._next_playback_request_serial()
 
         self.assertFalse(frame._active_player_start_is_pending())
+
+    def test_the_bar_waits_while_the_player_still_opens_the_file(self):
+        # O pedido já foi entregue, mas o MPV ainda não disse que abriu o arquivo.
+        frame = _Frame()
+        frame.player.is_loading.return_value = True
+        frame.player.get_time.return_value = -1
+        frame.player.get_length.return_value = -1
+
+        frame._update_time_bar()
+        self.assertEqual(frame.label(), "Tempo: carregando a mídia.")
+
+        frame.player.is_loading.return_value = False
+        frame.player.get_time.return_value = 2000
+        frame.player.get_length.return_value = 30000
+        frame._update_time_bar()
+        self.assertEqual(frame.label(), "Tempo: 0:02 / 0:30 (7%)")
+
+    def test_status_while_loading_does_not_say_playing_or_paused(self):
+        frame = _Frame()
+        frame.player.is_playing.return_value = True
+        state = SimpleNamespace(current_media_path="b.mp3", item_count=1, current_index=0)
+        frame._get_active_playlist_state = Mock(return_value=state)
+        frame._get_tab_state = Mock(return_value=state)
+        frame._media_label = Mock(return_value="Faixa nova")
+        frame._status_setting_parts = Mock(return_value=[])
+        frame._radio_now_playing_sentence = Mock(return_value="Na rádio: música anterior.")
+        frame._queue_media_start("b.mp3", tab_index=0)
+
+        frame._announce_player_status()
+
+        message = frame._announce.call_args.args[0]
+        self.assertTrue(message.startswith("Faixa nova. A mídia ainda está carregando."), message)
+        self.assertNotIn("tocando", message)
+        self.assertNotIn("Na rádio", message)
 
 
 if __name__ == "__main__":

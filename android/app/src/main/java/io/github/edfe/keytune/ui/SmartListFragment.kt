@@ -117,7 +117,10 @@ class SmartListFragment : ListScreen() {
             }
         }
         shownIds = entries.map { it.id }
-        val focus = focusIndex ?: focusId?.let { id -> rows.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
+        // Ao trocar de vista ou de filtro, o foco vai para a primeira mídia: os cabeçalhos dos dias
+        // não recebem foco pelo teclado.
+        val focus = focusIndex?.let { if (it == 0) rows.indexOfFirst { row -> !row.heading }.coerceAtLeast(0) else it }
+            ?: focusId?.let { id -> rows.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
         showRows(rows, emptyText(), focus)
     }
 
@@ -261,7 +264,7 @@ class SmartListFragment : ListScreen() {
             getString(R.string.history_times, summary.playCount).takeIf { summary.playCount > 1 },
         ).joinToString(", "),
         extraActions = listOf(
-            removeAction("summary_${summary.location}", getString(R.string.history_remove)) { it.removeMedia(summary.location) },
+            removeAction("summary_${summary.location}", getString(R.string.history_remove_all)) { it.removeMedia(summary.location) },
         ),
         artist = summary.artist,
         kind = summary.kind,

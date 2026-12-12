@@ -10819,3 +10819,6 @@ msgstr "radio"
 
 msgid "link"
 msgstr "enlace"
+
+msgid "{name}."
+msgstr "{name}."

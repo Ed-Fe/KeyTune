@@ -17,21 +17,14 @@ MEDIA_TYPE_YOUTUBE_MUSIC = "youtube_music"
 MEDIA_TYPE_PODCAST = "podcast"
 MEDIA_TYPE_RADIO = "radio"
 MEDIA_TYPE_LINK = "link"
-MEDIA_TYPES = (
-    MEDIA_TYPE_LOCAL,
-    MEDIA_TYPE_YOUTUBE_VIDEO,
-    MEDIA_TYPE_YOUTUBE_MUSIC,
-    MEDIA_TYPE_PODCAST,
-    MEDIA_TYPE_RADIO,
-    MEDIA_TYPE_LINK,
-)
 
 _LOCAL_URL_PREFIX = "file://"
 
 
 def _youtube_type(media_path):
-    # Importado aqui: o pacote do YouTube carrega a interface dele junto, e o
-    # histórico precisa só das funções que reconhecem os endereços.
+    # Importado só quando há um tipo a calcular: importar o módulo dos endereços
+    # carrega o pacote do YouTube inteiro, com a interface dele, e importar este
+    # módulo (o serviço e os testes fazem isso) não precisa trazer tudo isso.
     from ..youtube_music.playlists import (
         YTMUSIC_SOURCE_PREFIX,
         is_music_youtube_url,

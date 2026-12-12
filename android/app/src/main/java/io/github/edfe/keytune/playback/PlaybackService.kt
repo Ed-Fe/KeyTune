@@ -492,7 +492,7 @@ class PlaybackService : MediaSessionService() {
             pendingRestoreNotice = null
             radioTitle.clear()
             chapters.onItemChanged(mediaItem)
-            history.onItemChanged()
+            history.onItemChanged(mediaItem?.mediaId, reason)
             youTubeHistory.onItemChanged(mediaItem)
             sponsorBlock.onItemChanged(mediaItem)
             relatedAutoplay.onItemChanged()
@@ -528,6 +528,7 @@ class PlaybackService : MediaSessionService() {
                 val switched = MediaItems.withResolvedStreamFormat(item, changed.hls, changed.live, transient = videoId != null)
                 val index = player.currentMediaItemIndex
                 val resumeAt = player.currentPosition
+                history.continueAfterReplacing(item.mediaId)
                 player.replaceMediaItem(index, switched)
                 if (changed.live) player.seekToDefaultPosition(index) else player.seekTo(index, resumeAt)
                 player.prepare()

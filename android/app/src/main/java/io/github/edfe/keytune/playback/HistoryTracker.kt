@@ -34,7 +34,23 @@ internal class HistoryTracker(
         }
     }
 
-    fun onItemChanged() {
+    /**
+     * O item que o serviço vai trocar por uma versão dele mesmo (outro formato do mesmo stream),
+     * para a troca não começar uma reprodução nova nem contar a mesma mídia duas vezes.
+     */
+    private var continuingId: String? = null
+
+    fun continueAfterReplacing(mediaId: String) {
+        continuingId = mediaId
+    }
+
+    fun onItemChanged(mediaId: String?, reason: Int) {
+        val continuing = continuingId
+        continuingId = null
+        if (continuing != null && continuing == mediaId && reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
+            onIsPlayingChanged(player.isPlaying)
+            return
+        }
         recorded = false
         playedMs = 0
         playingSince = if (player.isPlaying) SystemClock.elapsedRealtime() else NOT_PLAYING

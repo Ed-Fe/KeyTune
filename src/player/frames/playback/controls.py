@@ -456,16 +456,20 @@ class PlaybackControlsMixin:
         if not media_path:
             status_parts.append(_("Nenhuma mídia tocando agora."))
         else:
-            playback_state = _("tocando") if self.player.is_playing() else _("pausado")
-            status_parts.append(
-                _("{name}, {state}.").format(name=self._media_label(media_path), state=playback_state)
-            )
-            radio_now_playing_sentence = getattr(self, "_radio_now_playing_sentence", None)
-            if callable(radio_now_playing_sentence) and radio_now_playing_sentence():
-                status_parts.append(radio_now_playing_sentence())
-
             start_is_pending = getattr(self, "_active_player_start_is_pending", None)
             loading = callable(start_is_pending) and start_is_pending()
+            if loading:
+                # Tocando, pausado e o que a rádio diz ainda são da mídia anterior.
+                status_parts.append(_("{name}.").format(name=self._media_label(media_path)))
+            else:
+                playback_state = _("tocando") if self.player.is_playing() else _("pausado")
+                status_parts.append(
+                    _("{name}, {state}.").format(name=self._media_label(media_path), state=playback_state)
+                )
+                radio_now_playing_sentence = getattr(self, "_radio_now_playing_sentence", None)
+                if callable(radio_now_playing_sentence) and radio_now_playing_sentence():
+                    status_parts.append(radio_now_playing_sentence())
+
             current_time = -1 if loading else self.player.get_time()
             if current_time is None or current_time < 0:
                 current_time = 0

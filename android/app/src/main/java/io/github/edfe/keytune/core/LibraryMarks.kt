@@ -70,9 +70,6 @@ class LibraryMarks(
 
     fun rating(location: String): Int = byLocation[location]?.rating ?: 0
 
-    /** O tipo guardado da mídia, ou o palpite pelo endereço. */
-    fun kind(location: String): MediaKind = byLocation[location]?.kind ?: MediaKind.infer(location)
-
     /** Guarda o nome, a duração e o tipo mais novos sem mexer nos marcadores. */
     fun register(
         location: String,

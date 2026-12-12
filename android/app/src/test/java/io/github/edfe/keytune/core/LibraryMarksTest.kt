@@ -104,12 +104,11 @@ class LibraryMarksTest {
         val radio = marks.recordPlay("https://radio.example/stream", "Rádio", playedAt = 1, kind = MediaKind.RADIO)!!
         assertEquals(MediaKind.RADIO, radio.kind)
         assertEquals(MediaKind.RADIO, marks.record("https://radio.example/stream")?.kind)
-        assertEquals(MediaKind.RADIO, marks.kind("https://radio.example/stream"))
         // Sem tipo, a reprodução seguinte da mesma mídia fica com o que foi guardado.
         assertEquals(MediaKind.RADIO, marks.recordPlay("https://radio.example/stream", playedAt = 2)?.kind)
         val video = marks.recordPlay("https://www.youtube.com/watch?v=abcdefghijk", playedAt = 3)!!
         assertEquals(MediaKind.YOUTUBE_VIDEO, video.kind)
-        assertEquals(MediaKind.LOCAL, marks.kind("content://media/external/audio/media/1"))
+        assertEquals(MediaKind.LOCAL, MediaKind.infer("content://media/external/audio/media/1"))
     }
 
     @Test
