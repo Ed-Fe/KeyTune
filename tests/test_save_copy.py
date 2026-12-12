@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from array import array
+import dataclasses
 import importlib
 import pathlib
 import shutil
@@ -127,8 +128,21 @@ class EffectSnapshotTests(unittest.TestCase):
             normalization=True,
             compressor_mode="night",
             replaygain_mode=REPLAYGAIN_ALBUM,
+            media_has_replaygain=True,
         )
-        self.assertEqual(effects.active_effects(snapshot), ALL)
+        # O ReplayGain da mídia toma o lugar da normalização, como no player.
+        self.assertEqual(effects.active_effects(snapshot), tuple(e for e in ALL if e != "normalization"))
+
+    def test_replaygain_counts_only_on_media_that_has_it(self):
+        on_untagged = EffectSnapshot(normalization=True, replaygain_mode=REPLAYGAIN_TRACK)
+        self.assertEqual(effects.active_effects(on_untagged), ("normalization",))
+        # Só o modo ligado, numa mídia sem o ganho: nada muda o som.
+        self.assertEqual(effects.active_effects(EffectSnapshot(replaygain_mode=REPLAYGAIN_TRACK)), ())
+        on_tagged = EffectSnapshot(normalization=True, replaygain_mode=REPLAYGAIN_TRACK, media_has_replaygain=True)
+        self.assertEqual(effects.active_effects(on_tagged), ("replaygain",))
+        # Com o modo desligado, as tags não importam e a normalização vale.
+        off_tagged = EffectSnapshot(normalization=True, replaygain_mode=REPLAYGAIN_OFF, media_has_replaygain=True)
+        self.assertEqual(effects.active_effects(off_tagged), ("normalization",))
 
     def test_off_values_are_not_active(self):
         snapshot = EffectSnapshot(speed=1.0, special_effect="none", compressor_mode=dynamics.COMPRESSOR_OFF)
@@ -205,12 +219,28 @@ class FilterGraphTests(unittest.TestCase):
     def test_pitch_only_and_speed_only(self):
         self.assertEqual(
             filters.build_filter_graph(EffectSnapshot(pitch_semitones=-12), ["pitch"]),
-            "rubberband=pitch=0.500000:pitchq=quality:channels=together",
+            "rubberband=tempo=1:pitch=0.5:pitchq=quality:channels=together",
         )
         self.assertEqual(
             filters.build_filter_graph(EffectSnapshot(speed=0.5), ["speed"]),
-            "rubberband=tempo=0.5:pitchq=quality:channels=together",
+            "rubberband=tempo=0.5:pitch=1:pitchq=quality:channels=together",
         )
+
+    def test_rubberband_text_matches_android(self):
+        # O mesmo texto do EffectCopyPlan.rubberband() do Android, número a número.
+        cases = (
+            ((2, 1.25), "rubberband=tempo=1.25:pitch=1.122462:pitchq=quality:channels=together"),
+            ((-12, 1.0), "rubberband=tempo=1:pitch=0.5:pitchq=quality:channels=together"),
+            ((0, 0.75), "rubberband=tempo=0.75:pitch=1:pitchq=quality:channels=together"),
+        )
+        for (pitch, speed), expected in cases:
+            with self.subTest(pitch=pitch, speed=speed):
+                self.assertEqual(filters.rubberband_filter(pitch, speed), expected)
+        self.assertEqual(filters.rubberband_filter(0, 1.0), "")
+        numbers = {1.0: "1", 2.0: "2", 10.0: "10", 0.5: "0.5", 1.1: "1.1", 2 ** (-1 / 12): "0.943874"}
+        for value, expected in numbers.items():
+            with self.subTest(value=value):
+                self.assertEqual(filters.filter_number(value), expected)
 
     def test_unselected_effects_stay_out(self):
         snapshot = EffectSnapshot(pitch_semitones=2, speed=1.5, compressor_mode="night")
@@ -220,12 +250,46 @@ class FilterGraphTests(unittest.TestCase):
         )
 
     def test_replaygain_takes_the_place_of_normalization(self):
-        snapshot = EffectSnapshot(normalization=True, replaygain_mode=REPLAYGAIN_TRACK)
-        self.assertEqual(filters.build_filter_graph(snapshot, ALL, replaygain_db=-6.5), "volume=-6.50dB")
-        # Sem o ganho no arquivo, a normalização volta, como no player.
-        self.assertIn("dynaudnorm", filters.build_filter_graph(snapshot, ALL, replaygain_db=None))
+        tagged = EffectSnapshot(normalization=True, replaygain_mode=REPLAYGAIN_TRACK, media_has_replaygain=True)
+        self.assertEqual(filters.build_filter_graph(tagged, ALL, replaygain_db=-6.5), "volume=-6.50dB")
         # O player não normaliza um arquivo com ReplayGain, escolhido ou não na cópia.
-        self.assertEqual(filters.build_filter_graph(snapshot, ["normalization"], replaygain_db=-6.5), "")
+        self.assertEqual(filters.build_filter_graph(tagged, ["normalization"], replaygain_db=-6.5), "")
+        # Sem um ganho que dê para usar, nada entra no lugar.
+        self.assertEqual(filters.build_filter_graph(tagged, ALL, replaygain_db=None), "")
+        # Numa mídia sem ReplayGain, a normalização vale e o ganho lido não entra.
+        untagged = EffectSnapshot(normalization=True, replaygain_mode=REPLAYGAIN_TRACK)
+        self.assertNotIn("volume=", filters.build_filter_graph(untagged, ALL, replaygain_db=-6.5))
+        self.assertIn("dynaudnorm", filters.build_filter_graph(untagged, ALL, replaygain_db=-6.5))
+
+    def test_replaygain_is_the_last_filter_like_the_mpv_output_gain(self):
+        snapshot = EffectSnapshot(
+            pitch_semitones=2,
+            speed=1.25,
+            special_effect="hall",
+            compressor_mode="light",
+            replaygain_mode=REPLAYGAIN_ALBUM,
+            media_has_replaygain=True,
+        )
+        text = filters.build_filter_graph(snapshot, ALL, replaygain_db=-3.456)
+        self.assertTrue(
+            text.endswith(",rubberband=tempo=1.25:pitch=1.122462:pitchq=quality:channels=together,volume=-3.46dB")
+        )
+        self.assertLess(text.index("acompressor="), text.index("rubberband="))
+        self.assertEqual(text.count("volume=-3.46dB"), 1)
+        # Também depois do rubberband num grafo com rótulos (8D).
+        graph = filters.build_filter_graph(
+            EffectSnapshot(special_effect="8d", pitch_semitones=1, replaygain_mode=REPLAYGAIN_TRACK, media_has_replaygain=True),
+            ALL,
+            replaygain_db=2.0,
+        )
+        self.assertTrue(graph.endswith("channels=together,volume=2.00dB"))
+        self.assertTrue(filters.wire_complex_graph(graph, 0).endswith(f"volume=2.00dB[{filters.FILTER_OUTPUT_LABEL}]"))
+
+    def test_applied_effects_drop_a_replaygain_without_gain(self):
+        snapshot = EffectSnapshot(pitch_semitones=2, replaygain_mode=REPLAYGAIN_TRACK, media_has_replaygain=True)
+        self.assertEqual(filters.applied_effects(snapshot, ALL, replaygain_db=-1.0), ("pitch", "replaygain"))
+        self.assertEqual(filters.applied_effects(snapshot, ALL, replaygain_db=None), ("pitch",))
+        self.assertEqual(filters.applied_effects(snapshot, ["replaygain"], replaygain_db=None), ())
 
     def test_replaygain_gain_follows_the_mode(self):
         tags = (
@@ -399,6 +463,20 @@ class SaveCopyCommandTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             # ReplayGain ligado num arquivo sem o ganho gravado.
             _command("C:\\m\\a.mp3", _info(MP3), EffectSnapshot(replaygain_mode=REPLAYGAIN_TRACK))
+        with self.assertRaises(ValueError):
+            # O player achou o ganho, mas as tags lidas não têm um que sirva.
+            _command(
+                "C:\\m\\a.mp3",
+                _info(MP3),
+                EffectSnapshot(replaygain_mode=REPLAYGAIN_TRACK, media_has_replaygain=True),
+            )
+
+    def test_replaygain_goes_at_the_end_and_its_tags_go_away(self):
+        info = _info(MP3, tags=(("REPLAYGAIN_TRACK_GAIN", "-4.00 dB"),))
+        snapshot = EffectSnapshot(pitch_semitones=1, replaygain_mode=REPLAYGAIN_TRACK, media_has_replaygain=True)
+        command = _command("C:\\m\\a.mp3", info, snapshot)
+        self.assertTrue(_pairs(command, "-af")[0].endswith("channels=together,volume=-4.00dB"))
+        self.assertIn("REPLAYGAIN_TRACK_GAIN=", _pairs(command, "-metadata"))
 
     def test_audio_track_is_required(self):
         with self.assertRaises(RuntimeError):
@@ -414,6 +492,12 @@ class NamingTests(unittest.TestCase):
         self.assertEqual(naming.output_stem("/m/Música.mp3", EffectSnapshot(pitch_semitones=-3), ALL), "Música (tom -3)")
         self.assertEqual(naming.output_stem("/m/Música.mp3", EffectSnapshot(speed=2.0), ALL), "Música (2x)")
         self.assertEqual(naming.output_stem("/m/Música.mp3", snapshot, ()), "Música")
+
+    def test_decimals_use_the_translated_separator(self):
+        self.assertEqual(naming.format_decimal(1.25), "1,25")
+        self.assertEqual(naming.format_decimal(2.0), "2")
+        with patch.object(naming, "_", side_effect=lambda text: "{whole}.{fraction}" if text == "{whole},{fraction}" else text):
+            self.assertEqual(naming.format_speed(0.75), "0.75x")
 
     def test_title_gets_the_same_suffix(self):
         snapshot = EffectSnapshot(pitch_semitones=2, speed=0.75)
@@ -548,6 +632,21 @@ class RunSaveCopyTests(unittest.TestCase):
         self.assertEqual(callback, progress.append)
         self.assertIn("title=Canção (tom +2, 1,25x)", _pairs(command, "-metadata"))
         self.assertEqual(command[-1], path)
+
+    def test_replaygain_without_a_usable_gain_does_not_name_the_copy(self):
+        snapshot = EffectSnapshot(pitch_semitones=2, replaygain_mode=REPLAYGAIN_TRACK, media_has_replaygain=True)
+        # As tags lidas não têm ganho: só o tom entra, e o nome não fala em efeitos.
+        path, runner_mock = self._run(snapshot)
+        self.assertEqual(pathlib.Path(path).name, "Música (tom +2).mp3")
+        self.assertIn("title=Canção (tom +2)", _pairs(runner_mock.call_args.args[0], "-metadata"))
+        self.assertNotIn("volume=", " ".join(runner_mock.call_args.args[0]))
+        with self.assertRaises(RuntimeError):
+            self._run(snapshot, ["replaygain"])
+
+        self.info = _info(MP3, tags=(("title", "Canção"), ("REPLAYGAIN_TRACK_GAIN", "-2.5 dB")))
+        path, runner_mock = self._run(snapshot)
+        self.assertEqual(pathlib.Path(path).name, "Música (tom +2, efeitos).mp3")
+        self.assertTrue(_pairs(runner_mock.call_args.args[0], "-af")[0].endswith(",volume=-2.50dB"))
 
     def test_an_explicit_title_wins(self):
         _path, runner_mock = self._run(EffectSnapshot(pitch_semitones=2), title="Outro")
@@ -749,9 +848,12 @@ class EffectLabelTests(unittest.TestCase):
                 ("special", "Efeito especial: Áudio 8D"),
                 ("normalization", "Normalização de volume"),
                 ("compressor", "Compressor: Leve"),
-                ("replaygain", "ReplayGain: Por faixa"),
             ),
         )
+        # Numa mídia com ReplayGain, ele aparece no lugar da normalização.
+        tagged = labels.active_effect_choices(dataclasses.replace(snapshot, media_has_replaygain=True))
+        self.assertIn(("replaygain", "ReplayGain: Por faixa"), tagged)
+        self.assertNotIn("normalization", dict(tagged))
         self.assertEqual(
             labels.effect_label("replaygain", EffectSnapshot(replaygain_mode=REPLAYGAIN_ALBUM)), "ReplayGain: Por álbum"
         )
@@ -765,7 +867,7 @@ class EffectLabelTests(unittest.TestCase):
 class _FakeFrame:
     """Só o que ``snapshot_from_frame`` lê da janela."""
 
-    def __init__(self, *, enabled=True, preset_key="rock", pitch=0, rate=1.0, **settings):
+    def __init__(self, *, enabled=True, preset_key="rock", pitch=0, rate=1.0, player=None, **settings):
         self.catalog = backend.load_equalizer_catalog()
         self.presets = {preset.preset_id: preset for preset in self.catalog.builtin_presets}
         self.preset_id = next(
@@ -775,6 +877,8 @@ class _FakeFrame:
         self.state = object()
         self.current_pitch_semitones = pitch
         self.current_playback_rate = rate
+        if player is not None:
+            self.player = player
         self.settings = types.SimpleNamespace(
             audio_effect=settings.get("audio_effect", "none"),
             audio_normalization_enabled=settings.get("audio_normalization_enabled", False),
@@ -810,6 +914,7 @@ class SnapshotFromFrameTests(unittest.TestCase):
             audio_normalization_enabled=True,
             audio_compressor_mode="night",
             audio_replaygain_mode=REPLAYGAIN_ALBUM,
+            player=types.SimpleNamespace(media_has_replaygain=lambda: True),
         )
         snapshot = snapshot_module.snapshot_from_frame(frame)
 
@@ -821,7 +926,36 @@ class SnapshotFromFrameTests(unittest.TestCase):
             (snapshot.special_effect, snapshot.normalization, snapshot.compressor_mode, snapshot.replaygain_mode),
             ("hall", True, "night", REPLAYGAIN_ALBUM),
         )
-        self.assertEqual(effects.active_effects(snapshot), ALL)
+        self.assertTrue(snapshot.media_has_replaygain)
+        self.assertEqual(effects.active_effects(snapshot), tuple(e for e in ALL if e != "normalization"))
+
+    def test_replaygain_follows_what_the_player_found_in_the_media(self):
+        def failing():
+            raise RuntimeError("mpv gone")
+
+        cases = (
+            (None, ("normalization",)),
+            (types.SimpleNamespace(), ("normalization",)),
+            (types.SimpleNamespace(media_has_replaygain=lambda: False), ("normalization",)),
+            (types.SimpleNamespace(media_has_replaygain=failing), ("normalization",)),
+            (types.SimpleNamespace(media_has_replaygain=lambda: True), ("replaygain",)),
+        )
+        for player, expected in cases:
+            with self.subTest(player=player):
+                frame = _FakeFrame(
+                    enabled=False,
+                    player=player,
+                    audio_normalization_enabled=True,
+                    audio_replaygain_mode=REPLAYGAIN_TRACK,
+                )
+                self.assertEqual(effects.active_effects(snapshot_module.snapshot_from_frame(frame)), expected)
+        # ReplayGain ligado sozinho numa mídia sem ele: nenhum efeito, nada a salvar.
+        frame = _FakeFrame(
+            enabled=False,
+            player=types.SimpleNamespace(media_has_replaygain=lambda: False),
+            audio_replaygain_mode=REPLAYGAIN_TRACK,
+        )
+        self.assertEqual(effects.active_effects(snapshot_module.snapshot_from_frame(frame)), ())
 
     def test_a_disabled_or_flat_equalizer_is_not_offered(self):
         off = snapshot_module.snapshot_from_frame(_FakeFrame(enabled=False, pitch=1))

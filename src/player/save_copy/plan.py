@@ -33,6 +33,7 @@ from .effects import (
 )
 from .filters import (
     FILTER_OUTPUT_LABEL,
+    applied_effects,
     build_filter_graph,
     is_complex_graph,
     replaygain_gain_db,
@@ -263,11 +264,11 @@ def build_save_copy_command(
     Levanta ``ValueError`` quando nenhum efeito escolhido muda o som deste
     arquivo (seleção vazia, ou só o ReplayGain num arquivo sem ele).
     """
-    chosen = effective_selection(snapshot, selected)
-    if not chosen:
+    if not effective_selection(snapshot, selected):
         raise ValueError("No active effect was selected for the copy")
     audio_stream = first_audio_stream(info)
     replaygain_db = replaygain_gain_db(info, snapshot.replaygain_mode)
+    chosen = applied_effects(snapshot, selected, replaygain_db=replaygain_db)
     filter_text = build_filter_graph(snapshot, chosen, replaygain_db=replaygain_db)
     if not filter_text:
         raise ValueError("The selected effects do not change this file")

@@ -896,7 +896,6 @@ msgstr ""
 msgid "&YouTube"
 msgstr ""
 
-#: src/player/save_copy/naming.py
 #: src/player/youtube_music/search.py
 msgid ","
 msgstr ""
@@ -14658,6 +14657,10 @@ msgstr ""
 
 #: src/player/changelog/dialog.py
 msgid "{version} ({date})"
+msgstr ""
+
+#: src/player/save_copy/naming.py
+msgid "{whole},{fraction}"
 msgstr ""
 
 #: src/player/plugins/dialog.py

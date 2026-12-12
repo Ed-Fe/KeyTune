@@ -14,9 +14,19 @@ from .effects import (
 )
 
 
+def format_decimal(value: float) -> str:
+    """Número curto com a vírgula decimal da língua: ``1,25`` (``1.25`` em inglês); ``2`` sem casas."""
+    whole, _separator, fraction = f"{float(value):g}".partition(".")
+    if not fraction:
+        return whole
+    # Tradutores: um número com casas decimais (a parte inteira e as casas); troque
+    # só a vírgula pelo separador decimal da língua, como "{whole}.{fraction}".
+    return _("{whole},{fraction}").format(whole=whole, fraction=fraction)
+
+
 def format_speed(speed: float) -> str:
-    """Velocidade como ``1,25x`` (a vírgula decimal é traduzida)."""
-    return _("{rate}x").format(rate=f"{float(speed):g}".replace(".", _(",")))
+    """Velocidade como ``1,25x`` (o separador decimal é traduzido)."""
+    return _("{rate}x").format(rate=format_decimal(speed))
 
 
 def format_pitch(semitones: int) -> str:

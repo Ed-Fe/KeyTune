@@ -14,7 +14,7 @@ from ..log import get_logger
 from ..process_control import CancelToken
 from .capabilities import has_afir_irnorm, has_rubberband
 from .effects import EFFECT_PITCH, EFFECT_SPECIAL, EFFECT_SPEED, EffectSnapshot, effective_selection
-from .filters import build_filter_graph, replaygain_gain_db
+from .filters import applied_effects, replaygain_gain_db
 from .naming import output_stem, title_with_suffix
 from .plan import build_save_copy_command, first_audio_stream, output_extension
 
@@ -57,7 +57,10 @@ def run_save_copy(
     info = probe_media(ffprobe_path, source)
     first_audio_stream(info)
     replaygain_db = replaygain_gain_db(info, snapshot.replaygain_mode)
-    if not build_filter_graph(snapshot, chosen, replaygain_db=replaygain_db):
+    # Daqui em diante só contam os efeitos que entram mesmo no filtro: o
+    # ReplayGain sai se o arquivo não tem um ganho que dê para usar.
+    chosen = applied_effects(snapshot, chosen, replaygain_db=replaygain_db)
+    if not chosen:
         raise RuntimeError(_("Os efeitos escolhidos não mudam o som deste arquivo."))
 
     raw_directory = str(output_directory or "").strip() or str(source.parent)

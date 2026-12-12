@@ -79,6 +79,16 @@ class SaveCopySourceTests(unittest.TestCase):
         dialog.assert_not_called()
         self.assertEqual(frame.announcements, ["Nenhum efeito ativo, não há o que salvar."])
 
+    def test_replaygain_on_a_media_without_it_is_no_effect(self):
+        frame = _Frame(self._file("faixa.mp3"))
+        snapshot = EffectSnapshot(replaygain_mode="track", media_has_replaygain=False)
+        with patch.object(save_copy_frame, "snapshot_from_frame", return_value=snapshot), patch.object(
+            save_copy_frame, "SaveCopyDialog"
+        ) as dialog:
+            frame.on_save_copy_with_effects()
+        dialog.assert_not_called()
+        self.assertEqual(frame.announcements, ["Nenhum efeito ativo, não há o que salvar."])
+
     def test_the_chosen_effects_and_folder_go_to_the_core(self):
         source = self._file("faixa.mp3")
         frame = _Frame(source)

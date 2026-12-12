@@ -10758,6 +10758,10 @@ msgstr "pitch {semitones:+d}"
 msgid "{name} ({details})"
 msgstr "{name} ({details})"
 
+#. Número com casas decimais: troque só a vírgula pelo separador decimal da língua.
+msgid "{whole},{fraction}"
+msgstr "{whole}.{fraction}"
+
 msgid "{rate}x"
 msgstr "{rate}x"
 

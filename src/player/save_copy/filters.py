@@ -7,9 +7,11 @@ passa no player:
 
 1. equalizador da aba;
 2. efeito especial;
-3. normalização de volume ou, no lugar dela, o ReplayGain do arquivo;
+3. normalização de volume (fora quando o ReplayGain do arquivo toma o lugar dela);
 4. compressor;
-5. tom e velocidade num só ``rubberband``.
+5. tom e velocidade num só ``rubberband``;
+6. o ganho do ReplayGain, um ``volume`` no fim: o MPV o aplica como ganho de
+   saída, depois de toda a cadeia ``af``.
 
 O FFmpeg não tem o ``scaletempo2`` que o MPV usa para a velocidade, então a
 velocidade vai no ``tempo`` do mesmo ``rubberband`` do tom. A mixagem do AutoDJ e
@@ -20,6 +22,7 @@ from __future__ import annotations
 
 import math
 import re
+from decimal import ROUND_HALF_EVEN, Decimal
 
 from ..equalizer.dynamics import build_mpv_compressor_filter
 from ..equalizer.effects import build_mpv_effect_filter
@@ -136,21 +139,36 @@ def wire_complex_graph(filter_text: str, input_stream_index: int) -> str:
     return f"[0:{int(input_stream_index)}]{text}[{FILTER_OUTPUT_LABEL}]"
 
 
+def filter_number(value: float) -> str:
+    """O número como o Android escreve nos filtros: até 6 casas, sem zeros sobrando.
+
+    ``1``, ``0.5``, ``1.25``, ``1.122462``: o valor exato do ``float`` arredondado
+    a 6 casas (meio para o par), sem zeros à direita nem ponto sozinho, como o
+    ``BigDecimal.setScale(6, HALF_EVEN).stripTrailingZeros()`` do Android.
+    """
+    rounded = Decimal(float(value)).quantize(Decimal("0.000001"), rounding=ROUND_HALF_EVEN)
+    text = format(rounded.normalize(), "f")
+    return "0" if text in ("-0", "") else text
+
+
 def rubberband_filter(pitch_semitones: int = 0, speed: float = 1.0) -> str:
     """Um ``rubberband`` com o tom e a velocidade; vazio se nenhum muda.
 
-    ``pitchq=quality`` e ``channels=together`` são as escolhas para gravar um
-    arquivo: o padrão do filtro favorece a velocidade de processamento e trata os
-    canais separados, o que borra a imagem estéreo.
+    Sempre com ``tempo`` e ``pitch``, como no Android, para as duas cópias terem
+    o mesmo filtro. ``pitchq=quality`` e ``channels=together`` são as escolhas
+    para gravar um arquivo: o padrão do filtro favorece a velocidade de
+    processamento e trata os canais separados, o que borra a imagem estéreo.
     """
-    options = []
-    if speed and abs(float(speed) - 1.0) > 1e-6:
-        options.append(f"tempo={float(speed):.6g}")
-    if pitch_semitones:
-        options.append(f"pitch={2.0 ** (int(pitch_semitones) / 12.0):.6f}")
-    if not options:
+    try:
+        tempo = float(speed) if speed else 1.0
+    except (TypeError, ValueError):
+        tempo = 1.0
+    if abs(tempo - 1.0) <= 1e-6:
+        tempo = 1.0
+    pitch = 2.0 ** (int(pitch_semitones or 0) / 12.0)
+    if tempo == 1.0 and pitch == 1.0:
         return ""
-    return "rubberband=" + ":".join((*options, "pitchq=quality", "channels=together"))
+    return f"rubberband=tempo={filter_number(tempo)}:pitch={filter_number(pitch)}:pitchq=quality:channels=together"
 
 
 def _parse_gain_db(value):
@@ -209,27 +227,46 @@ def replaygain_gain_db(info, mode):
     return round(gain, 2)
 
 
+def _replaygain_in_graph(snapshot: EffectSnapshot, chosen, replaygain_db) -> bool:
+    return (
+        EFFECT_REPLAYGAIN in chosen
+        and replaygain_db is not None
+        and normalize_replaygain_mode(snapshot.replaygain_mode) != REPLAYGAIN_OFF
+    )
+
+
+def applied_effects(snapshot: EffectSnapshot, selected, *, replaygain_db=None) -> tuple[str, ...]:
+    """Os efeitos escolhidos que de fato entram no filtro deste arquivo.
+
+    É a seleção efetiva menos o ReplayGain quando o arquivo não tem um ganho
+    que dê para usar (*replaygain_db* ``None``). O nome e o título da cópia
+    vêm daqui, para não citarem um efeito que não foi aplicado.
+    """
+    chosen = effective_selection(snapshot, selected)
+    return tuple(
+        effect
+        for effect in chosen
+        if effect != EFFECT_REPLAYGAIN or _replaygain_in_graph(snapshot, chosen, replaygain_db)
+    )
+
+
 def build_filter_graph(snapshot: EffectSnapshot, selected, *, replaygain_db=None) -> str:
     """O filtro de áudio do FFmpeg com os efeitos escolhidos; vazio se nada muda o som.
 
     *replaygain_db* é o ganho do arquivo (``replaygain_gain_db``). Como no player,
-    quando o arquivo tem ReplayGain e o modo está ligado, a normalização não
-    age sobre ele; o ganho só entra se o ReplayGain foi escolhido.
+    o ReplayGain só está ativo no retrato quando a mídia tem o ganho gravado, e
+    aí a normalização não está (``active_effects``); o ganho vai no fim, depois
+    do ``rubberband``, onde o MPV o aplica.
     Grafos com rótulos (8D, cinema) vêm sem a entrada e a saída ligadas: use
     ``is_complex_graph`` e ``wire_complex_graph``.
     """
     chosen = set(effective_selection(snapshot, selected))
-    if normalize_replaygain_mode(snapshot.replaygain_mode) == REPLAYGAIN_OFF:
-        replaygain_db = None
     parts: list[str] = []
     if EFFECT_EQUALIZER in chosen:
         parts.extend(mpv_chain_to_ffmpeg(snapshot.equalizer_chain))
     if EFFECT_SPECIAL in chosen:
         parts.extend(mpv_chain_to_ffmpeg(build_mpv_effect_filter(snapshot.special_effect)))
-    if replaygain_db is not None:
-        if EFFECT_REPLAYGAIN in chosen:
-            parts.append(f"volume={float(replaygain_db):.2f}dB")
-    elif EFFECT_NORMALIZATION in chosen:
+    if EFFECT_NORMALIZATION in chosen:
         parts.extend(mpv_chain_to_ffmpeg(build_mpv_normalization_filter(True)))
     if EFFECT_COMPRESSOR in chosen:
         parts.extend(mpv_chain_to_ffmpeg(build_mpv_compressor_filter(snapshot.compressor_mode)))
@@ -239,4 +276,6 @@ def build_filter_graph(snapshot: EffectSnapshot, selected, *, replaygain_db=None
     )
     if rubberband:
         parts.append(rubberband)
+    if _replaygain_in_graph(snapshot, chosen, replaygain_db):
+        parts.append(f"volume={float(replaygain_db):.2f}dB")
     return ",".join(part for part in parts if part)
