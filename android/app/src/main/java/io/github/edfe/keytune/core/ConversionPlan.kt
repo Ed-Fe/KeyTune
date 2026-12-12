@@ -35,9 +35,9 @@ object ConversionPlan {
     /**
      * Os índices são os da entrada do FFprobe; capa embutida não é faixa de vídeo. Zero (ou
      * vazio) no que o FFprobe não informou: [sampleRate] em Hz, [bitRate] em bits por segundo,
-     * [bitsPerSample] da gravação sem perdas, [sampleFormat] como o "sample_fmt" do FFmpeg.
-     * [replayGain] diz que o FFmpeg leu das tags o ganho do ReplayGain da faixa (e pode aplicá-lo),
-     * e [albumGain], que ele também leu o do álbum.
+     * [bitsPerSample] da gravação sem perdas, [sampleFormat] como o "sample_fmt" do FFmpeg,
+     * [width] e [height] em pixels (de um vídeo ou de uma capa). [tags] são as tags da faixa
+     * (nome e valor, como o FFprobe as dá; no Ogg ficam aqui, e não nas do arquivo).
      */
     data class Stream(
         val index: Int,
@@ -48,19 +48,25 @@ object ConversionPlan {
         val bitRate: Long = 0,
         val bitsPerSample: Int = 0,
         val sampleFormat: String = "",
-        val replayGain: Boolean = false,
-        val albumGain: Boolean = false,
+        val width: Int = 0,
+        val height: Int = 0,
+        val tags: List<Pair<String, String>> = emptyList(),
     )
 
     /**
      * O que o FFprobe diz de um arquivo: as faixas, a duração (nula se ele não soube), o nome
-     * do formato ("mov,mp4,m4a,...") e a taxa de bits do arquivo inteiro (zero se não veio).
+     * do formato ("mov,mp4,m4a,..."), a taxa de bits do arquivo inteiro e o tamanho dele em
+     * bytes (zero se não vieram) e as tags do arquivo. [pictureBytes] soma os bytes das capas
+     * embutidas, quando foram medidos (zero se não foram).
      */
     data class Probe(
         val streams: List<Stream>,
         val durationMs: Double?,
         val format: String,
         val bitRate: Long = 0,
+        val sizeBytes: Long = 0,
+        val tags: List<Pair<String, String>> = emptyList(),
+        val pictureBytes: Long = 0,
     )
 
     private data class AudioFormat(val codec: String, val mime: String, val lossy: Boolean)

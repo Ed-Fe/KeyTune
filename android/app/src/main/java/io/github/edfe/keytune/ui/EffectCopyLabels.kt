@@ -34,10 +34,13 @@ object EffectCopyLabels {
         else -> id
     }
 
-    /** O sufixo do nome da cópia: "tom +2, 1,25x", "tom +2, efeitos" ou "efeitos". */
-    fun suffix(context: Context, effects: EffectCopyPlan.Effects, selected: Set<String>): String =
+    /**
+     * O sufixo do nome da cópia: "tom +2, 1,25x", "tom +2, efeitos" ou "efeitos", com os efeitos
+     * que entram de fato nela ([applied], de `EffectCopyPlan.applied`).
+     */
+    fun suffix(context: Context, effects: EffectCopyPlan.Effects, applied: Collection<String>): String =
         EffectCopyText.suffixText(
-            EffectCopyText.suffix(effects, selected),
+            EffectCopyText.suffix(effects, applied),
             pitch = { context.getString(R.string.effect_copy_suffix_pitch, it) },
             speed = PlayerStateText::speedText,
             others = context.getString(R.string.effect_copy_suffix_effects),

@@ -42,6 +42,8 @@ class PlayerEqualizer(
     private var legacyMin = 0
     private var legacyMax = 0
     private var replayGain: AudioDynamics.ReplayGainTags? = null
+    /** A mídia de onde vieram as tags de [replayGain]. */
+    private var replayGainMedia: String? = null
     /** A escolha aplicada por último, para a troca de faixa só mexer nos efeitos quando ela muda. */
     private var applied: EqualizerChoice? = null
 
@@ -83,11 +85,12 @@ class PlayerEqualizer(
         }
     }
 
-    /** As tags de ReplayGain da faixa que começou a tocar (nulas quando ela não tem). */
-    fun setReplayGain(tags: AudioDynamics.ReplayGainTags?) {
+    /** As tags de ReplayGain da faixa [mediaId] que começou a tocar (nulas quando ela não tem). */
+    fun setReplayGain(tags: AudioDynamics.ReplayGainTags?, mediaId: String?) {
         val mode = settings.audioReplayGainMode
         val changed = AudioDynamics.replayGainDb(tags, mode) != AudioDynamics.replayGainDb(replayGain, mode)
         replayGain = tags
+        replayGainMedia = mediaId
         // Só mexe nos efeitos se o ganho muda de fato: reaplicar o equalizador da sessão a cada
         // faixa, no meio de um crossfade, mexia também na faixa que sai.
         if (changed) apply()
@@ -145,6 +148,10 @@ class PlayerEqualizer(
         extras.putBoolean(PlaybackCommands.EXTRA_EQ_AVAILABLE, dynamics != null || (legacy != null && legacyCentersHz.isNotEmpty()))
         extras.putBoolean(PlaybackCommands.EXTRA_EQ_DYNAMICS, dynamics != null)
         extras.putString(PlaybackCommands.EXTRA_EQ_PLAYLIST, playlistId())
+        // Com o ganho da faixa, [AudioDynamics.replayGainDb] não é nulo em nenhum modo ligado:
+        // é o que "Salvar cópia com os efeitos atuais" precisa para mostrar o ReplayGain.
+        extras.putBoolean(PlaybackCommands.EXTRA_REPLAYGAIN_TAGGED, replayGain?.trackGainDb != null)
+        extras.putString(PlaybackCommands.EXTRA_REPLAYGAIN_MEDIA, replayGainMedia)
     }
 
     fun release() {

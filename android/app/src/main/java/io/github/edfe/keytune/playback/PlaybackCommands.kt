@@ -92,6 +92,12 @@ object PlaybackCommands {
     const val EXTRA_EQ_DYNAMICS = "eq_dynamics"
     /** A playlist do item que toca, se ele veio de uma: a tela do equalizador mostra o equalizador próprio dela. */
     const val EXTRA_EQ_PLAYLIST = "eq_playlist"
+    /**
+     * As tags da faixa que toca têm o ganho de ReplayGain da faixa (o player o aplica com o
+     * ReplayGain ligado e o processador de dinâmica), e de qual mídia são essas tags.
+     */
+    const val EXTRA_REPLAYGAIN_TAGGED = "replaygain_tagged"
+    const val EXTRA_REPLAYGAIN_MEDIA = "replaygain_media"
     /** Os capítulos da mídia atual: de qual mídia são, os títulos, os inícios e se ainda estão chegando. */
     const val EXTRA_CHAPTERS_MEDIA = "chapters_media"
     const val EXTRA_CHAPTER_TITLES = "chapter_titles"
