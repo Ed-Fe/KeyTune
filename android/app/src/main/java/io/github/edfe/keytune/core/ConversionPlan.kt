@@ -32,8 +32,36 @@ object ConversionPlan {
         }
     }
 
-    /** Os índices são os da entrada do FFprobe; capa embutida não é faixa de vídeo. */
-    data class Stream(val index: Int, val type: String, val codec: String, val attachedPicture: Boolean = false)
+    /**
+     * Os índices são os da entrada do FFprobe; capa embutida não é faixa de vídeo. Zero (ou
+     * vazio) no que o FFprobe não informou: [sampleRate] em Hz, [bitRate] em bits por segundo,
+     * [bitsPerSample] da gravação sem perdas, [sampleFormat] como o "sample_fmt" do FFmpeg.
+     * [replayGain] diz que o FFmpeg leu das tags o ganho do ReplayGain da faixa (e pode aplicá-lo),
+     * e [albumGain], que ele também leu o do álbum.
+     */
+    data class Stream(
+        val index: Int,
+        val type: String,
+        val codec: String,
+        val attachedPicture: Boolean = false,
+        val sampleRate: Int = 0,
+        val bitRate: Long = 0,
+        val bitsPerSample: Int = 0,
+        val sampleFormat: String = "",
+        val replayGain: Boolean = false,
+        val albumGain: Boolean = false,
+    )
+
+    /**
+     * O que o FFprobe diz de um arquivo: as faixas, a duração (nula se ele não soube), o nome
+     * do formato ("mov,mp4,m4a,...") e a taxa de bits do arquivo inteiro (zero se não veio).
+     */
+    data class Probe(
+        val streams: List<Stream>,
+        val durationMs: Double?,
+        val format: String,
+        val bitRate: Long = 0,
+    )
 
     private data class AudioFormat(val codec: String, val mime: String, val lossy: Boolean)
 
@@ -116,11 +144,11 @@ object ConversionPlan {
         return base() + fileInput(source) + listOf("-map", "0:${stream.index}", "-frames:v", "1", output)
     }
 
-    private fun base(): List<String> = listOf(
+    internal fun base(): List<String> = listOf(
         "-hide_banner", "-nostdin", "-n", "-loglevel", "error", "-nostats", "-progress", "pipe:1",
     )
 
-    private fun fileInput(path: String): List<String> = listOf("-protocol_whitelist", "file,pipe", "-i", path)
+    internal fun fileInput(path: String): List<String> = listOf("-protocol_whitelist", "file,pipe", "-i", path)
 
     private fun firstAudio(streams: List<Stream>): Stream =
         requireNotNull(streams.firstOrNull { it.type == "audio" }) { "No audio stream to convert" }
@@ -175,6 +203,16 @@ object ConversionPlan {
         addAll(listOf("-shortest", output))
     }
 
+    /**
+     * O codificador de vídeo das conversões para o contêiner [target]; [specifier] escolhe a
+     * faixa de saída (":0", ":v:0").
+     */
+    internal fun videoEncoder(target: String, specifier: String): List<String> = if (target == "webm") {
+        listOf("-c$specifier", "libvpx-vp9", "-crf$specifier", "32", "-b$specifier", "0", "-row-mt$specifier", "1")
+    } else {
+        listOf("-c$specifier", "libx264", "-crf$specifier", "20", "-preset$specifier", "medium", "-pix_fmt$specifier", "yuv420p")
+    }
+
     private fun videoArguments(options: Options, source: String, streams: List<Stream>, output: String): List<String> = buildList {
         val target = options.targetFormat
         val videos = streams.filter { it.type == "video" && !it.attachedPicture }
@@ -198,12 +236,7 @@ object ConversionPlan {
                         addAll(listOf("-tag$suffix", "hvc1"))
                     }
                 }
-                stream.type == "video" && target == "webm" -> addAll(listOf(
-                    "-c$suffix", "libvpx-vp9", "-crf$suffix", "32", "-b$suffix", "0", "-row-mt$suffix", "1",
-                ))
-                stream.type == "video" -> addAll(listOf(
-                    "-c$suffix", "libx264", "-crf$suffix", "20", "-preset$suffix", "medium", "-pix_fmt$suffix", "yuv420p",
-                ))
+                stream.type == "video" -> addAll(videoEncoder(target, suffix))
                 target == "webm" -> addAll(listOf("-c$suffix", "libopus", "-b$suffix", "128k"))
                 target == "avi" -> addAll(listOf("-c$suffix", "libmp3lame", "-b$suffix", "192k"))
                 else -> addAll(listOf("-c$suffix", "aac", "-b$suffix", "192k"))
