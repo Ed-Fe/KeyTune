@@ -594,6 +594,7 @@ class MPVPlayerTests(unittest.TestCase):
         player.play()
 
         core = self.fake_module.created_players[0]
+        core.callbacks["file-loaded"](object())
         core.time_pos = 0
         core.duration = 268
         core.playback_time = 58.4
@@ -607,10 +608,61 @@ class MPVPlayerTests(unittest.TestCase):
         player.play()
 
         core = self.fake_module.created_players[0]
+        core.callbacks["file-loaded"](object())
         core.time_pos = 12.2
         core.playback_time = 40.0
 
         self.assertEqual(player.get_time(), 12200)
+
+    def test_position_and_length_are_unknown_until_the_new_file_loads(self):
+        # Right after ``loadfile``, MPV can still report the previous file's
+        # ``time-pos`` and ``duration``: they must not leak into the new media.
+        player, core = self._make_player_with_loaded_media("a.mp3")
+        core.time_pos = 40.3
+        core.duration = 60.0
+        self.assertEqual((player.get_time(), player.get_length()), (40300, 60000))
+
+        player.stop()
+        player.set_media(mpv_backend.MPVMedia(path="b.mp3"))
+        player.play()
+
+        self.assertEqual((player.get_time(), player.get_length()), (-1, -1))
+
+        core.callbacks["file-loaded"](object())
+        core.time_pos = 0.5
+        core.duration = 30.0
+        self.assertEqual((player.get_time(), player.get_length()), (500, 30000))
+
+    def test_a_failed_load_does_not_keep_the_position_unknown_forever(self):
+        player, core = self._make_player_with_loaded_media("a.mp3")
+        player.set_media(mpv_backend.MPVMedia(path="b.mp3"))
+        player.play()
+        self._emit_end_file(core, _FakeMPVModule.MpvEventEndFile.ERROR)
+
+        core.time_pos = 3.0
+        self.assertEqual(player.get_time(), 3000)
+
+    def test_loadfile_that_raises_leaves_the_position_readable(self):
+        player, core = self._make_player_with_loaded_media("a.mp3")
+        core.time_pos = 7.0
+
+        def failing_loadfile(*_args, **_kwargs):
+            raise RuntimeError("boom")
+
+        core.loadfile = failing_loadfile
+        player.set_media(mpv_backend.MPVMedia(path="b.mp3"))
+        with self.assertRaises(RuntimeError):
+            player.play()
+
+        self.assertEqual(player.get_time(), 7000)
+
+    def test_resume_after_pause_keeps_the_position_known(self):
+        player, core = self._make_player_with_loaded_media("a.mp3")
+        core.time_pos = 12.0
+        player.pause()
+        player.play()
+
+        self.assertEqual(player.get_time(), 12000)
 
     def test_snapshot_returns_none_when_no_media_loaded(self):
         player = mpv_backend.MPVPlayer(video_output_enabled=False)

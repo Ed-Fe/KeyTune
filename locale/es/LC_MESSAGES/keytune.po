@@ -3350,6 +3350,9 @@ msgstr "tiempo desconocido"
 msgid "Tempo personalizado (minutos)"
 msgstr "Tiempo personalizado (minutos)"
 
+msgid "Tempo: carregando a mídia."
+msgstr "Tiempo: cargando el medio."
+
 msgid "Tempo: nenhuma mídia carregada."
 msgstr "Tiempo: ningún medio cargado."
 

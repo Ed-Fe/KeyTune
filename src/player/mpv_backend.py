@@ -155,6 +155,10 @@ class MPVPlayer:
         self._media_has_replaygain = False
         # Até o MPV abrir a mídia nova, o valor acima ainda é o da anterior.
         self._media_replaygain_known = False
+        # Entre o ``loadfile`` e o ``file-loaded``, ``time-pos`` e ``duration``
+        # ainda podem ser os da mídia anterior. Nesse meio-tempo a posição e a
+        # duração são desconhecidas (veja ``get_time`` e ``get_length``).
+        self._file_loading = False
         player_kwargs = {
             "input_default_bindings": False,
             "input_vo_keyboard": False,
@@ -280,6 +284,7 @@ class MPVPlayer:
                     " | ".join(self._recent_mpv_messages) or "(none)",
                 )
                 self._recent_mpv_messages.clear()
+                self._file_loading = False
                 self._loaded_media_path = None
                 self._needs_load = True
                 self._eof_reached_state = False
@@ -311,6 +316,7 @@ class MPVPlayer:
 
         @self._player.event_callback("file-loaded")
         def _on_file_loaded(event):
+            self._file_loading = False
             self._release_eof_ignore_if_clear()
             media = self._media
             if media is not None and media.audio_track_id is not None:
@@ -582,7 +588,12 @@ class MPVPlayer:
             # Uma carga nova esquece a fala anterior. Pausa e retomada não
             # passam por aqui, então não repetem a legenda.
             self._subtitle_epoch += 1
-            self._player.loadfile(media.path, "replace", **loadfile_options)
+            self._file_loading = True
+            try:
+                self._player.loadfile(media.path, "replace", **loadfile_options)
+            except Exception:
+                self._file_loading = False
+                raise
             self._loaded_media_path = media.path
             self._needs_load = False
             return
@@ -855,6 +866,8 @@ class MPVPlayer:
         # 0 while audio plays and ``duration`` is already known; ``playback-time``
         # is the clock the listener hears. Prefer it only in that case so seeks
         # and local files keep using ``time-pos``.
+        if self._file_loading:
+            return -1
         time_pos = self._position_seconds("time-pos")
         if time_pos is None or time_pos < 0.5:
             playback_time = self._position_seconds("playback-time")
@@ -889,6 +902,8 @@ class MPVPlayer:
         # duration. A live has no length, and callers treat "unknown" (-1) as
         # "no end to crossfade into, prefetch for, or resume from".
         if self._media is not None and self._media.is_live:
+            return -1
+        if self._file_loading:
             return -1
         try:
             duration = self._player.duration

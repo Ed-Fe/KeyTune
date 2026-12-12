@@ -15,6 +15,11 @@ class FrameSessionMixin:
         state = self._get_playlist_state(index)
         if not state or not state.current_media_path or not self.player.get_media():
             return
+        start_is_pending = getattr(self, "_active_player_start_is_pending", None)
+        if callable(start_is_pending) and start_is_pending():
+            # A playlist já aponta para a mídia nova, mas o player ainda tem a
+            # anterior: a posição dela não pode virar o ponto de retomada da nova.
+            return
 
         current_time = self.player.get_time()
         state.last_position_ms = max(0, current_time) if current_time is not None and current_time >= 0 else 0

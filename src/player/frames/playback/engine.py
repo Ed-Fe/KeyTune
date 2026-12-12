@@ -37,6 +37,23 @@ class PlaybackEngineMixin:
     def _media_start_is_pending(self):
         return getattr(self, "_pending_playback_request_serial", None) == self._playback_request_serial
 
+    def _active_player_start_is_pending(self):
+        """Uma mídia nova ainda está abrindo no player ativo, fora de um crossfade.
+
+        Até ela entrar, o player continua com a anterior (tocando, pausada ou no
+        fim): o que ele diz de posição e duração não é da mídia que a playlist
+        já mostra como atual.
+        """
+        if not self._media_start_is_pending():
+            return False
+        contexts = getattr(self, "_player_request_contexts", None)
+        context = contexts.get(getattr(self, "_active_player_key", None)) if isinstance(contexts, dict) else None
+        return (
+            isinstance(context, dict)
+            and not context.get("crossfade")
+            and context.get("serial") == self._pending_playback_request_serial
+        )
+
     def _resolve_playback_request_details(self, request):
         request_serial = request.get("serial")
         allow_youtubejs = request.get("allow_youtubejs")
@@ -307,6 +324,7 @@ class PlaybackEngineMixin:
             "serial": request["serial"],
             "tab_index": tab_index,
             "media_path": media_path,
+            "crossfade": bool(crossfade),
             "auto_skip_direction": int(auto_skip_direction or 0),
             "revert_snapshot": revert_snapshot,
         }
