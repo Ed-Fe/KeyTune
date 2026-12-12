@@ -16,7 +16,11 @@ const STALE_AFTER_MS = 28_000;
 function withTimeout(promise, milliseconds) {
   let timer;
   const expired = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error("O YouTube.js demorou demais para responder.")), milliseconds);
+    timer = setTimeout(() => {
+      const error = new Error("O YouTube.js demorou demais para responder.");
+      error.reason = "timeout";
+      reject(error);
+    }, milliseconds);
   });
   return Promise.race([promise, expired]).finally(() => clearTimeout(timer));
 }
@@ -63,13 +67,18 @@ export async function serve({
 
   async function answer(request, receivedAt) {
     if (Date.now() - receivedAt > staleAfterMs) {
-      reply(request.id, { error: "O YouTube.js estava ocupado e não chegou a atender este pedido." });
+      reply(request.id, {
+        error: "O YouTube.js estava ocupado e não chegou a atender este pedido.",
+        reason: "timeout",
+      });
       return;
     }
     try {
       reply(request.id, await run(request));
     } catch (error) {
-      reply(request.id, { error: error instanceof Error ? error.message : String(error) });
+      const message = error instanceof Error ? error.message : String(error);
+      // O motivo deixa o KeyTune decidir se vale tentar pelo yt-dlp.
+      reply(request.id, error?.reason ? { error: message, reason: String(error.reason) } : { error: message });
     }
   }
 

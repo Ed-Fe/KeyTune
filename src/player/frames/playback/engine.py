@@ -1,6 +1,7 @@
 import contextlib
 import queue
 import sys
+import threading
 
 
 from ...i18n import _
@@ -9,6 +10,8 @@ import wx
 from ...library import is_audio_playback_media
 from ...radio.media import is_radio_media
 from ...youtube_music.live_streams import LiveEndedError
+from ...youtube_music.streams import is_missing_javascript_runtime_error_message
+from ...youtube_music.youtubejs_runtime import PlaybackRequestSupersededError, stream_resolution_context
 from .helpers import is_youtube_music_media
 from .monitor import monitoring_enabled, playback_output_volume
 from ...announcements import ANNOUNCE_ERRORS, ANNOUNCE_TRACK_CHANGE
@@ -34,6 +37,55 @@ class PlaybackEngineMixin:
     def _media_start_is_pending(self):
         return getattr(self, "_pending_playback_request_serial", None) == self._playback_request_serial
 
+    def _resolve_playback_request_details(self, request):
+        request_serial = request.get("serial")
+        allow_youtubejs = request.get("allow_youtubejs")
+        if request.get("expect_live") or request.get("live_reconnect"):
+            # Já se sabe que é uma transmissão ao vivo, que o YouTube.js não abre:
+            # vai direto ao yt-dlp, sem esperar o YouTube.js falhar primeiro.
+            allow_youtubejs = False
+        with stream_resolution_context(
+            channel="playback",
+            is_cancelled=lambda: request_serial != self._playback_request_serial,
+            allow_youtubejs=allow_youtubejs,
+        ):
+            return self._resolve_media_for_playback_details(request["media_path"])
+
+    def _resolve_and_enqueue_playback_request(self, request):
+        request_serial = request.get("serial")
+        if request_serial != self._playback_request_serial:
+            return
+
+        try:
+            resolved_details = self._resolve_playback_request_details(request)
+        except PlaybackRequestSupersededError:
+            return
+        except Exception as exc:
+            if request_serial != self._playback_request_serial:
+                return
+            request["live_ended"] = isinstance(exc, LiveEndedError)
+            wx.CallAfter(
+                self._finish_media_start,
+                request,
+                False,
+                str(exc),
+            )
+            return
+
+        if request_serial != self._playback_request_serial:
+            return
+
+        request["resolved_playback_details"] = resolved_details
+        request["kind"] = "play_resolved"
+        self._playback_queue.put(request)
+
+    def _start_media_resolution(self, request):
+        threading.Thread(
+            target=self._resolve_and_enqueue_playback_request,
+            args=(request,),
+            daemon=True,
+        ).start()
+
     def _playback_worker_loop(self):
         while True:
             request = self._playback_queue.get()
@@ -42,12 +94,18 @@ class PlaybackEngineMixin:
                     newer_request = self._playback_queue.get_nowait()
                 except queue.Empty:
                     break
-                request = newer_request
+                # Streams resolve in parallel, so a stale request may arrive
+                # after the one that replaced it: it must not take its place.
+                if newer_request.get("kind") == "shutdown" or (
+                    request.get("kind") != "shutdown"
+                    and newer_request.get("serial", 0) >= request.get("serial", 0)
+                ):
+                    request = newer_request
 
             if request.get("kind") == "shutdown":
                 return
 
-            if request.get("kind") != "play":
+            if request.get("kind") not in ("play", "play_resolved"):
                 continue
 
             request_serial = request.get("serial")
@@ -67,7 +125,9 @@ class PlaybackEngineMixin:
             error_message = ""
             player_key = request.get("player_key", self._active_player_key)
             try:
-                resolved_details = self._resolve_media_for_playback_details(request["media_path"])
+                resolved_details = request.get("resolved_playback_details")
+                if resolved_details is None:
+                    resolved_details = self._resolve_playback_request_details(request)
                 (
                     playback_media_path,
                     playback_http_headers,
@@ -160,6 +220,8 @@ class PlaybackEngineMixin:
                 request["is_live"] = is_live
                 request["resolved_display_title"] = resolved_display_title
                 request["resolved_display_artist"] = resolved_display_artist
+            except PlaybackRequestSupersededError:
+                continue
             except Exception as exc:
                 success = False
                 error_message = str(exc)
@@ -187,6 +249,8 @@ class PlaybackEngineMixin:
         expect_live=False,
         live_reconnect=False,
         revert_snapshot=None,
+        allow_youtubejs=None,
+        auto_skip_direction=0,
     ):
         if not live_reconnect:
             # Anything other than our own reconnect supersedes a pending one.
@@ -233,8 +297,19 @@ class PlaybackEngineMixin:
             "expect_live": bool(expect_live),
             "live_reconnect": bool(live_reconnect),
             "revert_snapshot": revert_snapshot,
+            "allow_youtubejs": allow_youtubejs,
+            "auto_skip_direction": int(auto_skip_direction or 0),
         }
         self._pending_playback_request_serial = request["serial"]
+        if not hasattr(self, "_player_request_contexts"):
+            self._player_request_contexts = {}
+        self._player_request_contexts[target_player_key] = {
+            "serial": request["serial"],
+            "tab_index": tab_index,
+            "media_path": media_path,
+            "auto_skip_direction": int(auto_skip_direction or 0),
+            "revert_snapshot": revert_snapshot,
+        }
         if (
             not crossfade
             and is_youtube_music_media(media_path)
@@ -244,7 +319,7 @@ class PlaybackEngineMixin:
                 _("Resolvendo {label}...").format(label=self._media_label(media_path)),
                 auto_clear_ms=0,
             )
-        self._playback_queue.put(request)
+        self._start_media_resolution(request)
         return request
 
     def _toggle_video_output(self):
@@ -308,13 +383,30 @@ class PlaybackEngineMixin:
             return
 
         if not success:
-            # _play_media already moved the UI (title, time bar, playlist
-            # selection) to this media before queuing it. If resolving the
-            # stream failed before the backend was touched, the previous
-            # track is still the one actually playing: revert the UI to it
-            # instead of leaving the window title pointing at a track that
-            # never started.
             backend_mutated = bool(request.get("backend_mutated"))
+            # Nothing to skip to when a live ended or dropped, when the crossfade
+            # still has its own fallback, or when every track would fail alike.
+            can_skip = not (
+                request.get("crossfade")
+                or request.get("live_ended")
+                or request.get("live_reconnect")
+                or (is_youtube_music_media(media_path) and is_missing_javascript_runtime_error_message(error_message))
+            )
+            recover = getattr(self, "_recover_after_playback_failure", None)
+            if can_skip and callable(recover):
+                if backend_mutated:
+                    self._set_player_loaded_media_path(player_key, None)
+                if recover(
+                    tab_index,
+                    media_path,
+                    direction=request.get("auto_skip_direction", 0),
+                    revert_snapshot=request.get("revert_snapshot"),
+                ):
+                    return
+            # _play_media already moved the playlist selection to this media
+            # before queuing it. If resolving the stream failed before the
+            # backend was touched, the previous track is still the one actually
+            # playing: move the selection back to it.
             get_loaded_media_path = getattr(self, "_player_loaded_media_path", None)
             previously_loaded_media_path = (
                 get_loaded_media_path(player_key) if callable(get_loaded_media_path) else None
@@ -380,6 +472,19 @@ class PlaybackEngineMixin:
                 self._refresh_playlist_browser()
             else:
                 self._set_player_loaded_media_path(player_key, None)
+                if not (
+                    request.get("crossfade")
+                    or request.get("live_ended")
+                    or request.get("live_reconnect")
+                ):
+                    # Nothing to go back to: the selection stays on the track
+                    # that failed, and nothing is playing. _play_media no longer
+                    # refreshes the UI before loading, so do it here or the
+                    # title keeps naming the track that was stopped.
+                    state.was_playing = False
+                    self._update_title()
+                    self._update_time_bar()
+                    self._refresh_playlist_browser()
             if request.get("crossfade"):
                 if self._fallback_pending_crossfade_to_regular_playback():
                     return
@@ -398,7 +503,16 @@ class PlaybackEngineMixin:
                         handled = bool(self._handle_youtube_javascript_runtime_error(error_message))
                     except Exception:
                         handled = False
-            if reverted_to_previous_media:
+            if reverted_to_previous_media and getattr(self, "_loaded_media_ended", False):
+                # The previous track ran out while this one was loading: the
+                # selection is back on it, but nothing is playing anymore.
+                state.was_playing = False
+                if not handled:
+                    message = _("Não foi possível iniciar a mídia: {error}.").format(error=error_message)
+                    if hasattr(self, "_set_status_message"):
+                        self._set_status_message(message)
+                    self._announce(message, ANNOUNCE_ERRORS)
+            elif reverted_to_previous_media:
                 # Whether or not a dependency self-heal just kicked off above,
                 # the user must hear that playback stayed on the previous
                 # track rather than silently inferring it from the title —
@@ -458,6 +572,8 @@ class PlaybackEngineMixin:
             self._live_reconnect_attempts = 0
             self._live_watch_baseline_ms = None
         self._set_active_player(player_key)
+        self._pending_track_rollback_snapshot = None
+        self._last_track_rollback_snapshot = None
         self._current_track_gain_db = float(getattr(state, "playback_gain_db", 0.0) or 0.0)
         self._apply_equalizer_state()
         self._maybe_announce_track(request)

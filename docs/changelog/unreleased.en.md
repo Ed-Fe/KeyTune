@@ -77,6 +77,10 @@
 
 #### KeyTube
 
+- **Search when closing KeyTube**: closing the tab clears the search, what you opened from it, and the text in the field. Opening the tab again does not bring that search back. Other lists stay where they were.
+- **Time announced with T**: on some YouTube tracks the spoken time stayed at 0:00 while the music was already playing. When the file position does not move, T uses the playback clock.
+- **Skipping one track**: a late end from the track you just left no longer advances the playlist again.
+- **Opening YouTube Music tracks**: YouTube.js had stopped opening tracks, because YouTube started asking for proof that you are not a bot and cutting the file short, so every track waited 8 to 9 seconds for yt-dlp. It now asks for the audio the same way yt-dlp does, and the track opens in under 1 second. yt-dlp takes over when YouTube.js cannot: live streams, age-restricted videos, videos made for kids, or when YouTube blocks YouTube.js. After 3 failures in a row, KeyTune uses only yt-dlp for 5 minutes instead of waiting for YouTube.js to fail on every track. Fetching the next track ahead of time also no longer competes for the processor with the track you asked for.
 - **Skipping a YouTube Music track with crossfade**: with crossfade on manual track changes turned on, skipping to a track not yet loaded could leave KeyTune for several seconds without changing the title or announcing anything, and you had to press `Home` and `Space` to get it going. Now the track starts right away when it still has to be loaded; while a crossfade is waiting, `Space` or `Home` move the selection back to the track that keeps playing.
 
 #### Accessibility

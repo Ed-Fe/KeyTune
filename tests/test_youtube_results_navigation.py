@@ -26,6 +26,7 @@ from player.frames.youtube_music.browse import BrowseMixin
 from player.frames.youtube_music.navigation import (
     VIEW_KIND_HOME,
     VIEW_KIND_LIBRARY,
+    VIEW_KIND_SEARCH,
     VIEW_KIND_MUSIC_GROUP,
     VIEW_KIND_YOUTUBE_GROUP,
     ResultsNavigationMixin,
@@ -487,7 +488,8 @@ class ResultsNavigationTests(unittest.TestCase):
         frame.on_search_youtube_music()
 
         views = frame._youtube_music_results_views()
-        self.assertEqual([view.kind for view in views], [VIEW_KIND_HOME, ""])
+        self.assertEqual([view.kind for view in views], [VIEW_KIND_HOME, VIEW_KIND_SEARCH])
+        self.assertEqual(views[1].query, "canal")
         self.assertTrue(frame._youtube_music_can_go_back_in_results())
         self.assertEqual(frame._youtube_music_search_results(), [_channel()])
         self.assertIn("1 item", frame.announcements[-1])

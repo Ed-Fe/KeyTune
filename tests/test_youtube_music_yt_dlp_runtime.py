@@ -5,7 +5,8 @@ import sys
 import tempfile
 import unittest
 from subprocess import CompletedProcess
-from unittest.mock import patch
+import threading
+from unittest.mock import Mock, patch
 
 
 PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -138,6 +139,68 @@ class YouTubeMusicYtDlpRuntimeTests(unittest.TestCase):
                     destination_directory=temporary_dir,
                     filename_template="../escape.%(ext)s",
                 )
+
+    def test_extract_info_aborts_and_kills_process_when_request_superseded(self):
+        from player.youtube_music.youtubejs_runtime import (
+            PlaybackRequestSupersededError,
+            stream_resolution_context,
+        )
+
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            executable = pathlib.Path(temporary_dir) / yt_dlp_runtime.YTDLP_EXECUTABLE_NAME
+            executable.touch()
+            release_comm = threading.Event()
+            cancelled = False
+
+            process = Mock()
+            process.poll.return_value = None
+            process.kill.side_effect = lambda: release_comm.set()
+            process.wait.return_value = -9
+
+            def blocked_communicate():
+                release_comm.wait(timeout=3)
+                return "", ""
+
+            process.communicate.side_effect = blocked_communicate
+
+            def cancel_soon():
+                nonlocal cancelled
+                cancelled = True
+
+            timer = threading.Timer(0.05, cancel_soon)
+            timer.start()
+            try:
+                with patch(
+                    "player.youtube_music.yt_dlp_runtime.find_yt_dlp_executable_path",
+                    return_value=executable,
+                ), patch("player.youtube_music.yt_dlp_runtime.subprocess.Popen", return_value=process):
+                    with stream_resolution_context(channel="playback", is_cancelled=lambda: cancelled):
+                        with self.assertRaises(PlaybackRequestSupersededError):
+                            yt_dlp_runtime.extract_info("https://music.youtube.com/watch?v=abc123DEF45")
+            finally:
+                timer.cancel()
+                release_comm.set()
+
+            process.kill.assert_called_once()
+
+    def test_extract_info_skips_spawning_process_if_already_cancelled(self):
+        from player.youtube_music.youtubejs_runtime import (
+            PlaybackRequestSupersededError,
+            stream_resolution_context,
+        )
+
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            executable = pathlib.Path(temporary_dir) / yt_dlp_runtime.YTDLP_EXECUTABLE_NAME
+            executable.touch()
+            with patch(
+                "player.youtube_music.yt_dlp_runtime.find_yt_dlp_executable_path",
+                return_value=executable,
+            ), patch("player.youtube_music.yt_dlp_runtime.subprocess.Popen") as popen_mock:
+                with stream_resolution_context(channel="playback", is_cancelled=lambda: True):
+                    with self.assertRaises(PlaybackRequestSupersededError):
+                        yt_dlp_runtime.extract_info("https://music.youtube.com/watch?v=abc123DEF45")
+
+            popen_mock.assert_not_called()
 
 
 class YtDlpForcedUpdateTests(unittest.TestCase):

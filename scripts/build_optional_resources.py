@@ -95,7 +95,7 @@ def _build_youtubejs(output_dir, args):
             content,
             "youtubejs",
             args.app_version,
-            ["resolve.mjs", "actions.mjs", *WORKER_FOLDERS, "node_modules/youtubei.js"],
+            ["resolve.mjs", "actions.mjs", *WORKER_FOLDERS, "node_modules/youtubei.js", "node_modules/googlevideo"],
             {"YouTube.js": str(package.get("version") or "")},
         )
         _archive_resource(output_dir, "youtubejs", content, args.architecture)

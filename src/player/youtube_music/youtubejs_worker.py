@@ -22,6 +22,7 @@ import json
 import queue
 import subprocess
 import threading
+import time
 
 from ..i18n import _
 
@@ -121,6 +122,27 @@ class _Connection:
             pass
 
 
+class RequestCancelledError(Exception):
+    """O pedido foi abandonado por quem o fez (ex.: o usuário já pediu outra faixa).
+
+    Separado de ``TimeoutError`` de propósito: um tempo esgotado de verdade é
+    uma falha a ser tratada, enquanto um cancelamento deve ser ignorado.
+    """
+
+
+class YouTubeJSFallbackError(RuntimeError):
+    """O YouTube.js não serve para este pedido, mas o yt-dlp pode servir.
+
+    *reason* diz por quê: ``"live"`` (transmissão ao vivo), ``"age"``
+    (restrição de idade), ``"timeout"`` (o YouTube.js demorou demais) ou
+    ``"unavailable"`` (o YouTube.js não está instalado ou não abriu).
+    """
+
+    def __init__(self, message, reason):
+        super().__init__(message)
+        self.reason = str(reason or "")
+
+
 class NodeWorker:
     """Um processo do YouTube.js que o KeyTune sobe quando precisa e recomeça se ele morrer."""
 
@@ -152,7 +174,7 @@ class NodeWorker:
                 self._connection = None
         connection.discard()
 
-    def request(self, payload, *, timeout, replay_safe):
+    def request(self, payload, *, timeout, replay_safe, is_cancelled=None):
         """Manda *payload* e espera a resposta; devolve o dicionário que o Node respondeu.
 
         *replay_safe*: se, depois de o pedido ter chegado ao processo e ele morrer sem
@@ -160,6 +182,8 @@ class NodeWorker:
         leituras; um pedido que não chegou a ser entregue é sempre repetido.
         """
         for attempt in range(2):
+            if callable(is_cancelled) and is_cancelled():
+                raise RequestCancelledError("Request cancelled.")
             connection = self.ensure_started()
             request_id = next(self._ids)
             slot = connection.expect(request_id)
@@ -169,15 +193,32 @@ class NodeWorker:
                 # Não chegou ao processo: repetir não duplica nada.
                 connection.forget(request_id)
                 self._drop(connection)
-                if attempt:
+                if attempt or (callable(is_cancelled) and is_cancelled()):
+                    if callable(is_cancelled) and is_cancelled():
+                        raise RequestCancelledError("Request cancelled.") from None
                     raise RuntimeError(_("O processo do YouTube.js não respondeu.")) from None
                 continue
             try:
-                outcome = slot.get(timeout=timeout)
+                if callable(is_cancelled):
+                    deadline = time.monotonic() + float(timeout)
+                    while True:
+                        if is_cancelled():
+                            connection.forget(request_id)
+                            raise RequestCancelledError("Request cancelled.")
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0:
+                            raise queue.Empty
+                        try:
+                            outcome = slot.get(timeout=min(0.1, remaining))
+                            break
+                        except queue.Empty:
+                            continue
+                else:
+                    outcome = slot.get(timeout=timeout)
             except queue.Empty:
                 connection.forget(request_id)
                 self._count_timeout(connection)
-                raise RuntimeError(self._timeout_message(connection)) from None
+                raise YouTubeJSFallbackError(self._timeout_message(connection), "timeout") from None
             if outcome is _EXITED:
                 self._drop(connection)
                 if replay_safe and not attempt:

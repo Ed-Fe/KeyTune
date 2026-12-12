@@ -138,15 +138,15 @@ class StationRadioMixin:
             return False
 
         def worker():
-            collected_urls = []
-            collected_labels = []
             known_video_ids = set(excluded_video_ids or ())
             known_video_ids.add(seed_video_id)
             radio_playlist_id = ""
             last_error = ""
             target_count = max(1, YOUTUBE_MUSIC_RADIO_FETCH_LIMIT - 1)
+            collected_count = 0
+            delivered_initial = False
 
-            for _attempt in range(YOUTUBE_MUSIC_RADIO_NEW_STATION_ATTEMPTS):
+            for attempt in range(YOUTUBE_MUSIC_RADIO_NEW_STATION_ATTEMPTS):
                 try:
                     if is_regular_youtube_media(seed_media_path):
                         content = youtube_related_content(
@@ -159,7 +159,7 @@ class StationRadioMixin:
                             seed_video_id,
                             limit=YOUTUBE_MUSIC_RADIO_FETCH_LIMIT,
                             exclude_video_ids=known_video_ids,
-                            continue_playlist_id=None,
+                            continue_playlist_id=radio_playlist_id or None,
                         )
                 except Exception as exc:
                     last_error = str(exc) or exc.__class__.__name__
@@ -170,27 +170,54 @@ class StationRadioMixin:
                 item_labels = list(getattr(content, "item_labels", None) or [])
                 if item_urls:
                     radio_playlist_id = str(getattr(content, "playlist_id", "") or "").strip() or radio_playlist_id
+                batch_urls = []
+                batch_labels = []
                 for index, item_url in enumerate(item_urls):
                     video_id = extract_video_id_from_text(item_url)
                     if not video_id or video_id in known_video_ids:
                         continue
                     known_video_ids.add(video_id)
-                    collected_urls.append(item_url)
-                    collected_labels.append(item_labels[index] if index < len(item_labels) else "")
-                    if len(collected_urls) >= target_count:
+                    batch_urls.append(item_url)
+                    batch_labels.append(item_labels[index] if index < len(item_labels) else "")
+                    if collected_count + len(batch_urls) >= target_count:
                         break
-                if len(collected_urls) >= target_count:
-                    break
 
-            wx.CallAfter(
-                self._finish_new_station_tracks,
-                target_state,
-                seed_media_path,
-                collected_urls,
-                collected_labels,
-                radio_playlist_id,
-                last_error,
-            )
+                if not batch_urls:
+                    continue
+
+                collected_count += len(batch_urls)
+                is_initial = not delivered_initial
+                is_final = (
+                    collected_count >= target_count
+                    or attempt + 1 >= YOUTUBE_MUSIC_RADIO_NEW_STATION_ATTEMPTS
+                )
+                delivered_initial = True
+                wx.CallAfter(
+                    self._finish_new_station_tracks,
+                    target_state,
+                    seed_media_path,
+                    batch_urls,
+                    batch_labels,
+                    radio_playlist_id,
+                    last_error,
+                    is_initial,
+                    is_final,
+                )
+                if collected_count >= target_count:
+                    return
+
+            if not delivered_initial or collected_count < target_count:
+                wx.CallAfter(
+                    self._finish_new_station_tracks,
+                    target_state,
+                    seed_media_path,
+                    [],
+                    [],
+                    radio_playlist_id,
+                    last_error,
+                    not delivered_initial,
+                    True,
+                )
 
         threading.Thread(target=worker, daemon=True).start()
         return True
@@ -203,32 +230,83 @@ class StationRadioMixin:
         item_labels,
         radio_playlist_id,
         error_message="",
+        is_initial=True,
+        is_final=True,
     ):
         if self._resolve_playlist_state_index(target_state) == wx.NOT_FOUND:
             return False
         if not target_state.items or target_state.items[0] != seed_media_path:
             return False
 
-        inserted_items = target_state.append_items(item_urls, item_labels) if item_urls else []
-        if inserted_items:
-            target_state.radio_queue_playlist_id = str(radio_playlist_id or "").strip() or None
-            if self._is_current_playlist_state(target_state):
-                self._refresh_playlist_browser()
-                prefetch_upcoming = getattr(self, "_prefetch_upcoming_media_stream", None)
-                if callable(prefetch_upcoming):
-                    prefetch_upcoming(target_state)
-            # Some fetched URLs may already match an item already in the
-            # playlist and get silently skipped by append_items: count what
-            # was actually inserted, not what was requested.
-            message = _("Nova rádio pronta com {count} músicas sem repetição recente.").format(
-                count=len(inserted_items) + 1
-            )
-        elif item_urls:
-            # Every fetched URL turned out to already be in the playlist:
-            # nothing new actually landed, so don't claim the radio is ready
-            # with a track count that includes zero new tracks.
-            message = _("A rádio foi criada, mas o YouTube Music só retornou músicas já presentes na playlist.")
-        elif error_message:
+        if item_urls:
+            browser = self._get_browser_panel() if hasattr(self, "_get_browser_panel") else None
+            preserved_selection = None
+            if not is_initial and browser is not None:
+                if hasattr(browser, "_get_focused_index"):
+                    preserved_selection = browser._get_focused_index()
+                if (preserved_selection is None or preserved_selection < 0) and hasattr(browser, "get_selected_index"):
+                    preserved_selection = browser.get_selected_index()
+
+            inserted_items = target_state.append_items(item_urls, item_labels)
+            if inserted_items:
+                if radio_playlist_id:
+                    target_state.radio_queue_playlist_id = str(radio_playlist_id).strip() or None
+                if self._is_current_playlist_state(target_state):
+                    self._refresh_playlist_browser()
+                    if (
+                        not is_initial
+                        and browser is not None
+                        and hasattr(browser, "_set_list_selection")
+                        and preserved_selection is not None
+                        and 0 <= preserved_selection < len(target_state.items)
+                        and preserved_selection != target_state.current_index
+                    ):
+                        browser._set_list_selection(preserved_selection, ensure_visible=False)
+                    if is_initial:
+                        prefetch_upcoming = getattr(self, "_prefetch_upcoming_media_stream", None)
+                        if callable(prefetch_upcoming):
+                            prefetch_upcoming(target_state)
+
+                total_tracks = len(target_state.items)
+                if is_initial:
+                    message = _("Nova rádio pronta com {count} músicas sem repetição recente.").format(
+                        count=total_tracks
+                    )
+                    if hasattr(self, "_set_status_message"):
+                        status_message = (
+                            message
+                            if is_final
+                            else _("Nova rádio com {count} músicas; completando em segundo plano...").format(
+                                count=total_tracks
+                            )
+                        )
+                        self._set_status_message(status_message)
+                    self._announce(message, ANNOUNCE_CONFIRMATIONS)
+                elif is_final and hasattr(self, "_set_status_message"):
+                    self._set_status_message(
+                        _("Rádio atualizada com {count} músicas.").format(count=total_tracks)
+                    )
+                return True
+
+            if is_initial:
+                message = _("A rádio foi criada, mas o YouTube Music só retornou músicas já presentes na playlist.")
+                if hasattr(self, "_set_status_message"):
+                    self._set_status_message(message)
+                self._announce(message, ANNOUNCE_ERRORS)
+            elif is_final and hasattr(self, "_set_status_message") and len(target_state.items) > 1:
+                self._set_status_message(
+                    _("Rádio atualizada com {count} músicas.").format(count=len(target_state.items))
+                )
+            return False
+
+        if not is_initial:
+            if is_final and hasattr(self, "_set_status_message") and len(target_state.items) > 1:
+                self._set_status_message(
+                    _("Rádio atualizada com {count} músicas.").format(count=len(target_state.items))
+                )
+            return False
+
+        if error_message:
             message = _("A rádio foi criada, mas não foi possível buscar músicas relacionadas: {error}.").format(
                 error=error_message
             )
@@ -238,4 +316,4 @@ class StationRadioMixin:
         if hasattr(self, "_set_status_message"):
             self._set_status_message(message)
         self._announce(message, ANNOUNCE_ERRORS)
-        return bool(inserted_items)
+        return False

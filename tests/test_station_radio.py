@@ -12,7 +12,10 @@ SRC_ROOT = PROJECT_ROOT / "src"
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
-from player.constants import YOUTUBE_MUSIC_RADIO_RECENT_LIMIT
+from player.constants import (
+    YOUTUBE_MUSIC_RADIO_FETCH_LIMIT,
+    YOUTUBE_MUSIC_RADIO_RECENT_LIMIT,
+)
 from player.frames.library_tabs.station_radio import StationRadioMixin
 from player.playlists import PlaylistState
 
@@ -176,8 +179,85 @@ class StationFetchTests(unittest.TestCase):
         )
         self.assertEqual(target.radio_queue_playlist_id, "RD2")
         self.assertEqual(service.get_radio_content.call_count, 3)
-        second_exclusions = service.get_radio_content.call_args_list[1].kwargs["exclude_video_ids"]
+        second_call_kwargs = service.get_radio_content.call_args_list[1].kwargs
+        self.assertEqual(second_call_kwargs["continue_playlist_id"], "RD1")
+        second_exclusions = second_call_kwargs["exclude_video_ids"]
         self.assertTrue({"old", "seed", "one", "same"}.issubset(second_exclusions))
+
+    def test_stops_after_first_fetch_when_50_total_tracks_arrive(self):
+        source = PlaylistState(title="Origem")
+        source.set_items([_url("seed")])
+        needed = YOUTUBE_MUSIC_RADIO_FETCH_LIMIT - 1
+        batch = [_url(f"fresh{idx}", "RD1") for idx in range(needed)]
+        labels = [f"Faixa {idx}" for idx in range(needed)]
+        service = Mock()
+        service.get_radio_content.return_value = SimpleNamespace(
+            playlist_id="RD1",
+            item_urls=batch,
+            item_labels=labels,
+        )
+        frame = _StationFrame(source, service=service)
+        target = frame.target_state
+        target.set_items([_url("seed")])
+        frame._fetch_new_station_tracks = StationRadioMixin._fetch_new_station_tracks.__get__(frame)
+        frame._finish_new_station_tracks = StationRadioMixin._finish_new_station_tracks.__get__(frame)
+        frame._resolve_playlist_state_index = Mock(return_value=1)
+        frame._is_current_playlist_state = Mock(return_value=True)
+
+        with patch("player.frames.library_tabs.station_radio.threading.Thread", _ImmediateThread), patch(
+            "player.frames.library_tabs.station_radio.wx.CallAfter", side_effect=lambda callback, *args: callback(*args)
+        ):
+            frame._fetch_new_station_tracks(target, _url("seed"), "seed", set())
+
+        self.assertEqual(service.get_radio_content.call_count, 1)
+        self.assertEqual(len(target.items), YOUTUBE_MUSIC_RADIO_FETCH_LIMIT)
+        self.assertEqual(len(frame.announcements), 1)
+
+    def test_delivers_first_batch_immediately_then_tops_up_to_50_in_background(self):
+        source = PlaylistState(title="Origem")
+        source.set_items([_url("seed")])
+        first_batch = [_url(f"first{idx}", "RD1") for idx in range(25)]
+        second_batch = [_url(f"second{idx}", "RD2") for idx in range(24)]
+        counts_at_each_call = []
+
+        service = Mock()
+        service.get_radio_content.side_effect = [
+            SimpleNamespace(
+                playlist_id="RD1",
+                item_urls=first_batch,
+                item_labels=[f"F1 {idx}" for idx in range(25)],
+            ),
+            SimpleNamespace(
+                playlist_id="RD2",
+                item_urls=second_batch,
+                item_labels=[f"F2 {idx}" for idx in range(24)],
+            ),
+        ]
+        frame = _StationFrame(source, service=service)
+        target = frame.target_state
+        target.set_items([_url("seed")])
+        browser = Mock()
+        browser._get_focused_index.return_value = 4
+        browser.get_selected_index.return_value = 4
+        frame._get_browser_panel = lambda: browser
+        frame._fetch_new_station_tracks = StationRadioMixin._fetch_new_station_tracks.__get__(frame)
+        frame._finish_new_station_tracks = StationRadioMixin._finish_new_station_tracks.__get__(frame)
+        frame._resolve_playlist_state_index = Mock(return_value=1)
+        frame._is_current_playlist_state = Mock(return_value=True)
+
+        def immediate_call_after(callback, *args):
+            callback(*args)
+            counts_at_each_call.append(len(target.items))
+
+        with patch("player.frames.library_tabs.station_radio.threading.Thread", _ImmediateThread), patch(
+            "player.frames.library_tabs.station_radio.wx.CallAfter", side_effect=immediate_call_after
+        ):
+            frame._fetch_new_station_tracks(target, _url("seed"), "seed", set())
+
+        self.assertEqual(counts_at_each_call, [26, 50])
+        self.assertEqual(service.get_radio_content.call_count, 2)
+        self.assertEqual(len(frame.announcements), 1)
+        browser._set_list_selection.assert_called_once_with(4, ensure_visible=False)
 
 
 if __name__ == "__main__":

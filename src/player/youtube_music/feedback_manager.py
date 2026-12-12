@@ -86,6 +86,9 @@ class YouTubeMusicFeedbackManager:
             return False
         return self._feedback_store.set_active_account(account_info)
 
+    def should_sync_account_feedback(self):
+        return (time.monotonic() - self._last_account_sync_at) >= self._ACCOUNT_SYNC_TTL_SECONDS
+
     def sync_account_feedback(self, force=False):
         """Merge remotely visible account ratings into the persistent cache.
 

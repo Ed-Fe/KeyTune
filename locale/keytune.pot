@@ -5566,6 +5566,10 @@ msgstr ""
 msgid "Falar os avisos de &eventos com o KeyTune ativo"
 msgstr ""
 
+#: src/player/frames/library_tabs/playback_control.py
+msgid "Falha ao reproduzir {name}. Pulando para a próxima..."
+msgstr ""
+
 #: src/player/frames/youtube_music/tasks.py
 msgid "Falha desconhecida."
 msgstr ""
@@ -7873,6 +7877,10 @@ msgid "Nova playlist"
 msgstr ""
 
 #: src/player/frames/library_tabs/station_radio.py
+msgid "Nova rádio com {count} músicas; completando em segundo plano..."
+msgstr ""
+
+#: src/player/frames/library_tabs/station_radio.py
 msgid "Nova rádio iniciada com {name} como primeira faixa."
 msgstr ""
 
@@ -9457,6 +9465,10 @@ msgstr ""
 
 #: src/player/youtube_music/youtubejs_runtime.py
 msgid "O processo do YouTube.js não passou na validação: {detail}"
+msgstr ""
+
+#: src/player/youtube_music/youtubejs_runtime.py
+msgid "O processo do YouTube.js não pôde ser iniciado."
 msgstr ""
 
 #: src/player/youtube_music/youtubejs_worker.py
@@ -11480,6 +11492,10 @@ msgstr ""
 
 #: src/player/equalizer/models.py
 msgid "Rádio FM mais suave: a mesma faixa de frequências, com compressão leve que preserva a batida e mais corpo nos graves e médios graves."
+msgstr ""
+
+#: src/player/frames/library_tabs/station_radio.py
+msgid "Rádio atualizada com {count} músicas."
 msgstr ""
 
 #: src/player/frames/library_tabs/station_radio.py

@@ -177,6 +177,7 @@ class CrossfadeMixin:
             "scheduled_outgoing_start_ms": getattr(autodj_plan, "outgoing_start_ms", None),
             "scheduled_outgoing_end_ms": getattr(autodj_plan, "outgoing_end_ms", None),
             "incoming_ready": preloaded is not None,
+            "incoming_play_requested": False,
             "preloaded": preloaded is not None,
             "resolved_display_title": preloaded["resolved_display_title"] if preloaded is not None else "",
             "resolved_display_artist": preloaded["resolved_display_artist"] if preloaded is not None else "",
@@ -532,7 +533,9 @@ class CrossfadeMixin:
                 if not self._autodj_transition_due(crossfade_state):
                     return
                 if incoming_player is not None and crossfade_state.get("incoming_ready"):
-                    incoming_player.play()
+                    if not crossfade_state.get("incoming_play_requested"):
+                        crossfade_state["incoming_play_requested"] = True
+                        incoming_player.play()
                     if incoming_player.is_playing():
                         self._begin_pending_crossfade()
                 return
@@ -804,7 +807,7 @@ class CrossfadeMixin:
             if player is not None:
                 update_filter(player, 0.0, 0.0)
 
-    def _fallback_pending_crossfade_to_regular_playback(self):
+    def _fallback_pending_crossfade_to_regular_playback(self, allow_youtubejs=None):
         crossfade_state = getattr(self, "_crossfade_state", None)
         if not crossfade_state or crossfade_state.get("phase") != "pending":
             return False
@@ -832,6 +835,7 @@ class CrossfadeMixin:
             tab_index=tab_index,
             announce_message=announce_message,
             revert_snapshot=revert_snapshot,
+            allow_youtubejs=allow_youtubejs,
         )
         return True
 
