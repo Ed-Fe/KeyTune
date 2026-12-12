@@ -114,6 +114,7 @@ class YouTubeMusicStreamsTests(unittest.TestCase):
             "https://www.youtube.com/watch?v=abc123DEF45",
             cookie_header="",
             user_agent="Mozilla/5.0 Teste",
+            prefer_video=False,
         )
         self._ensure_mock.assert_not_called()
 

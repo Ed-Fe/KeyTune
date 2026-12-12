@@ -142,7 +142,7 @@ def run_attempts(body):
     """Roda *body* com o attempts.mjs em ``v``; ``outcome(promessa)`` resume o resultado."""
     prelude = """
     const outcome = async (promise) => {
-      try { const found = await promise; return { stream: found.stream }; }
+      try { const found = await promise; return { stream: found.stream, live: found.live }; }
       catch (error) { return { reason: error.reason || "", message: error.message }; }
     };
     const status = (value) => ({ basic_info: {}, playability_status: { status: value, reason: "" } });
@@ -339,7 +339,7 @@ def run_client_attempts(body):
     const c = await import({json.dumps(CLIENT_ATTEMPTS_MODULE)});
     """ + """
     const outcome = async (promise) => {
-      try { const found = await promise; return { stream: found.stream }; }
+      try { const found = await promise; return { stream: found.stream, live: found.live }; }
       catch (error) { return { reason: error.reason || "", message: error.message }; }
     };
     const httpError = (code) => Object.assign(new Error(`HTTP ${code}`), { httpStatus: code });
@@ -360,9 +360,27 @@ def run_client_attempts(body):
     const clientAudio = (url) => ({ ...clientStatus("OK"), streaming_data: { adaptive_formats: [
       { has_audio: true, has_video: false, mime_type: "audio/mp4", bitrate: 1, content_length: "1000", decipher: async () => url },
     ] } });
-    const calls = { player: [], clients: [], opened: 0, sabr: 0 };
+    // O manifesto mestre de uma live, como o YouTube manda: vídeo sem som e áudio em grupos.
+    const MASTER = [
+      "#EXTM3U",
+      '#EXT-X-MEDIA:URI="https://m/itag/233/index.m3u8",TYPE=AUDIO,GROUP-ID="233",NAME="Default"',
+      '#EXT-X-MEDIA:URI="https://m/itag/234/index.m3u8",TYPE=AUDIO,GROUP-ID="234",NAME="Default"',
+      '#EXT-X-STREAM-INF:BANDWIDTH=290288,CODECS="avc1.42C00B,mp4a.40.5",RESOLUTION=256x144,AUDIO="233"',
+      "https://m/itag/269/index.m3u8",
+      '#EXT-X-STREAM-INF:BANDWIDTH=1209862,CODECS="avc1.4D401E,mp4a.40.2",RESOLUTION=640x360,AUDIO="234"',
+      "https://m/itag/230/index.m3u8",
+    ].join("\\n");
+    const visionosLive = {
+      playabilityStatus: { status: "OK" },
+      videoDetails: { isLive: true, title: "Jornal", author: "Canal" },
+      streamingData: { hlsManifestUrl: "https://m/master.m3u8", adaptiveFormats: [] },
+    };
+    const calls = { player: [], clients: [], opened: 0, sabr: 0, manifests: 0 };
     const answer = async (value) => { if (value instanceof Error || value instanceof DOMException) throw value; return value; };
-    async function resolveWith({ player = [], clients = {}, openFails = null, probes = goodProbes, sabr = null }) {
+    async function resolveWith({
+      player = [], clients = {}, openFails = null, probes = goodProbes, sabr = null, manifest = MASTER, preferVideo = false,
+    }) {
+      const fetchManifest = async () => { calls.manifests += 1; return answer(manifest); };
       let asked = 0;
       const requestPlayer = async (id, options = {}) => { calls.player.push(options.renew ? "renew" : "first"); return answer(player[asked++]); };
       const innertube = {
@@ -371,7 +389,7 @@ def run_client_attempts(body):
       };
       const prepareSabr = async () => { calls.sabr += 1; return answer(sabr); };
       return outcome(v.firstStream("abc123DEF45", {
-        visionos: (id, log) => c.visionosAttempt(id, log, { requestPlayer, probes }),
+        visionos: (id, log) => c.visionosAttempt(id, log, { requestPlayer, probes, fetchManifest, preferVideo }),
         openClient: async () => { calls.opened += 1; if (openFails) throw openFails; return innertube; },
         otherClients: (client, id, log) => c.otherClients(client, id, log, { prepareSabr, probes }),
       }));
@@ -491,6 +509,51 @@ class ClientAttemptsTests(unittest.TestCase):
         self.assertEqual(result["stream"], {"url": "sabr"})
         self.assertEqual(result["calls"]["sabr"], 1)
 
+    def test_a_live_plays_its_best_audio_playlist_without_opening_the_client(self):
+        result = run_client_attempts(
+            """
+            const found = await resolveWith({ player: [visionosLive] });
+            console.log(JSON.stringify({ ...found, calls }));
+            """
+        )
+        self.assertEqual(result["live"]["url"], "https://m/itag/234/index.m3u8")
+        self.assertEqual(result["calls"]["opened"], 0)
+
+    def test_a_live_with_video_plays_the_master_manifest(self):
+        result = run_client_attempts(
+            """
+            const found = await resolveWith({ player: [visionosLive], preferVideo: true });
+            console.log(JSON.stringify({ ...found, calls }));
+            """
+        )
+        self.assertEqual(result["live"]["url"], "https://m/master.m3u8")
+        self.assertEqual(result["calls"]["manifests"], 0)
+
+    def test_a_live_whose_manifest_fails_still_plays_the_master(self):
+        result = run_client_attempts(
+            """
+            console.log(JSON.stringify(await resolveWith({ player: [visionosLive], manifest: fetchFailed() })));
+            """
+        )
+        self.assertEqual(result["live"]["url"], "https://m/master.m3u8")
+
+    def test_a_live_without_a_manifest_or_not_yet_started_goes_to_ytdlp(self):
+        result = run_client_attempts(
+            """
+            const noManifest = { ...visionosLive, streamingData: { adaptiveFormats: [] } };
+            const upcoming = { ...visionosLive, videoDetails: { isLive: true, isUpcoming: true } };
+            const dvr = { ...visionosLive, videoDetails: { isLive: true, isPostLiveDvr: true } };
+            const results = {};
+            for (const [name, player] of Object.entries({ noManifest, upcoming, dvr })) {
+              results[name] = await resolveWith({ player: [player] });
+            }
+            console.log(JSON.stringify(results));
+            """
+        )
+        for name in ("noManifest", "upcoming", "dvr"):
+            with self.subTest(name):
+                self.assertEqual(result[name]["reason"], "live")
+
     def test_a_live_seen_by_another_client_ends_the_attempts(self):
         result = run_client_attempts(
             """
@@ -552,3 +615,45 @@ class ClientAttemptsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+HLS_MODULE = (YOUTUBEJS_DIR / "lib" / "hls.mjs").as_uri()
+
+
+@unittest.skipUnless(shutil.which("node"), "precisa do Node.js")
+class LiveAudioPlaylistTests(unittest.TestCase):
+    def pick(self, lines, master="https://m/live/master.m3u8"):
+        return run_node(
+            f"console.log(JSON.stringify(v.liveAudioPlaylist({json.dumps(chr(10).join(lines))}, {json.dumps(master)})));",
+            module=HLS_MODULE,
+        )
+
+    def test_aac_wins_over_he_aac(self):
+        self.assertEqual(
+            self.pick([
+                "#EXTM3U",
+                '#EXT-X-MEDIA:URI="https://m/233.m3u8",TYPE=AUDIO,GROUP-ID="233"',
+                '#EXT-X-MEDIA:URI="https://m/234.m3u8",TYPE=AUDIO,GROUP-ID="234"',
+                '#EXT-X-STREAM-INF:BANDWIDTH=5000000,CODECS="avc1.640028,mp4a.40.5",AUDIO="233"',
+                "https://m/v1.m3u8",
+                '#EXT-X-STREAM-INF:BANDWIDTH=600000,CODECS="avc1.4D4015,mp4a.40.2",AUDIO="234"',
+                "https://m/v2.m3u8",
+            ]),
+            "https://m/234.m3u8",
+        )
+
+    def test_a_relative_uri_is_resolved_against_the_master(self):
+        self.assertEqual(
+            self.pick([
+                '#EXT-X-MEDIA:URI="audio/index.m3u8",TYPE=AUDIO,GROUP-ID="a"',
+                '#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS="mp4a.40.2",AUDIO="a"',
+                "v.m3u8",
+            ]),
+            "https://m/live/audio/index.m3u8",
+        )
+
+    def test_a_master_without_audio_groups_gives_nothing(self):
+        self.assertEqual(
+            self.pick(['#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS="avc1,mp4a.40.2"', "https://m/muxed.m3u8"]),
+            "",
+        )

@@ -147,6 +147,8 @@ class YouTubeJSStreamInfo:
     stream_url: str
     display_title: str = ""
     display_artist: str = ""
+    # Uma transmissão ao vivo: *stream_url* é o HLS dela, direto do YouTube.
+    is_live: bool = False
 
 
 def youtubejs_dependencies_available():
@@ -192,12 +194,14 @@ def youtubejs_dependency_versions():
     return versions
 
 
-def resolve_stream(media_url, *, cookie_header="", user_agent=""):
+def resolve_stream(media_url, *, cookie_header="", user_agent="", prefer_video=False):
     response = _request_worker(
         {
             "media_url": str(media_url or "").strip(),
             "cookie": str(cookie_header or "").strip(),
             "user_agent": str(user_agent or "").strip(),
+            # Só conta para uma live: com vídeo vai o manifesto mestre; sem, só o áudio.
+            "prefer_video": bool(prefer_video),
         }
     )
     if response.get("error"):
@@ -215,6 +219,7 @@ def resolve_stream(media_url, *, cookie_header="", user_agent=""):
         stream_url=stream_url,
         display_title=str(response.get("title") or "").strip(),
         display_artist=str(response.get("artist") or "").strip(),
+        is_live=response.get("is_live") is True,
     )
 
 

@@ -9,11 +9,23 @@ import { registerStream } from "./stream_proxy.mjs";
 
 export async function resolve(request) {
   const videoId = requireVideoId(request);
-  const { info, stream } = await firstStream(videoId, {
-    visionos: (id, log) => visionosAttempt(id, log),
+  const preferVideo = Boolean(request.prefer_video);
+  const { info, stream, live } = await firstStream(videoId, {
+    visionos: (id, log) => visionosAttempt(id, log, { preferVideo }),
     openClient: clientFor,
     otherClients: (innertube, id, log) => otherClients(innertube, id, log, { prepareSabr: prepareSabrAudio }),
   });
+
+  if (live) {
+    // O HLS de uma live vai direto ao MPV: a playlist muda a cada segmento e não
+    // passa pelo proxy local, que serve um arquivo de tamanho conhecido.
+    return {
+      stream_url: live.url,
+      title: info.basic_info?.title || "",
+      artist: info.basic_info?.author || "",
+      is_live: true,
+    };
+  }
 
   return {
     stream_url: await registerStream(stream),

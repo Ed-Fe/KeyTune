@@ -14,10 +14,11 @@ from ..i18n import _
 # mode picks the cheapest variant that still carries sound.
 LIVE_VIDEO_MAX_HEIGHT = 720
 
-# The anonymous default client ("visionos") returns neither ``live_status`` nor
-# any format for a live broadcast. This client exposes the HLS variants, so the
-# resolver retries with it once when a response comes back completely empty.
-LIVE_PLAYER_CLIENT = "web_safari"
+# The only client that returns a live broadcast's HLS variants, and only without
+# the account: with cookies yt-dlp skips it, and the account client ("web_safari")
+# answers with no format at all. The resolver retries with it once, anonymously,
+# when another client gives back a live with nothing playable.
+LIVE_PLAYER_CLIENT = "visionos"
 
 LIVE_STATUS_LIVE = "is_live"
 LIVE_STATUS_UPCOMING = "is_upcoming"

@@ -59,11 +59,8 @@ class PlaybackEngineMixin:
 
     def _resolve_playback_request_details(self, request):
         request_serial = request.get("serial")
+        # Uma live também passa primeiro pelo YouTube.js: o visionOS já traz o HLS dela.
         allow_youtubejs = request.get("allow_youtubejs")
-        if request.get("expect_live") or request.get("live_reconnect"):
-            # Já se sabe que é uma transmissão ao vivo, que o YouTube.js não abre:
-            # vai direto ao yt-dlp, sem esperar o YouTube.js falhar primeiro.
-            allow_youtubejs = False
         with stream_resolution_context(
             channel="playback",
             is_cancelled=lambda: request_serial != self._playback_request_serial,

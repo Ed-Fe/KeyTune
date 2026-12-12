@@ -205,8 +205,35 @@ class ResolveLiveStreamTests(unittest.TestCase):
             with self.assertRaises(LiveNotStartedError):
                 resolve_stream_playback(LIVE_URL)
 
-    def test_empty_default_client_response_retries_once_with_the_live_capable_client(self):
-        # The anonymous "visionos" client answers a live with only a title.
+    def test_a_live_through_the_account_retries_once_anonymously_with_the_live_client(self):
+        # Com cookies o yt-dlp pula o visionos, e o cliente da conta devolve a live sem formatos.
+        responses = [_response(_live_info(formats=[])), _response(_live_info())]
+        calls = []
+
+        def fake_extract(_media_path, **kwargs):
+            calls.append(kwargs)
+            return responses.pop(0)
+
+        account = YouTubeMusicPlaybackAuth(cookie_file_path="C:/fake/cookies.txt", user_agent="Navegador/1.0")
+        with patch("player.youtube_music.streams.load_saved_playback_auth", return_value=account), patch(
+            "player.youtube_music.streams.extract_yt_dlp_info", side_effect=fake_extract
+        ):
+            resolved = resolve_stream_playback(LIVE_URL, prefer_video=True)
+
+        self.assertTrue(resolved.is_live)
+        self.assertEqual(resolved.stream_url, "https://manifest.googlevideo.com/live/95.m3u8")
+        self.assertEqual(
+            [call["extractor_args"] for call in calls],
+            [
+                {"youtube": {"player_client": ["web_safari"]}},
+                {"youtube": {"player_client": ["visionos"]}},
+            ],
+        )
+        self.assertEqual(calls[0]["cookie_file_path"], "C:/fake/cookies.txt")
+        self.assertEqual(calls[1]["cookie_file_path"], "")
+        self.assertIsNone(calls[1]["http_headers"])
+
+    def test_an_empty_response_from_another_client_retries_with_the_live_client(self):
         responses = [_response({"title": "LIVE: Jornal", "channel": "Canal de Notícias"}), _response(_live_info())]
         captured_profiles = []
 
@@ -215,15 +242,14 @@ class ResolveLiveStreamTests(unittest.TestCase):
             return responses.pop(0)
 
         with patch("player.youtube_music.streams.extract_yt_dlp_info", side_effect=fake_extract):
-            resolved = resolve_stream_playback(LIVE_URL, prefer_video=True)
+            resolved = resolve_stream_playback(LIVE_URL, anonymous_player_client="web_embedded", prefer_video=True)
 
         self.assertTrue(resolved.is_live)
-        self.assertEqual(resolved.stream_url, "https://manifest.googlevideo.com/live/95.m3u8")
         self.assertEqual(
             captured_profiles,
             [
+                {"youtube": {"player_client": ["web_embedded"]}},
                 {"youtube": {"player_client": ["visionos"]}},
-                {"youtube": {"player_client": ["web_safari"]}},
             ],
         )
 
@@ -233,9 +259,27 @@ class ResolveLiveStreamTests(unittest.TestCase):
             return_value=_response({"title": "Sem formatos"}),
         ) as extract_info:
             with self.assertRaises(RuntimeError):
-                resolve_stream_playback(LIVE_URL, anonymous_player_client="web_safari")
+                resolve_stream_playback(LIVE_URL)
 
         self.assertEqual(extract_info.call_count, 1)
+
+    def test_youtubejs_opens_a_live_without_ytdlp(self):
+        stream = SimpleNamespace(
+            stream_url="https://manifest.googlevideo.com/api/manifest/hls_playlist/itag/234/index.m3u8",
+            display_title="Jornal ao vivo",
+            display_artist="Canal de Notícias",
+            is_live=True,
+        )
+        with patch("player.youtube_music.streams.resolve_youtubejs_stream", return_value=stream) as youtubejs, patch(
+            "player.youtube_music.streams.extract_yt_dlp_info"
+        ) as extract_info:
+            resolved = resolve_stream_playback(LIVE_URL, prefer_video=True)
+
+        self.assertTrue(resolved.is_live)
+        self.assertEqual(resolved.resolver, "youtubejs")
+        self.assertEqual(resolved.stream_url, stream.stream_url)
+        self.assertIs(youtubejs.call_args.kwargs["prefer_video"], True)
+        extract_info.assert_not_called()
 
     def test_finished_broadcast_keeps_the_regular_audio_path(self):
         resolved = self._resolve(
