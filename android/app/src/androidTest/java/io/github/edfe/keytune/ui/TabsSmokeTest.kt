@@ -243,6 +243,8 @@ class TabsSmokeTest {
                 if (ids.isNotEmpty()) {
                     assertEquals("modes_heading", ids.first())
                     assertTrue(ids.containsAll(listOf("speed", "pitch", "repeat", "shuffle", "autoplay_next", "skip_silence", "sleep", "equalizer", "autodj")))
+                    // "Salvar cópia com os efeitos atuais" fica logo abaixo do tom.
+                    assertEquals("save_copy", ids[ids.indexOf("pitch") + 1])
                 }
                 activity.onBackPressedDispatcher.onBackPressed()
             }

@@ -1,0 +1,549 @@
+package io.github.edfe.keytune.core
+
+import io.github.edfe.keytune.core.ConversionPlan.Probe
+import io.github.edfe.keytune.core.ConversionPlan.Stream
+import io.github.edfe.keytune.core.EffectCopyPlan.Effects
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The expected filter texts were printed by the Windows builders (src/player/equalizer) and
+ * unwrapped from MPV's "lavfi=" wrapper, so a saved copy sounds like the Windows export.
+ */
+class EffectCopyPlanTest {
+    private val all = EffectCopyPlan.IDS.toSet()
+    private val rock = EqualizerCurves.builtinPreset("rock")!!
+
+    @Test
+    fun equalizerMatchesWindowsForEveryBuiltinPreset() {
+        assertEquals(windowsEqualizer.keys, EqualizerCurves.BUILTIN.map { it.key }.toSet())
+        EqualizerCurves.BUILTIN.forEach { preset ->
+            assertEquals(preset.key, windowsEqualizer.getValue(preset.key!!), FfmpegEffectFilters.equalizer(preset))
+        }
+    }
+
+    @Test
+    fun equalizerMatchesWindowsForACustomPreset() {
+        val custom = EqualizerCurves.Preset(
+            "custom:abc", null, "Meu", 1.5, listOf(6.0, 2.5, -3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 12.0),
+        )
+        assertEquals(windowsCustomEqualizer, FfmpegEffectFilters.equalizer(custom))
+    }
+
+    @Test
+    fun presetExtrasCoverTheSamePresetsAsTheAndroidModel() {
+        val shaped = EqualizerCurves.BUILTIN
+            .filter { it.filters.isNotEmpty() || it.compressor != null || it.mono || it.echo != null }
+            .map { it.key }.toSet()
+        assertEquals(shaped, FfmpegEffectFilters.PRESET_EXTRAS.keys)
+    }
+
+    @Test
+    fun effectsNormalizationAndCompressorMatchWindows() {
+        windowsEffect.forEach { (effect, expected) -> assertEquals(effect, expected, FfmpegEffectFilters.effect(effect)) }
+        assertEquals("", FfmpegEffectFilters.effect(AudioEffects.NONE))
+        assertEquals(windowsNormalization, FfmpegEffectFilters.normalization(true))
+        assertEquals("", FfmpegEffectFilters.normalization(false))
+        windowsCompressor.forEach { (mode, expected) -> assertEquals(mode, expected, FfmpegEffectFilters.compressor(mode)) }
+        assertEquals("", FfmpegEffectFilters.compressor(AudioDynamics.COMPRESSOR_OFF))
+        assertTrue(FfmpegEffectFilters.isGraph(FfmpegEffectFilters.effect(AudioEffects.EIGHT_D)))
+        assertFalse(FfmpegEffectFilters.isGraph(FfmpegEffectFilters.effect(AudioEffects.CONCERT_HALL)))
+    }
+
+    @Test
+    fun formatsNumbersLikePython() {
+        assertEquals("-0.0", FfmpegEffectFilters.fixed(-0.0, 1))
+        assertEquals("0.2", FfmpegEffectFilters.fixed(0.25, 1))
+        assertEquals("0.3", FfmpegEffectFilters.fixed(0.35, 1))
+        assertEquals("2.67", FfmpegEffectFilters.fixed(2.675, 2))
+        assertEquals("+0.12", FfmpegEffectFilters.fixed(0.125, 2, plus = true))
+        assertEquals("-0.000", FfmpegEffectFilters.fixed(-1e-9, 3))
+    }
+
+    @Test
+    fun activeListsOnlyWhatChangesTheSoundInStableOrder() {
+        assertEquals(emptyList<String>(), EffectCopyPlan.active(Effects()))
+        val flat = Effects(equalizer = EqualizerCurves.builtinPreset(EqualizerCurves.FLAT))
+        assertEquals(emptyList<String>(), EffectCopyPlan.active(flat))
+        val everything = Effects(
+            pitchSemitones = -2, speed = 1.25f, equalizer = rock, specialEffect = AudioEffects.CONCERT_HALL,
+            normalization = true, compressorMode = AudioDynamics.COMPRESSOR_NIGHT,
+            replayGainMode = AudioDynamics.REPLAYGAIN_ALBUM,
+        )
+        assertEquals(EffectCopyPlan.IDS, EffectCopyPlan.active(everything))
+        assertEquals(EffectCopyPlan.IDS - EffectCopyPlan.REPLAYGAIN, EffectCopyPlan.active(everything, replayGainTagged = false))
+        // Um preset com filtros de faixa muda o som.
+        assertEquals(listOf(EffectCopyPlan.EQUALIZER), EffectCopyPlan.active(Effects(equalizer = EqualizerCurves.builtinPreset("vinyl"))))
+    }
+
+    @Test
+    fun filterGraphFollowsTheWindowsOrderWithRubberbandLast() {
+        val effects = Effects(
+            pitchSemitones = 1, speed = 1.1f, equalizer = rock, specialEffect = AudioEffects.CONCERT_HALL,
+            normalization = true, compressorMode = AudioDynamics.COMPRESSOR_LIGHT,
+            replayGainMode = AudioDynamics.REPLAYGAIN_TRACK,
+        )
+        val expected = listOf(
+            windowsEqualizer.getValue("rock"),
+            windowsEffect.getValue("hall"),
+            windowsNormalization,
+            windowsCompressor.getValue("light"),
+            "rubberband=tempo=1.1:pitch=1.059463:pitchq=quality:channels=together",
+        ).joinToString(",")
+        assertEquals(expected, EffectCopyPlan.filterGraph(effects, all))
+        // Com o ganho gravado e o ReplayGain escolhido, ele entra no lugar da normalização.
+        assertEquals(
+            expected.replace(windowsNormalization, "volume=replaygain=track"),
+            EffectCopyPlan.filterGraph(effects, all, trackGain = true, albumGain = true),
+        )
+        assertEquals(
+            expected,
+            EffectCopyPlan.filterGraph(effects, all - EffectCopyPlan.REPLAYGAIN, trackGain = true),
+        )
+        // Por álbum: o do álbum quando ele veio, senão o da faixa, como o MPV.
+        val album = effects.copy(replayGainMode = AudioDynamics.REPLAYGAIN_ALBUM)
+        assertEquals(
+            expected.replace(windowsNormalization, "volume=replaygain=album"),
+            EffectCopyPlan.filterGraph(album, all, trackGain = true, albumGain = true),
+        )
+        assertEquals(
+            expected.replace(windowsNormalization, "volume=replaygain=track"),
+            EffectCopyPlan.filterGraph(album, all, trackGain = true),
+        )
+        // Sem o ganho da faixa o MPV ignora o do álbum; a normalização fica.
+        assertEquals(expected, EffectCopyPlan.filterGraph(album, all, albumGain = true))
+        assertEquals(
+            "rubberband=tempo=1:pitch=0.5:pitchq=quality:channels=together",
+            EffectCopyPlan.filterGraph(effects.copy(pitchSemitones = -12), setOf(EffectCopyPlan.PITCH)),
+        )
+        assertEquals(
+            "rubberband=tempo=0.75:pitch=1:pitchq=quality:channels=together",
+            EffectCopyPlan.filterGraph(effects.copy(speed = 0.75f), setOf(EffectCopyPlan.SPEED)),
+        )
+        assertEquals("", EffectCopyPlan.filterGraph(Effects(), all))
+        assertTrue(EffectCopyPlan.needsRubberband(effects, setOf(EffectCopyPlan.SPEED)))
+        assertFalse(EffectCopyPlan.needsRubberband(effects, all - EffectCopyPlan.PITCH - EffectCopyPlan.SPEED))
+    }
+
+    @Test
+    fun graphEffectsGetLabelledInputAndOutput() {
+        val probe = Probe(listOf(Stream(0, "audio", "mp3", sampleRate = 44100, bitRate = 256_000)), 1000.0, "mp3")
+        val effects = Effects(equalizer = rock, specialEffect = AudioEffects.EIGHT_D)
+        val args = EffectCopyPlan.arguments("/c/input.mp3", "/c/result.mp3", probe, effects, all, null)
+        val graph = windowsEqualizer.getValue("rock") + "," + windowsEffect.getValue("8d")
+        assertEquals("[0:0]$graph[keytune_audio]", args.after("-filter_complex"))
+        assertEquals("[keytune_audio]", args.after("-map"))
+    }
+
+    @Test
+    fun audioCopyKeepsFormatQualityCoverAndTags() {
+        val probe = Probe(
+            listOf(
+                Stream(
+                    0, "audio", "mp3", sampleRate = 44100, bitRate = 256_000, sampleFormat = "fltp",
+                    replayGain = true, albumGain = true,
+                ),
+                Stream(1, "video", "png", attachedPicture = true),
+            ),
+            180_000.0, "mp3", 260_000,
+        )
+        val effects = Effects(pitchSemitones = 2, replayGainMode = AudioDynamics.REPLAYGAIN_ALBUM)
+        val args = EffectCopyPlan.arguments("/c/input.mp3", "/c/result.mp3", probe, effects, all, "Música (tom +2)")
+        assertEquals("/c/input.mp3", args.after("-i"))
+        assertEquals("/c/result.mp3", args.last())
+        assertTrue(args.contains("-n"))
+        assertEquals(
+            "[0:0]volume=replaygain=album,rubberband=tempo=1:pitch=1.122462:pitchq=quality:channels=together[keytune_audio]",
+            args.after("-filter_complex"),
+        )
+        assertEquals("libmp3lame", args.after("-c:a"))
+        assertEquals("256000", args.after("-b:a"))
+        assertEquals("44100", args.after("-ar"))
+        assertTrue(args.windowed(2).contains(listOf("-map", "0:1")))
+        assertEquals("copy", args.after("-c:v"))
+        assertEquals("attached_pic", args.after("-disposition:v:0"))
+        assertEquals("3", args.after("-id3v2_version"))
+        assertEquals("0", args.after("-map_metadata"))
+        assertEquals("0:s:0", args.after("-map_metadata:s:a:0"))
+        val tags = args.windowed(2).filter { it[0] == "-metadata" }.map { it[1] }
+        assertTrue(tags.contains("title=Música (tom +2)"))
+        assertTrue(tags.containsAll(listOf("TKEY=", "initialkey=", "key=")))
+        assertTrue(tags.contains("REPLAYGAIN_TRACK_GAIN="))
+        assertFalse(args.contains("-metadata:s:a:0"))
+        assertFalse(args.contains("-map_chapters"))
+        assertEquals(180_000.0, EffectCopyPlan.outputDurationMs(probe, effects, all)!!, 0.0)
+    }
+
+    @Test
+    fun keyTagsStayWithoutPitchAndOpusKeepsStreamTags() {
+        val probe = Probe(listOf(Stream(0, "audio", "opus", sampleRate = 48000)), 1000.0, "ogg", 140_000)
+        val args = EffectCopyPlan.arguments(
+            "/c/input.opus", "/c/result.opus", probe, Effects(normalization = true), all, "Novo",
+        )
+        assertEquals("[0:0]$windowsNormalization[keytune_audio]", args.after("-filter_complex"))
+        assertEquals("libopus", args.after("-c:a"))
+        assertEquals("140000", args.after("-b:a"))
+        assertEquals("48000", args.after("-ar"))
+        assertEquals("title=Novo", args.after("-metadata:s:a:0"))
+        assertFalse(args.any { it.startsWith("TKEY") || it.startsWith("REPLAYGAIN") })
+    }
+
+    @Test
+    fun losslessStaysLosslessWithTheSourceDepth() {
+        val wide = Probe(listOf(Stream(0, "audio", "flac", sampleRate = 96000, bitsPerSample = 24, sampleFormat = "s32")), null, "flac")
+        val args = EffectCopyPlan.arguments("/c/input.flac", "/c/result.flac", wide, Effects(equalizer = rock), all, null)
+        assertEquals("flac", args.after("-c:a"))
+        assertEquals("s32", args.after("-sample_fmt"))
+        assertEquals("96000", args.after("-ar"))
+        assertFalse(args.contains("-b:a"))
+        val narrow = Probe(listOf(Stream(0, "audio", "pcm_s16le", sampleRate = 44100, sampleFormat = "s16")), null, "wav")
+        val wav = EffectCopyPlan.arguments("/c/input.wav", "/c/result.wav", narrow, Effects(equalizer = rock), all, null)
+        assertEquals("pcm_s16le", wav.after("-c:a"))
+        assertFalse(wav.contains("-sample_fmt"))
+    }
+
+    @Test
+    fun videoIsCopiedUnlessTheSpeedChanges() {
+        val probe = Probe(
+            listOf(
+                Stream(0, "video", "hevc"),
+                Stream(1, "audio", "aac", sampleRate = 48000, bitRate = 128_000),
+                Stream(2, "audio", "aac", sampleRate = 48000),
+                Stream(3, "subtitle", "mov_text"),
+                Stream(4, "subtitle", "subrip"),
+            ),
+            60_000.0, "mov,mp4,m4a,3gp,3g2,mj2",
+        )
+        val effects = Effects(speed = 1.5f, compressorMode = AudioDynamics.COMPRESSOR_STRONG)
+        val copied = EffectCopyPlan.arguments("/c/input.mp4", "/c/result.mp4", probe, effects, all - EffectCopyPlan.SPEED, null)
+        assertEquals("[0:1]${windowsCompressor.getValue("strong")}[keytune_audio]", copied.after("-filter_complex"))
+        val maps = copied.windowed(2).filter { it[0] == "-map" }.map { it[1] }
+        assertEquals(listOf("0:0", "[keytune_audio]", "0:3"), maps)
+        assertEquals("copy", copied.after("-c:v"))
+        assertEquals("hvc1", copied.after("-tag:v:0"))
+        assertEquals("copy", copied.after("-c:s"))
+        assertEquals("aac", copied.after("-c:a"))
+        assertEquals("128000", copied.after("-b:a"))
+        assertEquals("+faststart", copied.after("-movflags"))
+
+        val faster = EffectCopyPlan.arguments("/c/input.mp4", "/c/result.mp4", probe, effects, all, null)
+        assertEquals(
+            "[0:1]${windowsCompressor.getValue("strong")},rubberband=tempo=1.5:pitch=1:pitchq=quality:channels=together" +
+                "[keytune_audio];[0:0]setpts=PTS/1.5[keytune_video]",
+            faster.after("-filter_complex"),
+        )
+        assertEquals(listOf("[keytune_video]", "[keytune_audio]"), faster.windowed(2).filter { it[0] == "-map" }.map { it[1] })
+        assertEquals("libx264", faster.after("-c:v:0"))
+        assertEquals("-1", faster.after("-map_chapters"))
+        assertFalse(faster.contains("-c:s"))
+        assertEquals(40_000.0, EffectCopyPlan.outputDurationMs(probe, effects, all)!!, 0.001)
+        assertTrue(EffectCopyPlan.isVideo("mp4", probe))
+        assertEquals("video/mp4", EffectCopyPlan.mime("mp4", true))
+    }
+
+    @Test
+    fun choosesTheOutputExtensionFromTheNameOrTheProbe() {
+        val audio = Probe(listOf(Stream(0, "audio", "opus")), null, "ogg")
+        assertEquals("ogg", EffectCopyPlan.outputExtension("song.OGG", audio))
+        assertEquals("opus", EffectCopyPlan.outputExtension("document", audio))
+        assertEquals("m4a", EffectCopyPlan.outputExtension("x", Probe(listOf(Stream(0, "audio", "aac")), null, "mov,mp4,m4a,3gp,3g2,mj2")))
+        assertNull(EffectCopyPlan.outputExtension("x.midi", Probe(listOf(Stream(0, "audio", "midi")), null, "smf")))
+        assertEquals("audio/webm", EffectCopyPlan.mime("webm", false))
+    }
+
+    @Test
+    fun refusesCopiesThatChangeNothingOrCannotBeEncoded() {
+        val probe = Probe(listOf(Stream(0, "audio", "mp3")), null, "mp3")
+        assertThrows(IllegalArgumentException::class.java) {
+            EffectCopyPlan.arguments("/c/input.mp3", "/c/result.mp3", probe, Effects(equalizer = rock), emptySet(), null)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            EffectCopyPlan.arguments("/c/same.mp3", "/c/same.mp3", probe, Effects(equalizer = rock), all, null)
+        }
+        val ape = Probe(listOf(Stream(0, "audio", "ape")), null, "ape")
+        assertThrows(IllegalArgumentException::class.java) {
+            EffectCopyPlan.arguments("/c/input.ape", "/c/result.mka", ape, Effects(equalizer = rock), all, null)
+        }
+    }
+
+    private fun List<String>.after(option: String): String = this[indexOf(option) + 1]
+
+    /** `build_mpv_equalizer_filter` of each built-in preset, unwrapped from `lavfi=[...]`. */
+    private val windowsEqualizer = mapOf(
+        "flat" to
+            "volume=volume=0.0dB,equalizer=f=60.0:t=o:w=1.001:g=0.0,equalizer=f=170.0:t=o:w=1.185:g=0.0,equalizer" +
+            "=f=310.0:t=o:w=0.910:g=0.0,equalizer=f=600.0:t=o:w=0.845:g=0.0,equalizer=f=1000.0:t=o:w=1.161:g=0.0," +
+            "equalizer=f=3000.0:t=o:w=1.292:g=0.0,equalizer=f=6000.0:t=o:w=1.000:g=0.0,equalizer=f=12000.0:t=o:w=" +
+            "0.611:g=0.0,equalizer=f=14000.0:t=o:w=0.250:g=0.0,equalizer=f=16000.0:t=o:w=0.346:g=0.0,alimiter=lim" +
+            "it=0.97:attack=5:release=50:level=disabled",
+        "classical" to
+            "volume=volume=-1.0dB,equalizer=f=60.0:t=o:w=1.001:g=-1.0,equalizer=f=170.0:t=o:w=1.185:g=-0.5,equali" +
+            "zer=f=310.0:t=o:w=0.910:g=0.0,equalizer=f=600.0:t=o:w=0.845:g=0.5,equalizer=f=1000.0:t=o:w=1.161:g=1" +
+            ".0,equalizer=f=3000.0:t=o:w=1.292:g=1.5,equalizer=f=6000.0:t=o:w=1.000:g=2.0,equalizer=f=12000.0:t=o" +
+            ":w=0.611:g=1.5,equalizer=f=14000.0:t=o:w=0.250:g=1.0,equalizer=f=16000.0:t=o:w=0.346:g=0.5,alimiter=" +
+            "limit=0.97:attack=5:release=50:level=disabled",
+        "club" to
+            "volume=volume=-1.5dB,equalizer=f=60.0:t=o:w=1.001:g=3.0,equalizer=f=170.0:t=o:w=1.185:g=2.5,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=1.0,equalizer=f=600.0:t=o:w=0.845:g=0.0,equalizer=f=1000.0:t=o:w=1.161:g=-0." +
+            "5,equalizer=f=3000.0:t=o:w=1.292:g=0.5,equalizer=f=6000.0:t=o:w=1.000:g=2.0,equalizer=f=12000.0:t=o:" +
+            "w=0.611:g=2.5,equalizer=f=14000.0:t=o:w=0.250:g=2.0,equalizer=f=16000.0:t=o:w=0.346:g=1.0,alimiter=l" +
+            "imit=0.97:attack=5:release=50:level=disabled",
+        "dance" to
+            "volume=volume=-2.0dB,equalizer=f=60.0:t=o:w=1.001:g=3.5,equalizer=f=170.0:t=o:w=1.185:g=3.0,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=1.0,equalizer=f=600.0:t=o:w=0.845:g=-0.5,equalizer=f=1000.0:t=o:w=1.161:g=-1" +
+            ".0,equalizer=f=3000.0:t=o:w=1.292:g=0.0,equalizer=f=6000.0:t=o:w=1.000:g=2.0,equalizer=f=12000.0:t=o" +
+            ":w=0.611:g=3.0,equalizer=f=14000.0:t=o:w=0.250:g=2.5,equalizer=f=16000.0:t=o:w=0.346:g=1.5,alimiter=" +
+            "limit=0.97:attack=5:release=50:level=disabled",
+        "fullbass" to
+            "volume=volume=-2.0dB,equalizer=f=60.0:t=o:w=1.001:g=4.0,equalizer=f=170.0:t=o:w=1.185:g=3.0,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=1.5,equalizer=f=600.0:t=o:w=0.845:g=0.0,equalizer=f=1000.0:t=o:w=1.161:g=-1." +
+            "0,equalizer=f=3000.0:t=o:w=1.292:g=-1.5,equalizer=f=6000.0:t=o:w=1.000:g=-2.0,equalizer=f=12000.0:t=" +
+            "o:w=0.611:g=-2.5,equalizer=f=14000.0:t=o:w=0.250:g=-2.0,equalizer=f=16000.0:t=o:w=0.346:g=-1.5,alimi" +
+            "ter=limit=0.97:attack=5:release=50:level=disabled",
+        "fullbasstreble" to
+            "volume=volume=-1.5dB,equalizer=f=60.0:t=o:w=1.001:g=3.0,equalizer=f=170.0:t=o:w=1.185:g=2.0,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=0.5,equalizer=f=600.0:t=o:w=0.845:g=-1.0,equalizer=f=1000.0:t=o:w=1.161:g=-1" +
+            ".5,equalizer=f=3000.0:t=o:w=1.292:g=-0.5,equalizer=f=6000.0:t=o:w=1.000:g=1.5,equalizer=f=12000.0:t=" +
+            "o:w=0.611:g=3.0,equalizer=f=14000.0:t=o:w=0.250:g=2.5,equalizer=f=16000.0:t=o:w=0.346:g=2.0,alimiter" +
+            "=limit=0.97:attack=5:release=50:level=disabled",
+        "fulltreble" to
+            "volume=volume=-2.0dB,equalizer=f=60.0:t=o:w=1.001:g=-2.5,equalizer=f=170.0:t=o:w=1.185:g=-2.0,equali" +
+            "zer=f=310.0:t=o:w=0.910:g=-1.5,equalizer=f=600.0:t=o:w=0.845:g=-0.5,equalizer=f=1000.0:t=o:w=1.161:g" +
+            "=0.5,equalizer=f=3000.0:t=o:w=1.292:g=1.5,equalizer=f=6000.0:t=o:w=1.000:g=3.0,equalizer=f=12000.0:t" +
+            "=o:w=0.611:g=4.0,equalizer=f=14000.0:t=o:w=0.250:g=3.5,equalizer=f=16000.0:t=o:w=0.346:g=3.0,alimite" +
+            "r=limit=0.97:attack=5:release=50:level=disabled",
+        "headphones" to
+            "volume=volume=-1.5dB,equalizer=f=60.0:t=o:w=1.001:g=1.5,equalizer=f=170.0:t=o:w=1.185:g=1.0,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=0.0,equalizer=f=600.0:t=o:w=0.845:g=-0.5,equalizer=f=1000.0:t=o:w=1.161:g=0." +
+            "0,equalizer=f=3000.0:t=o:w=1.292:g=1.0,equalizer=f=6000.0:t=o:w=1.000:g=2.0,equalizer=f=12000.0:t=o:" +
+            "w=0.611:g=2.5,equalizer=f=14000.0:t=o:w=0.250:g=2.0,equalizer=f=16000.0:t=o:w=0.346:g=1.5,alimiter=l" +
+            "imit=0.97:attack=5:release=50:level=disabled",
+        "largehall" to
+            "volume=volume=-1.0dB,equalizer=f=60.0:t=o:w=1.001:g=2.0,equalizer=f=170.0:t=o:w=1.185:g=1.5,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=0.5,equalizer=f=600.0:t=o:w=0.845:g=-0.5,equalizer=f=1000.0:t=o:w=1.161:g=-1" +
+            ".0,equalizer=f=3000.0:t=o:w=1.292:g=0.5,equalizer=f=6000.0:t=o:w=1.000:g=1.5,equalizer=f=12000.0:t=o" +
+            ":w=0.611:g=2.0,equalizer=f=14000.0:t=o:w=0.250:g=1.5,equalizer=f=16000.0:t=o:w=0.346:g=1.0,alimiter=" +
+            "limit=0.97:attack=5:release=50:level=disabled",
+        "live" to
+            "volume=volume=-1.0dB,equalizer=f=60.0:t=o:w=1.001:g=1.0,equalizer=f=170.0:t=o:w=1.185:g=0.5,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=0.0,equalizer=f=600.0:t=o:w=0.845:g=0.5,equalizer=f=1000.0:t=o:w=1.161:g=1.0" +
+            ",equalizer=f=3000.0:t=o:w=1.292:g=1.5,equalizer=f=6000.0:t=o:w=1.000:g=1.5,equalizer=f=12000.0:t=o:w" +
+            "=0.611:g=1.0,equalizer=f=14000.0:t=o:w=0.250:g=0.5,equalizer=f=16000.0:t=o:w=0.346:g=0.0,alimiter=li" +
+            "mit=0.97:attack=5:release=50:level=disabled",
+        "party" to
+            "volume=volume=-2.0dB,equalizer=f=60.0:t=o:w=1.001:g=3.0,equalizer=f=170.0:t=o:w=1.185:g=2.5,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=0.5,equalizer=f=600.0:t=o:w=0.845:g=-0.5,equalizer=f=1000.0:t=o:w=1.161:g=-1" +
+            ".0,equalizer=f=3000.0:t=o:w=1.292:g=0.0,equalizer=f=6000.0:t=o:w=1.000:g=1.0,equalizer=f=12000.0:t=o" +
+            ":w=0.611:g=3.0,equalizer=f=14000.0:t=o:w=0.250:g=2.5,equalizer=f=16000.0:t=o:w=0.346:g=1.5,alimiter=" +
+            "limit=0.97:attack=5:release=50:level=disabled",
+        "pop" to
+            "volume=volume=-1.0dB,equalizer=f=60.0:t=o:w=1.001:g=1.5,equalizer=f=170.0:t=o:w=1.185:g=1.0,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=0.0,equalizer=f=600.0:t=o:w=0.845:g=-0.5,equalizer=f=1000.0:t=o:w=1.161:g=0." +
+            "5,equalizer=f=3000.0:t=o:w=1.292:g=1.5,equalizer=f=6000.0:t=o:w=1.000:g=1.0,equalizer=f=12000.0:t=o:" +
+            "w=0.611:g=1.0,equalizer=f=14000.0:t=o:w=0.250:g=0.5,equalizer=f=16000.0:t=o:w=0.346:g=0.0,alimiter=l" +
+            "imit=0.97:attack=5:release=50:level=disabled",
+        "reggae" to
+            "volume=volume=-1.5dB,equalizer=f=60.0:t=o:w=1.001:g=3.0,equalizer=f=170.0:t=o:w=1.185:g=2.5,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=1.0,equalizer=f=600.0:t=o:w=0.845:g=-0.5,equalizer=f=1000.0:t=o:w=1.161:g=-1" +
+            ".0,equalizer=f=3000.0:t=o:w=1.292:g=0.0,equalizer=f=6000.0:t=o:w=1.000:g=0.5,equalizer=f=12000.0:t=o" +
+            ":w=0.611:g=1.0,equalizer=f=14000.0:t=o:w=0.250:g=0.5,equalizer=f=16000.0:t=o:w=0.346:g=0.0,alimiter=" +
+            "limit=0.97:attack=5:release=50:level=disabled",
+        "rock" to
+            "volume=volume=-1.5dB,equalizer=f=60.0:t=o:w=1.001:g=2.0,equalizer=f=170.0:t=o:w=1.185:g=1.0,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=-0.5,equalizer=f=600.0:t=o:w=0.845:g=-1.5,equalizer=f=1000.0:t=o:w=1.161:g=-" +
+            "0.5,equalizer=f=3000.0:t=o:w=1.292:g=1.5,equalizer=f=6000.0:t=o:w=1.000:g=2.5,equalizer=f=12000.0:t=" +
+            "o:w=0.611:g=2.0,equalizer=f=14000.0:t=o:w=0.250:g=1.5,equalizer=f=16000.0:t=o:w=0.346:g=1.0,alimiter" +
+            "=limit=0.97:attack=5:release=50:level=disabled",
+        "ska" to
+            "volume=volume=-1.0dB,equalizer=f=60.0:t=o:w=1.001:g=1.5,equalizer=f=170.0:t=o:w=1.185:g=1.0,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=0.0,equalizer=f=600.0:t=o:w=0.845:g=0.5,equalizer=f=1000.0:t=o:w=1.161:g=1.0" +
+            ",equalizer=f=3000.0:t=o:w=1.292:g=1.5,equalizer=f=6000.0:t=o:w=1.000:g=2.0,equalizer=f=12000.0:t=o:w" +
+            "=0.611:g=2.0,equalizer=f=14000.0:t=o:w=0.250:g=1.5,equalizer=f=16000.0:t=o:w=0.346:g=1.0,alimiter=li" +
+            "mit=0.97:attack=5:release=50:level=disabled",
+        "soft" to
+            "volume=volume=-0.5dB,equalizer=f=60.0:t=o:w=1.001:g=1.0,equalizer=f=170.0:t=o:w=1.185:g=0.5,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=0.0,equalizer=f=600.0:t=o:w=0.845:g=-0.5,equalizer=f=1000.0:t=o:w=1.161:g=-0" +
+            ".5,equalizer=f=3000.0:t=o:w=1.292:g=0.0,equalizer=f=6000.0:t=o:w=1.000:g=0.5,equalizer=f=12000.0:t=o" +
+            ":w=0.611:g=1.0,equalizer=f=14000.0:t=o:w=0.250:g=0.5,equalizer=f=16000.0:t=o:w=0.346:g=0.0,alimiter=" +
+            "limit=0.97:attack=5:release=50:level=disabled",
+        "softrock" to
+            "volume=volume=-1.0dB,equalizer=f=60.0:t=o:w=1.001:g=1.5,equalizer=f=170.0:t=o:w=1.185:g=1.0,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=0.5,equalizer=f=600.0:t=o:w=0.845:g=0.0,equalizer=f=1000.0:t=o:w=1.161:g=0.0" +
+            ",equalizer=f=3000.0:t=o:w=1.292:g=1.0,equalizer=f=6000.0:t=o:w=1.000:g=1.5,equalizer=f=12000.0:t=o:w" +
+            "=0.611:g=1.5,equalizer=f=14000.0:t=o:w=0.250:g=1.0,equalizer=f=16000.0:t=o:w=0.346:g=0.5,alimiter=li" +
+            "mit=0.97:attack=5:release=50:level=disabled",
+        "techno" to
+            "volume=volume=-2.0dB,equalizer=f=60.0:t=o:w=1.001:g=4.0,equalizer=f=170.0:t=o:w=1.185:g=3.0,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=1.0,equalizer=f=600.0:t=o:w=0.845:g=-1.0,equalizer=f=1000.0:t=o:w=1.161:g=-1" +
+            ".0,equalizer=f=3000.0:t=o:w=1.292:g=0.5,equalizer=f=6000.0:t=o:w=1.000:g=2.5,equalizer=f=12000.0:t=o" +
+            ":w=0.611:g=3.5,equalizer=f=14000.0:t=o:w=0.250:g=3.0,equalizer=f=16000.0:t=o:w=0.346:g=1.5,alimiter=" +
+            "limit=0.97:attack=5:release=50:level=disabled",
+        "fmradio" to
+            "volume=volume=-2.0dB,highpass=f=40,lowpass=f=15000,equalizer=f=60.0:t=o:w=1.001:g=3.0,equalizer=f=17" +
+            "0.0:t=o:w=1.185:g=2.0,equalizer=f=310.0:t=o:w=0.910:g=-1.0,equalizer=f=600.0:t=o:w=0.845:g=-1.5,equa" +
+            "lizer=f=1000.0:t=o:w=1.161:g=0.0,equalizer=f=3000.0:t=o:w=1.292:g=2.0,equalizer=f=6000.0:t=o:w=1.000" +
+            ":g=3.0,equalizer=f=12000.0:t=o:w=0.611:g=1.5,equalizer=f=14000.0:t=o:w=0.250:g=-2.0,equalizer=f=1600" +
+            "0.0:t=o:w=0.346:g=-4.0,acompressor=threshold=0.089:ratio=4:attack=5:release=60:knee=4:makeup=2.8,ali" +
+            "miter=limit=0.97:attack=5:release=50:level=disabled",
+        "fmradiowarm" to
+            "volume=volume=-2.0dB,highpass=f=30,lowpass=f=15000,equalizer=f=60.0:t=o:w=1.001:g=3.5,equalizer=f=17" +
+            "0.0:t=o:w=1.185:g=3.0,equalizer=f=310.0:t=o:w=0.910:g=1.5,equalizer=f=600.0:t=o:w=0.845:g=0.0,equali" +
+            "zer=f=1000.0:t=o:w=1.161:g=-0.5,equalizer=f=3000.0:t=o:w=1.292:g=0.5,equalizer=f=6000.0:t=o:w=1.000:" +
+            "g=1.0,equalizer=f=12000.0:t=o:w=0.611:g=0.5,equalizer=f=14000.0:t=o:w=0.250:g=-1.5,equalizer=f=16000" +
+            ".0:t=o:w=0.346:g=-3.0,acompressor=threshold=0.125:ratio=2.5:attack=25:release=250:knee=6:makeup=2,al" +
+            "imiter=limit=0.97:attack=5:release=50:level=disabled",
+        "amradio" to
+            "volume=volume=-2.0dB,highpass=f=150,highpass=f=150,lowpass=f=4500,lowpass=f=4500,pan=stereo|c0=0.5*c" +
+            "0+0.5*c1|c1=0.5*c0+0.5*c1,equalizer=f=60.0:t=o:w=1.001:g=-4.0,equalizer=f=170.0:t=o:w=1.185:g=-2.0,e" +
+            "qualizer=f=310.0:t=o:w=0.910:g=0.0,equalizer=f=600.0:t=o:w=0.845:g=2.0,equalizer=f=1000.0:t=o:w=1.16" +
+            "1:g=3.0,equalizer=f=3000.0:t=o:w=1.292:g=2.0,equalizer=f=6000.0:t=o:w=1.000:g=-2.0,equalizer=f=12000" +
+            ".0:t=o:w=0.611:g=-4.0,equalizer=f=14000.0:t=o:w=0.250:g=-4.0,equalizer=f=16000.0:t=o:w=0.346:g=-4.0," +
+            "acompressor=threshold=0.1:ratio=4:attack=5:release=100:knee=4:makeup=2.5,alimiter=limit=0.97:attack=" +
+            "5:release=50:level=disabled",
+        "telephone" to
+            "volume=volume=-2.0dB,highpass=f=300,highpass=f=300,lowpass=f=3400,lowpass=f=3400,pan=stereo|c0=0.5*c" +
+            "0+0.5*c1|c1=0.5*c0+0.5*c1,equalizer=f=60.0:t=o:w=1.001:g=-4.0,equalizer=f=170.0:t=o:w=1.185:g=-4.0,e" +
+            "qualizer=f=310.0:t=o:w=0.910:g=-2.0,equalizer=f=600.0:t=o:w=0.845:g=2.0,equalizer=f=1000.0:t=o:w=1.1" +
+            "61:g=4.0,equalizer=f=3000.0:t=o:w=1.292:g=2.0,equalizer=f=6000.0:t=o:w=1.000:g=-4.0,equalizer=f=1200" +
+            "0.0:t=o:w=0.611:g=-4.0,equalizer=f=14000.0:t=o:w=0.250:g=-4.0,equalizer=f=16000.0:t=o:w=0.346:g=-4.0" +
+            ",acompressor=threshold=0.1:ratio=3:attack=5:release=100:knee=4:makeup=2,alimiter=limit=0.97:attack=5" +
+            ":release=50:level=disabled",
+        "vinyl" to
+            "volume=volume=-1.5dB,highpass=f=40,lowpass=f=9000,equalizer=f=60.0:t=o:w=1.001:g=1.0,equalizer=f=170" +
+            ".0:t=o:w=1.185:g=2.0,equalizer=f=310.0:t=o:w=0.910:g=1.5,equalizer=f=600.0:t=o:w=0.845:g=0.5,equaliz" +
+            "er=f=1000.0:t=o:w=1.161:g=0.0,equalizer=f=3000.0:t=o:w=1.292:g=-0.5,equalizer=f=6000.0:t=o:w=1.000:g" +
+            "=-1.5,equalizer=f=12000.0:t=o:w=0.611:g=-3.0,equalizer=f=14000.0:t=o:w=0.250:g=-4.0,equalizer=f=1600" +
+            "0.0:t=o:w=0.346:g=-4.0,alimiter=limit=0.97:attack=5:release=50:level=disabled",
+        "neighborparty" to
+            "volume=volume=-4.0dB,lowpass=f=350,lowpass=f=350,pan=stereo|c0=0.5*c0+0.5*c1|c1=0.5*c0+0.5*c1,equali" +
+            "zer=f=60.0:t=o:w=1.001:g=3.0,equalizer=f=170.0:t=o:w=1.185:g=2.0,equalizer=f=310.0:t=o:w=0.910:g=0.0" +
+            ",equalizer=f=600.0:t=o:w=0.845:g=-2.0,equalizer=f=1000.0:t=o:w=1.161:g=-4.0,equalizer=f=3000.0:t=o:w" +
+            "=1.292:g=-4.0,equalizer=f=6000.0:t=o:w=1.000:g=-4.0,equalizer=f=12000.0:t=o:w=0.611:g=-4.0,equalizer" +
+            "=f=14000.0:t=o:w=0.250:g=-4.0,equalizer=f=16000.0:t=o:w=0.346:g=-4.0,aecho=0.8:0.6:45:0.35,alimiter=" +
+            "limit=0.97:attack=5:release=50:level=disabled",
+        "carsound" to
+            "volume=volume=-3.0dB,bass=g=8:f=70:w=0.8,equalizer=f=60.0:t=o:w=1.001:g=4.0,equalizer=f=170.0:t=o:w=" +
+            "1.185:g=3.0,equalizer=f=310.0:t=o:w=0.910:g=0.0,equalizer=f=600.0:t=o:w=0.845:g=-2.0,equalizer=f=100" +
+            "0.0:t=o:w=1.161:g=-1.5,equalizer=f=3000.0:t=o:w=1.292:g=0.0,equalizer=f=6000.0:t=o:w=1.000:g=1.0,equ" +
+            "alizer=f=12000.0:t=o:w=0.611:g=1.5,equalizer=f=14000.0:t=o:w=0.250:g=1.0,equalizer=f=16000.0:t=o:w=0" +
+            ".346:g=0.0,acompressor=threshold=0.1:ratio=4:attack=10:release=150:knee=4:makeup=2,alimiter=limit=0." +
+            "97:attack=5:release=50:level=disabled",
+    )
+
+    private val windowsCustomEqualizer =
+        "volume=volume=-6.0dB,equalizer=f=60.0:t=o:w=1.001:g=6.0,equalizer=f=170.0:t=o:w=1.185:g=2.5,equalize" +
+            "r=f=310.0:t=o:w=0.910:g=-3.0,equalizer=f=600.0:t=o:w=0.845:g=0.0,equalizer=f=1000.0:t=o:w=1.161:g=0." +
+            "0,equalizer=f=3000.0:t=o:w=1.292:g=0.0,equalizer=f=6000.0:t=o:w=1.000:g=0.0,equalizer=f=12000.0:t=o:" +
+            "w=0.611:g=0.0,equalizer=f=14000.0:t=o:w=0.250:g=0.0,equalizer=f=16000.0:t=o:w=0.346:g=12.0,alimiter=" +
+            "limit=0.97:attack=5:release=50:level=disabled"
+
+    private val windowsEffect = mapOf(
+        "8d" to
+            "aformat=sample_rates=48000:channel_layouts=stereo:sample_fmts=fltp,volume=-6dB,asetnsamples=n=512:p=" +
+            "0,asplit=2[direct][wet];[direct]channelsplit=channel_layout=stereo[s0][s1];[s0]acrossover=split=160 " +
+            "750 2600 6500:order=4th[s0bass][s0b0][s0b1][s0b2][s0b3];[s0bass]volume=6dB,adelay=16S[bass0];[s0b1]a" +
+            "delay=16S,asplit=2[s0b1l][s0b1r];[s0b1l]volume=volume='exp(-0.51808*sin((0.502655*if(isnan(t),0,t)-0" +
+            ".349066))-0.31085*pow(sin((0.502655*if(isnan(t),0,t)-0.349066)),2)-0.17269*(cos((0.502655*if(isnan(t" +
+            "),0,t)-0.349066))-0.4))':eval=frame:precision=float[s0b1lo];[s0b1r]volume=volume='exp(0.51808*sin((0" +
+            ".502655*if(isnan(t),0,t)-0.349066))-0.31085*pow(sin((0.502655*if(isnan(t),0,t)-0.349066)),2)-0.17269" +
+            "*(cos((0.502655*if(isnan(t),0,t)-0.349066))-0.4))':eval=frame:precision=float[s0b1ro];[s0b2]adelay=1" +
+            "6S,asplit=2[s0b2l][s0b2r];[s0b2l]volume=volume='exp(-0.80590*sin((0.502655*if(isnan(t),0,t)-0.349066" +
+            "))-0.48354*pow(sin((0.502655*if(isnan(t),0,t)-0.349066)),2)+0.51808*(cos((0.502655*if(isnan(t),0,t)-" +
+            "0.349066))-0.4))':eval=frame:precision=float[s0b2lo];[s0b2r]volume=volume='exp(0.80590*sin((0.502655" +
+            "*if(isnan(t),0,t)-0.349066))-0.48354*pow(sin((0.502655*if(isnan(t),0,t)-0.349066)),2)+0.51808*(cos((" +
+            "0.502655*if(isnan(t),0,t)-0.349066))-0.4))':eval=frame:precision=float[s0b2ro];[s0b3]adelay=16S,aspl" +
+            "it=2[s0b3l][s0b3r];[s0b3l]volume=volume='exp(-1.09373*sin((0.502655*if(isnan(t),0,t)-0.349066))-0.65" +
+            "624*pow(sin((0.502655*if(isnan(t),0,t)-0.349066)),2)+0.57565*(cos((0.502655*if(isnan(t),0,t)-0.34906" +
+            "6))-0.4))':eval=frame:precision=float[s0b3lo];[s0b3r]volume=volume='exp(1.09373*sin((0.502655*if(isn" +
+            "an(t),0,t)-0.349066))-0.65624*pow(sin((0.502655*if(isnan(t),0,t)-0.349066)),2)+0.57565*(cos((0.50265" +
+            "5*if(isnan(t),0,t)-0.349066))-0.4))':eval=frame:precision=float[s0b3ro];[s0b0]asplit=5[s0t0][s0t1][s" +
+            "0t2][s0t3][s0t4];[s0t0]volume=volume='max(0,1-abs(1.93750*sin((0.502655*if(isnan(t),0,t)-0.349066))+" +
+            "2))':eval=frame:precision=float[s0w0];[s0t1]volume=volume='max(0,1-abs(1.93750*sin((0.502655*if(isna" +
+            "n(t),0,t)-0.349066))+1))':eval=frame:precision=float[s0w1];[s0t2]volume=volume='max(0,1-abs(1.93750*" +
+            "sin((0.502655*if(isnan(t),0,t)-0.349066))+0))':eval=frame:precision=float[s0w2];[s0t3]volume=volume=" +
+            "'max(0,1-abs(1.93750*sin((0.502655*if(isnan(t),0,t)-0.349066))-1))':eval=frame:precision=float[s0w3]" +
+            ";[s0t4]volume=volume='max(0,1-abs(1.93750*sin((0.502655*if(isnan(t),0,t)-0.349066))-2))':eval=frame:" +
+            "precision=float[s0w4];[s1]acrossover=split=160 750 2600 6500:order=4th[s1bass][s1b0][s1b1][s1b2][s1b" +
+            "3];[s1bass]volume=6dB,adelay=16S[bass1];[s1b1]adelay=16S,asplit=2[s1b1l][s1b1r];[s1b1l]volume=volume" +
+            "='exp(-0.51808*sin((0.502655*if(isnan(t),0,t)+0.349066))-0.31085*pow(sin((0.502655*if(isnan(t),0,t)+" +
+            "0.349066)),2)-0.17269*(cos((0.502655*if(isnan(t),0,t)+0.349066))-0.4))':eval=frame:precision=float[s" +
+            "1b1lo];[s1b1r]volume=volume='exp(0.51808*sin((0.502655*if(isnan(t),0,t)+0.349066))-0.31085*pow(sin((" +
+            "0.502655*if(isnan(t),0,t)+0.349066)),2)-0.17269*(cos((0.502655*if(isnan(t),0,t)+0.349066))-0.4))':ev" +
+            "al=frame:precision=float[s1b1ro];[s1b2]adelay=16S,asplit=2[s1b2l][s1b2r];[s1b2l]volume=volume='exp(-" +
+            "0.80590*sin((0.502655*if(isnan(t),0,t)+0.349066))-0.48354*pow(sin((0.502655*if(isnan(t),0,t)+0.34906" +
+            "6)),2)+0.51808*(cos((0.502655*if(isnan(t),0,t)+0.349066))-0.4))':eval=frame:precision=float[s1b2lo];" +
+            "[s1b2r]volume=volume='exp(0.80590*sin((0.502655*if(isnan(t),0,t)+0.349066))-0.48354*pow(sin((0.50265" +
+            "5*if(isnan(t),0,t)+0.349066)),2)+0.51808*(cos((0.502655*if(isnan(t),0,t)+0.349066))-0.4))':eval=fram" +
+            "e:precision=float[s1b2ro];[s1b3]adelay=16S,asplit=2[s1b3l][s1b3r];[s1b3l]volume=volume='exp(-1.09373" +
+            "*sin((0.502655*if(isnan(t),0,t)+0.349066))-0.65624*pow(sin((0.502655*if(isnan(t),0,t)+0.349066)),2)+" +
+            "0.57565*(cos((0.502655*if(isnan(t),0,t)+0.349066))-0.4))':eval=frame:precision=float[s1b3lo];[s1b3r]" +
+            "volume=volume='exp(1.09373*sin((0.502655*if(isnan(t),0,t)+0.349066))-0.65624*pow(sin((0.502655*if(is" +
+            "nan(t),0,t)+0.349066)),2)+0.57565*(cos((0.502655*if(isnan(t),0,t)+0.349066))-0.4))':eval=frame:preci" +
+            "sion=float[s1b3ro];[s1b0]asplit=5[s1t0][s1t1][s1t2][s1t3][s1t4];[s1t0]volume=volume='max(0,1-abs(1.9" +
+            "3750*sin((0.502655*if(isnan(t),0,t)+0.349066))+2))':eval=frame:precision=float[s1w0];[s1t1]volume=vo" +
+            "lume='max(0,1-abs(1.93750*sin((0.502655*if(isnan(t),0,t)+0.349066))+1))':eval=frame:precision=float[" +
+            "s1w1];[s1t2]volume=volume='max(0,1-abs(1.93750*sin((0.502655*if(isnan(t),0,t)+0.349066))+0))':eval=f" +
+            "rame:precision=float[s1w2];[s1t3]volume=volume='max(0,1-abs(1.93750*sin((0.502655*if(isnan(t),0,t)+0" +
+            ".349066))-1))':eval=frame:precision=float[s1w3];[s1t4]volume=volume='max(0,1-abs(1.93750*sin((0.5026" +
+            "55*if(isnan(t),0,t)+0.349066))-2))':eval=frame:precision=float[s1w4];[s0w0][s1w0]amix=inputs=2:norma" +
+            "lize=0,asplit=2[k0l][k0r];[k0l]adelay=0S[k0lo];[k0r]adelay=32S[k0ro];[s0w1][s1w1]amix=inputs=2:norma" +
+            "lize=0,asplit=2[k1l][k1r];[k1l]adelay=8S[k1lo];[k1r]adelay=24S[k1ro];[s0w2][s1w2]amix=inputs=2:norma" +
+            "lize=0,asplit=2[k2l][k2r];[k2l]adelay=16S[k2lo];[k2r]adelay=16S[k2ro];[s0w3][s1w3]amix=inputs=2:norm" +
+            "alize=0,asplit=2[k3l][k3r];[k3l]adelay=24S[k3lo];[k3r]adelay=8S[k3ro];[s0w4][s1w4]amix=inputs=2:norm" +
+            "alize=0,asplit=2[k4l][k4r];[k4l]adelay=32S[k4lo];[k4r]adelay=0S[k4ro];[k0lo][k1lo][k2lo][k3lo][k4lo]" +
+            "amix=inputs=5:normalize=0,volume=1.5dB,volume=volume='exp(-0.17269*sin((0.502655*if(isnan(t),0,t)+0." +
+            "000000))-0.10362*pow(sin((0.502655*if(isnan(t),0,t)+0.000000)),2)+0.00000*(cos((0.502655*if(isnan(t)" +
+            ",0,t)+0.000000))-0.4))':eval=frame:precision=float[lowl];[k0ro][k1ro][k2ro][k3ro][k4ro]amix=inputs=5" +
+            ":normalize=0,volume=1.5dB,volume=volume='exp(0.17269*sin((0.502655*if(isnan(t),0,t)+0.000000))-0.103" +
+            "62*pow(sin((0.502655*if(isnan(t),0,t)+0.000000)),2)+0.00000*(cos((0.502655*if(isnan(t),0,t)+0.000000" +
+            "))-0.4))':eval=frame:precision=float[lowr];[wet]pan=mono|c0=0.5*c0+0.5*c1,asplit=2[wl][wr];[wl]volum" +
+            "e=volume='0.5*(1-0.3*cos((0.502655*if(isnan(t),0,t)+0.000000))+0.15*sin((0.502655*if(isnan(t),0,t)+0" +
+            ".000000)))':eval=frame:precision=float[vl];anoisesrc=r=48000:d=0.9:c=white:seed=11,highpass=f=150,lo" +
+            "wpass=f=2500,aeval='val(0)*1.0*exp(-7.5*t)*min(1,t/0.012)':c=same[nl0];anoisesrc=r=48000:d=0.9:c=whi" +
+            "te:seed=37,highpass=f=2500,lowpass=f=9000,aeval='val(0)*0.5*exp(-14.0*t)*min(1,t/0.012)':c=same[nl1]" +
+            ";[nl0][nl1]amix=inputs=2:normalize=0,aformat=sample_fmts=fltp:channel_layouts=mono[irl];[vl][irl]afi" +
+            "r=dry=1:wet=1:irnorm=2:minp=2048:maxp=8192[rooml];[wr]volume=volume='0.5*(1-0.3*cos((0.502655*if(isn" +
+            "an(t),0,t)+0.000000))-0.15*sin((0.502655*if(isnan(t),0,t)+0.000000)))':eval=frame:precision=float[vr" +
+            "];anoisesrc=r=48000:d=0.9:c=white:seed=23,highpass=f=150,lowpass=f=2500,aeval='val(0)*1.0*exp(-7.5*t" +
+            ")*min(1,t/0.012)':c=same[nr0];anoisesrc=r=48000:d=0.9:c=white:seed=41,highpass=f=2500,lowpass=f=9000" +
+            ",aeval='val(0)*0.5*exp(-14.0*t)*min(1,t/0.012)':c=same[nr1];[nr0][nr1]amix=inputs=2:normalize=0,afor" +
+            "mat=sample_fmts=fltp:channel_layouts=mono[irr];[vr][irr]afir=dry=1:wet=1:irnorm=2:minp=2048:maxp=819" +
+            "2[roomr];[bass0][s0b1lo][s0b2lo][s0b3lo][s1b1lo][s1b2lo][s1b3lo][lowl][rooml]amix=inputs=9:normalize" +
+            "=0,aformat=channel_layouts=mono[earl];[s0b1ro][s0b2ro][s0b3ro][bass1][s1b1ro][s1b2ro][s1b3ro][lowr][" +
+            "roomr]amix=inputs=9:normalize=0,aformat=channel_layouts=mono[earr];[earl][earr]join=inputs=2:channel" +
+            "_layout=stereo,alimiter=limit=0.97:attack=5:release=50:level=disabled",
+        "hall" to
+            "aecho=0.8:0.85:60|90|130:0.35|0.25|0.15",
+        "cinema" to
+            "aformat=sample_rates=48000:sample_fmts=fltp,asplit=6[screen][front][sides][rear][cross][room];[scree" +
+            "n]pan=stereo|FL=0.79*FL+0.72*FC+0.40*LFE|FR=0.79*FR+0.72*FC+0.40*LFE[direct];[front]pan=stereo|FL=0." +
+            "14*FR|FR=0.14*FL,lowpass=f=2200,adelay=0.30:all=1[front_far];[sides]pan=stereo|FL=0.80*SL|FR=0.80*SR" +
+            ",lowpass=f=7500[side_near];[rear]pan=stereo|FL=0.77*BL+0.42*BC|FR=0.77*BR+0.42*BC,lowpass=f=3900,ade" +
+            "lay=2:all=1[rear_near];[cross]pan=stereo|FL=0.24*SR+0.29*BR+0.12*BC|FR=0.24*SL+0.29*BL+0.12*BC,lowpa" +
+            "ss=f=1700,adelay=0.65:all=1[surround_far];[room]pan=stereo|FL=0.46*FL-0.38*FR+0.08*FC+0.38*SL+0.42*B" +
+            "L+0.18*BC|FR=0.46*FR-0.38*FL+0.08*FC+0.38*SR+0.42*BR+0.18*BC,highpass=f=170,adelay=8|12[room_send];a" +
+            "noisesrc=r=48000:d=0.55:c=white:seed=11,highpass=f=150,lowpass=f=2500,aeval='val(0)*1.0*exp(-7.5*t)*" +
+            "min(1,t/0.018)':c=same[nl0];anoisesrc=r=48000:d=0.55:c=white:seed=37,highpass=f=2500,lowpass=f=9000," +
+            "aeval='val(0)*0.5*exp(-14.0*t)*min(1,t/0.018)':c=same[nl1];[nl0][nl1]amix=inputs=2:normalize=0,aform" +
+            "at=sample_fmts=fltp:channel_layouts=mono[irl];anoisesrc=r=48000:d=0.55:c=white:seed=23,highpass=f=15" +
+            "0,lowpass=f=2500,aeval='val(0)*1.0*exp(-7.5*t)*min(1,t/0.018)':c=same[nr0];anoisesrc=r=48000:d=0.55:" +
+            "c=white:seed=41,highpass=f=2500,lowpass=f=9000,aeval='val(0)*0.5*exp(-14.0*t)*min(1,t/0.018)':c=same" +
+            "[nr1];[nr0][nr1]amix=inputs=2:normalize=0,aformat=sample_fmts=fltp:channel_layouts=mono[irr];[irl][i" +
+            "rr]join=inputs=2:channel_layout=stereo:map=0.0-FL|1.0-FR[room_ir];[room_send][room_ir]afir=irnorm=2:" +
+            "irlink=0:minp=512:maxp=8192,volume=0.65[reflections];[direct][front_far][side_near][rear_near][surro" +
+            "und_far][reflections]amix=inputs=6:duration=first:normalize=0,alimiter=limit=0.95:attack=3:release=6" +
+            "0:level=0:latency=1",
+    )
+
+    private val windowsNormalization = "dynaudnorm=f=100:g=51:p=0.9:m=8:r=0.2"
+
+    private val windowsCompressor = mapOf(
+        "light" to "acompressor=threshold=0.178:ratio=2:attack=20:release=250:knee=6:makeup=1.6,alimiter=limit=0.97:attack=5:release=50:level=disabled",
+        "strong" to "acompressor=threshold=0.1:ratio=4:attack=5:release=100:knee=4:makeup=2.5,alimiter=limit=0.97:attack=5:release=50:level=disabled",
+        "night" to "acompressor=threshold=0.016:ratio=6:attack=10:release=400:knee=8:makeup=6,alimiter=limit=0.97:attack=5:release=50:level=disabled",
+    )
+}
