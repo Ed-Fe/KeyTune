@@ -12216,6 +12216,10 @@ msgid "Tempo personalizado (minutos)"
 msgstr ""
 
 #: src/player/frames/playback/controls.py
+msgid "Tempo: carregando a mídia."
+msgstr ""
+
+#: src/player/frames/playback/controls.py
 #: src/player/frames/ui.py
 #: src/player/quick_player/panel.py
 msgid "Tempo: nenhuma mídia carregada."

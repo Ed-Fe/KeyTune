@@ -81,6 +81,10 @@
 - **Apertura de las pistas de YouTube Music**: YouTube.js había dejado de abrir las pistas, porque YouTube empezó a pedir una prueba de que no eres un robot y a cortar el archivo, y cada pista esperaba de 8 a 9 segundos a yt-dlp. Ahora pide el audio de la misma forma que yt-dlp y la pista se abre en menos de 1 segundo. yt-dlp entra cuando YouTube.js no puede: transmisiones en directo, videos con restricción de edad, videos para niños, o cuando YouTube bloquea YouTube.js. Tras 3 fallos seguidos, KeyTune usa solo yt-dlp durante 5 minutos, en vez de esperar a que YouTube.js falle en cada pista. La búsqueda anticipada de la siguiente pista tampoco compite ya por el procesador con la pista que pediste.
 - **Saltar una pista de YouTube Music con crossfade**: con el crossfade en el cambio manual activado, saltar a una pista aún no cargada podía dejar a KeyTune varios segundos sin cambiar el título ni anunciar nada, y había que pulsar `Inicio` y `Espacio` para destrabarlo. Ahora la pista entra directo cuando todavía hay que cargarla; mientras un crossfade espera, `Espacio` o `Inicio` devuelven la selección a la pista que sigue sonando.
 
+#### Reproducción y AutoDJ
+
+- **Tiempo al cambiar de medio**: al abrir otro enlace u otra pista, la barra de tiempo y la `T` seguían con la posición y la duración del medio anterior hasta que empezaba el nuevo. Mientras el nuevo carga, la barra dice **Tiempo: cargando el medio.** y la `T` avisa que todavía está cargando.
+
 #### Accesibilidad
 
 - **Descripción del editor de ajustes del ecualizador**: al abrirse, el lector de pantalla ahora lee solo la introducción, sin las ayudas ni las etiquetas de las bandas.

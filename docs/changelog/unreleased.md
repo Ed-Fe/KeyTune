@@ -81,6 +81,10 @@
 - **Abertura das faixas do YouTube Music**: o YouTube.js tinha deixado de abrir as faixas, porque o YouTube passou a pedir uma prova de que não é robô e a cortar o arquivo, e cada faixa esperava de 8 a 9 segundos pelo yt-dlp. Agora ele pede o áudio do mesmo jeito que o yt-dlp e a faixa abre em menos de 1 segundo. O yt-dlp entra quando o YouTube.js não consegue: transmissões ao vivo, vídeos com restrição de idade, vídeos para crianças, ou quando o YouTube barrar o YouTube.js. Depois de 3 falhas seguidas, o KeyTune usa só o yt-dlp por 5 minutos, em vez de esperar o YouTube.js falhar a cada faixa. A busca antecipada da próxima faixa também não disputa mais o processador com a faixa que você pediu.
 - **Pular faixa do YouTube Music com crossfade**: com o crossfade na troca manual ligado, pular para uma faixa ainda não carregada podia deixar o KeyTune vários segundos sem trocar o título nem anunciar nada, e era preciso apertar `Home` e `Espaço` para destravar. Agora a faixa entra direto quando ainda precisa ser carregada; com o crossfade em andamento, `Espaço` ou `Home` voltam a seleção para a faixa que continua tocando.
 
+#### Reprodução e AutoDJ
+
+- **Tempo ao trocar de mídia**: ao abrir outro link ou outra faixa, a barra de tempo e o `T` continuavam com a posição e a duração da mídia anterior até a nova começar. Enquanto a nova carrega, a barra diz **Tempo: carregando a mídia.** e o `T` avisa que ela ainda está carregando.
+
 #### Acessibilidade
 
 - **Descrição do editor de presets do equalizador**: ao abrir, o leitor de tela agora lê só a frase de introdução, sem as ajudas e os rótulos das bandas.

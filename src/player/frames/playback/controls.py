@@ -83,6 +83,15 @@ class PlaybackControlsMixin:
         if not hasattr(self, "progress_label") or not hasattr(self, "progress_gauge"):
             return
 
+        start_is_pending = getattr(self, "_active_player_start_is_pending", None)
+        if callable(start_is_pending) and start_is_pending():
+            # O player ainda tem a mídia anterior; os números dela não valem
+            # para a que a playlist já mostra.
+            self._set_progress_label(_("Tempo: carregando a mídia."))
+            self._set_progress_gauge_value(0)
+            self._maybe_refresh_player_visual_hints()
+            return
+
         media = self.player.get_media() if hasattr(self, "player") else None
         if media is None:
             self._set_progress_label(_("Tempo: nenhuma mídia carregada."))
@@ -372,6 +381,11 @@ class PlaybackControlsMixin:
         self._announce(_("Não é possível avançar ou voltar em uma transmissão ao vivo."), ANNOUNCE_ERRORS)
 
     def _announce_playback_time(self):
+        start_is_pending = getattr(self, "_active_player_start_is_pending", None)
+        if callable(start_is_pending) and start_is_pending():
+            self._announce(_("A mídia ainda está carregando."), ANNOUNCE_ERRORS)
+            return
+
         media = self.player.get_media()
         if not media:
             self._announce(_("Nenhuma mídia carregada."), ANNOUNCE_ERRORS)
