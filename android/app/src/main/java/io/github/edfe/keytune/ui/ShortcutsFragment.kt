@@ -128,6 +128,7 @@ class ShortcutsFragment : ListScreen() {
                 Action.KEYTUBE_RADIO -> R.string.yt_radio_start
                 Action.DOWNLOAD -> R.string.shortcut_download
                 Action.CONVERT -> R.string.conversion_title
+                Action.SAVE_EFFECT_COPY -> R.string.effect_copy_title
                 Action.RELATED_AUTOPLAY -> R.string.shortcut_related_autoplay
                 Action.READ_SUBTITLES -> R.string.prefs_read_subtitles
                 Action.FIND -> R.string.shortcut_find

@@ -233,6 +233,10 @@ class KeyboardShortcuts(private val window: MainActivity) {
                     withCurrent { item -> ConversionFragment.open(window, item) }
                 }
             }
+            // Com uma cópia andando, repetir o atalho diz o andamento e oferece cancelar.
+            Action.SAVE_EFFECT_COPY -> if (!EffectCopyFlow.reportRunning(window)) {
+                withCurrent { item -> EffectCopyFlow.open(window, item) }
+            }
             // A mídia atual, com as teclas do Windows.
             Action.YT_LIKE -> withCurrent { KeyTubeAccountActions.rateCurrent(window, it, YouTubeMusicAccount.Like.LIKE) }
             Action.YT_DISLIKE -> withCurrent { KeyTubeAccountActions.rateCurrent(window, it, YouTubeMusicAccount.Like.DISLIKE) }

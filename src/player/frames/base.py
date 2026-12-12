@@ -29,6 +29,7 @@ from .plugins import FramePluginMixin
 from .podcasts import FramePodcastsMixin
 from .radio import FrameRadioMixin
 from .recents import FrameRecentsMixin
+from .save_copy import FrameSaveCopyMixin
 from .session import FrameSessionMixin
 from .sleep_timer import FrameSleepTimerMixin
 from .tags import FrameTagEditorMixin
@@ -46,6 +47,7 @@ class MediaPlayerFrame(
     FramePodcastsMixin,
     FrameCommandMixin,
     FrameConvertMixin,
+    FrameSaveCopyMixin,
     FrameTagEditorMixin,
     FrameDiagnosticsMixin,
     FrameDownloadMixin,
@@ -114,6 +116,7 @@ class MediaPlayerFrame(
         self._initialize_sleep_timer_state()
         self._initialize_download_state()
         self._initialize_convert_state()
+        self._initialize_save_copy_state()
         self._initialize_smart_library_state()
 
         self._build_menu_bar()

@@ -1067,7 +1067,7 @@ msgstr ""
 msgid "Velocidade"
 msgstr ""
 
-#. speed_button
+#. speed_button, effect_copy_speed
 msgid "Velocidade: %1$s"
 msgstr ""
 
@@ -2715,7 +2715,7 @@ msgstr ""
 msgid "Lendo as tags…"
 msgstr ""
 
-#. tags_save, smart_playlist_save
+#. tags_save, smart_playlist_save, effect_copy_save
 msgid "Salvar"
 msgstr ""
 
@@ -3049,6 +3049,10 @@ msgstr ""
 
 #. pitch_semitones
 msgid "%1$s semitons"
+msgstr ""
+
+#. pitch_semitone
+msgid "%1$s semitom"
 msgstr ""
 
 #. pitch_announcement
@@ -5979,7 +5983,7 @@ msgstr ""
 msgid "Equalizador desta playlist"
 msgstr ""
 
-#. equalizer_playlist_title
+#. equalizer_playlist_title, effect_copy_equalizer
 msgid "Equalizador: %1$s"
 msgstr ""
 
@@ -6369,6 +6373,106 @@ msgstr ""
 
 #. conversion_too_many
 msgid "Há mais de %1$d arquivos nesta pasta. Converta em pastas menores ou abra um arquivo de cada vez."
+msgstr ""
+
+#. effect_copy_title
+msgid "Salvar cópia com os efeitos atuais"
+msgstr ""
+
+#. effect_copy_dialog_title
+msgid "Salvar cópia"
+msgstr ""
+
+#. effect_copy_effects
+msgid "Efeitos que entram na cópia:"
+msgstr ""
+
+#. effect_copy_pitch
+msgid "Tom: %1$s"
+msgstr ""
+
+#. effect_copy_special
+msgid "Efeito especial: %1$s"
+msgstr ""
+
+#. effect_copy_normalization
+msgid "Normalização de volume"
+msgstr ""
+
+#. effect_copy_compressor
+msgid "Compressor: %1$s"
+msgstr ""
+
+#. effect_copy_replaygain
+msgid "ReplayGain: %1$s"
+msgstr ""
+
+#. effect_copy_no_folder
+msgid "nenhuma pasta escolhida"
+msgstr ""
+
+#. effect_copy_suffix_pitch
+msgid "tom %1$s"
+msgstr ""
+
+#. effect_copy_suffix_effects
+msgid "efeitos"
+msgstr ""
+
+#. effect_copy_not_local
+msgid "Salvar uma cópia com os efeitos funciona com arquivos do aparelho. Baixe a mídia primeiro."
+msgstr ""
+
+#. effect_copy_nothing_active
+msgid "Nenhum efeito ativo, não há o que salvar."
+msgstr ""
+
+#. effect_copy_unsupported
+msgid "Não dá para salvar uma cópia com efeitos deste arquivo."
+msgstr ""
+
+#. effect_copy_none_checked
+msgid "Deixe pelo menos um efeito marcado."
+msgstr ""
+
+#. effect_copy_pick_folder
+msgid "Escolha a pasta onde salvar a cópia."
+msgstr ""
+
+#. effect_copy_folder_denied
+msgid "Sem acesso para gravar nessa pasta. Escolha outra pasta de saída."
+msgstr ""
+
+#. effect_copy_started
+msgid "Salvando a cópia com os efeitos."
+msgstr ""
+
+#. effect_copy_progress
+msgid "Salvando a cópia de %1$s"
+msgstr ""
+
+#. effect_copy_cancel_title
+msgid "Cancelar a cópia com os efeitos?"
+msgstr ""
+
+#. effect_copy_keep_running
+msgid "Continuar salvando"
+msgstr ""
+
+#. effect_copy_cancelled
+msgid "Cópia com os efeitos cancelada."
+msgstr ""
+
+#. effect_copy_done
+msgid "Cópia salva: %1$s."
+msgstr ""
+
+#. effect_copy_no_rubberband
+msgid "O FFmpeg deste aparelho não muda o tom nem a velocidade. Desmarque Tom e Velocidade e tente de novo."
+msgstr ""
+
+#. effect_copy_failed
+msgid "Não foi possível salvar a cópia com os efeitos."
 msgstr ""
 
 #. audio_track_title

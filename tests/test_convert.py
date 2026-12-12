@@ -255,7 +255,7 @@ class _FakeProcess:
 class RunFfmpegTests(unittest.TestCase):
     def _run(self, lines, return_code=0, **kwargs):
         with patch.object(runner.subprocess, "Popen", return_value=_FakeProcess(lines, return_code)):
-            return runner._run_ffmpeg(["ffmpeg"], 10.0, kwargs.pop("progress", None), kwargs.pop("token", None))
+            return runner.run_ffmpeg(["ffmpeg"], 10.0, kwargs.pop("progress", None), kwargs.pop("token", None))
 
     def test_reports_progress_from_out_time(self):
         progress = []
