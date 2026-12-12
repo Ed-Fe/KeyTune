@@ -160,6 +160,7 @@ msgstr ""
 #: src/player/preferences/dialog.py
 #: src/player/radio/directory_dialog.py
 #: src/player/radio/manual_dialog.py
+#: src/player/save_copy/dialog.py
 #: src/player/sleep_timer/dialog.py
 #: src/player/smart_library/smart_playlist_dialog.py
 #: src/player/update/dialog.py
@@ -617,6 +618,7 @@ msgid "&Ordenar por"
 msgstr ""
 
 #: src/player/convert/dialog.py
+#: src/player/save_copy/dialog.py
 msgid "&Outra pasta"
 msgstr ""
 
@@ -785,6 +787,7 @@ msgstr ""
 #: src/player/keyboard/dialog.py
 #: src/player/playlists/autodj_dialog.py
 #: src/player/preferences/dialog.py
+#: src/player/save_copy/dialog.py
 #: src/player/smart_library/smart_playlist_dialog.py
 #: src/player/tags/dialog.py
 msgid "&Salvar"
@@ -896,6 +899,7 @@ msgstr ""
 msgid "&YouTube"
 msgstr ""
 
+#: src/player/save_copy/naming.py
 #: src/player/youtube_music/search.py
 msgid ","
 msgstr ""
@@ -1943,7 +1947,7 @@ msgid "Ajuda rápida de atalhos"
 msgstr ""
 
 #: src/player/frames/ui.py
-msgid "Ajuda rápida de atalhos\n\nArquivos e playlists\nCtrl+O — Abrir arquivos na playlist atual e tocar (um arquivo de playlist abre como playlist)\nCtrl+Shift+O — Abrir arquivos sem tocar: vão para o fim da playlist atual\nCtrl+V — Colar links, arquivos ou pastas copiados (inclusive no Explorador do Windows) na playlist atual e tocar\nCtrl+Shift+V — Colar sem tocar\nCtrl+E — Abrir o explorador de pastas ao lado da playlist; de novo, com o foco nele, fecha\nCtrl+T — Nova playlist (abra ou cole nela para começar outra lista)\nCtrl+C — Copiar a seleção; arquivos copiados também podem ser colados no Explorador do Windows\nCtrl+Shift+C — Copiar o caminho da mídia atual (no explorador, o caminho da seleção)\nCtrl+Shift+S — Salvar playlist atual\nCtrl+Shift+K — Converter: com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+Shift+B — Baixar da internet: com o foco numa lista, a seleção; no player, a mídia atual (playlist inteira em Arquivo > Baixar da internet)\nCtrl+I — Editar tags (título, artista, álbum, número da faixa e capa): com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+W — Fechar aba ou playlist atual\nCtrl+Shift+W — Fechar mídia atual\n\nReprodução\nEspaço — Play/Pause\nEnter — No player, tocar a playlist da aba à vista, de onde ela parou\nSeta esquerda / direita — Voltar ou avançar no arquivo\nShift+Seta esquerda / direita — Voltar ou avançar 1 minuto\nHome / End — Ir para o início ou para o fim\nSeta cima / baixo — Aumentar ou diminuir o volume\n] / [ — Aumentar ou diminuir a velocidade de reprodução\n\\ — Restaurar velocidade normal (1x)\nShift+] / Shift+[ — Aumentar ou diminuir o tom (pitch), em semitons, sem alterar a velocidade\nShift+\\ — Restaurar o tom original\nAlt+D — Selecionar dispositivo de áudio\nCtrl+PageUp / Ctrl+PageDown — Faixa anterior ou próxima\nAlt+Seta esquerda / direita — Faixa anterior ou próxima na playlist\nAlt+Seta cima / baixo — Mover o item atual na playlist\nAlt+Home / End — Ir para o primeiro ou último item da playlist\nCtrl+L — Curtir mídia atual no YouTube Music\nCtrl+Alt+L — Alternar painel de letras\nCtrl+Alt+V — Ativar ou desativar a saída de vídeo\nCtrl+Alt+G — Ler ou deixar de ler as legendas de um arquivo local\nAlt+Enter — Tela cheia do vídeo (Esc também sai)\nCtrl+Shift+L — Marcar mídia atual como não gostei no YouTube Music\nCtrl+Shift+A — Adicionar a mídia atual a uma playlist do YouTube Music\nCtrl+Shift+M — Ver os comentários da mídia atual\nCtrl+Shift+I — Ver os detalhes da mídia atual (descrição, canal, visualizações)\nCtrl+Shift+F — Adicionar o item selecionado à fila de reprodução\nCtrl+Shift+Q — Gerenciar a fila de reprodução (ver, remover, reordenar)\nCtrl+Shift+D — Temporizador (durações prontas ou fim da faixa)\nE — Alternar modo aleatório\nR — Alternar modo de repetição\nA — Alternar conteúdo relacionado do YouTube Music (rádio automática ao fim da playlist)\nT — Anunciar tempo\nV — Anunciar volume\nS — Anunciar status\n\nExplorador de pastas\nEnter — Entrar na pasta ou tocar o arquivo, adicionando-o à playlist atual\nShift+Enter — Adicionar a seleção (arquivos ou pastas inteiras) à playlist sem tocar\nCtrl+Shift+F — Adicionar a seleção à fila de reprodução\nCtrl+Shift+K — Converter a seleção\nCtrl+I — Editar as tags da seleção\nBackspace — Voltar para a pasta acima\nCtrl+Espaço — Classificar a pasta\nF5 — Atualizar a pasta\nShift+F10 — Todas as ações da seleção\nTab / Shift+Tab — Ir para a playlist ou para o player; Esc volta para onde o foco estava\n\nNavegação\nTab — Alternar entre a lista de itens e o player (e o explorador, quando aberto)\nCtrl+B — Alternar foco entre a lista de itens e o player\nCtrl+Shift+Y — Abrir a central do KeyTube em uma aba, quando a integração estiver ativada\nCtrl+Shift+N — Abrir as rádios online em uma aba\nCtrl+Shift+P — Abrir os podcasts em uma aba\nCtrl+F — Localizar item na playlist ou pasta atual\nF3 / Shift+F3 — Próximo ou anterior resultado da busca\nCtrl+G — Buscar na biblioteca inteira (playlists, pastas e histórico)\nCtrl+D — Favoritar ou desfavoritar a seleção\nCtrl+0 a Ctrl+5 — Avaliar a seleção de zero a cinco estrelas\nCtrl+Shift+H — Histórico de reprodução\nCtrl+Shift+R — Continuar ouvindo o que ficou pela metade\nMenu Biblioteca > Playlists inteligentes — Abrir uma regra salva\nEnter — Tocar o item selecionado\nDelete — Remover item da playlist\nDigite letras ou números — Ir rapidamente para itens com esse início\nCtrl+Tab / Ctrl+Shift+Tab — Próxima ou aba anterior\nF1 — Mostrar esta ajuda"
+msgid "Ajuda rápida de atalhos\n\nArquivos e playlists\nCtrl+O — Abrir arquivos na playlist atual e tocar (um arquivo de playlist abre como playlist)\nCtrl+Shift+O — Abrir arquivos sem tocar: vão para o fim da playlist atual\nCtrl+V — Colar links, arquivos ou pastas copiados (inclusive no Explorador do Windows) na playlist atual e tocar\nCtrl+Shift+V — Colar sem tocar\nCtrl+E — Abrir o explorador de pastas ao lado da playlist; de novo, com o foco nele, fecha\nCtrl+T — Nova playlist (abra ou cole nela para começar outra lista)\nCtrl+C — Copiar a seleção; arquivos copiados também podem ser colados no Explorador do Windows\nCtrl+Shift+C — Copiar o caminho da mídia atual (no explorador, o caminho da seleção)\nCtrl+Shift+S — Salvar playlist atual\nCtrl+Shift+K — Converter: com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+Shift+B — Baixar da internet: com o foco numa lista, a seleção; no player, a mídia atual (playlist inteira em Arquivo > Baixar da internet)\nCtrl+I — Editar tags (título, artista, álbum, número da faixa e capa): com o foco numa lista, a seleção; no player, a mídia atual\nCtrl+W — Fechar aba ou playlist atual\nCtrl+Shift+W — Fechar mídia atual\n\nReprodução\nEspaço — Play/Pause\nEnter — No player, tocar a playlist da aba à vista, de onde ela parou\nSeta esquerda / direita — Voltar ou avançar no arquivo\nShift+Seta esquerda / direita — Voltar ou avançar 1 minuto\nHome / End — Ir para o início ou para o fim\nSeta cima / baixo — Aumentar ou diminuir o volume\n] / [ — Aumentar ou diminuir a velocidade de reprodução\n\\ — Restaurar velocidade normal (1x)\nShift+] / Shift+[ — Aumentar ou diminuir o tom (pitch), em semitons, sem alterar a velocidade\nShift+\\ — Restaurar o tom original\nCtrl+Alt+S — Salvar uma cópia da mídia atual com os efeitos de som em uso\nAlt+D — Selecionar dispositivo de áudio\nCtrl+PageUp / Ctrl+PageDown — Faixa anterior ou próxima\nAlt+Seta esquerda / direita — Faixa anterior ou próxima na playlist\nAlt+Seta cima / baixo — Mover o item atual na playlist\nAlt+Home / End — Ir para o primeiro ou último item da playlist\nCtrl+L — Curtir mídia atual no YouTube Music\nCtrl+Alt+L — Alternar painel de letras\nCtrl+Alt+V — Ativar ou desativar a saída de vídeo\nCtrl+Alt+G — Ler ou deixar de ler as legendas de um arquivo local\nAlt+Enter — Tela cheia do vídeo (Esc também sai)\nCtrl+Shift+L — Marcar mídia atual como não gostei no YouTube Music\nCtrl+Shift+A — Adicionar a mídia atual a uma playlist do YouTube Music\nCtrl+Shift+M — Ver os comentários da mídia atual\nCtrl+Shift+I — Ver os detalhes da mídia atual (descrição, canal, visualizações)\nCtrl+Shift+F — Adicionar o item selecionado à fila de reprodução\nCtrl+Shift+Q — Gerenciar a fila de reprodução (ver, remover, reordenar)\nCtrl+Shift+D — Temporizador (durações prontas ou fim da faixa)\nE — Alternar modo aleatório\nR — Alternar modo de repetição\nA — Alternar conteúdo relacionado do YouTube Music (rádio automática ao fim da playlist)\nT — Anunciar tempo\nV — Anunciar volume\nS — Anunciar status\n\nExplorador de pastas\nEnter — Entrar na pasta ou tocar o arquivo, adicionando-o à playlist atual\nShift+Enter — Adicionar a seleção (arquivos ou pastas inteiras) à playlist sem tocar\nCtrl+Shift+F — Adicionar a seleção à fila de reprodução\nCtrl+Shift+K — Converter a seleção\nCtrl+I — Editar as tags da seleção\nBackspace — Voltar para a pasta acima\nCtrl+Espaço — Classificar a pasta\nF5 — Atualizar a pasta\nShift+F10 — Todas as ações da seleção\nTab / Shift+Tab — Ir para a playlist ou para o player; Esc volta para onde o foco estava\n\nNavegação\nTab — Alternar entre a lista de itens e o player (e o explorador, quando aberto)\nCtrl+B — Alternar foco entre a lista de itens e o player\nCtrl+Shift+Y — Abrir a central do KeyTube em uma aba, quando a integração estiver ativada\nCtrl+Shift+N — Abrir as rádios online em uma aba\nCtrl+Shift+P — Abrir os podcasts em uma aba\nCtrl+F — Localizar item na playlist ou pasta atual\nF3 / Shift+F3 — Próximo ou anterior resultado da busca\nCtrl+G — Buscar na biblioteca inteira (playlists, pastas e histórico)\nCtrl+D — Favoritar ou desfavoritar a seleção\nCtrl+0 a Ctrl+5 — Avaliar a seleção de zero a cinco estrelas\nCtrl+Shift+H — Histórico de reprodução\nCtrl+Shift+R — Continuar ouvindo o que ficou pela metade\nMenu Biblioteca > Playlists inteligentes — Abrir uma regra salva\nEnter — Tocar o item selecionado\nDelete — Remover item da playlist\nDigite letras ou números — Ir rapidamente para itens com esse início\nCtrl+Tab / Ctrl+Shift+Tab — Próxima ou aba anterior\nF1 — Mostrar esta ajuda"
 msgstr ""
 
 #: src/player/frames/ui.py
@@ -3673,6 +3677,10 @@ msgstr ""
 msgid "Componentes do YouTube"
 msgstr ""
 
+#: src/player/save_copy/labels.py
+msgid "Compressor: {mode}"
+msgstr ""
+
 #: src/player/frames/equalizer.py
 msgid "Compressor: {mode}. {description}"
 msgstr ""
@@ -4153,6 +4161,26 @@ msgstr ""
 msgid "Códigos de idioma: {value}"
 msgstr ""
 
+#: src/player/frames/save_copy.py
+msgid "Cópia cancelada."
+msgstr ""
+
+#: src/player/save_copy/dialog.py
+msgid "Cópia de “{name}”"
+msgstr ""
+
+#: src/player/frames/save_copy.py
+msgid "Cópia em andamento."
+msgstr ""
+
+#: src/player/frames/save_copy.py
+msgid "Cópia em andamento: {percent}%."
+msgstr ""
+
+#: src/player/frames/save_copy.py
+msgid "Cópia salva: {name}."
+msgstr ""
+
 #: src/player/youtube_music/dialog.py
 msgid "Dados de conexão do YouTube Music"
 msgstr ""
@@ -4199,6 +4227,10 @@ msgstr ""
 
 #: src/player/frames/radio/actions.py
 msgid "Definir {country} como o meu país"
+msgstr ""
+
+#: src/player/save_copy/dialog.py
+msgid "Deixe pelo menos um efeito marcado para salvar a cópia."
 msgstr ""
 
 #: src/player/keyboard/dialog.py
@@ -4275,6 +4307,10 @@ msgstr ""
 msgid "Deseja cancelar a conversão?"
 msgstr ""
 
+#: src/player/frames/save_copy.py
+msgid "Deseja cancelar a cópia?"
+msgstr ""
+
 #: src/player/frames/download.py
 msgid "Deseja cancelar o download?"
 msgstr ""
@@ -4339,6 +4375,10 @@ msgstr ""
 
 #: src/player/equalizer/models.py
 msgid "Destaca detalhes, pratos, vozes e brilho geral."
+msgstr ""
+
+#: src/player/save_copy/dialog.py
+msgid "Destino"
 msgstr ""
 
 #: src/player/frames/podcasts/navigation.py
@@ -4739,12 +4779,20 @@ msgstr ""
 msgid "Efeito es&pecial"
 msgstr ""
 
+#: src/player/save_copy/labels.py
+msgid "Efeito especial: {effect}"
+msgstr ""
+
 #: src/player/frames/equalizer.py
 msgid "Efeito especial: {effect}. {description}"
 msgstr ""
 
 #: src/player/equalizer/panel.py
 msgid "Efeitos"
+msgstr ""
+
+#: src/player/save_copy/dialog.py
+msgid "Efeitos da cópia"
 msgstr ""
 
 #: src/player/youtube_music/models.py
@@ -4981,6 +5029,7 @@ msgstr ""
 
 #: src/player/frames/equalizer.py
 #: src/player/keyboard/shortcuts.py
+#: src/player/save_copy/labels.py
 msgid "Equalizador"
 msgstr ""
 
@@ -5008,6 +5057,10 @@ msgstr ""
 msgid "Equalizador: {name}."
 msgstr ""
 
+#: src/player/save_copy/labels.py
+msgid "Equalizador: {preset}"
+msgstr ""
+
 #: src/player/equalizer/models.py
 msgid "Equilíbrio pensado para fones com sensação de clareza."
 msgstr ""
@@ -5026,6 +5079,10 @@ msgstr ""
 
 #: src/player/keyboard/shortcuts.py
 msgid "Esc"
+msgstr ""
+
+#: src/player/save_copy/dialog.py
+msgid "Escolha a pasta da cópia"
 msgstr ""
 
 #: src/player/smart_library/smart_playlist_dialog.py
@@ -5060,6 +5117,10 @@ msgstr ""
 msgid "Escolha os arquivos para abrir sem tocar"
 msgstr ""
 
+#: src/player/save_copy/runner.py
+msgid "Escolha pelo menos um efeito para aplicar na cópia."
+msgstr ""
+
 #: src/player/sleep_timer/dialog.py
 msgid "Escolha quando o KeyTune deve pausar a reprodução automaticamente."
 msgstr ""
@@ -5074,6 +5135,10 @@ msgstr ""
 
 #: src/player/frames/commands/open_commands.py
 msgid "Escolha um ou mais arquivos de mídia ou uma playlist"
+msgstr ""
+
+#: src/player/save_copy/dialog.py
+msgid "Escolha uma pasta de destino para a cópia."
 msgstr ""
 
 #: src/player/convert/dialog.py
@@ -5116,6 +5181,10 @@ msgstr ""
 
 #: src/player/tags/dialog.py
 msgid "Escolher a imagem da capa"
+msgstr ""
+
+#: src/player/save_copy/dialog.py
+msgid "Escolher a pasta da cópia"
 msgstr ""
 
 #: src/player/tags/dialog.py
@@ -5283,6 +5352,10 @@ msgstr ""
 
 #: src/player/convert/plan.py
 msgid "Este arquivo não tem faixa de vídeo para converter."
+msgstr ""
+
+#: src/player/save_copy/plan.py
+msgid "Este arquivo não tem faixa de áudio para aplicar os efeitos."
 msgstr ""
 
 #: src/player/convert/plan.py
@@ -5485,6 +5558,7 @@ msgstr ""
 
 #: src/player/frames/convert.py
 #: src/player/frames/download.py
+#: src/player/frames/save_copy.py
 msgid "FFmpeg necessário"
 msgstr ""
 
@@ -6179,6 +6253,7 @@ msgstr ""
 
 #: src/player/frames/convert.py
 #: src/player/frames/download.py
+#: src/player/frames/save_copy.py
 msgid "Instalando o FFmpeg..."
 msgstr ""
 
@@ -7089,6 +7164,10 @@ msgstr ""
 msgid "Mensagem, enviada ao chat com a sua conta do YouTube:"
 msgstr ""
 
+#: src/player/save_copy/dialog.py
+msgid "Mesma pasta da original"
+msgstr ""
+
 #: src/player/convert/dialog.py
 msgid "Mesma pasta do arquivo original"
 msgstr ""
@@ -7439,6 +7518,10 @@ msgstr ""
 msgid "Nenhum dos arquivos tem capa."
 msgstr ""
 
+#: src/player/frames/save_copy.py
+msgid "Nenhum efeito ativo, não há o que salvar."
+msgstr ""
+
 #: src/player/frames/podcasts/actions.py
 msgid "Nenhum episódio de podcast tocando agora."
 msgstr ""
@@ -7638,6 +7721,10 @@ msgstr ""
 msgid "Nenhuma mídia está aberta para editar as tags."
 msgstr ""
 
+#: src/player/frames/save_copy.py
+msgid "Nenhuma mídia está aberta para salvar uma cópia."
+msgstr ""
+
 #: src/player/frames/youtube_music/playlists.py
 msgid "Nenhuma mídia está carregada para avaliar."
 msgstr ""
@@ -7814,6 +7901,7 @@ msgid "Normalizar volume"
 msgstr ""
 
 #: src/player/equalizer/loudness.py
+#: src/player/save_copy/labels.py
 msgid "Normalização de volume"
 msgstr ""
 
@@ -8568,6 +8656,10 @@ msgstr ""
 msgid "Não foi possível restaurar todos os arquivos anteriores. Os arquivos de backup foram preservados em {path}."
 msgstr ""
 
+#: src/player/frames/save_copy.py
+msgid "Não foi possível salvar a cópia: {reason}"
+msgstr ""
+
 #: src/player/frames/youtube_music/watch_later.py
 msgid "Não foi possível salvar em Assistir mais tarde."
 msgstr ""
@@ -8597,6 +8689,7 @@ msgid "Não foi possível trocar o dispositivo de áudio: {error}."
 msgstr ""
 
 #: src/player/convert/runner.py
+#: src/player/save_copy/runner.py
 msgid "Não foi possível usar a pasta de destino escolhida."
 msgstr ""
 
@@ -8745,6 +8838,10 @@ msgstr ""
 msgid "Não é possível reordenar arquivos no navegador de pastas."
 msgstr ""
 
+#: src/player/frames/save_copy.py
+msgid "Não é possível salvar uma cópia deste tipo de arquivo."
+msgstr ""
+
 #: src/player/preferences/dialog.py
 msgid "Nível da saída principal enquanto a monitoração estiver ligada, de 0 a 100."
 msgstr ""
@@ -8798,11 +8895,20 @@ msgstr ""
 msgid "O FFmpeg baixado não passou na validação de integridade."
 msgstr ""
 
+#: src/player/save_copy/runner.py
+msgid "O FFmpeg encontrado em {folder} não tem o filtro rubberband, que muda o tom e a velocidade. Troque-o por uma versão completa do FFmpeg e tente outra vez."
+msgstr ""
+
+#: src/player/save_copy/runner.py
+msgid "O FFmpeg encontrado em {folder} é antigo demais para o efeito {effect}, que precisa do FFmpeg 7 ou mais novo. Atualize-o e tente outra vez."
+msgstr ""
+
 #: src/player/convert/runner.py
 msgid "O FFmpeg não conseguiu converter o arquivo."
 msgstr ""
 
 #: src/player/frames/convert.py
+#: src/player/frames/save_copy.py
 msgid "O FFmpeg não foi encontrado."
 msgstr ""
 
@@ -9020,6 +9126,7 @@ msgid "O arquivo baixado não pôde ser validado."
 msgstr ""
 
 #: src/player/frames/convert.py
+#: src/player/frames/save_copy.py
 msgid "O arquivo da mídia atual não foi encontrado."
 msgstr ""
 
@@ -9028,6 +9135,7 @@ msgid "O arquivo de legenda não foi encontrado."
 msgstr ""
 
 #: src/player/convert/runner.py
+#: src/player/save_copy/runner.py
 msgid "O arquivo de origem não foi encontrado."
 msgstr ""
 
@@ -9053,6 +9161,10 @@ msgstr ""
 
 #: src/player/frames/podcasts/opml.py
 msgid "O arquivo não tem nenhum podcast para assinar."
+msgstr ""
+
+#: src/player/save_copy/dialog.py
+msgid "O arquivo original nunca é alterado."
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -9841,6 +9953,10 @@ msgstr ""
 msgid "Os dados do canal precisam do YouTube.js, ativado em Preferências > Recursos adicionais."
 msgstr ""
 
+#: src/player/save_copy/runner.py
+msgid "Os efeitos escolhidos não mudam o som deste arquivo."
+msgstr ""
+
 #: src/player/frames/podcasts/actions.py
 msgid "Os episódios selecionados já estavam em {title}."
 msgstr ""
@@ -9907,6 +10023,10 @@ msgstr ""
 
 #: src/player/convert/dialog.py
 msgid "Outra pasta"
+msgstr ""
+
+#: src/player/save_copy/dialog.py
+msgid "Outra pasta..."
 msgstr ""
 
 #: src/player/smart_library/retrospective.py
@@ -10013,6 +10133,10 @@ msgstr ""
 
 #: src/player/youtube_music/streams.py
 msgid "Para reproduzir do YouTube Music, o yt-dlp precisa de um runtime JavaScript instalado no sistema ou nos recursos adicionais do KeyTune. Recomendamos o Node.js 24+, que também é utilizado pelo YouTube.js. Sem um runtime compatível, o yt-dlp não consegue resolver as assinaturas de áudio/vídeo do YouTube e nenhum cliente retorna formatos reproduzíveis. Ative ou atualize os recursos adicionais e tente novamente."
+msgstr ""
+
+#: src/player/frames/save_copy.py
+msgid "Para salvar a cópia, o KeyTune precisa do FFmpeg, que não foi encontrado. Ele será baixado das versões oficiais (cerca de {size} MB) e guardado na pasta de recursos do KeyTune.\n\nDeseja instalar o FFmpeg e salvar a cópia agora?"
 msgstr ""
 
 #: src/player/youtube_music/folders.py
@@ -11201,6 +11325,10 @@ msgstr ""
 msgid "Replay&Gain"
 msgstr ""
 
+#: src/player/save_copy/labels.py
+msgid "ReplayGain: {mode}"
+msgstr ""
+
 #: src/player/frames/equalizer.py
 msgid "ReplayGain: {mode}. {description}"
 msgstr ""
@@ -11523,8 +11651,41 @@ msgstr ""
 msgid "Salva o preset com o nome e os ajustes informados."
 msgstr ""
 
+#: src/player/frames/save_copy.py
+msgid "Salvando a cópia."
+msgstr ""
+
+#: src/player/frames/save_copy.py
+msgid "Salvando a cópia..."
+msgstr ""
+
+#: src/player/frames/save_copy.py
+msgid "Salvando a cópia... {percent}%"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "Salvar &cópia com os efeitos atuais... (Ctrl+Alt+S)"
+msgstr ""
+
+#: src/player/save_copy/dialog.py
+msgid "Salvar &em"
+msgstr ""
+
 #: src/player/frames/ui.py
 msgid "Salvar &playlist\tCtrl+Shift+S"
+msgstr ""
+
+#: src/player/frames/save_copy.py
+msgid "Salvar a cópia precisa do FFmpeg, que não foi encontrado. Instale-o e tente de novo."
+msgstr ""
+
+#: src/player/frames/save_copy.py
+#: src/player/save_copy/dialog.py
+msgid "Salvar cópia"
+msgstr ""
+
+#: src/player/keyboard/shortcuts.py
+msgid "Salvar cópia com os efeitos atuais"
 msgstr ""
 
 #: src/player/equalizer/panel.py
@@ -11562,6 +11723,10 @@ msgstr ""
 
 #: src/player/equalizer/dialog.py
 msgid "Salvar preset do equalizador"
+msgstr ""
+
+#: src/player/frames/save_copy.py
+msgid "Salvar uma cópia funciona com arquivos do computador. Para mídias do YouTube, use Baixar (Ctrl+Shift+B) primeiro."
 msgstr ""
 
 #: src/player/equalizer/effects.py
@@ -12107,6 +12272,10 @@ msgstr ""
 msgid "Só o áudio ou o vídeo completo."
 msgstr ""
 
+#: src/player/save_copy/dialog.py
+msgid "Só vale com a opção Outra pasta."
+msgstr ""
+
 #: src/player/download/panel.py
 msgid "Só vale quando o áudio é convertido para MP3 ou FLAC."
 msgstr ""
@@ -12409,6 +12578,14 @@ msgstr ""
 
 #: src/player/frames/playback/controls.py
 msgid "Tom: {pitch}."
+msgstr ""
+
+#: src/player/save_copy/labels.py
+msgid "Tom: {semitones:+d} semitom"
+msgstr ""
+
+#: src/player/save_copy/labels.py
+msgid "Tom: {semitones:+d} semitons"
 msgstr ""
 
 #: src/player/frames/youtube_music/chapters_transcript.py
@@ -12737,6 +12914,10 @@ msgstr ""
 #: src/player/frames/playback/controls.py
 #: src/player/quick_player/frame.py
 msgid "Velocidade {rate}."
+msgstr ""
+
+#: src/player/save_copy/labels.py
+msgid "Velocidade: {rate}"
 msgstr ""
 
 #: src/player/frames/youtube_music/channel_actions.py
@@ -13296,6 +13477,10 @@ msgstr ""
 msgid "crescente"
 msgstr ""
 
+#: src/player/save_copy/naming.py
+msgid "cópia"
+msgstr ""
+
 #: src/player/smart_library/history_dialog.py
 msgid "data desconhecida"
 msgstr ""
@@ -13334,6 +13519,10 @@ msgstr ""
 
 #: src/player/frames/autodj.py
 msgid "diferença de BPM acima do limite seguro"
+msgstr ""
+
+#: src/player/save_copy/naming.py
+msgid "efeitos"
 msgstr ""
 
 #: src/player/frames/playback/subtitles.py
@@ -13594,6 +13783,10 @@ msgstr ""
 
 #: src/player/frames/playback/controls.py
 msgid "tom original"
+msgstr ""
+
+#: src/player/save_copy/naming.py
+msgid "tom {semitones:+d}"
 msgstr ""
 
 #: src/player/download/dialog.py
@@ -14171,6 +14364,10 @@ msgstr ""
 msgid "{name} (extensão do original)"
 msgstr ""
 
+#: src/player/save_copy/naming.py
+msgid "{name} ({details})"
+msgstr ""
+
 #: src/player/frames/radio/actions.py
 msgid "{name} adicionada às rádios favoritas."
 msgstr ""
@@ -14296,6 +14493,10 @@ msgstr ""
 
 #: src/player/download/options.py
 msgid "{rate} Hz"
+msgstr ""
+
+#: src/player/save_copy/naming.py
+msgid "{rate}x"
 msgstr ""
 
 #: src/player/frames/sleep_timer.py

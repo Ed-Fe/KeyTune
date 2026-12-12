@@ -191,6 +191,7 @@ class FrameUIMixin:
             "\\ — Restaurar velocidade normal (1x)\n"
             "Shift+] / Shift+[ — Aumentar ou diminuir o tom (pitch), em semitons, sem alterar a velocidade\n"
             "Shift+\\ — Restaurar o tom original\n"
+            "Ctrl+Alt+S — Salvar uma cópia da mídia atual com os efeitos de som em uso\n"
             "Alt+D — Selecionar dispositivo de áudio\n"
             "Ctrl+PageUp / Ctrl+PageDown — Faixa anterior ou próxima\n"
             "Alt+Seta esquerda / direita — Faixa anterior ou próxima na playlist\n"
@@ -532,6 +533,7 @@ class FrameUIMixin:
         self.menu_increase_pitch_id = wx.NewIdRef()
         self.menu_decrease_pitch_id = wx.NewIdRef()
         self.menu_reset_pitch_id = wx.NewIdRef()
+        self.menu_save_copy_with_effects_id = wx.NewIdRef()
         self.menu_announce_time_id = wx.NewIdRef()
         self.menu_announce_volume_id = wx.NewIdRef()
         self.menu_announce_status_id = wx.NewIdRef()
@@ -584,6 +586,9 @@ class FrameUIMixin:
         speed_menu.Append(self.menu_increase_pitch_id, _("Aumentar &Tom (Shift+])"))
         speed_menu.Append(self.menu_decrease_pitch_id, _("Diminuir T&om (Shift+[)"))
         speed_menu.Append(self.menu_reset_pitch_id, _("Restaurar Tom Ori&ginal (Shift+\\)"))
+        speed_menu.Append(
+            self.menu_save_copy_with_effects_id, _("Salvar &cópia com os efeitos atuais... (Ctrl+Alt+S)")
+        )
         playback_menu.AppendSubMenu(speed_menu, _("&Velocidade e tom"))
         playback_menu.AppendSubMenu(self._build_sleep_timer_menu(), _("Te&mporizador"))
         playback_menu.AppendSeparator()
@@ -938,6 +943,7 @@ class FrameUIMixin:
         self.Bind(wx.EVT_MENU, self.on_increase_pitch, id=self.menu_increase_pitch_id)
         self.Bind(wx.EVT_MENU, self.on_decrease_pitch, id=self.menu_decrease_pitch_id)
         self.Bind(wx.EVT_MENU, self.on_reset_pitch, id=self.menu_reset_pitch_id)
+        self.Bind(wx.EVT_MENU, self.on_save_copy_with_effects, id=self.menu_save_copy_with_effects_id)
         self.Bind(wx.EVT_MENU, self.on_cycle_audio_output_device, id=self.menu_cycle_audio_output_device_id)
         self.Bind(wx.EVT_MENU, self.on_open_sleep_timer, id=self.menu_sleep_timer_dialog_id)
         self.Bind(wx.EVT_MENU, self.on_sleep_timer_end_of_track, id=self.menu_sleep_timer_end_of_track_id)

@@ -298,6 +298,7 @@ def _build_screens():
     from player.radio.directory_dialog import AddRadioToDirectoryDialog, ConfirmRadioDirectoryDialog
     from player.radio.manual_dialog import AddRadioManuallyDialog
     from player.radio.panel import RadioTabPanel
+    from player.save_copy.dialog import SaveCopyDialog
     from player.sleep_timer.dialog import SleepTimerDialog
     from player.smart_library.history_dialog import PlaybackHistoryDialog
     from player.smart_library.search_dialog import GlobalSearchDialog
@@ -441,6 +442,12 @@ def _build_screens():
             on_add_to_directory=_noop,
         ),
         "ReadingDialog": reading_dialog,
+        "SaveCopyDialog": lambda parent: SaveCopyDialog(
+            parent,
+            "faixa.mp3",
+            [("pitch", "Tom: +2 semitons"), ("speed", "Velocidade: 1,25x"), ("equalizer", "Equalizador: Rock & Pop")],
+            settings=AppSettings(),
+        ),
         "ShortcutCaptureDialog": lambda parent: ShortcutCaptureDialog(parent, "Reproduzir ou pausar", "Space"),
         "SleepTimerDialog": lambda parent: SleepTimerDialog(parent),
         "SmartPlaylistEditorDialog": lambda parent: SmartPlaylistEditorDialog(parent),

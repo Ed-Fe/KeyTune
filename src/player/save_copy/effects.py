@@ -6,6 +6,7 @@ nada depende do player nem do wx. Só funções puras.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from ..equalizer.dynamics import COMPRESSOR_OFF, normalize_compressor_mode
@@ -48,6 +49,28 @@ class EffectSnapshot:
     replaygain_mode: str = REPLAYGAIN_OFF
 
 
+# Filtros que o equalizador põe numa curva plana: pré-amplificação de 0 dB, bandas
+# em 0 dB e o limitador de segurança. Um preset embutido com filtros extras
+# (faixa, dinâmica) não casa com isto e continua mudando o som.
+_FLAT_EQUALIZER_FILTER = re.compile(
+    r"volume=volume=[+-]?0(?:\.0*)?dB"
+    r"|equalizer=f=[\d.]+:t=o:w=[\d.]+:g=[+-]?0(?:\.0*)?"
+    r"|alimiter=limit=0\.97:attack=5:release=50:level=disabled"
+)
+
+
+def is_flat_equalizer_chain(chain) -> bool:
+    """Se a cadeia do equalizador (``lavfi=[...]``) é de um preset plano, que não muda o som.
+
+    Como no Android, um preset plano sem filtros extras não conta como efeito.
+    """
+    text = str(chain or "").strip()
+    if not (text.startswith("lavfi=[") and text.endswith("]")):
+        return False
+    parts = [part.strip() for part in text[len("lavfi=["):-1].split(",")]
+    return bool(parts) and all(_FLAT_EQUALIZER_FILTER.fullmatch(part) for part in parts)
+
+
 def _speed_changes(speed) -> bool:
     try:
         return abs(float(speed) - 1.0) > 1e-6
@@ -59,7 +82,7 @@ def active_effects(snapshot: EffectSnapshot) -> tuple[str, ...]:
     """Os efeitos do retrato que de fato mudam o som, na ordem de ``EFFECT_IDS``.
 
     O ReplayGain entra quando o modo está ligado; se o arquivo tem o ganho
-    gravado só se sabe ao lê-lo.
+    gravado só se sabe ao lê-lo. Um equalizador com preset plano não entra.
     """
     active = set()
     try:
@@ -69,7 +92,8 @@ def active_effects(snapshot: EffectSnapshot) -> tuple[str, ...]:
         pass
     if _speed_changes(snapshot.speed):
         active.add(EFFECT_SPEED)
-    if str(snapshot.equalizer_chain or "").strip():
+    equalizer_chain = str(snapshot.equalizer_chain or "").strip()
+    if equalizer_chain and not is_flat_equalizer_chain(equalizer_chain):
         active.add(EFFECT_EQUALIZER)
     if normalize_effect(snapshot.special_effect) != EFFECT_NONE:
         active.add(EFFECT_SPECIAL)

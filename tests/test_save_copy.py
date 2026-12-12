@@ -29,9 +29,11 @@ _NEEDED_MODULES = (
     "player.save_copy.capabilities",
     "player.save_copy.effects",
     "player.save_copy.filters",
+    "player.save_copy.labels",
     "player.save_copy.naming",
     "player.save_copy.plan",
     "player.save_copy.runner",
+    "player.save_copy.snapshot",
 )
 
 
@@ -68,9 +70,11 @@ spatial = _MODULES["player.equalizer.spatial"]
 capabilities = _MODULES["player.save_copy.capabilities"]
 effects = _MODULES["player.save_copy.effects"]
 filters = _MODULES["player.save_copy.filters"]
+labels = _MODULES["player.save_copy.labels"]
 naming = _MODULES["player.save_copy.naming"]
 plan = _MODULES["player.save_copy.plan"]
 save_runner = _MODULES["player.save_copy.runner"]
+snapshot_module = _MODULES["player.save_copy.snapshot"]
 
 from player.convert.probe import MediaInfo, StreamInfo, parse_probe_output  # noqa: E402
 from player.convert.runner import ConversionCancelled  # noqa: E402
@@ -417,6 +421,46 @@ class NamingTests(unittest.TestCase):
         self.assertEqual(naming.title_with_suffix("", snapshot, ALL), "")
 
 
+class AfirDetectionTests(unittest.TestCase):
+    HELP = (
+        "Filter afir\n"
+        "afir AVOptions:\n"
+        "   dry               <float>      ..F.A....T. set dry gain (from 0 to 10) (default 1)\n"
+        "   irnorm            <float>      ..F.A...... set IR norm (from -1 to 2) (default 1)\n"
+    )
+    OLD_HELP = (
+        "Filter afir\n"
+        "afir AVOptions:\n"
+        "   gtype             <int>        ..F.A...... set IR auto gain type (from -1 to 4) (default peak)\n"
+        "   irgain            <float>      ..F.A...... set IR gain (from 0 to 1) (default 1)\n"
+    )
+
+    def setUp(self):
+        capabilities.clear_capability_cache()
+        self.addCleanup(capabilities.clear_capability_cache)
+
+    def _completed(self, stdout):
+        return subprocess.CompletedProcess(["ffmpeg"], 0, stdout=stdout, stderr="")
+
+    def test_irnorm_is_found_in_the_filter_help_and_cached(self):
+        with patch.object(capabilities.subprocess, "run", return_value=self._completed(self.HELP)) as run:
+            self.assertTrue(capabilities.has_afir_irnorm("C:\\ff\\ffmpeg.exe"))
+            self.assertTrue(capabilities.has_afir_irnorm("C:\\ff\\ffmpeg.exe"))
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args.args[0][-2:], ["-h", "filter=afir"])
+
+    def test_an_older_afir_has_no_irnorm(self):
+        with patch.object(capabilities.subprocess, "run", return_value=self._completed(self.OLD_HELP)):
+            self.assertFalse(capabilities.has_afir_irnorm("C:\\velho\\ffmpeg.exe"))
+
+    def test_each_capability_is_cached_on_its_own(self):
+        listing = " ... rubberband        A->A       Apply time-stretching and pitch-shifting.\n"
+        with patch.object(capabilities.subprocess, "run", return_value=self._completed(listing)) as run:
+            self.assertTrue(capabilities.has_rubberband("C:\\ff\\ffmpeg.exe"))
+            self.assertFalse(capabilities.has_afir_irnorm("C:\\ff\\ffmpeg.exe"))
+        self.assertEqual(run.call_count, 2)
+
+
 class RubberbandDetectionTests(unittest.TestCase):
     def setUp(self):
         capabilities.clear_capability_cache()
@@ -452,10 +496,12 @@ class RunSaveCopyTests(unittest.TestCase):
         self.source.write_bytes(b"fake")
         self.info = _info(MP3, duration=10.0, tags=(("title", "Canção"),))
 
-    def _run(self, snapshot, selected=ALL, *, rubberband=True, run_ffmpeg=None, **kwargs):
+    def _run(self, snapshot, selected=ALL, *, rubberband=True, irnorm=True, run_ffmpeg=None, **kwargs):
         with patch.object(save_runner, "has_rubberband", return_value=rubberband), patch.object(
-            save_runner, "probe_media", return_value=self.info
-        ), patch.object(save_runner, "run_ffmpeg", side_effect=run_ffmpeg) as runner_mock:
+            save_runner, "has_afir_irnorm", return_value=irnorm
+        ), patch.object(save_runner, "probe_media", return_value=self.info), patch.object(
+            save_runner, "run_ffmpeg", side_effect=run_ffmpeg
+        ) as runner_mock:
             path = save_runner.run_save_copy(
                 self.source, self.directory / "saida", snapshot, selected, ffmpeg_directory=self.directory, **kwargs
             )
@@ -464,7 +510,22 @@ class RunSaveCopyTests(unittest.TestCase):
     def test_missing_rubberband_is_explained(self):
         with self.assertRaises(RuntimeError) as raised:
             self._run(EffectSnapshot(pitch_semitones=2), rubberband=False)
-        self.assertIn("FFmpeg", str(raised.exception))
+        # Só um FFmpeg do sistema pode faltar o filtro: a mensagem diz qual, sem mandar reinstalar.
+        self.assertIn("rubberband", str(raised.exception))
+        self.assertIn(str(self.directory), str(raised.exception))
+        self.assertNotIn("de novo pelo KeyTune", str(raised.exception))
+
+    def test_an_old_ffmpeg_is_explained_for_8d_and_cinema(self):
+        for effect, label in (("8d", "Áudio 8D"), ("cinema", "Cinema imersivo")):
+            with self.subTest(effect=effect), self.assertRaises(RuntimeError) as raised:
+                self._run(EffectSnapshot(special_effect=effect), irnorm=False)
+            self.assertIn(label, str(raised.exception))
+            self.assertIn(str(self.directory), str(raised.exception))
+
+    def test_effects_without_afir_do_not_need_a_new_ffmpeg(self):
+        path, _runner = self._run(EffectSnapshot(special_effect="hall", speed=1.5), ["special"], irnorm=False)
+        self.assertTrue(path.endswith("Música (efeitos).mp3"))
+        _path, _runner = self._run(EffectSnapshot(special_effect="8d", speed=1.5), ["speed"], irnorm=False)
 
     def test_effects_without_rubberband_do_not_need_it(self):
         path, _runner = self._run(EffectSnapshot(pitch_semitones=2, compressor_mode="light"), ["compressor"], rubberband=False)
@@ -569,10 +630,13 @@ class RealFfmpegSaveCopyTests(unittest.TestCase):
     def test_every_equalizer_preset_and_plain_effect_runs(self):
         source = self._tone("curto.wav", 440, 0.5)
         catalog = backend.load_equalizer_catalog()
-        snapshots = [
-            EffectSnapshot(equalizer_chain=backend.build_mpv_equalizer_filter(preset, band_frequencies_hz=catalog.band_frequencies_hz))
+        chains = [
+            backend.build_mpv_equalizer_filter(preset, band_frequencies_hz=catalog.band_frequencies_hz)
             for preset in catalog.builtin_presets
         ]
+        # O preset plano não muda o som e não é oferecido como efeito.
+        snapshots = [EffectSnapshot(equalizer_chain=chain) for chain in chains if not effects.is_flat_equalizer_chain(chain)]
+        self.assertEqual(len(snapshots), len(chains) - 1)
         snapshots.append(EffectSnapshot(special_effect="hall", normalization=True))
         snapshots.extend(EffectSnapshot(compressor_mode=mode) for mode in dynamics.COMPRESSOR_MODES[1:])
         for snapshot in snapshots:
@@ -603,6 +667,186 @@ class ProbeExtrasTests(unittest.TestCase):
         self.assertEqual(info.tag("ARTIST"), "Alguém")
         self.assertEqual(info.tag("replaygain_track_gain"), "-2 dB")
         self.assertEqual(info.tag("missing"), "")
+
+
+def _builtin_preset(builtin_key):
+    catalog = backend.load_equalizer_catalog()
+    return next(item for item in catalog.builtin_presets if item.builtin_key == builtin_key), catalog
+
+
+def _flat_preset_key():
+    catalog = backend.load_equalizer_catalog()
+    for preset in catalog.builtin_presets:
+        chain = backend.build_mpv_equalizer_filter(preset, band_frequencies_hz=catalog.band_frequencies_hz)
+        if effects.is_flat_equalizer_chain(chain):
+            return preset.builtin_key
+    raise AssertionError("no flat builtin preset")
+
+
+class FlatEqualizerTests(unittest.TestCase):
+    def _chain(self, preset):
+        catalog = backend.load_equalizer_catalog()
+        return backend.build_mpv_equalizer_filter(preset, band_frequencies_hz=catalog.band_frequencies_hz)
+
+    def test_the_flat_preset_is_not_an_active_effect(self):
+        preset, _catalog = _builtin_preset(_flat_preset_key())
+        snapshot = EffectSnapshot(equalizer_chain=self._chain(preset), equalizer_name=preset.name)
+        self.assertEqual(effects.active_effects(snapshot), ())
+        self.assertEqual(labels.active_effect_choices(snapshot), ())
+
+    def test_any_gain_preamp_or_extra_filter_makes_it_active(self):
+        flat, catalog = _builtin_preset(_flat_preset_key())
+        bands = len(catalog.band_frequencies_hz)
+        variants = (
+            backend.EqualizerPreset("custom:a", "A", preamp_db=-3.0, band_gains_db=[0.0] * bands),
+            backend.EqualizerPreset("custom:b", "B", preamp_db=0.0, band_gains_db=[0.0] * (bands - 1) + [2.0]),
+            backend.EqualizerPreset(
+                "custom:c", "C", preamp_db=0.0, band_gains_db=[0.0] * bands, pre_filters=("highpass=f=30",)
+            ),
+        )
+        for preset in variants:
+            with self.subTest(preset=preset.name):
+                snapshot = EffectSnapshot(equalizer_chain=self._chain(preset))
+                self.assertEqual(effects.active_effects(snapshot), (effects.EFFECT_EQUALIZER,))
+        self.assertTrue(effects.is_flat_equalizer_chain(self._chain(flat)))
+
+    def test_unexpected_chains_are_not_taken_for_flat(self):
+        for chain in ("", "lavfi=[]", "lavfi=[volume=volume=-0.0dB,acompressor]", "volume=volume=0.0dB"):
+            with self.subTest(chain=chain):
+                self.assertFalse(effects.is_flat_equalizer_chain(chain))
+        self.assertTrue(effects.is_flat_equalizer_chain("lavfi=[volume=volume=-0.0dB,equalizer=f=31.0:t=o:w=1.000:g=-0.0]"))
+
+
+class EffectLabelTests(unittest.TestCase):
+    def test_pitch_uses_the_singular_for_one_semitone(self):
+        cases = {2: "Tom: +2 semitons", 1: "Tom: +1 semitom", -1: "Tom: -1 semitom", -12: "Tom: -12 semitons"}
+        for semitones, expected in cases.items():
+            with self.subTest(semitones=semitones):
+                self.assertEqual(labels.effect_label("pitch", EffectSnapshot(pitch_semitones=semitones)), expected)
+
+    def test_speed_has_a_decimal_comma(self):
+        self.assertEqual(labels.effect_label("speed", EffectSnapshot(speed=1.25)), "Velocidade: 1,25x")
+        self.assertEqual(labels.effect_label("speed", EffectSnapshot(speed=0.5)), "Velocidade: 0,5x")
+        self.assertEqual(labels.effect_label("speed", EffectSnapshot(speed=2.0)), "Velocidade: 2x")
+
+    def test_the_other_effects_use_the_player_labels(self):
+        snapshot = EffectSnapshot(
+            pitch_semitones=2,
+            speed=1.25,
+            equalizer_chain=_equalizer_chain("rock"),
+            equalizer_name="Rock",
+            special_effect="8d",
+            normalization=True,
+            compressor_mode="light",
+            replaygain_mode=REPLAYGAIN_TRACK,
+        )
+        self.assertEqual(
+            labels.active_effect_choices(snapshot),
+            (
+                ("pitch", "Tom: +2 semitons"),
+                ("speed", "Velocidade: 1,25x"),
+                ("equalizer", "Equalizador: Rock"),
+                ("special", "Efeito especial: Áudio 8D"),
+                ("normalization", "Normalização de volume"),
+                ("compressor", "Compressor: Leve"),
+                ("replaygain", "ReplayGain: Por faixa"),
+            ),
+        )
+        self.assertEqual(
+            labels.effect_label("replaygain", EffectSnapshot(replaygain_mode=REPLAYGAIN_ALBUM)), "ReplayGain: Por álbum"
+        )
+        self.assertEqual(labels.effect_label("equalizer", EffectSnapshot(equalizer_chain=_equalizer_chain())), "Equalizador")
+
+    def test_unknown_effects_are_refused(self):
+        with self.assertRaises(ValueError):
+            labels.effect_label("karaoke", EffectSnapshot())
+
+
+class _FakeFrame:
+    """Só o que ``snapshot_from_frame`` lê da janela."""
+
+    def __init__(self, *, enabled=True, preset_key="rock", pitch=0, rate=1.0, **settings):
+        self.catalog = backend.load_equalizer_catalog()
+        self.presets = {preset.preset_id: preset for preset in self.catalog.builtin_presets}
+        self.preset_id = next(
+            preset.preset_id for preset in self.catalog.builtin_presets if preset.builtin_key == preset_key
+        )
+        self.enabled = enabled
+        self.state = object()
+        self.current_pitch_semitones = pitch
+        self.current_playback_rate = rate
+        self.settings = types.SimpleNamespace(
+            audio_effect=settings.get("audio_effect", "none"),
+            audio_normalization_enabled=settings.get("audio_normalization_enabled", False),
+            audio_compressor_mode=settings.get("audio_compressor_mode", "off"),
+            audio_replaygain_mode=settings.get("audio_replaygain_mode", "off"),
+        )
+
+    def _get_equalizer_target_state(self):
+        return self.state
+
+    def _equalizer_selection(self, state=None):
+        assert state is self.state
+        return self.enabled, self.preset_id
+
+    def _equalizer_filter_chain_for_state(self, state=None):
+        assert state is self.state
+        if not self.enabled:
+            return ""
+        return backend.build_mpv_equalizer_filter(
+            self.presets[self.preset_id], band_frequencies_hz=self.catalog.band_frequencies_hz
+        )
+
+    def _get_equalizer_preset(self, preset_id=None):
+        return self.presets[preset_id]
+
+
+class SnapshotFromFrameTests(unittest.TestCase):
+    def test_everything_the_player_applies_is_captured(self):
+        frame = _FakeFrame(
+            pitch=-3,
+            rate=0.75,
+            audio_effect="hall",
+            audio_normalization_enabled=True,
+            audio_compressor_mode="night",
+            audio_replaygain_mode=REPLAYGAIN_ALBUM,
+        )
+        snapshot = snapshot_module.snapshot_from_frame(frame)
+
+        self.assertEqual(snapshot.pitch_semitones, -3)
+        self.assertEqual(snapshot.speed, 0.75)
+        self.assertEqual(snapshot.equalizer_chain, frame._equalizer_filter_chain_for_state(frame.state))
+        self.assertEqual(snapshot.equalizer_name, frame.presets[frame.preset_id].name)
+        self.assertEqual(
+            (snapshot.special_effect, snapshot.normalization, snapshot.compressor_mode, snapshot.replaygain_mode),
+            ("hall", True, "night", REPLAYGAIN_ALBUM),
+        )
+        self.assertEqual(effects.active_effects(snapshot), ALL)
+
+    def test_a_disabled_or_flat_equalizer_is_not_offered(self):
+        off = snapshot_module.snapshot_from_frame(_FakeFrame(enabled=False, pitch=1))
+        self.assertEqual((off.equalizer_chain, off.equalizer_name), ("", ""))
+        self.assertEqual(effects.active_effects(off), ("pitch",))
+
+        flat = snapshot_module.snapshot_from_frame(_FakeFrame(preset_key=_flat_preset_key()))
+        self.assertEqual(effects.active_effects(flat), ())
+
+    def test_nothing_on_means_no_effect(self):
+        self.assertEqual(effects.active_effects(snapshot_module.snapshot_from_frame(_FakeFrame(enabled=False))), ())
+
+
+class SaveCopyAvailabilityTests(unittest.TestCase):
+    def test_only_local_audio_and_video_files(self):
+        available = snapshot_module.save_copy_command_available
+        self.assertTrue(available("C:\\musicas\\faixa.mp3", saving=False))
+        self.assertTrue(available("/home/eu/filme.MKV", saving=False))
+        for path in ("", "   ", "https://www.youtube.com/watch?v=abc123DEF45", "file:///C:/a.mp3", "C:\\notas.txt"):
+            with self.subTest(path=path):
+                self.assertFalse(available(path, saving=False))
+
+    def test_a_running_copy_keeps_the_command_to_cancel_it(self):
+        self.assertTrue(snapshot_module.save_copy_command_available("", saving=True))
+        self.assertTrue(snapshot_module.save_copy_command_available("https://example.invalid/a.mp3", saving=True))
 
 
 if __name__ == "__main__":

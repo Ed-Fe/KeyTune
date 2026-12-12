@@ -5,6 +5,7 @@ import wx
 from ..convert.options import media_kind
 from ..download.plan import download_source_url
 from ..library import is_remote_media_path
+from ..save_copy.snapshot import save_copy_command_available
 from ..tags.editor import is_taggable
 from ..youtube_music.playlists import extract_video_id_from_text
 from .playback.live import is_live_media
@@ -97,6 +98,10 @@ def _playback_actions(frame):
         "menu_show_media_details_id": youtube,
         "menu_show_media_live_chat_id": youtube and (not loaded or is_live_media(player.get_media())),
         "menu_show_media_transcript_id": youtube,
+        # Durante uma cópia o comando continua ativo para oferecer o cancelamento.
+        "menu_save_copy_with_effects_id": save_copy_command_available(
+            path, saving=frame._save_copy_in_progress()
+        ),
     }
     return {getattr(frame, name): enabled for name, enabled in availability.items()}
 

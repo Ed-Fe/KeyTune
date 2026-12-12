@@ -316,6 +316,7 @@ class AppCommandsMixin:
         step(self._shutdown_autodj_service)
         step(self._shutdown_download)
         step(self._shutdown_convert)
+        step(self._shutdown_save_copy)
         step(self._shutdown_tag_editor)
 
         # Signal every background worker to stop up front so their shutdown

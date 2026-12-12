@@ -224,6 +224,9 @@ class AppSettings:
     convert_use_cover: bool = True
     convert_same_folder: bool = True
     convert_directory: str = ""
+    # Último destino do diálogo «Salvar cópia», oferecido de novo no próximo.
+    save_copy_same_folder: bool = True
+    save_copy_directory: str = ""
     smart_library_enabled: bool = DEFAULT_SMART_LIBRARY_ENABLED
     smart_library_index_opened_folders: bool = DEFAULT_SMART_LIBRARY_INDEX_OPENED_FOLDERS
     smart_library_history_enabled: bool = DEFAULT_SMART_LIBRARY_HISTORY_ENABLED
@@ -369,6 +372,8 @@ class AppSettings:
             "convert_use_cover": self.convert_use_cover,
             "convert_same_folder": self.convert_same_folder,
             "convert_directory": self.convert_directory,
+            "save_copy_same_folder": self.save_copy_same_folder,
+            "save_copy_directory": self.save_copy_directory,
             "smart_library_enabled": self.smart_library_enabled,
             "smart_library_index_opened_folders": self.smart_library_index_opened_folders,
             "smart_library_history_enabled": self.smart_library_history_enabled,
@@ -610,6 +615,8 @@ class AppSettings:
         settings.convert_use_cover = bool(data.get("convert_use_cover", settings.convert_use_cover))
         settings.convert_same_folder = bool(data.get("convert_same_folder", settings.convert_same_folder))
         settings.convert_directory = str(data.get("convert_directory") or "").strip()
+        settings.save_copy_same_folder = bool(data.get("save_copy_same_folder", settings.save_copy_same_folder))
+        settings.save_copy_directory = str(data.get("save_copy_directory") or "").strip()
 
         settings.smart_library_enabled = bool(data.get("smart_library_enabled", settings.smart_library_enabled))
         settings.smart_library_index_opened_folders = bool(
