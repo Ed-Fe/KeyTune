@@ -28,6 +28,8 @@ Download [KeyTune-Setup.exe](https://github.com/Ed-Fe/KeyTune/releases/latest/do
 
 YouTube and the AutoDJ are installed separately, from **Preferences > Additional resources**.
 
+On Android 8 or later, download [KeyTune-Android.apk](https://github.com/Ed-Fe/KeyTune/releases/latest/download/KeyTune-Android.apk) on your phone and open it to install. The app is built for TalkBack; see the [Android manual](android/docs/manual.en.md).
+
 ## Getting started
 
 - `Ctrl+O` opens files; `Ctrl+V` plays what you copied (a file, folder or link).

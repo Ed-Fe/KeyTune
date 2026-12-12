@@ -27,5 +27,7 @@
 - [Vinicius Siqueira](https://github.com/viniciusSiqueira195)
 - [Paulo](https://github.com/paulosantesso1)
 - [claude](https://github.com/claude)
+- [rafaela-sborges](https://github.com/rafaela-sborges)
 - [reffehcsoibaf](https://github.com/reffehcsoibaf)
+- [martimpcctrl](https://github.com/martimpcctrl)
 - [diegovinicius95891-netizen](https://github.com/diegovinicius95891-netizen)
