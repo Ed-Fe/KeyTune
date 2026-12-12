@@ -108,8 +108,11 @@ special effect, volume normalization, compressor and ReplayGain. On a physical
 keyboard, `Ctrl+Alt+S` does the same. Crossfade, AutoDJ, skip silence and the volume
 stay out of the copy.
 
-The **Save copy** dialog shows a checked box for each effect that is on, such as
-**Pitch: +2 semitones** or **Equalizer: Rock**; uncheck what you don't want in the copy.
+The **Save copy** dialog starts with the **Pitch** bar, from -12 to +12 semitones, at
+the player's pitch; change it to save the copy at another pitch without touching the
+player (the middle is the original pitch). Below it comes a checked box for each other
+effect that is on, such as **Speed: 1.25x** or **Equalizer: Rock**; uncheck what you
+don't want in the copy.
 The **Choose output folder** button says where the copy goes: the original's folder,
 when KeyTune can write to it, or the last folder you chose. Tap it to pick another in
 the system picker, then tap **Save**.
@@ -117,6 +120,6 @@ the system picker, then tap **Save**.
 The copy keeps the original's format and quality, with its cover and tags, and the
 name and title get what changed, like `Song (pitch +2, 1.25x).mp3`. The original is
 never changed or replaced. Progress shows on the **More options** row itself; tapping
-it or pressing `Ctrl+Alt+S` again offers to cancel. With no effect on, KeyTune says so
-and doesn't open the dialog. Only files on the device can be copied this way; download
+it or pressing `Ctrl+Alt+S` again offers to cancel. The dialog opens even
+with no effect on, so you can save with only a different pitch. Only files on the device can be copied this way; download
 online media first.

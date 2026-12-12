@@ -10837,8 +10837,8 @@ msgstr "Choose the folder for the copy"
 msgid "Escolher a pasta da cópia"
 msgstr "Choose the folder for the copy"
 
-msgid "Deixe pelo menos um efeito marcado para salvar a cópia."
-msgstr "Leave at least one effect checked to save the copy."
+msgid "Mude o tom ou deixe pelo menos um efeito marcado para salvar a cópia."
+msgstr "Change the pitch or leave at least one effect checked to save the copy."
 
 msgid "Não foi possível escolher um nome livre para a cópia."
 msgstr "Could not choose a free name for the copy."
@@ -10852,8 +10852,14 @@ msgstr "Save a &copy with the current effects... (Ctrl+Alt+S)"
 msgid "Salvar cópia com os efeitos atuais"
 msgstr "Save a copy with the current effects"
 
-msgid "Nenhum efeito ativo, não há o que salvar."
-msgstr "No effect is active, there's nothing to save."
+msgid "Tom em semitons"
+msgstr "Pitch in semitones"
+
+msgid "&Tom em semitons:"
+msgstr "&Pitch in semitones:"
+
+msgid "Começa no tom do player; 0 mantém o tom original."
+msgstr "Starts at the player's pitch; 0 keeps the original pitch."
 
 msgid "Nenhuma mídia está aberta para salvar uma cópia."
 msgstr "No media is open to save a copy of."

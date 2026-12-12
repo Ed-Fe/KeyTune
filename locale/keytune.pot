@@ -852,6 +852,10 @@ msgstr ""
 msgid "&Tocar o vídeo do post"
 msgstr ""
 
+#: src/player/save_copy/dialog.py
+msgid "&Tom em semitons:"
+msgstr ""
+
 #: src/player/tags/dialog.py
 msgid "&Título"
 msgstr ""
@@ -3641,6 +3645,10 @@ msgstr ""
 msgid "Começa com http:// ou https://."
 msgstr ""
 
+#: src/player/save_copy/dialog.py
+msgid "Começa no tom do player; 0 mantém o tom original."
+msgstr ""
+
 #: src/player/youtube_music/dialog.py
 msgid "Como &funciona"
 msgstr ""
@@ -4224,10 +4232,6 @@ msgstr ""
 
 #: src/player/frames/radio/actions.py
 msgid "Definir {country} como o meu país"
-msgstr ""
-
-#: src/player/save_copy/dialog.py
-msgid "Deixe pelo menos um efeito marcado para salvar a cópia."
 msgstr ""
 
 #: src/player/keyboard/dialog.py
@@ -7340,6 +7344,10 @@ msgstr ""
 msgid "Mover o item atual para cima na playlist"
 msgstr ""
 
+#: src/player/save_copy/dialog.py
+msgid "Mude o tom ou deixe pelo menos um efeito marcado para salvar a cópia."
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "México"
 msgstr ""
@@ -7516,10 +7524,6 @@ msgstr ""
 
 #: src/player/tags/editor.py
 msgid "Nenhum dos arquivos tem capa."
-msgstr ""
-
-#: src/player/frames/save_copy.py
-msgid "Nenhum efeito ativo, não há o que salvar."
 msgstr ""
 
 #: src/player/frames/podcasts/actions.py
@@ -12616,6 +12620,10 @@ msgstr ""
 
 #: src/player/tags/editor.py
 msgid "Todos os arquivos têm capa."
+msgstr ""
+
+#: src/player/save_copy/dialog.py
+msgid "Tom em semitons"
 msgstr ""
 
 #: src/player/frames/playback/controls.py

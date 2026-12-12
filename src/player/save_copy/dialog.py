@@ -1,4 +1,4 @@
-"""Diálogo «Salvar cópia»: os efeitos que entram na cópia e a pasta de destino.
+"""Diálogo «Salvar cópia»: o tom, os efeitos que entram na cópia e a pasta de destino.
 
 É a única parte de ``save_copy`` que usa o wx.
 """
@@ -10,20 +10,32 @@ import os
 import wx
 
 from ..i18n import _
-from ..widgets import ROW_BORDER, add_choice_row, add_directory_row, create_group, equalize_row_controls
+from ..widgets import (
+    ROW_BORDER,
+    add_choice_row,
+    add_directory_row,
+    add_labeled_row,
+    create_group,
+    describe_control,
+    equalize_row_controls,
+)
 
 
 _DESTINATION_SAME_FOLDER = 0
 _DESTINATION_OTHER_FOLDER = 1
+# Os mesmos limites do tom no player (Shift+[ e Shift+]).
+PITCH_MIN_SEMITONES = -12
+PITCH_MAX_SEMITONES = 12
 
 
 class SaveCopyDialog(wx.Dialog):
-    """Uma caixa marcada para cada efeito ativo e a pasta onde a cópia fica.
+    """O tom da cópia, uma caixa marcada para cada outro efeito ativo e a pasta onde a cópia fica.
 
-    *choices* são pares ``(id do efeito, rótulo)``.
+    *choices* são pares ``(id do efeito, rótulo)``, sem o tom: ele tem o campo
+    próprio, que começa em *pitch_semitones* (o tom do player).
     """
 
-    def __init__(self, parent, source_path, choices, *, settings=None):
+    def __init__(self, parent, source_path, choices, *, pitch_semitones=0, settings=None):
         super().__init__(
             parent,
             title=_("Salvar cópia"),
@@ -43,6 +55,17 @@ class SaveCopyDialog(wx.Dialog):
         root_sizer.Add(intro_label, 0, wx.ALL | wx.EXPAND, 10)
 
         effects_box, effects_sizer = create_group(panel, _("Efeitos da cópia"))
+        pitch_name = _("Tom em semitons")
+        pitch_label = wx.StaticText(effects_box, label=_("&Tom em semitons:"))
+        self.pitch_ctrl = wx.SpinCtrl(
+            effects_box,
+            min=PITCH_MIN_SEMITONES,
+            max=PITCH_MAX_SEMITONES,
+            initial=_clamp_pitch(pitch_semitones),
+            name=pitch_name,
+        )
+        describe_control(self.pitch_ctrl, pitch_name, _("Começa no tom do player; 0 mantém o tom original."))
+        add_labeled_row(effects_sizer, pitch_label, self.pitch_ctrl)
         self.effect_checkboxes = []
         for _effect, label in choices:
             # Um "&" no nome de um preset não pode virar tecla de atalho.
@@ -100,6 +123,10 @@ class SaveCopyDialog(wx.Dialog):
 
     # -- Escolhas ----------------------------------------------------------------
 
+    def selected_pitch(self) -> int:
+        """O tom escolhido para a cópia, em semitons; 0 deixa o tom original."""
+        return _clamp_pitch(self.pitch_ctrl.GetValue())
+
     def selected_effects(self) -> tuple[str, ...]:
         """Os efeitos marcados, na ordem da lista."""
         return tuple(
@@ -139,15 +166,16 @@ class SaveCopyDialog(wx.Dialog):
         self.directory_ctrl.browse_button.Enable(other)
 
     def _on_confirm(self, _event):
-        if not self.selected_effects():
+        if not self.selected_effects() and not self.selected_pitch():
             # Uma caixa, como a da pasta abaixo: um aviso só falado sumiria com
             # os avisos de erro desligados, e Salvar pareceria não fazer nada.
             wx.MessageBox(
-                _("Deixe pelo menos um efeito marcado para salvar a cópia."),
+                _("Mude o tom ou deixe pelo menos um efeito marcado para salvar a cópia."),
                 _("Salvar cópia"),
                 wx.OK | wx.ICON_WARNING,
                 self,
             )
+            self.pitch_ctrl.SetFocus()
             return
         if self._saves_in_other_folder() and not self.other_directory():
             wx.MessageBox(
@@ -159,3 +187,11 @@ class SaveCopyDialog(wx.Dialog):
             self.directory_ctrl.SetFocus()
             return
         self.EndModal(wx.ID_OK)
+
+
+def _clamp_pitch(value) -> int:
+    try:
+        semitones = int(value)
+    except (TypeError, ValueError):
+        return 0
+    return max(PITCH_MIN_SEMITONES, min(PITCH_MAX_SEMITONES, semitones))

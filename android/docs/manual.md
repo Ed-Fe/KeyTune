@@ -447,8 +447,10 @@ equalizador, efeito especial, normalização de volume, compressor e ReplayGain.
 teclado físico, `Ctrl+Alt+S` faz o mesmo. Ficam de fora o crossfade, o AutoDJ, pular silêncio e o
 volume.
 
-A caixa **Salvar cópia** mostra uma caixa de seleção marcada para cada efeito ligado,
-como **Tom: +2 semitons** ou **Equalizador: Rock**; desmarque o que não quer na cópia.
+A caixa **Salvar cópia** começa pela barra **Tom**, de -12 a +12 semitons, no tom do
+player; mude-a para salvar a cópia em outro tom sem mexer no player (o meio é o tom
+original). Abaixo dela vem uma caixa de seleção marcada para cada outro efeito ligado,
+como **Velocidade: 1,25x** ou **Equalizador: Rock**; desmarque o que não quer na cópia.
 O botão **Escolher pasta de saída** diz para onde a cópia vai: a pasta do arquivo
 original, quando o KeyTune pode gravar nela, ou a última pasta escolhida. Toque nele
 para escolher outra no seletor do sistema e depois em **Salvar**.
@@ -456,6 +458,6 @@ para escolher outra no seletor do sistema e depois em **Salvar**.
 A cópia fica no mesmo formato e na mesma qualidade da original, com a capa e as tags,
 e o nome e o título ganham o que mudou, como `Música (tom +2, 1,25x).mp3`. O original
 nunca é alterado nem substituído. O andamento aparece na própria linha de **Mais
-opções**; tocar nela ou pressionar `Ctrl+Alt+S` de novo oferece cancelar. Com nenhum
-efeito ligado, o KeyTune avisa e não abre a caixa. Só arquivos do aparelho podem ser
+opções**; tocar nela ou pressionar `Ctrl+Alt+S` de novo oferece cancelar. A caixa abre
+mesmo sem nenhum efeito ligado, para salvar só com outro tom. Só arquivos do aparelho podem ser
 copiados assim; baixe antes o que vem da internet.

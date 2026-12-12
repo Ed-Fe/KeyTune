@@ -393,13 +393,13 @@ A conversão usa o FFmpeg, o mesmo do download. Se ele não for encontrado, o Ke
 Achou o tom ou a velocidade certa para uma música? `Ctrl+Alt+S` (ou **Reprodução > Velocidade e tom > Salvar cópia com os efeitos atuais**) grava uma cópia do arquivo que está tocando com o som que você está ouvindo: tom, velocidade, equalizador da aba, efeito especial, normalização de volume, compressor e ReplayGain. Ficam de fora: crossfade, mistura do AutoDJ, pular silêncio, o volume do player e o locutor.
 
 1. Toque o arquivo e ajuste o tom (`Shift+]` / `Shift+[`), a velocidade (`]` / `[`) ou os efeitos.
-2. Pressione `Ctrl+Alt+S`. O diálogo **Salvar cópia** lista, no grupo **Efeitos da cópia**, uma caixa marcada para cada efeito ligado, como **Tom: +2 semitons** ou **Equalizador: Rock**. Desmarque o que não quer na cópia; o player continua igual.
+2. Pressione `Ctrl+Alt+S`. O diálogo **Salvar cópia** abre no grupo **Efeitos da cópia**. O primeiro campo é **Tom em semitons**, de -12 a +12, que começa no tom do player. Mude-o para salvar a cópia em outro tom sem mexer no player; 0 mantém o tom original. Abaixo dele vem uma caixa marcada para cada outro efeito ligado, como **Velocidade: 1,25x** ou **Equalizador: Rock**. Desmarque o que não quer na cópia; o player continua igual.
 3. Em **Salvar em**, escolha **Mesma pasta da original** ou **Outra pasta...** e use **Escolher pasta...**.
 4. Pressione **Salvar**. O KeyTune anuncia "Cópia salva" com o nome do arquivo.
 
 A cópia fica no mesmo formato e na mesma qualidade da original: um FLAC continua sem perdas, e um MP3 mantém a taxa de bits. Um áudio sem perdas num formato que não dá para regravar assim, como WMA Lossless, vira FLAC. A capa e as tags vão junto, e o nome e o título ganham o que mudou, como `Música (tom +2, 1,25x).mp3`; outros efeitos aparecem como "efeitos". O original nunca é alterado nem substituído. Num vídeo, a imagem é copiada sem perda, a não ser que a velocidade mude: aí o vídeo é regravado no novo ritmo, o que demora mais, e as legendas ficam de fora. Só a primeira faixa de áudio entra na cópia.
 
-Com nenhum efeito ligado, o KeyTune avisa e não abre o diálogo. Pressione `Ctrl+Alt+S` de novo durante a cópia para ouvir o andamento ou cancelar. Só arquivos do computador podem ser copiados assim; para mídias da internet, baixe primeiro com `Ctrl+Shift+B`.
+O diálogo abre mesmo sem nenhum efeito ligado, para salvar só com outro tom. Pressione `Ctrl+Alt+S` de novo durante a cópia para ouvir o andamento ou cancelar. Só arquivos do computador podem ser copiados assim; para mídias da internet, baixe primeiro com `Ctrl+Shift+B`.
 
 A cópia usa o FFmpeg, como a conversão. O FFmpeg que o KeyTune instala tem tudo o que ela precisa. Um FFmpeg do sistema sem o filtro rubberband não muda o tom nem a velocidade, e **Áudio 8D** e **Cinema imersivo** pedem o FFmpeg 7 ou mais novo; nesses casos o KeyTune explica o que falta.
 

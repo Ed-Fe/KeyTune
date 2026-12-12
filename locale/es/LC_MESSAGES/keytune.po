@@ -10837,8 +10837,8 @@ msgstr "Elige la carpeta de la copia"
 msgid "Escolher a pasta da cópia"
 msgstr "Elegir la carpeta de la copia"
 
-msgid "Deixe pelo menos um efeito marcado para salvar a cópia."
-msgstr "Deja al menos un efecto marcado para guardar la copia."
+msgid "Mude o tom ou deixe pelo menos um efeito marcado para salvar a cópia."
+msgstr "Cambia el tono o deja al menos un efecto marcado para guardar la copia."
 
 msgid "Não foi possível escolher um nome livre para a cópia."
 msgstr "No se pudo elegir un nombre libre para la copia."
@@ -10852,8 +10852,14 @@ msgstr "Guardar &copia con los efectos actuales... (Ctrl+Alt+S)"
 msgid "Salvar cópia com os efeitos atuais"
 msgstr "Guardar copia con los efectos actuales"
 
-msgid "Nenhum efeito ativo, não há o que salvar."
-msgstr "Ningún efecto está activo, no hay nada que guardar."
+msgid "Tom em semitons"
+msgstr "Tono en semitonos"
+
+msgid "&Tom em semitons:"
+msgstr "&Tono en semitonos:"
+
+msgid "Começa no tom do player; 0 mantém o tom original."
+msgstr "Empieza en el tono del reproductor; 0 mantiene el tono original."
 
 msgid "Nenhuma mídia está aberta para salvar uma cópia."
 msgstr "No hay ningún medio abierto para guardar una copia."

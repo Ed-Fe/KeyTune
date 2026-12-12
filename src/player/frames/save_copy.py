@@ -2,11 +2,12 @@
 
 Menu Reprodução > Velocidade e tom > Salvar cópia com os efeitos atuais
 (Ctrl+Alt+S). Este módulo cuida só do lado da janela: validar a mídia, tirar o
-retrato dos efeitos, perguntar quais entram e onde salvar, oferecer o FFmpeg
+retrato dos efeitos, perguntar o tom, quais efeitos entram e onde salvar, oferecer o FFmpeg
 quando faltar e acompanhar a gravação em segundo plano. Montar o comando e
 executar o FFmpeg ficam em ``player/save_copy``.
 """
 
+import dataclasses
 import os
 import threading
 import time
@@ -27,6 +28,7 @@ from ..log import get_logger
 from ..process_control import CancelToken
 from ..save_copy.capabilities import clear_capability_cache
 from ..save_copy.dialog import SaveCopyDialog
+from ..save_copy.effects import EFFECT_PITCH
 from ..save_copy.labels import active_effect_choices
 from ..save_copy.runner import ConversionCancelled, run_save_copy
 from ..save_copy.snapshot import is_local_media_path, snapshot_from_frame
@@ -73,7 +75,7 @@ class FrameSaveCopyMixin(TaskProgressMixin):
     # -- Comando -----------------------------------------------------------------
 
     def on_save_copy_with_effects(self, _event=None):
-        """Ctrl+Alt+S: pergunta os efeitos e a pasta e grava a cópia; durante uma, oferece cancelar."""
+        """Ctrl+Alt+S: pergunta o tom, os efeitos e a pasta e grava a cópia; durante uma, oferece cancelar."""
         if self._save_copy_in_progress():
             self._offer_to_cancel_save_copy()
             return
@@ -82,17 +84,19 @@ class FrameSaveCopyMixin(TaskProgressMixin):
         if not source_path:
             return
 
-        # O retrato é tirado agora: mudar o tom depois não muda o que foi pedido.
+        # O retrato é tirado agora: mudar o tom do player depois não muda o que foi pedido.
         snapshot = snapshot_from_frame(self)
-        choices = active_effect_choices(snapshot)
-        if not choices:
-            self._announce(_("Nenhum efeito ativo, não há o que salvar."), ANNOUNCE_ERRORS)
-            return
+        # O tom tem um campo próprio no diálogo, que começa no do player; mesmo
+        # sem nenhum efeito ativo, dá para salvar uma cópia em outro tom.
+        choices = tuple(choice for choice in active_effect_choices(snapshot) if choice[0] != EFFECT_PITCH)
 
-        choice = self._ask_save_copy_options(source_path, choices)
+        choice = self._ask_save_copy_options(source_path, choices, snapshot.pitch_semitones)
         if choice is None:
             return
-        selected, output_directory = choice
+        pitch, selected, output_directory = choice
+        snapshot = dataclasses.replace(snapshot, pitch_semitones=pitch)
+        if pitch:
+            selected = (EFFECT_PITCH, *selected)
 
         install_ffmpeg = self._confirm_save_copy_ffmpeg()
         if install_ffmpeg is None:
@@ -128,20 +132,21 @@ class FrameSaveCopyMixin(TaskProgressMixin):
             return ""
         return media_path
 
-    def _ask_save_copy_options(self, source_path, choices):
-        """``(efeitos escolhidos, pasta)``; ``None`` se o usuário desistiu."""
+    def _ask_save_copy_options(self, source_path, choices, pitch_semitones=0):
+        """``(tom, outros efeitos escolhidos, pasta)``; ``None`` se o usuário desistiu."""
         settings = getattr(self, "settings", None)
-        dialog = SaveCopyDialog(self, source_path, choices, settings=settings)
+        dialog = SaveCopyDialog(self, source_path, choices, pitch_semitones=pitch_semitones, settings=settings)
         try:
             if dialog.ShowModal() != wx.ID_OK:
                 return None
+            pitch = dialog.selected_pitch()
             selected = dialog.selected_effects()
             output_directory = dialog.output_directory()
             if settings is not None:
                 # A última pasta escolhida volta no próximo diálogo, como na conversão.
                 dialog.store_choices(settings)
                 self._save_settings()
-            return selected, output_directory
+            return pitch, selected, output_directory
         finally:
             dialog.Destroy()
 

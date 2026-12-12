@@ -385,7 +385,7 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
      * O que o TalkBack ouve da barra de uma linha de ajuste: o nome (a descrição da barra), o
      * valor ([RowSlider.state]) e "controle deslizante"; anda um passo por gesto.
      */
-    private class SliderDelegate(private val slider: RowSlider) : AccessibilityDelegateCompat() {
+    internal class SliderDelegate(private val slider: RowSlider) : AccessibilityDelegateCompat() {
         override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
             super.onInitializeAccessibilityNodeInfo(host, info)
             info.className = SeekBar::class.java.name
