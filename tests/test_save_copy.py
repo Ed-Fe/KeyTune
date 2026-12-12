@@ -982,6 +982,7 @@ class OutputFileTests(unittest.TestCase):
         final = output_file.claim_final_name(part, self.directory, lambda counter: f"a{counter}.mp3")
         self.assertEqual(stat.S_IMODE(final.stat().st_mode), 0o640)
 
+    @unittest.skipIf(sys.platform.startswith("win"), "só usada fora do Windows, onde a umask não guarda esses bits")
     def test_the_umask_is_read_without_changing_it(self):
         previous = os.umask(0o027)
         try:
@@ -1099,7 +1100,7 @@ class RunCancellableTests(unittest.TestCase):
 
     def test_the_output_is_captured_like_subprocess_run(self):
         completed = process_control.run_cancellable(
-            [sys.executable, "-c", "print('olá')"], timeout=30, text=True, encoding="utf-8"
+            [sys.executable, "-X", "utf8", "-c", "print('olá')"], timeout=30, text=True, encoding="utf-8"
         )
         self.assertEqual(completed.returncode, 0)
         self.assertEqual(completed.stdout.strip(), "olá")
