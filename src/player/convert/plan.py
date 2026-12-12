@@ -69,7 +69,17 @@ _REENCODE_AUDIO_ARGS = {
 _DEFAULT_REENCODE_AUDIO_ARGS = ("aac", "-b:a", "192k")
 
 
-def _base_command(ffmpeg_path) -> list[str]:
+def reencode_video_args(container: str) -> tuple[str, ...]:
+    """Codificador de vídeo e opções usados ao recodificar para *container*."""
+    return _REENCODE_VIDEO_ARGS.get(container, _DEFAULT_REENCODE_VIDEO_ARGS)
+
+
+def reencode_audio_args(container: str) -> tuple[str, ...]:
+    """Codificador de áudio e opções usados ao recodificar para *container*."""
+    return _REENCODE_AUDIO_ARGS.get(container, _DEFAULT_REENCODE_AUDIO_ARGS)
+
+
+def base_command(ffmpeg_path) -> list[str]:
     return [
         str(ffmpeg_path),
         "-hide_banner",
@@ -98,7 +108,7 @@ def default_output_stem(source_path) -> str:
 
 def extract_cover_command(ffmpeg_path, source_path, cover_stream: StreamInfo, cover_path) -> list[str]:
     return [
-        *_base_command(ffmpeg_path),
+        *base_command(ffmpeg_path),
         "-i", str(source_path),
         "-map", f"0:{cover_stream.index}",
         "-frames:v", "1",
@@ -144,7 +154,7 @@ def _first_audio_stream(info: MediaInfo) -> StreamInfo:
 
 def _build_audio_command(ffmpeg_path, request, info, output_path):
     audio_stream = _first_audio_stream(info)
-    command = [*_base_command(ffmpeg_path), "-i", str(request.source_path), "-map", f"0:{audio_stream.index}"]
+    command = [*base_command(ffmpeg_path), "-i", str(request.source_path), "-map", f"0:{audio_stream.index}"]
 
     # A capa só acompanha a conversão de áudio para áudio: num vídeo, a imagem
     # "de verdade" viraria uma capa gigante e sem sentido.
@@ -170,7 +180,7 @@ def _build_audio_to_video_command(ffmpeg_path, request, info, output_path, cover
     width = video_width_for_height(height)
     fps = _STILL_FRAME_RATE
 
-    command = _base_command(ffmpeg_path)
+    command = base_command(ffmpeg_path)
     if cover_path:
         command.extend(("-loop", "1", "-framerate", str(fps), "-i", str(cover_path)))
     else:
@@ -213,7 +223,7 @@ def _build_video_to_video_command(ffmpeg_path, request, info, output_path):
     if not video_streams:
         raise RuntimeError(_("Este arquivo não tem faixa de vídeo para converter."))
 
-    command = [*_base_command(ffmpeg_path), "-i", str(request.source_path)]
+    command = [*base_command(ffmpeg_path), "-i", str(request.source_path)]
     selected = [*video_streams, *info.audio_streams]
     if container == "mkv":
         # O Matroska guarda qualquer legenda como está.
@@ -227,10 +237,10 @@ def _build_video_to_video_command(ffmpeg_path, request, info, output_path):
             if stream.codec_name == "hevc" and container in ("mp4", "mov"):
                 command.extend((f"-tag:{output_index}", "hvc1"))
         elif stream.codec_type == "video":
-            encoder, *encoder_args = _REENCODE_VIDEO_ARGS.get(container, _DEFAULT_REENCODE_VIDEO_ARGS)
+            encoder, *encoder_args = reencode_video_args(container)
             command.extend((f"-c:{output_index}", encoder, *encoder_args))
         else:
-            encoder, *encoder_args = _REENCODE_AUDIO_ARGS.get(container, _DEFAULT_REENCODE_AUDIO_ARGS)
+            encoder, *encoder_args = reencode_audio_args(container)
             command.extend((f"-c:{output_index}", encoder, *encoder_args))
 
     command.extend(("-map_metadata", "0"))

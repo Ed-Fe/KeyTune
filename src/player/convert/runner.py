@@ -87,10 +87,10 @@ def run_conversion(
         command = build_conversion_command(ffmpeg_path, request, info, output_path, cover_path=cover_path)
         _logger.info("Starting conversion (%s) to %s", request.mode, output_path.suffix)
         try:
-            _run_ffmpeg(command, info.duration_seconds, progress_callback, cancel_token)
+            run_ffmpeg(command, info.duration_seconds, progress_callback, cancel_token)
         except BaseException:
             # Nunca deixa um arquivo pela metade para trás.
-            _remove_quietly(output_path)
+            remove_quietly(output_path)
             raise
 
     return ConversionResult(path=str(output_path))
@@ -114,7 +114,8 @@ def _extract_cover(ffmpeg_path, source_path, cover_stream, work_dir):
     return cover_path
 
 
-def _run_ffmpeg(command, duration_seconds, progress_callback, cancel_token):
+def run_ffmpeg(command, duration_seconds, progress_callback, cancel_token):
+    """Roda *command*, avisando o progresso; levanta ``ConversionCancelled`` ao cancelar."""
     try:
         process = subprocess.Popen(
             command,
@@ -161,9 +162,13 @@ def _run_ffmpeg(command, duration_seconds, progress_callback, cancel_token):
         raise RuntimeError(message or _("O FFmpeg não conseguiu converter o arquivo."))
 
 
-def _remove_quietly(path: Path):
+def remove_quietly(path: Path):
     try:
         if path.exists():
             os.remove(path)
     except OSError:
         pass
+
+
+# Nome antigo, ainda usado pelos testes.
+_run_ffmpeg = run_ffmpeg
