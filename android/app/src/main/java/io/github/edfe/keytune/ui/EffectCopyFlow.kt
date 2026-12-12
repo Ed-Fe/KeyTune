@@ -75,8 +75,19 @@ object EffectCopyFlow {
             normalization = settings.audioNormalization,
             compressorMode = settings.audioCompressorMode,
             replayGainMode = settings.audioReplayGainMode,
+            replayGainTagged = replayGainTagged(item, state),
         )
     }
+
+    /**
+     * Se o player aplica o ReplayGain de [item] com o modo ligado, como `PlayerEqualizer`
+     * decide: as tags que ele leu da faixa têm o ganho da faixa e o aparelho tem o processador
+     * de dinâmica (sem ele, nem o player aplica). Falso quando as tags são de outra mídia.
+     */
+    private fun replayGainTagged(item: MediaItem, state: Bundle): Boolean =
+        state.getString(PlaybackCommands.EXTRA_REPLAYGAIN_MEDIA) == item.mediaId &&
+            state.getBoolean(PlaybackCommands.EXTRA_REPLAYGAIN_TAGGED, false) &&
+            state.getBoolean(PlaybackCommands.EXTRA_EQ_DYNAMICS, false)
 
     /**
      * Para onde a cópia pode ir sem perguntar: a pasta do arquivo original, quando o KeyTune

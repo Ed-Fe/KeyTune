@@ -5,6 +5,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.TextView
+import androidx.core.view.ViewCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.edfe.keytune.R
@@ -43,6 +45,10 @@ class EffectCopyDialogTest {
                     boxes.map { it.text.toString() },
                 )
                 assertTrue(boxes.all { it.isChecked })
+                // O título da lista é um título para o TalkBack.
+                val heading = visible().filterIsInstance<TextView>()
+                    .single { it.text == activity.getText(R.string.effect_copy_effects) }
+                assertTrue(ViewCompat.isAccessibilityHeading(heading))
                 val buttons = visible().filterIsInstance<Button>().filter { it !is CheckBox }.map { it.text.toString() }.toList()
                 assertTrue(buttons.any { it.startsWith(activity.getString(R.string.conversion_choose_folder)) })
                 boxes.forEach { it.performClick() }

@@ -41,16 +41,23 @@ object FfmpegEffectFilters {
             listOf("acompressor=threshold=0.1:ratio=4:attack=10:release=150:knee=4:makeup=2")),
     )
 
+    private const val PRESET_COMPRESSOR = "acompressor="
+
     private val COMPRESSORS = mapOf(
         AudioDynamics.COMPRESSOR_LIGHT to "acompressor=threshold=0.178:ratio=2:attack=20:release=250:knee=6:makeup=1.6",
         AudioDynamics.COMPRESSOR_STRONG to "acompressor=threshold=0.1:ratio=4:attack=5:release=100:knee=4:makeup=2.5",
         AudioDynamics.COMPRESSOR_NIGHT to "acompressor=threshold=0.016:ratio=6:attack=10:release=400:knee=8:makeup=6",
     )
 
-    /** A curva de [preset] nas 10 bandas do Windows, com a pré-amplificação segura e o limitador. */
-    fun equalizer(preset: EqualizerCurves.Preset): String {
+    /**
+     * A curva de [preset] nas 10 bandas do Windows, com a pré-amplificação segura e o limitador.
+     * Sem [presetCompressor], fica de fora o compressor do próprio preset (o "acompressor" dos
+     * filtros de depois), como no player do Android quando o compressor escolhido o substitui.
+     */
+    fun equalizer(preset: EqualizerCurves.Preset, presetCompressor: Boolean = true): String {
         val gains = EqualizerCurves.normalizeGains(preset.bandGainsDb)
-        val (pre, post) = preset.key?.let { PRESET_EXTRAS[it] } ?: (emptyList<String>() to emptyList())
+        val (pre, extras) = preset.key?.let { PRESET_EXTRAS[it] } ?: (emptyList<String>() to emptyList())
+        val post = if (presetCompressor) extras else extras.filterNot { it.startsWith(PRESET_COMPRESSOR) }
         val parts = buildList {
             add("volume=volume=${fixed(EqualizerCurves.safePreampDb(preset.preampDb, gains), 1)}dB")
             addAll(pre)

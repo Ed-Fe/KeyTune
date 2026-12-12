@@ -46,26 +46,12 @@ internal object FfmpegJobs {
     }
 
     suspend fun probe(input: File): ConversionPlan.Probe {
-        currentCoroutineContext().ensureActive()
-        val session = FFprobeKit.executeWithArguments(
-            arrayOf("-v", "error", "-protocol_whitelist", "file,pipe", "-show_streams", "-show_format", "-of", "json", input.path),
-        )
-        currentCoroutineContext().ensureActive()
-        if (!ReturnCode.isSuccess(session.returnCode)) throw IOException("Could not inspect source tracks")
-        val json = JSONObject(session.output)
+        val json = probeJson(input, "-show_streams", "-show_format")
         val streams = json.optJSONArray("streams") ?: throw IOException("No tracks in source")
         val items = (0 until streams.length()).mapNotNull { index ->
             val stream = streams.optJSONObject(index) ?: return@mapNotNull null
             val id = stream.optInt("index", -1)
             if (id < 0) return@mapNotNull null
-            // O FFmpeg só aplica o ReplayGain que ele exporta como "side data"; as tags dizem
-            // quais ganhos vieram (o FFprobe não mostra os valores).
-            val sideData = stream.optJSONArray("side_data_list")
-            val exported = sideData != null && (0 until sideData.length()).any { item ->
-                sideData.optJSONObject(item)?.optString("side_data_type")
-                    ?.replace(" ", "")?.equals("replaygain", ignoreCase = true) == true
-            }
-            val tags = tagNames(json.optJSONObject("format")) + tagNames(stream)
             ConversionPlan.Stream(
                 id, stream.optString("codec_type"), stream.optString("codec_name"),
                 stream.optJSONObject("disposition")?.optInt("attached_pic") == 1,
@@ -74,8 +60,9 @@ internal object FfmpegJobs {
                 bitsPerSample = stream.optString("bits_per_raw_sample").toIntOrNull()
                     ?: stream.optInt("bits_per_sample", 0),
                 sampleFormat = stream.optString("sample_fmt"),
-                replayGain = exported && "REPLAYGAIN_TRACK_GAIN" in tags,
-                albumGain = exported && "REPLAYGAIN_ALBUM_GAIN" in tags,
+                width = stream.optInt("width", 0),
+                height = stream.optInt("height", 0),
+                tags = tags(stream),
             )
         }
         val format = json.optJSONObject("format")
@@ -83,12 +70,42 @@ internal object FfmpegJobs {
         return ConversionPlan.Probe(
             items, duration, format?.optString("format_name").orEmpty(),
             format?.optString("bit_rate")?.toLongOrNull() ?: 0,
+            sizeBytes = format?.optString("size")?.toLongOrNull() ?: 0,
+            tags = tags(format),
         )
     }
 
-    private fun tagNames(item: JSONObject?): Set<String> {
-        val tags = item?.optJSONObject("tags") ?: return emptySet()
-        return tags.keys().asSequence().map { it.uppercase(Locale.ROOT) }.toSet()
+    /**
+     * Os bytes das capas embutidas (o pacote único de cada uma), para tirá-los do tamanho do
+     * arquivo ao estimar a taxa de bits do áudio. Zero quando o FFprobe não os deu.
+     */
+    suspend fun pictureBytes(input: File, probe: ConversionPlan.Probe): Long {
+        val pictures = probe.streams.filter { it.type == "video" && it.attachedPicture }.map { it.index }.toSet()
+        val packets = try {
+            probeJson(input, "-select_streams", "v", "-show_entries", "packet=stream_index,size").optJSONArray("packets")
+        } catch (_: IOException) {
+            null
+        } ?: return 0
+        return (0 until packets.length()).sumOf { index ->
+            val packet = packets.optJSONObject(index)
+            if (packet != null && packet.optInt("stream_index", -1) in pictures) packet.optString("size").toLongOrNull() ?: 0 else 0
+        }
+    }
+
+    private suspend fun probeJson(input: File, vararg show: String): JSONObject {
+        currentCoroutineContext().ensureActive()
+        val session = FFprobeKit.executeWithArguments(
+            arrayOf("-v", "error", "-protocol_whitelist", "file,pipe", *show, "-of", "json", input.path),
+        )
+        currentCoroutineContext().ensureActive()
+        if (!ReturnCode.isSuccess(session.returnCode)) throw IOException("Could not inspect source tracks")
+        return JSONObject(session.output)
+    }
+
+    /** As tags de um item do FFprobe, como pares (nome, valor). */
+    private fun tags(item: JSONObject?): List<Pair<String, String>> {
+        val tags = item?.optJSONObject("tags") ?: return emptyList()
+        return tags.keys().asSequence().map { it to tags.optString(it) }.toList()
     }
 
     /**

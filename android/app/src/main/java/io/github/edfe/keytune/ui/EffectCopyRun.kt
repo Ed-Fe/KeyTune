@@ -27,18 +27,23 @@ import java.io.IOException
  * O fim e os erros são falados pela janela aberta ([announcer]); sem janela, num aviso.
  */
 object EffectCopyRun {
-    /** O que gravar: tudo já decidido na caixa "Salvar cópia". */
+    /**
+     * O que gravar, decidido na caixa "Salvar cópia". O sufixo do nome e o título saem dos
+     * efeitos que entram de fato, depois de ler o arquivo ([EffectCopy.save]).
+     */
     data class Request(
         val source: Uri,
         val sourceName: String,
         val effects: EffectCopyPlan.Effects,
         val selected: Set<String>,
-        val suffix: String,
-        val title: String?,
+        val sourceTitle: String?,
         val destination: Uri,
     )
 
-    /** O arquivo que está sendo gravado e quanto já foi, quando se sabe. */
+    /**
+     * O arquivo que está sendo gravado e quanto já foi, quando se sabe: [percent] anda de 5 em
+     * 5, para a linha das opções do player não mudar (e o TalkBack não a reler) a cada ponto.
+     */
     data class Progress(val name: String, val percent: Int?)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -76,13 +81,15 @@ object EffectCopyRun {
         job = scope.launch {
             try {
                 val saved = EffectCopy.save(
-                    app, request.source, request.sourceName, request.effects, request.selected,
-                    request.suffix, request.title, request.destination,
+                    app, request.source, request.sourceName, request.effects, request.selected, request.sourceTitle,
+                    suffixOf = { applied -> EffectCopyLabels.suffix(app, request.effects, applied) },
+                    destinationTree = request.destination,
                 ) { percent ->
+                    val step = percent?.let { it / PROGRESS_STEP * PROGRESS_STEP }
                     mainHandler.post {
                         val current = progress
-                        if (id == run && current != null && current.percent != percent) {
-                            progress = current.copy(percent = percent)
+                        if (id == run && current != null && current.percent != step) {
+                            progress = current.copy(percent = step)
                             changed()
                         }
                     }
@@ -141,4 +148,6 @@ object EffectCopyRun {
     }
 
     private const val TAG = "KeyTuneEffectCopy"
+    /** De quanto em quanto o andamento muda na linha das opções do player. */
+    private const val PROGRESS_STEP = 5
 }

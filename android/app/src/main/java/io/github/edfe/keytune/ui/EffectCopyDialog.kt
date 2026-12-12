@@ -13,6 +13,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.ViewCompat
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -20,7 +21,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.EffectCopyPlan
-import io.github.edfe.keytune.core.EffectCopyText
 
 /**
  * A caixa "Salvar cópia": uma caixa de seleção para cada efeito ativo, todas marcadas, a pasta
@@ -85,7 +85,13 @@ class EffectCopyDialog : DialogFragment() {
             val padding = (context.resources.displayMetrics.density * 20).toInt()
             setPadding(padding, padding / 2, padding, padding / 2)
         }
-        content.addView(TextView(context).apply { setText(R.string.effect_copy_effects) })
+        // "Efeitos que entram na cópia:" é o título da lista: o TalkBack o anuncia como título.
+        content.addView(
+            TextView(context).apply {
+                setText(R.string.effect_copy_effects)
+                ViewCompat.setAccessibilityHeading(this, true)
+            },
+        )
         for (id in request.active) {
             // O TalkBack lê o efeito com o valor de agora e o estado da caixa.
             content.addView(
@@ -159,10 +165,8 @@ class EffectCopyDialog : DialogFragment() {
             openPicker(saveAfter = true)
             return
         }
-        val suffix = EffectCopyLabels.suffix(requireContext(), request.effects, selected)
         val copy = EffectCopyRun.Request(
-            request.input.uri, request.input.name, request.effects, selected, suffix,
-            EffectCopyText.title(request.sourceTitle, suffix), destination,
+            request.input.uri, request.input.name, request.effects, selected, request.sourceTitle, destination,
         )
         val window = window()
         dismiss()

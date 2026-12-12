@@ -16,9 +16,12 @@ object EffectCopyText {
         val isEmpty: Boolean get() = pitch == null && speed == null && !others
     }
 
-    /** O sufixo dos efeitos de [selected] que estão ativos em [effects]. */
-    fun suffix(effects: EffectCopyPlan.Effects, selected: Set<String>): Suffix {
-        val use = EffectCopyPlan.active(effects).filter { it in selected }
+    /**
+     * O sufixo dos efeitos que entram de fato na cópia ([applied], de
+     * `EffectCopyPlan.applied`, depois de ler o arquivo), com os valores de [effects].
+     */
+    fun suffix(effects: EffectCopyPlan.Effects, applied: Collection<String>): Suffix {
+        val use = applied.toSet()
         return Suffix(
             pitch = effects.pitchSemitones.takeIf { EffectCopyPlan.PITCH in use },
             speed = effects.speed.takeIf { EffectCopyPlan.SPEED in use },

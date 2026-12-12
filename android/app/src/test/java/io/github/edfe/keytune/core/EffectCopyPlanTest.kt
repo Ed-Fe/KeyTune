@@ -9,6 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /**
  * The expected filter texts were printed by the Windows builders (src/player/equalizer) and
@@ -74,8 +75,16 @@ class EffectCopyPlanTest {
             normalization = true, compressorMode = AudioDynamics.COMPRESSOR_NIGHT,
             replayGainMode = AudioDynamics.REPLAYGAIN_ALBUM,
         )
-        assertEquals(EffectCopyPlan.IDS, EffectCopyPlan.active(everything))
-        assertEquals(EffectCopyPlan.IDS - EffectCopyPlan.REPLAYGAIN, EffectCopyPlan.active(everything, replayGainTagged = false))
+        // Sem o ganho da faixa nas tags (ou sem o processador de dinâmica), o player não aplica o
+        // ReplayGain: ele não aparece, e a normalização vale.
+        assertEquals(EffectCopyPlan.IDS - EffectCopyPlan.REPLAYGAIN, EffectCopyPlan.active(everything))
+        // Com ele, o ReplayGain entra no lugar da normalização, como em PlayerEqualizer.apply.
+        assertEquals(
+            EffectCopyPlan.IDS - EffectCopyPlan.NORMALIZATION,
+            EffectCopyPlan.active(everything.copy(replayGainTagged = true)),
+        )
+        val off = everything.copy(replayGainTagged = true, replayGainMode = AudioDynamics.REPLAYGAIN_OFF)
+        assertEquals(EffectCopyPlan.IDS - EffectCopyPlan.REPLAYGAIN, EffectCopyPlan.active(off))
         // Um preset com filtros de faixa muda o som.
         assertEquals(listOf(EffectCopyPlan.EQUALIZER), EffectCopyPlan.active(Effects(equalizer = EqualizerCurves.builtinPreset("vinyl"))))
     }
@@ -95,27 +104,17 @@ class EffectCopyPlanTest {
             "rubberband=tempo=1.1:pitch=1.059463:pitchq=quality:channels=together",
         ).joinToString(",")
         assertEquals(expected, EffectCopyPlan.filterGraph(effects, all))
-        // Com o ganho gravado e o ReplayGain escolhido, ele entra no lugar da normalização.
+        // Com o ganho do arquivo, ele entra no lugar da normalização (onde o Android o aplica),
+        // como um volume explícito em dB.
         assertEquals(
-            expected.replace(windowsNormalization, "volume=replaygain=track"),
-            EffectCopyPlan.filterGraph(effects, all, trackGain = true, albumGain = true),
+            expected.replace(windowsNormalization, "volume=-6.48dB"),
+            EffectCopyPlan.filterGraph(effects, all, replayGainDb = -6.48),
         )
+        // Desmarcado, o ReplayGain sai, e a normalização não volta: o player não a aplica.
         assertEquals(
-            expected,
-            EffectCopyPlan.filterGraph(effects, all - EffectCopyPlan.REPLAYGAIN, trackGain = true),
+            expected.replace("$windowsNormalization,", ""),
+            EffectCopyPlan.filterGraph(effects, all - EffectCopyPlan.REPLAYGAIN, replayGainDb = -6.48),
         )
-        // Por álbum: o do álbum quando ele veio, senão o da faixa, como o MPV.
-        val album = effects.copy(replayGainMode = AudioDynamics.REPLAYGAIN_ALBUM)
-        assertEquals(
-            expected.replace(windowsNormalization, "volume=replaygain=album"),
-            EffectCopyPlan.filterGraph(album, all, trackGain = true, albumGain = true),
-        )
-        assertEquals(
-            expected.replace(windowsNormalization, "volume=replaygain=track"),
-            EffectCopyPlan.filterGraph(album, all, trackGain = true),
-        )
-        // Sem o ganho da faixa o MPV ignora o do álbum; a normalização fica.
-        assertEquals(expected, EffectCopyPlan.filterGraph(album, all, albumGain = true))
         assertEquals(
             "rubberband=tempo=1:pitch=0.5:pitchq=quality:channels=together",
             EffectCopyPlan.filterGraph(effects.copy(pitchSemitones = -12), setOf(EffectCopyPlan.PITCH)),
@@ -143,21 +142,22 @@ class EffectCopyPlanTest {
     fun audioCopyKeepsFormatQualityCoverAndTags() {
         val probe = Probe(
             listOf(
-                Stream(
-                    0, "audio", "mp3", sampleRate = 44100, bitRate = 256_000, sampleFormat = "fltp",
-                    replayGain = true, albumGain = true,
-                ),
+                Stream(0, "audio", "mp3", sampleRate = 44100, bitRate = 256_000, sampleFormat = "fltp"),
                 Stream(1, "video", "png", attachedPicture = true),
             ),
             180_000.0, "mp3", 260_000,
+            tags = listOf(
+                "replaygain_track_gain" to "-6.48 dB", "replaygain_track_peak" to "0.988",
+                "replaygain_album_gain" to "-8.10 dB", "replaygain_album_peak" to "1.000000",
+            ),
         )
-        val effects = Effects(pitchSemitones = 2, replayGainMode = AudioDynamics.REPLAYGAIN_ALBUM)
+        val effects = Effects(pitchSemitones = 2, replayGainMode = AudioDynamics.REPLAYGAIN_ALBUM, replayGainTagged = true)
         val args = EffectCopyPlan.arguments("/c/input.mp3", "/c/result.mp3", probe, effects, all, "Música (tom +2)")
         assertEquals("/c/input.mp3", args.after("-i"))
         assertEquals("/c/result.mp3", args.last())
         assertTrue(args.contains("-n"))
         assertEquals(
-            "[0:0]volume=replaygain=album,rubberband=tempo=1:pitch=1.122462:pitchq=quality:channels=together[keytune_audio]",
+            "[0:0]volume=-8.10dB,rubberband=tempo=1:pitch=1.122462:pitchq=quality:channels=together[keytune_audio]",
             args.after("-filter_complex"),
         )
         assertEquals("libmp3lame", args.after("-c:a"))
@@ -166,6 +166,7 @@ class EffectCopyPlanTest {
         assertTrue(args.windowed(2).contains(listOf("-map", "0:1")))
         assertEquals("copy", args.after("-c:v"))
         assertEquals("attached_pic", args.after("-disposition:v:0"))
+        assertEquals("0:s:1", args.after("-map_metadata:s:v:0"))
         assertEquals("3", args.after("-id3v2_version"))
         assertEquals("0", args.after("-map_metadata"))
         assertEquals("0:s:0", args.after("-map_metadata:s:a:0"))
@@ -186,7 +187,8 @@ class EffectCopyPlanTest {
         )
         assertEquals("[0:0]$windowsNormalization[keytune_audio]", args.after("-filter_complex"))
         assertEquals("libopus", args.after("-c:a"))
-        assertEquals("140000", args.after("-b:a"))
+        // A taxa do arquivo inteiro desce até a taxa comum mais perto.
+        assertEquals("128000", args.after("-b:a"))
         assertEquals("48000", args.after("-ar"))
         assertEquals("title=Novo", args.after("-metadata:s:a:0"))
         assertFalse(args.any { it.startsWith("TKEY") || it.startsWith("REPLAYGAIN") })
@@ -268,6 +270,207 @@ class EffectCopyPlanTest {
         assertThrows(IllegalArgumentException::class.java) {
             EffectCopyPlan.arguments("/c/input.ape", "/c/result.mka", ape, Effects(equalizer = rock), all, null)
         }
+    }
+
+    @Test
+    fun rubberbandKeepsTheCanonicalFormat() {
+        fun graph(effects: Effects) = EffectCopyPlan.filterGraph(effects, setOf(EffectCopyPlan.PITCH, EffectCopyPlan.SPEED))
+        assertEquals(
+            "rubberband=tempo=1.25:pitch=1.122462:pitchq=quality:channels=together",
+            graph(Effects(pitchSemitones = 2, speed = 1.25f)),
+        )
+        assertEquals("rubberband=tempo=1:pitch=0.5:pitchq=quality:channels=together", graph(Effects(pitchSemitones = -12)))
+        assertEquals("rubberband=tempo=0.75:pitch=1:pitchq=quality:channels=together", graph(Effects(speed = 0.75f)))
+    }
+
+    @Test
+    fun replayGainComesFromTheProbedTagsLikeThePlayer() {
+        val track = Effects(replayGainMode = AudioDynamics.REPLAYGAIN_TRACK, replayGainTagged = true)
+        val album = track.copy(replayGainMode = AudioDynamics.REPLAYGAIN_ALBUM)
+        fun probe(vararg tags: Pair<String, String>, streamTags: List<Pair<String, String>> = emptyList()) =
+            Probe(listOf(Stream(0, "audio", "mp3", tags = streamTags)), 1000.0, "mp3", tags = tags.toList())
+        fun volume(effects: Effects, probe: Probe): String =
+            EffectCopyPlan.filterGraph(effects, setOf(EffectCopyPlan.REPLAYGAIN), EffectCopyPlan.replayGainDb(effects, probe))
+
+        val tagged = probe("REPLAYGAIN_TRACK_GAIN" to "-6.48 dB", "REPLAYGAIN_TRACK_PEAK" to "0.988")
+        assertEquals("volume=-6.48dB", volume(track, tagged))
+        // Por álbum sem o ganho do álbum, vale o da faixa.
+        assertEquals("volume=-6.48dB", volume(album, tagged))
+        val withAlbum = probe(
+            "replaygain_track_gain" to "-6.48 dB", "replaygain_album_gain" to "-8.1 dB", "replaygain_album_peak" to "1.0",
+        )
+        assertEquals("volume=-6.48dB", volume(track, withAlbum))
+        assertEquals("volume=-8.10dB", volume(album, withAlbum))
+        // O pico gravado limita o ganho: 1/0,9 é +0,92 dB.
+        assertEquals("volume=0.92dB", volume(track, probe("REPLAYGAIN_TRACK_GAIN" to "+3.20 dB", "REPLAYGAIN_TRACK_PEAK" to "0.9")))
+        // As tags R128 do Opus, na faixa, com +5 dB: -2048/256 = -8 dB.
+        val opus = probe(streamTags = listOf("R128_TRACK_GAIN" to "-2048", "R128_ALBUM_GAIN" to "-1536"))
+        assertEquals("volume=-3.00dB", volume(track, opus))
+        assertEquals("volume=-1.00dB", volume(album, opus))
+        // Sem o ganho da faixa nada muda, como no MPV; nem sem o ReplayGain ligado no player.
+        assertNull(EffectCopyPlan.replayGainDb(album, probe("REPLAYGAIN_ALBUM_GAIN" to "-8.1 dB")))
+        assertNull(EffectCopyPlan.replayGainDb(track, probe()))
+        assertNull(EffectCopyPlan.replayGainDb(track.copy(replayGainTagged = false), tagged))
+        assertNull(EffectCopyPlan.replayGainDb(track.copy(replayGainMode = AudioDynamics.REPLAYGAIN_OFF), tagged))
+        assertEquals("", volume(track, probe()))
+    }
+
+    @Test
+    fun decibelsUseADotInAnyLanguage() {
+        val default = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("pt-BR"))
+            assertEquals("-6.50", EffectCopyPlan.decibels(-6.5))
+            assertEquals("0.12", EffectCopyPlan.decibels(0.125))
+            assertEquals("12.00", EffectCopyPlan.decibels(12.0))
+        } finally {
+            Locale.setDefault(default)
+        }
+    }
+
+    @Test
+    fun appliedEffectsAreDecidedAfterProbing() {
+        val effects = Effects(
+            pitchSemitones = 2, normalization = true,
+            replayGainMode = AudioDynamics.REPLAYGAIN_TRACK, replayGainTagged = true,
+        )
+        val shown = EffectCopyPlan.active(effects)
+        assertEquals(listOf(EffectCopyPlan.PITCH, EffectCopyPlan.REPLAYGAIN), shown)
+        val tagged = Probe(listOf(Stream(0, "audio", "flac")), 1000.0, "flac", tags = listOf("REPLAYGAIN_TRACK_GAIN" to "-1 dB"))
+        assertEquals(shown, EffectCopyPlan.applied(effects, shown.toSet(), tagged))
+        // O FFprobe não achou o ganho: o ReplayGain sai do nome, e a normalização, que não estava
+        // na caixa, não entra.
+        val plain = Probe(listOf(Stream(0, "audio", "flac")), 1000.0, "flac")
+        assertEquals(listOf(EffectCopyPlan.PITCH), EffectCopyPlan.applied(effects, shown.toSet(), plain))
+        val args = EffectCopyPlan.arguments("/c/input.flac", "/c/result.flac", plain, effects, shown.toSet(), null)
+        assertEquals("[0:0]rubberband=tempo=1:pitch=1.122462:pitchq=quality:channels=together[keytune_audio]", args.after("-filter_complex"))
+        assertFalse(args.any { it.startsWith("REPLAYGAIN") })
+    }
+
+    @Test
+    fun theChosenCompressorReplacesThePresetCompressor() {
+        val fm = EqualizerCurves.builtinPreset("fmradio")!!
+        val presetCompressor = "acompressor=threshold=0.089:ratio=4:attack=5:release=60:knee=4:makeup=2.8"
+        val effects = Effects(equalizer = fm, compressorMode = AudioDynamics.COMPRESSOR_LIGHT)
+        val graph = EffectCopyPlan.filterGraph(effects, all)
+        assertFalse(presetCompressor in graph)
+        assertEquals(1, Regex("acompressor=").findAll(graph).count())
+        assertEquals(
+            FfmpegEffectFilters.equalizer(fm).replace("$presetCompressor,", "") + "," + windowsCompressor.getValue("light"),
+            graph,
+        )
+        // Sem o compressor escolhido na cópia, o do preset fica, como no player com ele desligado.
+        assertEquals(FfmpegEffectFilters.equalizer(fm), EffectCopyPlan.filterGraph(effects, all - EffectCopyPlan.COMPRESSOR))
+        assertTrue(presetCompressor in FfmpegEffectFilters.equalizer(fm))
+        // O eco do preset não é compressor e fica.
+        val party = EqualizerCurves.builtinPreset("neighborparty")!!
+        assertEquals(FfmpegEffectFilters.equalizer(party), FfmpegEffectFilters.equalizer(party, presetCompressor = false))
+    }
+
+    @Test
+    fun matroskaKeepsTheCover() {
+        val audio = Probe(
+            listOf(Stream(0, "audio", "opus", sampleRate = 48000), Stream(1, "video", "mjpeg", attachedPicture = true)),
+            1000.0, "matroska,webm",
+        )
+        val mka = EffectCopyPlan.arguments("/c/input.mka", "/c/result.mka", audio, Effects(equalizer = rock), all, null)
+        assertEquals(listOf("[keytune_audio]", "0:1"), mka.windowed(2).filter { it[0] == "-map" }.map { it[1] })
+        assertEquals("copy", mka.after("-c:v"))
+        assertEquals("attached_pic", mka.after("-disposition:v:0"))
+        assertEquals("0:s:1", mka.after("-map_metadata:s:v:0"))
+
+        val video = Probe(
+            listOf(
+                Stream(0, "video", "h264"),
+                Stream(1, "audio", "aac", sampleRate = 48000, bitRate = 160_000),
+                Stream(2, "video", "mjpeg", attachedPicture = true),
+                Stream(3, "attachment", "ttf"),
+                Stream(4, "subtitle", "ass"),
+            ),
+            1000.0, "matroska,webm",
+        )
+        val copied = EffectCopyPlan.arguments("/c/input.mkv", "/c/result.mkv", video, Effects(equalizer = rock), all, null)
+        assertEquals(listOf("0:0", "[keytune_audio]", "0:2", "0:4", "0:3"), copied.windowed(2).filter { it[0] == "-map" }.map { it[1] })
+        assertEquals("copy", copied.after("-c:v:1"))
+        assertEquals("attached_pic", copied.after("-disposition:v:1"))
+        assertEquals("0:s:0", copied.after("-map_metadata:s:v:0"))
+        assertEquals("0:s:2", copied.after("-map_metadata:s:v:1"))
+        assertEquals("0:s:4", copied.after("-map_metadata:s:s:0"))
+        assertEquals("0:s:3", copied.after("-map_metadata:s:t:0"))
+
+        val faster = EffectCopyPlan.arguments("/c/input.mkv", "/c/result.mkv", video, Effects(speed = 1.5f), all, null)
+        assertEquals(listOf("[keytune_video]", "[keytune_audio]", "0:2"), faster.windowed(2).filter { it[0] == "-map" }.map { it[1] })
+        assertEquals("libx264", faster.after("-c:v:0"))
+        assertEquals("copy", faster.after("-c:v:1"))
+        assertEquals("attached_pic", faster.after("-disposition:v:1"))
+    }
+
+    @Test
+    fun oggKeepsTheCoverInItsTags() {
+        val probe = Probe(
+            listOf(
+                Stream(0, "audio", "opus", sampleRate = 48000, bitRate = 96_000),
+                Stream(1, "video", "png", attachedPicture = true, width = 600, height = 500),
+            ),
+            1000.0, "ogg",
+        )
+        val (picture, name) = EffectCopyPlan.coverFile("opus", probe)!!
+        assertEquals(1, picture.index)
+        assertEquals("cover.png", name)
+        assertNull(EffectCopyPlan.coverFile("mp3", probe))
+        assertNull(EffectCopyPlan.coverFile("ogg", Probe(listOf(Stream(0, "audio", "vorbis")), null, "ogg")))
+        assertEquals(
+            listOf("-map", "0:1", "-c:v", "copy", "-frames:v", "1", "-f", "image2", "/c/cover.png"),
+            EffectCopyPlan.coverExtraction("/c/input.opus", "/c/cover.png", picture).takeLast(9),
+        )
+        assertEquals(
+            "mjpeg",
+            EffectCopyPlan.coverExtraction("/c/input.ogg", "/c/cover.jpg", picture.copy(codec = "bmp")).after("-c:v"),
+        )
+
+        // O bloco de imagem do FLAC em Base64, conferido com o struct do Python.
+        val block = EffectCopyPlan.pictureBlock(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), false, 600, 500)
+        assertEquals("AAAAAwAAAAppbWFnZS9qcGVnAAAAAAAAAlgAAAH0AAAAGAAAAAAAAAAE/9j/2Q==", block)
+        assertNull(EffectCopyPlan.pictureBlock(ByteArray(0), false, 0, 0))
+
+        val args = EffectCopyPlan.arguments("/c/input.opus", "/c/result.opus", probe, Effects(equalizer = rock), all, null, cover = block)
+        assertEquals(listOf("[keytune_audio]"), args.windowed(2).filter { it[0] == "-map" }.map { it[1] })
+        assertTrue(args.windowed(2).contains(listOf("-metadata:s:a:0", "METADATA_BLOCK_PICTURE=$block")))
+        assertFalse(args.windowed(2).any { it[0] == "-metadata" && it[1].startsWith("METADATA_BLOCK_PICTURE") })
+        val mp3 = Probe(listOf(Stream(0, "audio", "mp3", bitRate = 128_000)), 1000.0, "mp3")
+        assertFalse(
+            EffectCopyPlan.arguments("/c/input.mp3", "/c/result.mp3", mp3, Effects(equalizer = rock), all, null, cover = block)
+                .any { it.startsWith("METADATA_BLOCK_PICTURE") },
+        )
+    }
+
+    @Test
+    fun bitRateLeavesTheCoverOut() {
+        val withCover = listOf(Stream(0, "audio", "opus", sampleRate = 48000), Stream(1, "video", "mjpeg", attachedPicture = true))
+        // 30 s de Opus a 128 kbit/s com 1,5% do Ogg e uma capa de 300 kB, que no Ogg vai em Base64.
+        val ogg = Probe(withCover, 30_000.0, "ogg", 236_601, sizeBytes = 487_200 + 400_056)
+        assertTrue(EffectCopyPlan.needsPictureBytes(ogg))
+        assertEquals(128_000L, EffectCopyPlan.estimatedBitRate(ogg.copy(pictureBytes = 300_000)))
+        // Sem medir a capa não dá para saber: fica a taxa padrão.
+        assertNull(EffectCopyPlan.estimatedBitRate(ogg))
+        val args = EffectCopyPlan.arguments("/c/input.opus", "/c/result.opus", ogg, Effects(equalizer = rock), all, null)
+        assertEquals("192000", args.after("-b:a"))
+        val measured = ogg.copy(pictureBytes = 300_000)
+        assertEquals("128000", EffectCopyPlan.arguments("/c/input.opus", "/c/result.opus", measured, Effects(equalizer = rock), all, null).after("-b:a"))
+        // No Matroska a capa é um anexo com os bytes da imagem.
+        val mka = Probe(withCover, 30_000.0, "matroska,webm", sizeBytes = 487_200 + 300_000, pictureBytes = 300_000)
+        assertEquals(128_000L, EffectCopyPlan.estimatedBitRate(mka))
+        // Sem capa, o tamanho do arquivo; a taxa da faixa, quando vem, vale sem estimativa.
+        val alone = Probe(listOf(Stream(0, "audio", "vorbis")), 60_000.0, "ogg", sizeBytes = 1_450_000)
+        assertFalse(EffectCopyPlan.needsPictureBytes(alone))
+        assertEquals(192_000L, EffectCopyPlan.estimatedBitRate(alone))
+        assertFalse(EffectCopyPlan.needsPictureBytes(Probe(listOf(Stream(0, "audio", "mp3", bitRate = 1)) + withCover.drop(1), null, "mp3")))
+        val vbr = Probe(listOf(Stream(0, "audio", "mp3", bitRate = 245_300)), 1000.0, "mp3")
+        assertEquals("245000", EffectCopyPlan.arguments("/c/a.mp3", "/c/b.mp3", vbr, Effects(equalizer = rock), all, null).after("-b:a"))
+        val loud = Probe(listOf(Stream(0, "audio", "mp3", bitRate = 400_000)), 1000.0, "mp3")
+        assertEquals("320000", EffectCopyPlan.arguments("/c/a.mp3", "/c/b.mp3", loud, Effects(equalizer = rock), all, null).after("-b:a"))
+        // Com vídeo de verdade não há estimativa.
+        assertNull(EffectCopyPlan.estimatedBitRate(Probe(listOf(Stream(0, "video", "h264"), Stream(1, "audio", "aac")), 1000.0, "mp4", sizeBytes = 1)))
     }
 
     private fun List<String>.after(option: String): String = this[indexOf(option) + 1]

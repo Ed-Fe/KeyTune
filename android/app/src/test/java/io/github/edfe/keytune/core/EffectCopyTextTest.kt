@@ -11,7 +11,7 @@ class EffectCopyTextTest {
     private val rock = EqualizerCurves.builtinPreset("rock")!!
 
     private fun text(effects: Effects, selected: Set<String> = all) = EffectCopyText.suffixText(
-        EffectCopyText.suffix(effects, selected),
+        EffectCopyText.suffix(effects, EffectCopyPlan.applied(effects, selected, replayGainDb = null)),
         pitch = { "tom $it" },
         speed = { speed -> speed.toString().replace('.', ',') + "x" },
         others = "efeitos",
@@ -50,6 +50,19 @@ class EffectCopyTextTest {
         assertEquals("tom +2", text(effects, setOf(EffectCopyPlan.PITCH, EffectCopyPlan.COMPRESSOR)))
         assertTrue(EffectCopyText.suffix(effects, emptySet()).isEmpty)
         assertEquals("", text(Effects()))
+    }
+
+    @Test
+    fun replayGainCountsOnlyWhenItIsApplied() {
+        val effects = Effects(pitchSemitones = 2, replayGainMode = AudioDynamics.REPLAYGAIN_TRACK, replayGainTagged = true)
+        // Um arquivo sem as tags: o ReplayGain não muda nada e não vira "efeitos".
+        assertEquals("tom +2", text(effects))
+        assertEquals("tom +2", text(effects.copy(replayGainTagged = false)))
+        val applied = EffectCopyPlan.applied(effects, all, replayGainDb = -3.0)
+        assertEquals(
+            "tom +2, efeitos",
+            EffectCopyText.suffixText(EffectCopyText.suffix(effects, applied), { "tom $it" }, { "${it}x" }, "efeitos"),
+        )
     }
 
     @Test

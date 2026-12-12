@@ -2,6 +2,7 @@ package io.github.edfe.keytune.core
 
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.util.Base64
 import kotlin.math.abs
 import kotlin.math.pow
 
@@ -11,7 +12,8 @@ import kotlin.math.pow
  *
  * O som sai como no Windows: os mesmos filtros do FFmpeg ([FfmpegEffectFilters]), na ordem
  * da reprodução de lá (equalizador, efeito especial, normalização ou ReplayGain, compressor),
- * e no fim um só "rubberband" para o tom e a velocidade.
+ * e no fim um só "rubberband" para o tom e a velocidade. O que entra segue o player do
+ * Android: o ReplayGain e a normalização como em `PlayerEqualizer.apply`, e um compressor só.
  *
  * Os textos para a pessoa (nomes dos efeitos, sufixo do arquivo) ficam com a tela; aqui só
  * há identificadores.
@@ -42,9 +44,13 @@ object EffectCopyPlan {
      *   personalizado); não entra no comando.
      * - [specialEffect]: `Settings.audioEffect`.
      * - [normalization]: `Settings.audioNormalization`.
-     * - [compressorMode]: `Settings.audioCompressorMode`. Como no Windows, ele soma com o
-     *   compressor do preset (no player do Android, um substitui o outro).
+     * - [compressorMode]: `Settings.audioCompressorMode`. Como no player do Android, ele
+     *   substitui o compressor do preset: com ele na cópia, o do preset fica de fora.
      * - [replayGainMode]: `Settings.audioReplayGainMode`.
+     * - [replayGainTagged]: se o player aplica o ReplayGain desta mídia quando o modo está
+     *   ligado, como `PlayerEqualizer` decide: as tags da faixa têm o ganho da faixa
+     *   (`AudioDynamics.replayGainDb` não é nulo) e o aparelho tem o processador de dinâmica.
+     *   A tela o lê do estado que o player publica para a faixa que toca.
      */
     data class Effects(
         val pitchSemitones: Int = 0,
@@ -55,46 +61,75 @@ object EffectCopyPlan {
         val normalization: Boolean = false,
         val compressorMode: String = AudioDynamics.COMPRESSOR_OFF,
         val replayGainMode: String = AudioDynamics.REPLAYGAIN_OFF,
+        val replayGainTagged: Boolean = false,
     )
 
     /**
-     * Os efeitos de [effects] que mudam o som, na ordem de [IDS]. O ReplayGain só muda o som de
-     * um arquivo que tem o ganho gravado: a tela que já sabe que a faixa não tem passa
-     * [replayGainTagged] falso (o comando confere de novo no arquivo).
+     * Os efeitos de [effects] que mudam o som, na ordem de [IDS]: os que a caixa mostra. Como no
+     * player, o ReplayGain só conta numa mídia em que ele age ([Effects.replayGainTagged]), e aí
+     * a normalização fica de fora.
      */
-    fun active(effects: Effects, replayGainTagged: Boolean = true): List<String> = IDS.filter { id ->
+    fun active(effects: Effects): List<String> = active(
+        effects,
+        replayGain = effects.replayGainTagged &&
+            AudioDynamics.normalizeReplayGainMode(effects.replayGainMode) != AudioDynamics.REPLAYGAIN_OFF,
+    )
+
+    private fun active(effects: Effects, replayGain: Boolean): List<String> = IDS.filter { id ->
         when (id) {
             PITCH -> effects.pitchSemitones != 0
             SPEED -> speedChanges(effects.speed)
             EQUALIZER -> effects.equalizer?.let { !isFlat(it) } == true
             SPECIAL -> AudioEffects.normalize(effects.specialEffect) != AudioEffects.NONE
-            NORMALIZATION -> effects.normalization
+            NORMALIZATION -> effects.normalization && !replayGain
             COMPRESSOR -> AudioDynamics.normalizeCompressorMode(effects.compressorMode) != AudioDynamics.COMPRESSOR_OFF
-            REPLAYGAIN -> replayGainTagged &&
-                AudioDynamics.normalizeReplayGainMode(effects.replayGainMode) != AudioDynamics.REPLAYGAIN_OFF
+            REPLAYGAIN -> replayGain
             else -> false
         }
     }
 
     /**
-     * Os filtros do FFmpeg para os efeitos de [selected] que estão ativos, separados por ","
-     * (o 8D e o cinema trazem partes separadas por ";", para -filter_complex). Vazio quando
-     * nada muda o som.
-     *
-     * Como no Windows, num arquivo com o ganho da faixa gravado ([trackGain]) e o ReplayGain
-     * escolhido, o ganho gravado entra no lugar da normalização. Também como lá (o MPV), sem o
-     * ganho da faixa nada muda, e por álbum sem o ganho do álbum ([albumGain]) vale o da faixa.
+     * O ganho do ReplayGain que a cópia aplica, em dB, lido das tags que o FFprobe deu ([probe]),
+     * com a mesma conta do player (`AudioDynamics.replayGainDb`, a do Windows): sem o ganho da
+     * faixa nada; por álbum, o do álbum ou, sem ele, o da faixa; as tags R128 com +5 dB; e o
+     * pico gravado limita o ganho. Nulo quando o player não aplica o ReplayGain nesta mídia.
      */
-    fun filterGraph(effects: Effects, selected: Set<String>, trackGain: Boolean = false, albumGain: Boolean = false): String {
-        val use = active(effects, trackGain).toSet() intersect selected
+    fun replayGainDb(effects: Effects, probe: ConversionPlan.Probe): Double? {
+        if (!effects.replayGainTagged) return null
+        val audio = probe.streams.firstOrNull { it.type == "audio" }
+        val tags = AudioDynamics.replayGainTags(probe.tags + audio?.tags.orEmpty())
+        return AudioDynamics.replayGainDb(tags, effects.replayGainMode)
+    }
+
+    /**
+     * Os efeitos de [selected] que entram de fato na cópia, depois de ler o arquivo:
+     * [replayGainDb] (veja [replayGainDb]) decide entre o ReplayGain e a normalização. O nome e
+     * o título da cópia saem desta lista.
+     */
+    fun applied(effects: Effects, selected: Set<String>, replayGainDb: Double?): List<String> =
+        active(effects, replayGain = replayGainDb != null).filter { it in selected }
+
+    /** [applied] com o ganho lido de [probe]. */
+    fun applied(effects: Effects, selected: Set<String>, probe: ConversionPlan.Probe): List<String> =
+        applied(effects, selected, replayGainDb(effects, probe))
+
+    /**
+     * Os filtros do FFmpeg para os efeitos de [selected] que entram na cópia, separados por ","
+     * (o 8D e o cinema trazem partes separadas por ";", para -filter_complex). Vazio quando
+     * nada muda o som. [replayGainDb] é o ganho do arquivo ([replayGainDb]); com ele, o ganho
+     * entra no lugar da normalização, como no player.
+     */
+    fun filterGraph(effects: Effects, selected: Set<String>, replayGainDb: Double? = null): String {
+        val use = applied(effects, selected, replayGainDb).toSet()
         val parts = buildList {
-            if (EQUALIZER in use) add(FfmpegEffectFilters.equalizer(effects.equalizer!!))
+            // Um compressor só, como no player do Android: o escolhido substitui o do preset.
+            if (EQUALIZER in use) add(FfmpegEffectFilters.equalizer(effects.equalizer!!, presetCompressor = COMPRESSOR !in use))
             if (SPECIAL in use) add(FfmpegEffectFilters.effect(effects.specialEffect))
             if (REPLAYGAIN in use) {
-                // O "volume" do FFmpeg, por álbum, não cai no ganho da faixa: o modo sai daqui.
-                val mode = AudioDynamics.normalizeReplayGainMode(effects.replayGainMode)
-                val album = albumGain && mode == AudioDynamics.REPLAYGAIN_ALBUM
-                add("volume=replaygain=${if (album) "album" else "track"}")
+                // O ganho fica onde o Android o aplica: é o ganho de entrada do processador de
+                // dinâmica, antes do compressor (no lugar da normalização). O Windows o põe no
+                // fim; a diferença entre as plataformas é de propósito.
+                add("volume=${decibels(replayGainDb!!)}dB")
             } else if (NORMALIZATION in use) {
                 add(FfmpegEffectFilters.NORMALIZATION)
             }
@@ -154,6 +189,8 @@ object EffectCopyPlan {
      * O comando inteiro, um argumento por item. [inputPath] e [outputPath] são arquivos locais
      * do app; a extensão de [outputPath] (veja [outputExtension]) escolhe o contêiner. Só a
      * primeira faixa de áudio vai para a cópia. [title], quando vem, troca o título nas tags.
+     * [cover] é a capa de um Ogg (veja [pictureBlock]): o FFmpeg lê a do original como uma
+     * faixa de vídeo, mas não sabe gravá-la de volta no Ogg.
      *
      * Lança [IllegalArgumentException] quando nada muda o som ou o FFmpeg não grava o codec.
      */
@@ -164,20 +201,26 @@ object EffectCopyPlan {
         effects: Effects,
         selected: Set<String>,
         title: String?,
+        cover: String? = null,
     ): List<String> {
         require(inputPath != outputPath) { "Source and output must differ" }
         val extension = MediaTypes.extensionOf(outputPath)
         require(extension in CONTAINERS) { "Unsupported container: $extension" }
         val audio = requireNotNull(probe.streams.firstOrNull { it.type == "audio" }) { "No audio stream" }
         val codec = requireNotNull(audioCodec(audio.codec)) { "No encoder for ${audio.codec}" }
-        val use = active(effects, audio.replayGain).toSet() intersect selected
-        val graph = filterGraph(effects, selected, audio.replayGain, audio.albumGain)
+        val gain = replayGainDb(effects, probe)
+        val use = applied(effects, selected, gain).toSet()
+        val graph = filterGraph(effects, selected, gain)
         require(graph.isNotEmpty()) { "No selected effect changes the sound" }
         val tempo = tempo(effects, selected)
         val speedChanges = tempo != 1.0
         val video = isVideo(extension, probe)
         val videos = probe.streams.filter { it.type == "video" && !it.attachedPicture }
 
+        // As tags de cada faixa copiada ("s:v:0" a "0:2"): com o "-map_metadata:s:a:0" do áudio, o
+        // FFmpeg deixa de copiar as das outras faixas sozinho (o idioma das legendas, o nome dos
+        // anexos, que o Matroska exige).
+        val streamTags = mutableListOf<Pair<String, Int>>()
         return buildList {
             addAll(ConversionPlan.base())
             addAll(ConversionPlan.fileInput(inputPath))
@@ -190,7 +233,10 @@ object EffectCopyPlan {
                     addAll(listOf("-map", "[$VIDEO_LABEL]"))
                     addAll(ConversionPlan.videoEncoder(extension, ":v:0"))
                 } else {
-                    videos.forEach { addAll(listOf("-map", "0:${it.index}")) }
+                    videos.forEachIndexed { index, stream ->
+                        addAll(listOf("-map", "0:${stream.index}"))
+                        streamTags += "v:$index" to stream.index
+                    }
                     addAll(listOf("-c:v", "copy"))
                     videos.forEachIndexed { index, stream ->
                         if (stream.codec == "hevc" && extension in MP4_FAMILY) addAll(listOf("-tag:v:$index", "hvc1"))
@@ -204,33 +250,53 @@ object EffectCopyPlan {
             if (sampleRate > 0) addAll(listOf("-ar", sampleRate.toString()))
             codec.sampleFormat(wide = wideSamples(audio))?.let { addAll(listOf("-sample_fmt", it)) }
 
-            val picture = probe.streams.firstOrNull { it.type == "video" && it.attachedPicture }
+            val pictures = probe.streams.filter { it.type == "video" && it.attachedPicture }
+            val picture = pictures.firstOrNull()
             if (!video && extension in COVER_CAPABLE && picture != null) {
                 val coverCodec = if (picture.codec in setOf("mjpeg", "png")) "copy" else "mjpeg"
                 addAll(listOf("-map", "0:${picture.index}", "-c:v", coverCodec, "-disposition:v:0", "attached_pic"))
+                streamTags += "v:0" to picture.index
+            } else if (video && extension in MATROSKA) {
+                // As capas do Matroska são anexos que o FFmpeg lê como faixas de vídeo; elas
+                // voltam como anexos, depois das faixas de vídeo de verdade.
+                val first = if (speedChanges) 1 else videos.size
+                pictures.forEachIndexed { offset, stream ->
+                    val output = first + offset
+                    addAll(listOf("-map", "0:${stream.index}", "-c:v:$output", "copy", "-disposition:v:$output", "attached_pic"))
+                    streamTags += "v:$output" to stream.index
+                }
             }
             if (extension == "mp3") addAll(listOf("-id3v2_version", "3"))
 
             if (video && !speedChanges) {
                 val subtitles = probe.streams.filter { it.type == "subtitle" && subtitleFits(extension, it.codec) }
-                subtitles.forEach { addAll(listOf("-map", "0:${it.index}")) }
+                subtitles.forEachIndexed { index, stream ->
+                    addAll(listOf("-map", "0:${stream.index}"))
+                    streamTags += "s:$index" to stream.index
+                }
                 if (subtitles.isNotEmpty()) addAll(listOf("-c:s", "copy"))
                 if (extension == "mkv") {
                     val attachments = probe.streams.filter { it.type == "attachment" }
-                    attachments.forEach { addAll(listOf("-map", "0:${it.index}")) }
+                    attachments.forEachIndexed { index, stream ->
+                        addAll(listOf("-map", "0:${stream.index}"))
+                        streamTags += "t:$index" to stream.index
+                    }
                     if (attachments.isNotEmpty()) addAll(listOf("-c:t", "copy"))
                 }
             }
 
             addAll(listOf("-map_metadata", "0", "-map_metadata:s:a:0", "0:s:${audio.index}"))
+            streamTags.forEach { (output, input) -> addAll(listOf("-map_metadata:s:$output", "0:s:$input")) }
             // Os capítulos ficariam fora do lugar com outra velocidade.
             if (speedChanges) addAll(listOf("-map_chapters", "-1"))
-            val streamTags = extension in STREAM_TAGGED
+            val tagsOnStream = extension in STREAM_TAGGED
             fun tag(key: String, value: String) {
                 addAll(listOf("-metadata", "$key=$value"))
-                if (streamTags) addAll(listOf("-metadata:s:a:0", "$key=$value"))
+                if (tagsOnStream) addAll(listOf("-metadata:s:a:0", "$key=$value"))
             }
             title?.takeIf { it.isNotBlank() }?.let { tag("title", it) }
+            // A capa vai só nos comentários da faixa, onde o Ogg guarda as tags.
+            if (cover != null && extension in STREAM_TAGGED) addAll(listOf("-metadata:s:a:0", "$PICTURE_TAG=$cover"))
             // Com outro tom, a tonalidade gravada nas tags deixa de valer.
             if (PITCH in use) KEY_TAGS.forEach { tag(it, "") }
             // O ganho já está no som; com as tags, outro player o aplicaria de novo.
@@ -275,8 +341,16 @@ object EffectCopyPlan {
     )
     private val VIDEO_CONTAINERS = setOf("mp4", "m4v", "mkv", "webm", "mov", "avi", "3gp", "wmv", "ts")
     private val MP4_FAMILY = setOf("mp4", "m4v", "m4a", "m4b", "mov", "3gp")
-    /** Os mesmos formatos em que o conversor guarda a capa. */
-    private val COVER_CAPABLE = setOf("mp3", "m4a", "m4b", "flac")
+    /**
+     * Os formatos de áudio em que a capa volta como faixa de vídeo: os do conversor e o
+     * Matroska (onde ela é um anexo). O Ogg guarda a capa nas tags (veja [pictureBlock]).
+     */
+    private val COVER_CAPABLE = setOf("mp3", "m4a", "m4b", "flac", "mka", "mkv")
+    private val MATROSKA = setOf("mka", "mkv")
+    /** O comentário Vorbis da capa, em Ogg Vorbis e Opus. */
+    private const val PICTURE_TAG = "METADATA_BLOCK_PICTURE"
+    /** O tamanho máximo da capa que vai nas tags de um Ogg. */
+    private const val MAX_TAG_PICTURE_BYTES = 8 * 1024 * 1024
     /** No Ogg, as tags ficam na faixa de áudio, e não no arquivo. */
     private val STREAM_TAGGED = setOf("ogg", "oga", "opus")
     /** A tonalidade da música, como o ID3 (TKEY) e os comentários Vorbis e MP4 a guardam. */
@@ -312,14 +386,103 @@ object EffectCopyPlan {
     }
 
     /**
-     * A taxa de bits da origem: a da faixa, ou a do arquivo quando ele só tem essa faixa (o Opus
-     * e o Matroska não a dão por faixa). Sem nenhuma, 192 kbit/s, a do conversor.
+     * A taxa de bits da cópia, como no Windows: a da faixa; sem ela, a estimada do arquivo
+     * ([estimatedBitRate]); sem nenhuma, 192 kbit/s, a do conversor. Em kbit/s inteiros, entre
+     * 32 kbit/s e o máximo do codificador.
      */
     private fun bitRate(stream: ConversionPlan.Stream, probe: ConversionPlan.Probe, codec: AudioCodec): Long {
-        val alone = probe.streams.count { it.type != "data" } == 1
-        val rate = stream.bitRate.takeIf { it > 0 } ?: probe.bitRate.takeIf { it > 0 && alone } ?: DEFAULT_BITRATE
-        // O LAME não passa de 320 kbit/s.
-        return if (codec.encoder == "libmp3lame") rate.coerceAtMost(320_000) else rate
+        val rate = stream.bitRate.takeIf { it > 0 } ?: estimatedBitRate(probe) ?: DEFAULT_BITRATE
+        val kbps = ((rate + 500) / 1000).coerceIn(MIN_KBPS, MAX_KBPS[codec.encoder] ?: DEFAULT_MAX_KBPS)
+        return kbps * 1000
+    }
+
+    /**
+     * A taxa de bits do áudio pelo tamanho do arquivo, quando ele só tem essa faixa de áudio e
+     * nenhum vídeo (o Opus e o Matroska não a dão por faixa): (tamanho − capas) · 8 / duração,
+     * arredondada para baixo até uma taxa comum, porque o tamanho também conta o contêiner.
+     * Sem o tamanho, a taxa do arquivo inteiro, se não há capa. Nula quando não dá para saber.
+     */
+    internal fun estimatedBitRate(probe: ConversionPlan.Probe): Long? {
+        val streams = probe.streams
+        if (hasVideo(streams) || streams.count { it.type == "audio" } != 1) return null
+        val pictures = streams.count { it.type == "video" && it.attachedPicture }
+        val duration = probe.durationMs?.takeIf { it > 0.0 }
+        val bits = when {
+            probe.sizeBytes > 0 && duration != null && (pictures == 0 || probe.pictureBytes > 0) -> {
+                val audioBytes = probe.sizeBytes - pictureCost(probe, pictures)
+                (audioBytes * 8 * 1000 / duration).toLong()
+            }
+            pictures == 0 && probe.bitRate > 0 -> probe.bitRate
+            else -> return null
+        }
+        if (bits <= 0) return null
+        return (COMMON_KBPS.lastOrNull { it * 1000 <= bits } ?: COMMON_KBPS.first()) * 1000
+    }
+
+    /**
+     * Se vale medir os bytes das capas ([ConversionPlan.Probe.pictureBytes]) para a estimativa
+     * de [estimatedBitRate]: só quando a faixa de áudio não diz a sua taxa e há capa.
+     */
+    fun needsPictureBytes(probe: ConversionPlan.Probe): Boolean {
+        val audio = probe.streams.filter { it.type == "audio" }
+        return audio.size == 1 && audio.single().bitRate <= 0 && !hasVideo(probe.streams) &&
+            probe.streams.any { it.type == "video" && it.attachedPicture }
+    }
+
+    /** Quanto as capas ocupam no arquivo: no Ogg, em Base64 e com o cabeçalho do bloco FLAC. */
+    private fun pictureCost(probe: ConversionPlan.Probe, pictures: Int): Long {
+        if ("ogg" !in probe.format.split(',')) return probe.pictureBytes
+        val raw = probe.pictureBytes + pictures * PICTURE_HEADER_BYTES
+        return (raw + 2) / 3 * 4
+    }
+
+    private const val MIN_KBPS = 32L
+    private const val DEFAULT_MAX_KBPS = 512L
+    /** O máximo de cada codificador, como no Windows (o LAME não passa de 320 kbit/s). */
+    private val MAX_KBPS = mapOf("libmp3lame" to 320L, "mp2" to 384L, "ac3" to 640L, "wmav1" to 320L, "wmav2" to 320L)
+    /** As taxas comuns, em kbit/s, para onde a estimativa desce. */
+    private val COMMON_KBPS = listOf(32L, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512, 640)
+    /** O cabeçalho do bloco de imagem do FLAC com "image/jpeg" e sem descrição. */
+    private const val PICTURE_HEADER_BYTES = 42
+
+    /**
+     * O comando que tira a capa [picture] de [inputPath] para [outputPath] (".jpg" ou ".png",
+     * veja [coverFile]), para ela voltar nas tags de um Ogg ([pictureBlock]).
+     */
+    fun coverExtraction(inputPath: String, outputPath: String, picture: ConversionPlan.Stream): List<String> = buildList {
+        addAll(ConversionPlan.base())
+        addAll(ConversionPlan.fileInput(inputPath))
+        val codec = if (picture.codec in setOf("mjpeg", "png")) "copy" else "mjpeg"
+        addAll(listOf("-map", "0:${picture.index}", "-c:v", codec, "-frames:v", "1", "-f", "image2", outputPath))
+    }
+
+    /**
+     * A capa que um Ogg de saída em [extension] pode levar nas tags: a primeira de [probe]
+     * e o nome do arquivo em que ela é tirada ("cover.png" ou "cover.jpg"). Nula sem capa ou
+     * quando a cópia não é um Ogg.
+     */
+    fun coverFile(extension: String, probe: ConversionPlan.Probe): Pair<ConversionPlan.Stream, String>? {
+        if (extension !in STREAM_TAGGED) return null
+        val picture = probe.streams.firstOrNull { it.type == "video" && it.attachedPicture } ?: return null
+        return picture to if (picture.codec == "png") "cover.png" else "cover.jpg"
+    }
+
+    /**
+     * O valor do comentário Vorbis METADATA_BLOCK_PICTURE com a imagem [data]: o bloco de
+     * imagem do FLAC em Base64, como capa da frente (tipo 3), sem descrição. Nulo quando a
+     * imagem é vazia ou grande demais para as tags.
+     */
+    fun pictureBlock(data: ByteArray, png: Boolean, width: Int, height: Int): String? {
+        if (data.isEmpty() || data.size > MAX_TAG_PICTURE_BYTES) return null
+        val mime = (if (png) "image/png" else "image/jpeg").toByteArray(Charsets.US_ASCII)
+        val block = java.nio.ByteBuffer.allocate(32 + mime.size + data.size)
+        block.putInt(3)
+        block.putInt(mime.size).put(mime)
+        block.putInt(0)
+        block.putInt(width.coerceAtLeast(0)).putInt(height.coerceAtLeast(0))
+        block.putInt(24).putInt(0)
+        block.putInt(data.size).put(data)
+        return Base64.getEncoder().encodeToString(block.array())
     }
 
     private fun subtitleFits(extension: String, codec: String): Boolean = when (extension) {
@@ -346,6 +509,13 @@ object EffectCopyPlan {
         if (tempo == 1.0 && pitch == 1.0) return ""
         return "rubberband=tempo=${number(tempo)}:pitch=${number(pitch)}:pitchq=quality:channels=together"
     }
+
+    /**
+     * O ganho em dB com duas casas e ponto, em qualquer língua, como o Windows
+     * (`f"{round(gain, 2):.2f}"`): -6,5 sai "-6.50".
+     */
+    internal fun decibels(value: Double): String =
+        BigDecimal(value).setScale(2, RoundingMode.HALF_EVEN).toPlainString()
 
     /** Até 6 casas, sem zeros sobrando: a velocidade 1,1 guardada como Float sai "1.1". */
     private fun number(value: Double): String =
