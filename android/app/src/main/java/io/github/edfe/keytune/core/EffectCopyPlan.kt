@@ -105,9 +105,14 @@ object EffectCopyPlan {
      * Os efeitos de [selected] que entram de fato na cópia, depois de ler o arquivo:
      * [replayGainDb] (veja [replayGainDb]) decide entre o ReplayGain e a normalização. O nome e
      * o título da cópia saem desta lista.
+     *
+     * Um ganho que arredonda para 0,00 dB não muda o som: o ReplayGain sai da cópia (nem conta
+     * como efeito, nem tira as tags), mas a normalização continua de fora, como no player, que
+     * toca o arquivo com o ReplayGain no lugar dela.
      */
     fun applied(effects: Effects, selected: Set<String>, replayGainDb: Double?): List<String> =
-        active(effects, replayGain = replayGainDb != null).filter { it in selected }
+        active(effects, replayGain = replayGainDb != null)
+            .filter { it in selected && (it != REPLAYGAIN || abs(replayGainDb!!) >= MIN_REPLAYGAIN_DB) }
 
     /** [applied] com o ganho lido de [probe]. */
     fun applied(effects: Effects, selected: Set<String>, probe: ConversionPlan.Probe): List<String> =
@@ -190,7 +195,8 @@ object EffectCopyPlan {
      * do app; a extensão de [outputPath] (veja [outputExtension]) escolhe o contêiner. Só a
      * primeira faixa de áudio vai para a cópia. [title], quando vem, troca o título nas tags.
      * [cover] é a capa de um Ogg (veja [pictureBlock]): o FFmpeg lê a do original como uma
-     * faixa de vídeo, mas não sabe gravá-la de volta no Ogg.
+     * faixa de vídeo, mas não sabe gravá-la de volta no Ogg. [coverAttachment] é a capa de um
+     * Matroska já tirada para um arquivo (veja [matroskaCover]), que volta como anexo.
      *
      * Lança [IllegalArgumentException] quando nada muda o som ou o FFmpeg não grava o codec.
      */
@@ -202,6 +208,7 @@ object EffectCopyPlan {
         selected: Set<String>,
         title: String?,
         cover: String? = null,
+        coverAttachment: CoverAttachment? = null,
     ): List<String> {
         require(inputPath != outputPath) { "Source and output must differ" }
         val extension = MediaTypes.extensionOf(outputPath)
@@ -250,21 +257,11 @@ object EffectCopyPlan {
             if (sampleRate > 0) addAll(listOf("-ar", sampleRate.toString()))
             codec.sampleFormat(wide = wideSamples(audio))?.let { addAll(listOf("-sample_fmt", it)) }
 
-            val pictures = probe.streams.filter { it.type == "video" && it.attachedPicture }
-            val picture = pictures.firstOrNull()
+            val picture = probe.streams.firstOrNull { it.type == "video" && it.attachedPicture }
             if (!video && extension in COVER_CAPABLE && picture != null) {
                 val coverCodec = if (picture.codec in setOf("mjpeg", "png")) "copy" else "mjpeg"
                 addAll(listOf("-map", "0:${picture.index}", "-c:v", coverCodec, "-disposition:v:0", "attached_pic"))
                 streamTags += "v:0" to picture.index
-            } else if (video && extension in MATROSKA) {
-                // As capas do Matroska são anexos que o FFmpeg lê como faixas de vídeo; elas
-                // voltam como anexos, depois das faixas de vídeo de verdade.
-                val first = if (speedChanges) 1 else videos.size
-                pictures.forEachIndexed { offset, stream ->
-                    val output = first + offset
-                    addAll(listOf("-map", "0:${stream.index}", "-c:v:$output", "copy", "-disposition:v:$output", "attached_pic"))
-                    streamTags += "v:$output" to stream.index
-                }
             }
             if (extension == "mp3") addAll(listOf("-id3v2_version", "3"))
 
@@ -275,13 +272,18 @@ object EffectCopyPlan {
                     streamTags += "s:$index" to stream.index
                 }
                 if (subtitles.isNotEmpty()) addAll(listOf("-c:s", "copy"))
-                if (extension == "mkv") {
-                    val attachments = probe.streams.filter { it.type == "attachment" }
-                    attachments.forEachIndexed { index, stream ->
-                        addAll(listOf("-map", "0:${stream.index}"))
-                        streamTags += "t:$index" to stream.index
-                    }
-                    if (attachments.isNotEmpty()) addAll(listOf("-c:t", "copy"))
+            }
+            if (extension in MATROSKA) {
+                // Como no Windows, os anexos da origem (as fontes das legendas) vão sempre, também
+                // com outra velocidade. As capas, que o FFmpeg lê como faixas de vídeo e copiaria
+                // como vídeo de verdade, ficam de fora: a capa volta como anexo novo, depois deles.
+                val attachments = probe.streams.filter { it.type == "attachment" }
+                addAll(listOf("-map", "0:t?", "-c:t", "copy"))
+                attachments.forEachIndexed { index, stream -> streamTags += "t:$index" to stream.index }
+                coverAttachment?.let { attachment ->
+                    val output = "-metadata:s:t:${attachments.size}"
+                    addAll(listOf("-attach", attachment.path))
+                    addAll(listOf(output, "mimetype=${attachment.mimetype}", output, "filename=${attachment.filename}"))
                 }
             }
 
@@ -309,6 +311,8 @@ object EffectCopyPlan {
     // --- Detalhes ---
 
     private const val AUDIO_LABEL = "keytune_audio"
+    /** O menor ganho do ReplayGain que muda a cópia: abaixo dele, o "volume" sairia 0.00 dB. */
+    private const val MIN_REPLAYGAIN_DB = 0.005
     private const val VIDEO_LABEL = "keytune_video"
     private const val DEFAULT_BITRATE = 192_000L
 
@@ -342,11 +346,19 @@ object EffectCopyPlan {
     private val VIDEO_CONTAINERS = setOf("mp4", "m4v", "mkv", "webm", "mov", "avi", "3gp", "wmv", "ts")
     private val MP4_FAMILY = setOf("mp4", "m4v", "m4a", "m4b", "mov", "3gp")
     /**
-     * Os formatos de áudio em que a capa volta como faixa de vídeo: os do conversor e o
-     * Matroska (onde ela é um anexo). O Ogg guarda a capa nas tags (veja [pictureBlock]).
+     * Os formatos de áudio em que a capa volta como faixa de vídeo marcada como capa. O Ogg a
+     * guarda nas tags (veja [pictureBlock]) e o Matroska num anexo (veja [matroskaCover]).
      */
-    private val COVER_CAPABLE = setOf("mp3", "m4a", "m4b", "flac", "mka", "mkv")
+    private val COVER_CAPABLE = setOf("mp3", "m4a", "m4b", "flac")
     private val MATROSKA = setOf("mka", "mkv")
+    /** As capas que vão como anexo num Matroska: o tipo MIME e o nome do anexo, como no Windows. */
+    private val COVER_ATTACHMENT_TYPES = mapOf(
+        "mjpeg" to ("image/jpeg" to "cover.jpg"),
+        "png" to ("image/png" to "cover.png"),
+        "bmp" to ("image/bmp" to "cover.bmp"),
+        "gif" to ("image/gif" to "cover.gif"),
+        "webp" to ("image/webp" to "cover.webp"),
+    )
     /** O comentário Vorbis da capa, em Ogg Vorbis e Opus. */
     private const val PICTURE_TAG = "METADATA_BLOCK_PICTURE"
     /** O tamanho máximo da capa que vai nas tags de um Ogg. */
@@ -399,7 +411,8 @@ object EffectCopyPlan {
     /**
      * A taxa de bits do áudio pelo tamanho do arquivo, quando ele só tem essa faixa de áudio e
      * nenhum vídeo (o Opus e o Matroska não a dão por faixa): (tamanho − capas) · 8 / duração,
-     * arredondada para baixo até uma taxa comum, porque o tamanho também conta o contêiner.
+     * arredondada para a maior taxa comum que não passa dela com 3% de folga, como no Windows
+     * (o tamanho também conta o contêiner).
      * Sem o tamanho, a taxa do arquivo inteiro, se não há capa. Nula quando não dá para saber.
      */
     internal fun estimatedBitRate(probe: ConversionPlan.Probe): Long? {
@@ -416,7 +429,7 @@ object EffectCopyPlan {
             else -> return null
         }
         if (bits <= 0) return null
-        return (COMMON_KBPS.lastOrNull { it * 1000 <= bits } ?: COMMON_KBPS.first()) * 1000
+        return (COMMON_KBPS.lastOrNull { it * 1000 <= bits * BITRATE_SNAP_TOLERANCE } ?: COMMON_KBPS.first()) * 1000
     }
 
     /**
@@ -442,6 +455,11 @@ object EffectCopyPlan {
     private val MAX_KBPS = mapOf("libmp3lame" to 320L, "mp2" to 384L, "ac3" to 640L, "wmav1" to 320L, "wmav2" to 320L)
     /** As taxas comuns, em kbit/s, para onde a estimativa desce. */
     private val COMMON_KBPS = listOf(32L, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512, 640)
+    /**
+     * A folga para cima, como no Windows: uma taxa medida até 3% abaixo de uma comum (a variação
+     * de um VBR, o resto do contêiner) sobe para ela.
+     */
+    private const val BITRATE_SNAP_TOLERANCE = 1.03
     /** O cabeçalho do bloco de imagem do FLAC com "image/jpeg" e sem descrição. */
     private const val PICTURE_HEADER_BYTES = 42
 
@@ -483,6 +501,34 @@ object EffectCopyPlan {
         block.putInt(24).putInt(0)
         block.putInt(data.size).put(data)
         return Base64.getEncoder().encodeToString(block.array())
+    }
+
+    /** A capa de um Matroska já tirada para [path], com o tipo MIME e o nome do anexo. */
+    data class CoverAttachment(val path: String, val mimetype: String, val filename: String)
+
+    /**
+     * A capa que volta como anexo numa cópia Matroska em [extension]: a primeira de [probe] num
+     * formato de imagem conhecido. Nula sem capa ou quando a cópia não é Matroska. Copiada
+     * como faixa, ela viraria um vídeo de verdade (sem a marca de capa) e o player abriria a
+     * saída de vídeo; por isso os bytes dela saem antes ([coverBytesExtraction]) e voltam com
+     * "-attach" ([coverAttachment]), como no Windows.
+     */
+    fun matroskaCover(extension: String, probe: ConversionPlan.Probe): ConversionPlan.Stream? {
+        if (extension !in MATROSKA) return null
+        return probe.streams.firstOrNull { it.type == "video" && it.attachedPicture && it.codec in COVER_ATTACHMENT_TYPES }
+    }
+
+    /** O anexo da capa [picture] (veja [matroskaCover]) tirada para [path]. */
+    fun coverAttachment(picture: ConversionPlan.Stream, path: String): CoverAttachment {
+        val (mimetype, filename) = COVER_ATTACHMENT_TYPES.getValue(picture.codec)
+        return CoverAttachment(path, mimetype, filename)
+    }
+
+    /** O comando que copia os bytes da capa [picture] de [inputPath], como estão, para [outputPath]. */
+    fun coverBytesExtraction(inputPath: String, outputPath: String, picture: ConversionPlan.Stream): List<String> = buildList {
+        addAll(ConversionPlan.base())
+        addAll(ConversionPlan.fileInput(inputPath))
+        addAll(listOf("-map", "0:${picture.index}", "-c", "copy", "-f", "data", outputPath))
     }
 
     private fun subtitleFits(extension: String, codec: String): Boolean = when (extension) {

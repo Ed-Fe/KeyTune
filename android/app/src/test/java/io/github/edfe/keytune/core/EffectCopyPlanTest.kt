@@ -316,6 +316,42 @@ class EffectCopyPlanTest {
     }
 
     @Test
+    fun aReplayGainThatRoundsToZeroIsNoEffect() {
+        val effects = Effects(
+            equalizer = rock, normalization = true,
+            replayGainMode = AudioDynamics.REPLAYGAIN_TRACK, replayGainTagged = true,
+        )
+        fun probe(gain: String) = Probe(
+            listOf(Stream(0, "audio", "flac", sampleRate = 44100)), 1000.0, "flac", tags = listOf("REPLAYGAIN_TRACK_GAIN" to gain),
+        )
+        // -0,004 dB sairia "volume=-0.00dB": não conta como efeito, nem tira as tags; e a
+        // normalização continua de fora, como no player.
+        val zero = probe("-0.004 dB")
+        assertEquals(listOf(EffectCopyPlan.EQUALIZER), EffectCopyPlan.applied(effects, all, zero))
+        assertEquals(listOf(EffectCopyPlan.EQUALIZER), EffectCopyPlan.applied(effects, all, replayGainDb = 0.0))
+        val args = EffectCopyPlan.arguments("/c/input.flac", "/c/result.flac", zero, effects, all, null)
+        assertFalse(args.any { it.startsWith("REPLAYGAIN") || it.startsWith("R128") })
+        // Só o equalizador: sem "volume" do ganho e sem a normalização.
+        assertEquals(
+            "[0:0]${EffectCopyPlan.filterGraph(effects, setOf(EffectCopyPlan.EQUALIZER))}[keytune_audio]",
+            args.after("-filter_complex"),
+        )
+        assertFalse(args.after("-filter_complex").contains(FfmpegEffectFilters.NORMALIZATION))
+        // Só o ReplayGain escolhido: nada muda o som, e a cópia não é feita.
+        assertEquals(emptyList<String>(), EffectCopyPlan.applied(effects, setOf(EffectCopyPlan.REPLAYGAIN), zero))
+        assertThrows(IllegalArgumentException::class.java) {
+            EffectCopyPlan.arguments("/c/input.flac", "/c/result.flac", zero, effects, setOf(EffectCopyPlan.REPLAYGAIN), null)
+        }
+        // A partir de 0,005 dB ele já muda o "volume" e conta.
+        val small = probe("+0.005 dB")
+        assertEquals(listOf(EffectCopyPlan.EQUALIZER, EffectCopyPlan.REPLAYGAIN), EffectCopyPlan.applied(effects, all, small))
+        assertTrue(
+            EffectCopyPlan.arguments("/c/input.flac", "/c/result.flac", small, effects, all, null)
+                .windowed(2).contains(listOf("-metadata", "REPLAYGAIN_TRACK_GAIN=")),
+        )
+    }
+
+    @Test
     fun decibelsUseADotInAnyLanguage() {
         val default = Locale.getDefault()
         try {
@@ -368,16 +404,44 @@ class EffectCopyPlanTest {
     }
 
     @Test
-    fun matroskaKeepsTheCover() {
+    fun matroskaKeepsTheCoverAsAnAttachment() {
         val audio = Probe(
             listOf(Stream(0, "audio", "opus", sampleRate = 48000), Stream(1, "video", "mjpeg", attachedPicture = true)),
             1000.0, "matroska,webm",
         )
-        val mka = EffectCopyPlan.arguments("/c/input.mka", "/c/result.mka", audio, Effects(equalizer = rock), all, null)
-        assertEquals(listOf("[keytune_audio]", "0:1"), mka.windowed(2).filter { it[0] == "-map" }.map { it[1] })
-        assertEquals("copy", mka.after("-c:v"))
-        assertEquals("attached_pic", mka.after("-disposition:v:0"))
-        assertEquals("0:s:1", mka.after("-map_metadata:s:v:0"))
+        // Os bytes da capa saem antes, como estão, e voltam com "-attach", como no Windows.
+        val picture = EffectCopyPlan.matroskaCover("mka", audio)!!
+        assertEquals(1, picture.index)
+        assertNull(EffectCopyPlan.matroskaCover("mp3", audio))
+        assertNull(EffectCopyPlan.matroskaCover("mka", Probe(listOf(Stream(0, "audio", "opus")), null, "matroska,webm")))
+        assertNull(
+            EffectCopyPlan.matroskaCover("mka", Probe(listOf(Stream(0, "audio", "opus"), Stream(1, "video", "h264", attachedPicture = true)), null, "matroska,webm")),
+        )
+        assertEquals(
+            listOf("-protocol_whitelist", "file,pipe", "-i", "/c/input.mka", "-map", "0:1", "-c", "copy", "-f", "data", "/c/cover"),
+            EffectCopyPlan.coverBytesExtraction("/c/input.mka", "/c/cover", picture).takeLast(11),
+        )
+        val jpeg = EffectCopyPlan.coverAttachment(picture, "/c/cover")
+        assertEquals(EffectCopyPlan.CoverAttachment("/c/cover", "image/jpeg", "cover.jpg"), jpeg)
+        assertEquals(
+            EffectCopyPlan.CoverAttachment("/c/cover", "image/png", "cover.png"),
+            EffectCopyPlan.coverAttachment(picture.copy(codec = "png"), "/c/cover"),
+        )
+
+        val mka = EffectCopyPlan.arguments("/c/input.mka", "/c/result.mka", audio, Effects(equalizer = rock), all, null, coverAttachment = jpeg)
+        // A capa não vira faixa de vídeo: nada de "-c:v" nem de "-disposition".
+        assertEquals(listOf("[keytune_audio]", "0:t?"), mka.maps())
+        assertFalse(mka.any { it.startsWith("-c:v") || it.startsWith("-disposition") || it.startsWith("-map_metadata:s:v") })
+        assertTrue(
+            mka.containsRun(
+                "-map", "0:t?", "-c:t", "copy", "-attach", "/c/cover",
+                "-metadata:s:t:0", "mimetype=image/jpeg", "-metadata:s:t:0", "filename=cover.jpg",
+            ),
+        )
+        // Sem a capa tirada (falhou), a cópia sai sem ela.
+        val bare = EffectCopyPlan.arguments("/c/input.mka", "/c/result.mka", audio, Effects(equalizer = rock), all, null)
+        assertEquals(listOf("[keytune_audio]", "0:t?"), bare.maps())
+        assertFalse("-attach" in bare)
 
         val video = Probe(
             listOf(
@@ -389,20 +453,57 @@ class EffectCopyPlanTest {
             ),
             1000.0, "matroska,webm",
         )
-        val copied = EffectCopyPlan.arguments("/c/input.mkv", "/c/result.mkv", video, Effects(equalizer = rock), all, null)
-        assertEquals(listOf("0:0", "[keytune_audio]", "0:2", "0:4", "0:3"), copied.windowed(2).filter { it[0] == "-map" }.map { it[1] })
-        assertEquals("copy", copied.after("-c:v:1"))
-        assertEquals("attached_pic", copied.after("-disposition:v:1"))
+        val png = EffectCopyPlan.CoverAttachment("/c/cover", "image/png", "cover.png")
+        val copied = EffectCopyPlan.arguments("/c/input.mkv", "/c/result.mkv", video, Effects(equalizer = rock), all, null, coverAttachment = png)
+        assertEquals(listOf("0:0", "[keytune_audio]", "0:4", "0:t?"), copied.maps())
+        assertFalse(copied.any { it.startsWith("-disposition") })
+        assertEquals("copy", copied.after("-c:v"))
+        assertFalse("-c:v:1" in copied)
         assertEquals("0:s:0", copied.after("-map_metadata:s:v:0"))
-        assertEquals("0:s:2", copied.after("-map_metadata:s:v:1"))
+        assertFalse("-map_metadata:s:v:1" in copied)
         assertEquals("0:s:4", copied.after("-map_metadata:s:s:0"))
+        // O anexo da origem guarda as tags dele (o nome e o tipo MIME); a capa vem depois dele.
         assertEquals("0:s:3", copied.after("-map_metadata:s:t:0"))
+        assertTrue(
+            copied.containsRun(
+                "-map", "0:t?", "-c:t", "copy", "-attach", "/c/cover",
+                "-metadata:s:t:1", "mimetype=image/png", "-metadata:s:t:1", "filename=cover.png",
+            ),
+        )
 
-        val faster = EffectCopyPlan.arguments("/c/input.mkv", "/c/result.mkv", video, Effects(speed = 1.5f), all, null)
-        assertEquals(listOf("[keytune_video]", "[keytune_audio]", "0:2"), faster.windowed(2).filter { it[0] == "-map" }.map { it[1] })
+        val faster = EffectCopyPlan.arguments("/c/input.mkv", "/c/result.mkv", video, Effects(speed = 1.5f), all, null, coverAttachment = png)
+        assertEquals(listOf("[keytune_video]", "[keytune_audio]", "0:t?"), faster.maps())
         assertEquals("libx264", faster.after("-c:v:0"))
-        assertEquals("copy", faster.after("-c:v:1"))
-        assertEquals("attached_pic", faster.after("-disposition:v:1"))
+        assertFalse("-c:v:1" in faster)
+        assertFalse(faster.any { it.startsWith("-disposition") })
+        assertTrue("-metadata:s:t:1" in faster)
+    }
+
+    @Test
+    fun matroskaAlwaysKeepsTheSourceAttachments() {
+        // Como no Windows: os anexos (fontes etc.) vão com "-map 0:t?" em mkv e mka, também com
+        // outra velocidade, e cada um com as próprias tags.
+        val audio = Probe(
+            listOf(Stream(0, "audio", "flac", sampleRate = 44100), Stream(1, "attachment", "ttf"), Stream(2, "attachment", "otf")),
+            1000.0, "matroska,webm",
+        )
+        for (effects in listOf(Effects(equalizer = rock), Effects(speed = 1.25f))) {
+            val args = EffectCopyPlan.arguments("/c/input.mka", "/c/result.mka", audio, effects, all, null)
+            assertEquals(listOf("[keytune_audio]", "0:t?"), args.maps())
+            assertTrue(args.containsRun("-map", "0:t?", "-c:t", "copy"))
+            assertEquals("0:s:1", args.after("-map_metadata:s:t:0"))
+            assertEquals("0:s:2", args.after("-map_metadata:s:t:1"))
+        }
+        val video = Probe(
+            listOf(Stream(0, "video", "h264"), Stream(1, "audio", "aac", bitRate = 128_000), Stream(2, "attachment", "ttf")),
+            1000.0, "matroska,webm",
+        )
+        val faster = EffectCopyPlan.arguments("/c/input.mkv", "/c/result.mkv", video, Effects(speed = 1.5f), all, null)
+        assertEquals(listOf("[keytune_video]", "[keytune_audio]", "0:t?"), faster.maps())
+        assertEquals("0:s:2", faster.after("-map_metadata:s:t:0"))
+        // Fora do Matroska, nada de anexos.
+        val mp4 = Probe(listOf(Stream(0, "video", "h264"), Stream(1, "audio", "aac", bitRate = 128_000)), 1000.0, "mov,mp4,m4a")
+        assertFalse("0:t?" in EffectCopyPlan.arguments("/c/input.mp4", "/c/result.mp4", mp4, Effects(speed = 1.5f), all, null))
     }
 
     @Test
@@ -469,11 +570,23 @@ class EffectCopyPlanTest {
         assertEquals("245000", EffectCopyPlan.arguments("/c/a.mp3", "/c/b.mp3", vbr, Effects(equalizer = rock), all, null).after("-b:a"))
         val loud = Probe(listOf(Stream(0, "audio", "mp3", bitRate = 400_000)), 1000.0, "mp3")
         assertEquals("320000", EffectCopyPlan.arguments("/c/a.mp3", "/c/b.mp3", loud, Effects(equalizer = rock), all, null).after("-b:a"))
+        // Como no Windows, a taxa medida sobe para a comum logo acima quando fica até 3% abaixo dela.
+        fun snapped(bits: Long) = EffectCopyPlan.estimatedBitRate(Probe(listOf(Stream(0, "audio", "opus")), null, "ogg", bits))
+        assertEquals(96_000L, snapped(94_500))
+        assertEquals(80_000L, snapped(92_000))
+        assertEquals(128_000L, snapped(124_300))
+        assertEquals(112_000L, snapped(124_200))
+        assertEquals(640_000L, snapped(700_000))
+        assertEquals(32_000L, snapped(20_000))
         // Com vídeo de verdade não há estimativa.
         assertNull(EffectCopyPlan.estimatedBitRate(Probe(listOf(Stream(0, "video", "h264"), Stream(1, "audio", "aac")), 1000.0, "mp4", sizeBytes = 1)))
     }
 
     private fun List<String>.after(option: String): String = this[indexOf(option) + 1]
+
+    private fun List<String>.maps(): List<String> = windowed(2).filter { it[0] == "-map" }.map { it[1] }
+
+    private fun List<String>.containsRun(vararg run: String): Boolean = java.util.Collections.indexOfSubList(this, run.toList()) >= 0
 
     /** `build_mpv_equalizer_filter` of each built-in preset, unwrapped from `lavfi=[...]`. */
     private val windowsEqualizer = mapOf(
