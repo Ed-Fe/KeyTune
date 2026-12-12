@@ -274,6 +274,60 @@ class PlaylistQueueTests(unittest.TestCase):
         self.assertEqual(len(state.shuffle_history), 200)
         self.assertEqual(state.move_in_playback_order(1, wrap=True), "T050")
 
+    def test_shuffle_previous_past_an_earlier_lap_wraps_to_the_last_track_of_the_current_order(self):
+        state = self._shuffled_state(["A", "B", "C", "D"])
+        for expected in ("B", "C", "D"):
+            self.assertEqual(state.move_in_playback_order(1, wrap=True), expected)
+        # A segunda volta sai embaralhada como C, A, D, B.
+        with unittest.mock.patch(
+            "player.playlists.models.random.shuffle",
+            side_effect=lambda indices: indices.__setitem__(slice(None), [2, 0, 3, 1]),
+        ):
+            self.assertEqual(state.move_in_playback_order(1, wrap=True), "C")
+        for expected in ("A", "D", "B"):
+            self.assertEqual(state.move_in_playback_order(1, wrap=True), expected)
+        for _step in range(7):
+            state.move_in_playback_order(-1, wrap=True)
+        self.assertEqual(state.shuffle_history_cursor, 0)
+        self.assertEqual(state.current_media_path, "A")
+
+        # Este A foi ouvido na primeira volta: o lugar dele na ordem de agora
+        # não diz nada. Anterior vai à última da ordem atual.
+        self.assertEqual(state.peek_in_playback_order(-1, wrap=True), "B")
+        self.assertEqual(state.move_in_playback_order(-1, wrap=True), "B")
+        self.assertEqual(state.shuffle_history_cursor, 0)
+        # Daí, recua pela ordem atual.
+        self.assertEqual(state.peek_in_playback_order(-1, wrap=True), "D")
+        self.assertEqual(state.move_in_playback_order(-1, wrap=True), "D")
+        # E Próximo refaz o caminho até o começo do histórico.
+        self.assertEqual(state.move_in_playback_order(1, wrap=True), "B")
+        self.assertEqual(state.move_in_playback_order(1, wrap=True), "A")
+
+    def test_shuffle_previous_after_picking_a_track_wraps_to_the_last_track_of_the_new_order(self):
+        state = self._shuffled_state(["A", "B", "C", "D"])
+        self.assertEqual(state.move_in_playback_order(1, wrap=True), "B")
+        self.assertEqual(state.move_in_playback_order(1, wrap=True), "C")
+        # Escolher D na lista refaz a ordem a partir dele: D, A, B, C.
+        with unittest.mock.patch("player.playlists.models.random.shuffle", side_effect=lambda _indices: None):
+            self.assertEqual(state.select_index(3), "D")
+        for expected in ("C", "B", "A"):
+            self.assertEqual(state.move_in_playback_order(-1, wrap=True), expected)
+        self.assertEqual(state.shuffle_history_cursor, 0)
+
+        self.assertEqual(state.peek_in_playback_order(-1, wrap=True), "C")
+        self.assertEqual(state.move_in_playback_order(-1, wrap=True), "C")
+        self.assertEqual(state.playback_order_position, 3)
+
+    def test_shuffle_previous_from_the_track_that_opened_the_current_order_wraps_to_its_end(self):
+        state = self._shuffled_state(["A", "B", "C", "D"])
+        with unittest.mock.patch("player.playlists.models.random.shuffle", side_effect=lambda _indices: None):
+            self.assertEqual(state.select_index(2), "C")
+        # O histórico guarda A e C; volta-se até A, ouvido na ordem anterior.
+        self.assertEqual(state.move_in_playback_order(-1, wrap=True), "A")
+        self.assertEqual(state.move_in_playback_order(-1, wrap=True), "D")
+        # D entrou na ordem atual (C, A, B, D): recua por ela.
+        self.assertEqual(state.move_in_playback_order(-1, wrap=True), "B")
+
     def test_forgetting_ignores_a_track_that_is_not_the_current_history_entry(self):
         state = self._shuffled_state(["A", "B", "C"])
         self.assertEqual(state.move_in_playback_order(1), "B")

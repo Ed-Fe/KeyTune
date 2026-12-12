@@ -815,6 +815,90 @@ class PlaybackRaceTests(unittest.TestCase):
         self.assertEqual(frame._queue_media_start.call_args.kwargs["auto_skip_direction"], 1)
         self.assertTrue(frame._queue_media_start.call_args.kwargs["crossfade"])
 
+    def _pending_crossfade_frame(self):
+        class Frame(CrossfadeMixin, PlayerBackendMixin, PlaybackEngineMixin):
+            current_volume = 80
+            _active_player_key = "primary"
+            _crossfade_state = None
+
+            def _crossfade_duration_ms(self, _state=None): return 6000
+            def _inactive_player_key(self): return "secondary"
+            def _stop_player(self, *_args, **_kwargs): pass
+            def _apply_volume_to_player(self, *_args, **_kwargs): pass
+            def _crossfade_pending_timeout_seconds(self, _media_path): return 15
+            def _ensure_crossfade_timer_running(self): pass
+            def _volume_normalization_on(self): return False
+            def _replaygain_levels_player(self, _key): return False
+            def _log_crossfade_start(self, *_args, **_kwargs): pass
+            def _set_silence_skip_suspended(self, _suspended): pass
+
+            def _cancel_crossfade_transition(self, **_kwargs):
+                self._crossfade_state = None
+
+        frame = Frame()
+        frame._queue_media_start = Mock(return_value={"serial": 3})
+        frame._take_preloaded_incoming = lambda *_args: None
+        frame._announce = Mock()
+        state = PlaylistState(title="Teste")
+        state.set_items(["a.mp3", "b.mp3", "c.mp3"], start_index=1)
+        frame._get_playlist_state = lambda _index: state
+        frame._player_loaded_media_paths = {"primary": "a.mp3", "secondary": "b.mp3"}
+        frame._players = {
+            "primary": SimpleNamespace(get_media=lambda: None),
+            "secondary": SimpleNamespace(get_media=lambda: None),
+        }
+        return frame
+
+    def test_regular_retry_of_a_failed_pending_crossfade_keeps_the_direction(self):
+        frame = self._pending_crossfade_frame()
+        revert_snapshot = {"current_media_path": "a.mp3"}
+        self.assertTrue(
+            frame._start_crossfade("b.mp3", tab_index=0, auto_skip_direction=1, revert_snapshot=revert_snapshot)
+        )
+        frame._queue_media_start.reset_mock()
+
+        # A faixa que entra falha antes de a transição começar: recomeça sem
+        # crossfade, e o recomeço ainda sabe que é um avanço para a frente.
+        frame._handle_player_error("secondary", "")
+
+        frame._queue_media_start.assert_called_once()
+        kwargs = frame._queue_media_start.call_args.kwargs
+        self.assertEqual(frame._queue_media_start.call_args.args, ("b.mp3",))
+        self.assertEqual(kwargs["auto_skip_direction"], 1)
+        self.assertIs(kwargs["revert_snapshot"], revert_snapshot)
+        self.assertNotIn("crossfade", kwargs)
+
+    def _running_crossfade_frame(self, heard_s):
+        frame = self._pending_crossfade_frame()
+        self.assertTrue(frame._start_crossfade("b.mp3", tab_index=0, auto_skip_direction=1))
+        # A transição andando: a faixa que entra já é a ativa.
+        frame._crossfade_state["phase"] = "running"
+        frame._active_player_key = "secondary"
+        frame._remember_player_request_context(
+            "secondary", serial=3, tab_index=0, media_path="b.mp3", crossfade=True, auto_skip_direction=1
+        )
+        frame._player_request_contexts["secondary"]["heard_s"] = heard_s
+        recovered = []
+        frame._recover_after_playback_failure = lambda tab, path, **kw: recovered.append((tab, path, kw)) or True
+        return frame, recovered
+
+    def test_incoming_track_that_fails_during_the_crossfade_is_skipped(self):
+        frame, recovered = self._running_crossfade_frame(heard_s=1.0)
+
+        frame._handle_player_error("secondary", "")
+
+        self.assertEqual(recovered, [(0, "b.mp3", {"direction": 1, "revert_snapshot": None})])
+        frame._announce.assert_not_called()
+
+    def test_incoming_track_heard_for_a_while_is_not_skipped(self):
+        frame, recovered = self._running_crossfade_frame(heard_s=20.0)
+
+        frame._handle_player_error("secondary", "")
+
+        self.assertEqual(recovered, [])
+        self.assertIsNone(frame._crossfade_state)
+        frame._announce.assert_called_once()
+
     def test_error_right_after_opening_still_skips(self):
         frame, state, started = self._broken_playlist_frame(["a.mp3", "b.mp3", "c.mp3"])
         frame._play_adjacent_item(1)

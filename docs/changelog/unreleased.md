@@ -89,8 +89,8 @@
 #### Reprodução e AutoDJ
 
 - **Tempo ao trocar de mídia**: ao abrir outro link ou outra faixa, a barra de tempo e o `T` continuavam com a posição e a duração da mídia anterior até a nova começar. Enquanto a nova carrega, a barra diz **Tempo: carregando a mídia.** e o `T` avisa que ela ainda está carregando.
-- **Faixa que falha ao tocar**: ao avançar pela playlist, sozinha ou com Próxima e Anterior, uma faixa que não chega a tocar, ou que toca menos de 5 segundos e para, é pulada no mesmo sentido, até 5 seguidas. Isso vale também para a próxima faixa já carregada para o crossfade e para um stream que abre e trava esperando a rede. Uma faixa que já tocava havia mais tempo e cai não é pulada: o KeyTune avisa o erro.
-- **Anterior no modo aleatório**: volta pelas faixas que você ouviu, sem saltar para um ponto qualquer da ordem. Na primeira faixa ouvida, para ali; com **Repetir playlist**, segue para a última faixa da ordem aleatória.
+- **Faixa que falha ao tocar**: uma faixa que falhava logo ao começar parava a playlist em vez de pular para a próxima. Agora, ao avançar pela playlist, sozinha ou com **Próxima** e **Anterior**, uma faixa que não chega a tocar, ou que toca menos de 5 segundos e para, é pulada no mesmo sentido, até 5 seguidas. Isso vale também para a faixa que entra no crossfade, antes ou durante a transição, e para um stream que abre e trava esperando a rede. Uma faixa que já tocava havia mais tempo e cai não é pulada: o KeyTune avisa o erro.
+- **Anterior no modo aleatório**: **Anterior** saltava para um ponto qualquer da ordem em vez de voltar à faixa que você ouviu antes. Agora volta pelas faixas ouvidas e, na primeira delas, para ali; com **Repetir playlist**, segue para a última faixa da ordem aleatória.
 
 #### Acessibilidade
 

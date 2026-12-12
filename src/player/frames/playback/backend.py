@@ -570,6 +570,15 @@ class PlayerBackendMixin:
 
         if self._fallback_pending_crossfade_to_regular_playback():
             return
+        skip_running_incoming = getattr(self, "_skip_failed_running_crossfade_incoming", None)
+        if callable(skip_running_incoming) and skip_running_incoming(
+            player_key,
+            media_path,
+            tab_index=tab_index,
+            direction=direction,
+            revert_snapshot=revert_snapshot,
+        ):
+            return
 
         self._cancel_crossfade_transition(stop_incoming=True, stop_outgoing=False, invalidate_requests=False)
         self._announce(_("Não foi possível iniciar a próxima faixa para o crossfade."), ANNOUNCE_ERRORS)

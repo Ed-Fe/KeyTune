@@ -179,6 +179,9 @@ class CrossfadeMixin:
             "tab_index": tab_index,
             "media_path": media_path,
             "announce_message": announce_message,
+            # Para onde ir se a faixa que entra falhar, também no recomeço sem crossfade.
+            "auto_skip_direction": int(auto_skip_direction or 0),
+            "revert_snapshot": revert_snapshot,
             "created_at": time.monotonic(),
             "started_at": None,
             "outgoing_ended": False,
@@ -843,7 +846,9 @@ class CrossfadeMixin:
         # self._crossfade_state, so grab the pre-transition snapshot first —
         # otherwise a failure on this retry would have no way to restore a
         # queued pick/AutoDJ hand-off already consumed by the original advance.
-        revert_snapshot = crossfade_state.get("playlist_before_transition")
+        revert_snapshot = crossfade_state.get("playlist_before_transition") or crossfade_state.get("revert_snapshot")
+        # O recomeço é o mesmo avanço: se falhar de novo, pula na mesma direção.
+        auto_skip_direction = int(crossfade_state.get("auto_skip_direction", 0) or 0)
         state = self._get_playlist_state(tab_index)
         if not state or state.current_media_path != media_path:
             return False
@@ -860,8 +865,32 @@ class CrossfadeMixin:
             announce_message=announce_message,
             revert_snapshot=revert_snapshot,
             allow_youtubejs=allow_youtubejs,
+            auto_skip_direction=auto_skip_direction,
         )
         return True
+
+    def _skip_failed_running_crossfade_incoming(self, player_key, media_path, *, tab_index, direction, revert_snapshot):
+        """A faixa que entra falhou com a transição andando: pula, como sem crossfade.
+
+        Só num avanço com direção (o automático, Próxima, Anterior) e se ela
+        ainda não pegou. ``_play_media`` desfaz a transição e para a faixa que
+        sai; o limite de pulos seguidos vale como em qualquer falha.
+        """
+        crossfade_state = getattr(self, "_crossfade_state", None)
+        if (
+            not direction
+            or not crossfade_state
+            or crossfade_state.get("phase") != "running"
+            or crossfade_state.get("incoming_key") != player_key
+        ):
+            return False
+        recover = getattr(self, "_recover_after_playback_failure", None)
+        failed_before_starting = getattr(self, "_player_failed_before_starting", None)
+        if not callable(recover) or not callable(failed_before_starting):
+            return False
+        if not failed_before_starting(player_key, media_path):
+            return False
+        return bool(recover(tab_index, media_path, direction=direction, revert_snapshot=revert_snapshot))
 
     def _handle_playback_timer_tick(self):
         self._tick_crossfade()

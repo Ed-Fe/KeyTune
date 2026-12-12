@@ -166,10 +166,15 @@ class AppCommandsMixin:
         event.Skip()
 
     def on_progress_timer(self, _event):
-        self._update_time_bar()
+        # Antes da barra de tempo: se ela falhar, o tempo ouvido (que decide se
+        # uma faixa com erro é pulada) continua contando.
         note_playback_progress = getattr(self, "_note_active_playback_progress", None)
         if callable(note_playback_progress):
-            note_playback_progress()
+            try:
+                note_playback_progress()
+            except Exception:
+                _logger.debug("Counting the time heard failed.", exc_info=True)
+        self._update_time_bar()
         record_snapshot = getattr(self, "_record_playback_state_snapshot", None)
         if callable(record_snapshot):
             record_snapshot()

@@ -89,8 +89,8 @@
 #### Playback and AutoDJ
 
 - **Time after switching media**: when you opened another link or track, the time bar and `T` kept the position and duration of the previous media until the new one started. While the new one loads, the bar says **Time: loading media.** and `T` says it is still loading.
-- **Track that fails to play**: when the playlist moves on, by itself or with Next and Previous, a track that never starts playing, or plays for less than 5 seconds and stops, is skipped in the same direction, up to 5 in a row. This also covers the next track already loaded for the crossfade and a stream that opens and then stalls waiting for the network. A track that had been playing for longer and drops is not skipped: KeyTune reports the error.
-- **Previous in shuffle mode**: goes back through the tracks you heard, without jumping to some point of the order. At the first track heard, it stops there; with **Repeat playlist**, it goes on to the last track of the shuffled order.
+- **Track that fails to play**: a track that failed right at the start stopped the playlist instead of moving on to the next one. Now, when the playlist moves on, by itself or with **Next** and **Previous**, a track that never starts playing, or plays for less than 5 seconds and stops, is skipped in the same direction, up to 5 in a row. This also covers the track coming in with the crossfade, before or during the transition, and a stream that opens and then stalls waiting for the network. A track that had been playing for longer and drops is not skipped: KeyTune reports the error.
+- **Previous in shuffle mode**: **Previous** jumped to some point of the order instead of going back to the track you heard before. Now it goes back through the tracks you heard and, at the first one, stops there; with **Repeat playlist**, it goes on to the last track of the shuffled order.
 
 #### Accessibility
 
