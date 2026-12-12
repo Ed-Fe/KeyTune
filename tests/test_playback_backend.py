@@ -79,6 +79,86 @@ class PlayerBackendYouTubeMusicFallbackTests(unittest.TestCase):
         self.assertEqual(frame.queued_starts, [])
         self.assertEqual(frame.announcements, ["Não foi possível reproduzir a mídia: HTTP 403."])
 
+    def test_http_403_invalidates_youtubejs_cache_and_retries_via_ytdlp_even_after_profile_switch(self):
+        class ServiceWithCache(_FakeYouTubeMusicService):
+            def __init__(self):
+                super().__init__(next_playback_mode="")
+                self.invalidated = []
+
+            def get_cached_stream_playback(self, _media_path):
+                return SimpleNamespace(resolver="youtubejs")
+
+            def invalidate_cached_stream(self, media_path):
+                self.invalidated.append(media_path)
+                return True
+
+        service = ServiceWithCache()
+        frame = _DummyFrame(service=service)
+
+        frame._handle_player_error("primary", "HTTP 403")
+
+        self.assertEqual(service.invalidated, [frame._media_path])
+        self.assertEqual(len(frame.queued_starts), 1)
+        self.assertIs(frame.queued_starts[0][1]["allow_youtubejs"], False)
+        self.assertEqual(frame.announcements, [])
+
+        # A second 403 on the yt-dlp retry announces the final failure instead of looping.
+        frame._handle_player_error("primary", "HTTP 403")
+        self.assertEqual(len(frame.queued_starts), 1)
+        self.assertEqual(frame.announcements, ["Não foi possível reproduzir a mídia: HTTP 403."])
+
+    def test_http_403_retry_preserves_navigation_direction_rollback_and_tab_index(self):
+        class ServiceWithCache(_FakeYouTubeMusicService):
+            def get_cached_stream_playback(self, _media_path):
+                return SimpleNamespace(resolver="youtubejs")
+
+            def invalidate_cached_stream(self, _media_path):
+                return True
+
+        service = ServiceWithCache(next_playback_mode="")
+        frame = _DummyFrame(service=service)
+        revert_snapshot = {"current_media_path": "https://music.youtube.com/watch?v=prev1234567"}
+        frame._player_request_contexts = {
+            "primary": {
+                "tab_index": 1,
+                "media_path": frame._media_path,
+                "auto_skip_direction": 1,
+                "revert_snapshot": revert_snapshot,
+            }
+        }
+        frame._get_active_playlist_index = lambda: 0  # Aba ativa diferente da aba da faixa
+
+        frame._handle_player_error("primary", "HTTP 403")
+
+        self.assertEqual(len(frame.queued_starts), 1)
+        retry_kwargs = frame.queued_starts[0][1]
+        self.assertEqual(retry_kwargs["tab_index"], 1)
+        self.assertEqual(retry_kwargs["auto_skip_direction"], 1)
+        self.assertEqual(retry_kwargs["revert_snapshot"], revert_snapshot)
+        self.assertIs(retry_kwargs["allow_youtubejs"], False)
+
+    def test_non_403_error_forwards_request_context_to_recovery(self):
+        frame = _DummyFrame(service=_FakeYouTubeMusicService(next_playback_mode=""))
+        revert_snapshot = {"current_media_path": "prev.mp3"}
+        frame._media_path = "broken.mp3"
+        frame._player_request_contexts = {
+            "primary": {
+                "tab_index": 2,
+                "media_path": "broken.mp3",
+                "auto_skip_direction": -1,
+                "revert_snapshot": revert_snapshot,
+            }
+        }
+        recovered = []
+        frame._recover_after_playback_failure = lambda tab_idx, media_path, **kw: recovered.append((tab_idx, media_path, kw)) or True
+
+        frame._handle_player_error("primary", "codec error")
+
+        self.assertEqual(
+            recovered,
+            [(2, "broken.mp3", {"direction": -1, "revert_snapshot": revert_snapshot})],
+        )
+
 
 class PlayerBackendAutoDJSoundTests(unittest.TestCase):
     def test_transition_sound_uses_the_preinitialized_mpv_on_the_selected_device(self):

@@ -1,6 +1,7 @@
 package io.github.edfe.keytune.ui
 
 import android.os.Bundle
+import android.text.TextWatcher
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -8,6 +9,7 @@ import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
 import android.widget.PopupMenu
 import android.widget.SeekBar
+import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
@@ -17,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.databinding.ItemRowBinding
+import io.github.edfe.keytune.databinding.ItemRowEditorBinding
 import io.github.edfe.keytune.playback.Cues
 import kotlin.math.roundToInt
 
@@ -33,6 +36,17 @@ data class RowSlider(
     val state: String,
     val enabled: Boolean = true,
     val onChange: (Int) -> Unit,
+)
+
+/** Um campo de edição embutido, com a opção de remover o valor ao salvar. */
+data class RowEditor(
+    val value: String,
+    val inputType: Int,
+    val clearLabel: String,
+    val clear: Boolean,
+    val enabled: Boolean,
+    val onText: (String) -> Unit,
+    val onClear: (Boolean) -> Unit,
 )
 
 /**
@@ -54,6 +68,7 @@ data class Row(
     val checked: Boolean? = null,
     val slider: RowSlider? = null,
     val heading: Boolean = false,
+    val editor: RowEditor? = null,
 )
 
 class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
@@ -68,6 +83,8 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
 
     class Holder(val binding: ItemRowBinding) : RecyclerView.ViewHolder(binding.root) {
         var actionIds: List<Int> = emptyList()
+        var editorBinding: ItemRowEditorBinding? = null
+        var editorWatcher: TextWatcher? = null
 
         /**
          * O estado da chave que o TalkBack ouve. Muda logo depois do toque, quando a tela já
@@ -85,7 +102,7 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
         val old = rows
         rows = newRows
         when {
-            old.size == newRows.size && old.indices.all { old[it].id == newRows[it].id && old[it].heading == newRows[it].heading } ->
+            old.size == newRows.size && old.indices.all { old[it].id == newRows[it].id && typeOf(old[it]) == typeOf(newRows[it]) } ->
                 notifyItemRangeChanged(0, newRows.size, SAME_VIEW)
             isSameScreen(old, newRows) -> DiffUtil.calculateDiff(RowDiff(old, newRows), false).dispatchUpdatesTo(this)
             else -> {
@@ -110,7 +127,7 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
         override fun getOldListSize() = old.size
         override fun getNewListSize() = new.size
         override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int) =
-            old[oldItemPosition].id == new[newItemPosition].id && old[oldItemPosition].heading == new[newItemPosition].heading
+            old[oldItemPosition].id == new[newItemPosition].id && typeOf(old[oldItemPosition]) == typeOf(new[newItemPosition])
         // As linhas guardam ações (lambdas), que nunca são iguais: toda linha que fica é revinculada na mesma vista.
         override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int) = false
         override fun getChangePayload(oldItemPosition: Int, newItemPosition: Int): Any = SAME_VIEW
@@ -149,7 +166,7 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
 
     override fun getItemCount(): Int = rows.size
 
-    override fun getItemViewType(position: Int): Int = if (rows[position].heading) TYPE_HEADING else TYPE_ROW
+    override fun getItemViewType(position: Int): Int = typeOf(rows[position])
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemRowBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -166,7 +183,14 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
             ViewCompat.setAccessibilityHeading(binding.root, true)
         }
         val holder = Holder(binding)
-        if (viewType != TYPE_HEADING) {
+        if (viewType == TYPE_EDITOR) {
+            holder.editorBinding = ItemRowEditorBinding.bind(binding.rowEditorStub.inflate())
+            binding.root.background = null
+            binding.root.isFocusable = false
+            binding.root.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            binding.title.isVisible = false
+            binding.detail.isVisible = false
+        } else if (viewType != TYPE_HEADING) {
             binding.root.setOnKeyListener(edgeKeys(holder, fromBar = false))
             binding.slider.setOnKeyListener(edgeKeys(holder, fromBar = true))
         }
@@ -208,6 +232,10 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
         val row = rows[position]
         val binding = holder.binding
         val view = binding.root
+        if (row.editor != null) {
+            bindEditor(holder, row.title, row.detail, row.editor)
+            return
+        }
         binding.title.text = row.title
         binding.detail.text = row.detail
         binding.detail.isVisible = row.detail.isNotEmpty()
@@ -246,6 +274,26 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
         }
 
         ViewCompat.setAccessibilityDelegate(view, RowDelegate(row, holder) { focusedRowId = row.id })
+    }
+
+    private fun bindEditor(holder: Holder, title: String, help: String, editor: RowEditor) {
+        val binding = checkNotNull(holder.editorBinding)
+        val input = binding.rowEditorInput
+        holder.editorWatcher?.let(input::removeTextChangedListener)
+        binding.rowEditorClear.setOnCheckedChangeListener(null)
+        binding.rowEditorLayout.hint = title
+        binding.rowEditorLayout.helperText = help
+        if (input.inputType != editor.inputType) input.inputType = editor.inputType
+        if (input.text?.toString() != editor.value) input.setText(editor.value)
+        input.isEnabled = editor.enabled && !editor.clear
+        binding.rowEditorClear.text = editor.clearLabel
+        binding.rowEditorClear.isChecked = editor.clear
+        binding.rowEditorClear.isEnabled = editor.enabled
+        binding.rowEditorClear.setOnCheckedChangeListener { _, checked ->
+            input.isEnabled = editor.enabled && !checked
+            editor.onClear(checked)
+        }
+        holder.editorWatcher = input.doAfterTextChanged { editor.onText(it.toString()) }
     }
 
     /**
@@ -378,6 +426,13 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
     private companion object {
         const val TYPE_ROW = 0
         const val TYPE_HEADING = 1
+        const val TYPE_EDITOR = 2
+
+        fun typeOf(row: Row) = when {
+            row.editor != null -> TYPE_EDITOR
+            row.heading -> TYPE_HEADING
+            else -> TYPE_ROW
+        }
         val SAME_VIEW = Any()
         const val DIFF_LIMIT = 400
 

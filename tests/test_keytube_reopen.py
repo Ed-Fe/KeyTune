@@ -12,17 +12,25 @@ if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
 from player.frames.youtube_music.lifecycle import LifecycleMixin
-from player.frames.youtube_music.navigation import ResultsNavigationMixin, YouTubeResultsView
+from player.frames.youtube_music.navigation import (
+    VIEW_KIND_SEARCH,
+    ResultsNavigationMixin,
+    YouTubeResultsView,
+)
 
 
 class _Panel:
-    def __init__(self, selected_ids=(), focused=False):
+    def __init__(self, selected_ids=(), focused=False, query=""):
         self.selected_ids = list(selected_ids)
         self.focused = focused
         self.focus_calls = 0
+        self.query = query
 
     def get_selected_search_result_ids(self):
         return list(self.selected_ids)
+
+    def clear_search_query(self):
+        self.query = ""
 
     def search_results_have_focus(self):
         return self.focused
@@ -108,6 +116,34 @@ class KeyTubeReopenTests(unittest.TestCase):
 
         self.assertFalse(getattr(frame, "_youtube_music_pending_result_selection", ""))
         wx_module.CallAfter.assert_not_called()
+
+    def test_closing_a_search_drops_it_and_clears_the_field(self):
+        panel = _Panel(selected_ids=["video:old"], focused=True, query="naomi")
+        frame = _KeyTubeFrame(panel)
+        search = YouTubeResultsView(title="Busca por naomi", kind=VIEW_KIND_SEARCH, query="naomi")
+        opened = YouTubeResultsView(title="Álbum")
+        frame._youtube_music_results_view_stack = [frame._youtube_music_results_view_stack[0], search, opened]
+
+        frame._on_youtube_music_tab_closed()
+        frame.panel = None
+        with patch("player.frames.youtube_music.lifecycle.wx") as wx_module:
+            frame.on_open_youtube_music(None)
+
+        self.assertEqual([view.title for view in frame._youtube_music_results_views()], ["Início"])
+        self.assertEqual(panel.query, "")
+        self.assertFalse(getattr(frame, "_youtube_music_pending_result_selection", ""))
+        wx_module.CallAfter.assert_not_called()
+
+    def test_closing_a_channel_search_keeps_the_channel_under_it(self):
+        frame = _KeyTubeFrame(_Panel(selected_ids=["video:old"], focused=True, query="outra"))
+        channel = YouTubeResultsView(title="Canal", selected_id="canal")
+        search = YouTubeResultsView(title="Busca no canal", kind=VIEW_KIND_SEARCH)
+        frame._youtube_music_results_view_stack = [frame._youtube_music_results_view_stack[0], channel, search]
+
+        frame._on_youtube_music_tab_closed()
+
+        self.assertEqual([view.title for view in frame._youtube_music_results_views()], ["Início", "Canal"])
+        self.assertEqual(frame.panel.query, "outra")
 
     def test_focus_after_reopen_goes_to_the_list(self):
         panel = _Panel()

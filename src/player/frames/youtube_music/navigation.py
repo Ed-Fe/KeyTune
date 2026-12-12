@@ -41,6 +41,7 @@ from ...announcements import ANNOUNCE_ERRORS, ANNOUNCE_NAVIGATION, ANNOUNCE_PROG
 
 VIEW_KIND_HOME = "home"
 VIEW_KIND_LIBRARY = "library"
+VIEW_KIND_SEARCH = "search"
 VIEW_KIND_YOUTUBE_GROUP = "youtube_group"
 VIEW_KIND_MUSIC_GROUP = "music_group"
 # Os grupos do início cujas pastas dependem da conta.
@@ -71,6 +72,8 @@ class YouTubeResultsView:
     context: object = None
     # O item em que a lista abre, quando não é o primeiro (a linha de escrever do chat).
     focus_result_id: str = ""
+    # Texto da busca principal. Ao sair dela, o campo de busca é esvaziado.
+    query: str = ""
     # A playlist da conta que a lista mostra (Assistir mais tarde): dela dá para tirar itens.
     playlist_id: str = ""
 
@@ -204,6 +207,32 @@ class ResultsNavigationMixin:
 
     def _youtube_music_can_go_back_in_results(self):
         return len(self._youtube_music_results_views()) > 1
+
+    def _discard_youtube_music_search(self):
+        """Tira a busca da pilha, e o que foi aberto a partir dela.
+
+        Fechar a aba não deve reabrir a pesquisa antiga. O que estava por baixo
+        da busca (o início, um canal) permanece.
+        """
+        views = getattr(self, "_youtube_music_results_view_stack", None) or []
+        index = next((i for i, view in enumerate(views) if view.kind == VIEW_KIND_SEARCH), None)
+        if index is None:
+            return False
+        discarded = views[index:]
+        del views[index:]
+        if not views:
+            self._youtube_music_results_view_stack = [self._youtube_music_home_view()]
+        if any(view.query for view in discarded):
+            self._clear_youtube_music_search_query()
+        self._youtube_music_resume_in_results = False
+        self._youtube_music_pending_result_selection = ""
+        return True
+
+    def _clear_youtube_music_search_query(self):
+        panel = self._get_youtube_music_panel()
+        clear = getattr(panel, "clear_search_query", None)
+        if callable(clear):
+            clear()
 
     def _build_youtube_music_container_view(self, result, section_id=""):
         sections = container_sections(result)
@@ -414,7 +443,9 @@ class ResultsNavigationMixin:
             self._announce(_("Não há lista anterior para voltar."), ANNOUNCE_ERRORS)
             return False
 
-        views.pop()
+        leaving = views.pop()
+        if leaving.kind == VIEW_KIND_SEARCH and leaving.query:
+            self._clear_youtube_music_search_query()
         interface_sounds.play_for(self, interface_sounds.SOUND_BACK)
         self._show_youtube_music_results_view(announce=True, selected_id=views[-1].selected_id)
         return True

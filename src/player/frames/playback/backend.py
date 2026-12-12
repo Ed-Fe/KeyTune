@@ -2,6 +2,7 @@ import contextlib
 import queue
 import sys
 import threading
+import time
 
 
 from ...i18n import _
@@ -21,6 +22,12 @@ from ...announcements import ANNOUNCE_ERRORS
 
 
 _logger = get_logger(__name__)
+
+# Uma faixa que tocou menos que isto (contado enquanto a posição dela anda)
+# ainda não pegou: um erro nela pula para a próxima. Tocou mais, o erro é
+# avisado, não pulado. Conta pela posição, não pelo ``file-loaded``: a faixa
+# pré-carregada abre muito antes de ser ouvida, e um stream pode abrir e travar.
+EARLY_PLAYBACK_FAILURE_WINDOW_S = 5.0
 
 
 class PlayerBackendMixin:
@@ -301,8 +308,9 @@ class PlayerBackendMixin:
         except (TypeError, ValueError):
             return None
 
-    def _on_media_end_reached(self, _event, player_key):
-        wx.CallAfter(self._handle_player_end_reached, player_key)
+    def _on_media_end_reached(self, event, player_key):
+        end_epoch = event if isinstance(event, int) else None
+        wx.CallAfter(self._handle_player_end_reached, player_key, end_epoch)
 
     def _on_media_player_playing(self, _event, player_key):
         wx.CallAfter(self._handle_player_started, player_key)
@@ -312,7 +320,18 @@ class PlayerBackendMixin:
         error_detail = str(getattr(event, "detail", "") or "").strip()
         wx.CallAfter(self._handle_player_error, player_key, error_detail)
 
-    def _handle_player_end_reached(self, player_key):
+    def _handle_player_end_reached(self, player_key, end_epoch=None):
+        player = self._managed_player(player_key) if hasattr(self, "_managed_player") else None
+        current_epoch = player.playback_epoch() if player is not None and hasattr(player, "playback_epoch") else None
+        if end_epoch is not None and current_epoch is not None and end_epoch != current_epoch:
+            _logger.debug(
+                "Ignoring end from an earlier load on slot %r (end=%s, current=%s).",
+                player_key,
+                end_epoch,
+                current_epoch,
+            )
+            return
+
         pending_adoption = getattr(self, "_pending_adopted_playback", None)
         if pending_adoption is not None:
             # The inherited media ended before it was tied to a playlist.
@@ -332,11 +351,75 @@ class PlayerBackendMixin:
             )
             return
 
+        self._loaded_media_ended = True
+        # Já existe outra música carregando: o fim desta não deve avançar a lista.
+        if self._media_start_is_pending():
+            _logger.debug("End reached on slot %r while another media loads; not advancing.", player_key)
+            return
+
         _logger.debug("End reached on active slot %r; handling media end.", player_key)
         self._handle_media_end()
 
+    def _player_request_context(self, player_key, media_path):
+        """O pedido que pôs ``media_path`` no slot, ou None se ele não é desta mídia."""
+        request_contexts = getattr(self, "_player_request_contexts", None)
+        context = request_contexts.get(player_key) if isinstance(request_contexts, dict) else None
+        if not isinstance(context, dict) or not media_path or context.get("media_path") != media_path:
+            return None
+        return context
+
+    def _note_active_playback_progress(self):
+        """Soma o tempo em que a faixa ativa foi ouvida: a posição dela andou.
+
+        Chamado pelo temporizador de progresso. Parada, pausada ou esperando a
+        rede, a posição não anda e o tempo não conta.
+        """
+        player_key = getattr(self, "_active_player_key", None)
+        context = self._player_request_context(player_key, self._player_loaded_media_path(player_key))
+        player = self._managed_player(player_key) if context is not None else None
+        if player is None:
+            return
+        try:
+            playing = bool(player.is_playing())
+            position_ms = player.get_time() if playing else None
+        except Exception:
+            return
+        if position_ms is None or position_ms < 0:
+            context.pop("last_position_ms", None)
+            return
+        now = time.monotonic()
+        previous_position_ms = context.get("last_position_ms")
+        previous_sample_at = context.get("last_sample_at")
+        context["last_position_ms"] = position_ms
+        context["last_sample_at"] = now
+        if previous_position_ms is None or previous_sample_at is None or position_ms <= previous_position_ms:
+            return
+        if not context.get("heard_s"):
+            # A faixa tocou: um 403 futuro nela merece uma nova tentativa.
+            retried_keys = getattr(self, "_http_403_ytdlp_retried_media", None)
+            if isinstance(retried_keys, set):
+                retried_keys.discard((player_key, context.get("media_path")))
+        context["heard_s"] = float(context.get("heard_s") or 0.0) + max(0.0, now - previous_sample_at)
+
+    def _player_failed_before_starting(self, player_key, media_path):
+        """True when the failing media had not really started playing yet.
+
+        A track that was heard for a while and then hits an error (a dropped
+        connection, say) is reported, not skipped: skipping is for tracks
+        that never got going. Only the time its position was seen moving
+        counts, so a stream that opens and then stalls, or a preloaded track
+        that opened long before it was heard, still skips. Without the
+        request of this media there is no way to tell, so it skips, as
+        before; the skip counter still stops a run of failures.
+        """
+        context = self._player_request_context(player_key, media_path)
+        if context is None:
+            return True
+        return float(context.get("heard_s") or 0.0) < EARLY_PLAYBACK_FAILURE_WINDOW_S
+
     def _handle_player_started(self, player_key):
         if player_key == getattr(self, "_active_player_key", None):
+            self._loaded_media_ended = False
             self._refresh_active_runtime_stream_title(force=True)
             warn_image_subtitle = getattr(self, "_warn_image_subtitle_once", None)
             if callable(warn_image_subtitle):
@@ -359,6 +442,35 @@ class PlayerBackendMixin:
 
         self._begin_pending_crossfade()
 
+    def _resolve_playlist_tab_index_for_media(self, media_path):
+        active_index = self._get_active_playlist_index() if hasattr(self, "_get_active_playlist_index") else None
+        if active_index is not None and hasattr(self, "_get_playlist_state"):
+            active_state = self._get_playlist_state(active_index)
+            if active_state and getattr(active_state, "current_media_path", None) == media_path:
+                return active_index
+        resolve_index = getattr(self, "_resolve_playlist_state_index", None)
+        if callable(resolve_index):
+            for candidate_state in getattr(self, "playlists", ()):
+                if getattr(candidate_state, "current_media_path", None) == media_path:
+                    resolved = resolve_index(candidate_state)
+                    if resolved is not None and resolved >= 0:
+                        return resolved
+        return active_index
+
+    def _error_recovery_context(self, player_key, media_path):
+        context = self._player_request_context(player_key, media_path)
+        if context is not None:
+            return (
+                context.get("tab_index"),
+                int(context.get("auto_skip_direction", 0) or 0),
+                context.get("revert_snapshot"),
+            )
+        return (
+            self._resolve_playlist_tab_index_for_media(media_path),
+            int(getattr(self, "_last_track_navigation_direction", 0) or 0),
+            getattr(self, "_last_track_rollback_snapshot", None),
+        )
+
     def _handle_player_error(self, player_key, error_detail=""):
         _logger.warning(
             "MPV playback error on player slot '%s' (%s)",
@@ -370,15 +482,35 @@ class PlayerBackendMixin:
             return
         crossfade_state = getattr(self, "_crossfade_state", None)
         media_path = self._player_loaded_media_path(player_key)
+        tab_index, direction, revert_snapshot = self._error_recovery_context(player_key, media_path)
         is_http_403 = str(error_detail or "").strip().upper() == "HTTP 403"
         if is_http_403 and is_youtube_music_media(media_path):
             service = self._youtube_music_service_for_playback()
+            get_cached_playback = getattr(service, "get_cached_stream_playback", None) if service is not None else None
+            cached_playback = get_cached_playback(media_path) if callable(get_cached_playback) else None
+            cached_resolver = str(getattr(cached_playback, "resolver", "") or "").strip()
+            invalidate_cached = getattr(service, "invalidate_cached_stream", None) if service is not None else None
+            if callable(invalidate_cached):
+                invalidate_cached(media_path)
+
             next_playback_mode = (
                 service.advance_stream_playback_after_http_403()
                 if service is not None
                 else ""
             )
-            if next_playback_mode:
+            retried_keys = getattr(self, "_http_403_ytdlp_retried_media", None)
+            if not isinstance(retried_keys, set):
+                retried_keys = set()
+                self._http_403_ytdlp_retried_media = retried_keys
+            retry_key = (player_key, media_path)
+            should_retry_without_youtubejs = (
+                not next_playback_mode
+                and cached_resolver == "youtubejs"
+                and retry_key not in retried_keys
+            )
+            if next_playback_mode or should_retry_without_youtubejs:
+                if should_retry_without_youtubejs:
+                    retried_keys.add(retry_key)
                 if hasattr(self, "_set_status_message"):
                     retry_message = _("O YouTube recusou a reprodução. Tentando outro perfil...")
                     self._set_status_message(
@@ -386,17 +518,23 @@ class PlayerBackendMixin:
                         auto_clear_ms=0,
                     )
                 if crossfade_state and crossfade_state.get("incoming_key") == player_key:
-                    if self._fallback_pending_crossfade_to_regular_playback():
+                    # O mesmo pedido sem o YouTube.js: senão ele devolve o mesmo link recusado.
+                    if self._fallback_pending_crossfade_to_regular_playback(
+                        allow_youtubejs=False if cached_resolver == "youtubejs" else None
+                    ):
                         return
                 elif player_key == getattr(self, "_active_player_key", None):
-                    tab_index = self._get_active_playlist_index()
                     state = self._get_playlist_state(tab_index)
                     if state and state.current_media_path == media_path:
-                        self._queue_media_start(
-                            media_path,
-                            tab_index=tab_index,
-                            announce_message="",
-                        )
+                        queue_kwargs = {
+                            "tab_index": tab_index,
+                            "announce_message": "",
+                            "auto_skip_direction": direction,
+                            "revert_snapshot": revert_snapshot,
+                        }
+                        if cached_resolver == "youtubejs":
+                            queue_kwargs["allow_youtubejs"] = False
+                        self._queue_media_start(media_path, **queue_kwargs)
                         return
 
         if not crossfade_state or crossfade_state.get("incoming_key") != player_key:
@@ -410,6 +548,18 @@ class PlayerBackendMixin:
                 self._handle_live_ended(player_key)
                 return
             if player_key == getattr(self, "_active_player_key", None):
+                recover = getattr(self, "_recover_after_playback_failure", None)
+                if (
+                    callable(recover)
+                    and self._player_failed_before_starting(player_key, media_path)
+                    and recover(
+                        tab_index,
+                        media_path,
+                        direction=direction,
+                        revert_snapshot=revert_snapshot,
+                    )
+                ):
+                    return
                 message = _("Não foi possível reproduzir a mídia.")
                 if error_detail:
                     message = _("Não foi possível reproduzir a mídia: {detail}.").format(detail=error_detail)
@@ -419,6 +569,15 @@ class PlayerBackendMixin:
             return
 
         if self._fallback_pending_crossfade_to_regular_playback():
+            return
+        skip_running_incoming = getattr(self, "_skip_failed_running_crossfade_incoming", None)
+        if callable(skip_running_incoming) and skip_running_incoming(
+            player_key,
+            media_path,
+            tab_index=tab_index,
+            direction=direction,
+            revert_snapshot=revert_snapshot,
+        ):
             return
 
         self._cancel_crossfade_transition(stop_incoming=True, stop_outgoing=False, invalidate_requests=False)

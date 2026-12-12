@@ -120,6 +120,14 @@ class NodeWorkerTests(unittest.TestCase):
         self.assertEqual(len(spawner.processes), 1)
         self.assertIsNone(spawner.processes[0].returncode)
 
+    def test_a_timeout_is_reported_as_a_reason_to_try_ytdlp(self):
+        from player.youtube_music.youtubejs_worker import YouTubeJSFallbackError
+
+        worker, _spawner = self.worker(lambda _request, _respond: None)
+        with self.assertRaises(YouTubeJSFallbackError) as raised:
+            worker.request({"value": "travado"}, timeout=0.1, replay_safe=True)
+        self.assertEqual(raised.exception.reason, "timeout")
+
     def test_a_late_answer_to_a_request_that_gave_up_is_ignored(self):
         held = []
 
@@ -179,6 +187,50 @@ class NodeWorkerTests(unittest.TestCase):
 
         self.assertEqual(answer["echo"], "oi")
         self.assertIsNot(worker.ensure_started(), first)
+
+    def test_a_process_that_dies_is_a_connection_reason_to_try_ytdlp(self):
+        from player.youtube_music.youtubejs_worker import YouTubeJSFallbackError
+
+        def dies(request, respond):
+            spawner.processes[-1].die()
+
+        worker, spawner = self.worker(dies)
+        with self.assertRaises(YouTubeJSFallbackError) as raised:
+            worker.request({"value": "x"}, timeout=5, replay_safe=True)
+        self.assertEqual(raised.exception.reason, "connection")
+        self.assertEqual(len(spawner.processes), 2)
+
+    def test_a_process_that_takes_no_requests_is_a_connection_reason_to_try_ytdlp(self):
+        from player.youtube_music.youtubejs_worker import YouTubeJSFallbackError
+
+        def spawn():
+            process = FakeProcess(echo)
+            process.break_pipe = True
+            return process
+
+        worker = NodeWorker("teste", spawn)
+        self.addCleanup(worker.stop)
+        with self.assertRaises(YouTubeJSFallbackError) as raised:
+            worker.request({"value": "x"}, timeout=5, replay_safe=True)
+        self.assertEqual(raised.exception.reason, "connection")
+
+    def test_the_connection_reason_does_not_depend_on_the_interface_language(self):
+        from player import i18n
+        from player.youtube_music.streams import _should_fall_back_to_ytdlp, _youtubejs_fallback_reason
+        from player.youtube_music.youtubejs_worker import YouTubeJSFallbackError
+
+        self.assertEqual(i18n.setup_translation("en"), "en")
+        self.addCleanup(i18n.setup_translation, "pt_BR")
+
+        def dies(request, respond):
+            spawner.processes[-1].die()
+
+        worker, spawner = self.worker(dies)
+        with self.assertRaises(YouTubeJSFallbackError) as raised:
+            worker.request({"action": "create_comment"}, timeout=5, replay_safe=False)
+        self.assertIn("The YouTube.js process was closed.", str(raised.exception))
+        self.assertTrue(_should_fall_back_to_ytdlp(raised.exception))
+        self.assertEqual(_youtubejs_fallback_reason(raised.exception), "connection")
 
     def test_lines_that_are_not_answers_become_error_details(self):
         def handler(request, respond):

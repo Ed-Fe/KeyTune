@@ -13,6 +13,8 @@ from .titles import build_playlist_title
 TAB_TYPE_PLAYLIST = "playlist"
 TAB_TYPE_FOLDER = "folder"
 TAB_TYPE_SCREEN = "screen"
+# Quantas faixas ouvidas no aleatório Anterior consegue refazer.
+SHUFFLE_HISTORY_LIMIT = 200
 
 
 @dataclass
@@ -58,6 +60,13 @@ class PlaylistState:
     repeat_mode: str = REPEAT_OFF
     playback_order: list[int] = field(default_factory=list)
     playback_order_position: int = 0
+    shuffle_history: list[str] = field(default_factory=list)
+    shuffle_history_cursor: int = -1
+    # Em que ordem aleatória (``playback_order_generation``) cada entrada do
+    # histórico foi ouvida; None quando não se sabe. Anterior, no começo do
+    # histórico, só refaz a ordem atual a partir de uma faixa ouvida nela.
+    shuffle_history_orders: list = field(default_factory=list)
+    playback_order_generation: int = 0
     autodj_next_path: str | None = None
     autodj_session: bool = False
     # Os Shorts do YouTube: cada item repete até o próximo, e a fila se enche sozinha.
@@ -127,6 +136,8 @@ class PlaylistState:
         self.was_playing = False
         self.playback_order = []
         self.playback_order_position = 0
+        self.shuffle_history = []
+        self.shuffle_history_cursor = -1
         self.autodj_next_path = None
         self.autodj_session = False
         self.autodj_source_title = None
@@ -201,10 +212,14 @@ class PlaylistState:
             self.was_playing = False
             self.playback_order = []
             self.playback_order_position = 0
+            self.shuffle_history = []
+            self.shuffle_history_cursor = -1
             self.custom_queue = []
             self.autodj_next_path = None
             return
 
+        self.shuffle_history = []
+        self.shuffle_history_cursor = -1
         if auto_select:
             self.select_index(start_index)
         else:
@@ -327,10 +342,14 @@ class PlaylistState:
             self.was_playing = False
             self.playback_order = []
             self.playback_order_position = 0
+            self.shuffle_history = []
+            self.shuffle_history_cursor = -1
             self.custom_queue = []
             self.autodj_next_path = None
             return
 
+        self.shuffle_history = []
+        self.shuffle_history_cursor = -1
         if auto_select:
             self.select_index(start_index)
         else:
@@ -407,6 +426,8 @@ class PlaylistState:
             if self.current_index in self.playback_order
             else 0
         )
+        # O histórico guarda caminhos: reordenar não muda o que ele aponta.
+        self._prune_shuffle_history()
 
     def set_current_media_path(self, media_path):
         media_index = self.index_of_item(media_path)
@@ -420,7 +441,168 @@ class PlaylistState:
 
         return self.select_index(media_index)
 
-    def select_index(self, index, reset_playback_order=True):
+    def _aligned_shuffle_history_orders(self):
+        """``shuffle_history_orders`` do tamanho do histórico.
+
+        Quem troca o histórico por fora (ligar o aleatório, por exemplo) não
+        mexe nesta lista: as voltas ficam desconhecidas.
+        """
+        if len(self.shuffle_history_orders) != len(self.shuffle_history):
+            self.shuffle_history_orders = [None] * len(self.shuffle_history)
+        return self.shuffle_history_orders
+
+    def _record_shuffle_history(self, index):
+        if not self.items or not 0 <= index < len(self.items):
+            return
+        media_path = self.items[index]
+        orders = self._aligned_shuffle_history_orders()
+        if (
+            0 <= self.shuffle_history_cursor < len(self.shuffle_history)
+            and self.shuffle_history[self.shuffle_history_cursor] == media_path
+        ):
+            return
+        keep = self.shuffle_history_cursor + 1 if self.shuffle_history_cursor >= 0 else 0
+        truncated = self.shuffle_history[:keep]
+        truncated_orders = orders[:keep]
+        truncated.append(media_path)
+        truncated_orders.append(self.playback_order_generation)
+        self.shuffle_history = truncated[-SHUFFLE_HISTORY_LIMIT:]
+        self.shuffle_history_orders = truncated_orders[-SHUFFLE_HISTORY_LIMIT:]
+        self.shuffle_history_cursor = len(self.shuffle_history) - 1
+
+    def forget_failed_shuffle_entry(self, media_path, direction):
+        """Drop the track that failed to play from the shuffle history.
+
+        The history only keeps what was actually heard, so Previous after a
+        skipped failure goes back to the track before it, never to the one
+        that never played. The cursor is left where the next move in
+        ``direction`` lands on the neighbour of the dropped entry.
+        """
+        if not self.shuffle_enabled or not media_path:
+            return False
+        cursor = self.shuffle_history_cursor
+        if not 0 <= cursor < len(self.shuffle_history):
+            return False
+        if self.shuffle_history[cursor] != media_path:
+            return False
+        self._aligned_shuffle_history_orders().pop(cursor)
+        self.shuffle_history.pop(cursor)
+        if not self.shuffle_history:
+            self.shuffle_history_cursor = -1
+        elif direction < 0:
+            # Moving back: the entry that followed the dropped one slides into
+            # its place, so the next step (cursor - 1) lands on the one before.
+            # A backward step always leaves a later entry behind it, so the
+            # cursor stays inside the history.
+            self.shuffle_history_cursor = min(cursor, len(self.shuffle_history) - 1)
+        else:
+            # Moving forward: the next step is cursor + 1, the entry that
+            # followed the dropped one (or a new draw when there is none).
+            self.shuffle_history_cursor = cursor - 1
+        return True
+
+    def _shuffle_history_reached_start(self):
+        # With a history of what was heard, Previous stops at its first entry
+        # rather than jumping to some point of the shuffled order.
+        return 0 <= self.shuffle_history_cursor < len(self.shuffle_history) and self.shuffle_history_cursor == 0
+
+    def _order_position_before_shuffle_history(self):
+        """Where Previous goes, with repeat-all on, from the first entry of the history.
+
+        Nothing heard comes before it, so Previous walks back through the
+        shuffled order: from its first track, it wraps to the last one. When
+        that entry was heard in an earlier order (a new lap, or a track
+        picked directly, reshuffles it), its place in the current order means
+        nothing, so Previous goes to the last track of the current order.
+        """
+        if not self.playback_order:
+            return None
+        last_position = len(self.playback_order) - 1
+        orders = self._aligned_shuffle_history_orders()
+        if not self.shuffle_history or orders[0] != self.playback_order_generation:
+            return last_position
+        first_index = self.item_index_map.get(self.shuffle_history[0])
+        if first_index not in self.playback_order:
+            return last_position
+        position = self.playback_order.index(first_index) - 1
+        return position if position >= 0 else last_position
+
+    def _step_back_before_shuffle_history(self):
+        position = self._order_position_before_shuffle_history()
+        if position is None:
+            return None
+        self.playback_order_position = position
+        self.select_index(self.playback_order[position], reset_playback_order=False, record_history=False)
+        # A faixa entra antes do começo do histórico: Próximo volta pelo mesmo
+        # caminho até a faixa de onde se recuou.
+        media_path = self.current_media_path
+        orders = self._aligned_shuffle_history_orders()
+        if self.shuffle_history and self.shuffle_history[0] == media_path:
+            orders[0] = self.playback_order_generation
+        else:
+            self.shuffle_history = ([media_path] + self.shuffle_history)[:SHUFFLE_HISTORY_LIMIT]
+            self.shuffle_history_orders = ([self.playback_order_generation] + orders)[:SHUFFLE_HISTORY_LIMIT]
+        self.shuffle_history_cursor = 0
+        return media_path
+
+    def _prune_shuffle_history(self):
+        """Drop history entries whose track left the playlist.
+
+        The history stores media paths, so removing or moving other items
+        never makes it point at a different song. The cursor keeps pointing
+        at the same entry, or at the nearest earlier one if its own entry
+        was removed.
+        """
+        if not self.items:
+            self.shuffle_history = []
+            self.shuffle_history_cursor = -1
+            return
+        kept = []
+        kept_orders = []
+        new_cursor = -1
+        orders = self._aligned_shuffle_history_orders()
+        for position, media_path in enumerate(self.shuffle_history):
+            if isinstance(media_path, str) and media_path in self.item_index_map:
+                kept.append(media_path)
+                kept_orders.append(orders[position])
+                if position <= self.shuffle_history_cursor:
+                    new_cursor = len(kept) - 1
+        self.shuffle_history = kept
+        self.shuffle_history_orders = kept_orders
+        self.shuffle_history_cursor = new_cursor if kept else -1
+
+    def _shuffle_history_index(self, position):
+        if not 0 <= position < len(self.shuffle_history):
+            return None
+        return self.item_index_map.get(self.shuffle_history[position])
+
+    def snapshot_playback_position(self):
+        """Capture the playback selection/order fields so a failed switch can roll back."""
+        return {
+            "current_index": self.current_index,
+            "current_media_path": self.current_media_path,
+            "last_position_ms": self.last_position_ms,
+            "was_playing": self.was_playing,
+            "custom_queue": list(self.custom_queue),
+            "autodj_next_path": self.autodj_next_path,
+            "autodj_history": list(self.autodj_history),
+            "playback_order": list(self.playback_order),
+            "playback_order_position": self.playback_order_position,
+            "shuffle_history": list(self.shuffle_history),
+            "shuffle_history_cursor": self.shuffle_history_cursor,
+            "shuffle_history_orders": list(self._aligned_shuffle_history_orders()),
+            "playback_order_generation": self.playback_order_generation,
+            "playback_gain_db": self.playback_gain_db,
+        }
+
+    def restore_playback_position(self, snapshot):
+        """Restore selection/order fields from a snapshot captured before switching."""
+        if not snapshot:
+            return
+        for name, value in snapshot.items():
+            setattr(self, name, list(value) if isinstance(value, list) else value)
+
+    def select_index(self, index, reset_playback_order=True, *, record_history=True):
         if not self.items:
             self.clear()
             return None
@@ -439,6 +621,9 @@ class PlaylistState:
             self.reset_playback_order(preferred_index=bounded_index)
         else:
             self.sync_playback_order()
+
+        if record_history:
+            self._record_shuffle_history(bounded_index)
 
         return self.current_media_path
 
@@ -484,6 +669,20 @@ class PlaylistState:
                 return self.items[-1]
             return self.items[0]
 
+        self._prune_shuffle_history()
+        if direction < 0:
+            if self.shuffle_history_cursor > 0:
+                return self.items[self._shuffle_history_index(self.shuffle_history_cursor - 1)]
+            if self._shuffle_history_reached_start():
+                position = self._order_position_before_shuffle_history() if wrap else None
+                return self.items[self.playback_order[position]] if position is not None else None
+        elif (
+            direction > 0
+            and self.shuffle_history_cursor >= 0
+            and self.shuffle_history_cursor + 1 < len(self.shuffle_history)
+        ):
+            return self.items[self._shuffle_history_index(self.shuffle_history_cursor + 1)]
+
         target_position = self.playback_order_position + direction
         if 0 <= target_position < len(self.playback_order):
             return self.items[self.playback_order[target_position]]
@@ -500,10 +699,15 @@ class PlaylistState:
         if not self.items:
             self.playback_order = []
             self.playback_order_position = 0
+            self.shuffle_history = []
+            self.shuffle_history_cursor = -1
             return
 
         if preferred_index is None or not 0 <= preferred_index < len(self.items):
             preferred_index = self.current_index if 0 <= self.current_index < len(self.items) else 0
+
+        # Ordem nova: o que foi ouvido até aqui foi ouvido em outra.
+        self.playback_order_generation += 1
 
         if not self.shuffle_enabled:
             self.playback_order = list(range(len(self.items)))
@@ -517,6 +721,11 @@ class PlaylistState:
             ordered_indices.insert(0, preferred_index)
             self.playback_order = ordered_indices
             self.playback_order_position = 0
+            self._prune_shuffle_history()
+            # A faixa da vez abre a ordem nova: conta como ouvida nela.
+            cursor = self.shuffle_history_cursor
+            if 0 <= cursor < len(self.shuffle_history) and self.shuffle_history[cursor] == self.items[preferred_index]:
+                self.shuffle_history_orders[cursor] = self.playback_order_generation
             return
 
         random.shuffle(ordered_indices)
@@ -536,11 +745,14 @@ class PlaylistState:
         self.playback_order_position = (
             ordered_indices.index(preferred_index) if preferred_index in ordered_indices else 0
         )
+        self._prune_shuffle_history()
 
     def sync_playback_order(self):
         if not self.items:
             self.playback_order = []
             self.playback_order_position = 0
+            self.shuffle_history = []
+            self.shuffle_history_cursor = -1
             return
 
         if not self.playback_order:
@@ -583,12 +795,22 @@ class PlaylistState:
 
         if self.current_index in self.playback_order:
             self.playback_order_position = self.playback_order.index(self.current_index)
+        self._prune_shuffle_history()
 
-    _MOVE_SNAPSHOT_FIELDS = (
-        "current_index", "current_media_path", "last_position_ms", "was_playing",
-        "custom_queue", "autodj_next_path", "autodj_history",
-        "playback_order", "playback_order_position", "playback_gain_db",
-    )
+    def _bring_index_next_in_shuffle_order(self, target_index):
+        if not self.shuffle_enabled or target_index not in self.playback_order:
+            return
+        old_pos = self.playback_order.index(target_index)
+        if old_pos == self.playback_order_position:
+            return
+        self.playback_order.pop(old_pos)
+        insert_pos = (
+            self.playback_order_position
+            if old_pos < self.playback_order_position
+            else self.playback_order_position + 1
+        )
+        self.playback_order.insert(insert_pos, target_index)
+        self.playback_order_position = insert_pos
 
     def move_in_playback_order(self, direction, wrap=False):
         if not self.items:
@@ -600,11 +822,7 @@ class PlaylistState:
         # recover everything this move is about to touch. Callers that do
         # snapshot explicitly (see _snapshot_playlist_state_for_revert) just
         # overwrite this with an equivalent copy.
-        self._last_move_snapshot = {
-            name: list(value) if isinstance(value, list) else value
-            for name in self._MOVE_SNAPSHOT_FIELDS
-            for value in (getattr(self, name),)
-        }
+        self._last_move_snapshot = self.snapshot_playback_position()
 
         self.sync_playback_order()
 
@@ -614,11 +832,13 @@ class PlaylistState:
                 target_index = self.item_index_map.get(queued_path)
                 if target_index is not None and 0 <= target_index < len(self.items):
                     self.autodj_next_path = None
+                    self._bring_index_next_in_shuffle_order(target_index)
                     return self.select_index(target_index, reset_playback_order=False)
             autodj_path = self.autodj_next_path
             self.autodj_next_path = None
             target_index = self.item_index_map.get(autodj_path)
             if target_index is not None and 0 <= target_index < len(self.items):
+                self._bring_index_next_in_shuffle_order(target_index)
                 return self.select_index(target_index, reset_playback_order=False)
 
         if not self.shuffle_enabled:
@@ -629,6 +849,19 @@ class PlaylistState:
                 return None
 
             return self.select_index(target_index, reset_playback_order=False)
+
+        self._prune_shuffle_history()
+        if direction < 0:
+            if self.shuffle_history_cursor > 0:
+                self.shuffle_history_cursor -= 1
+                target_index = self._shuffle_history_index(self.shuffle_history_cursor)
+                return self.select_index(target_index, reset_playback_order=False, record_history=False)
+            if self._shuffle_history_reached_start():
+                return self._step_back_before_shuffle_history() if wrap else None
+        elif direction > 0 and self.shuffle_history_cursor >= 0 and self.shuffle_history_cursor + 1 < len(self.shuffle_history):
+            self.shuffle_history_cursor += 1
+            target_index = self._shuffle_history_index(self.shuffle_history_cursor)
+            return self.select_index(target_index, reset_playback_order=False, record_history=False)
 
         target_position = self.playback_order_position + direction
         if 0 <= target_position < len(self.playback_order):

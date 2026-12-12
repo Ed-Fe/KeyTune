@@ -26,16 +26,48 @@ from .live_streams import (
     select_live_format,
 )
 from .playlists import is_youtube_music_media
+from .yt_dlp_runtime import YtDlpTimeoutError
 from .yt_dlp_runtime import extract_info as extract_yt_dlp_info
 from .yt_dlp_runtime import find_all_available_javascript_runtimes
 from .yt_dlp_runtime import find_incompatible_javascript_runtimes
 from .audio_tracks import yt_dlp_formats_for_selector
-from .youtubejs_runtime import resolve_stream as resolve_youtubejs_stream
+from .youtubejs_health import youtubejs_health
+from .youtubejs_runtime import (
+    PlaybackRequestSupersededError,
+    YouTubeJSFallbackError,
+    current_allow_youtubejs_override,
+    is_current_resolution_cancelled,
+    resolve_stream as resolve_youtubejs_stream,
+)
 from ..log import get_logger
 from ..i18n import _
 
 
 _logger = get_logger(__name__)
+
+
+def _should_fall_back_to_ytdlp(exc: BaseException) -> bool:
+    """O yt-dlp substitui o YouTube.js só quando vale a pena.
+
+    Vale quando o YouTube.js informa um motivo (``YouTubeJSFallbackError``): a
+    conexão ou o processo caiu, ele demorou demais ou não está instalado, o
+    YouTube o recusou, ou o vídeo é de um tipo que ele não abre (ao vivo, com
+    restrição de idade). Um erro sem motivo (vídeo removido, sem formato...)
+    falha na hora, sem esperar o yt-dlp. O texto do erro não decide: o Node junta
+    nele as falhas de todos os clientes, e quem sabe se foi só a rede é o
+    ``attempts.mjs``, que então manda o motivo ``"connection"`` ou ``"timeout"``.
+    """
+    return isinstance(exc, (YouTubeJSFallbackError, TimeoutError))
+
+
+def _youtubejs_fallback_reason(exc: BaseException) -> str:
+    """Por que o yt-dlp assumiu: o motivo que o YouTube.js deu, ou o tempo esgotado."""
+    reason = str(getattr(exc, "reason", "") or "")
+    if reason:
+        return reason
+    if isinstance(exc, TimeoutError):
+        return "timeout"
+    return "connection"
 
 
 YTDLP_STREAM_SOCKET_TIMEOUT_SECONDS = 20
@@ -84,7 +116,6 @@ _JAVASCRIPT_RUNTIME_REQUIRED_MARKERS = (
 _TRANSIENT_NETWORK_ERROR_MARKERS = (
     "connection aborted",
     "connection reset",
-    "demorou demais",
     "failed to resolve",
     "getaddrinfo failed",
     "name resolution",
@@ -104,6 +135,7 @@ class ResolvedStreamPlayback:
     display_title: str = ""
     display_artist: str = ""
     is_live: bool = False
+    resolver: str = ""
 
 
 def is_missing_javascript_runtime_error_message(error_message):
@@ -153,7 +185,22 @@ def resolve_stream_playback(
     yt_dlp_http_headers = playback_auth.yt_dlp_http_headers if use_saved_auth else {}
     playback_http_headers = playback_auth.playback_http_headers if use_saved_auth else {}
 
-    if allow_youtubejs and not audio_track and youtubejs_resolver_enabled():
+    if is_current_resolution_cancelled():
+        raise PlaybackRequestSupersededError("Playback request superseded.")
+
+    allow_youtubejs_override = current_allow_youtubejs_override()
+    effective_allow_youtubejs = (
+        bool(allow_youtubejs)
+        if allow_youtubejs_override is None
+        else (bool(allow_youtubejs) and bool(allow_youtubejs_override))
+    )
+
+    if (
+        effective_allow_youtubejs
+        and not audio_track
+        and youtubejs_resolver_enabled()
+        and not youtubejs_health.is_paused()
+    ):
         youtubejs_started_at = time.monotonic()
         try:
             youtubejs_stream = resolve_youtubejs_stream(
@@ -161,6 +208,7 @@ def resolve_stream_playback(
                 cookie_header="",
                 user_agent=playback_auth.user_agent if use_saved_auth else "",
             )
+            youtubejs_health.record_success()
             _logger.info(
                 "YouTube.js resolved the stream in %.2f second(s)",
                 time.monotonic() - youtubejs_started_at,
@@ -173,13 +221,28 @@ def resolve_stream_playback(
                 ),
                 display_title=youtubejs_stream.display_title,
                 display_artist=youtubejs_stream.display_artist,
+                resolver="youtubejs",
             )
+        except PlaybackRequestSupersededError:
+            raise
         except Exception as exc:
+            if is_current_resolution_cancelled():
+                raise PlaybackRequestSupersededError("Playback request superseded.") from exc
+            if not _should_fall_back_to_ytdlp(exc):
+                _logger.warning(
+                    "YouTube.js stream resolution failed after %.2f second(s): %s",
+                    time.monotonic() - youtubejs_started_at,
+                    sanitize_sensitive_text(exc),
+                )
+                raise
+            fallback_reason = _youtubejs_fallback_reason(exc)
             _logger.warning(
-                "YouTube.js stream resolution failed after %.2f second(s); falling back to yt-dlp: %s",
+                "YouTube.js could not resolve the stream after %.2f second(s) (%s); falling back to yt-dlp: %s",
                 time.monotonic() - youtubejs_started_at,
+                fallback_reason,
                 sanitize_sensitive_text(exc),
             )
+            youtubejs_health.record_failure(fallback_reason)
 
     ensure_yt_dlp_executable_available()
 
@@ -255,6 +318,8 @@ def resolve_stream_playback(
                 local_attempted_profiles += 1
                 response = None
                 for network_attempt in range(YTDLP_STREAM_NETWORK_ATTEMPTS):
+                    if is_current_resolution_cancelled():
+                        raise PlaybackRequestSupersededError("Playback request superseded.")
                     try:
                         response = extract_yt_dlp_info(
                             normalized_media_path,
@@ -269,13 +334,16 @@ def resolve_stream_playback(
                             ignore_no_formats_error=bool(base_options.get("ignore_no_formats_error")),
                         )
                         break
+                    except PlaybackRequestSupersededError:
+                        raise
                     except Exception as exc:
                         local_last_error = _clean_external_tool_error(exc)
                         if is_live_not_started_message(local_last_error):
                             raise LiveNotStartedError() from exc
-                        if (
-                            network_attempt + 1 >= YTDLP_STREAM_NETWORK_ATTEMPTS
-                            or not _is_transient_network_error(local_last_error)
+                        if is_current_resolution_cancelled():
+                            raise PlaybackRequestSupersededError("Playback request superseded.") from exc
+                        if network_attempt + 1 >= YTDLP_STREAM_NETWORK_ATTEMPTS or not (
+                            isinstance(exc, YtDlpTimeoutError) or _is_transient_network_error(local_last_error)
                         ):
                             break
                         _logger.warning("Transient yt-dlp network failure; retrying the same profile")
@@ -314,6 +382,7 @@ def resolve_stream_playback(
                     continue
 
                 if resolved_playback.stream_url:
+                    resolved_playback.resolver = "ytdlp"
                     return resolved_playback, local_last_error, local_attempted_profiles
 
                 local_last_error = _("O yt-dlp não conseguiu determinar uma URL de reprodução compatível para esta faixa.")
@@ -332,6 +401,8 @@ def resolve_stream_playback(
             warning_messages,
             last_error,
         )
+        if is_current_resolution_cancelled():
+            raise PlaybackRequestSupersededError("Playback request superseded.")
         if (
             not _PRERELEASE_SELF_HEAL_ATTEMPTED
             and _should_retry_stream_resolution_with_prerelease(
@@ -350,6 +421,8 @@ def resolve_stream_playback(
                     last_error = retry_last_error
                 if resolved_playback is not None:
                     return resolved_playback
+            except PlaybackRequestSupersededError:
+                raise
             except Exception as exc:
                 retry_error = _clean_external_tool_error(exc) or str(exc)
                 _logger.warning("Prerelease self-heal update failed: %s", retry_error)

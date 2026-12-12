@@ -89,6 +89,21 @@ const proxyServer = createServer(async (request, response) => {
       return;
     }
 
+    if (stream.readRange) {
+      const controller = new AbortController();
+      const abort = () => controller.abort();
+      response.once("close", abort);
+      try {
+        for await (const chunk of stream.readRange(rangeStart, rangeEnd, controller.signal)) {
+          if (!response.write(chunk)) await waitForDrain(response);
+        }
+        response.end();
+      } finally {
+        response.off("close", abort);
+      }
+      return;
+    }
+
     for (let offset = rangeStart; offset <= rangeEnd; offset += 1024 * 1024) {
       if (response.destroyed) {
         return;
@@ -124,11 +139,11 @@ const proxyReady = new Promise((resolve, reject) => {
 });
 
 
-// Registra a URL direta e devolve o endereço local que o MPV deve abrir.
-export async function registerStream({ url, contentLength, contentType }) {
+// Registra a fonte de mídia e devolve o endereço local que o MPV deve abrir.
+export async function registerStream(stream) {
   await proxyReady;
   const token = randomUUID();
-  streamUrls.set(token, { url, contentLength, contentType });
+  streamUrls.set(token, stream);
   if (streamUrls.size > MAX_STREAMS) {
     streamUrls.delete(streamUrls.keys().next().value);
   }

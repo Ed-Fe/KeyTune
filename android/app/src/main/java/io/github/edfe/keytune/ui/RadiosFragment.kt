@@ -88,7 +88,7 @@ class RadiosFragment : ListScreen() {
         open()
     }
 
-    /** O "Meu país" pode ter mudado nas Preferências: o Onde buscar e o início seguem o novo. */
+    /** O país das rádios pode ter mudado nas Preferências: o Onde buscar e o início seguem o novo. */
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (hidden || !isViewReady) return
@@ -103,8 +103,7 @@ class RadiosFragment : ListScreen() {
 
     // País das rádios -------------------------------------------------------------------------
 
-    private fun country(): String =
-        app.settings.radioCountry?.takeIf { it.length == 2 } ?: Locale.getDefault().country.uppercase(Locale.ROOT).takeIf { it.length == 2 }.orEmpty()
+    private fun country(): String = app.settings.effectiveRadioCountry()
 
     private fun countryName(code: String): String = try {
         Locale.Builder().setRegion(code).build().displayCountry.ifEmpty { code }

@@ -365,6 +365,9 @@ class YouTubeMusicTabPanel(wx.Panel):
 	def get_search_query(self):
 		return str(self.search_query_ctrl.GetValue() or "").strip()
 
+	def clear_search_query(self):
+		self.search_query_ctrl.ChangeValue("")
+
 	def get_search_scope_id(self):
 		selection = self.search_type_choice.GetSelection()
 		if selection == wx.NOT_FOUND or not 0 <= selection < len(self._search_type_options):

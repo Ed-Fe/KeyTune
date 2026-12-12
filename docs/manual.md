@@ -398,9 +398,9 @@ As tags são as informações gravadas dentro do arquivo de música: título, ar
 3. Em **Capa**, deixe **Manter como está**, escolha **Remover a capa** ou use **Escolher imagem...** para pôr uma imagem JPEG ou PNG de até 10 MB.
 4. Pressione **Salvar** (ou `Enter`). `Esc` cancela sem gravar nada.
 
-Só o que você mudou é gravado. Deixar um campo vazio apaga aquela tag. Trocar ou remover a capa vale para todas as imagens gravadas no arquivo. As tags vão para o próprio arquivo, e não para uma cópia.
+Só o que você mudou é gravado. Deixar um campo vazio não muda a tag. Para apagá-la, marque **Limpar** ao lado do campo correspondente. Trocar ou remover a capa vale para todas as imagens gravadas no arquivo. As tags vão para o próprio arquivo, e não para uma cópia.
 
-**Vários arquivos.** Cada campo mostra o valor que todos têm. Quando os valores diferem, o campo abre vazio e o leitor de tela avisa; deixado vazio, cada arquivo fica com o seu. Um valor digitado vale para todos. **Numerar as faixas na ordem da lista** dá a cada arquivo o número da posição dele na seleção: o primeiro vira a faixa 1, o segundo a 2, e assim por diante. O total que o arquivo já tinha, como o 12 de `3/12`, continua. Arquivos de outros formatos ficam de fora, e o KeyTune diz quantos. Se algum arquivo não puder ser gravado, os outros são gravados mesmo assim, e a lista das falhas pode ser aberta e copiada, como nas conversões.
+**Vários arquivos.** Cada campo mostra o valor que todos têm. Quando os valores diferem, o campo abre vazio e o leitor de tela avisa; deixado vazio, cada arquivo fica com o seu. Um valor digitado vale para todos. Em **Aplicar a**, escolha uma faixa pelo nome para editar só o arquivo dela. **Numerar as faixas na ordem da lista** dá a cada arquivo o número da posição dele na seleção: o primeiro vira a faixa 1, o segundo a 2, e assim por diante. O total que o arquivo já tinha, como o 12 de `3/12`, continua. Arquivos de outros formatos ficam de fora, e o KeyTune diz quantos. Se algum arquivo não puder ser gravado, os outros são gravados mesmo assim, e a lista das falhas pode ser aberta e copiada, como nas conversões.
 
 **O arquivo que está tocando.** O KeyTune o solta antes de gravar e depois volta a tocá-lo do mesmo ponto, pausado se estava pausado. A playlist passa a mostrar o título e o artista novos.
 
@@ -448,15 +448,19 @@ Favorito e avaliação aparecem ao lado do nome, na própria lista, por exemplo 
 
 ### Histórico de reprodução
 
-`Ctrl+Shift+H` abre o **Histórico de reprodução**. O campo **Ver** escolhe entre três visões, e as colunas mudam junto:
+O histórico mostra o que você ouviu e assistiu no KeyTune, do mais recente para o mais antigo, como o histórico do YouTube. Entram músicas e vídeos da biblioteca, o YouTube e o YouTube Music, os episódios de podcast e as rádios.
 
-- **Todas as reproduções**: uma linha por vez que a mídia tocou, com quando tocou, onde parou e a origem (playlist local, pasta, mídia remota ou YouTube Music).
-- **Agrupado por mídia**: uma linha por mídia, com quantas vezes tocou, a última vez e os marcadores.
-- **Mais tocadas**: o mesmo agrupamento, da mais tocada para a menos tocada.
+Pressione `Ctrl+Shift+H` (ou **Biblioteca > Histórico de reprodução...**). A caixa abre em **Recentes**, com o foco no item mais novo. O campo **Ver** escolhe entre três visões, e as colunas mudam junto:
 
-**Filtrar por texto** reduz a lista. `Enter` (ou **Reproduzir**) toca de novo, e **Adicionar à fila** enfileira. **Remover entrada** tira uma reprodução da lista sem apagar a mídia do índice; nas visões agrupadas o botão vira **Remover do histórico** e apaga todas as reproduções daquela mídia. **Limpar histórico** apaga tudo, com confirmação.
+- **Recentes**: uma linha por item. Ouvir de novo leva o item para o topo em vez de repetir a linha. As colunas são **Quando**, **Tipo** e **Reproduções**.
+- **Todas as reproduções**: uma linha por vez que o item tocou, com **Quando**, **Parou em** e **Tipo**.
+- **Mais tocadas**: uma linha por item, do mais tocado para o menos tocado, com as **Reproduções**, a **Última vez** e os **Marcadores**.
 
-Uma faixa só entra no histórico depois de tocar o bastante para contar como ouvida, e as entradas mais antigas saem quando o histórico passa do limite das preferências.
+**Quando** diz o dia em palavras até uma semana atrás, por exemplo "hoje, 14:32", "ontem, 09:10" ou "segunda-feira, 20:15"; depois disso, a data. **Tipo** é arquivo local, vídeo do YouTube, YouTube Music, podcast, rádio ou link.
+
+**Filtrar por texto** reduz a lista. `Enter` (ou **Reproduzir**) toca de novo, e **Adicionar à fila** enfileira. Em **Recentes** e **Mais tocadas**, **Remover do histórico** apaga todas as reproduções daquele item; em **Todas as reproduções**, o botão vira **Remover entrada** e tira só a reprodução selecionada. Nenhum dos dois apaga a mídia do índice. **Limpar histórico** apaga tudo, com confirmação.
+
+Um item só entra no histórico depois de tocar o bastante para contar como ouvido (20 segundos ou um quarto da duração, o que vier antes), e as entradas mais antigas saem quando o histórico passa do limite das preferências.
 
 Este histórico é local e não tem relação com **Salvar o que ouvi e assisti no histórico do YouTube**, que registra na sua conta do YouTube.
 
@@ -533,7 +537,7 @@ A lista funciona como o explorador de pastas (veja [Como as listas funcionam](#c
 No KeyTube, vale ainda:
 
 - `Backspace` volta um nível por vez, até o **Início**. Dá para encadear: de um artista para um álbum, de um canal para uma playlist dele.
-- `Esc` fecha a aba. Ao abri-la de novo, a lista volta onde estava, no mesmo item. Se o foco estava na lista quando você fechou, ele volta para a lista, e não para o campo de busca.
+- `Esc` fecha a aba. Ao abri-la de novo, a lista volta onde estava, no mesmo item. Uma busca não volta: ela é apagada, com o que foi aberto a partir dela, e o campo de busca fica vazio. Se o foco estava na lista quando você fechou, ele volta para a lista, e não para o campo de busca.
 - Cada lista traz uma parte dos itens por vez (25, ou o que estiver em **Itens carregados por vez**, nas preferências). Ao chegar ao fim, descer mais traz a parte seguinte. **Carregar a lista inteira**, no menu **Ações...**, traz de uma vez o que falta; numa busca ou num canal, que não têm fim conhecido, para em 1000 itens por vez.
 - O botão **Ações...** (ou `Shift+F10`) abre o menu do item, só com o que vale para ele, em blocos. Primeiro, o que `Enter` e as setas fazem: **Tocar** e **Adicionar sem tocar** num vídeo, numa faixa ou numa playlist; **Abrir** numa pasta, num canal ou num artista; **Ver conteúdo** numa playlist ou num álbum. Depois, o que mais dá para fazer com o item: **Ver comentários**, **Ver detalhes** e **Ir para o canal** (ou **Ir para o artista**, seguido do nome) num vídeo ou numa faixa; **Inscrição e notificações do canal...** e **Sobre o canal** num canal do YouTube; as ações de um comentário, de um post ou de uma notificação, descritas mais abaixo. Em seguida, para onde levar a seleção: **Adicionar seleção...** (numa nova playlist ou numa aberta), **Baixar seleção...**, **Salvar no YouTube Music** (playlists ou faixas compatíveis) e, numa playlist que você criou, **Excluir playlist do YouTube Music...**, com confirmação. Por último, o que vale para a lista na tela: **Escrever um comentário...** numa lista de comentários, **Carregar a lista inteira** quando ainda há itens a trazer e **Voltar à lista anterior**.
 - `Shift+Enter` numa das suas playlists adiciona as faixas à playlist atual sem tocar.
@@ -811,7 +815,7 @@ A lista começa no **Início**, com estes itens:
 
 - **Rádios favoritas**: as que você marcou com `Ctrl+D`.
 - **Ouvidas recentemente**: as últimas rádios que você tocou.
-- **Rádios do seu país**: as do país que o KeyTune usa como o seu. Por padrão é o do Windows; você pode escolher outro em **Preferências > Rádios online**, em **Meu país**, ou no menu de ações do país, dentro da aba (**Definir ... como o meu país**).
+- **Rádios do seu país**: as do país que o KeyTune usa como o seu. Por padrão é o do Windows; você pode escolher outro em **Preferências > Rádios e podcasts**, em **País das rádios**, ou no menu de ações do país, dentro da aba (**Definir ... como o meu país**).
 - **Mais ouvidas no mundo**.
 - **Países**: escolha um país e veja as **Mais ouvidas**, **Todas, em ordem alfabética** ou **Por estado ou região**.
 - **Gêneros**: escolha um gênero para ver as rádios dele.
@@ -870,7 +874,7 @@ A lista começa no **Início**, com estes itens:
 - **Episódios novos das assinaturas**: os episódios mais novos de todas as assinaturas juntos, do mais recente para o mais antigo. Se um feed não responder, os outros aparecem mesmo assim.
 - **Continuar ouvindo**: os episódios que ficaram pela metade, com o número deles.
 - **Ouvidos recentemente**: os últimos episódios que você tocou.
-- **Mais populares em**: os podcasts mais ouvidos no país selecionado em **Preferências > Podcasts > País do catálogo**.
+- **Mais populares em**: os podcasts mais ouvidos no país selecionado em **Preferências > Rádios e podcasts > País dos podcasts**.
 
 Abra **Países** no início da aba e pressione `Enter` no país desejado para ver os mais populares de lá. Enquanto estiver nessa lista ou em uma tela aberta a partir dela, a busca usa o catálogo desse país. Use `Backspace` para voltar. O país padrão fica salvo nas preferências.
 
@@ -892,7 +896,7 @@ Além das teclas de [Como as listas funcionam](#como-as-listas-funcionam):
 
 ### Buscar e colar o endereço de um feed
 
-Digite o nome de um podcast no campo de busca (`Alt+U`) e pressione `Enter`. A caixa **Buscar por** (`Alt+P`) escolhe o que procurar: **Podcasts** ou **Episódios**. A busca usa o **País do catálogo**. A opção **Seguir as rádios online** usa o país configurado em **Preferências > Rádios online**.
+Digite o nome de um podcast no campo de busca (`Alt+U`) e pressione `Enter`. A caixa **Buscar por** (`Alt+P`) escolhe o que procurar: **Podcasts** ou **Episódios**. A busca usa o **País dos podcasts**. A opção **Seguir as rádios online** usa o país configurado em **Preferências > Rádios e podcasts**.
 
 Um podcast que não está no diretório da Apple também funciona: cole no campo o endereço do feed (começa com `http://` ou `https://`) e pressione `Enter`. A lista abre os episódios dele, e você pode assiná-lo com `Ctrl+D`.
 
@@ -1058,7 +1062,7 @@ Cada playlist pode ter o próprio AutoDJ e o próprio crossfade. Com a playlist 
 
 Assim dá para ter, por exemplo, uma playlist de festa com AutoDJ ligado e uma de audiolivros com ele desligado, sem mexer nas preferências. Ao trocar para uma aba que tem configuração própria, o leitor de tela fala o que ela usa, como "AutoDJ desta playlist: desligado". **Reprodução > AutoDJ > Ativar AutoDJ** continua mudando o padrão; se a playlist aberta tiver a própria escolha, o KeyTune avisa que ela continua como está. A configuração é restaurada com o player e vai junto quando você salva a playlist com `Ctrl+Shift+S`. Outros players ignoram essa linha do arquivo.
 
-As opções do AutoDJ estão em **Preferências > Reprodução** e **Recursos adicionais**; veja [Configurações](#configuracoes).
+Perfil, transições e efeitos ficam em **Preferências > Reprodução > AutoDJ**; a instalação fica em **Recursos adicionais**. Veja [Configurações](#configuracoes).
 
 ## Personalizar o teclado
 
@@ -1105,7 +1109,7 @@ Em **Preferências > Geral > Bandeja do sistema**, **Ao minimizar, ocultar na ba
 
 ## Configurações
 
-As preferências abrem com `Ctrl+,` e se dividem em oito abas: **Geral**, **Reprodução**, **Acessibilidade**, **Biblioteca**, **Download**, **KeyTube**, **Rádios online** e **Recursos adicionais**.
+As preferências abrem com `Ctrl+,` e se dividem em oito abas: **Geral**, **Reprodução**, **Acessibilidade**, **Biblioteca**, **Download**, **KeyTube**, **Rádios e podcasts** e **Recursos adicionais**.
 
 ### Geral
 
@@ -1119,9 +1123,9 @@ A seção **Links do YouTube** (Windows) faz o KeyTune abrir os links do YouTube
 
 A seção **Atualizações** tem **Canal de atualização**. **Estável**, o padrão, recebe só as versões normais. **Alfa (versões de teste)** recebe também as versões de teste, que podem ter erros; veja [Receber versões de teste (canal alfa)](#receber-versoes-de-teste-canal-alfa).
 
-A seção **Registro de logs** ajuda a investigar problemas. **Registrar logs de diagnóstico** grava um arquivo de log, em inglês, na pasta de dados, útil para anexar a um relato de bug. **Nível de detalhe** vai de *Apenas erros*, o mais silencioso, a *Depuração*, que gera arquivos grandes. **Abrir pasta de logs** leva até eles.
-
 ### Reprodução
+
+- **Tocar efeitos de DJ**, **Perfil do AutoDJ** e **Duração da transição** são aplicados quando o AutoDJ está ligado.
 
 - **Crossfade (segundos)**: a sobreposição de áudio entre faixas na troca automática (0 a 12 s). Use 0 para desligar. Só vale entre arquivos de áudio.
 - **Aplicar crossfade ao trocar de faixa manualmente**: com a opção ligada, o crossfade vale também ao avançar ou voltar com os controles; por padrão, só no fim natural da faixa. Quando há uma transição do AutoDJ pronta, avançar usa esse plano mesmo com a opção desligada.
@@ -1196,9 +1200,10 @@ Reúne as opções do YouTube e do YouTube Music. Elas só têm efeito com a int
 - **Região do conteúdo**: o país usado nas buscas do YouTube e do YouTube Music. Em **Automática**, o YouTube decide pela sua conexão.
 - **Áudio dos vídeos dublados**: alguns vídeos trazem o áudio original e dublagens. Aqui você escolhe o que toca: **A que o YouTube entregar** (o padrão), **Original do vídeo** ou a dublagem num idioma. Vídeos sem a faixa pedida tocam normalmente. Uma faixa que não é a padrão passa pelo yt-dlp e leva alguns segundos a mais para começar.
 
-### Rádios online
+### Rádios e podcasts
 
-- **Meu país**: o país que abre o início da aba **Rádios online** e que aparece como opção de busca. Em **Automático (seguir o sistema)**, vale o país configurado no Windows. Um país que não está na lista pode ser definido na própria aba, no menu de ações do país.
+- **País das rádios**: o país que abre o início da aba **Rádios online** e que aparece como opção de busca. Em **Automático (seguir o sistema)**, vale o país configurado no Windows. Um país que não está na lista pode ser definido na própria aba, no menu de ações do país.
+- **País dos podcasts**: **Seguir as rádios online** usa o mesmo país das rádios para busca e populares. Você também pode escolher outro.
 
 ### Recursos adicionais
 
@@ -1215,7 +1220,6 @@ Reúne as integrações e as bibliotecas opcionais do YouTube e do AutoDJ. Antes
 **AutoDJ**
 
 - **Baixar recursos e ativar AutoDJ**: baixa à parte `librosa`, NumPy, SciPy, Numba e PyAV, que não vêm no instalador. Ao desativar, os arquivos baixados ficam no lugar.
-- **Tocar efeitos de DJ**, **Perfil do AutoDJ** e **Duração da transição** ficam disponíveis com o AutoDJ ativado.
 
 ## Recursos de acessibilidade
 
@@ -1253,7 +1257,9 @@ Para voltar, escolha **Estável**. O KeyTune não instala uma versão mais antig
 
 ## Solução de problemas
 
-**Comece pelo diagnóstico.** **Ajuda > Diagnóstico** testa o que o KeyTune precisa para tocar: a biblioteca do MPV e as dependências dela no Windows, o início do player, os dispositivos de áudio, o `yt-dlp`, o Node.js, o YouTube.js, o FFmpeg, a conta do YouTube e, resolvendo um vídeo público de verdade, se o YouTube responde ao YouTube.js e ao `yt-dlp`. O relatório abre numa caixa de leitura, com os problemas primeiro e, em cada um, o que fazer. **Copiar relatório** leva o texto para a área de transferência, para anexar a um relato de bug. O diagnóstico só lê e testa; ele não instala nem altera nada.
+**Comece pelo diagnóstico.** **Ajuda > Diagnóstico > Executar diagnóstico...** testa o que o KeyTune precisa para tocar: a biblioteca do MPV e as dependências dela no Windows, o início do player, os dispositivos de áudio, o `yt-dlp`, o Node.js, o YouTube.js, o FFmpeg, a conta do YouTube e, resolvendo um vídeo público de verdade, se o YouTube responde ao YouTube.js e ao `yt-dlp`. O relatório abre numa caixa de leitura, com os problemas primeiro e, em cada um, o que fazer. **Copiar relatório** leva o texto para a área de transferência, para anexar a um relato de bug. O diagnóstico só lê e testa; ele não instala nem altera nada.
+
+Em **Ajuda > Diagnóstico > Configurar logs...**, ajuste o registro de logs para investigar problemas. **Registrar logs de diagnóstico** grava um arquivo de log, em inglês, na pasta de dados, útil para anexar a um relato de bug. **Nível de detalhe** vai de *Apenas erros*, o mais silencioso, a *Depuração*, que gera arquivos grandes. **Abrir pasta de logs** leva até eles.
 
 Se o player não conseguir iniciar ao abrir o KeyTune, o mesmo diagnóstico roda sozinho, mostra o motivo e o aplicativo fecha em seguida.
 
@@ -1275,13 +1281,13 @@ Se o player não conseguir iniciar ao abrir o KeyTune, o mesmo diagnóstico roda
 
 **Um vídeo do YouTube não toca e o KeyTune fala em restrição de idade.** O YouTube só libera esses vídeos para uma conta com a idade confirmada. Conecte a conta na aba KeyTube (`Ctrl+Shift+Y`), em **Conta e biblioteca** > **Conectar conta...**, usando uma conta que já tenha confirmado a idade no YouTube. Eles tocam com imagem em qualidade média.
 
-**Outros problemas.** Ative o registro de logs em `Ctrl+,` > **Geral** > **Registro de logs**. Com **Registrar logs de diagnóstico** ligado e o nível em *Depuração*, o player grava informações detalhadas em `keytune.log`, na pasta de dados. **Abrir pasta de logs** leva até o arquivo. Se for relatar o problema, anexe o log à issue.
+**Outros problemas.** Ative o registro de logs em **Ajuda > Diagnóstico > Configurar logs...**. Com **Registrar logs de diagnóstico** ligado e o nível em *Depuração*, o player grava informações detalhadas em `keytune.log`, na pasta de dados. **Abrir pasta de logs** leva até o arquivo. Se for relatar o problema, anexe o log à issue.
 
 ## Plugins e marketplace
 
-Abra **Configurações > Gerenciar plugins** para instalar um arquivo `.ktplugin` ou escolher **Abrir marketplace**. Selecione um plugin, confira autor, versão, origem, permissões e isolamento e confirme com **Instalar e ativar**. O gerenciador também ativa, desativa e desinstala plugins.
+Abra **Plugins > Gerenciar plugins** para instalar um arquivo `.ktplugin` ou escolher **Abrir marketplace**. Selecione um plugin, confira autor, versão, origem, permissões e isolamento e confirme com **Instalar e ativar**. O gerenciador também ativa, desativa e desinstala plugins.
 
-As ações que os plugins adicionam ficam em **Configurações > Ações de plugins**. Plugins também podem oferecer abas e telas. Instale só código de autores em quem você confia: rodar em processo separado não é uma sandbox de segurança. O selo de verificação indica revisão de procedência, não garantia de segurança.
+As ações que os plugins adicionam ficam em **Plugins > Ações de plugins**. Plugins também podem oferecer abas e telas. Instale só código de autores em quem você confia: rodar em processo separado não é uma sandbox de segurança. O selo de verificação indica revisão de procedência, não garantia de segurança.
 
 O [guia de desenvolvimento e API 3.0](plugins.md) traz manifesto, permissões, métodos, eventos e publicação. Ele acompanha o player e pode ser lido offline; links externos exigem internet.
 

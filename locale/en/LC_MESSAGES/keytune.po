@@ -3350,6 +3350,9 @@ msgstr "unknown time"
 msgid "Tempo personalizado (minutos)"
 msgstr "Custom time (minutes)"
 
+msgid "Tempo: carregando a mídia."
+msgstr "Time: loading media."
+
 msgid "Tempo: nenhuma mídia carregada."
 msgstr "Time: no media loaded."
 
@@ -8630,6 +8633,9 @@ msgstr "The plugin process ended before it finished starting."
 msgid "O processo do plugin terminou com código {code}."
 msgstr "The plugin process ended with code {code}."
 
+msgid "O processo do YouTube.js não pôde ser iniciado."
+msgstr "The YouTube.js process could not be started."
+
 msgid "O resolvedor experimental YouTube.js não está instalado."
 msgstr "The experimental YouTube.js resolver is not installed."
 
@@ -10560,6 +10566,15 @@ msgstr "KeyTune's browser is already open for you to sign in. Finish signing in 
 msgid "Lendo a conta do navegador..."
 msgstr "Reading the account from the browser..."
 
+msgid "Nova rádio com {count} músicas; completando em segundo plano..."
+msgstr "New radio with {count} tracks; completing in the background..."
+
+msgid "Rádio atualizada com {count} músicas."
+msgstr "Radio updated with {count} tracks."
+
+msgid "Falha ao reproduzir {name}. Pulando para a próxima..."
+msgstr "Could not play {name}. Skipping to the next one..."
+
 msgid "Abra este item na árvore e escolha um tópico para ler as mudanças."
 msgstr "Expand this item in the tree and choose a topic to read the changes."
 
@@ -10694,3 +10709,158 @@ msgstr "{artist} - {title}"
 
 msgid "{name} (extensão do original)"
 msgstr "{name} (original extension)"
+
+msgid "Aplicar a"
+msgstr "Apply to"
+
+msgid "Todas as faixas selecionadas"
+msgstr "All selected tracks"
+
+msgid "Limpar título"
+msgstr "Clear title"
+
+msgid "Limpar artista"
+msgstr "Clear artist"
+
+msgid "Limpar álbum"
+msgstr "Clear album"
+
+msgid "Limpar número da faixa"
+msgstr "Clear track number"
+
+msgid "Trocar de faixa descarta as alterações ainda não salvas. Continuar?"
+msgstr "Switching tracks discards unsaved changes. Continue?"
+
+msgid "&Aplicar a:"
+msgstr "A&pply to:"
+
+msgid "A&rtista"
+msgstr "&Artist"
+
+msgid "Edite todas as faixas ou escolha uma faixa específica."
+msgstr "Edit all tracks or choose a specific track."
+
+msgid "{position}. {name}"
+msgstr "{position}. {name}"
+
+msgid "{field} (valores diferentes)"
+msgstr "{field} (different values)"
+
+msgid "Vazio mantém o valor de cada faixa."
+msgstr "Leaving this blank keeps each track's value."
+
+msgid "Recentes"
+msgstr "Recent"
+
+msgid "Uma linha por item, do mais recente para o mais antigo. Ouvir de novo leva o item para o topo."
+msgstr "One row per item, newest first. Playing an item again moves it to the top."
+
+msgid "Cada reprodução em uma linha, da mais nova para a mais antiga."
+msgstr "Every play on its own row, newest first."
+
+msgid "Uma linha por item, do mais tocado para o menos tocado."
+msgstr "One row per item, most played first."
+
+msgid "{count} item no histórico."
+msgid_plural "{count} itens no histórico."
+msgstr[0] "{count} item in the history."
+msgstr[1] "{count} items in the history."
+
+msgid "&Adicionar à fila"
+msgstr "&Add to queue"
+
+msgid "Re&mover do histórico"
+msgstr "Re&move from history"
+
+msgid "Re&mover entrada"
+msgstr "Re&move entry"
+
+msgid "hoje, {time}"
+msgstr "today, {time}"
+
+msgid "ontem, {time}"
+msgstr "yesterday, {time}"
+
+msgid "{weekday}, {time}"
+msgstr "{weekday}, {time}"
+
+msgid "{day}/{month}/{year} {time}"
+msgstr "{month}/{day}/{year} {time}"
+
+msgid "segunda-feira"
+msgstr "Monday"
+
+msgid "terça-feira"
+msgstr "Tuesday"
+
+msgid "quarta-feira"
+msgstr "Wednesday"
+
+msgid "quinta-feira"
+msgstr "Thursday"
+
+msgid "sexta-feira"
+msgstr "Friday"
+
+msgid "sábado"
+msgstr "Saturday"
+
+msgid "domingo"
+msgstr "Sunday"
+
+msgid "arquivo local"
+msgstr "local file"
+
+msgid "vídeo do YouTube"
+msgstr "YouTube video"
+
+msgid "rádio"
+msgstr "radio"
+
+msgid "link"
+msgstr "link"
+
+msgid "{name}."
+msgstr "{name}."
+
+msgid "País das &rádios"
+msgstr "&Radio country"
+
+msgid "País dos &podcasts"
+msgstr "&Podcast country"
+
+msgid "Rádios e podcasts"
+msgstr "Radio and podcasts"
+
+msgid "&Executar diagnóstico..."
+msgstr "&Run diagnostics..."
+
+msgid "Configurar &logs..."
+msgstr "Configure &logs..."
+
+msgid "Abrir &pasta de logs"
+msgstr "Open log &folder"
+
+msgid "Não foi possível abrir a pasta de logs."
+msgstr "Couldn't open the log folder."
+
+msgid "Não foi possível salvar o registro de logs."
+msgstr "Couldn't save diagnostic logging settings."
+
+msgid "Perfil do AutoD&J"
+msgstr "AutoD&J profile"
+
+msgid "Duração da transição do AutoDJ"
+msgstr "AutoDJ transition length"
+
+msgid "Tocar efeitos de DJ nas transições"
+msgstr "Play DJ effects during transitions"
+
+msgid "Estilo da sequência e das transições. Ative o AutoDJ em Recursos adicionais."
+msgstr "Style of the sequence and transitions. Enable AutoDJ in Additional resources."
+
+msgid "&Plugins"
+msgstr "&Plugins"
+
+msgid "Plugin instalado. Para usar pelo código-fonte, prepare o runtime isolado uma vez e reabra o gerenciador: uv run python scripts/build_portable_plugin_runtime.py develop"
+msgstr "Plugin installed. To use it from source, prepare the isolated runtime once and reopen the manager: uv run python scripts/build_portable_plugin_runtime.py develop"

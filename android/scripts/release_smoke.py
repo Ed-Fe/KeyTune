@@ -20,7 +20,7 @@ import xml.etree.ElementTree as ET
 
 PACKAGE = "io.github.edfe.keytune"
 # "back" é o Voltar do aparelho: o KeyTube e as Preferências só ficam na barra das abas.
-SCREENS = ["tab_library", "tab_playlists", "tab_radios", "tab_podcasts", "action_keytube", "back", "action_settings"]
+SCREENS = ["tab_library", "tab_playlists", "tab_radios", "tab_podcasts", "tab_plugins", "action_keytube", "back", "action_settings"]
 ADB = os.path.join(os.environ.get("ANDROID_HOME", ""), "platform-tools", "adb")
 
 

@@ -97,7 +97,16 @@ class CrossfadeMixin:
         media_length = self.player.get_length()
         return media_length is not None and media_length > 0
 
-    def _start_crossfade(self, media_path, *, tab_index, announce_message=None, autodj_transition=None):
+    def _start_crossfade(
+        self,
+        media_path,
+        *,
+        tab_index,
+        announce_message=None,
+        autodj_transition=None,
+        auto_skip_direction=0,
+        revert_snapshot=None,
+    ):
         duration_ms = (
             self._autodj_transition_duration_ms(autodj_transition)
             if autodj_transition is not None
@@ -143,9 +152,24 @@ class CrossfadeMixin:
                 crossfade=True,
                 start_position_ms=getattr(autodj_plan, "incoming_start_ms", 0) or 0,
                 pause_after_start=autodj_transition is not None,
+                auto_skip_direction=auto_skip_direction,
+                revert_snapshot=revert_snapshot,
             )
         else:
             request = {"serial": preloaded["serial"]}
+            # O pré-carregamento não passou pelo pedido normal: sem isto, um erro
+            # na faixa que entra acharia o pedido da que tocou antes neste slot.
+            remember_context = getattr(self, "_remember_player_request_context", None)
+            if callable(remember_context):
+                remember_context(
+                    incoming_key,
+                    serial=preloaded["serial"],
+                    tab_index=tab_index,
+                    media_path=media_path,
+                    crossfade=True,
+                    auto_skip_direction=auto_skip_direction,
+                    revert_snapshot=revert_snapshot,
+                )
         self._crossfade_state = {
             "phase": "pending",
             "duration_ms": duration_ms,
@@ -155,6 +179,9 @@ class CrossfadeMixin:
             "tab_index": tab_index,
             "media_path": media_path,
             "announce_message": announce_message,
+            # Para onde ir se a faixa que entra falhar, também no recomeço sem crossfade.
+            "auto_skip_direction": int(auto_skip_direction or 0),
+            "revert_snapshot": revert_snapshot,
             "created_at": time.monotonic(),
             "started_at": None,
             "outgoing_ended": False,
@@ -177,6 +204,7 @@ class CrossfadeMixin:
             "scheduled_outgoing_start_ms": getattr(autodj_plan, "outgoing_start_ms", None),
             "scheduled_outgoing_end_ms": getattr(autodj_plan, "outgoing_end_ms", None),
             "incoming_ready": preloaded is not None,
+            "incoming_play_requested": False,
             "preloaded": preloaded is not None,
             "resolved_display_title": preloaded["resolved_display_title"] if preloaded is not None else "",
             "resolved_display_artist": preloaded["resolved_display_artist"] if preloaded is not None else "",
@@ -532,7 +560,9 @@ class CrossfadeMixin:
                 if not self._autodj_transition_due(crossfade_state):
                     return
                 if incoming_player is not None and crossfade_state.get("incoming_ready"):
-                    incoming_player.play()
+                    if not crossfade_state.get("incoming_play_requested"):
+                        crossfade_state["incoming_play_requested"] = True
+                        incoming_player.play()
                     if incoming_player.is_playing():
                         self._begin_pending_crossfade()
                 return
@@ -804,7 +834,7 @@ class CrossfadeMixin:
             if player is not None:
                 update_filter(player, 0.0, 0.0)
 
-    def _fallback_pending_crossfade_to_regular_playback(self):
+    def _fallback_pending_crossfade_to_regular_playback(self, allow_youtubejs=None):
         crossfade_state = getattr(self, "_crossfade_state", None)
         if not crossfade_state or crossfade_state.get("phase") != "pending":
             return False
@@ -816,7 +846,9 @@ class CrossfadeMixin:
         # self._crossfade_state, so grab the pre-transition snapshot first —
         # otherwise a failure on this retry would have no way to restore a
         # queued pick/AutoDJ hand-off already consumed by the original advance.
-        revert_snapshot = crossfade_state.get("playlist_before_transition")
+        revert_snapshot = crossfade_state.get("playlist_before_transition") or crossfade_state.get("revert_snapshot")
+        # O recomeço é o mesmo avanço: se falhar de novo, pula na mesma direção.
+        auto_skip_direction = int(crossfade_state.get("auto_skip_direction", 0) or 0)
         state = self._get_playlist_state(tab_index)
         if not state or state.current_media_path != media_path:
             return False
@@ -832,8 +864,33 @@ class CrossfadeMixin:
             tab_index=tab_index,
             announce_message=announce_message,
             revert_snapshot=revert_snapshot,
+            allow_youtubejs=allow_youtubejs,
+            auto_skip_direction=auto_skip_direction,
         )
         return True
+
+    def _skip_failed_running_crossfade_incoming(self, player_key, media_path, *, tab_index, direction, revert_snapshot):
+        """A faixa que entra falhou com a transição andando: pula, como sem crossfade.
+
+        Só num avanço com direção (o automático, Próxima, Anterior) e se ela
+        ainda não pegou. ``_play_media`` desfaz a transição e para a faixa que
+        sai; o limite de pulos seguidos vale como em qualquer falha.
+        """
+        crossfade_state = getattr(self, "_crossfade_state", None)
+        if (
+            not direction
+            or not crossfade_state
+            or crossfade_state.get("phase") != "running"
+            or crossfade_state.get("incoming_key") != player_key
+        ):
+            return False
+        recover = getattr(self, "_recover_after_playback_failure", None)
+        failed_before_starting = getattr(self, "_player_failed_before_starting", None)
+        if not callable(recover) or not callable(failed_before_starting):
+            return False
+        if not failed_before_starting(player_key, media_path):
+            return False
+        return bool(recover(tab_index, media_path, direction=direction, revert_snapshot=revert_snapshot))
 
     def _handle_playback_timer_tick(self):
         self._tick_crossfade()

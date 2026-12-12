@@ -902,6 +902,41 @@ class YouTubeMusicServiceTests(unittest.TestCase):
         authenticated_client.rate_song.assert_called_once_with("abc123DEF45", "LIKE")
         authenticated_client.get_song.assert_not_called()
 
+    def test_get_radio_content_does_not_block_on_background_feedback_sync(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            store = YouTubeMusicFeedbackStore(pathlib.Path(temp_dir) / "feedback.json")
+            store.set_active_account({"channelHandle": "@ouvinte"})
+            store.record("disliked123", "DISLIKE")
+            service = YouTubeMusicService(feedback_store=store)
+            service.sync_account_feedback = Mock(side_effect=AssertionError("sync should not run synchronously"))
+            service._feedback.should_sync_account_feedback = Mock(return_value=True)
+            service._library.get_radio_content = Mock(
+                return_value=SimpleNamespace(
+                    playlist_id="RD1",
+                    title="Rádio",
+                    item_urls=["https://music.youtube.com/watch?v=allowed456"],
+                    item_labels=["Permitida"],
+                )
+            )
+            scheduled = []
+
+            class _DeferredThread:
+                def __init__(self, target, daemon=True, name=None):
+                    scheduled.append(target)
+
+                def start(self):
+                    return None
+
+            with patch.object(service, "has_saved_browser_auth", return_value=True), patch(
+                "player.youtube_music.service.threading.Thread", _DeferredThread
+            ):
+                content = service.get_radio_content("seed123")
+
+            self.assertEqual(content.item_urls, ["https://music.youtube.com/watch?v=allowed456"])
+            self.assertEqual(len(scheduled), 1)
+            excluded = service._library.get_radio_content.call_args.kwargs["exclude_video_ids"]
+            self.assertIn("disliked123", excluded)
+
 
 if __name__ == "__main__":
     unittest.main()

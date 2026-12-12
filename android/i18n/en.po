@@ -1221,7 +1221,7 @@ msgstr "Where to search"
 msgid "Onde buscar: %1$s"
 msgstr "Where to search: %1$s"
 
-#. keytube_source_music
+#. keytube_source_music, history_kind_youtube_music
 msgid "YouTube Music"
 msgstr "YouTube Music"
 
@@ -3185,13 +3185,13 @@ msgstr "The history is turned off in Preferences, Library."
 msgid "%1$s: %2$d"
 msgstr "%1$s: %2$d"
 
+#. history_view_recent
+msgid "Recentes"
+msgstr "Recent"
+
 #. history_view_all
 msgid "Todas as reproduções"
 msgstr "All plays"
-
-#. history_view_grouped
-msgid "Agrupado por mídia"
-msgstr "Grouped by media"
 
 #. history_change_view
 msgid "Ver"
@@ -3201,13 +3201,49 @@ msgstr "View"
 msgid "%1$d vezes, a última em %2$s"
 msgstr "%1$d times, last on %2$s"
 
+#. history_times
+msgid "%1$d vezes"
+msgstr "%1$d times"
+
+#. history_today
+msgid "Hoje"
+msgstr "Today"
+
+#. history_yesterday
+msgid "Ontem"
+msgstr "Yesterday"
+
+#. history_kind_local
+msgid "arquivo local"
+msgstr "local file"
+
+#. history_kind_youtube_video
+msgid "vídeo do YouTube"
+msgstr "YouTube video"
+
+#. history_kind_podcast
+msgid "podcast"
+msgstr "podcast"
+
+#. history_kind_radio
+msgid "rádio"
+msgstr "radio"
+
+#. history_kind_link
+msgid "link"
+msgstr "link"
+
+#. history_action
+msgid "Histórico"
+msgstr "History"
+
 #. history_remove
-msgid "Remover do histórico"
-msgstr "Remove from history"
+msgid "Remover entrada"
+msgstr "Remove entry"
 
 #. history_remove_all
-msgid "Remover todas as reproduções desta mídia"
-msgstr "Remove all plays of this media"
+msgid "Remover do histórico"
+msgstr "Remove from history"
 
 #. history_removed
 msgid "Removido do histórico."
@@ -6310,3 +6346,48 @@ msgstr "KeyTune can store this package, but this version cannot open the plugin.
 #: portable_plugins_playback_question
 msgid "Neste plugin, abrir permite ler o título, o artista e o estado da faixa atual enquanto a tela estiver aberta. Permitir a leitura para %1$s?"
 msgstr "Opening this plugin grants access to the current track title, artist, and playback state while its screen is open. Allow access for %1$s?"
+
+msgid "Aplicar a"
+msgstr "Apply to"
+
+msgid "Todas as faixas selecionadas"
+msgstr "All selected tracks"
+
+msgid "Limpar título"
+msgstr "Clear title"
+
+msgid "Limpar artista"
+msgstr "Clear artist"
+
+msgid "Limpar álbum"
+msgstr "Clear album"
+
+msgid "Limpar número da faixa"
+msgstr "Clear track number"
+
+msgid "Trocar de faixa descarta as alterações ainda não salvas. Continuar?"
+msgstr "Switching tracks discards unsaved changes. Continue?"
+
+msgid "Descartar alterações"
+msgstr "Discard changes"
+
+msgid "Será removido ao salvar"
+msgstr "Will be removed when saved"
+
+msgid "Manter o valor atual"
+msgstr "Keep the current value"
+
+msgid "Recolher campo"
+msgstr "Collapse field"
+
+msgid "País das rádios"
+msgstr "Radio country"
+
+msgid "País dos podcasts"
+msgstr "Podcast country"
+
+msgid "Seguir as rádios online (%1$s)"
+msgstr "Follow online radio (%1$s)"
+
+msgid "Gerenciar plugins"
+msgstr "Manage plugins"

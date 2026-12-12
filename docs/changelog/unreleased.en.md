@@ -4,6 +4,8 @@
 
 #### Updates and help
 
+- **Simpler preferences**: Radio and podcasts share one category. Podcasts can follow the radio country or use a separate setting. On Windows, the AutoDJ profile, transitions and effects are under Playback, and logs are under Help > Diagnostics.
+
 - **KeyTune for Android**: stable releases and Android alpha builds ship `KeyTune-Android.apk`, the app for phones with Android 8 or newer, with the library, playlists, radios, podcasts, KeyTube and the equalizer, built for TalkBack. It checks for updates on its own on the channel you choose, stable or alpha, as on Windows. If you installed the GitHub test APK, uninstall KeyTune from your phone once to move to the published version; the settings and lists on that device are erased.
 - **Alpha update channel**: in **Preferences > General**, in the **Updates** group, **Update channel** chooses between **Stable**, the default, and **Alpha (test builds)**. On alpha, KeyTune also offers the test builds, published when the platform changes, and selects the newest stable or alpha release with the right file. They may have bugs, and KeyTune warns about that when you switch channels. On stable, nothing changes: test builds are never offered.
 - **Change history by topic**: in the update dialog and under **Help > Change history**, expand a topic in the tree with Right Arrow and read its text with Tab or Enter.
@@ -44,6 +46,7 @@
 #### Library
 
 - **Tag editor**: `Ctrl+I` (or **File > Edit tags...**, also in the context menu of the lists) changes the title, artist, album, track number and cover of MP3, FLAC, Ogg, Opus and M4A files. With focus on a list, it edits the selection; on the player, the current media. With several files, an empty field keeps each file's value, and **Number the tracks in list order** numbers the selection. Only what changed is written. The file that is playing resumes from the same point after it is written.
+- **Edit tags (Windows and Android)**: use **Apply to** to edit all selected tracks or just one. Tick **Clear** to remove a field; leave it empty to keep it. On Android, expand the field to edit in the list.
 - **Year in review**: **Library > Year in review...** sums up your year in music from the history: most played tracks and artists, listening time, favorite month and weekday and the first track of the year.
 
 #### Accessibility and shortcuts
@@ -70,11 +73,27 @@
 - **View chapters of the current media**: it now works for any media with chapters, has the `Ctrl+Alt+P` shortcut and opens the list in a window, without leaving the player. Before, it only worked with YouTube videos and opened the KeyTube tab.
 - **Lyrics search**: LRCLIB is now queried by the artist, the title and the length of the track, and video title decorations such as *(Official Video)* are left out. This finds the right version of the song more often.
 
+#### Library
+
+- **Playback history like YouTube's**: `Ctrl+Shift+H` opens on the new **Recent** view, with one line per item and the most recent on top. Playing it again moves the item up instead of repeating the line. It replaces **Grouped by media**. The **When** column says "today", "yesterday" or the weekday up to a week back, and the **Type** column, in place of **Source**, says whether it is a local file, YouTube video, YouTube Music, podcast, radio or link. Before, every YouTube video showed as YouTube Music and podcasts as remote media.
+- **Keys and focus in the history**: **Add to queue** moved to `Alt+A` and **Remove** to `Alt+M`, because two letters were repeated. Changing the view in the **View** field no longer moves the focus to the list, so you can go through the views with the arrow keys.
+
 ### Fixed
 
 #### KeyTube
 
+- **Search when closing KeyTube**: closing the tab clears the search, what you opened from it, and the text in the field. Opening the tab again does not bring that search back. Other lists stay where they were.
+- **Time announced with T**: on some YouTube tracks the spoken time stayed at 0:00 while the music was already playing. When the file position does not move, T uses the playback clock.
+- **Skipping one track**: a late end from the track you just left no longer advances the playlist again.
+- **Opening YouTube Music tracks**: YouTube.js had stopped opening tracks, because YouTube started asking for proof that you are not a bot and cutting the file short, so every track waited 8 to 9 seconds for yt-dlp. It now asks for the audio the same way yt-dlp does, and the track opens in under 1 second. yt-dlp takes over when YouTube.js cannot: live streams, age-restricted videos, or when YouTube blocks YouTube.js or it stops responding. After 3 failures in a row, KeyTune uses only yt-dlp for 5 minutes instead of waiting for YouTube.js to fail on every track. Fetching the next track ahead of time also no longer competes for the processor with the track you asked for.
+- **yt-dlp taking too long to respond**: with KeyTune in English or Spanish, when yt-dlp took too long to open a YouTube track, it did not try again and the track failed. Now it tries once more in any language, as it already did in Portuguese.
 - **Skipping a YouTube Music track with crossfade**: with crossfade on manual track changes turned on, skipping to a track not yet loaded could leave KeyTune for several seconds without changing the title or announcing anything, and you had to press `Home` and `Space` to get it going. Now the track starts right away when it still has to be loaded; while a crossfade is waiting, `Space` or `Home` move the selection back to the track that keeps playing.
+
+#### Playback and AutoDJ
+
+- **Time after switching media**: when you opened another link or track, the time bar and `T` kept the position and duration of the previous media until the new one started. While the new one loads, the bar says **Time: loading media.** and `T` says it is still loading.
+- **Track that fails to play**: with crossfade on, a track that failed as it came in stopped the playlist instead of moving on to the next one. Now, when the playlist moves on, by itself or with **Next** and **Previous**, a track that never starts playing, or plays for less than 5 seconds and stops, is skipped in the same direction, up to 5 in a row. This also covers the track coming in with the crossfade, before or during the transition, and a stream that opens and then stalls waiting for the network. A track that had been playing for longer and drops is not skipped: KeyTune reports the error.
+- **Previous in shuffle mode**: **Previous** jumped to some point of the order instead of going back to the track you heard before. Now it goes back through the tracks you heard and, at the first one, stops there; with **Repeat playlist**, it goes on to the last track of the shuffled order.
 
 #### Accessibility
 

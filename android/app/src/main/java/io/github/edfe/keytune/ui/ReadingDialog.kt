@@ -68,23 +68,35 @@ object ReadingDialog {
         onToggle: ((Int) -> List<Line>)? = null,
     ) {
         val builder = MaterialAlertDialogBuilder(context)
-        val themed = builder.context
-        val padding = (themed.resources.displayMetrics.density * 24).toInt()
+        builder.setTitle(title)
+            .setView(readingList(builder.context, lines, onToggle, opener = context))
+            .setPositiveButton(R.string.close, null)
+        if (extra != null) builder.setNeutralButton(extra.label) { _, _ -> extra.action() }
+        builder.show()
+    }
+
+    /** O mesmo leitor em caixas que têm botões próprios; texto de terceiros não vira link. */
+    internal fun setPlainText(builder: MaterialAlertDialogBuilder, text: String): MaterialAlertDialogBuilder =
+        builder.setView(readingList(builder.context, LinkText.paragraphs(text).map { Line(it) }, linkify = false))
+
+    private fun readingList(
+        context: Context,
+        lines: List<Line>,
+        onToggle: ((Int) -> List<Line>)? = null,
+        linkify: Boolean = true,
+        opener: Context = context,
+    ): RecyclerView {
+        val padding = (context.resources.displayMetrics.density * 24).toInt()
         // Sem texto nenhum, a caixa diz isso, em vez de abrir vazia.
         val shown = lines.ifEmpty { listOf(Line(context.getString(R.string.reading_empty))) }
         // Uma lista que recicla as linhas: uma transcrição do YouTube tem milhares delas.
-        val list = RecyclerView(themed).apply {
-            layoutManager = LinearLayoutManager(themed)
-            adapter = LineAdapter(context, shown, padding / 3, onToggle)
+        return RecyclerView(context).apply {
+            layoutManager = LinearLayoutManager(context)
+            adapter = LineAdapter(opener, shown, padding / 3, onToggle, linkify)
             (itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
             setPadding(padding, padding / 3, padding, 0)
             clipToPadding = false
         }
-        builder.setTitle(title)
-            .setView(list)
-            .setPositiveButton(R.string.close, null)
-        if (extra != null) builder.setNeutralButton(extra.label) { _, _ -> extra.action() }
-        builder.show()
     }
 
     /**
@@ -116,6 +128,7 @@ object ReadingDialog {
         private var lines: List<Line>,
         private val gap: Int,
         private val onToggle: ((Int) -> List<Line>)?,
+        private val linkify: Boolean,
     ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private fun toggle(id: Int) {
             val old = lines
@@ -141,7 +154,7 @@ object ReadingDialog {
         }
 
         private fun bind(view: LineView, line: Line) {
-            val segments = LinkText.segments(line.text)
+            val segments = if (linkify) LinkText.segments(line.text) else listOf(LinkText.Segment(line.text))
             val links = segments.filter { it.url != null }
             val text = SpannableStringBuilder()
             for (segment in segments) {

@@ -5,12 +5,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import os
 import json
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
+import tempfile
 import urllib.request
 
 
@@ -69,6 +72,35 @@ def build(build_dir: Path, staging: Path) -> None:
     shutil.copyfile(source_dir / "LICENSE", staging / "QUICKJS-NG-LICENSE.txt")
 
 
+def _real_directory(path: Path) -> None:
+    path.mkdir(exist_ok=True)
+    info = path.lstat()
+    if not stat.S_ISDIR(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
+        raise RuntimeError("The development runtime output cannot be a link or junction.")
+
+
+def develop() -> None:
+    """Build the same launcher and worker for an unfrozen checkout, without PyInstaller."""
+    if sys.platform != "win32":
+        raise RuntimeError("The development plugin runtime requires Windows and MSVC x64 CMake tools.")
+    build_root = REPO_ROOT / "build"
+    output = build_root / "portable-plugin-dev"
+    runtime = output / "portable_plugins"
+    for directory in (build_root, output, runtime):
+        _real_directory(directory)
+    with tempfile.TemporaryDirectory(prefix="keytune-runtime-", dir=build_root) as temp:
+        work = Path(temp)
+        staging = work / "stage"
+        build(work / "compile", staging)
+        # Publish the trusted manifest last. A partial update fails closed when hashes differ.
+        anchor = work / MANIFEST
+        shutil.copyfile(staging / MANIFEST, anchor)
+        for name in (MANIFEST, "QUICKJS-NG-LICENSE.txt", *(target + ".exe" for target in TARGETS)):
+            os.replace(staging / name, runtime / name)
+        os.replace(anchor, output / MANIFEST)
+    print(f"Development portable plugin runtime ready: {runtime}")
+
+
 def bundle(staging: Path, bundle_dir: Path) -> None:
     embedded_manifest = bundle_dir / "_internal" / "player" / "plugins" / MANIFEST
     if not (bundle_dir / "KeyTune.exe").is_file():
@@ -84,12 +116,15 @@ def main() -> None:
     builder = commands.add_parser("build")
     builder.add_argument("--build-dir", required=True, type=Path)
     builder.add_argument("--staging", required=True, type=Path)
+    commands.add_parser("develop", help="Build the native runtime for this Windows checkout")
     bundler = commands.add_parser("bundle")
     bundler.add_argument("--staging", required=True, type=Path)
     bundler.add_argument("--bundle-dir", required=True, type=Path)
     args = parser.parse_args()
     if args.action == "build":
         build(args.build_dir.resolve(), args.staging.resolve())
+    elif args.action == "develop":
+        develop()
     else:
         bundle(args.staging.resolve(), args.bundle_dir.resolve())
 

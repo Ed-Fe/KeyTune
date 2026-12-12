@@ -1221,7 +1221,7 @@ msgstr "Dónde buscar"
 msgid "Onde buscar: %1$s"
 msgstr "Dónde buscar: %1$s"
 
-#. keytube_source_music
+#. keytube_source_music, history_kind_youtube_music
 msgid "YouTube Music"
 msgstr "YouTube Music"
 
@@ -3185,13 +3185,13 @@ msgstr "El historial está desactivado en Preferencias, Biblioteca."
 msgid "%1$s: %2$d"
 msgstr "%1$s: %2$d"
 
+#. history_view_recent
+msgid "Recentes"
+msgstr "Recientes"
+
 #. history_view_all
 msgid "Todas as reproduções"
 msgstr "Todas las reproducciones"
-
-#. history_view_grouped
-msgid "Agrupado por mídia"
-msgstr "Agrupado por medio"
 
 #. history_change_view
 msgid "Ver"
@@ -3201,13 +3201,49 @@ msgstr "Ver"
 msgid "%1$d vezes, a última em %2$s"
 msgstr "%1$d veces, la última el %2$s"
 
+#. history_times
+msgid "%1$d vezes"
+msgstr "%1$d veces"
+
+#. history_today
+msgid "Hoje"
+msgstr "Hoy"
+
+#. history_yesterday
+msgid "Ontem"
+msgstr "Ayer"
+
+#. history_kind_local
+msgid "arquivo local"
+msgstr "archivo local"
+
+#. history_kind_youtube_video
+msgid "vídeo do YouTube"
+msgstr "vídeo de YouTube"
+
+#. history_kind_podcast
+msgid "podcast"
+msgstr "podcast"
+
+#. history_kind_radio
+msgid "rádio"
+msgstr "radio"
+
+#. history_kind_link
+msgid "link"
+msgstr "enlace"
+
+#. history_action
+msgid "Histórico"
+msgstr "Historial"
+
 #. history_remove
-msgid "Remover do histórico"
-msgstr "Quitar del historial"
+msgid "Remover entrada"
+msgstr "Quitar la entrada"
 
 #. history_remove_all
-msgid "Remover todas as reproduções desta mídia"
-msgstr "Quitar todas las reproducciones de este medio"
+msgid "Remover do histórico"
+msgstr "Quitar del historial"
 
 #. history_removed
 msgid "Removido do histórico."
@@ -6314,3 +6350,48 @@ msgstr "KeyTune puede guardar el paquete, pero esta versión no puede abrir el p
 #: portable_plugins_playback_question
 msgid "Neste plugin, abrir permite ler o título, o artista e o estado da faixa atual enquanto a tela estiver aberta. Permitir a leitura para %1$s?"
 msgstr "Al abrir este plugin, puede leer el título, el artista y el estado de la pista actual mientras su pantalla esté abierta. ¿Permitir el acceso a %1$s?"
+
+msgid "Aplicar a"
+msgstr "Aplicar a"
+
+msgid "Todas as faixas selecionadas"
+msgstr "Todas las pistas seleccionadas"
+
+msgid "Limpar título"
+msgstr "Borrar título"
+
+msgid "Limpar artista"
+msgstr "Borrar artista"
+
+msgid "Limpar álbum"
+msgstr "Borrar álbum"
+
+msgid "Limpar número da faixa"
+msgstr "Borrar número de pista"
+
+msgid "Trocar de faixa descarta as alterações ainda não salvas. Continuar?"
+msgstr "Cambiar de pista descarta los cambios sin guardar. ¿Continuar?"
+
+msgid "Descartar alterações"
+msgstr "Descartar cambios"
+
+msgid "Será removido ao salvar"
+msgstr "Se borrará al guardar"
+
+msgid "Manter o valor atual"
+msgstr "Mantener el valor actual"
+
+msgid "Recolher campo"
+msgstr "Contraer campo"
+
+msgid "País das rádios"
+msgstr "País de las radios"
+
+msgid "País dos podcasts"
+msgstr "País de los podcasts"
+
+msgid "Seguir as rádios online (%1$s)"
+msgstr "Usar el país de las radios en línea (%1$s)"
+
+msgid "Gerenciar plugins"
+msgstr "Administrar plugins"

@@ -20,6 +20,7 @@ from .portable_views import parse_view
 _LAUNCHER = "keytune-portable-view-launcher.exe"
 _WORKER = "keytune-portable-view-worker.exe"
 _MANIFEST = "runtime-sha256.json"
+_DEV_BUILD = Path("build", "portable-plugin-dev")
 _HASH = re.compile(r"[0-9a-f]{64}")
 _IDENTIFIER = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,47}")
 _PRIVATE_ADDRESS = re.compile(r"[a-z][a-z0-9+.-]*://|(?:^|\s)[a-z]:[\\/]|(?:^|\s)\\\\|^(?:/|content:|file:)", re.I)
@@ -132,14 +133,24 @@ class PortableWindowsViewRuntime:
         # Explicit paths are only used by packaging verification, never app data or plugin input.
         self._directory = package_dir
         self._anchor = embedded_manifest
-        if package_dir is None and getattr(sys, "frozen", False):
-            self._directory = Path(sys.executable).resolve().parent / "portable_plugins"
-            self._anchor = Path(__file__).with_name(_MANIFEST)
+        self._checkout_output = None
+        if package_dir is None:
+            if getattr(sys, "frozen", False):
+                self._directory = Path(sys.executable).resolve().parent / "portable_plugins"
+                self._anchor = Path(__file__).with_name(_MANIFEST)
+            else:
+                checkout = Path(__file__).resolve().parents[3]
+                self._checkout_output = checkout / _DEV_BUILD
+                self._directory = self._checkout_output / "portable_plugins"
+                self._anchor = self._checkout_output / _MANIFEST
 
     def _paths(self, *, verify_bytes):
         directory, anchor = self._directory, self._anchor
         if os.name != "nt" or directory is None or anchor is None:
-            raise PortableRuntimeError("Packaged Windows plugin runtime is unavailable.")
+            raise PortableRuntimeError("Windows plugin runtime is unavailable.")
+        if self._checkout_output is not None:
+            _check_path(self._checkout_output.parent, stat.S_ISDIR)
+            _check_path(self._checkout_output, stat.S_ISDIR)
         _check_path(directory, stat.S_ISDIR)
         trusted = _integrity(anchor)
         if trusted != _integrity(directory / _MANIFEST):
