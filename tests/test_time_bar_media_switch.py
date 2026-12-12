@@ -15,9 +15,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from player.frames.playback.controls import PlaybackControlsMixin
 from player.frames.playback.engine import PlaybackEngineMixin
+from player.frames.session import FrameSessionMixin
 
 
-class _Frame(PlaybackEngineMixin, PlaybackControlsMixin):
+class _Frame(PlaybackEngineMixin, PlaybackControlsMixin, FrameSessionMixin):
     def __init__(self):
         self._playback_request_serial = 0
         self._pending_playback_request_serial = None
@@ -96,6 +97,33 @@ class TimeBarAfterMediaSwitchTests(unittest.TestCase):
         frame._update_time_bar()
 
         self.assertEqual(frame.label(), "Tempo: 2:31 / 4:05 (62%)")
+
+    def test_status_shortcut_does_not_give_the_new_media_the_previous_time(self):
+        frame = _Frame()
+        state = SimpleNamespace(current_media_path="b.mp3", item_count=1, current_index=0)
+        frame._get_active_playlist_state = Mock(return_value=state)
+        frame._get_tab_state = Mock(return_value=state)
+        frame._media_label = Mock(return_value="Faixa nova")
+        frame._status_setting_parts = Mock(return_value=[])
+        frame._queue_media_start("b.mp3", tab_index=0)
+
+        frame._announce_player_status()
+
+        message = frame._announce.call_args.args[0]
+        self.assertIn("A mídia ainda está carregando.", message)
+        self.assertNotIn("2:31", message)
+
+    def test_session_capture_keeps_the_new_media_resume_point(self):
+        frame = _Frame()
+        state = SimpleNamespace(current_media_path="b.mp3", last_position_ms=0, was_playing=True)
+        frame._get_active_playlist_index = Mock(return_value=0)
+        frame._get_playlist_state = Mock(return_value=state)
+        frame._queue_media_start("b.mp3", tab_index=0)
+
+        frame._capture_tab_state(0)
+
+        self.assertEqual(state.last_position_ms, 0)
+        self.assertTrue(state.was_playing)
 
     def test_a_superseded_request_no_longer_counts_as_pending(self):
         frame = _Frame()

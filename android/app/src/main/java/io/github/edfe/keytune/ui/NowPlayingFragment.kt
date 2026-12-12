@@ -177,6 +177,9 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing), Titled {
         unbindVideo()
         main.hub.removePlayerListener(playerListener)
         main.hub.removeConnectionListener(connectionListener)
+        // Uma barra nova começa sem foco e sem saber de que mídia falava a antiga.
+        seekFocused = false
+        barContent = null
         _binding = null
         super.onDestroyView()
     }

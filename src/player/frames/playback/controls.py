@@ -464,12 +464,17 @@ class PlaybackControlsMixin:
             if callable(radio_now_playing_sentence) and radio_now_playing_sentence():
                 status_parts.append(radio_now_playing_sentence())
 
-            current_time = self.player.get_time()
+            start_is_pending = getattr(self, "_active_player_start_is_pending", None)
+            loading = callable(start_is_pending) and start_is_pending()
+            current_time = -1 if loading else self.player.get_time()
             if current_time is None or current_time < 0:
                 current_time = 0
 
-            total_time = self.player.get_length()
-            if is_live_media(self.player.get_media()):
+            total_time = -1 if loading else self.player.get_length()
+            if loading:
+                # O player ainda tem a mídia anterior: o tempo dela não é desta.
+                status_parts.append(_("A mídia ainda está carregando."))
+            elif is_live_media(self.player.get_media()):
                 status_parts.append(_("Transmissão ao vivo."))
             elif total_time is not None and total_time > 0:
                 percentage = int(max(0, min(100, round((current_time / total_time) * 100))))
