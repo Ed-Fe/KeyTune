@@ -19,8 +19,8 @@ from .database import SmartLibraryDatabase
 from .history import (
     DEFAULT_HISTORY_LIMIT,
     HISTORY_VIEW_ALL,
-    HISTORY_VIEW_GROUPED,
     HISTORY_VIEW_MOST_PLAYED,
+    HISTORY_VIEW_RECENT,
     HistoryStore,
 )
 from .metadata_cache import DEFAULT_CACHE_LIMIT, MetadataCache, file_fingerprint
@@ -378,7 +378,7 @@ class SmartLibraryService:
 
     def history_for_view(self, view, limit=DEFAULT_HISTORY_LIMIT, query=""):
         """Entrega a lista do modo escolhido na caixa do histórico."""
-        if view == HISTORY_VIEW_GROUPED:
+        if view == HISTORY_VIEW_RECENT:
             return self.grouped_history(limit=limit, query=query)
         if view == HISTORY_VIEW_MOST_PLAYED:
             return self.grouped_history(limit=limit, query=query, most_played_first=True)

@@ -10748,3 +10748,74 @@ msgstr "{field} (different values)"
 
 msgid "Vazio mantém o valor de cada faixa."
 msgstr "Leaving this blank keeps each track's value."
+
+msgid "Recentes"
+msgstr "Recent"
+
+msgid "Uma linha por item, do mais recente para o mais antigo. Ouvir de novo leva o item para o topo."
+msgstr "One row per item, newest first. Playing an item again moves it to the top."
+
+msgid "Cada reprodução em uma linha, da mais nova para a mais antiga."
+msgstr "Every play on its own row, newest first."
+
+msgid "Uma linha por item, do mais tocado para o menos tocado."
+msgstr "One row per item, most played first."
+
+msgid "{count} item no histórico."
+msgid_plural "{count} itens no histórico."
+msgstr[0] "{count} item in the history."
+msgstr[1] "{count} items in the history."
+
+msgid "&Adicionar à fila"
+msgstr "&Add to queue"
+
+msgid "Re&mover do histórico"
+msgstr "Re&move from history"
+
+msgid "Re&mover entrada"
+msgstr "Re&move entry"
+
+msgid "hoje, {time}"
+msgstr "today, {time}"
+
+msgid "ontem, {time}"
+msgstr "yesterday, {time}"
+
+msgid "{weekday}, {time}"
+msgstr "{weekday}, {time}"
+
+msgid "{day}/{month}/{year} {time}"
+msgstr "{month}/{day}/{year} {time}"
+
+msgid "segunda-feira"
+msgstr "Monday"
+
+msgid "terça-feira"
+msgstr "Tuesday"
+
+msgid "quarta-feira"
+msgstr "Wednesday"
+
+msgid "quinta-feira"
+msgstr "Thursday"
+
+msgid "sexta-feira"
+msgstr "Friday"
+
+msgid "sábado"
+msgstr "Saturday"
+
+msgid "domingo"
+msgstr "Sunday"
+
+msgid "arquivo local"
+msgstr "local file"
+
+msgid "vídeo do YouTube"
+msgstr "YouTube video"
+
+msgid "rádio"
+msgstr "radio"
+
+msgid "link"
+msgstr "link"

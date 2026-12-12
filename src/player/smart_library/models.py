@@ -152,7 +152,7 @@ class HistoryEntry:
 
 @dataclass(frozen=True)
 class HistorySummary:
-    """Uma mídia no histórico agrupado: quantas vezes e quando pela última vez."""
+    """Uma mídia nos modos Recentes e Mais tocadas: quantas vezes e quando pela última vez."""
 
     media_path: str
     label: str
