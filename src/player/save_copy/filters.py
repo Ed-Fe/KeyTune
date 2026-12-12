@@ -197,12 +197,17 @@ def _parse_peak(value):
     return peak if math.isfinite(peak) and peak > 0 else None
 
 
+# Abaixo disto o ganho arredondado a duas casas daria 0,00 dB.
+_NO_GAIN_DB = 0.005
+
+
 def replaygain_gain_db(info, mode):
     """O ganho em dB que o player daria a este arquivo no modo *mode*; None sem ganho.
 
     Como o MPV: sem o ganho da faixa o arquivo não tem ReplayGain; no modo por
     álbum vale o do álbum quando existe. O pico gravado limita o ganho para não
-    estourar (a proteção contra clipping que o MPV liga por padrão).
+    estourar (a proteção contra clipping que o MPV liga por padrão). Um
+    ganho que arredonda para 0,00 dB também conta como sem ganho.
     """
     mode = normalize_replaygain_mode(mode)
     if mode == REPLAYGAIN_OFF or info is None:
@@ -224,6 +229,10 @@ def replaygain_gain_db(info, mode):
                 gain, peak = album_r128, None
     if peak is not None:
         gain = min(gain, -20.0 * math.log10(peak))
+    # Um ganho que arredonda para 0,00 dB (comum quando o pico 1,0 corta um
+    # ganho positivo) não muda o som: não conta como efeito.
+    if abs(gain) < _NO_GAIN_DB:
+        return None
     return round(gain, 2)
 
 

@@ -12,7 +12,7 @@ from ..download.ffmpeg import FFMPEG_EXECUTABLE_NAME, FFPROBE_EXECUTABLE_NAME
 from ..equalizer.effects import build_mpv_effect_filter, effect_labels, normalize_effect
 from ..i18n import _
 from ..log import get_logger
-from ..process_control import CancelToken
+from ..process_control import CancelToken, run_cancellable
 from .capabilities import has_afir_irnorm, has_rubberband
 from .effects import EFFECT_PITCH, EFFECT_SPECIAL, EFFECT_SPEED, EffectSnapshot, effective_selection
 from .filters import applied_effects, replaygain_gain_db
@@ -69,6 +69,7 @@ def run_save_copy(
     _check_ffmpeg_capabilities(ffmpeg_path, snapshot, chosen)
 
     info = probe_media(ffprobe_path, source)
+    _raise_if_cancelled(cancel_token)
     first_audio_stream(info)
     replaygain_db = replaygain_gain_db(info, snapshot.replaygain_mode)
     # Daqui em diante só contam os efeitos que entram mesmo no filtro: o
@@ -90,21 +91,29 @@ def run_save_copy(
     measured_bit_rate = 0
     if needs_measured_bit_rate(info, extension):
         measured_bit_rate = measure_stream_bit_rate(
-            ffprobe_path, source, first_audio_stream(info).index, info.duration_seconds
+            ffprobe_path,
+            source,
+            first_audio_stream(info).index,
+            info.duration_seconds,
+            cancel_token=cancel_token,
         )
+        _raise_if_cancelled(cancel_token)
 
     # O progresso conta o tempo da cópia, que encolhe ou estica com a velocidade.
     duration = info.duration_seconds
     if EFFECT_SPEED in chosen and snapshot.speed > 0:
         duration /= float(snapshot.speed)
 
-    try:
-        part_path = create_part_file(directory, extension)
-    except OSError as exc:
-        raise RuntimeError(_("Não foi possível usar a pasta de destino escolhida.")) from exc
+    part_path = None
     try:
         with tempfile.TemporaryDirectory(prefix="keytune-save-copy-") as work_dir:
-            cover_attachment = _extract_matroska_cover(ffmpeg_path, source, info, extension, work_dir)
+            cover_attachment = _extract_matroska_cover(ffmpeg_path, source, info, extension, work_dir, cancel_token)
+            # O temporário só nasce agora: cancelar antes disso não deixa nada na pasta.
+            _raise_if_cancelled(cancel_token)
+            try:
+                part_path = create_part_file(directory, extension)
+            except OSError as exc:
+                raise RuntimeError(_("Não foi possível usar a pasta de destino escolhida.")) from exc
             command = build_save_copy_command(
                 ffmpeg_path,
                 source,
@@ -120,8 +129,7 @@ def run_save_copy(
             run_ffmpeg(command, duration, progress_callback, cancel_token)
         if extension in OGG_COVER_EXTENSIONS and info.cover_streams:
             copy_ogg_pictures(source, part_path)
-        if cancel_token is not None and cancel_token.cancelled:
-            raise ConversionCancelled(_("Conversão cancelada."))
+        _raise_if_cancelled(cancel_token)
         output_path = claim_final_name(
             part_path,
             directory,
@@ -129,29 +137,33 @@ def run_save_copy(
         )
     except BaseException:
         # Só o temporário é nosso: nada pela metade fica para trás.
-        remove_part_file(part_path)
+        if part_path is not None:
+            remove_part_file(part_path)
         raise
     return str(output_path)
 
 
-def _extract_matroska_cover(ffmpeg_path, source, info, extension, work_dir):
+def _raise_if_cancelled(cancel_token: CancelToken | None) -> None:
+    if cancel_token is not None and cancel_token.cancelled:
+        raise ConversionCancelled(_("Conversão cancelada."))
+
+
+def _extract_matroska_cover(ffmpeg_path, source, info, extension, work_dir, cancel_token=None):
     """A capa do Matroska copiada para *work_dir*, para virar anexo; None sem ela.
 
     O FFmpeg lê o anexo da capa como uma imagem, que copiada viraria uma faixa
     de vídeo; por isso ela é extraída e anexada de novo. Se falhar, a cópia
-    sai sem a capa.
+    sai sem a capa. Cancelar o *cancel_token* mata o FFmpeg na hora.
     """
     stream = matroska_cover_stream(info, extension)
     if stream is None:
         return None
     attachment = cover_attachment_for(stream, Path(work_dir) / "cover")
     try:
-        completed = subprocess.run(
+        completed = run_cancellable(
             extract_cover_bytes_command(ffmpeg_path, source, stream, attachment.path),
-            check=False,
-            capture_output=True,
             timeout=_COVER_TIMEOUT_SECONDS,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            cancel_token=cancel_token,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None

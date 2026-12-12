@@ -323,7 +323,7 @@ class AppCommandsMixin:
         step(self._shutdown_autodj_service)
         step(self._shutdown_download)
         step(self._shutdown_convert)
-        step(self._shutdown_save_copy)
+        step(self._begin_save_copy_shutdown)
         step(self._shutdown_tag_editor)
 
         # Signal every background worker to stop up front so their shutdown
@@ -346,6 +346,7 @@ class AppCommandsMixin:
         step(self._finish_player_backend_shutdown)
         step(self._finish_smart_library_shutdown)
         step(self._finish_tag_editor_shutdown)
+        step(self._finish_save_copy_shutdown)
         step(self._shutdown_smtc_service)
         step(self._unregister_global_hotkeys)
         step(self._shutdown_tray)

@@ -134,7 +134,7 @@ class SaveCopyOutcomeTests(unittest.TestCase):
         self.assertTrue(self.token.cancelled)
 
     def test_shutdown_cancels_a_running_copy(self):
-        self.frame._shutdown_save_copy()
+        self.frame._begin_save_copy_shutdown()
         self.assertTrue(self.token.cancelled)
 
     def test_shutdown_waits_for_the_copy_to_clean_up(self):
@@ -148,9 +148,18 @@ class SaveCopyOutcomeTests(unittest.TestCase):
         thread = threading.Thread(target=worker, daemon=True)
         self.frame._save_copy_thread = thread
         thread.start()
-        self.frame._shutdown_save_copy()
+        # O começo só cancela; a espera fica para depois de gravar a sessão.
+        with patch.object(thread, "join", wraps=thread.join) as join:
+            self.frame._begin_save_copy_shutdown()
+            join.assert_not_called()
+            self.frame._finish_save_copy_shutdown()
+            join.assert_called_once()
         self.assertTrue(cleaned.is_set())
         self.assertFalse(thread.is_alive())
+
+    def test_finishing_the_shutdown_without_a_copy_does_nothing(self):
+        self.frame._save_copy_thread = None
+        self.frame._finish_save_copy_shutdown()
 
 
 @unittest.skipIf(wx is None, "wx indisponível")

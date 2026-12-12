@@ -60,3 +60,30 @@ class CancelToken:
             processes = list(self._processes)
         for process in processes:
             terminate_process_tree(process)
+
+
+def run_cancellable(command, *, timeout, cancel_token=None, **popen_kwargs) -> subprocess.CompletedProcess:
+    """Como ``subprocess.run(command, capture_output=True, timeout=timeout)``, mas cancelável.
+
+    O processo fica preso ao *cancel_token*: cancelar o mata na hora, em vez de
+    esperar o fim dele, e quem chamou vê um código de saída diferente de zero.
+    Levanta ``OSError`` se não der para iniciar e ``subprocess.TimeoutExpired``
+    (já com o processo morto) se passar de *timeout* segundos.
+    """
+    popen_kwargs.setdefault("creationflags", getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **popen_kwargs)
+    try:
+        if cancel_token is not None:
+            cancel_token.attach(process)
+        try:
+            stdout, stderr = process.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            terminate_process_tree(process)
+            process.communicate()
+            raise
+    finally:
+        # Nada fica rodando para trás, nem se a espera for interrompida.
+        if process.poll() is None:
+            terminate_process_tree(process)
+            process.wait()
+    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)

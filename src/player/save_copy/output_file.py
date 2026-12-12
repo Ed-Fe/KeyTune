@@ -14,6 +14,10 @@ from pathlib import Path
 import tempfile
 
 from ..i18n import _
+from ..log import get_logger
+
+
+_logger = get_logger(__name__)
 
 
 PART_PREFIX = ".keytune-copy-"
@@ -28,8 +32,34 @@ def create_part_file(directory, extension: str) -> Path:
     """
     suffix = f".part.{extension}" if extension else ".part"
     descriptor, path = tempfile.mkstemp(prefix=PART_PREFIX, suffix=suffix, dir=str(directory))
-    os.close(descriptor)
+    try:
+        if os.name != "nt":
+            # O mkstemp cria só para o dono (0600) e o nome final herda isso:
+            # a cópia ganha as permissões de um arquivo novo qualquer.
+            try:
+                os.fchmod(descriptor, 0o666 & ~_current_umask())
+            except OSError:
+                pass
+    finally:
+        os.close(descriptor)
     return Path(path)
+
+
+def _current_umask() -> int:
+    """A umask do processo, sem afrouxá-la nem por um instante."""
+    try:
+        with open("/proc/self/status", encoding="ascii", errors="replace") as status:
+            for line in status:
+                if line.startswith("Umask:"):
+                    return int(line.split()[1], 8)
+    except (OSError, ValueError, IndexError):
+        pass
+    # Sem /proc (macOS): ler a umask exige trocá-la; a troca temporária é pela
+    # mais restrita, para um arquivo criado por outra thread nesse meio tempo
+    # nunca sair mais aberto do que devia.
+    previous = os.umask(0o077)
+    os.umask(previous)
+    return previous
 
 
 def _move_without_replacing(source: Path, target: Path) -> None:
@@ -49,7 +79,11 @@ def _move_without_replacing(source: Path, target: Path) -> None:
             raise FileExistsError(str(target)) from None
         os.rename(source, target)
         return
-    os.remove(source)
+    try:
+        os.remove(source)
+    except OSError:
+        # A cópia já está no nome final: sobra só o temporário, não um erro.
+        _logger.warning("Could not remove the temporary copy %s after linking it", source, exc_info=True)
 
 
 def claim_final_name(part_path, directory, name_for) -> Path:

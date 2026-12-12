@@ -6,12 +6,16 @@ import base64
 import importlib
 import importlib.util
 import json
+import os
 import pathlib
 import shutil
+import stat
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import types
 import unittest
 from unittest.mock import patch
@@ -85,9 +89,11 @@ plan = _MODULES["player.save_copy.plan"]
 save_runner = _MODULES["player.save_copy.runner"]
 snapshot_module = _MODULES["player.save_copy.snapshot"]
 
+from player import process_control  # noqa: E402
 from player.convert import probe as probe_module  # noqa: E402
 from player.convert.probe import MediaInfo, StreamInfo, parse_probe_output  # noqa: E402
 from player.convert.runner import ConversionCancelled  # noqa: E402
+from player.process_control import CancelToken  # noqa: E402
 from player.replaygain import REPLAYGAIN_ALBUM, REPLAYGAIN_OFF, REPLAYGAIN_TRACK  # noqa: E402
 
 EffectSnapshot = effects.EffectSnapshot
@@ -315,6 +321,20 @@ class FilterGraphTests(unittest.TestCase):
         self.assertIsNone(filters.replaygain_gain_db(_info(MP3, tags=(("REPLAYGAIN_ALBUM_GAIN", "-3 dB"),)), REPLAYGAIN_ALBUM))
         self.assertEqual(filters.replaygain_gain_db(_info(MP3, tags=(("R128_TRACK_GAIN", "-512"),)), REPLAYGAIN_TRACK), 3.0)
 
+    def test_a_gain_that_rounds_to_zero_is_no_replaygain(self):
+        # Ganho positivo cortado pelo pico 1,0: daria 0,00 dB, que não muda o som.
+        capped = _info(MP3, tags=(("REPLAYGAIN_TRACK_GAIN", "+3.50 dB"), ("REPLAYGAIN_TRACK_PEAK", "1.0")))
+        self.assertIsNone(filters.replaygain_gain_db(capped, REPLAYGAIN_TRACK))
+        tiny = _info(MP3, tags=(("REPLAYGAIN_TRACK_GAIN", "-0.004 dB"),))
+        self.assertIsNone(filters.replaygain_gain_db(tiny, REPLAYGAIN_TRACK))
+        self.assertEqual(
+            filters.replaygain_gain_db(_info(MP3, tags=(("REPLAYGAIN_TRACK_GAIN", "-0.01 dB"),)), REPLAYGAIN_TRACK),
+            -0.01,
+        )
+        snapshot = EffectSnapshot(pitch_semitones=2, replaygain_mode=REPLAYGAIN_TRACK, media_has_replaygain=True)
+        gain = filters.replaygain_gain_db(capped, snapshot.replaygain_mode)
+        self.assertEqual(filters.applied_effects(snapshot, ALL, replaygain_db=gain), ("pitch",))
+
     def test_graphs_are_wired_to_the_audio_track(self):
         graph = filters.build_filter_graph(EffectSnapshot(special_effect="8d", pitch_semitones=1), ALL)
         self.assertTrue(filters.is_complex_graph(graph))
@@ -382,6 +402,9 @@ class SaveCopyCommandTests(unittest.TestCase):
         vorbis = StreamInfo(0, "audio", "vorbis", sample_rate=44100, bit_rate=187000)
         command = _command("C:\\m\\a.ogg", _info(vorbis), EffectSnapshot(pitch_semitones=1), measured_bit_rate=99000)
         self.assertEqual(_pairs(command, "-b:a"), ["187k"])
+        # 640 é uma taxa comum, mas o limite de cada codificador continua valendo.
+        command = _command("C:\\m\\a.opus", _info(opus), EffectSnapshot(pitch_semitones=1), measured_bit_rate=650_000)
+        self.assertEqual(_pairs(command, "-b:a"), ["512k"])
 
     def test_bitrates_snap_down_to_a_common_rate(self):
         self.assertEqual(plan.snap_bitrate_kbps(115.3), 112)
@@ -389,6 +412,18 @@ class SaveCopyCommandTests(unittest.TestCase):
         self.assertEqual(plan.snap_bitrate_kbps(63.6), 64)
         self.assertEqual(plan.snap_bitrate_kbps(96), 96)
         self.assertEqual(plan.snap_bitrate_kbps(20), 20)
+        # Até 3% abaixo de uma taxa comum sobe para ela; mais que isso desce.
+        self.assertEqual(plan.snap_bitrate_kbps(94.5), 96)
+        self.assertEqual(plan.snap_bitrate_kbps(92), 80)
+        self.assertEqual(plan.snap_bitrate_kbps(625), 640)
+        self.assertEqual(plan.snap_bitrate_kbps(700), 640)
+        self.assertEqual(plan.snap_bitrate_kbps(600), 512)
+
+    def test_the_common_rates_match_android(self):
+        self.assertEqual(
+            plan._COMMON_BITRATES_KBPS,
+            (32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512, 640),
+        )
 
     def test_only_audio_without_a_header_bitrate_is_measured(self):
         opus = StreamInfo(0, "audio", "opus", sample_rate=48000)
@@ -698,7 +733,9 @@ class RunSaveCopyTests(unittest.TestCase):
         self.source.write_bytes(b"fake")
         self.info = _info(MP3, duration=10.0, tags=(("title", "Canção"),))
 
-    def _run(self, snapshot, selected=ALL, *, rubberband=True, irnorm=True, run_ffmpeg=None, measured=0, **kwargs):
+    def _run(
+        self, snapshot, selected=ALL, *, rubberband=True, irnorm=True, run_ffmpeg=None, measured=0, measure=None, **kwargs
+    ):
         def render(command, *_args):
             # O FFmpeg de mentira grava no destino do comando, como o de verdade.
             pathlib.Path(command[-1]).write_bytes(b"copia")
@@ -708,7 +745,7 @@ class RunSaveCopyTests(unittest.TestCase):
         with patch.object(save_runner, "has_rubberband", return_value=rubberband), patch.object(
             save_runner, "has_afir_irnorm", return_value=irnorm
         ), patch.object(save_runner, "probe_media", return_value=self.info), patch.object(
-            save_runner, "measure_stream_bit_rate", return_value=measured
+            save_runner, "measure_stream_bit_rate", return_value=measured, side_effect=measure
         ) as self.measure_mock, patch.object(
             save_runner, "run_ffmpeg", side_effect=render
         ) as runner_mock:
@@ -790,6 +827,40 @@ class RunSaveCopyTests(unittest.TestCase):
 
         with self.assertRaises(ConversionCancelled):
             self._run(EffectSnapshot(pitch_semitones=2), run_ffmpeg=fail)
+        self.assertEqual(list((self.directory / "saida").iterdir()), [])
+
+    def test_cancelling_while_measuring_stops_before_any_file(self):
+        self.source = self.directory / "voz.opus"
+        self.source.write_bytes(b"fake")
+        self.info = _info(StreamInfo(0, "audio", "opus", sample_rate=48000), bit_rate=154000)
+        token = CancelToken()
+
+        def measure(*_args, cancel_token=None):
+            # O ffprobe é preso ao token: cancelar o mata e a medida volta vazia.
+            self.assertIs(cancel_token, token)
+            token.cancel()
+            return 0
+
+        with self.assertRaises(ConversionCancelled):
+            self._run(EffectSnapshot(pitch_semitones=2), measure=measure, cancel_token=token)
+        self.assertEqual(list((self.directory / "saida").iterdir()), [])
+
+    def test_cancelling_while_extracting_the_cover_stops_before_any_file(self):
+        self.source = self.directory / "faixa.mka"
+        self.source.write_bytes(b"fake")
+        self.info = _info(StreamInfo(0, "audio", "flac", sample_rate=44100), COVER)
+        token = CancelToken()
+
+        def extract(command, *, timeout, cancel_token=None):
+            self.assertIs(cancel_token, token)
+            token.cancel()
+            return subprocess.CompletedProcess(command, -9, b"", b"")
+
+        with patch.object(save_runner, "run_cancellable", side_effect=extract) as run, self.assertRaises(
+            ConversionCancelled
+        ):
+            self._run(EffectSnapshot(pitch_semitones=2), cancel_token=token)
+        run.assert_called_once()
         self.assertEqual(list((self.directory / "saida").iterdir()), [])
 
     def test_an_existing_file_is_never_overwritten_or_removed(self):
@@ -899,6 +970,46 @@ class OutputFileTests(unittest.TestCase):
         self.assertTrue((self.directory / "b.mp3").exists())
         self.assertFalse(part.exists())
 
+    @unittest.skipIf(sys.platform.startswith("win"), "permissões POSIX")
+    def test_the_copy_gets_the_usual_permissions(self):
+        # O mkstemp cria 0600; a cópia deve sair como qualquer arquivo novo.
+        previous = os.umask(0o027)
+        try:
+            part = output_file.create_part_file(self.directory, "mp3")
+        finally:
+            os.umask(previous)
+        self.assertEqual(stat.S_IMODE(part.stat().st_mode), 0o640)
+        final = output_file.claim_final_name(part, self.directory, lambda counter: f"a{counter}.mp3")
+        self.assertEqual(stat.S_IMODE(final.stat().st_mode), 0o640)
+
+    def test_the_umask_is_read_without_changing_it(self):
+        previous = os.umask(0o027)
+        try:
+            self.assertEqual(output_file._current_umask(), 0o027)
+            with patch("builtins.open", side_effect=OSError("sem /proc")):
+                self.assertEqual(output_file._current_umask(), 0o027)
+            self.assertEqual(os.umask(0o027), 0o027)
+        finally:
+            os.umask(previous)
+
+    @unittest.skipIf(sys.platform.startswith("win"), "o Windows usa rename, sem link")
+    def test_a_linked_copy_counts_even_if_the_temporary_stays(self):
+        part = output_file.create_part_file(self.directory, "mp3")
+        part.write_bytes(b"nova")
+        real_remove = os.remove
+
+        def refuse_part(path):
+            if pathlib.Path(path) == part:
+                raise PermissionError("em uso")
+            real_remove(path)
+
+        with patch.object(output_file.os, "remove", side_effect=refuse_part), self.assertLogs(
+            output_file._logger, "WARNING"
+        ):
+            final = output_file.claim_final_name(part, self.directory, lambda counter: "a.mp3")
+        self.assertEqual(final, self.directory / "a.mp3")
+        self.assertEqual(final.read_bytes(), b"nova")
+
     def test_removing_the_temporary_file_never_fails(self):
         part = output_file.create_part_file(self.directory, "mp3")
         output_file.remove_part_file(part)
@@ -961,19 +1072,59 @@ class OggCoverTests(unittest.TestCase):
 class MeasureBitRateTests(unittest.TestCase):
     def test_the_packets_of_the_track_are_summed(self):
         completed = subprocess.CompletedProcess(["ffprobe"], 0, stdout="400,\n600\n\n1000\n", stderr="")
-        with patch.object(probe_module.subprocess, "run", return_value=completed) as run:
-            self.assertEqual(probe_module.measure_stream_bit_rate("ffprobe", "a.opus", 0, 2.0), 8000)
+        token = CancelToken()
+        with patch.object(process_control, "run_cancellable", return_value=completed) as run:
+            self.assertEqual(
+                probe_module.measure_stream_bit_rate("ffprobe", "a.opus", 0, 2.0, cancel_token=token), 8000
+            )
         command = run.call_args.args[0]
         self.assertEqual(command[command.index("-select_streams") + 1], "0")
         self.assertIn("packet=size", command)
+        self.assertIs(run.call_args.kwargs["cancel_token"], token)
 
     def test_failures_measure_nothing(self):
         failed = subprocess.CompletedProcess(["ffprobe"], 1, stdout="", stderr="erro")
-        with patch.object(probe_module.subprocess, "run", return_value=failed):
+        with patch.object(process_control, "run_cancellable", return_value=failed):
             self.assertEqual(probe_module.measure_stream_bit_rate("ffprobe", "a.opus", 0, 2.0), 0)
-        with patch.object(probe_module.subprocess, "run", side_effect=OSError("sem ffprobe")):
+        with patch.object(process_control, "run_cancellable", side_effect=OSError("sem ffprobe")):
+            self.assertEqual(probe_module.measure_stream_bit_rate("ffprobe", "a.opus", 0, 2.0), 0)
+        with patch.object(process_control, "run_cancellable", side_effect=subprocess.TimeoutExpired("ffprobe", 1)):
             self.assertEqual(probe_module.measure_stream_bit_rate("ffprobe", "a.opus", 0, 2.0), 0)
         self.assertEqual(probe_module.measure_stream_bit_rate("ffprobe", "a.opus", 0, 0.0), 0)
+
+
+class RunCancellableTests(unittest.TestCase):
+    def _sleeper(self, seconds):
+        return [sys.executable, "-c", f"import time; print('ok', flush=True); time.sleep({seconds})"]
+
+    def test_the_output_is_captured_like_subprocess_run(self):
+        completed = process_control.run_cancellable(
+            [sys.executable, "-c", "print('olá')"], timeout=30, text=True, encoding="utf-8"
+        )
+        self.assertEqual(completed.returncode, 0)
+        self.assertEqual(completed.stdout.strip(), "olá")
+
+    def test_cancelling_kills_the_process_at_once(self):
+        token = CancelToken()
+        timer = threading.Timer(0.3, token.cancel)
+        timer.start()
+        self.addCleanup(timer.cancel)
+        started = time.monotonic()
+        completed = process_control.run_cancellable(self._sleeper(30), timeout=60, cancel_token=token)
+        self.assertLess(time.monotonic() - started, 10)
+        self.assertNotEqual(completed.returncode, 0)
+
+    def test_an_already_cancelled_token_kills_it_too(self):
+        token = CancelToken()
+        token.cancel()
+        completed = process_control.run_cancellable(self._sleeper(30), timeout=60, cancel_token=token)
+        self.assertNotEqual(completed.returncode, 0)
+
+    def test_the_timeout_kills_the_process(self):
+        started = time.monotonic()
+        with self.assertRaises(subprocess.TimeoutExpired):
+            process_control.run_cancellable(self._sleeper(30), timeout=0.5)
+        self.assertLess(time.monotonic() - started, 10)
 
 
 def _real_ffmpeg():
@@ -1353,11 +1504,11 @@ class SnapshotFromFrameTests(unittest.TestCase):
             (types.SimpleNamespace(media_has_replaygain=failing), ("normalization",)),
             (types.SimpleNamespace(media_has_replaygain=lambda: True), ("replaygain",)),
         )
-        for player, expected in cases:
-            with self.subTest(player=player):
+        for fake_player, expected in cases:
+            with self.subTest(player=fake_player):
                 frame = _FakeFrame(
                     enabled=False,
-                    player=player,
+                    player=fake_player,
                     audio_normalization_enabled=True,
                     audio_replaygain_mode=REPLAYGAIN_TRACK,
                 )

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import json
 import subprocess
 
+from .. import process_control
 from ..i18n import _
 
 
@@ -173,11 +174,14 @@ def probe_media(ffprobe_path, source_path) -> MediaInfo:
     return parse_probe_output(completed.stdout)
 
 
-def measure_stream_bit_rate(ffprobe_path, source_path, stream_index: int, duration_seconds: float) -> int:
+def measure_stream_bit_rate(
+    ffprobe_path, source_path, stream_index: int, duration_seconds: float, *, cancel_token=None
+) -> int:
     """Taxa de bits real (bits/s) da faixa *stream_index*, somando os pacotes dela.
 
     Serve para o Opus e outros que não dizem a taxa no cabeçalho: a do arquivo
-    inteiro contaria a capa e o contêiner. Devolve 0 se não der para medir.
+    inteiro contaria a capa e o contêiner. Devolve 0 se não der para medir,
+    também quando o *cancel_token* é cancelado (o ffprobe morre na hora).
     """
     if duration_seconds <= 0:
         return 0
@@ -190,15 +194,13 @@ def measure_stream_bit_rate(ffprobe_path, source_path, stream_index: int, durati
         str(source_path),
     ]
     try:
-        completed = subprocess.run(
+        completed = process_control.run_cancellable(
             command,
-            check=False,
-            capture_output=True,
+            timeout=MEASURE_TIMEOUT_SECONDS,
+            cancel_token=cancel_token,
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=MEASURE_TIMEOUT_SECONDS,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except (OSError, subprocess.TimeoutExpired):
         return 0

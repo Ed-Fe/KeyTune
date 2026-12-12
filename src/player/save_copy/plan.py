@@ -69,8 +69,10 @@ _MAX_BITRATE_KBPS = {"libmp3lame": 320, "mp2": 384, "ac3": 640, "wmav1": 320, "w
 _DEFAULT_MAX_BITRATE_KBPS = 512
 _MIN_BITRATE_KBPS = 32
 # Taxas comuns, para onde vai uma taxa medida ou tirada do arquivo inteiro.
-_COMMON_BITRATES_KBPS = (32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512)
+# A lista e a folga são as mesmas do KeyTune para Android: mudar aqui é mudar lá.
+_COMMON_BITRATES_KBPS = (32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512, 640)
 # Folga para cima ao arredondar: a variação de um VBR e o resto do contêiner.
+# Uma taxa comum vale se não passa da medida vezes 1,03.
 _BITRATE_SNAP_TOLERANCE = 1.03
 
 # Contêineres que o FFmpeg não sabe gravar: a cópia vai para outro.

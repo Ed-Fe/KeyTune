@@ -51,17 +51,23 @@ class FrameSaveCopyMixin(TaskProgressMixin):
     def _save_copy_in_progress(self):
         return getattr(self, "_save_copy_token", None) is not None
 
-    def _shutdown_save_copy(self):
-        """Ao fechar: cancela a cópia e espera a thread apagar o arquivo pela metade.
+    def _begin_save_copy_shutdown(self):
+        """Ao fechar: cancela a cópia; a espera fica para ``_finish_save_copy_shutdown``.
+
+        Assim a limpeza da cópia corre junto com a gravação da sessão.
+        """
+        token = getattr(self, "_save_copy_token", None)
+        if token is not None:
+            token.cancel()
+
+    def _finish_save_copy_shutdown(self):
+        """Espera a thread cancelada apagar o arquivo pela metade.
 
         A thread é daemon e morreria junto com o processo antes de limpar.
         """
-        token = getattr(self, "_save_copy_token", None)
-        if token is None:
-            return
-        token.cancel()
         thread = getattr(self, "_save_copy_thread", None)
-        if thread is not None and thread is not threading.current_thread():
+        if thread is not None and thread is not threading.current_thread() and thread.is_alive():
+            _logger.info("Waiting for the cancelled save copy to clean up.")
             thread.join(_SHUTDOWN_WAIT_SECONDS)
 
     # -- Comando -----------------------------------------------------------------
