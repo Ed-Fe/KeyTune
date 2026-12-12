@@ -28,6 +28,25 @@ internal object WebMediaLink {
         return Link(uri.scheme.lowercase(Locale.ROOT) + text.substring(text.indexOf(':')), host, kind)
     }
 
+    /**
+     * How a link opened earlier plays again (from the history or a smart list): the same way
+     * "Open link" plays it. A page goes through the resolver; a direct stream keeps its format.
+     * `null` for YouTube (it plays through KeyTube) and for anything that isn't a web link.
+     */
+    data class Reopen(val url: String, val page: Boolean, val hls: Boolean, val video: Boolean)
+
+    fun reopen(location: String): Reopen? {
+        val link = parse(location) ?: return null
+        if (isYouTube(link.host)) return null
+        return when (link.kind) {
+            Kind.PAGE -> Reopen(location.trim(), page = true, hls = false, video = false)
+            Kind.HLS -> Reopen(location.trim(), page = false, hls = true, video = true)
+            Kind.VIDEO -> Reopen(location.trim(), page = false, hls = false, video = true)
+            Kind.AUDIO -> Reopen(location.trim(), page = false, hls = false, video = false)
+            Kind.PLAYLIST -> null
+        }
+    }
+
     fun sameOrigin(first: String, second: String): Boolean {
         val a = parse(first)?.let { URI(it.url) } ?: return false
         val b = parse(second)?.let { URI(it.url) } ?: return false
