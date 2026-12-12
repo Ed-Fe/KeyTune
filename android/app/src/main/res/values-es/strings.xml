@@ -1425,12 +1425,13 @@
     <string name="prefs_radio_podcasts">Radios y podcasts</string>
     <string name="prefs_radio_podcasts_detail">Tu país en las radios y el país del catálogo de podcasts</string>
     <string name="prefs_radio_heading">Radios en línea</string>
-    <string name="prefs_radio_country">Mi país</string>
+    <string name="prefs_radio_country">País de las radios</string>
     <string name="prefs_radio_country_help">País del inicio de la pestaña Radios y de la búsqueda. Otros países: acciones de cada país, en la carpeta Países de la pestaña.</string>
     <string name="prefs_radio_country_auto">Automático (seguir el sistema)</string>
-    <string name="prefs_podcast_country">País del catálogo</string>
+    <string name="prefs_podcast_country">País de los podcasts</string>
     <string name="prefs_podcast_country_help">Define el país de la búsqueda y de la lista de podcasts más populares.</string>
     <string name="prefs_podcast_country_follow">Usar el país de Radios en línea</string>
+    <string name="prefs_podcast_country_follow_named">Usar el país de las radios en línea (%1$s)</string>
     <string name="play_now">Reproducir ahora</string>
     <string name="external_open_title">Abrir %1$s</string>
     <string name="download_channel">Descargas</string>
@@ -1660,6 +1661,7 @@
     <string name="open_media_link_invalid">No se pudo abrir este enlace multimedia.</string>
     <string name="download_error_stream_unsupported">No se puede descargar este tipo de transmisión.</string>
     <string name="portable_plugins_title">Complementos</string>
+    <string name="portable_plugins_manage">Administrar plugins</string>
     <string name="portable_plugins_preferences_detail">Busca, instala y administra plugins</string>
     <string name="portable_plugins_marketplace">Catálogo de plugins</string>
     <string name="portable_plugins_search">Buscar en el catálogo</string>

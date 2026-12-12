@@ -6343,3 +6343,15 @@ msgstr "Keep the current value"
 
 msgid "Recolher campo"
 msgstr "Collapse field"
+
+msgid "País das rádios"
+msgstr "Radio country"
+
+msgid "País dos podcasts"
+msgstr "Podcast country"
+
+msgid "Seguir as rádios online (%1$s)"
+msgstr "Follow online radio (%1$s)"
+
+msgid "Gerenciar plugins"
+msgstr "Manage plugins"

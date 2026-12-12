@@ -86,10 +86,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - name: Build the exact production Windows runtime package
-        run: python scripts/build_portable_plugin_runtime.py build --build-dir build/portable-view --staging build/portable-view-stage
-      - name: Run the staged production launcher via the application bridge
-        run: python scripts/check_portable_plugin_runtime.py --staging build/portable-view-stage
+      - name: Build the isolated Windows runtime for a source checkout
+        run: python scripts/build_portable_plugin_runtime.py develop
+      - name: Run the Windows plugin via the source checkout bridge
+        run: python scripts/check_portable_plugin_runtime.py --source-checkout
 
   android-proof:
     runs-on: ubuntu-latest

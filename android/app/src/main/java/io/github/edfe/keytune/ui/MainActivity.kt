@@ -28,6 +28,7 @@ import io.github.edfe.keytune.playback.MediaItems
 import io.github.edfe.keytune.playback.WebMediaStreams
 import io.github.edfe.keytune.net.WebPlaylistImport
 import io.github.edfe.keytune.update.UpdateInstaller
+import io.github.edfe.keytune.plugins.ui.PortablePluginsFragment
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -62,6 +63,7 @@ class MainActivity : AppCompatActivity() {
         Tab(R.id.tab_playlists, "tab_playlists", StartScreens.PLAYLISTS) { PlaylistsFragment() },
         Tab(R.id.tab_radios, "tab_radios", StartScreens.RADIOS) { RadiosFragment() },
         Tab(R.id.tab_podcasts, "tab_podcasts", StartScreens.PODCASTS) { PodcastsFragment() },
+        Tab(R.id.tab_plugins, "tab_plugins", StartScreens.PLUGINS) { PortablePluginsFragment.launcher() },
     )
 
     /** Uma aba de baixo; [startKey] é o nome dela em "Abrir ao iniciar" ([StartScreens]). */

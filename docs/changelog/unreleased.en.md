@@ -4,6 +4,8 @@
 
 #### Updates and help
 
+- **Simpler preferences**: Radio and podcasts share one category. Podcasts can follow the radio country or use a separate setting. On Windows, the AutoDJ profile, transitions and effects are under Playback, and logs are under Help > Diagnostics.
+
 - **KeyTune for Android**: stable releases and Android alpha builds ship `KeyTune-Android.apk`, the app for phones with Android 8 or newer, with the library, playlists, radios, podcasts, KeyTube and the equalizer, built for TalkBack. It checks for updates on its own on the channel you choose, stable or alpha, as on Windows. If you installed the GitHub test APK, uninstall KeyTune from your phone once to move to the published version; the settings and lists on that device are erased.
 - **Alpha update channel**: in **Preferences > General**, in the **Updates** group, **Update channel** chooses between **Stable**, the default, and **Alpha (test builds)**. On alpha, KeyTune also offers the test builds, published when the platform changes, and selects the newest stable or alpha release with the right file. They may have bugs, and KeyTune warns about that when you switch channels. On stable, nothing changes: test builds are never offered.
 - **Change history by topic**: in the update dialog and under **Help > Change history**, expand a topic in the tree with Right Arrow and read its text with Tab or Enter.

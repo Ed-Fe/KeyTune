@@ -803,7 +803,7 @@ The list starts at **Home**, with these items:
 
 - **Favorite radio stations**: the ones you marked with `Ctrl+D`.
 - **Recently listened**: the last stations you played.
-- **Radio stations in your country**: those of the country KeyTune treats as yours. By default it is the Windows one; you can choose another in **Preferences > Online radio**, under **My country**, or in the country's actions menu, inside the tab (**Set ... as my country**).
+- **Radio stations in your country**: those of the country KeyTune treats as yours. By default it is the Windows one; you can choose another in **Preferences > Radio and podcasts**, under **Radio country**, or in the country's actions menu, inside the tab (**Set ... as my country**).
 - **Most listened worldwide**.
 - **Countries**: choose a country and see the **Most listened**, **All, in alphabetical order** or **By state or region**.
 - **Genres**: choose a genre to see its stations.
@@ -862,7 +862,7 @@ The list starts at **Home**, with these items:
 - **New episodes from subscriptions**: the newest episodes from all subscriptions together, from the most recent to the oldest. If a feed doesn't respond, the others still show.
 - **Continue listening**: the episodes left halfway, with how many there are.
 - **Recently heard**: the last episodes you played.
-- **Most popular in**: the top podcasts in the country selected in **Preferences > Podcasts > Catalog country**.
+- **Most popular in**: the top podcasts in the country selected in **Preferences > Radio and podcasts > Podcast country**.
 
 Open **Countries** from the Podcasts home and press `Enter` on a country to see its top podcasts. Searches use that country's catalog while you browse its list or a view opened from it. Press `Backspace` to go back. Your default country stays saved in Preferences.
 
@@ -884,7 +884,7 @@ Besides the keys in [How lists work](#how-lists-work):
 
 ### Search and paste a feed address
 
-Type the name of a podcast in the search field (`Alt+D`) and press `Enter`. The **Search by** box (`Alt+B`) chooses what to look for: **Podcasts** or **Episodes**. Outside country browsing, search uses the **Catalog country**. **Follow Online radio** uses the country set in **Preferences > Online radio**.
+Type the name of a podcast in the search field (`Alt+D`) and press `Enter`. The **Search by** box (`Alt+B`) chooses what to look for: **Podcasts** or **Episodes**. Outside country browsing, search uses the **Podcast country**. **Follow Online radio** uses the country set in **Preferences > Radio and podcasts**.
 
 A podcast that is not in Apple's directory also works: paste its feed address (it starts with `http://` or `https://`) in the field and press `Enter`. The list opens its episodes, and you can subscribe with `Ctrl+D`.
 
@@ -1050,7 +1050,7 @@ Each playlist can have its own AutoDJ and its own crossfade. With the playlist o
 
 This way you can have, for example, a party playlist with AutoDJ on and an audiobook playlist with it off, without touching Preferences. When you switch to a tab that has its own settings, the screen reader says what it uses, such as "AutoDJ for this playlist: off". **Playback > AutoDJ > Enable AutoDJ** still changes the default; if the open playlist has its own choice, KeyTune says it stays as it is. The settings are restored with the player and go along when you save the playlist with `Ctrl+Shift+S`. Other players ignore that line of the file.
 
-AutoDJ options are in **Preferences > Playback** and **Additional resources**; see [Settings](#settings).
+Profile, transitions and effects are in **Preferences > Playback > AutoDJ**; installation stays in **Additional resources**. See [Settings](#settings).
 
 ## Customizing the keyboard
 
@@ -1097,7 +1097,7 @@ In **Preferences > General > System tray**, **When minimizing, hide to the syste
 
 ## Settings
 
-Preferences open with `Ctrl+,` and are divided into eight tabs: **General**, **Playback**, **Accessibility**, **Library**, **Download**, **KeyTube**, **Online radio** and **Additional resources**.
+Preferences open with `Ctrl+,` and are divided into eight tabs: **General**, **Playback**, **Accessibility**, **Library**, **Download**, **KeyTube**, **Radio and podcasts** and **Additional resources**.
 
 ### General
 
@@ -1111,9 +1111,9 @@ The **YouTube links** section (Windows) makes KeyTune open the YouTube links cli
 
 The **Updates** section has **Update channel**. **Stable**, the default, gets only the regular versions. **Alpha (test builds)** also gets the test builds, which may have bugs; see [Get test builds (alpha channel)](#get-test-builds-alpha-channel).
 
-The **Log recording** section helps investigate problems. **Record diagnostic logs** writes a log file, in English, to the data folder, useful to attach to a bug report. **Detail level** goes from *Errors only*, the quietest, to *Debug*, which produces large files. **Open log folder** takes you to them.
-
 ### Playback
+
+- **Play DJ effects during transitions**, **AutoDJ profile** and **AutoDJ transition length** apply when AutoDJ is on.
 
 - **Crossfade (seconds)**: the audio overlap between tracks on the automatic change (0 to 12 s). Use 0 to turn it off. Only applies between audio files.
 - **Apply crossfade when changing track manually**: with the option on, the crossfade also applies when you skip forward or back with the controls; by default, only at the natural end of the track. When an AutoDJ transition is ready, skipping forward uses that plan even with the option off.
@@ -1188,9 +1188,10 @@ Gathers the YouTube and YouTube Music options. They only take effect with the in
 - **Content region**: the country used in YouTube and YouTube Music searches. With **Automatic**, YouTube decides from your connection.
 - **Audio of dubbed videos**: some videos come with the original audio and dubs. Here you choose what plays: **Whatever YouTube delivers** (the default), **The video's original** or the dub in a language. Videos without the requested track play normally. A track that isn't the default goes through yt-dlp and takes a few seconds longer to start.
 
-### Online radio
+### Radio and podcasts
 
-- **My country**: the country that opens the home of the **Online radio** tab and that appears as a search option. With **Automatic (follow the system)**, the country set in Windows applies. A country that isn't on the list can be set in the tab itself, in the country's actions menu.
+- **Radio country**: the country that opens the home of the **Online radio** tab and that appears as a search option. With **Automatic (follow the system)**, the country set in Windows applies. A country that isn't on the list can be set in the tab itself, in the country's actions menu.
+- **Podcast country**: **Follow Online radio** uses the same country as radio for search and top podcasts. You can also choose a different country.
 
 ### Additional resources
 
@@ -1207,7 +1208,6 @@ Gathers the optional YouTube and AutoDJ integrations and libraries. Before the f
 **AutoDJ**
 
 - **Download resources and enable AutoDJ**: downloads `librosa`, NumPy, SciPy, Numba and PyAV separately; they don't come in the installer. When you turn it off, the downloaded files stay in place.
-- **Play DJ effects during transitions**, **AutoDJ profile** and **AutoDJ transition length** become available with AutoDJ turned on.
 
 ## Accessibility features
 
@@ -1245,7 +1245,9 @@ To go back, choose **Stable**. KeyTune does not install a version older than the
 
 ## Troubleshooting
 
-**Start with the diagnostics.** **Help > Diagnostics** tests what KeyTune needs to play: the MPV library and its Windows dependencies, starting the player, the audio devices, `yt-dlp`, Node.js, YouTube.js, FFmpeg, the YouTube account and, by resolving a real public video, whether YouTube answers YouTube.js and `yt-dlp`. The report opens in a reading box, with the problems first and, for each one, what to do. **Copy report** puts the text on the clipboard, to attach to a bug report. The diagnostics only read and test; they do not install or change anything.
+**Start with the diagnostics.** **Help > Diagnostics > Run diagnostics...** tests what KeyTune needs to play: the MPV library and its Windows dependencies, starting the player, the audio devices, `yt-dlp`, Node.js, YouTube.js, FFmpeg, the YouTube account and, by resolving a real public video, whether YouTube answers YouTube.js and `yt-dlp`. The report opens in a reading box, with the problems first and, for each one, what to do. **Copy report** puts the text on the clipboard, to attach to a bug report. The diagnostics only read and test; they do not install or change anything.
+
+Under **Help > Diagnostics > Configure logs...**, set up diagnostic logging investigate problems. **Record diagnostic logs** writes a log file, in English, to the data folder, useful to attach to a bug report. **Detail level** goes from *Errors only*, the quietest, to *Debug*, which produces large files. **Open log folder** takes you to them.
 
 If the player cannot start when KeyTune opens, the same diagnostics run by themselves, show the reason, and the app then closes.
 
@@ -1267,13 +1269,13 @@ If the player cannot start when KeyTune opens, the same diagnostics run by thems
 
 **A YouTube video does not play and KeyTune mentions an age restriction.** YouTube only releases these videos to an account with confirmed age. Connect the account in the KeyTube tab (`Ctrl+Shift+Y`), under **Account and library** > **Connect account...**, using an account that has already confirmed its age on YouTube. They play with medium-quality video.
 
-**Other problems.** Turn on log recording in `Ctrl+,` > **General** > **Log recording**. With **Record diagnostic logs** on and the level set to *Debug*, the player writes detailed information to `keytune.log`, in the data folder. **Open log folder** takes you to the file. If you report the problem, attach the log to the issue.
+**Other problems.** Turn on log recording in **Help > Diagnostics > Configure logs...**. With **Record diagnostic logs** on and the level set to *Debug*, the player writes detailed information to `keytune.log`, in the data folder. **Open log folder** takes you to the file. If you report the problem, attach the log to the issue.
 
 ## Plugins and marketplace
 
-Open **Settings > Manage plugins...** to install a `.ktplugin` file or choose **Open marketplace**. Select a plugin, check the author, version, source, permissions and isolation and confirm with **Install and enable**. The manager also enables, disables and uninstalls plugins.
+Open **Plugins > Manage plugins...** to install a `.ktplugin` file or choose **Open marketplace**. Select a plugin, check the author, version, source, permissions and isolation and confirm with **Install and enable**. The manager also enables, disables and uninstalls plugins.
 
-The actions plugins add are in **Settings > Plugin actions**. Plugins can also offer tabs and screens. Install only code from authors you trust: running in a separate process is not a security sandbox. The verification badge indicates a provenance review, not a security guarantee.
+The actions plugins add are in **Plugins > Plugin actions**. Plugins can also offer tabs and screens. Install only code from authors you trust: running in a separate process is not a security sandbox. The verification badge indicates a provenance review, not a security guarantee.
 
 The [development and API 3.0 guide](plugins.en.md) covers the manifest, permissions, methods, events and publishing. It ships with the player and can be read offline; external links require internet.
 
