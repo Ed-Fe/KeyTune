@@ -61,20 +61,24 @@ object EffectCopy {
             val suffix = suffixOf(applied)
             val title = EffectCopyText.title(sourceTitle, suffix)
             val cover = oggCover(input, extension, probe, work)
+            val coverAttachment = matroskaCover(input, extension, probe, work)
 
             val output = File(work, "result.$extension")
-            fun arguments(cover: String?) = try {
-                EffectCopyPlan.arguments(input.path, output.path, probe, effects, selected, title, cover)
+            fun arguments(withCover: Boolean) = try {
+                EffectCopyPlan.arguments(
+                    input.path, output.path, probe, effects, selected, title,
+                    cover.takeIf { withCover }, coverAttachment.takeIf { withCover },
+                )
             } catch (error: IllegalArgumentException) {
                 throw IOException(error.message ?: "Cannot save this file with effects", error)
             }
             val duration = EffectCopyPlan.outputDurationMs(probe, effects, selected)
-            var saved = FfmpegJobs.encode(arguments(cover), duration, onProgress) && output.length() > 0L
-            if (!saved && cover != null) {
-                // A capa nas tags não deve custar a cópia: tenta de novo sem ela.
+            var saved = FfmpegJobs.encode(arguments(true), duration, onProgress) && output.length() > 0L
+            if (!saved && (cover != null || coverAttachment != null)) {
+                // A capa nas tags ou no anexo não deve custar a cópia: tenta de novo sem ela.
                 currentCoroutineContext().ensureActive()
                 output.delete()
-                saved = FfmpegJobs.encode(arguments(null), duration, onProgress) && output.length() > 0L
+                saved = FfmpegJobs.encode(arguments(false), duration, onProgress) && output.length() > 0L
             }
             if (!saved) throw IOException("FFmpeg could not save the copy with effects")
             currentCoroutineContext().ensureActive()
@@ -104,6 +108,22 @@ object EffectCopy {
         val data = file.takeIf { it.isFile }?.readBytes() ?: return null
         file.delete()
         return EffectCopyPlan.pictureBlock(data, png = name.endsWith(".png"), picture.width, picture.height)
+    }
+
+    /**
+     * A capa de um Matroska para voltar como anexo da cópia, como no Windows: o FFmpeg lê o
+     * anexo da imagem como uma faixa de vídeo, que copiada viraria um vídeo de verdade (e o
+     * player abriria a saída de vídeo). Os bytes dela são copiados, como estão, para a pasta de
+     * trabalho. Nula sem capa, fora do Matroska ou se falhar: aí a cópia sai sem a capa.
+     */
+    private suspend fun matroskaCover(
+        input: File, extension: String, probe: ConversionPlan.Probe, work: File,
+    ): EffectCopyPlan.CoverAttachment? {
+        val picture = EffectCopyPlan.matroskaCover(extension, probe) ?: return null
+        val file = File(work, "cover")
+        if (!FfmpegJobs.encode(EffectCopyPlan.coverBytesExtraction(input.path, file.path, picture), null) { }) return null
+        if (!file.isFile || file.length() == 0L) return null
+        return EffectCopyPlan.coverAttachment(picture, file.path)
     }
 
     private const val RUBBERBAND = "rubberband"
