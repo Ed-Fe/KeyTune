@@ -34,7 +34,13 @@ internal object OutputFolders {
     fun keepGrant(context: Context, data: Intent, tree: Uri): Boolean {
         val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         if (flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION == 0) return false
-        runCatching { context.contentResolver.takePersistableUriPermission(tree, flags) }
+        // Só as duas constantes que o takePersistableUriPermission aceita (o lint confere).
+        val keep = if (flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0) {
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        } else {
+            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        }
+        runCatching { context.contentResolver.takePersistableUriPermission(tree, keep) }
         return true
     }
 
