@@ -390,14 +390,14 @@ Conversion uses FFmpeg, the same one as the download. If it isn't found, KeyTune
 
 ### Save a copy with the effects
 
-Found the right pitch or speed for a song? `Ctrl+Alt+S` (or **Playback > Speed and pitch > Save a copy with the current effects**) saves a copy of the file that is playing with the sound you are hearing: pitch, speed, the tab's equalizer, special effect, volume normalization, compressor and ReplayGain. Transitions stay out of the copy: crossfade, AutoDJ mixing, skip silence, the player volume and the announcer.
+Found the right pitch or speed for a song? `Ctrl+Alt+S` (or **Playback > Speed and pitch > Save a copy with the current effects**) saves a copy of the file that is playing with the sound you are hearing: pitch, speed, the tab's equalizer, special effect, volume normalization, compressor and ReplayGain. Left out: crossfade, AutoDJ mixing, skip silence, the player volume and the announcer.
 
 1. Play the file and adjust the pitch (`Shift+]` / `Shift+[`), the speed (`]` / `[`) or the effects.
 2. Press `Ctrl+Alt+S`. The **Save copy** dialog lists, in the **Effects in the copy** group, a checked box for each effect that is on, such as **Pitch: +2 semitones** or **Equalizer: Rock**. Uncheck what you don't want in the copy; the player stays as it is.
 3. In **Save in**, choose **Same folder as the original** or **Another folder...** and use **Choose folder...**.
 4. Press **Save**. KeyTune announces "Copy saved" with the file name.
 
-The copy keeps the original's format and quality: a FLAC stays lossless, and an MP3 keeps its bitrate. Cover art and tags come along, and the name and title get what changed, like `Song (pitch +2, 1.25x).mp3`; other effects show up as "effects". The original is never changed or replaced. In a video, the picture is copied without loss unless the speed changes: then the video is re-encoded at the new pace, which takes longer, and subtitles are left out. Only the first audio track goes into the copy.
+The copy keeps the original's format and quality: a FLAC stays lossless, and an MP3 keeps its bitrate. Lossless audio in a format that can't be re-encoded that way, such as WMA Lossless, becomes FLAC. Cover art and tags come along, and the name and title get what changed, like `Song (pitch +2, 1.25x).mp3`; other effects show up as "effects". The original is never changed or replaced. In a video, the picture is copied without loss unless the speed changes: then the video is re-encoded at the new pace, which takes longer, and subtitles are left out. Only the first audio track goes into the copy.
 
 With no effect on, KeyTune says so and doesn't open the dialog. Press `Ctrl+Alt+S` again while the copy runs to hear the progress or cancel. Only files on the computer can be copied this way; for online media, download first with `Ctrl+Shift+B`.
 

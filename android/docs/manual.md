@@ -427,8 +427,8 @@ Achou o tom ou a velocidade certa para uma música? Em **Mais opções**, na par
 **Reprodução**, logo abaixo de **Tom**, **Salvar cópia com os efeitos atuais** grava uma
 cópia do arquivo que está tocando com o som que você está ouvindo: tom, velocidade,
 equalizador, efeito especial, normalização de volume, compressor e ReplayGain. No
-teclado físico, `Ctrl+Alt+S` faz o mesmo. O crossfade, o AutoDJ, pular silêncio e o
-volume não entram na cópia.
+teclado físico, `Ctrl+Alt+S` faz o mesmo. Ficam de fora o crossfade, o AutoDJ, pular silêncio e o
+volume.
 
 A caixa **Salvar cópia** mostra uma caixa de seleção marcada para cada efeito ligado,
 como **Tom: +2 semitons** ou **Equalizador: Rock**; desmarque o que não quer na cópia.
