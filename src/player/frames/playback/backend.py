@@ -23,9 +23,10 @@ from ...announcements import ANNOUNCE_ERRORS
 
 _logger = get_logger(__name__)
 
-# Um erro nesta janela depois de a faixa começar ainda é falha de abertura
-# (o MPV acusa o "tocando" antes de descobrir que o arquivo está corrompido).
-# Depois disso, a faixa estava tocando de verdade: o erro é avisado, não pulado.
+# Uma faixa que tocou menos que isto (contado enquanto a posição dela anda)
+# ainda não pegou: um erro nela pula para a próxima. Tocou mais, o erro é
+# avisado, não pulado. Conta pela posição, não pelo ``file-loaded``: a faixa
+# pré-carregada abre muito antes de ser ouvida, e um stream pode abrir e travar.
 EARLY_PLAYBACK_FAILURE_WINDOW_S = 5.0
 
 
@@ -359,33 +360,64 @@ class PlayerBackendMixin:
         _logger.debug("End reached on active slot %r; handling media end.", player_key)
         self._handle_media_end()
 
-    def _mark_player_request_started(self, player_key):
+    def _player_request_context(self, player_key, media_path):
+        """O pedido que pôs ``media_path`` no slot, ou None se ele não é desta mídia."""
         request_contexts = getattr(self, "_player_request_contexts", None)
         context = request_contexts.get(player_key) if isinstance(request_contexts, dict) else None
-        if not isinstance(context, dict):
+        if not isinstance(context, dict) or not media_path or context.get("media_path") != media_path:
+            return None
+        return context
+
+    def _note_active_playback_progress(self):
+        """Soma o tempo em que a faixa ativa foi ouvida: a posição dela andou.
+
+        Chamado pelo temporizador de progresso. Parada, pausada ou esperando a
+        rede, a posição não anda e o tempo não conta.
+        """
+        player_key = getattr(self, "_active_player_key", None)
+        context = self._player_request_context(player_key, self._player_loaded_media_path(player_key))
+        player = self._managed_player(player_key) if context is not None else None
+        if player is None:
             return
-        context.setdefault("started_at", time.monotonic())
-        # A faixa tocou: um 403 futuro nela merece uma nova tentativa.
-        retried_keys = getattr(self, "_http_403_ytdlp_retried_media", None)
-        if isinstance(retried_keys, set):
-            retried_keys.discard((player_key, context.get("media_path")))
+        try:
+            playing = bool(player.is_playing())
+            position_ms = player.get_time() if playing else None
+        except Exception:
+            return
+        if position_ms is None or position_ms < 0:
+            context.pop("last_position_ms", None)
+            return
+        now = time.monotonic()
+        previous_position_ms = context.get("last_position_ms")
+        previous_sample_at = context.get("last_sample_at")
+        context["last_position_ms"] = position_ms
+        context["last_sample_at"] = now
+        if previous_position_ms is None or previous_sample_at is None or position_ms <= previous_position_ms:
+            return
+        if not context.get("heard_s"):
+            # A faixa tocou: um 403 futuro nela merece uma nova tentativa.
+            retried_keys = getattr(self, "_http_403_ytdlp_retried_media", None)
+            if isinstance(retried_keys, set):
+                retried_keys.discard((player_key, context.get("media_path")))
+        context["heard_s"] = float(context.get("heard_s") or 0.0) + max(0.0, now - previous_sample_at)
 
     def _player_failed_before_starting(self, player_key, media_path):
         """True when the failing media had not really started playing yet.
 
-        A track that was already playing and then hits an error (a dropped
+        A track that was heard for a while and then hits an error (a dropped
         connection, say) is reported, not skipped: skipping is for tracks
-        that never managed to start, or that failed right after opening.
+        that never got going. Only the time its position was seen moving
+        counts, so a stream that opens and then stalls, or a preloaded track
+        that opened long before it was heard, still skips. Without the
+        request of this media there is no way to tell, so it skips, as
+        before; the skip counter still stops a run of failures.
         """
-        request_contexts = getattr(self, "_player_request_contexts", None)
-        context = request_contexts.get(player_key) if isinstance(request_contexts, dict) else None
-        if not isinstance(context, dict) or context.get("media_path") != media_path:
-            return False
-        started_at = context.get("started_at")
-        return started_at is None or time.monotonic() - started_at < EARLY_PLAYBACK_FAILURE_WINDOW_S
+        context = self._player_request_context(player_key, media_path)
+        if context is None:
+            return True
+        return float(context.get("heard_s") or 0.0) < EARLY_PLAYBACK_FAILURE_WINDOW_S
 
     def _handle_player_started(self, player_key):
-        self._mark_player_request_started(player_key)
         if player_key == getattr(self, "_active_player_key", None):
             self._loaded_media_ended = False
             self._refresh_active_runtime_stream_title(force=True)
@@ -426,9 +458,8 @@ class PlayerBackendMixin:
         return active_index
 
     def _error_recovery_context(self, player_key, media_path):
-        request_contexts = getattr(self, "_player_request_contexts", None)
-        context = request_contexts.get(player_key) if isinstance(request_contexts, dict) else None
-        if isinstance(context, dict) and context.get("media_path") == media_path:
+        context = self._player_request_context(player_key, media_path)
+        if context is not None:
             return (
                 context.get("tab_index"),
                 int(context.get("auto_skip_direction", 0) or 0),

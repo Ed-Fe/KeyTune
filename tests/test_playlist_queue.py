@@ -3,6 +3,7 @@ from __future__ import annotations
 import pathlib
 import sys
 import unittest
+import unittest.mock
 
 
 PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -231,10 +232,47 @@ class PlaylistQueueTests(unittest.TestCase):
         state = self._shuffled_state(["A", "B", "C", "D"])
         self.assertEqual(state.move_in_playback_order(1), "B")
         self.assertEqual(state.move_in_playback_order(-1), "A")
-        # Mesmo repetindo tudo, não há nada ouvido antes de A.
-        self.assertIsNone(state.peek_in_playback_order(-1, wrap=True))
-        self.assertIsNone(state.move_in_playback_order(-1, wrap=True))
+        # Sem repetir tudo, não há nada ouvido antes de A.
+        self.assertIsNone(state.peek_in_playback_order(-1))
+        self.assertIsNone(state.move_in_playback_order(-1))
         self.assertEqual(state.current_media_path, "A")
+        self.assertEqual(state.shuffle_history, ["A", "B"])
+
+    def test_shuffle_previous_at_the_start_wraps_to_the_end_with_repeat_all(self):
+        state = self._shuffled_state(["A", "B", "C", "D"])
+        self.assertEqual(state.move_in_playback_order(1), "B")
+        self.assertEqual(state.move_in_playback_order(-1), "A")
+
+        # Repetindo tudo, Anterior no começo do histórico vai à última da ordem.
+        self.assertEqual(state.peek_in_playback_order(-1, wrap=True), "D")
+        self.assertEqual(state.move_in_playback_order(-1, wrap=True), "D")
+        self.assertEqual(state.playback_order_position, 3)
+        # E segue recuando pela ordem aleatória.
+        self.assertEqual(state.peek_in_playback_order(-1, wrap=True), "C")
+        self.assertEqual(state.move_in_playback_order(-1, wrap=True), "C")
+        # Próximo refaz o caminho de volta até onde se estava.
+        self.assertEqual(state.move_in_playback_order(1, wrap=True), "D")
+        self.assertEqual(state.move_in_playback_order(1, wrap=True), "A")
+        self.assertEqual(state.move_in_playback_order(1, wrap=True), "B")
+
+    def test_shuffle_previous_wraps_with_repeat_all_after_the_history_limit(self):
+        paths = [f"T{number:03d}" for number in range(250)]
+        state = self._shuffled_state(paths)
+        for expected in paths[1:]:
+            self.assertEqual(state.move_in_playback_order(1), expected)
+        self.assertEqual(len(state.shuffle_history), 200)
+        for _step in range(199):
+            state.move_in_playback_order(-1)
+        self.assertEqual(state.shuffle_history_cursor, 0)
+        self.assertEqual(state.current_media_path, "T050")
+
+        # Sem repetir tudo, o começo do histórico é o limite.
+        self.assertIsNone(state.peek_in_playback_order(-1))
+        # Repetindo tudo, recua pela ordem: a faixa antes desta, que já tocou.
+        self.assertEqual(state.move_in_playback_order(-1, wrap=True), "T049")
+        self.assertEqual(state.shuffle_history_cursor, 0)
+        self.assertEqual(len(state.shuffle_history), 200)
+        self.assertEqual(state.move_in_playback_order(1, wrap=True), "T050")
 
     def test_forgetting_ignores_a_track_that_is_not_the_current_history_entry(self):
         state = self._shuffled_state(["A", "B", "C"])
