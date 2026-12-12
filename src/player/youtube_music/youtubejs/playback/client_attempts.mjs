@@ -3,6 +3,7 @@
 // sondagens do arquivo, o SABR), então este módulo não importa o youtubei.js nem o
 // googlevideo, e os testes rodam as tentativas de verdade com respostas de mentira.
 
+import { liveAudioPlaylist } from "../lib/hls.mjs";
 import { asVideoInfo, pickVisionosAudio, requestVisionosPlayer } from "../lib/visionos.mjs";
 import { fallbackError, fallbackReason, networkFailure, statusVerdict } from "./attempts.mjs";
 
@@ -65,16 +66,55 @@ function throwIfOnlyYtDlpOpens(info) {
   return reason;
 }
 
+async function fetchLiveManifest(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`HTTP ${response.status}`);
+  }
+  return response.text();
+}
+
+// Uma transmissão que está no ar: o visionOS já manda o manifesto HLS dela, então o
+// yt-dlp não precisa ser chamado. Para ouvir, vai só a playlist de áudio; com vídeo, o
+// manifesto mestre, e o MPV junta imagem e som. Agendadas, encerradas (DVR) ou sem
+// manifesto voltam nulas, e o throwIfOnlyYtDlpOpens as passa ao yt-dlp, como antes.
+async function liveStream(player, info, { fetchManifest, preferVideo }) {
+  const basic = info.basic_info;
+  const manifestUrl = String(player?.streamingData?.hlsManifestUrl || "");
+  if (!basic.is_live || basic.is_upcoming || basic.is_post_live_dvr || statusVerdict(info) !== "ok" || !manifestUrl) {
+    return null;
+  }
+  if (preferVideo) {
+    return { url: manifestUrl };
+  }
+  try {
+    const audioUrl = liveAudioPlaylist(await fetchManifest(manifestUrl), manifestUrl);
+    return { url: audioUrl || manifestUrl };
+  } catch {
+    // Sem o manifesto lido, o MPV ainda abre o mestre e escolhe sozinho.
+    return { url: manifestUrl };
+  }
+}
+
 // O visionOS vem primeiro: é o cliente que o yt-dlp usa e o único que, hoje, recebe o
 // áudio inteiro sem PO token. Se o YouTube recusar, as tentativas seguintes continuam.
 // Um erro HTTP ou de rede do pedido sobe daqui e o firstStream o anota.
-export async function visionosAttempt(videoId, log, { requestPlayer = requestVisionosPlayer, probes = defaultProbes } = {}) {
+export async function visionosAttempt(
+  videoId,
+  log,
+  { requestPlayer = requestVisionosPlayer, probes = defaultProbes, fetchManifest = fetchLiveManifest, preferVideo = false } = {},
+) {
   let player = await requestPlayer(videoId);
   if (fallbackReason(asVideoInfo(player)) === "blocked") {
     // A sessão de visitante pode ter sido marcada: uma nova, uma vez só.
     player = await requestPlayer(videoId, { renew: true });
   }
   const info = asVideoInfo(player);
+  const live = await liveStream(player, info, { fetchManifest, preferVideo });
+  if (live) {
+    return { info, live };
+  }
   if (throwIfOnlyYtDlpOpens(info) === "blocked") {
     log.fail("visionOS: o YouTube pediu para provar que não é um robô", { blocked: true });
     return null;

@@ -207,6 +207,7 @@ def resolve_stream_playback(
                 normalized_media_path,
                 cookie_header="",
                 user_agent=playback_auth.user_agent if use_saved_auth else "",
+                prefer_video=prefer_video,
             )
             youtubejs_health.record_success()
             _logger.info(
@@ -221,6 +222,7 @@ def resolve_stream_playback(
                 ),
                 display_title=youtubejs_stream.display_title,
                 display_artist=youtubejs_stream.display_artist,
+                is_live=getattr(youtubejs_stream, "is_live", False) is True,
                 resolver="youtubejs",
             )
         except PlaybackRequestSupersededError:
@@ -304,7 +306,13 @@ def resolve_stream_playback(
         {"extractor_args": {"youtube": {"player_client": [normalized_player_client]}}},
     ]
 
-    live_probe_profile = {"extractor_args": {"youtube": {"player_client": [LIVE_PLAYER_CLIENT]}}}
+    # Uma live só traz formatos pelo cliente de lives e sem a conta: com cookies o
+    # yt-dlp pula o visionos, e os outros clientes voltam vazios.
+    live_probe_profile = {
+        "extractor_args": {"youtube": {"player_client": [LIVE_PLAYER_CLIENT]}},
+        "anonymous": True,
+    }
+    already_live_capable = normalized_player_client == LIVE_PLAYER_CLIENT and not has_account_cookies
 
     format_selectors = ["bestaudio/best"]
 
@@ -324,8 +332,8 @@ def resolve_stream_playback(
                         response = extract_yt_dlp_info(
                             normalized_media_path,
                             format_selector=format_selector,
-                            cookie_file_path=base_options.get("cookiefile", ""),
-                            http_headers=base_options.get("http_headers"),
+                            cookie_file_path="" if profile.get("anonymous") else base_options.get("cookiefile", ""),
+                            http_headers=None if profile.get("anonymous") else base_options.get("http_headers"),
                             extractor_args=profile.get("extractor_args"),
                             js_runtimes=base_options.get("js_runtimes"),
                             socket_timeout_seconds=base_options.get("socket_timeout", 0),
@@ -376,8 +384,12 @@ def resolve_stream_playback(
                         )
                 except RuntimeError as exc:
                     local_last_error = _clean_external_tool_error(exc) or str(exc)
-                    if _may_be_hidden_live_broadcast(info) and live_probe_profile not in extractor_profiles:
-                        _logger.info("Empty extractor response; retrying once with the live-capable player client")
+                    if (
+                        (is_live_info(info) or _may_be_hidden_live_broadcast(info))
+                        and not already_live_capable
+                        and live_probe_profile not in extractor_profiles
+                    ):
+                        _logger.info("No playable live stream; retrying once with the live-capable player client")
                         extractor_profiles.append(live_probe_profile)
                     continue
 

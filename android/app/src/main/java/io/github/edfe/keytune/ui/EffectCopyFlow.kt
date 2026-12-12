@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * "Salvar cópia com os efeitos atuais" (a linha das opções do player e o `Ctrl+Alt+S`): só
- * para um arquivo do aparelho e com algum efeito ligado. Abre a caixa [EffectCopyDialog];
+ * para um arquivo do aparelho. Abre mesmo sem efeito ligado, porque a caixa escolhe o tom. Abre a caixa [EffectCopyDialog];
  * com uma cópia andando, diz o andamento e oferece cancelar, como o atalho da conversão.
  */
 object EffectCopyFlow {
@@ -31,11 +31,8 @@ object EffectCopyFlow {
         }
         val app = window.application as KeyTuneApp
         val effects = currentEffects(window, app, item, window.hub.state)
-        val active = EffectCopyPlan.active(effects)
-        if (active.isEmpty()) {
-            window.announce(window.getString(R.string.effect_copy_nothing_active))
-            return
-        }
+        // O tom tem a barra própria na caixa, que começa no do player.
+        val active = EffectCopyPlan.active(effects) - EffectCopyPlan.PITCH
         // O título das tags, que o player lê do arquivo quando ele começa a tocar.
         val playing = window.hub.controller?.takeIf { it.currentMediaItem?.mediaId == item.mediaId }
         val sourceTitle = (playing?.mediaMetadata?.title ?: item.mediaMetadata.title)?.toString()

@@ -13,7 +13,7 @@
 ;   /DSourceDir=...      overrides the PyInstaller payload folder (default ..\dist\KeyTune).
 
 #ifndef AppVersion
-  #define AppVersion "2.6.0"
+  #define AppVersion "3.0.0"
 #endif
 
 ; /DAppVersionInfo=2.7.0.12 sets the four-number file version; the workflow passes

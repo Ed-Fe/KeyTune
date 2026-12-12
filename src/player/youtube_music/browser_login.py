@@ -8,8 +8,10 @@ cookies, sem extensão e sem Playwright:
    instalado num perfil temporário, em music.youtube.com. A pessoa entra na conta e
    fecha a janela. Nada fica escutando enquanto ela digita a senha.
 2. **Leitura, headless.** O KeyTune reabre o mesmo perfil sem janela
-   (``--headless=new``), com ``--remote-debugging-port`` numa porta livre e em
-   ``about:blank``, lê os cookies com ``Storage.getCookies`` (CDP) e fecha com
+   (``--headless=new``), com ``--remote-debugging-port=0`` (o navegador escolhe a
+   porta e a anuncia no ``DevToolsActivePort`` do perfil; o Chrome 158 só escreve
+   esse arquivo com a porta 0) e em ``about:blank``, lê os cookies com
+   ``Storage.getCookies`` (CDP) e fecha com
    ``Browser.close``. Só os cookies do YouTube vão para o arquivo, e só se a sessão
    tiver ``LOGIN_INFO`` e ``SAPISID``.
 
@@ -24,7 +26,6 @@ import glob
 import logging
 import os
 import shutil
-import socket
 import stat
 import subprocess
 import tempfile
@@ -109,6 +110,14 @@ class BrowserLoginCancelledError(RuntimeError):
         super().__init__(message)
 
 
+class _DevToolsUnavailableError(cdp.CDPError):
+    """O navegador headless não abriu o DevTools; ``user_message`` diz como, para a pessoa."""
+
+    def __init__(self, log_message, user_message):
+        super().__init__(log_message)
+        self.user_message = user_message
+
+
 def find_login_browser():
     """O caminho do primeiro Chrome/Brave/Edge instalado e o seu nome. Levanta se não achar."""
     for label, which_name, paths in _LOGIN_BROWSERS:
@@ -122,17 +131,6 @@ def find_login_browser():
     raise RuntimeError(
         _("Não encontrei o Chrome, o Brave nem o Edge instalados para abrir o login.")
     )
-
-
-def _free_tcp_port() -> int:
-    """Uma porta TCP livre no localhost (não 0, que deixa ``navigator.webdriver`` como true).
-
-    Entre fechar este socket e o navegador abrir a porta, outro programa pode pegá-la;
-    por isso a leitura confere a porta e o caminho no ``DevToolsActivePort`` do perfil.
-    """
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as temp_socket:
-        temp_socket.bind(("127.0.0.1", 0))
-        return int(temp_socket.getsockname()[1])
 
 
 def _launch_browser(args):
@@ -395,36 +393,63 @@ class BrowserLoginSession:
                 )
             time.sleep(_POLL_INTERVAL_SECONDS)
 
-    def _wait_for_devtools_endpoint(self, process, expected_port, deadline):
+    def _wait_for_devtools_endpoint(self, process, deadline):
         """Espera o navegador anunciar, no próprio perfil, a porta e o WebSocket."""
         while time.monotonic() < deadline:
             if process.poll() is not None:
-                raise cdp.CDPError("The headless browser exited before opening DevTools.")
+                raise _DevToolsUnavailableError(
+                    "The headless browser exited before opening DevTools.",
+                    _(
+                        "O {browser} fechou sozinho quando o KeyTune o reabriu, sem janela, "
+                        "para pegar a sessão."
+                    ).format(browser=self.browser_label),
+                )
             endpoint = _read_devtools_active_port(self.profile_dir)
             if endpoint is not None:
-                if endpoint[0] != expected_port:
-                    raise cdp.CDPError("DevToolsActivePort names another port.")
                 return endpoint
             time.sleep(_POLL_INTERVAL_SECONDS)
-        raise cdp.CDPError("The headless browser did not open DevTools in time.")
+        raise _DevToolsUnavailableError(
+            "The headless browser did not open DevTools in time.",
+            _(
+                "O {browser} foi reaberto, sem janela, para entregar a sessão, mas não respondeu "
+                "em {seconds} segundos."
+            ).format(browser=self.browser_label, seconds=_HEADLESS_READ_TIMEOUT_SECONDS),
+        )
+
+    def _read_failure(self, what_happened):
+        """A mensagem de uma falha na fase 2: o que aconteceu e o que fazer."""
+        return RuntimeError(
+            _(
+                "Você entrou na conta, mas o KeyTune não conseguiu pegar a sessão do {browser}. "
+                "{what_happened}\n\n"
+                "Feche todas as janelas do {browser} e tente de novo. Se continuar falhando, "
+                "conecte pelo modo Exportar do navegador instalado ou Informar manualmente, "
+                "com um arquivo cookies.txt."
+            ).format(browser=self.browser_label, what_happened=what_happened)
+        )
 
     def read_cookies(self):
         """Fase 2: reabre o perfil headless, com a porta de depuração, e lê os cookies.
 
-        O endereço vem do ``DevToolsActivePort`` deste perfil, com o identificador do
-        navegador; assim, se outro programa tiver pegado a porta, a leitura falha em
-        vez de falar com outro navegador.
+        Com ``--remote-debugging-port=0`` o navegador escolhe a porta e escreve a porta
+        e o caminho do WebSocket, com o identificador do navegador, no
+        ``DevToolsActivePort`` deste perfil. Nenhuma porta fica reservada antes, então
+        outro programa não tem como se passar pelo navegador.
         """
         if self._closed or self._cancelled:
             raise BrowserLoginCancelledError()
         self._wait_until_profile_is_free()
-        port = _free_tcp_port()
-        process = self._launch(["--headless=new", f"--remote-debugging-port={port}", "about:blank"])
+        # A fase 1 não abre porta, mas um arquivo velho apontaria para quem não é este navegador.
+        try:
+            os.remove(os.path.join(self.profile_dir, "DevToolsActivePort"))
+        except OSError:
+            pass
+        process = self._launch(["--headless=new", "--remote-debugging-port=0", "about:blank"])
         read_ok = False
         try:
             deadline = time.monotonic() + _HEADLESS_READ_TIMEOUT_SECONDS
             try:
-                endpoint_port, endpoint_path = self._wait_for_devtools_endpoint(process, port, deadline)
+                endpoint_port, endpoint_path = self._wait_for_devtools_endpoint(process, deadline)
                 cookies = cdp.read_cookies_and_close(
                     endpoint_port,
                     endpoint_path,
@@ -433,10 +458,13 @@ class BrowserLoginSession:
                 )
                 read_ok = True
                 return cookies
+            except _DevToolsUnavailableError as exc:
+                _logger.warning("Browser login: reading cookies over DevTools failed: %s", exc)
+                raise self._read_failure(exc.user_message) from exc
             except cdp.CDPError as exc:
                 _logger.warning("Browser login: reading cookies over DevTools failed: %s", exc)
-                raise RuntimeError(
-                    _("Não consegui ler os cookies do {browser} depois do login. Tente de novo.").format(
+                raise self._read_failure(
+                    _("A conexão com o {browser} caiu enquanto o KeyTune lia os cookies.").format(
                         browser=self.browser_label
                     )
                 ) from exc

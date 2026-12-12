@@ -1748,9 +1748,8 @@
     <string name="effect_copy_suffix_pitch">tom %1$s</string>
     <string name="effect_copy_suffix_effects">efeitos</string>
     <string name="effect_copy_not_local">Salvar uma cópia com os efeitos funciona com arquivos do aparelho. Baixe a mídia primeiro.</string>
-    <string name="effect_copy_nothing_active">Nenhum efeito ativo, não há o que salvar.</string>
     <string name="effect_copy_unsupported">Não dá para salvar uma cópia com efeitos deste arquivo.</string>
-    <string name="effect_copy_none_checked">Deixe pelo menos um efeito marcado.</string>
+    <string name="effect_copy_none_checked">Mude o tom ou deixe pelo menos um efeito marcado.</string>
     <string name="effect_copy_pick_folder">Escolha a pasta onde salvar a cópia.</string>
     <string name="effect_copy_folder_denied">Sem acesso para gravar nessa pasta. Escolha outra pasta de saída.</string>
     <string name="effect_copy_started">Salvando a cópia com os efeitos.</string>
@@ -1759,7 +1758,7 @@
     <string name="effect_copy_keep_running">Continuar salvando</string>
     <string name="effect_copy_cancelled">Cópia com os efeitos cancelada.</string>
     <string name="effect_copy_done">Cópia salva: %1$s.</string>
-    <string name="effect_copy_no_rubberband">O FFmpeg deste aparelho não muda o tom nem a velocidade. Desmarque Tom e Velocidade e tente de novo.</string>
+    <string name="effect_copy_no_rubberband">O FFmpeg deste aparelho não muda o tom nem a velocidade. Volte o tom para o original, desmarque Velocidade e tente de novo.</string>
     <string name="effect_copy_failed">Não foi possível salvar a cópia com os efeitos.</string>
     <string name="audio_track_title">Faixa de áudio</string>
     <string name="audio_track_number">Faixa %1$d</string>

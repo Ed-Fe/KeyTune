@@ -447,7 +447,8 @@ def _build_screens():
         "SaveCopyDialog": lambda parent: SaveCopyDialog(
             parent,
             "faixa.mp3",
-            [("pitch", "Tom: +2 semitons"), ("speed", "Velocidade: 1,25x"), ("equalizer", "Equalizador: Rock & Pop")],
+            [("speed", "Velocidade: 1,25x"), ("equalizer", "Equalizador: Rock & Pop")],
+            pitch_semitones=2,
             settings=AppSettings(),
         ),
         "ShortcutCaptureDialog": lambda parent: ShortcutCaptureDialog(parent, "Reproduzir ou pausar", "Space"),

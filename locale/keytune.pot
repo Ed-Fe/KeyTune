@@ -852,6 +852,10 @@ msgstr ""
 msgid "&Tocar o vídeo do post"
 msgstr ""
 
+#: src/player/save_copy/dialog.py
+msgid "&Tom em semitons:"
+msgstr ""
+
 #: src/player/tags/dialog.py
 msgid "&Título"
 msgstr ""
@@ -1011,6 +1015,10 @@ msgstr ""
 
 #: src/player/frames/playback/live.py
 msgid "A conexão com a transmissão ao vivo foi perdida. Reconectando."
+msgstr ""
+
+#: src/player/youtube_music/browser_login.py
+msgid "A conexão com o {browser} caiu enquanto o KeyTune lia os cookies."
 msgstr ""
 
 #: src/player/frames/youtube_music/auth.py
@@ -3641,6 +3649,10 @@ msgstr ""
 msgid "Começa com http:// ou https://."
 msgstr ""
 
+#: src/player/save_copy/dialog.py
+msgid "Começa no tom do player; 0 mantém o tom original."
+msgstr ""
+
 #: src/player/youtube_music/dialog.py
 msgid "Como &funciona"
 msgstr ""
@@ -4224,10 +4236,6 @@ msgstr ""
 
 #: src/player/frames/radio/actions.py
 msgid "Definir {country} como o meu país"
-msgstr ""
-
-#: src/player/save_copy/dialog.py
-msgid "Deixe pelo menos um efeito marcado para salvar a cópia."
 msgstr ""
 
 #: src/player/keyboard/dialog.py
@@ -7340,6 +7348,10 @@ msgstr ""
 msgid "Mover o item atual para cima na playlist"
 msgstr ""
 
+#: src/player/save_copy/dialog.py
+msgid "Mude o tom ou deixe pelo menos um efeito marcado para salvar a cópia."
+msgstr ""
+
 #: src/player/youtube_music/models.py
 msgid "México"
 msgstr ""
@@ -7516,10 +7528,6 @@ msgstr ""
 
 #: src/player/tags/editor.py
 msgid "Nenhum dos arquivos tem capa."
-msgstr ""
-
-#: src/player/frames/save_copy.py
-msgid "Nenhum efeito ativo, não há o que salvar."
 msgstr ""
 
 #: src/player/frames/podcasts/actions.py
@@ -8018,10 +8026,6 @@ msgstr ""
 
 #: src/player/youtube_music/browser_login.py
 msgid "Não consegui abrir o {browser}. Tente de novo."
-msgstr ""
-
-#: src/player/youtube_music/browser_login.py
-msgid "Não consegui ler os cookies do {browser} depois do login. Tente de novo."
 msgstr ""
 
 #: src/player/frames/radio/directory.py
@@ -9802,6 +9806,14 @@ msgstr ""
 
 #: src/player/youtube_music/browser_login.py
 msgid "O {browser} fechou logo ao abrir, sem mostrar a janela do login. Feche todas as janelas do {browser} e tente de novo."
+msgstr ""
+
+#: src/player/youtube_music/browser_login.py
+msgid "O {browser} fechou sozinho quando o KeyTune o reabriu, sem janela, para pegar a sessão."
+msgstr ""
+
+#: src/player/youtube_music/browser_login.py
+msgid "O {browser} foi reaberto, sem janela, para entregar a sessão, mas não respondeu em {seconds} segundos."
 msgstr ""
 
 #: src/player/youtube_music/auth.py
@@ -12618,6 +12630,10 @@ msgstr ""
 msgid "Todos os arquivos têm capa."
 msgstr ""
 
+#: src/player/save_copy/dialog.py
+msgid "Tom em semitons"
+msgstr ""
+
 #: src/player/frames/playback/controls.py
 msgid "Tom: {pitch}."
 msgstr ""
@@ -13162,6 +13178,10 @@ msgstr ""
 
 #: src/player/frames/podcasts/actions.py
 msgid "Você assina este podcast."
+msgstr ""
+
+#: src/player/youtube_music/browser_login.py
+msgid "Você entrou na conta, mas o KeyTune não conseguiu pegar a sessão do {browser}. {what_happened}\n\nFeche todas as janelas do {browser} e tente de novo. Se continuar falhando, conecte pelo modo Exportar do navegador instalado ou Informar manualmente, com um arquivo cookies.txt."
 msgstr ""
 
 #: src/player/frames/youtube_music/channel_actions.py

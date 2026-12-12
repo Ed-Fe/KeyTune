@@ -5,6 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.test.core.app.ActivityScenario
@@ -31,14 +32,18 @@ class EffectCopyDialogTest {
                 val effects = EffectCopyPlan.Effects(pitchSemitones = 2, speed = 1.25f, normalization = true)
                 EffectCopyDialog.show(
                     activity,
-                    EffectCopyDialog.Job(input, effects, EffectCopyPlan.active(effects), "Song", null, null),
+                    EffectCopyDialog.Job(input, effects, EffectCopyPlan.active(effects) - EffectCopyPlan.PITCH, "Song", null, null),
                 )
                 val dialog = activity.supportFragmentManager.fragments.filterIsInstance<EffectCopyDialog>().single()
                 fun visible() = checkNotNull(dialog.requireDialog().window).decorView.visibleViews()
                 val boxes = visible().filterIsInstance<CheckBox>().toList()
+                // O tom é uma barra que começa no tom do player, não uma caixa.
+                val pitch = visible().filterIsInstance<SeekBar>().single()
+                assertEquals(activity.getString(R.string.pitch_title), pitch.contentDescription)
+                assertEquals(2 - Shortcuts.PITCH_MIN, pitch.progress)
+                assertEquals(PlayerStateText.pitchText(activity, 2), ViewCompat.getStateDescription(pitch))
                 assertEquals(
                     listOf(
-                        activity.getString(R.string.effect_copy_pitch, PlayerStateText.pitchText(activity, 2)),
                         activity.getString(R.string.effect_copy_speed, PlayerStateText.speedText(1.25f)),
                         activity.getString(R.string.effect_copy_normalization),
                     ),
@@ -52,6 +57,8 @@ class EffectCopyDialogTest {
                 val buttons = visible().filterIsInstance<Button>().filter { it !is CheckBox }.map { it.text.toString() }.toList()
                 assertTrue(buttons.any { it.startsWith(activity.getString(R.string.conversion_choose_folder)) })
                 boxes.forEach { it.performClick() }
+                pitch.progress = -Shortcuts.PITCH_MIN
+                assertEquals(activity.getString(R.string.pitch_original), ViewCompat.getStateDescription(pitch))
                 visible().filterIsInstance<Button>().single { it.text == activity.getText(R.string.effect_copy_save) }
                     .performClick()
                 assertTrue(dialog.requireDialog().isShowing)

@@ -72,24 +72,23 @@ class SaveCopySourceTests(unittest.TestCase):
         self.assertEqual(frame._validated_save_copy_source(), "")
         self.assertIn("Ctrl+Shift+B", frame.announcements[0])
 
-    def test_without_active_effects_no_dialog_opens(self):
+    def test_without_active_effects_the_dialog_still_offers_the_pitch(self):
         frame = _Frame(self._file("faixa.mp3"))
         with patch.object(save_copy_frame, "snapshot_from_frame", return_value=EffectSnapshot()), patch.object(
-            save_copy_frame, "SaveCopyDialog"
-        ) as dialog:
+            frame, "_ask_save_copy_options", return_value=None
+        ) as ask:
             frame.on_save_copy_with_effects()
-        dialog.assert_not_called()
-        self.assertEqual(frame.announcements, ["Nenhum efeito ativo, não há o que salvar."])
+        self.assertEqual(ask.call_args.args[1:], ((), 0))
+        self.assertEqual(frame.announcements, [])
 
-    def test_replaygain_on_a_media_without_it_is_no_effect(self):
+    def test_replaygain_on_a_media_without_it_is_not_listed(self):
         frame = _Frame(self._file("faixa.mp3"))
         snapshot = EffectSnapshot(replaygain_mode="track", media_has_replaygain=False)
         with patch.object(save_copy_frame, "snapshot_from_frame", return_value=snapshot), patch.object(
-            save_copy_frame, "SaveCopyDialog"
-        ) as dialog:
+            frame, "_ask_save_copy_options", return_value=None
+        ) as ask:
             frame.on_save_copy_with_effects()
-        dialog.assert_not_called()
-        self.assertEqual(frame.announcements, ["Nenhum efeito ativo, não há o que salvar."])
+        self.assertEqual(ask.call_args.args[1], ())
 
     def test_the_chosen_effects_and_folder_go_to_the_core(self):
         source = self._file("faixa.mp3")
@@ -97,16 +96,45 @@ class SaveCopySourceTests(unittest.TestCase):
         snapshot = EffectSnapshot(pitch_semitones=2, compressor_mode="light")
         started = {}
         with patch.object(save_copy_frame, "snapshot_from_frame", return_value=snapshot), patch.object(
-            frame, "_ask_save_copy_options", return_value=(("pitch",), str(self.dir))
+            frame, "_ask_save_copy_options", return_value=(2, (), str(self.dir))
         ) as ask, patch.object(frame, "_confirm_save_copy_ffmpeg", return_value=False), patch.object(
             frame, "_start_save_copy", side_effect=lambda *args, **kwargs: started.update(args=args, kwargs=kwargs)
         ):
             frame.on_save_copy_with_effects()
-        self.assertEqual(
-            ask.call_args.args[1], (("pitch", "Tom: +2 semitons"), ("compressor", "Compressor: Leve"))
-        )
+        # O tom não é uma caixa: tem o campo próprio, que começa no do player.
+        self.assertEqual(ask.call_args.args[1:], ((("compressor", "Compressor: Leve"),), 2))
         self.assertEqual(started["args"], (source, str(self.dir), snapshot, ("pitch",)))
         self.assertEqual(started["kwargs"], {"install_ffmpeg": False})
+
+    def test_the_pitch_chosen_in_the_dialog_replaces_the_players(self):
+        source = self._file("faixa.mp3")
+        frame = _Frame(source)
+        started = {}
+        with patch.object(
+            save_copy_frame, "snapshot_from_frame", return_value=EffectSnapshot(pitch_semitones=2, normalization=True)
+        ), patch.object(
+            frame, "_ask_save_copy_options", return_value=(-3, ("normalization",), str(self.dir))
+        ), patch.object(frame, "_confirm_save_copy_ffmpeg", return_value=False), patch.object(
+            frame, "_start_save_copy", side_effect=lambda *args, **kwargs: started.update(args=args)
+        ):
+            frame.on_save_copy_with_effects()
+        _source, _folder, snapshot, selected = started["args"]
+        self.assertEqual(snapshot.pitch_semitones, -3)
+        self.assertEqual(selected, ("pitch", "normalization"))
+
+    def test_pitch_back_at_zero_leaves_it_out(self):
+        source = self._file("faixa.mp3")
+        frame = _Frame(source)
+        started = {}
+        with patch.object(
+            save_copy_frame, "snapshot_from_frame", return_value=EffectSnapshot(pitch_semitones=2, normalization=True)
+        ), patch.object(
+            frame, "_ask_save_copy_options", return_value=(0, ("normalization",), str(self.dir))
+        ), patch.object(frame, "_confirm_save_copy_ffmpeg", return_value=False), patch.object(
+            frame, "_start_save_copy", side_effect=lambda *args, **kwargs: started.update(args=args)
+        ):
+            frame.on_save_copy_with_effects()
+        self.assertEqual(started["args"][3], ("normalization",))
 
 
 @unittest.skipIf(wx is None, "wx indisponível")
@@ -168,11 +196,12 @@ class SaveCopyDialogTests(unittest.TestCase):
     def setUpClass(cls):
         cls._app = wx.App.Get() or wx.App()
 
-    def _dialog(self, settings=None):
+    def _dialog(self, settings=None, pitch=2):
         dialog = SaveCopyDialog(
             None,
             "C:\\m\\faixa.mp3",
-            [("pitch", "Tom: +2 semitons"), ("equalizer", "Equalizador: Rock & Pop")],
+            [("speed", "Velocidade: 1,25x"), ("equalizer", "Equalizador: Rock & Pop")],
+            pitch_semitones=pitch,
             settings=settings or AppSettings(),
         )
         self.addCleanup(dialog.Destroy)
@@ -180,15 +209,32 @@ class SaveCopyDialogTests(unittest.TestCase):
 
     def test_every_effect_starts_checked_inside_the_group(self):
         dialog = self._dialog()
-        self.assertEqual(dialog.selected_effects(), ("pitch", "equalizer"))
+        self.assertEqual(dialog.selected_effects(), ("speed", "equalizer"))
         self.assertEqual(dialog.effect_checkboxes[1].GetLabel(), "Equalizador: Rock && Pop")
         for checkbox in dialog.effect_checkboxes:
             self.assertIsInstance(checkbox.GetParent(), wx.StaticBox)
         self.assertEqual(dialog.output_directory(), "C:\\m")
 
+    def test_the_pitch_starts_at_the_players_and_stays_in_range(self):
+        dialog = self._dialog(pitch=2)
+        self.assertEqual(dialog.selected_pitch(), 2)
+        self.assertIsInstance(dialog.pitch_ctrl.GetParent(), wx.StaticBox)
+        self.assertEqual((dialog.pitch_ctrl.GetMin(), dialog.pitch_ctrl.GetMax()), (-12, 12))
+        self.assertEqual(self._dialog(pitch=30).selected_pitch(), 12)
+
+    def test_a_changed_pitch_alone_is_enough_to_save(self):
+        dialog = self._dialog(pitch=0)
+        for checkbox in dialog.effect_checkboxes:
+            checkbox.SetValue(False)
+        dialog.pitch_ctrl.SetValue(-3)
+        with patch.object(dialog, "EndModal") as end_modal, patch("wx.MessageBox") as message_box:
+            dialog._on_confirm(None)
+        message_box.assert_not_called()
+        end_modal.assert_called_once_with(wx.ID_OK)
+
     def test_saving_with_nothing_checked_always_warns(self):
         # Uma caixa, e não um aviso falado que some com os avisos de erro desligados.
-        dialog = self._dialog()
+        dialog = self._dialog(pitch=0)
         for checkbox in dialog.effect_checkboxes:
             checkbox.SetValue(False)
         with patch.object(dialog, "EndModal") as end_modal, patch("wx.MessageBox") as message_box:

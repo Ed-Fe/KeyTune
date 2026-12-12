@@ -1,461 +1,578 @@
 # Manual do KeyTune para Android
 
-Este manual descreve o que o KeyTune para Android faz e onde fica cada coisa. A
-instalação e os primeiros passos estão no [README](../README.pt-BR.md).
+Para instalar o aplicativo e começar a ouvir, consulte o [README](../README.pt-BR.md).
 
-## Recursos
+## Biblioteca
 
-- **Biblioteca:** o usuário escolhe uma pasta (o Android pede a permissão só dela) e
-  navega por pastas e arquivos, as pastas primeiro. **Classificar por** (nome, data de
-  modificação, tipo ou tamanho) e **Ordem** (crescente ou decrescente), nas ações da
-  tela, valem também para a busca e ficam guardados, como no explorador do Windows; a
-  data de criação do Windows não existe no Android. Toca a pasta, com ou sem subpastas,
-  adiciona à fila e busca pelo nome do arquivo ou da pasta em toda a biblioteca escolhida.
-  Pode digitar os termos em qualquer ordem e sem acentos. Nas **Ações**, o **Filtro da busca**
-  permite mostrar só as favoritas, as mídias avaliadas ou as que estão no histórico local,
-  mesmo sem digitar nada. Playlists M3U da pasta tocam
-  direto ou são importadas; caminhos do Windows (`D:\Música\faixa.mp3`) são procurados
-  entre os arquivos da pasta escolhida. **Adicionar a uma playlist** e **Criar playlist
-  com esta pasta**, nas ações da tela e nas de cada pasta, põem as mídias da pasta numa
-  playlist, como o explorador do Windows; nas ações da tela, quando a pasta tem
-  subpastas, o app pergunta se elas entram, e nas de uma pasta da lista elas sempre
-  entram.
-- **Segundo plano:** serviço de mídia do Media3 com notificação, tela de bloqueio, fones,
-  relógio e carro. Continua tocando com a tela desligada e fora do app.
-- **Playlists:** a aba tem três grupos: **Minhas playlists**, **Playlists inteligentes** e
-  **Biblioteca inteligente**. Em todos, o toque abre a lista, e as ações vêm na mesma
-  ordem: **Tocar**, **Tocar em ordem aleatória**, **Adicionar à fila**, as ações próprias
-  da lista e **Apagar** por último. Numa playlist salva, como em cada aba do Windows,
-  **Tocar** retoma a faixa e a posição em que ela parou (o toque na faixa em que ela parou
-  também), e **Recomeçar do início**, logo depois de **Tocar**, toca do primeiro item;
-  quando a playlist toca até o fim, o próximo **Tocar** começa do início. Uma playlist pode ser criada, renomeada e apagada (na
-  aba ou na tela dela, onde **Apagar** também é a última ação e volta para a aba com o
-  foco na playlist vizinha), e dentro dela os itens mudam de lugar e saem. São gravadas
-  em M3U8, como no Windows. **Exportar em M3U8** salva uma playlist numa pasta do
-  aparelho (o seletor do Android pede o nome), e **Exportar todas em M3U8**, nas ações da
-  tela Playlists, salva todas numa pasta escolhida; um nome que já existe na pasta ganha
-  um número em vez de apagar o arquivo antigo. Os arquivos vão com o caminho relativo à
-  pasta da playlist (`../Rock/faixa.mp3`), como o **Salvar playlist** do Windows, então a
-  playlist abre no Windows copiada junto com as músicas.
-- **Player:** abre pelo mini player (e pela notificação). Tem só o que está tocando, num
-  bloco que é o título da tela e tem tocar, pausar, trocar de faixa, voltar, avançar e
-  novo marcador no menu de ações do TalkBack; a barra de posição; anterior, tocar/pausar
-  e próxima; os atalhos do YouTube; a fila; e **Mais opções**, em duas partes.
-  Logo abaixo dos controles de reprodução, as músicas e os vídeos do YouTube têm
-  **Curtir** (com a conta conectada), **Comentários**, **Descrição** e **Compartilhar**.
-  A descrição abre na caixa de leitura sem parar a mídia. **Reprodução** tem velocidade
-  (de 0,25x a 3x, de 0,25 em 0,25, como no Windows), tom (de -12 a +12 semitons, com
-  voltar ao tom original), **Salvar cópia com os efeitos atuais**, modo de repetição, aleatório, reprodução automática, pular
-  silêncio, temporizador, equalizador e AutoDJ. **Mídia atual** tem marcadores,
-  repetição A-B, capítulos (quando a mídia tem), adicionar a uma playlist, **Favorito**,
-  **Avaliação**, nas mídias do YouTube **Iniciar rádio desta faixa** e, com a conta,
-  **Curtir no YouTube Music** e **Outras avaliações no YouTube Music** (marcar Não gostei passa para a próxima faixa,
-  como no Windows) e **Adicionar à playlist do YouTube Music**, **Baixar** (KeyTube e
-  episódios), **Copiar link** e **Compartilhar** (o que tem endereço na internet),
-  comentários, letra (menos nas rádios e transmissões ao vivo), editar tags e
-  informações. Cada linha tem o nome e, abaixo, o valor de agora (por exemplo,
-  **Temporizador**, "Faltam 5 minutos", que se atualiza a cada minuto).
-- **Modo de repetição:** os quatro do Windows, na mesma ordem da tecla R: **Repetição
-  desligada**, **Repetir faixa atual**, **Repetir playlist** e **Tocar apenas esta faixa**,
-  que para ao fim da faixa e avisa "Faixa finalizada.". Com **Reprodução automática**
-  desligada (em **Mais opções** e em **Preferências**, **Reprodução**), o que você escolhe
-  também toca até o fim e para, menos quando a faixa atual repete. Como a repetição, o
-  **Tocar apenas esta faixa** é de cada playlist, como em cada aba do Windows. Na sessão
-  AutoDJ, que toca sem repetição, o modo escolhido vale quando ela acabar.
-- **Listas novas:** como as "Playlists novas" do Windows, uma lista que não é playlist
-  salva (pasta, álbum, busca, podcast, lista do KeyTube ou arquivo aberto) começa com a
-  **Ordem aleatória em listas novas** e a **Repetição em listas novas**, em
-  **Preferências**, **Reprodução**, no grupo **Listas novas** (as duas desligadas de
-  início), e não com os modos da lista anterior. As playlists salvas têm os seus.
-- **Ações da faixa:** a fila, as playlists, a biblioteca, o KeyTube e os episódios
-  oferecem as mesmas: tocar, tocar em seguida, adicionar à fila, adicionar a uma playlist,
-  editar tags (nos arquivos da biblioteca), **Copiar link** e **Compartilhar** e
-  informações. O link é o `music.youtube.com/watch?v=` dos vídeos do YouTube (o mesmo das
-  playlists M3U), o endereço do episódio ou o do stream da rádio; **Compartilhar** abre a
-  janela de compartilhar do Android. Arquivos do aparelho não têm link. Nas rádios, o
-  copiar continua sendo **Copiar o endereço do stream**, como no Windows.
-- **Downloads:** em **Baixar** ou **Baixar tudo**, escolha áudio ou vídeo, a qualidade e o destino.
-  Para áudio: original, M4A (AAC), MP3 de 128 a 320 kbps ou FLAC, com taxa original, 44.100
-  ou 48.000 Hz quando a opção pede conversão. Para vídeo no KeyTube: melhor disponível
-  ou uma resolução de 144p a 2160p. O app avisa quando usa outra resolução.
-  Episódios de podcast são oferecidos só como áudio. A pasta padrão é `Music/KeyTune`
-  para áudio e `Download/KeyTune` para vídeo; no Android 8 e 9, os arquivos ficam na
-  pasta do app. Você pode escolher outro destino no seletor do Android, sem mudar a
-  pasta da Biblioteca. **Baixar tudo** põe os arquivos numa subpasta com o nome da lista.
-  No mesmo diálogo, **Numerar na ordem da playlist** inclui a posição original no nome do
-  arquivo e vem marcada ao baixar a playlist inteira. Com **Personalizar nome do arquivo**,
-  use **Inserir campo** ou digite um modelo como `{número} - {título}`. Confira a **Prévia**
-  antes de baixar. A extensão é escolhida pelo formato final.
-  Volte à ação de um item na fila para saber o andamento ou cancelar. Na Biblioteca,
-  **Abrir downloads** lista os arquivos concluídos. Autorizar notificações mostra o
-  andamento com um botão de cancelar; sem essa autorização, o download ainda funciona.
-  Em **Abrir downloads > Ações > Opções de download**, mude os padrões ou escolha se
-  quer abrir o diálogo sempre que baixa uma faixa. Lotes continuam pedindo confirmação.
-- **Letras:** como no Windows. **Letra** abre a letra da faixa que está tocando, buscada no
-  LRCLIB (primeiro a sincronizada) e, se não achar, no YouTube Music. A letra
-  sincronizada acompanha a música: a linha atual fica marcada, tocar numa linha vai para
-  aquele ponto e **Ler a linha atual** faz o TalkBack falar cada linha quando ela começa.
-  As ações têm **Copiar letra completa** e **Buscar a letra de novo**; a letra muda
-  sozinha quando a faixa muda.
-- **Editar tags:** como o Ctrl+I do Windows, para MP3, FLAC, Ogg e M4A da biblioteca:
-  título, artista, álbum, número da faixa (3 ou 3/12) e capa (manter, remover ou escolher
-  uma imagem JPEG ou PNG de até 10 MB). Abre pelas ações de uma faixa, por **Mais
-  opções** no player, por **Editar tags desta pasta** na biblioteca e por **Editar tags
-  da playlist**. Com vários arquivos, um campo com valores diferentes fica vazio e
-  mantém o de cada um, e **Numerar as faixas na ordem da lista** numera pela ordem. O
-  arquivo é copiado para o app, editado, conferido e devolvido por cima do original; se a
-  volta falhar, o original é gravado de novo. Se a pasta da biblioteca foi escolhida
-  antes desta versão (só leitura), o app pede para escolher a mesma pasta de novo uma
-  vez, para liberar a gravação. A faixa que está tocando é reaberta no mesmo ponto.
-- **Temporizador:** pausa depois de 5, 10, 15, 30, 45, 60, 90 ou 120 minutos, de um
-  tempo digitado (1 a 720) ou ao fim da faixa atual, e avisa quando faltam 5 minutos e
-  quando falta 1. Pausa em vez de parar, como no Windows.
-- **Equalizador:** os presets do Windows, com as mesmas curvas e filtros (rádios FM e AM,
-  telefone, vinil, festa no vizinho e som automotivo incluídos), e presets próprios. O
-  que se faz com os presets fica no botão **Ações**, ao lado de **Preset ativo**, na ordem
-  dos botões do Windows: **Novo…**, **Editar…**, **Duplicar…** e **Excluir**. **Editar…**
-  abre uma tela só do preset com o nome, a pré-amplificação e as 10 bandas do Windows, que
-  andam meio decibel por gesto. **Novo…**, **Duplicar…** e **Salvar cópia…** abrem o
-  editor direto, com nome e bandas juntos. O novo preset só é criado ao tocar em
-  **Salvar preset**; **Cancelar** ou **Voltar** não salvam nada. Os embutidos não
-  mudam: com um deles ativo, o menu tem só **Novo…** e **Salvar cópia…**. O equalizador abre pelo botão
-  **Equalizador** da barra do alto, à direita, antes do KeyTube e das Preferências, em toda
-  aba, dentro das pastas também. O canto esquerdo da barra é só do **Voltar**, que aparece
-  quando há para onde voltar. Como a aba do Windows, cada
-  playlist pode ter um equalizador só dela (**Usar um equalizador só para esta playlist**,
-  na tela do equalizador aberta enquanto ela toca ou por **Equalizador desta playlist**),
-  que vale enquanto toca um item dela; desligado, ela segue o equalizador geral. Aberta
-  por **Equalizador desta playlist**, a tela se chama "Equalizador:" e o nome da playlist
-  e, enquanto a playlist segue o geral, mostra só essa chave, que diz qual preset do geral
-  vale (ou que ele está desligado): ligar, preset, bandas e efeitos só aparecem com a
-  chave ligada, para nada ali mudar o equalizador geral sem querer. Fica
-  guardado no aparelho, como no Windows, e não no arquivo M3U8. A ordem aleatória e a
-  repetição também são de cada playlist, como as de cada aba do Windows: mudadas enquanto
-  ela toca, valem para ela, e fora dela vale o grupo **Listas novas**. No grupo
-  **Efeitos** ficam o **Compressor** (desligado, leve, forte, noturno) e o
-  **ReplayGain** (por faixa ou por álbum, com as tags da faixa), além de pular silêncio.
-  No Android 9 ou mais novo, o processador de dinâmica do sistema segue a curva do
-  Windows em 30 bandas, com o compressor e um limitador no fim; antes do Android 9 sobra
-  o equalizador do aparelho (em geral 5 bandas), sem compressor nem ReplayGain. Também
-  estão lá o **Efeito especial** (Áudio 8D, Salão de show e Cinema imersivo) e
-  **Normalizar volume**, e os presets que no Windows somam o som em mono ou põem eco
-  (rádio AM, telefone, festa no vizinho) fazem o mesmo aqui. Esses efeitos rodam no
-  próprio KeyTune, em qualquer versão do Android, e o som sai sempre em estéreo. A
-  normalização fica de fora quando a faixa tem ReplayGain, como no Windows. Só o preset
-  8-bit não existe no Android.
-- **Marcadores e repetição A-B:** criar, ir para o anterior e o próximo, renomear e apagar;
-  repetição A-B marcando início e fim, ou entre os marcadores.
-- **Retomada:** mídias longas voltam de onde pararam. Em **Preferências**, **Biblioteca**,
-  no grupo **Retomar de onde parou**, ficam a duração mínima (padrão 5 minutos) e a
-  margem do começo e do fim (padrão 30 segundos), que só aparecem com a retomada ligada,
-  e **Apagar as posições de retomada**, como no Windows; no grupo **Histórico**, as
-  **Reproduções guardadas no histórico** só aparecem com o histórico ligado. Em
-  **Preferências**, **Geral**, **Restaurar sessão ao iniciar** (ligado) traz de
-  volta a última fila, pausada na mesma faixa e no mesmo ponto, quando o app abre de novo,
-  e anuncia "Sessão restaurada", com a faixa e o ponto em que ela ficou pausada (aviso da
-  categoria Confirmações); arquivos que sumiram do aparelho ficam de fora.
-- **Ler legendas:** como no Windows, fala cada fala da legenda de um vídeo da biblioteca,
-  a que vem dentro do arquivo ou um `.srt`, `.vtt` ou `.ass` com o mesmo nome ao lado
-  dele. Fica em **Preferências**, **Reprodução** (ligado), e Ctrl+Alt+G alterna.
-- **Teclado físico:** as teclas do Windows, listadas em **Preferências**, **Teclado
-  físico**. Para a mídia atual: Ctrl+L e Ctrl+Shift+L curtem e marcam não gostei no
-  YouTube (com a conta; senão a tecla diz por quê), Ctrl+Shift+A adiciona a uma playlist
-  do YouTube Music, Ctrl+Shift+M abre os comentários, Ctrl+Alt+L mostra ou esconde a
-  letra, Ctrl+I edita as tags (arquivos da biblioteca) e Ctrl+Shift+C copia o link
-  ("Link da mídia atual copiado."). Ctrl+Alt+ponto e Ctrl+Alt+vírgula passam ao próximo
-  preset do equalizador e ao anterior, dizendo o nome e a posição, Ctrl+G abre a busca da
-  biblioteca, Ctrl+Alt+V liga ou desliga **Mostrar o vídeo** e Ctrl+Alt+S salva uma cópia
-  com os efeitos atuais. Como no Windows, as setas
-  andam na mídia e mudam o volume sem falar nada; T fala o tempo e V, o volume.
-- **Abrir com o KeyTune:** áudio, vídeo e playlists M3U abertos pelo gerenciador de
-  arquivos ou por outro app tocam direto; da playlist toca o que estiver na biblioteca
-  ou na internet. Com algo já na fila, o KeyTune pergunta uma vez o que fazer, com o
-  foco em **Tocar agora** (troca a fila), **Tocar em seguida** ou **Adicionar à fila**.
-  Uma lista `.m3u8` de HLS (de uma transmissão, por exemplo) toca
-  como uma mídia só. Links do YouTube tocados ou compartilhados em outro app também abrem
-  no KeyTube: o vídeo toca, a playlist e o canal abrem na lista.
-- **Abrir link de mídia:** no menu da barra superior, cole um link direto de áudio, vídeo,
-  transmissão HLS ou lista M3U. Também dá para usar **Compartilhar > KeyTune**. Páginas de
-  sites compatíveis usam o yt-dlp para descobrir o stream. No YouTube, o KeyTune tenta o
-  caminho nativo primeiro e só usa o yt-dlp como alternativa em falhas de rede ou de formato.
-  Nas ações de um item compatível, **Baixar** usa as mesmas opções de áudio, vídeo e pasta
-  do YouTube. Downloads exigem streams diretos compatíveis; listas HLS ou DASH não são salvas
-  como se fossem arquivos de mídia. Conteúdo protegido ou que exige conta não é contornado.
-- **Playlists inteligentes:** no grupo de mesmo nome da aba Playlists, as regras do Windows
-  (favoritas, nota mínima, pasta, não tocadas há N dias, tocadas pelo menos N vezes,
-  nunca tocadas, sem as da internet, ordem e limite), com criar, editar, apagar, tocar
-  e tocar em ordem aleatória. As regras ficam guardadas e a lista se refaz ao abrir.
-- **Histórico de reprodução:** o que você ouviu e assistiu, do mais recente para o mais
-  antigo, como o histórico do YouTube: músicas e vídeos da biblioteca, o KeyTube,
-  episódios de podcast e rádios. Abre pelo botão **Histórico** da barra do alto, entre o
-  KeyTube e as Preferências, em toda aba; também pela linha **Histórico de reprodução**
-  do grupo **Biblioteca inteligente**, na aba Playlists, e por `Ctrl+Shift+H` no teclado
-  físico. Abre em **Recentes**, com uma linha por item: ouvir de novo leva o item para o
-  topo em vez de repetir a linha. Cada dia tem um título (**Hoje**, **Ontem**, o dia da
-  semana até uma semana atrás e depois a data), então dá para pular de um dia para outro
-  navegando por títulos no TalkBack. O detalhe da linha diz o artista, o tipo (arquivo
-  local, vídeo do YouTube, YouTube Music, podcast, rádio ou link), a hora e, quando tocou
-  mais de uma vez, quantas vezes. **Ver**, nas ações da tela, troca para **Todas as
-  reproduções** (uma linha por vez que tocou, também separada por dia) ou **Mais
-  tocadas**. O toque toca a lista dali em diante. No menu da linha, **Remover do
-  histórico** apaga todas as reproduções do item, e em **Todas as reproduções**
-  **Remover entrada** tira só aquela. As ações da tela têm também a **Retrospectiva do
-  ano** e **Apagar o histórico**. Um item entra depois de tocar 20 segundos ou um quarto
-  da duração, o que vier antes; uma rádio, depois de 20 segundos tocando.
-- **Acessibilidade:** como a guia do Windows, em três telas. **Avisos falados** tem
-  **Ativar anúncios de acessibilidade** e, com ele ligado, cada categoria (reprodução,
-  troca de faixa, velocidade, modos, progresso, confirmações,
-  erros, capítulos, chat, notificações, downloads e temporizador). **Sons de aviso**
-  tocam os mesmos sons do Windows (KeyTune aberto, mensagem e fim do chat, notificação,
-  curtir, sucesso, falha, mais itens carregando numa lista, fila, trecho pulado, download,
-  temporizador, pergunta de confirmação e atualização nova), com volume e cada som à
-  parte.
-  Nas ações de cada som, **Escolher um arquivo para o som…** põe um áudio do celular, de
-  até 5 segundos, no lugar dele, e **Voltar ao som original** desfaz.
-  O **Locutor** (**Modo locutor: anunciar cada música por cima do começo**) fala o nome
-  da faixa no começo dela ("Você está ouvindo..., na
-  KeyTune FM"), com a voz, a velocidade e o volume escolhidos, baixando a música
-  enquanto fala. A voz sai onde a música sai (o fone Bluetooth, a caixa de som), e no
-  crossfade ela espera a transição acabar.
-- **Crossfade e fade ao pausar:** como no Windows. Em **Preferências**, **Reprodução**, no
-  grupo **Avanço e transição entre faixas**, ficam o **Passo de busca** (de 1 a 120
-  segundos, padrão 5), o **Crossfade**, de 0 a 12 segundos (padrão 0, que desliga), e
-  **Aplicar crossfade ao trocar de faixa manualmente** (padrão desligado). A curva é
-  a do Windows: no primeiro terço quase não se ouve a faixa que entra, no último a que sai
-  já sumiu, e no meio as duas ficam em cerca de -9 dB. Cada faixa toca num só player do
-  começo ao fim, e as músicas do KeyTube ficam guardadas no aparelho, em até 128 MB que o
-  Android pode limpar, para cada uma ser baixada uma vez só. O crossfade não vale
-  para transmissões ao vivo, rádios, repetição de uma faixa, repetição A-B nem o
-  temporizador ao fim da faixa. Pausar e parar sempre baixam o volume em 180 ms antes;
-  retomar não tem fade, igual ao Windows. No meio de um crossfade, as duas faixas descem
-  juntas, sem cortar a que está saindo, e o crossfade espera: ao retomar, as duas seguem
-  juntas de onde pararam.
-- **AutoDJ:** como no Windows. Analisa as músicas da fila (batidas, frases, tom, energia e
-  volume), escolhe a próxima entre as seis seguintes e faz a transição no ritmo: a que
-  entra começa numa frase dela, no andamento da que sai e acertando o compasso, com 8, 16
-  ou 32 batidas e as curvas dos perfis **Suave**, **Festa** e **Eletrônica**, e um efeito
-  curto de DJ no começo, se ligado. Fica em **Preferências**, **AutoDJ** (o perfil, as
-  batidas e os efeitos de DJ só aparecem com ele ligado), e cada playlist
-  pode mudar tudo isso (e o crossfade) em **AutoDJ desta playlist**, na mesma linha
-  `#KEYTUNE-AUTODJ` do arquivo M3U8 do Windows. Diferenças: não há detecção de voz; a
-  análise fica guardada no aparelho; músicas da internet e do KeyTube só são analisadas
-  fora da rede móvel; e no modo aleatório o AutoDJ não muda a ordem, só faz a transição.
-  **Tocar com AutoDJ**, numa playlist, abre uma sessão como a do Windows: a playlist fica
-  como está e a fila recebe a próxima escolhida pelo AutoDJ. Em **Mais opções**, **Sessão
-  AutoDJ** mostra o que está sendo analisado, a próxima transição (batidas, andamentos,
-  voz protegida e ajuste de volume) e cada faixa preparada, com **Trocar a próxima**,
-  **Recalcular a sequência**, pausar ou retomar a preparação e **Encerrar a sessão**.
-- **Telas de lista:** todas seguem a ordem do KeyTune para Windows: a busca no alto
-  (quando a tela tem), o nome da lista atual como cabeçalho do TalkBack, com o botão de
-  ações da tela ao lado (o nome da ação, quando é uma só, ou **Ações**, que abre um
-  menu), e a lista. Pastas e resultados de busca abrem na mesma lista, e o gesto de
-  voltar volta à lista anterior. As telas sem busca (uma playlist, a fila, os episódios,
-  as listas do KeyTube, as playlists inteligentes e as pastas da biblioteca) têm
-  **Localizar…** nas ações, antes de **Apagar**, e com o teclado Ctrl+F, como no Windows:
-  o foco vai, a partir do item atual, para o primeiro cujo nome ou detalhe tem o texto,
-  sem diferença entre maiúsculas e acentos, e, se nenhum tem, o app diz "Nenhum item
-  corresponde a …".
-  Depois de uma busca, **Localizar o próximo** (e F3) vai para o seguinte e Shift+F3
-  para o anterior, voltando ao começo no fim da lista. Nos arquivos da biblioteca, nos
-  itens de uma playlist, na fila e nas playlists inteligentes, o detalhe da linha diz
-  "Tocando" na mídia que está tocando e os marcadores dela ("Tocando. Favorito, 5
-  estrelas. MP3"), e muda no lugar, sem tirar o foco, quando a faixa ou os marcadores
-  mudam.
-- **Rádios:** as pastas do Windows: favoritas, recentes, mais ouvidas do país e do
-  mundo, países (com o top, os estados e a lista em ordem alfabética), gêneros e
-  idiomas. Busca com **Onde buscar**, endereço de stream colado na busca, rádios
-  cadastradas à mão e o envio de uma rádio ao diretório. O país é o **Meu país** de
-  **Preferências**, **Rádios e podcasts** (de início, o do aparelho), que também muda
-  nas ações de um país da pasta **Países**. Quando a rádio diz o que está
-  tocando, a música aparece ao lado do nome da estação na notificação e é anunciada como
-  "Estação: música" (aviso da categoria Troca de faixa, ou pelo locutor, se ele estiver
-  ligado); o status (S) diz "Tocando na rádio:" e a música. Se a conexão de uma rádio ou
-  de uma live do YouTube cai, o KeyTune avisa "A conexão com a transmissão ao vivo foi
-  perdida. Reconectando." e tenta de novo três vezes, depois de 2, 5 e 10 segundos, como
-  no Windows; só então avisa o erro.
-- **Podcasts:** as pastas do Windows: assinaturas, episódios novos, continuar ouvindo,
-  ouvidos recentemente, os mais ouvidos do país e **Países**, com os mais ouvidos de
-  cada país da lista do Windows. Busca por podcast ou episódio, endereço de feed
-  colado, e importar e exportar OPML. O país da busca e dos mais ouvidos é o **País do
-  catálogo**, em **Preferências**, **Rádios e podcasts**; o padrão, **Seguir as rádios
-  online**, usa o país das rádios.
-- **Atualizações:** como no Windows. Em **Preferências**, **Geral**, no grupo **Atualizações**, ficam o
-  **Canal de atualização** (Estável ou Alfa, com confirmação; sem escolha, uma versão
-  alfa fica no Alfa e as outras no Estável, como no Windows) e **Verificar
-  atualizações**. O app também verifica sozinho 2 segundos depois de abrir e só fala
-  quando há versão nova. A caixa mostra, cada um numa linha, a versão nova, a instalada,
-  o arquivo, o tamanho e o aviso de alfa; o botão **Histórico de mudanças** abre o que
-  mudou naquela versão. Toque duas vezes num tópico com o TalkBack para expandir ou
-  recolher; cada item pode ser lido separadamente; **Baixar e instalar** baixa o `KeyTune-Android.apk` da release
-  do GitHub, confere o SHA-256 do `.sha256` ao lado e entrega ao instalador do Android.
-- **KeyTube (YouTube Music):** abre pelo botão KeyTube da barra do alto. A tela segue o
-  Windows: a busca (**Buscar ou colar link**), os botões **Onde buscar** (YouTube Music
-  ou YouTube) e **Tipo**, o Buscar e a lista. No YouTube Music, o Tipo é músicas, vídeos,
-  álbuns, artistas ou playlists; no YouTube, vídeos, **Ao vivo** (só transmissões ao
-  vivo), canais ou playlists. Um link colado na busca abre direto: playlist ou mix (a
-  playlist vem antes do vídeo, como no Windows), vídeo ou canal. O início segue o
-  Windows: o grupo **YouTube** (com a conta: **Recomendados do YouTube**, **Assistir mais
-  tarde**, **Vídeos curtidos do YouTube**, **Histórico do YouTube**, **Vídeos das
-  inscrições**, **Canais inscritos**, **Shorts** e **Notificações**; sem ela, só
-  **Conectar conta do YouTube**, que abre o login, e ao voltar com a conta as pastas
-  aparecem no lugar dessa linha), o grupo **YouTube
-  Music** (**Para você no YouTube Music** e, com a conta, **Suas playlists e mixes**,
-  **Curtidas** e **Histórico do YouTube Music**; sem ela, a mesma linha **Conectar conta
-  do YouTube** no lugar delas), **Em alta** (Global e os países, por
-  continente) e **Moods e gêneros**. O Voltar sobe um nível, com o foco na pasta de onde
-  se saiu. **Notificações** é uma pasta como as outras, com a **Pasta acima** e os sons de
-  entrar e sair; as notificações dizem "não lida", tocam o vídeo e têm **Marcar como lida**
-  e **Ocultar esta notificação**.
-- **Canais, comentários e chat ao vivo:** um canal começa com **Buscar neste canal...**,
-  **Inscrição e notificações do canal...** (com a conta: inscrever-se, cancelar e o que o
-  sino avisa), **Sobre o canal** e a pasta **Posts** (com a **Pasta acima** e os sons de
-  entrar e sair, como as outras); depois vêm os vídeos. Um post abre
-  os comentários dele e tem **Ler o post inteiro** e **Tocar o vídeo do post**.
-  **Comentários**, nas ações de qualquer vídeo e em **Mais opções** do player, abre os
-  comentários com as respostas, a ordem pelos principais ou pelos mais recentes e, com a
-  conta, **Escrever um comentário...**, responder, curtir, editar e apagar os seus. Numa
-  transmissão, **Ver o chat ao vivo** acompanha o chat, fala as mensagens novas (dá para
-  parar) e, com a conta, tem **Enviar uma mensagem...** ou o motivo de não poder escrever.
-  Com a conta, os vídeos têm **Salvar em Assistir mais tarde**, o Assistir mais tarde tem
-  **Tirar de Assistir mais tarde**, e as suas playlists do YouTube Music têm **Remover da
-  playlist do YouTube Music**. A conta fica no botão do canto direito da barra
-  do alto: **Conectar conta** sem conta, **Conta:** e o nome com ela, com **Desconectar
-  conta** no menu. Busca músicas, vídeos, álbuns e playlists sem precisar de conta, e toca pelo player do app (fila,
-  marcadores, retomada, temporizador e equalizador valem para ele). Álbuns e playlists
-  abrem numa lista própria, com tocar, tocar em ordem aleatória e adicionar à fila ou a
-  uma playlist do KeyTune. As músicas vão para as playlists M3U pelo link
-  `music.youtube.com/watch?v=`, o mesmo do Windows, então as playlists servem nos dois.
-  Transmissões ao vivo aparecem na busca com "Ao vivo" e tocam pela lista HLS do YouTube.
-- **Conta do YouTube Music (opcional):** **Conectar conta** abre a página de login do
-  Google dentro do app. A senha fica na página do Google; o KeyTune guarda só o cookie da
-  sessão, cifrado com uma chave do Android Keystore e fora do backup, e apaga o que
-  ficou no navegador interno. A tela de login fecha sozinha quando chega a qualquer página
-  do YouTube com a sessão completa; se não fechar, **Concluir login** guarda a sessão (ou
-  avisa que ela ainda não existe). Com a conta aparecem **Para você** (as recomendações, em
-  seções), **Suas playlists e mixes**, **Curtidas** e **Histórico**. **Desconectar conta**
-  apaga a sessão e a chave. Se a sessão vencer, o conteúdo público continua abrindo, e
-  **Entrar de novo** (na lista que não abriu ou no menu do botão Conta) refaz o login. O áudio é pedido sem a conta; só quando o YouTube pede para
-  confirmar que não é um robô o pedido é refeito com a sessão, e ela vai só para o
-  youtube.com.
-- **Mais do KeyTube:** nas ações de um vídeo e em **Mais opções** do player, **Ver
-  detalhes** (canal e inscritos, duração, visualizações, curtidas, data e descrição, com
-  **Ir para o canal**), **Ver transcrição** (com o tempo de cada fala) e **Ver
-  capítulos**, que tocam a partir do capítulo. Em **Preferências**, **KeyTube**:
-  **Tocar faixas relacionadas ao fim da playlist** (a rádio do YouTube Music da última
-  faixa entra na fila; a tecla A alterna no player), **Verificar notificações do
-  YouTube** (nunca ou a cada 5, 15, 30 ou 60 minutos, com aviso falado e notificação do
-  Android que abre a tela delas), o grupo **Idioma e região**, na ordem do Windows:
-  **Idioma** e **Região** do conteúdo (buscas, Em alta e recomendações) e **Áudio dos
-  vídeos dublados** (a faixa que o YouTube entregar, a original ou um idioma), **Pôr no
-  histórico da conta** o que tocou e o grupo **SponsorBlock** (**Pular trechos marcados
-  pela comunidade SponsorBlock** e **Ajudar o SponsorBlock: enviar trechos novos e
-  votar**): pular ou só avisar os trechos marcados pela comunidade (patrocínio,
-  autopromoção, interação, vinhetas e outros), desfazer o pulo, marcar e enviar um
-  trecho e votar,
-  com as teclas do Windows (Ctrl+J e as outras).
-- **Textos para ler:** a descrição de um podcast, de um episódio ou de um vídeo, o **Sobre
-  o canal**, as informações de uma faixa e os outros textos só de leitura abrem numa
-  caixa com um parágrafo por linha, que o TalkBack lê um de cada vez, como o campo de
-  leitura do Windows. Os links ficam sublinhados e aparecem nos links do TalkBack: tocar
-  duas vezes no parágrafo abre o link dele no navegador, ou pergunta qual, quando há mais
-  de um.
-- **Manual, histórico e diagnóstico:** como a Ajuda do Windows, em **Preferências**,
-  **Geral**, **Sobre**. O **Manual** é este texto, no idioma do app (o espanhol usa o
-  inglês enquanto não há tradução), com cada título como cabeçalho do TalkBack. O
-  **Histórico de mudanças** lista as versões do KeyTune para Android, com as notas da
-  próxima (**Não lançado**) primeiro. Escolha uma versão e expanda só os tópicos que
-  quiser ler. O **Diagnóstico** confere, uma linha por item, o
-  aplicativo e o canal, o aparelho, a internet, o áudio de um vídeo público do YouTube
-  pelos dois caminhos do app (o rápido e a NewPipe, sem a conta), as rádios, os podcasts e
-  as letras. Nas ações da tela, **Copiar relatório** e **Compartilhar relatório** levam o
-  resultado e as últimas 200 linhas do registro do app, sem conta, cookie nem token.
-- **Idiomas:** português (origem), inglês e espanhol. No Android 13 ou mais novo,
-  **Preferências**, **Geral**, **Idioma do aplicativo** abre a tela do sistema que troca o
-  idioma só do KeyTune.
+### Escolher e organizar uma pasta
 
-## Preferências
+Abra **Biblioteca** e escolha uma pasta. O Android pede acesso só a ela. As pastas aparecem antes dos arquivos.
 
-**Preferências**, no alto da tela, seguem as abas do Windows:
+Em **Ações**, ajuste a ordem da lista. O KeyTune guarda as escolhas e também as aplica aos resultados da busca.
 
-- **Geral:** **Abrir ao iniciar** (Biblioteca, o padrão, Playlists, Rádios, Podcasts,
-  KeyTube ou **Última aba usada**, como "Abrir o KeyTube ao iniciar" no Windows; vale
-  quando o app começa, não quando a tela é refeita), restaurar a sessão, idioma do
-  aplicativo, atualizações e, em **Sobre**, a versão, o **Manual**, o **Histórico de
-  mudanças**, o **Diagnóstico** e os **Créditos**, como na Ajuda do Windows.
-- **Reprodução:** passo de busca, crossfade, listas novas, **Mostrar o vídeo** (desligado
-  de início, como no Windows: com ele ligado, o player mostra a imagem dos vídeos da
-  biblioteca e do KeyTube) e ler legendas.
-- **Acessibilidade:** avisos falados, sons de aviso e locutor.
-- **Biblioteca:** retomar de onde parou, histórico e marcadores.
-- **KeyTube:** reprodução, conta do YouTube, idioma e região e SponsorBlock.
-- **Rádios e podcasts:** o **Meu país** das rádios e o **País do catálogo** dos
-  podcasts, as guias Rádios online e Podcasts do Windows.
-- **AutoDJ:** os padrões do AutoDJ (no Windows, ficam em Recursos adicionais).
-- **Equalizador:** o mesmo do botão **Equalizador** da barra do alto.
-- **Teclado físico:** a lista das teclas, as mesmas do Windows. O S fala o status na
-  ordem do Windows: o nome e se toca ou está pausado, a música da rádio, o tempo (ou
-  "Transmissão ao vivo."), o item na fila, a repetição A-B, o volume, o que não está no
-  padrão (velocidade, tom, aleatório e o modo de repetição, incluindo **Tocar apenas esta
-  faixa**) e o temporizador.
+- **Classificar por** permite escolher nome, data de modificação, tipo ou tamanho. O Android não oferece a data de criação do Windows.
+- **Ordem** alterna entre crescente e decrescente.
 
-## O que o Android não tem
+### Buscar em toda a biblioteca
 
-O que o KeyTune para Windows tem e o Android não, quase tudo por limite do sistema:
+Pressione `Ctrl+G` ou use a busca da **Biblioteca**. Digite partes do nome do arquivo ou da pasta, em qualquer ordem e sem se preocupar com acentos.
 
-- Editar as tags de arquivos Opus (a biblioteca de tags do Android não lê Opus).
-- Plugins e marketplace.
-- Ícone na bandeja, atalhos globais do sistema, player rápido e saída para o fone
-  enquanto transmite: o Android já tem a notificação, a tela de bloqueio e os botões
-  dos fones para isso.
-- Personalizar as teclas do teclado físico (as do Windows já valem como estão).
-- Alt+Seta para a esquerda e Alt+Seta para a direita para trocar de faixa: no Android
-  essas teclas são do TalkBack (item anterior e próximo). Use Ctrl+Page Up e Ctrl+Page
-  Down.
-- Trocar a faixa de áudio no YouTube (vale a preferência geral de áudio dos vídeos dublados).
-  Em um vídeo local com mais de uma faixa, use **Mais opções > Faixa de áudio**.
-- A sessão AutoDJ não volta depois de fechar o app (a fila volta, sem a sessão).
-- Os avisos de navegação, que o TalkBack já faz, e os sons de abrir, voltar, trocar de
-  guia e fechar o app, que não combinam com a navegação do Android.
+Em **Ações > Filtro da busca**, escolha só as favoritas, as mídias avaliadas ou as do histórico local. O filtro funciona mesmo com a busca vazia.
+
+### Tocar ou adicionar uma pasta
+
+Você pode tocar a pasta com ou sem subpastas ou adicionar as mídias à fila. Para guardar as faixas, use **Adicionar a uma playlist** ou **Criar playlist com esta pasta**.
+
+- Nas ações da tela, o KeyTune pergunta se deve incluir as subpastas, quando houver.
+- Nas ações de uma pasta da lista, as subpastas entram sempre.
+
+Toque uma playlist M3U da pasta ou importe a lista. Se ela tiver caminhos do Windows, como `D:\Música\faixa.mp3`, o KeyTune procura os arquivos na pasta escolhida.
+
+### Abrir arquivos de outro aplicativo
+
+Abra um áudio, vídeo ou arquivo M3U no gerenciador de arquivos ou em outro app e escolha o KeyTune. Da playlist, tocam os itens da biblioteca ou da internet. Uma lista HLS `.m3u8` toca como uma única transmissão.
+
+Se a fila estiver vazia, a reprodução começa direto. Caso contrário, o KeyTune pergunta uma vez. O foco começa em **Tocar agora**, que substitui a fila. Você também pode escolher **Tocar em seguida** ou **Adicionar à fila**.
+
+### Abrir um link
+
+Escolha **Abrir link de mídia** no menu da barra superior ou compartilhe o link com o KeyTune pelo Android. Cole o endereço de um áudio, vídeo, transmissão HLS, lista M3U ou página compatível.
+
+Ao abrir ou compartilhar um link do YouTube, o KeyTube toca o vídeo ou abre a lista da playlist ou do canal.
+
+Para encontrar a mídia de uma página, o KeyTune usa o yt-dlp. No YouTube, tenta primeiro o acesso direto e recorre ao yt-dlp em caso de falha de rede ou formato. As restrições de acesso e de conta continuam valendo.
+
+## Playlists
+
+### Abrir e retomar uma playlist
+
+A aba **Playlists** reúne **Minhas playlists**, **Playlists inteligentes** e **Biblioteca inteligente**. Toque no nome para abrir a lista.
+
+As ações começam com **Tocar**, **Tocar em ordem aleatória** e **Adicionar à fila**. Depois vêm os comandos próprios da lista. Quando disponível, **Apagar** fica por último.
+
+- Em uma playlist salva, **Tocar** retoma a faixa e a posição em que você parou. Tocar nessa mesma faixa também retoma a posição.
+- **Recomeçar do início**, logo depois de **Tocar**, volta à primeira faixa. Quando a lista termina, a próxima reprodução também começa do início.
+
+### Organizar e exportar playlists
+
+Na aba, crie, renomeie ou apague playlists. Dentro de uma lista, mude a ordem das faixas ou remova itens. Se usar **Apagar** no fim das ações da própria playlist, você volta à aba com o foco na lista vizinha.
+
+O KeyTune grava as listas em M3U8, como no Windows.
+
+- **Exportar em M3U8** salva uma lista no aparelho. Informe o nome no seletor do Android.
+- **Exportar todas em M3U8**, nas ações da aba, salva todas na pasta escolhida. Se um nome já existir, o KeyTune acrescenta um número e preserva o arquivo anterior.
+
+Para abrir a playlist no Windows, copie também as músicas e mantenha as pastas na mesma disposição. Os caminhos são relativos à pasta da playlist, como `../Rock/faixa.mp3`.
+
+### Criar uma playlist inteligente
+
+Em **Playlists inteligentes**, crie uma lista e escolha as regras. O KeyTune guarda as regras e refaz a lista sempre que você a abre.
+
+- Escolha favoritas, nota mínima ou pasta. Você pode excluir mídias da internet.
+- Inclua faixas que não tocam há certo número de dias, que tocaram um mínimo de vezes ou que nunca tocaram.
+- Defina a ordem e o limite de itens.
+
+Você pode editar, apagar ou tocar a lista, inclusive em ordem aleatória.
+
+### Consultar o histórico
+
+Pressione `Ctrl+Shift+H` ou toque em **Histórico** na barra superior de qualquer aba, entre **KeyTube** e **Preferências**. Outro caminho é **Playlists > Biblioteca inteligente > Histórico de reprodução**.
+
+Um item entra no histórico depois de 20 segundos ou um quarto da duração, o que vier primeiro. Para rádios, são 20 segundos.
+
+Em **Recentes**, cada item aparece uma vez. Ouvir de novo leva o item ao topo. A linha informa artista, horário, número de reproduções se houver mais de uma e tipo de mídia (arquivo local, YouTube, YouTube Music, podcast, rádio ou link).
+
+Navegue pelos títulos do TalkBack para mudar de dia. Depois de **Hoje** e **Ontem**, vêm os dias da semana até uma semana atrás e, depois, as datas. Toque em um item para ouvir a partir dele.
+
+- Em **Ver**, escolha **Todas as reproduções** para ver cada vez que um item tocou, também por dia, ou **Mais tocadas** para comparar frequências.
+- **Remover do histórico** exclui todas as reproduções do item. Em **Todas as reproduções**, **Remover entrada** exclui só aquela.
+- As ações da tela incluem **Retrospectiva do ano** e **Apagar o histórico**.
+
+## Player
+
+### Controlar a reprodução
+
+Toque no mini player ou na notificação. O título reúne os dados da mídia atual. Nas ações desse título, o TalkBack oferece tocar, pausar, mudar de faixa, voltar, avançar e criar um marcador.
+
+Use a barra de posição ou os botões de faixa anterior, reprodução e pausa e próxima faixa. A tela também dá acesso aos atalhos do YouTube, à fila e a **Mais opções**.
+
+O serviço de mídia do Media3 continua tocando fora do app e com a tela desligada. Controle a reprodução pela notificação, tela de bloqueio, fones, relógio ou carro.
+
+### Escolher uma ação
+
+Na fila, nas playlists, na biblioteca, no KeyTube e nos episódios, abra as ações do item para tocar, tocar em seguida, adicionar à fila ou a uma playlist e consultar informações.
+
+Em **Mais opções**, cada linha mostra o valor atual abaixo do nome. O tempo restante do temporizador muda a cada minuto.
+
+- **Reprodução** reúne velocidade, tom, cópia com efeitos, repetição, aleatório, reprodução automática, salto de silêncio, temporizador, equalizador e AutoDJ.
+- **Mídia atual** reúne marcadores, repetição A-B, capítulos disponíveis, playlists, **Favorito**, **Avaliação** e informações. Outras ações dependem da mídia.
+
+A velocidade vai de 0,25x a 3x em passos de 0,25. O tom vai de −12 a +12 semitons e pode voltar ao original.
+
+### Compartilhar um endereço
+
+Use `Ctrl+Shift+C` ou **Copiar link**. O atalho confirma “Link da mídia atual copiado.” Para enviar o endereço a outro app, use **Compartilhar** e escolha o destino na janela do Android.
+
+O link é o endereço do episódio, do stream de rádio ou do vídeo (`music.youtube.com/watch?v=`, como nas playlists M3U). Nas rádios, use **Copiar o endereço do stream**. Arquivos locais não têm link.
+
+### Repetir uma faixa ou parar no fim
+
+Pressione `R` no player ou abra **Mais opções**. Os modos seguem a ordem do Windows.
+
+- **Repetição desligada**
+- **Repetir faixa atual**
+- **Repetir playlist**
+- **Tocar apenas esta faixa** interrompe a reprodução no fim e anuncia “Faixa finalizada.”
+
+Se desligar **Reprodução automática** em **Mais opções** ou **Preferências > Reprodução**, o item escolhido toca até o fim e para, exceto se estiver repetindo a faixa atual.
+
+Cada playlist salva guarda a repetição e o aleatório que você escolher enquanto ela toca. Durante uma sessão AutoDJ, não há repetição. O modo escolhido vale ao encerrar a sessão.
+
+Em **Preferências > Reprodução > Listas novas**, defina **Ordem aleatória em listas novas** e **Repetição em listas novas**. Ambas começam desligadas. Pastas, álbuns, buscas, podcasts, listas do KeyTube e arquivos abertos usam esses padrões, sem herdar os da lista anterior.
+
+### Marcar e repetir um trecho
+
+Pressione `Ctrl+M` ou use **Mais opções > Mídia atual** para criar um marcador no ponto atual. Você pode ir ao anterior ou ao próximo, renomear e apagar marcadores.
+
+Para repetir um trecho, marque o início e o fim em **Repetição A-B** ou escolha **Repetir o trecho entre os marcadores**.
+
+### Programar uma pausa
+
+Pressione `Ctrl+Shift+D` ou abra **Mais opções > Temporizador**. Escolha 5, 10, 15, 30, 45, 60, 90 ou 120 minutos, digite de 1 a 720 minutos ou escolha o fim da faixa atual.
+
+O KeyTune avisa quando faltam 5 minutos e quando falta 1. Ao terminar, pausa a reprodução para você retomar do mesmo ponto.
+
+### Acompanhar a letra
+
+Pressione `Ctrl+Alt+L` ou escolha **Mais opções > Letra da música**. O KeyTune procura primeiro no LRCLIB, com preferência pela letra sincronizada, e depois no YouTube Music. A letra muda com a faixa. Rádios e transmissões ao vivo ficam de fora.
+
+- Na letra sincronizada, a linha atual fica marcada. Toque em uma linha para ir ao trecho.
+- Ative **Ler a linha atual** para o TalkBack ler cada linha quando ela começar. A leitura só acontece com a tela da letra aberta e o KeyTune na frente: com a tela bloqueada ou em outra tela, ela para.
+- Nas ações, use **Copiar letra completa** ou **Buscar a letra de novo**.
+
+### Mostrar o vídeo e escolher o áudio
+
+Pressione `Ctrl+Alt+V` ou ative **Preferências > Reprodução > Mostrar o vídeo** para ver a imagem dos vídeos da biblioteca e do KeyTube. A opção começa desligada.
+
+Em um vídeo local com várias faixas, escolha **Mais opções > Faixa de áudio** para trocar de faixa sem reiniciar o vídeo.
+
+## Downloads
+
+### Escolher formato e destino
+
+Pressione `Ctrl+Shift+B` ou use **Baixar** nas ações do item ou em **Mais opções**. Para uma lista, escolha **Baixar tudo**.
+
+- Para áudio, escolha o original, M4A (AAC), MP3 de 128 a 320 kbps ou FLAC. Quando houver conversão, a taxa de amostragem pode ser a original, 44.100 ou 48.000 Hz. Episódios de podcast só oferecem áudio.
+- Para vídeos do KeyTube, escolha a melhor qualidade disponível ou uma resolução de 144p a 2160p. O KeyTune avisa se usar outra resolução.
+- Outros sites compatíveis oferecem as mesmas opções de áudio, vídeo e pasta quando há streams diretos compatíveis. Listas HLS e DASH não podem ser salvas como arquivos de mídia.
+
+O áudio vai para `Music/KeyTune` e o vídeo para `Download/KeyTune`. No Android 8 e 9, o padrão é a pasta do app. Escolher outra pasta no seletor do Android não muda a pasta da biblioteca.
+
+### Dar nome aos arquivos
+
+**Baixar tudo** cria uma subpasta com o nome da lista. Ao baixar a playlist inteira, **Numerar na ordem da playlist** já vem marcada e inclui a posição original no nome.
+
+Em **Personalizar nome do arquivo**, use **Inserir campo** ou digite um modelo como `{número} - {título}`. Confira a prévia antes de baixar. O formato final define a extensão.
+
+### Acompanhar ou cancelar
+
+Volte à ação do item na fila para consultar o andamento ou cancelar. Se permitir notificações, você também verá o progresso e o botão de cancelar na notificação. O download funciona mesmo sem essa permissão e continua com o app fechado.
+
+**Biblioteca > Abrir downloads** lista os arquivos concluídos mesmo sem uma pasta de biblioteca escolhida. Em **Ações > Opções de download**, ajuste os padrões e escolha se quer abrir a caixa a cada faixa. Lotes sempre pedem confirmação.
+
+## Editar tags
+
+Pressione `Ctrl+I` ou escolha **Editar tags** nas ações da faixa da biblioteca ou em **Mais opções** no player. Para várias faixas, use **Editar tags desta pasta** ou **Editar tags da playlist**.
+
+1. Em **Aplicar a**, escolha uma faixa ou todas.
+2. Abra o campo de título, artista, álbum ou número da faixa (por exemplo, `3` ou `3/12`) na própria lista.
+3. Para a capa, mantenha a imagem, remova-a ou escolha um JPEG ou PNG de até 10 MB.
+
+Em arquivos MP3, FLAC, Ogg (.ogg ou .oga), M4A, M4B e MP4, campos com valores diferentes aparecem vazios. Deixe o campo vazio para preservar cada valor ou use a opção de limpar o campo para removê-lo. **Numerar as faixas na ordem da lista** segue a ordem da seleção.
+
+Se a pasta tiver acesso só de leitura, escolha a mesma pasta de novo uma vez para permitir a gravação. O KeyTune edita e confere uma cópia no app antes de gravá-la sobre o original. Se a gravação falhar, tenta restaurar o original. A faixa em reprodução volta ao mesmo ponto.
 
 ## Converter mídia local
 
-Em uma faixa da **Biblioteca** ou de outra lista local, abra as ações e escolha
-**Converter mídia**. Para a faixa que está tocando, o comando fica em **Mais opções**.
-No teclado físico, `Ctrl+Shift+K` usa a linha com foco ou a mídia atual. Em **Ações**
-da pasta da Biblioteca, **Converter arquivos desta pasta** abre as mesmas opções para
-um lote, sem incluir as subpastas.
+Pressione `Ctrl+Shift+K` na linha com foco ou na mídia atual. Também dá para usar **Converter mídia** nas ações de um item local ou em **Mais opções**. Para converter uma pasta da biblioteca sem as subpastas, escolha **Ações > Converter arquivos desta pasta**.
 
-- **Áudio para áudio** e **Vídeo para áudio**: MP3, M4A (AAC), OGG (Vorbis), Opus,
-  FLAC ou WAV. A qualidade de áudio com perdas pode ser de 128, 192, 256 ou 320 kbps;
-  a taxa é a original, 44100 ou 48000 Hz. Opus sempre usa 48000 Hz.
-- **Áudio para vídeo**: MP4, MKV ou WebM em 480p, 720p ou 1080p. O vídeo mostra a
-  capa do áudio ou, se ela não existir, um fundo preto.
-- **Vídeo para vídeo**: MP4, MKV, WebM, AVI ou MOV. O KeyTune copia as faixas
-  compatíveis sem recodificar. Só o MKV mantém as legendas.
+- **Áudio para outro formato de áudio** e **Vídeo para áudio** oferecem MP3, M4A (AAC), OGG (Vorbis), Opus, FLAC e WAV.
+- Para formatos com perdas, escolha 128, 192, 256 ou 320 kbps. A taxa de amostragem pode ser a original, 44.100 ou 48.000 Hz. Opus sempre usa 48.000 Hz.
+- **Áudio para vídeo** cria MP4, MKV ou WebM em 480p, 720p ou 1080p com a capa do áudio ou, na falta dela, um fundo preto.
+- **Vídeo para outro formato de vídeo** oferece MP4, MKV, WebM, AVI e MOV. Faixas compatíveis são copiadas sem recodificação. Só MKV mantém as legendas.
 
-Escolha **Mesma pasta do arquivo original** ou **Outra pasta**. O Android pode pedir
-que você autorize a pasta no seletor do sistema. A conversão não altera o original e
-não substitui outro arquivo. Para acompanhar ou parar, volte à tela da conversão e
-use **Cancelar**; a tela informa quantos arquivos terminaram e quais falharam.
+Escolha **Mesma pasta do arquivo original** ou **Outra pasta**. Se o Android pedir, autorize a pasta no seletor. A conversão preserva o original e não substitui arquivos existentes.
 
-## Salvar uma cópia com os efeitos
+Volte à tela de conversão para consultar quantos arquivos terminaram, quais falharam ou usar **Cancelar**.
 
-Achou o tom ou a velocidade certa para uma música? Em **Mais opções**, na parte
-**Reprodução**, logo abaixo de **Tom**, **Salvar cópia com os efeitos atuais** grava uma
-cópia do arquivo que está tocando com o som que você está ouvindo: tom, velocidade,
-equalizador, efeito especial, normalização de volume, compressor e ReplayGain. No
-teclado físico, `Ctrl+Alt+S` faz o mesmo. Ficam de fora o crossfade, o AutoDJ, pular silêncio e o
-volume.
+## Salvar uma cópia com efeitos
 
-A caixa **Salvar cópia** mostra uma caixa de seleção marcada para cada efeito ligado,
-como **Tom: +2 semitons** ou **Equalizador: Rock**; desmarque o que não quer na cópia.
-O botão **Escolher pasta de saída** diz para onde a cópia vai: a pasta do arquivo
-original, quando o KeyTune pode gravar nela, ou a última pasta escolhida. Toque nele
-para escolher outra no seletor do sistema e depois em **Salvar**.
+Pressione `Ctrl+Alt+S` ou escolha **Mais opções > Reprodução > Salvar cópia com os efeitos atuais**, logo abaixo de **Tom**. O comando usa o arquivo local que está tocando. Para mídia da internet, baixe o arquivo primeiro.
 
-A cópia fica no mesmo formato e na mesma qualidade da original, com a capa e as tags,
-e o nome e o título ganham o que mudou, como `Música (tom +2, 1,25x).mp3`. O original
-nunca é alterado nem substituído. O andamento aparece na própria linha de **Mais
-opções**; tocar nela ou pressionar `Ctrl+Alt+S` de novo oferece cancelar. Com nenhum
-efeito ligado, o KeyTune avisa e não abre a caixa. Só arquivos do aparelho podem ser
-copiados assim; baixe antes o que vem da internet.
+1. Em **Salvar cópia**, ajuste **Tom** entre −12 e +12 semitons. A barra começa no tom do player e o centro corresponde ao original. Mudar o tom da cópia não altera a reprodução.
+2. Desmarque os efeitos que quiser excluir. Cada efeito ativo vem marcado com seu valor, como velocidade de 1,25x ou equalizador Rock.
+3. Confira **Escolher pasta de saída**. O destino é a pasta do original, se permitir gravação, ou a última escolhida. Toque no botão para escolher outra no seletor do sistema.
+4. Toque em **Salvar**.
+
+A cópia pode incluir velocidade, equalizador, efeito especial, normalização, compressor e ReplayGain. Mesmo sem efeitos ativos, você pode mudar só o tom. Crossfade, AutoDJ, salto de silêncio e volume ficam de fora.
+
+O KeyTune preserva o original e procura manter formato, qualidade, capa e tags. O nome e o título indicam as mudanças, como `Música (tom +2, 1,25x).mp3`.
+
+Acompanhe o progresso na linha de **Mais opções**. Toque nela ou pressione `Ctrl+Alt+S` outra vez para ver a opção de cancelar.
+
+## Equalizador e efeitos
+
+### Criar ou alterar um preset
+
+Pressione `Ctrl+Shift+E` ou escolha **Equalizador** na barra superior, antes de **KeyTube** e **Preferências**. O botão fica disponível em todas as abas, mesmo dentro de pastas. O lado esquerdo da barra é reservado a **Voltar** quando há uma tela anterior.
+
+Ao lado de **Preset ativo**, abra **Ações**.
+
+- Para um preset próprio, escolha **Novo…**, **Editar…**, **Duplicar…** ou **Excluir**.
+- Para um preset embutido, escolha **Novo…** ou **Salvar cópia…**. O original não muda.
+
+O editor reúne nome, pré-amplificação e as 10 bandas do Windows. Cada gesto ajusta meio decibel. Só **Salvar preset** cria o preset. **Cancelar** e **Voltar** descartam as mudanças.
+
+### Usar um preset em uma playlist
+
+Escolha **Equalizador desta playlist** ou abra o equalizador enquanto ela toca. Ative **Usar um equalizador só para esta playlist**.
+
+Ao abrir pela playlist, o título inclui o nome da lista. Se ela seguir o equalizador geral, aparece só a chave com o preset geral ou a indicação de que está desligado. Ative a chave para ver os controles de ligar, preset, bandas e efeitos.
+
+O ajuste vale enquanto toca um item da lista. Fica no aparelho, fora do arquivo M3U8. Desligue a chave para voltar ao equalizador geral.
+
+### Ajustar o som
+
+As curvas e filtros seguem os do Windows, inclusive rádio FM e AM, telefone, vinil, festa no vizinho e som automotivo. O preset de 8 bits não está disponível.
+
+Em **Efeitos**, escolha os ajustes de áudio.
+
+- **Compressor** pode ficar desligado ou usar compressão leve, forte ou noturna.
+- **ReplayGain** usa as tags por faixa ou álbum. **Normalizar volume** não aplica outro ajuste quando o ReplayGain já ajusta a faixa.
+- **Pular silêncio** reduz as pausas.
+- **Efeito especial** oferece **Áudio 8D**, **Salão de show** e **Cinema imersivo**.
+
+No Android 9 ou posterior, o processador de dinâmica do sistema reproduz a curva em 30 bandas, com compressor e limitador no fim. Em versões anteriores, vale o equalizador do aparelho, em geral com cinco bandas, sem compressor nem ReplayGain.
+
+Os efeitos especiais, a normalização e os presets que misturam os canais em mono ou acrescentam eco (rádio AM, telefone e festa no vizinho) funcionam no próprio app em todas as versões. A saída continua estéreo.
+
+## Transições e AutoDJ
+
+### Definir o avanço e o crossfade
+
+Abra **Preferências > Reprodução > Avanço e transição entre faixas**.
+
+- **Passo de busca** vai de 1 a 120 segundos. O padrão é 5.
+- **Crossfade** sobrepõe as faixas por até 12 segundos. O padrão é 0, desligado.
+- **Aplicar crossfade ao trocar de faixa manualmente** começa desligado.
+
+Na curva do Windows, a faixa que entra quase não se ouve no primeiro terço. No meio, as duas ficam perto de −9 dB. No último terço, a que sai já sumiu.
+
+Não há crossfade em rádios, transmissões ao vivo, repetição de uma faixa ou A-B e com o temporizador no fim da faixa.
+
+Cada faixa usa um único player do começo ao fim. Para evitar baixar a mesma música do KeyTube duas vezes, o KeyTune guarda até 128 MB no aparelho. O Android pode limpar esse cache.
+
+Ao pausar ou parar, o volume baixa em 180 ms. Durante o crossfade, as duas faixas baixam juntas. A pausa suspende a transição e, ao retomar, as duas continuam do mesmo ponto, sem aumento gradual.
+
+### Misturar músicas no ritmo
+
+Em **Preferências > AutoDJ**, ative **Usar AutoDJ** para ver o perfil, a duração e os efeitos de DJ. Escolha **Suave**, **Festa** ou **Eletrônica**, uma transição de 8, 16 ou 32 batidas e, se quiser, um efeito curto no começo.
+
+O AutoDJ analisa batidas, frases musicais, tom, energia e volume da fila. Escolhe entre as seis faixas seguintes e começa a próxima em uma frase, alinhando o compasso e o andamento com a anterior. Cada perfil tem sua curva de transição.
+
+- No modo aleatório, o AutoDJ só faz a transição e mantém a ordem.
+- A análise fica no aparelho. Para músicas da internet, inclusive do KeyTube, o Android precisa considerar a conexão sem limite de dados.
+- No Android, o AutoDJ não detecta vocais.
+
+Em **AutoDJ desta playlist**, ajuste essas opções e o crossfade para uma lista. A linha `#KEYTUNE-AUTODJ` do M3U8 guarda os ajustes, como no Windows.
+
+### Preparar uma sessão
+
+Escolha **Tocar com AutoDJ** em uma playlist. A lista fica intacta e o AutoDJ põe a próxima faixa escolhida na fila.
+
+Em **Mais opções > Sessão AutoDJ**, acompanhe a análise, as faixas preparadas e a próxima transição. A tela mostra batidas, andamentos e ajustes de volume. O aviso “Vocais protegidos.” depende de dados de voz que a análise do Android não gera.
+
+Use **Trocar a próxima** ou **Recalcular a sequência** para mudar a seleção. Também dá para pausar ou retomar a preparação e escolher **Encerrar a sessão**.
+
+## KeyTube
+
+### Buscar ou colar um link
+
+Pressione `Ctrl+Shift+Y` ou toque em **KeyTube** na barra superior. A busca e a reprodução de conteúdo público funcionam sem conta.
+
+1. Digite em **Buscar ou colar link**.
+2. Em **Onde buscar**, escolha **YouTube Music** ou **YouTube**.
+3. Escolha o **Tipo** de resultado.
+4. Toque em **Buscar**.
+
+No YouTube Music, procure músicas, vídeos, álbuns, artistas ou playlists. No YouTube, procure vídeos, canais e playlists ou use **Ao vivo** só para transmissões ao vivo. Elas aparecem identificadas na busca e tocam por HLS.
+
+Um link abre direto o vídeo, canal, mix ou playlist. Se o endereço incluir vídeo e playlist, a playlist tem prioridade.
+
+Álbuns e playlists abrem em listas próprias. Toque em ordem ou no aleatório, adicione à fila ou a uma playlist do KeyTune. As listas M3U usam `music.youtube.com/watch?v=`, como no Windows, e funcionam nos dois sistemas.
+
+O player mantém fila, marcadores, retomada, temporizador e equalizador. Para iniciar uma rádio, pressione `Ctrl+R` ou escolha **Mais opções > Iniciar rádio desta faixa**.
+
+### Explorar o início
+
+Sem conta, **Conectar conta do YouTube** ocupa o lugar das pastas pessoais nos grupos **YouTube** e **YouTube Music**. Ao voltar do login, as pastas aparecem nessa posição.
+
+- **YouTube** reúne **Recomendados do YouTube**, **Assistir mais tarde**, **Vídeos curtidos do YouTube** e **Histórico do YouTube**.
+- No mesmo grupo ficam **Vídeos das inscrições**, **Canais inscritos**, **Shorts** e **Notificações**.
+- **YouTube Music** inclui **Para você no YouTube Music**, com recomendações por seção. Com a conta, aparecem **Suas playlists e mixes**, **Curtidas** e **Histórico do YouTube Music**.
+- Em **Em alta**, consulte a lista global ou escolha um país por continente. Para explorar por estilo, abra **Moods e gêneros**.
+
+Use **Voltar** para subir um nível e devolver o foco à pasta de origem. As pastas **Notificações** e **Posts** também têm **Pasta acima** e os sons de entrada e saída.
+
+### Conectar uma conta
+
+1. Toque em **Conectar conta** à direita na barra superior.
+2. Entre na página do Google dentro do app.
+3. Se a tela não fechar ao chegar a uma página do YouTube, toque em **Concluir login**. O KeyTune salva a sessão ou avisa se ela ainda estiver incompleta.
+
+O botão da conta passa a mostrar o nome. No menu, use **Adicionar outra conta**, **Trocar de conta** ou **Desconectar conta**. Desconectar remove a conta ativa e preserva as demais. Ao remover a última, o KeyTune apaga a sessão e a chave.
+
+A senha fica na página do Google. O KeyTune guarda os cookies da sessão fora do backup, cifrados com uma chave do Android Keystore, e limpa o navegador interno.
+
+O pedido de áudio começa sem conta. Se o YouTube pedir confirmação de que você não é um robô, o KeyTune pode tentar de novo com a sessão, enviada só ao domínio `youtube.com`.
+
+Se a sessão vencer, o conteúdo público continua disponível. Use **Entrar de novo** na lista que falhou ou no menu da conta.
+
+### Curtir e guardar vídeos
+
+Abaixo dos controles do player ficam **Curtir** (com conta), **Comentários**, **Descrição** e **Compartilhar**. A descrição abre para leitura sem interromper a música ou o vídeo.
+
+Com a conta conectada, abra **Mais opções** para avaliar ou guardar a mídia.
+
+- `Ctrl+L` corresponde a **Curtir no YouTube Music**. `Ctrl+Shift+L` marca que você não gostou e passa à próxima faixa. Veja também **Outras avaliações no YouTube Music**.
+- `Ctrl+Shift+A` abre **Adicionar à playlist do YouTube Music**. Na sua playlist, use **Remover da playlist do YouTube Music**.
+- Nas ações do vídeo, escolha **Salvar em Assistir mais tarde**. Na lista, use **Tirar de Assistir mais tarde**.
+
+Sem conta, os atalhos de avaliação explicam por que a ação não está disponível.
+
+### Consultar detalhes e capítulos
+
+Nas ações de um vídeo ou em **Mais opções** no player, escolha o que quer consultar.
+
+- **Ver detalhes** mostra canal, inscritos, duração, visualizações, curtidas, data e descrição. Use **Ir para o canal** para abri-lo.
+- **Ver transcrição** mostra o tempo de cada fala.
+- **Ver capítulos** permite tocar a partir de um capítulo.
+
+### Navegar por canais e posts
+
+Antes dos vídeos, o canal oferece **Buscar neste canal…**, **Inscrição e notificações do canal…**, **Sobre o canal** e **Posts**. Com a conta, assine o canal, cancele a inscrição ou escolha os avisos do sino.
+
+Toque no post para abrir os comentários. Nas ações, use **Ler o post inteiro** ou **Tocar o vídeo do post**.
+
+### Ler comentários e participar do chat
+
+Pressione `Ctrl+Shift+M` ou escolha **Comentários** nas ações do vídeo ou em **Mais opções**. Abra as respostas e ordene pelos principais ou mais recentes.
+
+Com a conta, escolha **Escrever um comentário…**. Você também pode responder, curtir e editar ou apagar seus próprios comentários.
+
+Durante uma transmissão, **Ver o chat ao vivo** acompanha a conversa. Você pode parar a leitura das mensagens novas. Com a conta, aparece **Enviar uma mensagem…** ou o motivo de não poder escrever.
+
+### Receber notificações
+
+Em **Preferências > KeyTube > Avisar das notificações novas**, escolha nunca ou a cada 5, 15, 30 ou 60 minutos. Com o player aberto, você recebe um aviso falado e uma notificação do Android que abre a lista.
+
+Em **Notificações**, os itens não lidos são identificados. Toque para reproduzir o vídeo ou use **Marcar como lida** e **Ocultar esta notificação**.
+
+### Ajustar o conteúdo do KeyTube
+
+Abra **Preferências > KeyTube**.
+
+- `A` no player alterna **Tocar faixas relacionadas ao fim da playlist**. A rádio do YouTube Music da última faixa entra na fila.
+- Em **Idioma e região**, defina **Idioma do conteúdo** e **Região do conteúdo** para buscas, tendências e recomendações.
+- Em **Áudio dos vídeos dublados**, use a faixa que o YouTube enviar, a original ou um idioma específico.
+- Para registrar reproduções na conta, ative **Salvar o que ouvi e assisti no histórico do YouTube**.
+
+### Pular ou marcar trechos com o SponsorBlock
+
+Em **Preferências > KeyTube > SponsorBlock**, use **Pular trechos marcados pela comunidade SponsorBlock** para pular ou só anunciar patrocínios, autopromoções, pedidos de interação, vinhetas e outras categorias.
+
+Pressione `Ctrl+J` para pular e `Ctrl+Shift+J` para desfazer. Ative **Ajudar o SponsorBlock: enviar trechos novos e votar** para marcar, enviar e avaliar trechos. Consulte os outros atalhos com `F1`.
+
+## Rádios e podcasts
+
+### Encontrar uma rádio
+
+Pressione `Ctrl+Shift+N` ou abra **Rádios**. Explore favoritas, recentes, mais ouvidas do país e do mundo, gêneros e idiomas. Em **Países**, cada país tem as mais ouvidas, os estados e a lista em ordem alfabética.
+
+Escolha **Onde buscar** ou cole o endereço do stream na busca. Você também pode cadastrar uma rádio manualmente ou enviá-la ao diretório Radio Browser.
+
+Se a estação informar a música, a notificação mostra as duas. O aviso de troca de faixa anuncia a estação e a música, ou o locutor faz o anúncio quando está ligado. Pressione `S` para ouvir “Tocando na rádio” e o nome da música.
+
+Se uma rádio ou transmissão ao vivo do YouTube cair, você ouve “A conexão com a transmissão ao vivo foi perdida. Reconectando.” O KeyTune tenta de novo depois de 2, 5 e 10 segundos antes de informar o erro.
+
+### Encontrar um podcast
+
+Pressione `Ctrl+Shift+P` ou abra **Podcasts**. Busque por podcast ou episódio, cole o endereço de um feed ou importe assinaturas em OPML. Também dá para exportá-las nesse formato.
+
+O início reúne assinaturas, episódios novos, os que ficaram pela metade, os ouvidos recentemente e os mais ouvidos do país. Em **Países**, consulte os mais ouvidos de cada país da lista do Windows.
+
+### Escolher o país
+
+Em **Preferências > Rádios e podcasts**, ajuste os dois catálogos.
+
+- **País das rádios** segue o aparelho de início. Também dá para mudar pelas ações de um país em **Países** nas rádios.
+- **País dos podcasts** vale para a busca e os mais ouvidos. O padrão **Seguir as rádios online** usa o país das rádios.
+
+## Plugins
+
+Abra **Preferências > Plugins**. Em **Catálogo de plugins**, use **Buscar no catálogo** para procurar por nome, autor ou palavra-chave. Deixe a busca vazia para listar todos os plugins disponíveis para Android.
+
+1. Escolha **Baixar plugin** no catálogo ou **Instalar arquivo .ktplugin** para usar um arquivo do aparelho.
+2. Confira os dados e as permissões solicitadas antes de escolher **Instalar plugin**.
+3. Em **Plugins instalados**, escolha o plugin e use **Abrir plugin**.
+
+A instalação não executa o plugin nem concede permissões. Se ele precisar consultar a faixa atual, o KeyTune pede autorização ao abrir.
+
+## Acessibilidade
+
+### Navegar pelas listas
+
+Quando há busca, ela vem primeiro. Depois vêm o título da lista, que o TalkBack reconhece como cabeçalho, e o botão da tela. Se houver um só comando, o botão diz seu nome. Se houver vários, **Ações** abre o menu.
+
+Pastas e resultados abrem na mesma lista. O gesto de voltar retorna à lista anterior.
+
+Na biblioteca, nas playlists comuns e inteligentes e na fila, a linha informa o que está tocando e os marcadores da mídia, por exemplo, “Tocando. Favorito, 5 estrelas. MP3”. A indicação muda sem tirar o foco.
+
+### Localizar um item na lista atual
+
+Em listas sem campo de busca, pressione `Ctrl+F` ou escolha **Localizar…** nas ações, antes de **Apagar**. Isso vale para playlists, fila, episódios, listas do KeyTube, playlists inteligentes e pastas da biblioteca.
+
+A partir do item atual, o foco vai ao primeiro nome ou detalhe que contém o texto. Maiúsculas e acentos não fazem diferença. Se a busca por “rock” falhar, por exemplo, você ouve “Nenhum item corresponde a ‘rock’.”
+
+Pressione `F3` ou use **Localizar o próximo** para continuar. `Shift+F3` volta ao anterior. Ao chegar ao fim, a busca recomeça no início.
+
+### Ler textos e abrir links
+
+Descrições de podcasts, episódios e vídeos, informações de faixa, **Sobre o canal** e outros textos de leitura abrem com um parágrafo por linha. O TalkBack lê um de cada vez.
+
+Os links aparecem sublinhados e na lista de links do TalkBack. Toque duas vezes no parágrafo para abrir o link no navegador. Se houver vários, escolha qual abrir.
+
+### Escolher os avisos falados
+
+Abra **Preferências > Acessibilidade > Avisos falados**. Com **Ativar anúncios de acessibilidade** ligado, escolha as categorias que quer ouvir.
+
+- Reprodução, troca de faixa, velocidade, modos e progresso.
+- Confirmações, erros e capítulos.
+- Chat, notificações, downloads e temporizador.
+
+### Trocar os sons de aviso
+
+Em **Preferências > Acessibilidade > Sons de aviso**, ajuste o volume e escolha quais sons do Windows usar.
+
+- Abertura do KeyTune, perguntas de confirmação e atualizações disponíveis.
+- Mensagens e fim do chat, notificações, curtidas, sucesso e falha.
+- Navegação em pastas, carregamento de mais itens, fila, trechos pulados, downloads e temporizador.
+
+Nas ações de um som, use **Escolher um arquivo para o som…** para selecionar um áudio de até 5 segundos e 5 MB. Para desfazer, escolha **Voltar ao som original**.
+
+### Ouvir o locutor
+
+Em **Preferências > Acessibilidade > Locutor**, ative **Modo locutor: anunciar cada música por cima do começo**. Escolha voz, velocidade e volume.
+
+O locutor anuncia o nome da faixa no começo, como em “Você está ouvindo… na KeyTune FM”. A música baixa enquanto ele fala. A voz sai pelo mesmo fone Bluetooth ou alto-falante da música. Com crossfade, o locutor espera a transição terminar.
+
+### Ouvir as legendas de um vídeo
+
+Pressione `Ctrl+Alt+G` ou use **Preferências > Reprodução > Ler legendas**. A leitura começa ativada. Em vídeos da biblioteca, o KeyTune fala cada legenda na hora em que aparece.
+
+Use uma legenda embutida ou coloque um arquivo `.srt`, `.vtt`, `.ass` ou `.ssa` na mesma pasta e com o mesmo nome do vídeo, como `filme.mkv` e `filme.srt`.
+
+## Teclado físico
+
+Pressione `F1` ou abra **Preferências > Teclado físico** para consultar a lista de atalhos. As teclas sem modificadores, salvo `F1` e `F3`, valem no player.
+
+| Atalho | Ação |
+| --- | --- |
+| `Setas esquerda e direita` | Voltar e avançar sem anúncio |
+| `Setas para cima e para baixo` | Mudar o volume sem anúncio |
+| `T` | Ouvir o tempo |
+| `V` | Ouvir o volume |
+| `S` | Ouvir o status |
+| `Ctrl+Page Up` / `Ctrl+Page Down` | Faixa anterior ou próxima |
+| `Page Up` / `Page Down` | Capítulo anterior ou próximo |
+| `Ctrl+Alt+P` | Listar capítulos |
+| `Ctrl+M` / `Ctrl+Alt+M` | Criar ou listar marcadores |
+| `Shift+Page Up` / `Shift+Page Down` | Marcador anterior ou próximo |
+| `L` / `Shift+L` | Marcar o trecho A-B ou repetir entre marcadores |
+| `Ctrl+Shift+D` | Abrir o temporizador |
+| `Ctrl+G` | Buscar na biblioteca |
+| `Ctrl+Shift+H` | Abrir o histórico |
+| `Ctrl+L` / `Ctrl+Shift+L` | Curtir ou marcar que não gostou no YouTube |
+| `Ctrl+Shift+A` | Adicionar a uma playlist do YouTube Music |
+| `Ctrl+Shift+M` | Abrir comentários |
+| `Ctrl+Alt+L` | Mostrar ou ocultar a letra |
+| `Ctrl+I` | Editar tags do arquivo da biblioteca |
+| `Ctrl+Shift+C` | Copiar o link da mídia atual |
+| `Ctrl+Alt+.` / `Ctrl+Alt+,` | Próximo preset ou anterior, com anúncio do nome e da posição |
+| `Ctrl+Alt+V` | Mostrar ou ocultar o vídeo |
+| `Ctrl+Alt+S` | Salvar uma cópia com efeitos |
+
+### Ouvir o status
+
+`S` anuncia, na ordem do Windows, o nome e o estado da reprodução, a música da rádio, o tempo ou “Transmissão ao vivo.”, a posição na fila, a repetição A-B e o volume.
+
+Depois vêm os ajustes fora do padrão (velocidade, tom, aleatório e repetição, inclusive **Tocar apenas esta faixa**) e o temporizador.
+
+## Preferências
+
+Pressione `Ctrl+,` ou escolha **Preferências** na barra superior. Além de **Geral**, **Reprodução** e **Biblioteca**, há telas para **Acessibilidade**, **KeyTube**, **Rádios e podcasts**, **Plugins**, **AutoDJ**, **Equalizador** e **Teclado físico**. O equalizador é o mesmo da barra superior.
+
+### Escolher a tela inicial e o idioma
+
+Em **Geral > Abrir ao iniciar**, escolha **Biblioteca** (padrão), **Playlists**, **Rádios**, **Podcasts**, **Plugins**, **KeyTube** ou **Última aba usada**. A escolha vale ao iniciar o aplicativo. Recriar a tela não muda a aba.
+
+O KeyTune está disponível em português, idioma original, inglês e espanhol. No Android 13 ou posterior, **Geral > Idioma do aplicativo** abre a tela do sistema para mudar só o idioma do KeyTune.
+
+### Restaurar a fila
+
+**Geral > Restaurar sessão ao iniciar** vem ligada. Ao reabrir, a última fila volta pausada na mesma faixa e posição. Arquivos que sumiram ficam de fora.
+
+O aviso de confirmação “Sessão restaurada” informa a faixa e o ponto da pausa.
+
+### Retomar mídias longas
+
+Com **Biblioteca > Retomar de onde parou** ligado, ajuste a duração mínima (5 minutos por padrão) e a margem no começo e no fim (30 segundos por padrão). Use **Apagar as posições de retomada** para esquecer os pontos salvos.
+
+A mesma tela reúne histórico e marcadores. **Reproduções guardadas no histórico** só aparece com o histórico ligado.
+
+## Atualizações e ajuda
+
+### Verificar e instalar uma atualização
+
+O KeyTune procura uma versão nova dois segundos depois de abrir e só avisa se encontrar uma. Para consultar a qualquer momento, abra **Preferências > Geral > Atualizações > Verificar atualizações**.
+
+Em **Canal de atualização**, escolha **Estável** ou **Alfa (versões de teste)** e confirme a mudança. Sem escolha explícita, versões alfa seguem o canal alfa e as demais seguem o estável.
+
+1. Confira as versões nova e instalada, o arquivo, o tamanho e, quando houver, o aviso de alfa. Cada informação ocupa uma linha.
+2. Abra **Histórico de mudanças** para ler as notas dessa versão.
+3. Escolha **Baixar e instalar**.
+
+O KeyTune baixa `KeyTune-Android.apk` da publicação no GitHub, confere o SHA-256 com o arquivo `.sha256` que acompanha o APK e abre o instalador do Android.
+
+### Consultar o manual e as mudanças
+
+Em **Preferências > Geral > Sobre**, consulte a versão, **Manual**, **Histórico de mudanças**, **Diagnóstico** e **Créditos**.
+
+O manual segue o idioma do app. Em espanhol, abre em inglês enquanto não houver tradução. Cada título é um cabeçalho do TalkBack.
+
+O histórico lista as versões do Android, com as notas da próxima versão primeiro. Escolha uma versão. Com o TalkBack, toque duas vezes em um tópico para expandir ou recolher e leia cada item separadamente.
+
+### Preparar um relatório
+
+**Diagnóstico** verifica o app e o canal, o aparelho, a internet, rádios, podcasts e letras, com um resultado por linha. Também testa o áudio de um vídeo público do YouTube sem conta, tanto pelo acesso rápido quanto pela NewPipe.
+
+Nas ações da tela, **Copiar relatório** e **Compartilhar relatório** incluem os resultados e as últimas 200 linhas do registro do app, sem conta, cookie ou token.
+
+## O que o Android não tem
+
+- O editor de tags não aceita Opus, pois a biblioteca de edição não reconhece o formato.
+- Não há ícone na bandeja, atalhos globais, player rápido nem saída de monitoração para fones durante transmissões. Para controlar a reprodução, use a notificação, a tela de bloqueio ou os botões dos fones.
+- Os atalhos do teclado físico são fixos. `Alt+Seta para a esquerda` e `Alt+Seta para a direita` navegam entre itens do TalkBack. Para trocar de faixa, use `Ctrl+Page Up` e `Ctrl+Page Down`.
+- No YouTube, a preferência de áudio dublado vale para todos os vídeos. A troca de faixa de áudio por vídeo só existe para arquivos locais.
+- Ao reabrir o app, a restauração recupera a fila, sem a sessão AutoDJ.
+- O TalkBack cuida dos avisos de navegação. Os sons de abrir e voltar nas pastas continuam disponíveis. Não há sons específicos para trocar de aba ou fechar o aplicativo.

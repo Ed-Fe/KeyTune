@@ -10,6 +10,7 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -21,11 +22,13 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.EffectCopyPlan
+import io.github.edfe.keytune.core.Shortcuts
 
 /**
- * A caixa "Salvar cópia": uma caixa de seleção para cada efeito ativo, todas marcadas, a pasta
+ * A caixa "Salvar cópia": uma barra de Tom (-12 a +12 semitons, começando no tom do player),
+ * uma caixa de seleção para cada outro efeito ativo, todas marcadas, a pasta
  * de saída (escolhida pelo seletor de pastas do Android, como na conversão) e Salvar e
- * Cancelar. Salvar sem nenhum efeito marcado avisa e deixa a caixa aberta; sem pasta, abre o
+ * Cancelar. Salvar com o tom original e nenhum efeito marcado avisa e deixa a caixa aberta; sem pasta, abre o
  * seletor e salva assim que a pessoa escolhe uma.
  */
 class EffectCopyDialog : DialogFragment() {
@@ -33,6 +36,7 @@ class EffectCopyDialog : DialogFragment() {
     internal data class Job(
         val input: ConversionInput,
         val effects: EffectCopyPlan.Effects,
+        /** Os efeitos ativos menos o tom, que tem a barra própria. */
         val active: List<String>,
         val sourceTitle: String?,
         /** A pasta do arquivo original, quando o KeyTune pode gravar nela. */
@@ -45,6 +49,7 @@ class EffectCopyDialog : DialogFragment() {
     internal class Pending : ViewModel() {
         var job: Job? = null
         var unchecked: Set<String> = emptySet()
+        var pitch: Int = 0
         var destination: Uri? = null
         var saveAfterPick = false
     }
@@ -92,6 +97,7 @@ class EffectCopyDialog : DialogFragment() {
                 ViewCompat.setAccessibilityHeading(this, true)
             },
         )
+        content.addView(pitchBar(state))
         for (id in request.active) {
             // O TalkBack lê o efeito com o valor de agora e o estado da caixa.
             content.addView(
@@ -139,6 +145,41 @@ class EffectCopyDialog : DialogFragment() {
         super.onDismiss(dialog)
     }
 
+    /**
+     * A barra do tom, como a das opções do player: o TalkBack lê "Tom", o valor ("+2 semitons"
+     * ou "Tom original") e anda um semitom por gesto; as setas de um teclado também.
+     */
+    private fun pitchBar(state: Pending): SeekBar {
+        val context = requireContext()
+        val steps = Shortcuts.PITCH_MAX - Shortcuts.PITCH_MIN
+        val bar = SeekBar(context).apply {
+            contentDescription = getString(R.string.pitch_title)
+            max = steps
+            keyProgressIncrement = 1
+            progress = state.pitch - Shortcuts.PITCH_MIN
+        }
+        fun describe(semitones: Int) {
+            val text = PlayerStateText.pitchText(context, semitones)
+            ViewCompat.setStateDescription(bar, text)
+            ViewCompat.setAccessibilityDelegate(
+                bar,
+                RowAdapter.SliderDelegate(RowSlider(steps, semitones - Shortcuts.PITCH_MIN, text) { bar.progress = it }),
+            )
+        }
+        describe(state.pitch)
+        bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                state.pitch = (progress + Shortcuts.PITCH_MIN).coerceIn(Shortcuts.PITCH_MIN, Shortcuts.PITCH_MAX)
+                describe(state.pitch)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+
+            override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
+        })
+        return bar
+    }
+
     /** O botão da pasta diz para onde a cópia vai, como "Escolher pasta de saída: Music". */
     private fun render() {
         if (!::folder.isInitialized) return
@@ -154,7 +195,10 @@ class EffectCopyDialog : DialogFragment() {
 
     private fun save() {
         val request = job ?: return
-        val selected = request.active.filter { it !in pending.unchecked }.toSet()
+        val pitch = pending.pitch
+        // O tom escolhido aqui substitui o do player; no tom original, ele fica de fora.
+        val selected = request.active.filter { it !in pending.unchecked }.toSet() +
+            (if (pitch != 0) setOf(EffectCopyPlan.PITCH) else emptySet())
         if (selected.isEmpty()) {
             window().announce(getString(R.string.effect_copy_none_checked), AnnounceKind.ERRORS)
             return
@@ -166,7 +210,8 @@ class EffectCopyDialog : DialogFragment() {
             return
         }
         val copy = EffectCopyRun.Request(
-            request.input.uri, request.input.name, request.effects, selected, request.sourceTitle, destination,
+            request.input.uri, request.input.name, request.effects.copy(pitchSemitones = pitch), selected,
+            request.sourceTitle, destination,
         )
         val window = window()
         dismiss()
@@ -202,6 +247,7 @@ class EffectCopyDialog : DialogFragment() {
             ViewModelProvider(window)[Pending::class.java].apply {
                 this.job = job
                 unchecked = emptySet()
+                pitch = job.effects.pitchSemitones.coerceIn(Shortcuts.PITCH_MIN, Shortcuts.PITCH_MAX)
                 destination = job.destination
                 saveAfterPick = false
             }

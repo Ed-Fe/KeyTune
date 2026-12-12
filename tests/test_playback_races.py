@@ -988,7 +988,8 @@ class PlaybackRaceTests(unittest.TestCase):
         frame._refresh_playlist_browser.assert_called()
         self.assertIsNone(frame._player_loaded_media_paths["primary"])
 
-    def test_a_known_live_skips_youtubejs_and_goes_straight_to_ytdlp(self):
+    def test_a_known_live_also_tries_youtubejs_first(self):
+        # O visionOS do YouTube.js traz o HLS da live: lives e reconexões não o pulam mais.
         from player.youtube_music.youtubejs_runtime import current_allow_youtubejs_override
 
         frame = PlaybackEngineMixin()
@@ -1000,13 +1001,13 @@ class PlaybackRaceTests(unittest.TestCase):
             return ("https://example.com/live.m3u8", {}, "", "", True)
 
         frame._resolve_media_for_playback_details = resolve
-        for flags in ({"expect_live": True}, {"live_reconnect": True}):
+        for flags in ({"expect_live": True}, {"live_reconnect": True}, {}):
             with self.subTest(**flags):
                 seen.clear()
                 frame._resolve_playback_request_details({"serial": 3, "media_path": "live", **flags})
-                self.assertIs(seen["allow_youtubejs"], False)
+                self.assertIsNone(seen["allow_youtubejs"])
 
         seen.clear()
-        frame._resolve_playback_request_details({"serial": 3, "media_path": "faixa"})
-        self.assertIsNone(seen["allow_youtubejs"])
+        frame._resolve_playback_request_details({"serial": 3, "media_path": "faixa", "allow_youtubejs": False})
+        self.assertIs(seen["allow_youtubejs"], False)
 

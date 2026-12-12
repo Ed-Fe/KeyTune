@@ -1,122 +1,578 @@
-# KeyTune for Android manual
+# KeyTune for Android
 
-This manual describes what KeyTune for Android does and where each thing is. Installing and getting started are in the [README](../README.md). Names in bold are the ones the English interface shows.
+For installation and first steps, see the [README](../README.md).
 
-## Features
+## Library
 
-- **Library:** you choose a folder (Android asks for permission to that folder only) and browse folders and files, folders first. **Sort by** (name, date modified, type or size) and **Order** (ascending or descending), in the screen actions, also apply to search and are kept, as in the Windows explorer; the Windows date created doesn't exist on Android. You can play a folder, with or without subfolders, add it to the queue and search by file or folder name throughout the chosen library. Type the terms in any order, with or without accents. Under **Actions**, use **Search filter** to see only favorites, rated media or items in local playback history, even without typing a query. M3U playlists in the folder play directly or can be imported; Windows paths (`D:\Music\track.mp3`) are looked up among the files of the chosen folder. **Add to a playlist** and **Create playlist from this folder**, in the screen actions and in each folder's actions, put the folder's media in a playlist, as in the Windows explorer; in the screen actions, when the folder has subfolders, the app asks whether they go in, and in the actions of a folder in the list they always go in.
-- **Background:** a Media3 media service with the notification, lock screen, headphones, watch and car controls. Playback goes on with the screen off and outside the app.
-- **Playlists:** the tab has three groups: **My playlists**, **Smart playlists** and **Smart library**. In all of them a tap opens the list, and the actions come in the same order: **Play**, **Play in random order**, **Add to queue**, the list's own actions and **Delete** last. In a saved playlist, as on each Windows tab, **Play** picks up the track and position where it stopped (so does tapping the track where it stopped), and **Start over from the beginning**, right after **Play**, plays from the first item; when the playlist plays to the end, the next **Play** starts from the beginning. A playlist can be created, renamed and deleted (in the tab or on its own screen, where **Delete** is also the last action and goes back to the tab with focus on the neighboring playlist), and inside it items can be moved and removed. They are saved as M3U8, as on Windows. **Export as M3U8** saves a playlist to a folder on the phone (the Android picker asks for the name), and **Export all as M3U8**, in the Playlists screen actions, saves all of them to a chosen folder; a name that already exists in the folder gets a number instead of replacing the old file. Files are written with paths relative to the playlist folder (`../Rock/track.mp3`), like **Save playlist** on Windows, so a playlist copied together with the music opens on Windows.
-- **Player:** opens from the mini player (and from the notification). It holds only what is playing: a block that is the screen title and has play, pause, change track, rewind, fast forward and new bookmark in the TalkBack actions menu; the position bar; previous, play/pause and next; YouTube shortcuts; the queue; and **More options**, in two parts. Just below the playback controls for a YouTube song or video are **Like** (when signed in), **Comments**, **Description** and **Share**. The description opens in a reading dialog without stopping playback. **Playback** has speed (from 0.25x to 3x, in 0.25 steps, as on Windows), pitch (from -12 to +12 semitones, with a reset to the original pitch), **Save a copy with the current effects**, repeat mode, shuffle, autoplay, skip silence, the sleep timer, the equalizer and AutoDJ. **Current media** has bookmarks, A-B repeat, chapters (when the media has them), add to a playlist, **Favorite**, **Rating**, for YouTube media **Start radio from this track** and, with an account, **Like on YouTube Music** and **Other ratings on YouTube Music** (dislike moves to the next track, as on Windows) and **Add to a YouTube Music playlist**, **Download** (KeyTube and episodes), **Copy link** and **Share** (for what has an internet address), comments, lyrics (except on radio and live streams), edit tags and information. Each row has the name and, below it, the current value (for example, **Sleep timer**, "5 minutes left", which updates every minute).
-- **Repeat mode:** the four Windows modes, in the same order as the R key: **Repeat off**, **Repeat current track**, **Repeat playlist** and **Play this track only**, which stops at the end of the track and says "Track finished.". With **Autoplay** off (in **More options** and in **Preferences**, **Playback**), what you choose also plays to the end and stops, unless the current track repeats. Like repeat, **Play this track only** belongs to each playlist, as on each Windows tab. In an AutoDJ session, which plays without repeat, the mode you choose applies when the session ends.
-- **New lists:** like "New playlists" on Windows, a list that is not a saved playlist (a folder, album, search, podcast, KeyTube list or opened file) starts with **Shuffle new lists** and **Repeat in new lists**, in **Preferences**, **Playback**, **New lists** group (both off at first), not with the modes of the previous list. Saved playlists have their own.
-- **Track actions:** the queue, playlists, library, KeyTube and episodes offer the same ones: play, play next, add to queue, add to a playlist, edit tags (for library files), **Copy link** and **Share** and information. The link is the `music.youtube.com/watch?v=` one for YouTube videos (the same as in M3U playlists), the episode address or the radio stream address; **Share** opens the Android share sheet. Files on the device have no link. For radio stations, copying is still **Copy the stream address**, as on Windows.
-- **Downloads:** **Download** (in the actions of a KeyTube song or video and of an episode, and Ctrl+Shift+B) saves to `Music/KeyTune`. Asking again for something that is already downloading or queued doesn't repeat it: the app says how it is going (the percentage or how many are ahead) and asks whether to cancel the download, as on Windows. **Download all**, in the actions of a KeyTube list, a playlist and a podcast's episodes, asks first, with how many items and the folder, and downloads to a subfolder named after the list (`Music/KeyTune/List name`); only KeyTube songs and videos and podcast episodes go in, what is already queued isn't repeated and, at the end, an announcement says how many were downloaded and how many failed. On Android 13 or newer, the first download asks for the notifications permission, only once, to show the progress with Cancel; if it's denied, the download goes on without the notification. In **Library**, **Open downloads** lists media already downloaded by KeyTune, even if you haven’t selected a library folder. Tap an item to play it.
-  In the download dialog, **Number in playlist order** adds each track's original position to
-  the file name and is selected by default for the entire playlist. With **Customize file name**,
-  use **Insert field** or type a template such as `{number} - {title}`. Check the **Preview**
-  before downloading. KeyTune adds the extension for the final format.
-- **Lyrics:** as on Windows. **Lyrics** opens the lyrics of the current track, searched on LRCLIB (synced lyrics first) and, if nothing turns up, on YouTube Music. Synced lyrics follow the music: the current line is marked, tapping a line jumps there and **Read the current line** makes TalkBack speak each line as it starts. The actions include **Copy full lyrics** and **Search the lyrics again**; the lyrics change by themselves when the track changes.
-- **Edit tags:** like Ctrl+I on Windows, for MP3, FLAC, Ogg and M4A files in the library: title, artist, album, track number (3 or 3/12) and cover (keep, remove or choose a JPEG or PNG image of up to 10 MB). It opens from a track's actions, from **More options** in the player, from **Edit tags in this folder** in the library and from **Edit playlist tags**. With several files, a field whose values differ is left empty and keeps each file's own value, and **Number the tracks in list order** numbers them in order. The file is copied into the app, edited, checked and written back over the original; if writing it back fails, the original is restored. If the library folder was chosen before this version (read only), the app asks you once to choose the same folder again, to allow writing. The current track reopens at the same point.
-- **Sleep timer:** pauses after 5, 10, 15, 30, 45, 60, 90 or 120 minutes, after a time you type (1 to 720) or at the end of the current track, and warns when 5 minutes and 1 minute are left. It pauses instead of stopping, as on Windows.
-- **Equalizer:** the Windows presets, with the same curves and filters (FM and AM radio, telephone, vinyl, party next door and car audio included), and your own presets. What you do with presets lives in the **Actions** button, next to **Active preset**, in the order of the Windows buttons: **New…**, **Edit…**, **Duplicate…** and **Delete**. **Edit…** opens a screen just for the preset with its name, the preamp and the 10 Windows bands, which move half a decibel per gesture. **New…**, **Duplicate…** and **Save copy…** open the editor directly, with the name and bands together. Nothing is created until you select **Save preset**; **Cancel** or **Back** discards the draft. Built-in presets stay unchanged: with one active, the menu has only **New…** and **Save copy…**. The equalizer opens from the **Equalizer** button on the right of the top bar, before KeyTube and Preferences, on every tab, inside folders too. The left corner of the bar belongs to **Back** alone, which appears when there is somewhere to go back to. As with a Windows tab, each playlist can have an equalizer of its own (**Use an equalizer just for this playlist**, on the equalizer screen opened while it plays or from **This playlist's equalizer**), which applies while one of its items plays; off, it follows the general equalizer. Opened from **This playlist's equalizer**, the screen is called "Equalizer:" and the playlist name and, while the playlist follows the general equalizer, shows only that switch, which says which general preset applies (or that it is off): enable, preset, bands and effects only appear with the switch on, so nothing there changes the general equalizer by accident. It is kept on the phone, as on Windows, not in the M3U8 file. Shuffle and repeat also belong to each playlist, like each Windows tab's: changed while it plays, they apply to it, and outside it the **New lists** group applies. The **Effects** group has the **Compressor** (off, light, strong, night) and **ReplayGain** (per track or per album, from the track tags), plus skip silence. On Android 9 or later, the system dynamics processor follows the Windows curve in 30 bands, with the compressor and a limiter at the end; before Android 9 only the phone's own equalizer is left (usually 5 bands), without compressor or ReplayGain. The group also has the **Special effect** (8D audio, concert hall and immersive cinema) and **Normalize volume**, and the presets that sum the sound to mono or add echo on Windows (AM radio, telephone, party next door) do the same here. These effects run inside KeyTune, on any Android version, and the sound always comes out in stereo. Normalization stays off when the track has ReplayGain, as on Windows. Only the 8-bit preset is missing on Android.
-- **Bookmarks and A-B repeat:** create, go to the previous and next, rename and delete; A-B repeat by marking the start and end, or between bookmarks.
-- **Resume:** long media picks up where you left off. In **Preferences**, **Library**, the **Resume where you left off** group has the minimum length (5 minutes by default), the margin at the start and end (30 seconds by default), which only appear with resume on, and **Delete resume positions**, as on Windows; in the **Playback history** group, **Plays kept in the history** only appears with the history on. In **Preferences**, **General**, **Restore session on startup** (on) brings back the last queue, paused on the same track and at the same point, when the app opens again, and announces "Session restored" with the track and the point where it is paused (a Confirmations announcement); files that are gone from the phone are left out.
-- **Physical keyboard:** the Windows keys, listed in **Preferences**, **Physical keyboard**. For the current media: Ctrl+L and Ctrl+Shift+L like and dislike on YouTube (with an account; otherwise the key says why), Ctrl+Shift+A adds to a YouTube Music playlist, Ctrl+Shift+M opens the comments, Ctrl+Alt+L shows or hides the lyrics, Ctrl+I edits the tags (library files) and Ctrl+Shift+C copies the link ("Current media link copied."). Ctrl+Alt+period and Ctrl+Alt+comma move to the next and previous equalizer preset, saying its name and position, Ctrl+G opens the library search, Ctrl+Alt+V turns **Show the video** on or off and Ctrl+Alt+S saves a copy with the current effects. As on Windows, the arrows seek and change the volume without speaking; T speaks the time and V the volume.
-- **Read subtitles:** as on Windows, speaks each line of a library video's subtitles, embedded in the file or in a `.srt`, `.vtt` or `.ass` file with the same name next to it. It is in **Preferences**, **Playback** (on), and Ctrl+Alt+G toggles it.
-- **Open with KeyTune:** audio, video and M3U playlists opened from the file manager or another app play right away; from a playlist, whatever is in the library or on the internet plays. With something already in the queue, KeyTune asks once what to do, with the focus on **Play now** (replaces the queue), **Play next** or **Add to queue**. An HLS `.m3u8` list (from a stream, for example) plays as a single item. YouTube links played or shared from another app also open in KeyTube: a video plays, a playlist or channel opens in the list.
-- **Open media link:** use the top-bar menu to paste an audio, video, HLS stream or M3U playlist URL, or use **Share > KeyTune**. The app uses yt-dlp to resolve supported sites. YouTube uses the native path first and falls back to yt-dlp for eligible network or format failures. For compatible items, **Download** offers the same audio, video and folder choices as YouTube. Downloads require compatible direct streams; HLS and DASH lists are not saved as media. Protected or sign-in-only content is not bypassed.
-- **Smart playlists:** in the group of the same name in the Playlists tab, the Windows rules (favorites, minimum rating, folder, not played in N days, played at least N times, never played, without internet tracks, order and limit), with create, edit, delete, play and shuffle. The rules are saved and the list is rebuilt when it opens.
-- **Playback history:** what you listened to and watched, from the most recent to the oldest, like YouTube's history: music and videos from the library, KeyTube, podcast episodes and radio stations. It opens from the **History** button on the top bar, between KeyTube and Preferences, on every tab; also from the **Playback history** row in the **Smart library** group of the Playlists tab, and with `Ctrl+Shift+H` on a physical keyboard. It opens on **Recent**, with one line per item: playing it again moves the item to the top instead of repeating the line. Each day has a heading (**Today**, **Yesterday**, the weekday up to a week back and then the date), so you can jump from day to day with TalkBack's heading navigation. The row's detail gives the artist, the type (local file, YouTube video, YouTube Music, podcast, radio or link), the time and, when it played more than once, how many times. **View**, in the screen actions, switches to **All plays** (one line for each time it played, also split by day) or **Most played**. A tap plays the list from there on. In the row menu, **Remove from history** deletes every play of the item, and in **All plays** **Remove entry** takes out only that one. The screen actions also have the **Year in review** and **Clear history**. An item enters after playing 20 seconds or a quarter of its length, whichever comes first; a radio station, after 20 seconds of playing.
-- **Accessibility:** like the Windows tab, in three screens. **Spoken announcements** has **Enable accessibility announcements** and, when it is on, each category (playback, track change, speed, modes, progress, confirmations, errors, chapters, chat, notifications, downloads and timer). **Alert sounds** plays the same sounds as Windows (KeyTune opened, chat message and end, notification, like, success, failure, more items loading in a list, queue, skipped segment, download, timer, confirmation question and new update), with a volume and each sound on its own. In each sound's actions, **Choose a file for the sound…** puts an audio file from the phone, up to 5 seconds long, in its place, and **Back to the original sound** undoes it. The **Announcer** (**Announcer mode: say each song over the start**) says the track name as it starts ("You're listening to..., on KeyTune FM"), with the chosen voice, rate and volume, lowering the music while it speaks. The voice comes out where the music does (Bluetooth headphones, a speaker), and with crossfade it waits for the transition to end.
-- **Crossfade and fade on pause:** as on Windows. In **Preferences**, **Playback**, the **Track advance and transition** group has the **Seek step** (from 1 to 120 seconds, 5 by default), **Crossfade**, from 0 to 12 seconds (0 by default, which turns it off), and **Apply crossfade when changing tracks manually** (off by default). The curve is the Windows one: in the first third the incoming track is barely heard, in the last third the outgoing one is gone, and in the middle both are at about -9 dB. Each track plays on one player from start to end, and KeyTube music is kept on the phone, in up to 128 MB that Android can clear, so each song is downloaded only once. Crossfade doesn't apply to live streams, radio, repeating one track, A-B repeat or the end-of-track timer. Pausing and stopping always lower the volume for 180 ms first; resuming has no fade, the same as on Windows. In the middle of a crossfade, both tracks fade down together, without cutting the one that is leaving, and the crossfade waits: on resume, both carry on together from where they stopped.
-- **AutoDJ:** as on Windows. It analyzes the songs in the queue (beats, phrases, key, energy and loudness), picks the next one among the following six and makes the transition on the beat: the incoming song starts on one of its phrases, at the tempo of the outgoing one and in time with the bar, over 8, 16 or 32 beats with the curves of the **Smooth**, **Party** and **Electronic** profiles, and a short DJ effect at the start if turned on. It is in **Preferences**, **AutoDJ** (the profile, the beats and the DJ effects only appear with it on), and each playlist can change all of this (and the crossfade) in **AutoDJ for this playlist**, in the same `#KEYTUNE-AUTODJ` line of the Windows M3U8 file. Differences: there is no voice detection; the analysis is kept on the phone; internet and KeyTube songs are only analyzed off mobile data; and in shuffle mode the AutoDJ doesn't change the order, it only makes the transition. **Play with AutoDJ**, on a playlist, starts a session like the Windows one: the playlist stays as it is and the queue gets the next song the AutoDJ picks. In **More options**, **AutoDJ session** shows what is being analyzed, the next transition (beats, tempos, protected vocals and volume adjustment) and each prepared track, with **Change the next one**, **Recalculate the sequence**, pause or resume preparing and **End the session**.
-- **List screens:** all follow the order of KeyTune for Windows: the search at the top (when the screen has one), the name of the current list as a TalkBack heading, with the screen's action button next to it (the action's name, when there is only one, or **Actions**, which opens a menu), and the list. Folders and search results open in the same list, and the back gesture goes back to the previous list. The screens without a search box (a playlist, the queue, episodes, KeyTube lists, smart playlists and library folders) have **Find…** in their actions, before **Delete**, and Ctrl+F on the keyboard, as on Windows: focus moves, starting from the current item, to the first one whose name or detail has the text, ignoring case and accents, and if none does the app says "No item matches …". After a search, **Find next** (and F3) goes to the next one and Shift+F3 to the previous one, wrapping around at the end of the list. In library files, playlist items, the queue and smart playlists, the row's detail says "Now playing" on the media that is playing and its marks ("Now playing. Favorite, 5 stars. MP3"), and changes in place, without moving focus, when the track or the marks change.
-- **Radio:** the Windows folders: favorites, recent, most listened in your country and in the world, countries (with the top, the states and the alphabetical list), genres and languages. Search with **Where to search**, a stream address pasted in the search, stations you add by hand and sending a station to the directory. The country is **My country**, in **Preferences**, **Radios and podcasts** (the phone's at first), which can also be changed in the actions of a country in the **Countries** folder. When the station says what is playing, the song appears next to the station name in the notification and is announced as "Station: song" (a Track change announcement, or by the announcer when it is on); the status (S) says "Playing on the radio:" and the song. If the connection to a station or a YouTube live stream drops, KeyTune says "The connection to the live broadcast was lost. Reconnecting." and tries again three times, after 2, 5 and 10 seconds, as on Windows; only then does it report the error.
-- **Podcasts:** the Windows folders: subscriptions, new episodes, continue listening, recently played, most listened in your country and **Countries**, with the most listened in each country of the Windows list. Search by podcast or episode, a pasted feed address, and OPML import and export. The country for searches and the most listened is the **Catalog country**, in **Preferences**, **Radios and podcasts**; the default, **Follow Online radio**, uses the radio country.
-- **Updates:** as on Windows. In **Preferences**, **General**, the **Updates** group has the **Update channel** (Stable or Alpha, with a confirmation; with no choice made, an alpha build stays on Alpha and the others on Stable, as on Windows) and **Check for updates**. The app also checks by itself 2 seconds after opening and only speaks when there is a new version. The dialog shows, each on its own line, the new version, the installed one, the file, its size and the alpha warning; the **Change history** button opens what changed in that version, organized by topic. With TalkBack, double-tap a topic to expand or collapse it and read each item separately; **Download and install** downloads `KeyTune-Android.apk` from the GitHub release, checks the SHA-256 in the `.sha256` next to it and hands it to the Android installer.
-- **KeyTube (YouTube Music):** opens from the KeyTube button in the top bar. The screen follows Windows: the search (**Search or paste a link**), the **Where to search** (YouTube Music or YouTube) and **Type** buttons, Search and the list. On YouTube Music, the type is songs, videos, albums, artists or playlists; on YouTube, videos, **Live** (live streams only), channels or playlists. A link pasted in the search opens directly: a playlist or mix (the playlist comes before the video, as on Windows), a video or a channel. The home follows Windows: the **YouTube** group (with an account: **YouTube recommendations**, **Watch later**, **YouTube liked videos**, **YouTube history**, **Subscription videos**, **Subscribed channels**, **Shorts** and **Notifications**; without one, only **Connect YouTube account**, which opens the sign-in, and on coming back with the account the folders take that row's place), the **YouTube Music** group (**For you on YouTube Music** and, with an account, **Your playlists and mixes**, **Liked** and **YouTube Music history**; without it, the same **Connect YouTube account** row in their place), **Trending** (Global and countries, by continent) and **Moods and genres**. Back goes up one level, with focus on the folder you left. **Notifications** is a folder like the others, with **Parent folder** and the enter and leave sounds; notifications say "unread", play the video and have **Mark as read** and **Hide this notification**.
-- **Channels, comments and live chat:** a channel starts with **Search this channel...**, **Channel subscription and notifications...** (with an account: subscribe, unsubscribe and what the bell notifies), **About the channel** and the **Posts** folder (with **Parent folder** and the enter and leave sounds, like the others); then come the videos. A post opens its comments and has **Read the whole post** and **Play the post's video**. **Comments**, in any video's actions and in the player's **More options**, opens the comments with replies, sorted by top or newest and, with an account, **Write a comment...**, reply, like, edit and delete your own. On a live stream, **Watch the live chat** follows the chat, speaks new messages (you can stop it) and, with an account, has **Send a message...** or the reason you can't write. With an account, videos have **Save to Watch later**, Watch later has **Remove from Watch later**, and your YouTube Music playlists have **Remove from the YouTube Music playlist**. The account is the button at the right corner of the top bar: **Connect account** without an account, **Account:** and the name with one, with **Disconnect account** in its menu. You can search songs, videos, albums and playlists without an account, and they play in the app's player (queue, bookmarks, resume, timer and equalizer all apply). Albums and playlists open in their own list, with play, shuffle and add to the queue or to a KeyTune playlist. Songs go into M3U playlists as a `music.youtube.com/watch?v=` link, the same as on Windows, so playlists work on both. Live streams show "Live" in the search and play from YouTube's HLS list.
-- **YouTube Music account (optional):** **Connect account** opens the Google sign-in page inside the app. The password stays on Google's page; KeyTune keeps only the session cookie, encrypted with an Android Keystore key and excluded from backups, and clears what was left in the internal browser. The sign-in screen closes by itself when it reaches any YouTube page with the complete session; if it doesn't close, **Finish sign-in** saves the session (or says it doesn't exist yet). With an account you get **For you** (the recommendations, in sections), **Your playlists and mixes**, **Liked** and **History**. **Disconnect account** deletes the session and the key. If the session expires, public content still opens, and **Sign in again** (in the list that did not open or in the Account button menu) repeats the sign-in. Audio is requested without the account; only when YouTube asks to confirm you're not a robot is the request made again with the session, and the session is only sent to youtube.com.
-- **More from KeyTube:** in a video's actions and in the player's **More options**, **See details** (channel and subscribers, length, views, likes, date and description, with **Go to the channel**), **See transcript** (with the time of each line) and **See chapters**, which play from that chapter. In **Preferences**, **KeyTube**: **Play related tracks at the end of the playlist** (the YouTube Music radio of the last track joins the queue; the A key toggles it in the player), **Check YouTube notifications** (never or every 5, 15, 30 or 60 minutes, with a spoken announcement and an Android notification that opens them), the **Language and region** group, in the Windows order: the content **Language** and **Region** (searches, Trending and recommendations) and **Audio of dubbed videos** (whatever track YouTube serves, the original or a language), **Add to the account history** what played and the **SponsorBlock** group (**Skip segments marked by the SponsorBlock community** and **Help SponsorBlock: submit new segments and vote**): skip or only announce the segments marked by the community (sponsor, self-promotion, interaction reminder, intros and others), undo a skip, mark and submit a segment and vote, with the Windows keys (Ctrl+J and the others).
-- **Text to read:** the description of a podcast, an episode or a video, **About the channel**, the details of a track and the other read-only texts open in a box with one paragraph per line, which TalkBack reads one at a time, like the Windows reading field. Links are underlined and appear in TalkBack's links: double-tapping a paragraph opens its link in the browser, or asks which one when there is more than one.
-- **Manual, history and diagnostics:** as in the Windows Help menu, in **Preferences**, **General**, **About**. The **Manual** is this text, in the app language (Spanish uses English until there is a translation), with each heading as a TalkBack heading. The **Change history** lists the versions of KeyTune for Android, with the notes for the next one (**Unreleased**) first. Choose a version and expand only the topics you want to read. **Diagnostics** checks, one row per item, the app and its channel, the device, the internet, the audio of a public YouTube video through both of the app's paths (the fast one and NewPipe, without the account), radio, podcasts and lyrics. In the screen actions, **Copy report** and **Share report** take the result and the last 200 lines of the app log, without account, cookie or token.
-- **Languages:** Portuguese (source), English and Spanish. On Android 13 or later, **Preferences**, **General**, **App language** opens the system screen that changes the language of KeyTune only.
+### Choose and sort a folder
 
-## Preferences
+Open **Library** and choose a folder. Android asks for access to that folder alone. Folders appear before files.
 
-**Preferences**, at the top of the screen, follow the Windows tabs:
+Use **Actions** to sort the list. KeyTune remembers these settings and applies them to search results too.
 
-- **General:** **Open at startup** (Library, the default, Playlists, Radios, Podcasts, KeyTube or **Last used tab**, like "Open KeyTube at startup" on Windows; it applies when the app starts, not when the screen is recreated), restore the session, app language, updates and, under **About**, the version, the **Manual**, the **Change history**, **Diagnostics** and the **Credits**, as in the Windows Help menu.
-- **Playback:** seek step, crossfade, new lists, **Show the video** (off at first, as on Windows: when it is on, the player shows the picture of library and KeyTube videos) and reading subtitles.
-- **Accessibility:** spoken announcements, notification sounds and the announcer.
-- **Library:** resume where you left off, history and bookmarks.
-- **KeyTube:** playback, YouTube account, language and region and SponsorBlock.
-- **Radios and podcasts:** the radio **My country** and the podcast **Catalog country**, the Windows Online radio and Podcasts tabs.
-- **AutoDJ:** the AutoDJ defaults (on Windows they are under Additional resources).
-- **Equalizer:** the same as the **Equalizer** button on the top bar.
-- **Physical keyboard:** the list of keys, the same as on Windows. S speaks the status in the Windows order: the name and whether it is playing or paused, the radio's song, the time (or "Live broadcast."), the item in the queue, A-B repeat, the volume, what is not at its default (speed, pitch, shuffle and the repeat mode, **Play this track only** included) and the sleep timer.
+- **Sort by** lets you choose name, modification date, type or size. Android omits the Windows creation date.
+- **Order** switches between ascending and descending order.
+
+### Search the entire library
+
+Press `Ctrl+G` or use the search field in **Library**. Enter parts of a file or folder name in any order. Accents are optional.
+
+Under **Actions > Search filter**, show only favorites, rated items or items in your local history. You can leave the search field empty.
+
+### Play or add a folder
+
+Play a folder with or without its subfolders, or add the tracks to the queue. To keep them together, choose **Add to a playlist** or **Create playlist from this folder**.
+
+- From the screen actions, KeyTune asks whether to include any subfolders.
+- From a folder’s own actions, subfolders are always included.
+
+Play an M3U playlist in the folder or import it. For Windows paths such as `D:\Music\track.mp3`, KeyTune looks for matching files in the chosen folder.
+
+### Open files from another app
+
+Open audio, video or an M3U file in a file manager or another app and choose KeyTune. Playlist entries in your library or online can play. An HLS `.m3u8` playlist plays as a single stream.
+
+With an empty queue, playback starts immediately. Otherwise KeyTune asks once. Focus starts on **Play now**, which replaces the queue. You can also choose **Play next** or **Add to queue**.
+
+### Open a link
+
+Choose **Open media link** from the top bar menu or share the link with KeyTune through Android. You can paste an audio, video, HLS stream, M3U playlist or supported web page address.
+
+When you open or share a YouTube link, KeyTube plays the video or lists the contents of the playlist or channel.
+
+KeyTune uses yt-dlp to find media on web pages. For YouTube it tries direct access first and falls back to yt-dlp on network or format errors. Access restrictions and sign-in requirements still apply.
+
+## Playlists
+
+### Open and resume a playlist
+
+The **Playlists** tab groups lists under **My playlists**, **Smart playlists** and **Smart library**. Tap a name to open the list.
+
+Actions start with **Play**, **Play in random order** and **Add to queue**. List-specific commands follow. Where available, **Delete** comes last.
+
+- In a saved playlist, **Play** resumes the last track at the saved position. Tapping that track does the same.
+- **Start over from the beginning**, just after **Play**, returns to the first track. Once a playlist finishes, the next play also starts at the beginning.
+
+### Organize and export playlists
+
+Create, rename or delete playlists on the tab. Inside a playlist, reorder or remove tracks. Choosing **Delete** at the end of the playlist’s own actions returns you to the tab with focus on a neighboring playlist.
+
+KeyTune saves playlists in M3U8 format, as on Windows.
+
+- **Export as M3U8** saves one list on the device. Enter its name in the Android picker.
+- **Export all as M3U8** in the tab actions saves all lists in the chosen folder. If a name is taken, KeyTune adds a number and keeps the existing file.
+
+To open a playlist on Windows, copy the music too and keep the same folder layout. Paths are relative to the playlist folder, such as `../Rock/track.mp3`.
+
+### Create a smart playlist
+
+Under **Smart playlists**, create a list and choose its rules. KeyTune saves the rules and rebuilds the list each time you open it.
+
+- Filter by favorites, minimum rating or folder. You can exclude online media.
+- Include tracks last played a set number of days ago or longer, played a minimum number of times or never played.
+- Set the order and item limit.
+
+You can edit, delete or play the list, including in shuffle mode.
+
+### Review playback history
+
+Press `Ctrl+Shift+H` or tap **History** on the top bar of any tab, between **KeyTube** and **Preferences**. You can also open **Playlists > Smart library > Playback history**.
+
+An item enters history after 20 seconds or a quarter of its duration, whichever comes first. Radio stations take 20 seconds.
+
+In **Recent**, each item appears once. Playing it again moves it to the top. Each row gives the artist, time, play count for repeated plays and media type (local file, YouTube video, YouTube Music, podcast, radio or link).
+
+Navigate by TalkBack headings to change days. After **Today** and **Yesterday**, you’ll hear weekdays for the past week and dates for older items. Tap an entry to play from there.
+
+- Under **View**, choose **All plays** for individual plays grouped by day or **Most played** to compare play counts.
+- **Remove from history** deletes all plays of that item. In **All plays**, **Remove entry** deletes only that play.
+- Screen actions include **Year in review** and **Clear history**.
+
+## Player
+
+### Control playback
+
+Tap the mini player or notification. The heading groups details of the current item. Its TalkBack actions let you play, pause, change tracks, seek backward or forward and add a bookmark.
+
+Use the position slider or the previous, play/pause and next buttons. The screen also gives access to YouTube shortcuts, the queue and **More options**.
+
+The Media3 service keeps playing outside the app and with the screen off. Control playback from the notification, lock screen, headphones, watch or car.
+
+### Choose an action
+
+In the queue, playlists, library, KeyTube and episode lists, open an item’s actions to play it, play it next, add it to the queue or a playlist, or see its details.
+
+In **More options**, each row shows the current value below its name. The timer updates the remaining time every minute.
+
+- **Playback** groups speed, pitch, saving a copy with effects, repeat, shuffle, autoplay, silence skipping, sleep timer, equalizer and AutoDJ.
+- **Current media** groups bookmarks, A-B repeat, available chapters, playlists, **Favorite**, **Rating** and information. Other actions depend on the media.
+
+Speed ranges from 0.25x to 3x in steps of 0.25. Pitch ranges from −12 to +12 semitones and can be reset to the original.
+
+### Share a link
+
+Use `Ctrl+Shift+C` or **Copy link**. The shortcut confirms “Current media link copied.” To send the link to another app, choose **Share** and select a destination in the Android share sheet.
+
+The link points to the episode, radio stream or video (`music.youtube.com/watch?v=`, as in M3U playlists). For radio, use **Copy the stream address**. Local files have no link.
+
+### Repeat a track or stop at the end
+
+Press `R` in the player or open **More options**. Modes follow the Windows order.
+
+- **Repeat off**
+- **Repeat current track**
+- **Repeat playlist**
+- **Play this track only** stops at the end and announces “Track finished.”
+
+If you turn off **Autoplay** under **More options** or **Preferences > Playback**, the selected item plays to the end and stops unless you’re repeating the current track.
+
+Each saved playlist remembers the repeat and shuffle settings you choose during playback. AutoDJ sessions play without repeat. Your chosen mode takes effect when the session ends.
+
+Under **Preferences > Playback > New lists**, set **Shuffle new lists** and **Repeat in new lists**. Both start off. Folders, albums, searches, podcasts, KeyTube lists and opened files use these defaults independently of the previous list.
+
+### Bookmark and loop a section
+
+Press `Ctrl+M` or use **More options > Current media** to add a bookmark at the current position. You can jump to the previous or next bookmark, rename bookmarks and delete them.
+
+To loop a section, set its start and end under **A-B repeat** or choose **Repeat the section between bookmarks**.
+
+### Schedule a pause
+
+Press `Ctrl+Shift+D` or open **More options > Sleep timer**. Choose 5, 10, 15, 30, 45, 60, 90 or 120 minutes, enter 1 to 720 minutes or choose the end of the current track.
+
+KeyTune warns you with 5 minutes and 1 minute left. When time runs out, playback pauses so you can resume at the same point.
+
+### Follow lyrics
+
+Press `Ctrl+Alt+L` or choose **More options > Song lyrics**. KeyTune searches LRCLIB first, preferring synced lyrics, then YouTube Music. Lyrics change with the track. Radio and live streams are excluded.
+
+- In synced lyrics, the current line is marked. Tap a line to jump there.
+- Turn on **Read the current line aloud** for TalkBack to read each line as it starts. This only works while the lyrics screen is open and KeyTune is in front: with the screen locked or on another screen, it stops.
+- In the actions, choose **Copy full lyrics** or **Search for the lyrics again**.
+
+### Show video and choose audio
+
+Press `Ctrl+Alt+V` or turn on **Preferences > Playback > Show the video** to see video from the library and KeyTube. This option starts off.
+
+For local video with multiple tracks, use **More options > Audio track** to switch tracks without restarting the video.
 
 ## Downloads
 
-Choose **Download** or **Download all**, then choose audio or video, quality and destination.
-Audio options are original, M4A (AAC), MP3 at 128–320 kbps or FLAC, with original, 44.1 kHz
-or 48 kHz sample rate where applicable. KeyTube video options range from 144p to 2160p
-or best available. Podcasts are audio-only. **Open downloads** in Library shows finished files;
-choosing a custom download destination does not change the Library folder.
+### Choose a format and destination
 
-## What Android doesn't have
+Press `Ctrl+Shift+B` or use **Download** in the item actions or under **More options**. For a list, choose **Download all**.
 
-What KeyTune for Windows has and Android doesn't, almost all because of system limits:
+- For audio, choose original, M4A (AAC), MP3 at 128–320 kbps or FLAC. When converting, you can use the original sample rate, 44,100 or 48,000 Hz. Podcast episodes offer audio only.
+- For KeyTube video, choose the best available quality or a resolution from 144p to 2160p. KeyTune tells you if it uses a different resolution.
+- Other supported sites offer the same audio, video and folder options for compatible direct streams. HLS and DASH playlists cannot be saved as media files.
 
-- Editing tags of Opus files (the tag library used on Android doesn't read Opus).
-- Plugins and the marketplace.
-- The tray icon, system-wide hotkeys, the quick player and the headphone output while streaming: Android already has the notification, the lock screen and the headphone buttons for that.
-- Customizing physical keyboard keys (the Windows ones apply as they are).
-- Alt+Left arrow and Alt+Right arrow to change tracks: on Android these keys belong to TalkBack (previous and next item). Use Ctrl+Page Up and Ctrl+Page Down.
-- Switching audio tracks on YouTube (the general dubbed-audio preference applies).
-  Local videos with several tracks offer **More options > Audio track**.
-- The AutoDJ session doesn't come back after closing the app (the queue does, without the session).
-- Navigation announcements, which TalkBack already makes, and the sounds for opening, going back, changing tabs and closing the app, which don't fit Android navigation.
+Audio goes to `Music/KeyTune` and video to `Download/KeyTune`. On Android 8 and 9, the default is the app folder. Choosing another destination in the Android picker leaves your library folder unchanged.
+
+### Name downloaded files
+
+**Download all** creates a subfolder named after the list. For a whole playlist, **Number in playlist order** is selected by default and adds the original position to the filename.
+
+Under **Customize filename**, use **Insert field** or enter a pattern such as `{number} - {title}`. Check the preview before downloading. The final format determines the extension.
+
+### Track or cancel a download
+
+Return to the queued item’s action to check progress or cancel. If you allow notifications, the notification also shows progress and a cancel button. Downloads work without that permission and continue when you close the app.
+
+**Library > Open downloads** lists finished files even if you haven’t chosen a library folder. Under **Actions > Download options**, set defaults and choose whether to open the dialog for individual tracks. Batches always ask for confirmation.
+
+## Edit tags
+
+Press `Ctrl+I` or choose **Edit tags** in the library track’s actions or under **More options** in the player. For multiple tracks, use **Edit tags in this folder** or **Edit tags in the playlist**.
+
+1. Under **Apply to**, choose one track or all tracks.
+2. Expand the title, artist, album or track number field (for example, `3` or `3/12`) in the list.
+3. Keep the cover, remove it or choose a JPEG or PNG up to 10 MB.
+
+For MP3, FLAC, Ogg (.ogg or .oga), M4A, M4B and MP4 files, fields with different values appear blank. Leave a field empty to preserve individual values or use its clear option to remove them. **Number the tracks in list order** follows the selection order.
+
+For a read-only folder, select the same folder once more to grant write access. KeyTune edits and checks a copy in the app before writing it over the original. If writing fails, it tries to restore the original. Playback resumes at the same point.
 
 ## Convert local media
 
-Open **Convert media** in a local item's actions, or in **More options** for the
-current item. On a physical keyboard, `Ctrl+Shift+K` uses the focused row or the current
-item. Use **Convert files in this folder** in a Library folder's actions for a batch,
-excluding subfolders.
+Press `Ctrl+Shift+K` for the focused row or current media. You can also choose **Convert media** in a local item’s actions or under **More options**. To convert a library folder without subfolders, choose **Actions > Convert files in this folder**.
 
-- **Audio to audio** and **Video to audio**: MP3, M4A (AAC), OGG (Vorbis), Opus, FLAC
-  or WAV. Lossy audio offers 128, 192, 256 and 320 kbps; the sample rate can be the
-  original, 44100 or 48000 Hz. Opus always uses 48000 Hz.
-- **Audio to video**: MP4, MKV or WebM at 480p, 720p or 1080p, with the audio's cover
-  art or a black background.
-- **Video to video**: MP4, MKV, WebM, AVI or MOV. Compatible streams are copied
-  without re-encoding. Only MKV keeps subtitles.
+- **Audio to another audio format** and **Video to audio** offer MP3, M4A (AAC), OGG (Vorbis), Opus, FLAC and WAV.
+- For lossy formats, choose 128, 192, 256 or 320 kbps. Use the original sample rate, 44,100 or 48,000 Hz. Opus always uses 48,000 Hz.
+- **Audio to video** creates MP4, MKV or WebM at 480p, 720p or 1080p with the cover art or a black background if there’s no cover.
+- **Video to another video format** offers MP4, MKV, WebM, AVI and MOV. Compatible tracks are copied without re-encoding. Only MKV keeps subtitles.
 
-Choose **Same folder as the source file** or **Another folder**. Android may ask you
-to grant the folder in its system picker. The originals and any existing outputs
-are kept. The conversion screen reports progress, finished files and failures,
-and has a **Cancel** action.
+Choose **Same folder as the source file** or **Another folder**. If Android asks, grant folder access in the picker. Conversion preserves the original and leaves existing files intact.
 
-## Save a copy with the effects
+Return to the conversion screen to see how many files finished, check which failed or choose **Cancel**.
 
-Found the right pitch or speed for a song? In **More options**, in the **Playback**
-part, just below **Pitch**, **Save a copy with the current effects** saves a copy of
-the file that is playing with the sound you are hearing: pitch, speed, equalizer,
-special effect, volume normalization, compressor and ReplayGain. On a physical
-keyboard, `Ctrl+Alt+S` does the same. Crossfade, AutoDJ, skip silence and the volume
-stay out of the copy.
+## Save a copy with effects
 
-The **Save copy** dialog shows a checked box for each effect that is on, such as
-**Pitch: +2 semitones** or **Equalizer: Rock**; uncheck what you don't want in the copy.
-The **Choose output folder** button says where the copy goes: the original's folder,
-when KeyTune can write to it, or the last folder you chose. Tap it to pick another in
-the system picker, then tap **Save**.
+Press `Ctrl+Alt+S` or choose **More options > Playback > Save a copy with the current effects** just below **Pitch**. This uses the local file currently playing. Download online media first.
 
-The copy keeps the original's format and quality, with its cover and tags, and the
-name and title get what changed, like `Song (pitch +2, 1.25x).mp3`. The original is
-never changed or replaced. Progress shows on the **More options** row itself; tapping
-it or pressing `Ctrl+Alt+S` again offers to cancel. With no effect on, KeyTune says so
-and doesn't open the dialog. Only files on the device can be copied this way; download
-online media first.
+1. In **Save copy**, adjust **Pitch** between −12 and +12 semitones. The slider starts at the player’s pitch and the center is the original pitch. Changes here leave playback unchanged.
+2. Uncheck any effects to exclude. Each active effect starts checked with its value, such as 1.25x speed or the Rock equalizer preset.
+3. Check **Choose output folder**. The destination is the original folder if writable, or the last folder you chose. Tap the button to pick another in the system picker.
+4. Tap **Save**.
+
+The copy can include speed, equalizer, special effect, normalization, compression and ReplayGain. Even with no active effects you can change pitch alone. Crossfade, AutoDJ, silence skipping and volume are excluded.
+
+KeyTune leaves the original intact and aims to retain its format, quality, cover and tags. The filename and title describe the changes, as in `Song (pitch +2, 1.25x).mp3`.
+
+Follow progress on the **More options** row. Tap it or press `Ctrl+Alt+S` again for the option to cancel.
+
+## Equalizer and effects
+
+### Create or change a preset
+
+Press `Ctrl+Shift+E` or choose **Equalizer** on the top bar before **KeyTube** and **Preferences**. It’s available on every tab, even inside folders. The left side is reserved for **Back** when there’s a previous screen.
+
+Next to **Active preset**, open **Actions**.
+
+- For a custom preset, choose **New…**, **Edit…**, **Duplicate…** or **Delete**.
+- For a built-in preset, choose **New…** or **Save copy…**. The original stays unchanged.
+
+The editor combines the name, preamp and ten Windows bands. Each gesture adjusts half a decibel. Only **Save preset** creates the preset. **Cancel** and **Back** discard changes.
+
+### Use a preset for one playlist
+
+Choose **This playlist's equalizer** or open the equalizer while the playlist plays. Turn on **Use an equalizer just for this playlist**.
+
+When opened from the playlist, the title includes the list name. If it follows the global equalizer, only the switch appears, with the global preset or its off state. Enable the switch to show power, preset, band and effect controls.
+
+This setting applies while a playlist item plays. It stays on the device, outside the M3U8 file. Turn the switch off to use the global equalizer again.
+
+### Adjust sound
+
+Curves and filters match Windows, including FM and AM radio, telephone, vinyl, party next door and car audio. The 8-bit preset is unavailable.
+
+Choose audio settings under **Effects**.
+
+- **Compressor** can be off or use light, strong or nighttime compression.
+- **ReplayGain** uses track or album tags. **Normalize volume** skips tracks already adjusted by ReplayGain.
+- **Skip silence** shortens pauses.
+- **Special effect** offers **8D audio**, **Concert hall** and **Immersive cinema**.
+
+On Android 9 and later, the system dynamics processor uses 30 bands for the curve, with compression and a final limiter. Earlier versions use the device equalizer, typically five bands, without compression or ReplayGain.
+
+Special effects, normalization and presets that mix channels to mono or add echo (AM radio, telephone and party next door) run inside KeyTune on all supported versions. Output stays stereo.
+
+## Transitions and AutoDJ
+
+### Set the seek step and crossfade
+
+Open **Preferences > Playback > Advance and transition between tracks**.
+
+- **Seek step** ranges from 1 to 120 seconds. The default is 5.
+- **Crossfade** overlaps tracks for up to 12 seconds. The default is 0, off.
+- **Apply crossfade when changing track manually** starts off.
+
+With the Windows curve, the incoming track is barely audible in the first third. Both reach about −9 dB halfway through. By the last third, the outgoing track has faded out.
+
+Crossfade is unavailable for radio, live streams, single-track or A-B repeat and the end-of-track timer.
+
+Each track uses one player throughout. To avoid downloading KeyTube songs twice, KeyTune caches up to 128 MB on the device. Android may clear this cache.
+
+Pausing or stopping fades the sound over 180 ms. During crossfade, both tracks fade together. Pausing suspends the transition. Both resume where they left off without a fade-in.
+
+### Mix tracks to the beat
+
+Under **Preferences > AutoDJ**, enable **Use AutoDJ** to see profile, duration and DJ effects. Choose **Smooth**, **Party** or **Electronic**, a transition of 8, 16 or 32 beats and an optional short effect at the start.
+
+AutoDJ analyzes beats, musical phrases, key, energy and loudness in the queue. It picks from the next six tracks and starts the incoming track on a phrase, matching the outgoing tempo and downbeat. Each profile has its own transition curve.
+
+- In shuffle mode, AutoDJ mixes tracks without changing their order.
+- Analysis stays on the device. For online music, including KeyTube, Android must report an unmetered connection.
+- AutoDJ on Android doesn’t detect vocals.
+
+Use **This playlist's AutoDJ** to override these settings and crossfade for one list. The M3U8 file stores the settings on the `#KEYTUNE-AUTODJ` line, as on Windows.
+
+### Prepare a session
+
+Choose **Play with AutoDJ** on a playlist. AutoDJ leaves the playlist intact and adds its next pick to the queue.
+
+Under **More options > AutoDJ session**, review analysis, prepared tracks and the next transition. The screen shows beats, tempos and volume adjustments. The “Vocals protected.” message requires vocal data that Android analysis doesn’t produce.
+
+Use **Replace the next track** or **Recalculate the sequence** to change the selection. You can also pause or resume preparation and choose **End the session**.
+
+## KeyTube
+
+### Search or paste a link
+
+Press `Ctrl+Shift+Y` or tap **KeyTube** on the top bar. You can search and play public content without an account.
+
+1. Enter text in **Search or paste a link**.
+2. Under **Where to search**, choose **YouTube Music** or **YouTube**.
+3. Choose the result **Type**.
+4. Tap **Search**.
+
+On YouTube Music, search for songs, videos, albums, artists or playlists. On YouTube, search for videos, channels and playlists or choose **Live** for live streams only. Live results are labeled and play through HLS.
+
+A link opens the video, channel, mix or playlist directly. When a link contains both a video and a playlist, the playlist takes priority.
+
+Albums and playlists open in their own lists. Play in order or shuffle, add to the queue or save to a KeyTune playlist. M3U lists use `music.youtube.com/watch?v=`, as on Windows, and work on both systems.
+
+The player supports the queue, bookmarks, resume, sleep timer and equalizer. To start a radio mix, press `Ctrl+R` or choose **More options > Start radio from this track**.
+
+### Browse the home screen
+
+When signed out, **Connect YouTube account** takes the place of personal folders under **YouTube** and **YouTube Music**. The folders appear there when you return after signing in.
+
+- **YouTube** includes **YouTube recommendations**, **Watch later**, **Liked YouTube videos** and **YouTube history**.
+- The same group includes **Subscription videos**, **Subscribed channels**, **Shorts** and **Notifications**.
+- **YouTube Music** includes **For you on YouTube Music**, with recommendations by section. Sign in for **Your playlists and mixes**, **Liked** and **YouTube Music history**.
+- Under **Trending**, browse the global list or choose a country by continent. To explore by style, open **Moods and genres**.
+
+Use **Back** to go up a level and return focus to the folder you came from. The **Notifications** and **Posts** folders also have **Parent folder** and sounds for entering and leaving.
+
+### Connect an account
+
+1. Tap **Connect account** on the right of the top bar.
+2. Sign in on the Google page inside the app.
+3. If the screen stays open after you reach a YouTube page, tap **Finish sign-in**. KeyTune saves the session or tells you if it’s incomplete.
+
+The account button now shows your name. Its menu offers **Add another account**, **Switch account** and **Disconnect account**. Disconnecting removes the active account and keeps any others. Removing the last one clears the session and key.
+
+Your password stays on Google’s page. KeyTune stores session cookies outside backups, encrypted with an Android Keystore key, and clears the internal browser.
+
+The audio request starts without an account. If YouTube asks you to confirm you’re human, KeyTune can retry with the session, sent only to the `youtube.com` domain.
+
+If the session expires, public content remains available. Choose **Sign in again** in the list that failed to open or in the account menu.
+
+### Like and save videos
+
+Below the player controls you’ll find **Like** (when signed in), **Comments**, **Description** and **Share**. Reading the description doesn’t interrupt playback.
+
+When signed in, open **More options** to rate or save media.
+
+- `Ctrl+L` selects **Like on YouTube Music**. `Ctrl+Shift+L` dislikes the item and skips to the next track. See also **Other ratings on YouTube Music**.
+- `Ctrl+Shift+A` opens **Add to a YouTube Music playlist**. In your own playlist, choose **Remove from the YouTube Music playlist**.
+- From the video actions, choose **Save to Watch later**. In the list, choose **Remove from Watch later**.
+
+When you’re signed out, the rating shortcuts explain why the action is unavailable.
+
+### Review details and chapters
+
+From the video actions or **More options** in the player, choose what to review.
+
+- **View details** shows the channel, subscribers, duration, views, likes, date and description. Choose **Go to the channel** to open it.
+- **View transcript** shows a timestamp for each line.
+- **View chapters** lets you play from a chapter.
+
+### Browse channels and posts
+
+Before the videos, a channel offers **Search this channel…**, **Channel subscription and notifications…**, **About the channel** and **Posts**. When signed in, subscribe, unsubscribe or choose which bell notifications to receive.
+
+Tap a post to open its comments. Its actions include **Read the whole post** and **Play the post's video**.
+
+### Read comments and join live chat
+
+Press `Ctrl+Shift+M` or choose **Comments** in the video actions or under **More options**. Open replies and sort by top or newest comments.
+
+When signed in, choose **Write a comment…**. You can also reply, like, edit or delete your own comments.
+
+During a stream, **See the live chat** follows the conversation. You can stop new messages being read aloud. When signed in, you’ll see **Send a message…** or an explanation of why you can’t post.
+
+### Get notifications
+
+Under **Preferences > KeyTube > Announce new notifications**, choose never or every 5, 15, 30 or 60 minutes. While the player is open, you get a spoken alert and an Android notification that opens the list.
+
+In **Notifications**, unread items are labeled. Tap to play the video or use **Mark as read** and **Hide this notification**.
+
+### Adjust KeyTube content
+
+Open **Preferences > KeyTube**.
+
+- `A` in the player toggles **Play related tracks at the end of the playlist**. The last track’s YouTube Music radio mix joins the queue.
+- Under **Language and region**, set **Content language** and **Content region** for searches, trends and recommendations.
+- Under **Audio of dubbed videos**, use the track YouTube provides, the original or a specific language.
+- To record plays in your account, turn on **Save what I listen to and watch in my YouTube history**.
+
+### Skip or mark segments with SponsorBlock
+
+Under **Preferences > KeyTube > SponsorBlock**, use **Skip segments marked by the SponsorBlock community** to skip or just announce sponsorships, self-promotion, interaction reminders, intros and other categories.
+
+Press `Ctrl+J` to skip and `Ctrl+Shift+J` to undo. Turn on **Help SponsorBlock: submit new segments and vote** to mark, submit and vote on segments. Press `F1` for the other shortcuts.
+
+## Radio and podcasts
+
+### Find a station
+
+Press `Ctrl+Shift+N` or open **Radio**. Browse favorites, recent stations, national and worldwide top stations, genres and languages. Under **Countries**, each country has top stations, states and an alphabetical list.
+
+Choose **Where to search** or paste a stream address into search. You can also add a station manually or submit it to the Radio Browser directory.
+
+If the station supplies a song title, the notification shows both names. The track-change announcement reads the station and song, or the announcer does so when enabled. Press `S` to hear “Playing on the radio” and the song title.
+
+If a radio or YouTube live stream drops, you’ll hear “The connection to the live broadcast was lost. Reconnecting.” KeyTune retries after 2, 5 and 10 seconds before reporting an error.
+
+### Find a podcast
+
+Press `Ctrl+Shift+P` or open **Podcasts**. Search by podcast or episode, paste a feed address or import subscriptions from OPML. You can also export them in that format.
+
+The home screen lists subscriptions, new episodes, unfinished episodes, recently played episodes and national favorites. Under **Countries**, browse the top podcasts for each country in the Windows list.
+
+### Choose a country
+
+Under **Preferences > Radios and podcasts**, adjust both catalogs.
+
+- **Radio country** initially follows the device. You can also change it from a country’s actions under **Countries** in radio.
+- **Podcast country** applies to search and top podcasts. The default, **Follow Online radio**, uses the radio country.
+
+## Plugins
+
+Open **Preferences > Plugins**. Under **Plugin marketplace**, use **Search marketplace** to search by name, author or keyword. Leave the search blank to list all plugins available for Android.
+
+1. Choose **Download plugin** in the catalog or **Install a .ktplugin file** to use a file on your device.
+2. Review the details and requested permissions before choosing **Install plugin**.
+3. Under **Installed plugins**, select the plugin and choose **Open plugin**.
+
+Installation doesn’t run the plugin or grant permissions. If it needs to read the current track, KeyTune asks for permission when you open it.
+
+## Accessibility
+
+### Navigate lists
+
+Search comes first when available. Next come the list title, which TalkBack recognizes as a heading, and the screen button. A single command appears by name. For multiple commands, **Actions** opens the menu.
+
+Folders and results open in the same list. Use the back gesture to return to the previous list.
+
+In the library, regular and smart playlists and the queue, the row reports playback and media marks, for example, “Playing. Favorite, 5 stars. MP3”. Updates leave focus in place.
+
+### Find an item in the current list
+
+In lists without a search field, press `Ctrl+F` or choose **Find…** in the actions before **Delete**. This works in playlists, the queue, episodes, KeyTube lists, smart playlists and library folders.
+
+Starting at the current item, focus moves to the first matching name or detail. Case and accents don’t matter. If a search for “rock” fails, for example, you’ll hear “No item matches ‘rock’.”
+
+Press `F3` or choose **Find next** to continue. `Shift+F3` goes back to the previous match. The search wraps at the end.
+
+### Read text and open links
+
+Podcast, episode and video descriptions, track information, **About the channel** and other read-only text open with one paragraph per row. TalkBack reads one at a time.
+
+Links are underlined and appear in TalkBack’s link list. Double-tap the paragraph to open its link in the browser. If it contains several links, choose one.
+
+### Choose spoken announcements
+
+Open **Preferences > Accessibility > Spoken announcements**. With **Enable accessibility announcements** on, choose which categories to hear.
+
+- Playback, track changes, speed, modes and progress.
+- Confirmations, errors and chapters.
+- Chat, notifications, downloads and sleep timer.
+
+### Change alert sounds
+
+Under **Preferences > Accessibility > Alert sounds**, set the volume and choose which Windows sounds to use.
+
+- KeyTune startup, confirmation questions and available updates.
+- Messages and end of chat, notifications, likes, success and failure.
+- Folder navigation, loading more items, queue changes, skipped segments, downloads and sleep timer.
+
+In a sound’s actions, choose **Choose a file for the sound…** to select audio up to 5 seconds and 5 MB. To undo this, choose **Back to the original sound**.
+
+### Hear the announcer
+
+Under **Preferences > Accessibility > Announcer**, enable **Announcer mode: say each song over the start**. Choose the voice, speed and volume.
+
+The announcer introduces each track as it starts, for example, “You’re listening to… on KeyTune FM”. Music volume drops while the voice plays through the same Bluetooth headphones or speaker. With crossfade, the announcer waits for the transition to end.
+
+### Hear video subtitles
+
+Press `Ctrl+Alt+G` or use **Preferences > Playback > Speak subtitles**. Subtitle speech is on by default. For library videos, KeyTune reads each subtitle as it appears.
+
+Use embedded subtitles or place a matching `.srt`, `.vtt`, `.ass` or `.ssa` file beside the video, such as `movie.mkv` and `movie.srt`.
+
+## Physical keyboard
+
+Press `F1` or open **Preferences > Physical keyboard** for the shortcut list. Single keys other than `F1` and `F3` apply in the player.
+
+| Shortcut | Action |
+| --- | --- |
+| `Left and right arrows` | Seek backward and forward silently |
+| `Up and down arrows` | Change volume silently |
+| `T` | Hear the time |
+| `V` | Hear the volume |
+| `S` | Hear playback status |
+| `Ctrl+Page Up` / `Ctrl+Page Down` | Previous or next track |
+| `Page Up` / `Page Down` | Previous or next chapter |
+| `Ctrl+Alt+P` | List chapters |
+| `Ctrl+M` / `Ctrl+Alt+M` | Add or list bookmarks |
+| `Shift+Page Up` / `Shift+Page Down` | Previous or next bookmark |
+| `L` / `Shift+L` | Set an A-B loop or repeat between bookmarks |
+| `Ctrl+Shift+D` | Open the sleep timer |
+| `Ctrl+G` | Search the library |
+| `Ctrl+Shift+H` | Open history |
+| `Ctrl+L` / `Ctrl+Shift+L` | Like or dislike on YouTube |
+| `Ctrl+Shift+A` | Add to a YouTube Music playlist |
+| `Ctrl+Shift+M` | Open comments |
+| `Ctrl+Alt+L` | Show or hide lyrics |
+| `Ctrl+I` | Edit library file tags |
+| `Ctrl+Shift+C` | Copy the current media link |
+| `Ctrl+Alt+.` / `Ctrl+Alt+,` | Next or previous preset, announcing name and position |
+| `Ctrl+Alt+V` | Show or hide video |
+| `Ctrl+Alt+S` | Save a copy with effects |
+
+### Hear playback status
+
+`S` announces, in Windows order, the name and playback state, radio song, time or “Live broadcast.”, queue position, A-B repeat and volume.
+
+Next come non-default speed, pitch, shuffle and repeat settings, including **Play this track only**, followed by the sleep timer.
+
+## Preferences
+
+Press `Ctrl+,` or choose **Preferences** on the top bar. In addition to **General**, **Playback** and **Library**, there are screens for **Accessibility**, **KeyTube**, **Radios and podcasts**, **Plugins**, **AutoDJ**, **Equalizer** and **Physical keyboard**. The equalizer is the same one you open from the top bar.
+
+### Choose the start screen and language
+
+Under **General > Open at startup**, choose **Library** (default), **Playlists**, **Radio**, **Podcasts**, **Plugins**, **KeyTube** or **Last used tab**. This applies at startup. Recreating the screen leaves the tab unchanged.
+
+KeyTune is available in Portuguese, the original language, English and Spanish. On Android 13 or later, **General > App language** opens system settings to change only KeyTune’s language.
+
+### Restore the queue
+
+**General > Restore session on startup** is on by default. When you reopen KeyTune, the last queue returns paused on the same track at the same position. Missing files are omitted.
+
+The “Session restored” confirmation announces the track and pause position.
+
+### Resume long media
+
+With **Library > Resume where you left off** enabled, set the minimum duration (5 minutes by default) and margins at the start and end (30 seconds by default). Choose **Delete resume positions** to clear saved positions.
+
+The same screen includes history and media marks. **Plays kept in the history** appears only when history is enabled.
+
+## Updates and help
+
+### Check for and install an update
+
+KeyTune checks two seconds after startup and alerts you only if it finds a new version. To check at any time, open **Preferences > General > Updates > Check for updates**.
+
+Under **Update channel**, choose **Stable** or **Alpha (test builds)** and confirm the change. Unless you choose a channel, alpha builds follow alpha and other builds follow stable.
+
+1. Review the new and installed versions, file, size and any alpha warning. Each detail has its own row.
+2. Open **Change history** to read that version’s notes.
+3. Choose **Download and install**.
+
+KeyTune downloads `KeyTune-Android.apk` from the GitHub release, checks its SHA-256 against the accompanying `.sha256` file and opens the Android installer.
+
+### Read the manual and release notes
+
+Under **Preferences > General > About**, find the version, **Manual**, **Change history**, **Diagnostics** and **Credits**.
+
+The manual follows the app language. Spanish uses the English manual until a translation is available. Each title is a TalkBack heading.
+
+The history lists Android releases with the upcoming version first. Choose a version. With TalkBack, double-tap a topic to expand or collapse it and read each item separately.
+
+### Prepare a report
+
+**Diagnostics** checks the app and channel, device, internet, radio, podcasts and lyrics, with one result per row. It also tests audio from a public YouTube video without an account using both the fast method and NewPipe.
+
+In the screen actions, **Copy report** and **Share report** include the results and last 200 app log lines, excluding account, cookie and token data.
+
+## What’s unavailable on Android
+
+- The tag editor’s library doesn’t recognize Opus files.
+- There’s no tray icon, system-wide shortcuts, quick player or headphone monitoring output while broadcasting. Use the notification, lock screen or headset buttons for playback.
+- Physical keyboard shortcuts are fixed. `Alt+Left` and `Alt+Right` move between TalkBack items. To switch tracks, use `Ctrl+Page Up` and `Ctrl+Page Down`.
+- On YouTube, the dubbed audio preference applies to all videos. Per-video audio track selection is available only for local files.
+- Reopening the app restores the queue without the AutoDJ session.
+- TalkBack handles navigation announcements. Sounds for opening and leaving folders are available. There are no separate sounds for switching tabs or closing the app.

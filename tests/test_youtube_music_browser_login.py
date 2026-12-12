@@ -241,7 +241,6 @@ class ExportCookiesViaBrowserLoginTests(unittest.TestCase):
         patches = [
             patch.object(browser_login, "find_login_browser", return_value=("C:/fake/chrome.exe", "Google Chrome")),
             patch.object(browser_login, "_launch_browser", side_effect=self._fake_launch),
-            patch.object(browser_login, "_free_tcp_port", return_value=54321),
             patch.object(browser_login, "_EARLY_EXIT_SECONDS", 0.0),
             patch.object(browser_login, "_PROFILE_REMOVE_DELAY_SECONDS", 0.0),
             patch.object(browser_login, "_POLL_INTERVAL_SECONDS", 0.01),
@@ -306,11 +305,11 @@ class ExportCookiesViaBrowserLoginTests(unittest.TestCase):
         self.assertFalse(any(arg.startswith("--headless") for arg in login_args))
         self.assertIn("https://music.youtube.com/", login_args)
         self.assertIn("--disable-background-mode", login_args)
-        # Fase 2: mesmo perfil, headless, porta livre, about:blank.
+        # Fase 2: mesmo perfil, headless, porta escolhida pelo navegador, about:blank.
         profile_arg = next(arg for arg in login_args if arg.startswith("--user-data-dir="))
         self.assertIn(profile_arg, read_args)
         self.assertIn("--headless=new", read_args)
-        self.assertIn("--remote-debugging-port=54321", read_args)
+        self.assertIn("--remote-debugging-port=0", read_args)
         self.assertEqual(read_args[-1], "about:blank")
         # O endereço vem do DevToolsActivePort do próprio perfil.
         read.assert_called_once()
@@ -339,25 +338,47 @@ class ExportCookiesViaBrowserLoginTests(unittest.TestCase):
     def test_devtools_failure_is_reported_and_the_profile_removed(self):
         output_path = os.path.join(self.temp_root, "cookies.txt")
         with patch.object(cdp, "read_cookies_and_close", side_effect=cdp.CDPError("boom")):
-            with self.assertRaisesRegex(RuntimeError, "Não consegui ler os cookies"):
+            with self.assertRaisesRegex(RuntimeError, "não conseguiu pegar a sessão"):
                 self._export(output_path)
         self.assertFalse(os.path.exists(output_path))
         self._assert_profiles_removed()
 
-    def test_another_program_on_the_port_is_never_read(self):
-        # O DevToolsActivePort do perfil aponta outra porta: quem está na 54321 não é este navegador.
-        self.devtools_active_port = "60000\n/devtools/browser/abc\n"
-        with patch.object(cdp, "read_cookies_and_close") as read:
-            with self.assertRaisesRegex(RuntimeError, "Não consegui ler os cookies"):
+    def test_a_stale_devtools_file_is_never_read(self):
+        # Um DevToolsActivePort que já estava no perfil não é deste navegador: é apagado
+        # antes da fase 2, e sem o anúncio novo nada é lido.
+        original_mkdtemp = self._tracking_mkdtemp
+
+        def mkdtemp_with_stale_file(prefix=""):
+            path = original_mkdtemp(prefix)
+            pathlib.Path(path, "DevToolsActivePort").write_text("60000\n/devtools/browser/old\n", encoding="utf-8")
+            return path
+
+        self.devtools_active_port = None
+        self.next_process_options = [{}, {"never_exits": True}]
+        with patch.object(browser_login.tempfile, "mkdtemp", side_effect=mkdtemp_with_stale_file), patch.object(
+            cdp, "read_cookies_and_close"
+        ) as read:
+            with self.assertRaisesRegex(RuntimeError, "não conseguiu pegar a sessão"):
                 self._export(os.path.join(self.temp_root, "cookies.txt"))
         read.assert_not_called()
         self._assert_profiles_removed()
+
+    def test_failure_message_says_what_happened_and_what_to_do(self):
+        self.devtools_active_port = None
+        self.next_process_options = [{}, {"never_exits": True}]
+        with self.assertRaises(RuntimeError) as raised:
+            self._export(os.path.join(self.temp_root, "cookies.txt"))
+        message = str(raised.exception)
+        self.assertIn("Google Chrome", message)
+        self.assertIn("não respondeu", message)
+        self.assertIn("Exportar do navegador instalado", message)
+        self.assertIn("cookies.txt", message)
 
     def test_headless_browser_that_never_opens_devtools_times_out(self):
         self.devtools_active_port = None
         self.next_process_options = [{}, {"never_exits": True}]
         with patch.object(cdp, "read_cookies_and_close") as read:
-            with self.assertRaisesRegex(RuntimeError, "Não consegui ler os cookies"):
+            with self.assertRaisesRegex(RuntimeError, "não conseguiu pegar a sessão"):
                 self._export(os.path.join(self.temp_root, "cookies.txt"))
         read.assert_not_called()
         self.assertTrue(self.processes[1].terminated)
@@ -369,7 +390,7 @@ class ExportCookiesViaBrowserLoginTests(unittest.TestCase):
             cdp, "read_cookies_and_close"
         ) as read:
             started = time.monotonic()
-            with self.assertRaisesRegex(RuntimeError, "Não consegui ler os cookies"):
+            with self.assertRaisesRegex(RuntimeError, "não conseguiu pegar a sessão"):
                 self._export(os.path.join(self.temp_root, "cookies.txt"))
         self.assertLess(time.monotonic() - started, 10)
         read.assert_not_called()
