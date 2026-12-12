@@ -6384,6 +6384,110 @@ msgstr "Mantener el valor actual"
 msgid "Recolher campo"
 msgstr "Contraer campo"
 
+#. pitch_semitone
+msgid "%1$s semitom"
+msgstr "%1$s semitono"
+
+#. effect_copy_title
+msgid "Salvar cópia com os efeitos atuais"
+msgstr "Guardar una copia con los efectos actuales"
+
+#. effect_copy_dialog_title
+msgid "Salvar cópia"
+msgstr "Guardar copia"
+
+#. effect_copy_effects
+msgid "Efeitos que entram na cópia:"
+msgstr "Efectos que se incluyen en la copia:"
+
+#. effect_copy_pitch
+msgid "Tom: %1$s"
+msgstr "Tono: %1$s"
+
+#. effect_copy_special
+msgid "Efeito especial: %1$s"
+msgstr "Efecto especial: %1$s"
+
+#. effect_copy_normalization
+msgid "Normalização de volume"
+msgstr "Normalización del volumen"
+
+#. effect_copy_compressor
+msgid "Compressor: %1$s"
+msgstr "Compresor: %1$s"
+
+#. effect_copy_replaygain
+msgid "ReplayGain: %1$s"
+msgstr "ReplayGain: %1$s"
+
+#. effect_copy_no_folder
+msgid "nenhuma pasta escolhida"
+msgstr "ninguna carpeta elegida"
+
+#. effect_copy_suffix_pitch
+msgid "tom %1$s"
+msgstr "tono %1$s"
+
+#. effect_copy_suffix_effects
+msgid "efeitos"
+msgstr "efectos"
+
+#. effect_copy_not_local
+msgid "Salvar uma cópia com os efeitos funciona com arquivos do aparelho. Baixe a mídia primeiro."
+msgstr "Guardar una copia con efectos funciona con archivos del dispositivo. Descarga el contenido primero."
+
+#. effect_copy_nothing_active
+msgid "Nenhum efeito ativo, não há o que salvar."
+msgstr "Ningún efecto está activo, no hay nada que guardar."
+
+#. effect_copy_unsupported
+msgid "Não dá para salvar uma cópia com efeitos deste arquivo."
+msgstr "No se puede guardar una copia con efectos de este archivo."
+
+#. effect_copy_none_checked
+msgid "Deixe pelo menos um efeito marcado."
+msgstr "Deja al menos un efecto marcado."
+
+#. effect_copy_pick_folder
+msgid "Escolha a pasta onde salvar a cópia."
+msgstr "Elige la carpeta donde guardar la copia."
+
+#. effect_copy_folder_denied
+msgid "Sem acesso para gravar nessa pasta. Escolha outra pasta de saída."
+msgstr "Sin acceso para escribir en esa carpeta. Elige otra carpeta de salida."
+
+#. effect_copy_started
+msgid "Salvando a cópia com os efeitos."
+msgstr "Guardando la copia con los efectos."
+
+#. effect_copy_progress
+msgid "Salvando a cópia de %1$s"
+msgstr "Guardando la copia de %1$s"
+
+#. effect_copy_cancel_title
+msgid "Cancelar a cópia com os efeitos?"
+msgstr "¿Cancelar la copia con efectos?"
+
+#. effect_copy_keep_running
+msgid "Continuar salvando"
+msgstr "Seguir guardando"
+
+#. effect_copy_cancelled
+msgid "Cópia com os efeitos cancelada."
+msgstr "Copia con efectos cancelada."
+
+#. effect_copy_done
+msgid "Cópia salva: %1$s."
+msgstr "Copia guardada: %1$s."
+
+#. effect_copy_no_rubberband
+msgid "O FFmpeg deste aparelho não muda o tom nem a velocidade. Desmarque Tom e Velocidade e tente de novo."
+msgstr "El FFmpeg de este dispositivo no cambia el tono ni la velocidad. Desmarca Tono y Velocidad e inténtalo de nuevo."
+
+#. effect_copy_failed
+msgid "Não foi possível salvar a cópia com os efeitos."
+msgstr "No se pudo guardar la copia con los efectos."
+
 msgid "País das rádios"
 msgstr "País de las radios"
 

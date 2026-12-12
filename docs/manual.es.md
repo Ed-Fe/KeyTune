@@ -151,6 +151,7 @@ Se abren directamente en la ventana principal, como antes: playlists `.m3u` y `.
 | `\` | Volver a la velocidad normal |
 | `Shift+]` / `Shift+[` | Subir o bajar el tono, en semitonos |
 | `Shift+\` | Volver al tono original |
+| `Ctrl+Alt+S` | Guardar una copia del medio actual con el tono, la velocidad y los efectos activos |
 | `Alt+D` | Elegir la salida de audio |
 | `Ctrl+Alt+L` | Mostrar u ocultar el panel de letras |
 | `Ctrl+Alt+V` | Activar o desactivar la salida de vídeo |
@@ -386,6 +387,21 @@ El diálogo recuerda tus últimas elecciones. El archivo original nunca se modif
 La conversión se ejecuta en segundo plano, y la reproducción continúa. Pulsa `Ctrl+Shift+K` durante una conversión para oír el progreso o cancelar; nunca se deja un archivo incompleto.
 
 La conversión usa FFmpeg, el mismo de la descarga. Si no se encuentra, KeyTune pregunta si puede descargarlo, como se describe en [Descargar de internet](#descargar-de-internet). Solo se convierten archivos del equipo; para medios de internet, usa `Ctrl+Shift+B`.
+
+### Guardar una copia con los efectos
+
+¿Encontraste el tono o la velocidad justa para una canción? `Ctrl+Alt+S` (o **Reproducción > Velocidad y tono > Guardar copia con los efectos actuales**) guarda una copia del archivo que suena con el sonido que estás escuchando: tono, velocidad, el ecualizador de la pestaña, efecto especial, normalización de volumen, compresor y ReplayGain. Quedan fuera: crossfade, mezcla del AutoDJ, saltar silencio, el volumen del reproductor y el locutor.
+
+1. Reproduce el archivo y ajusta el tono (`Shift+]` / `Shift+[`), la velocidad (`]` / `[`) o los efectos.
+2. Pulsa `Ctrl+Alt+S`. El diálogo **Guardar copia** muestra, en el grupo **Efectos de la copia**, una casilla marcada por cada efecto activo, como **Tono: +2 semitonos** o **Ecualizador: Rock**. Desmarca lo que no quieras en la copia; el reproductor sigue igual.
+3. En **Guardar en**, elige **Misma carpeta que el original** u **Otra carpeta...** y usa **Elegir carpeta...**.
+4. Pulsa **Guardar**. KeyTune anuncia "Copia guardada" con el nombre del archivo.
+
+La copia mantiene el formato y la calidad del original: un FLAC sigue sin pérdidas y un MP3 conserva su tasa de bits. Un audio sin pérdidas en un formato que no se puede volver a grabar así, como WMA Lossless, pasa a FLAC. La carátula y las etiquetas van con ella, y el nombre y el título reciben lo que cambió, como `Canción (tono +2, 1,25x).mp3`; los demás efectos aparecen como "efectos". El original nunca se modifica ni se reemplaza. En un video, la imagen se copia sin pérdida salvo que cambie la velocidad: entonces el video se vuelve a codificar al nuevo ritmo, lo que tarda más, y los subtítulos quedan fuera. Solo la primera pista de audio entra en la copia.
+
+Sin ningún efecto activo, KeyTune lo avisa y no abre el diálogo. Pulsa `Ctrl+Alt+S` otra vez durante la copia para oír el progreso o cancelar. Solo se pueden copiar así archivos del equipo; para medios de internet, descárgalos primero con `Ctrl+Shift+B`.
+
+La copia usa FFmpeg, como la conversión. El FFmpeg que instala KeyTune tiene todo lo necesario. Un FFmpeg del sistema sin el filtro rubberband no cambia el tono ni la velocidad, y **Audio 8D** y **Cine inmersivo** necesitan FFmpeg 7 o más reciente; en esos casos KeyTune explica lo que falta.
 
 ## Editar etiquetas
 

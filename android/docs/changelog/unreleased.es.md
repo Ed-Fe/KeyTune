@@ -28,6 +28,7 @@ Las funciones de YouTube dependen de cómo funciona YouTube por dentro. Cuando c
 - **Teclado físico**: las mismas teclas que en Windows, y `F1` muestra su lista.
 
 - **Convertir medios**: convierte archivos locales en KeyTune, como en Windows. Cambia el formato de audio, extrae audio de un video, crea un video con portada o fondo negro, o cambia el contenedor de un video. El archivo original no se modifica.
+- **Guardar una copia con los efectos actuales**: en **Más opciones**, debajo de **Tono** (o `Ctrl+Alt+S` en un teclado físico), guarda una copia del archivo que suena con el tono, la velocidad, el ecualizador y los demás efectos activados, en el mismo formato y la misma calidad, como en Windows. Puedes desmarcar efectos y elegir la carpeta. El original nunca se modifica.
 - **Crear y duplicar preajustes**: el nombre, la preamplificación y las bandas están en la misma pantalla. El preajuste solo se crea al elegir **Guardar preajuste**.
 - **Búsqueda en la biblioteca**: encuentra archivos por nombre o carpeta, sin tener que acertar los acentos o el orden de las palabras. Filtra por favoritos, archivos con valoración o historial local.
 

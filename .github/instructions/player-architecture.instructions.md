@@ -40,6 +40,9 @@ applyTo:
   - `convert/options.py` for modes, formats, and labels; `convert/plan.py` for the FFmpeg commands (pure, no I/O); `convert/probe.py` for ffprobe; `convert/runner.py` for running FFmpeg with progress and cancellation
   - `convert/dialog.py` for the wx dialog; everything else in the package must stay free of wxPython
   - `process_control.py` (cancel token, process-tree kill) and `widgets.py` (accessible choice and folder rows) are shared with the download feature
+- For saving a copy with the current effects (`Ctrl+Alt+S`, Playback > Speed and pitch), keep responsibilities separated:
+  - `frames/save_copy.py` for the window flow (source validation, dialog, FFmpeg prompt, background worker, announcements)
+  - `save_copy/snapshot.py` reads the effects from the frame; `effects.py`, `labels.py`, `filters.py`, `naming.py`, `plan.py`, `capabilities.py` and `runner.py` are pure or run FFmpeg; `save_copy/dialog.py` is the only wx module
 - For the quick player (an audio file opened from Windows while KeyTune is closed), keep responsibilities separated:
   - `app.py` decides which window opens and routes launches forwarded by other instances to it; the quick player hands over to `MediaPlayerFrame` through the `on_continue` callback
   - `playback_handover.py` holds what changes hands (`AdoptedPlayback`: the MPV player still playing, its paths, volume and speed); `frames/playback/adoption.py` ties it to a new playlist without reloading the media. While an adoption is pending, session restore and tab activation must not touch the player

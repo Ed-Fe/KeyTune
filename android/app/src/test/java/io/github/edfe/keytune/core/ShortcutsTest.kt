@@ -43,6 +43,9 @@ class ShortcutsTest {
         assertEquals(Action.LYRICS, Shortcuts.find(Chord(Key.L, ctrl = true, alt = true), onPlayer = false))
         assertEquals(Action.COMMENTS, Shortcuts.find(Chord(Key.M, ctrl = true, shift = true), onPlayer = false))
         assertEquals(Action.COPY_LINK, Shortcuts.find(Chord(Key.C, ctrl = true, shift = true), onPlayer = false))
+        assertEquals(Action.SAVE_EFFECT_COPY, Shortcuts.find(Chord(Key.S, ctrl = true, alt = true), onPlayer = false))
+        // O S simples continua sendo o status, só no player.
+        assertEquals(Action.ANNOUNCE_STATUS, Shortcuts.find(Chord(Key.S), onPlayer = true))
         assertEquals(Action.EQ_PRESET_NEXT, Shortcuts.find(Chord(Key.PERIOD, ctrl = true, alt = true), onPlayer = false))
         assertEquals(Action.EQ_PRESET_PREVIOUS, Shortcuts.find(Chord(Key.COMMA, ctrl = true, alt = true), onPlayer = false))
         // As teclas antigas continuam onde estavam.
