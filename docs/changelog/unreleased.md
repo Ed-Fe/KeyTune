@@ -4,6 +4,8 @@
 
 #### Atualizações e ajuda
 
+- **Preferências mais simples**: Rádios e podcasts ficam na mesma categoria. O país dos podcasts pode seguir o das rádios ou ser escolhido à parte. No Windows, perfil, transições e efeitos do AutoDJ ficam em Reprodução, e os logs em Ajuda > Diagnóstico.
+
 - **KeyTune para Android**: as versões estáveis e as alfas que incluem Android trazem o `KeyTune-Android.apk`, o app para celulares com Android 8 ou mais novo, com biblioteca, playlists, rádios, podcasts, KeyTube e equalizador, pensado para o TalkBack. Ele procura atualizações sozinho no canal que você escolher, estável ou alfa, como no Windows. Quem instalou o APK de teste do GitHub precisa desinstalar o KeyTune do celular uma vez para passar para a versão publicada, e os ajustes e as listas desse aparelho são apagados.
 - **Canal de atualização alfa**: em **Preferências > Geral**, no grupo **Atualizações**, **Canal de atualização** escolhe entre **Estável**, o padrão, e **Alfa (versões de teste)**. No alfa, o KeyTune oferece também as versões de teste, publicadas quando a plataforma muda, e escolhe a mais nova entre a estável e as alfas com o arquivo certo. Elas podem ter erros, e o KeyTune avisa disso ao trocar de canal. No estável, nada muda: versões de teste nunca são oferecidas.
 - **Histórico por tópicos**: na atualização e em **Ajuda > Histórico de mudanças**, abra um tópico na árvore com a seta direita e leia o texto com Tab ou Enter.

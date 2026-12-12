@@ -6451,3 +6451,15 @@ msgstr "El FFmpeg de este dispositivo no cambia el tono ni la velocidad. Desmarc
 #. effect_copy_failed
 msgid "Não foi possível salvar a cópia com os efeitos."
 msgstr "No se pudo guardar la copia con los efectos."
+
+msgid "País das rádios"
+msgstr "País de las radios"
+
+msgid "País dos podcasts"
+msgstr "País de los podcasts"
+
+msgid "Seguir as rádios online (%1$s)"
+msgstr "Usar el país de las radios en línea (%1$s)"
+
+msgid "Gerenciar plugins"
+msgstr "Administrar plugins"

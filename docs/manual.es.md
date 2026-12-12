@@ -819,7 +819,7 @@ La lista empieza en **Inicio**, con estos elementos:
 
 - **Radios favoritas**: las que marcaste con `Ctrl+D`.
 - **Escuchadas recientemente**: las últimas radios que reprodujiste.
-- **Radios de tu país**: las del país que KeyTune usa como el tuyo. Por defecto es el de Windows; puedes elegir otro en **Preferencias > Radios en línea**, en **Mi país**, o en el menú de acciones del país, dentro de la pestaña (**Establecer ... como mi país**).
+- **Radios de tu país**: las del país que KeyTune usa como el tuyo. Por defecto es el de Windows; puedes elegir otro en **Preferencias > Radios y podcasts**, en **País de las radios**, o en el menú de acciones del país, dentro de la pestaña (**Establecer ... como mi país**).
 - **Más escuchadas en el mundo**.
 - **Países**: elige un país y mira las **Más escuchadas**, **Todas, en orden alfabético** o **Por estado o región**.
 - **Géneros**: elige un género para ver sus radios.
@@ -878,7 +878,7 @@ La lista empieza en **Inicio**, con estos elementos:
 - **Episodios nuevos de las suscripciones**: los episodios más nuevos de todas las suscripciones juntos, del más reciente al más antiguo. Si un feed no responde, los demás aparecen igual.
 - **Continuar escuchando**: los episodios que quedaron a medias, con cuántos son.
 - **Escuchados recientemente**: los últimos episodios que reprodujiste.
-- **Más populares en**: los podcasts más escuchados en el país seleccionado en **Preferencias > Podcasts > País del catálogo**.
+- **Más populares en**: los podcasts más escuchados en el país seleccionado en **Preferencias > Radios y podcasts > País de los podcasts**.
 
 Abre **Países** en el inicio de Podcasts y pulsa `Enter` sobre un país para ver sus podcasts más populares. La búsqueda usa el catálogo de ese país mientras navegas por su lista o una vista abierta desde ella. Pulsa `Backspace` para volver. Tu país predeterminado sigue guardado en Preferencias.
 
@@ -900,7 +900,7 @@ Además de las teclas de [Cómo funcionan las listas](#como-funcionan-las-listas
 
 ### Buscar y pegar la dirección de un feed
 
-Escribe el nombre de un podcast en el campo de búsqueda (`Alt+U`) y pulsa `Enter`. El cuadro **Buscar por** (`Alt+S`) elige qué buscar: **Podcasts** o **Episodios**. La búsqueda usa el **País del catálogo**. **Usar el país de Radios en línea** aplica el país configurado en **Preferencias > Radios en línea**.
+Escribe el nombre de un podcast en el campo de búsqueda (`Alt+U`) y pulsa `Enter`. El cuadro **Buscar por** (`Alt+S`) elige qué buscar: **Podcasts** o **Episodios**. La búsqueda usa el **País de los podcasts**. **Usar el país de Radios en línea** aplica el país configurado en **Preferencias > Radios y podcasts**.
 
 Un podcast que no está en el directorio de Apple también funciona: pega en el campo la dirección del feed (empieza con `http://` o `https://`) y pulsa `Enter`. La lista abre sus episodios, y puedes suscribirte con `Ctrl+D`.
 
@@ -1066,7 +1066,7 @@ Cada playlist puede tener su propio AutoDJ y su propio crossfade. Con la playlis
 
 Así puedes tener, por ejemplo, una playlist de fiesta con el AutoDJ activado y una de audiolibros con él desactivado, sin tocar las preferencias. Al cambiar a una pestaña que tiene configuración propia, el lector de pantalla dice lo que usa, como "AutoDJ de esta playlist: desactivado". **Reproducción > AutoDJ > Activar AutoDJ** sigue cambiando el valor predeterminado; si la playlist abierta tiene su propia elección, KeyTune avisa que sigue como está. La configuración se restaura con el reproductor y va incluida cuando guardas la playlist con `Ctrl+Shift+S`. Otros reproductores ignoran esa línea del archivo.
 
-Las opciones de AutoDJ están en **Preferencias > Reproducción** y **Recursos adicionales**; consulta [Configuración](#configuracion).
+El perfil, las transiciones y los efectos están en **Preferencias > Reproducción > AutoDJ**; la instalación sigue en **Recursos adicionales**; consulta [Configuración](#configuracion).
 
 ## Personalizar el teclado
 
@@ -1113,7 +1113,7 @@ En **Preferencias > General > Bandeja del sistema**, **Al minimizar, ocultar en 
 
 ## Configuración
 
-Las preferencias se abren con `Ctrl+,` y se dividen en ocho pestañas: **General**, **Reproducción**, **Accesibilidad**, **Biblioteca**, **Descarga**, **KeyTube**, **Radios en línea** y **Recursos adicionales**.
+Las preferencias se abren con `Ctrl+,` y se dividen en ocho pestañas: **General**, **Reproducción**, **Accesibilidad**, **Biblioteca**, **Descarga**, **KeyTube**, **Radios y podcasts** y **Recursos adicionales**.
 
 ### General
 
@@ -1127,9 +1127,9 @@ La sección **Enlaces de YouTube** (Windows) hace que KeyTune abra los enlaces d
 
 La sección **Actualizaciones** tiene **Canal de actualización**. **Estable**, el predeterminado, recibe solo las versiones normales. **Alfa (versiones de prueba)** recibe también las versiones de prueba, que pueden tener errores; consulta [Recibir versiones de prueba (canal alfa)](#recibir-versiones-de-prueba-canal-alfa).
 
-La sección **Registro de logs** ayuda a investigar problemas. **Registrar logs de diagnóstico** escribe un archivo de registro, en inglés, en la carpeta de datos, útil para adjuntar a un informe de errores. **Nivel de detalle** va de *Solo errores*, el más silencioso, a *Depuración*, que genera archivos grandes. **Abrir la carpeta de logs** te lleva hasta ellos.
-
 ### Reproducción
+
+- **Reproducir efectos de DJ durante las transiciones**, **Perfil de AutoDJ** y **Duración de la transición de AutoDJ** se aplican cuando AutoDJ está activado.
 
 - **Crossfade (segundos)**: el solapamiento de audio entre pistas en el cambio automático (0 a 12 s). Usa 0 para desactivarlo. Solo vale entre archivos de audio.
 - **Aplicar el crossfade al cambiar de pista manualmente**: con la opción activada, el crossfade también se aplica al avanzar o retroceder con los controles; por defecto, solo en el final natural de la pista. Cuando hay una transición de AutoDJ lista, avanzar usa ese plan incluso con la opción desactivada.
@@ -1204,9 +1204,10 @@ Reúne las opciones de YouTube y de YouTube Music. Solo tienen efecto con la int
 - **Región del contenido**: el país que se usa en las búsquedas de YouTube y de YouTube Music. Con **Automática**, YouTube decide según tu conexión.
 - **Audio de los vídeos doblados**: algunos vídeos traen el audio original y doblajes. Aquí eliges qué suena: **La que YouTube entregue** (el valor predeterminado), **Original del video** o el doblaje en un idioma. Los vídeos sin la pista pedida suenan con normalidad. Una pista que no es la predeterminada pasa por yt-dlp y tarda unos segundos más en empezar.
 
-### Radios en línea
+### Radios y podcasts
 
-- **Mi país**: el país con el que se abre el inicio de la pestaña **Radios en línea** y que aparece como opción de búsqueda. Con **Automático (seguir el sistema)**, vale el país configurado en Windows. Un país que no está en la lista se puede definir en la propia pestaña, en el menú de acciones del país.
+- **País de las radios**: el país con el que se abre el inicio de la pestaña **Radios en línea** y que aparece como opción de búsqueda. Con **Automático (seguir el sistema)**, vale el país configurado en Windows. Un país que no está en la lista se puede definir en la propia pestaña, en el menú de acciones del país.
+- **País de los podcasts**: **Usar el país de Radios en línea** aplica el mismo país a la búsqueda y a los podcasts populares. También puedes elegir otro.
 
 ### Recursos adicionales
 
@@ -1223,7 +1224,6 @@ Reúne las integraciones y las bibliotecas opcionales de YouTube y de AutoDJ. An
 **AutoDJ**
 
 - **Descargar recursos y activar AutoDJ**: descarga aparte `librosa`, NumPy, SciPy, Numba y PyAV, que no vienen en el instalador. Al desactivarlo, los archivos descargados se quedan donde están.
-- **Reproducir efectos de DJ durante las transiciones**, **Perfil de AutoDJ** y **Duración de la transición de AutoDJ** quedan disponibles con AutoDJ activado.
 
 ## Funciones de accesibilidad
 
@@ -1261,7 +1261,9 @@ Para volver, elige **Estable**. KeyTune no instala una versión más antigua que
 
 ## Solución de problemas
 
-**Empieza por el diagnóstico.** **Ayuda > Diagnóstico** prueba lo que KeyTune necesita para reproducir: la biblioteca de MPV y sus dependencias en Windows, el inicio del reproductor, los dispositivos de audio, `yt-dlp`, Node.js, YouTube.js, FFmpeg, la cuenta de YouTube y, resolviendo un video público de verdad, si YouTube responde a YouTube.js y a `yt-dlp`. El informe se abre en un cuadro de lectura, con los problemas primero y, en cada uno, qué hacer. **Copiar informe** lleva el texto al portapapeles, para adjuntarlo a un informe de error. El diagnóstico solo lee y prueba; no instala ni cambia nada.
+**Empieza por el diagnóstico.** **Ayuda > Diagnóstico > Ejecutar diagnóstico...** prueba lo que KeyTune necesita para reproducir: la biblioteca de MPV y sus dependencias en Windows, el inicio del reproductor, los dispositivos de audio, `yt-dlp`, Node.js, YouTube.js, FFmpeg, la cuenta de YouTube y, resolviendo un video público de verdad, si YouTube responde a YouTube.js y a `yt-dlp`. El informe se abre en un cuadro de lectura, con los problemas primero y, en cada uno, qué hacer. **Copiar informe** lleva el texto al portapapeles, para adjuntarlo a un informe de error. El diagnóstico solo lee y prueba; no instala ni cambia nada.
+
+En **Ayuda > Diagnóstico > Configurar logs...**, ajusta el registro de logs a investigar problemas. **Registrar logs de diagnóstico** escribe un archivo de registro, en inglés, en la carpeta de datos, útil para adjuntar a un informe de errores. **Nivel de detalle** va de *Solo errores*, el más silencioso, a *Depuración*, que genera archivos grandes. **Abrir la carpeta de logs** te lleva hasta ellos.
 
 Si el reproductor no consigue iniciarse al abrir KeyTune, el mismo diagnóstico se ejecuta solo, muestra el motivo y la aplicación se cierra a continuación.
 
@@ -1283,13 +1285,13 @@ Si el reproductor no consigue iniciarse al abrir KeyTune, el mismo diagnóstico 
 
 **Un vídeo de YouTube no se reproduce y KeyTune habla de restricción de edad.** YouTube solo libera esos vídeos para una cuenta con la edad confirmada. Conecta la cuenta en la pestaña KeyTube (`Ctrl+Shift+Y`), en **Cuenta y biblioteca** > **Conectar cuenta...**, con una cuenta que ya haya confirmado la edad en YouTube. Se reproducen con imagen de calidad media.
 
-**Otros problemas.** Activa el registro de logs en `Ctrl+,` > **General** > **Registro de logs**. Con **Registrar logs de diagnóstico** activado y el nivel en *Depuración*, el reproductor escribe información detallada en `keytune.log`, en la carpeta de datos. **Abrir la carpeta de logs** te lleva hasta el archivo. Si vas a informar del problema, adjunta el log a la issue.
+**Otros problemas.** Activa el registro de logs en **Ayuda > Diagnóstico > Configurar logs...**. Con **Registrar logs de diagnóstico** activado y el nivel en *Depuración*, el reproductor escribe información detallada en `keytune.log`, en la carpeta de datos. **Abrir la carpeta de logs** te lleva hasta el archivo. Si vas a informar del problema, adjunta el log a la issue.
 
 ## Plugins y marketplace
 
-Abre **Configuración > Gestionar plugins...** para instalar un archivo `.ktplugin` o elegir **Abrir marketplace**. Selecciona un plugin, comprueba autor, versión, origen, permisos y aislamiento y confirma con **Instalar y activar**. El gestor también activa, desactiva y desinstala plugins.
+Abre **Plugins > Gestionar plugins...** para instalar un archivo `.ktplugin` o elegir **Abrir marketplace**. Selecciona un plugin, comprueba autor, versión, origen, permisos y aislamiento y confirma con **Instalar y activar**. El gestor también activa, desactiva y desinstala plugins.
 
-Las acciones que añaden los plugins están en **Configuración > Acciones de plugins**. Los plugins también pueden ofrecer pestañas y pantallas. Instala solo código de autores en quienes confíes: ejecutarse en un proceso aparte no es un sandbox de seguridad. El sello de verificación indica una revisión de procedencia, no una garantía de seguridad.
+Las acciones que añaden los plugins están en **Plugins > Acciones de plugins**. Los plugins también pueden ofrecer pestañas y pantallas. Instala solo código de autores en quienes confíes: ejecutarse en un proceso aparte no es un sandbox de seguridad. El sello de verificación indica una revisión de procedencia, no una garantía de seguridad.
 
 La [guía de desarrollo y API 3.0](plugins.es.md) incluye el manifiesto, los permisos, los métodos, los eventos y la publicación. Acompaña al reproductor y se puede leer sin conexión; los enlaces externos requieren internet.
 

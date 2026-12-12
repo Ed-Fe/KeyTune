@@ -24,6 +24,7 @@ class TabsSmokeTest {
         R.id.tab_playlists to PlaylistsFragment::class.java,
         R.id.tab_radios to RadiosFragment::class.java,
         R.id.tab_podcasts to PodcastsFragment::class.java,
+        R.id.tab_plugins to io.github.edfe.keytune.plugins.ui.PortablePluginsFragment::class.java,
     )
 
     @Test
@@ -212,10 +213,10 @@ class TabsSmokeTest {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 
             // O player abre por cima da aba (é o mini player que o abre), só com os controles,
-            // a fila e Mais opções; a barra de baixo tem só as quatro abas.
+            // a fila e Mais opções; a barra de baixo tem as cinco abas.
             scenario.onActivity { activity ->
                 val nav = activity.findViewById<BottomNavigationView>(R.id.bottomNav)
-                assertEquals(4, nav.menu.size())
+                assertEquals(tabs.size, nav.menu.size())
                 activity.openPlayer()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()

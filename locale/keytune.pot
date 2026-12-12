@@ -330,6 +330,10 @@ msgid "&Escolher pasta..."
 msgstr ""
 
 #: src/player/frames/ui.py
+msgid "&Executar diagnóstico..."
+msgstr ""
+
+#: src/player/frames/ui.py
 msgid "&Exibir"
 msgstr ""
 
@@ -514,10 +518,6 @@ msgstr ""
 msgid "&Margem ignorada no início e no fim (segundos)"
 msgstr ""
 
-#: src/player/preferences/dialog.py
-msgid "&Meu país"
-msgstr ""
-
 #: src/player/sleep_timer/dialog.py
 msgid "&Minutos personalizados"
 msgstr ""
@@ -583,7 +583,7 @@ msgstr ""
 msgid "&Não"
 msgstr ""
 
-#: src/player/preferences/dialog.py
+#: src/player/diagnostics/logging_dialog.py
 msgid "&Nível de detalhe"
 msgstr ""
 
@@ -630,20 +630,16 @@ msgstr ""
 msgid "&Pausar preparação"
 msgstr ""
 
-#: src/player/preferences/dialog.py
-msgid "&País do catálogo"
-msgstr ""
-
 #: src/player/playlists/autodj_dialog.py
 msgid "&Perfil"
 msgstr ""
 
-#: src/player/preferences/dialog.py
-msgid "&Perfil do AutoDJ"
-msgstr ""
-
 #: src/player/plugins/dialog.py
 msgid "&Permissões solicitadas e aviso de segurança"
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "&Plugins"
 msgstr ""
 
 #: src/player/plugins/dialog.py
@@ -783,6 +779,7 @@ msgstr ""
 msgid "&Sair do KeyTune"
 msgstr ""
 
+#: src/player/diagnostics/logging_dialog.py
 #: src/player/equalizer/dialog.py
 #: src/player/keyboard/dialog.py
 #: src/player/playlists/autodj_dialog.py
@@ -1646,6 +1643,10 @@ msgstr ""
 msgid "Abrir &marketplace"
 msgstr ""
 
+#: src/player/diagnostics/logging_dialog.py
+msgid "Abrir &pasta de logs"
+msgstr ""
+
 #: src/player/frames/youtube_music/actions_menu.py
 msgid "Abrir (Enter)"
 msgstr ""
@@ -1705,10 +1706,6 @@ msgstr ""
 
 #: src/player/diagnostics/dialog.py
 msgid "Abrir pasta de &logs"
-msgstr ""
-
-#: src/player/preferences/dialog.py
-msgid "Abrir pasta de l&ogs"
 msgstr ""
 
 #: src/player/frames/library_loader.py
@@ -3306,6 +3303,7 @@ msgstr ""
 msgid "Cancelando..."
 msgstr ""
 
+#: src/player/diagnostics/logging_dialog.py
 #: src/player/tags/dialog.py
 #: src/player/youtube_music/dialog.py
 msgid "Cancelar"
@@ -3752,6 +3750,10 @@ msgstr ""
 
 #: src/player/frames/youtube_music/auth.py
 msgid "Conexão com o YouTube Music cancelada."
+msgstr ""
+
+#: src/player/frames/ui.py
+msgid "Configurar &logs..."
 msgstr ""
 
 #: src/player/keyboard/shortcuts.py
@@ -4692,7 +4694,7 @@ msgid "Duração da &transição"
 msgstr ""
 
 #: src/player/preferences/dialog.py
-msgid "Duração da &transição do AutoDJ"
+msgid "Duração da transição do AutoDJ"
 msgstr ""
 
 #: src/player/youtube_music/details.py
@@ -5456,8 +5458,11 @@ msgid "Estes cookies deixam de valer quando você volta a usar o YouTube nesse n
 msgstr ""
 
 #: src/player/playlists/autodj_dialog.py
-#: src/player/preferences/dialog.py
 msgid "Estilo da sequência e das transições."
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Estilo da sequência e das transições. Ative o AutoDJ em Recursos adicionais."
 msgstr ""
 
 #: src/player/radio/languages.py
@@ -5913,7 +5918,7 @@ msgstr ""
 msgid "Grava as suas assinaturas num arquivo OPML, que outros aplicativos de podcast importam."
 msgstr ""
 
-#: src/player/preferences/dialog.py
+#: src/player/diagnostics/logging_dialog.py
 msgid "Grava um arquivo de log, útil para relatar problemas."
 msgstr ""
 
@@ -8048,6 +8053,10 @@ msgstr ""
 msgid "Não foi possível abrir a mídia da área de transferência."
 msgstr ""
 
+#: src/player/diagnostics/logging_dialog.py
+msgid "Não foi possível abrir a pasta de logs."
+msgstr ""
+
 #: src/player/frames/commands/open_commands.py
 msgid "Não foi possível abrir a playlist da área de transferência."
 msgstr ""
@@ -8664,6 +8673,10 @@ msgstr ""
 msgid "Não foi possível salvar em Assistir mais tarde."
 msgstr ""
 
+#: src/player/frames/diagnostics.py
+msgid "Não foi possível salvar o registro de logs."
+msgstr ""
+
 #: src/player/frames/youtube_music/search.py
 msgid "Não foi possível salvar o resultado no YouTube Music."
 msgstr ""
@@ -8844,6 +8857,10 @@ msgstr ""
 
 #: src/player/preferences/dialog.py
 msgid "Nível da saída principal enquanto a monitoração estiver ligada, de 0 a 100."
+msgstr ""
+
+#: src/player/diagnostics/logging_dialog.py
+msgid "Nível de detalhe"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -10272,7 +10289,15 @@ msgid "Pausar preparação do AutoDJ"
 msgstr ""
 
 #: src/player/preferences/dialog.py
+msgid "País das &rádios"
+msgstr ""
+
+#: src/player/preferences/dialog.py
 msgid "País do início da aba e da busca. Outros países: menu de ações do país, na aba."
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "País dos &podcasts"
 msgstr ""
 
 #: src/player/preferences/dialog.py
@@ -10298,6 +10323,10 @@ msgstr ""
 
 #: src/player/youtube_music/sponsorblock.py
 msgid "Pedido de interação (curtir, inscrever-se)"
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Perfil do AutoD&J"
 msgstr ""
 
 #: src/player/youtube_music/streams.py
@@ -10520,6 +10549,10 @@ msgid "Plugin instalado. O runtime portátil não está disponível nesta versã
 msgstr ""
 
 #: src/player/plugins/dialog.py
+msgid "Plugin instalado. Para usar pelo código-fonte, prepare o runtime isolado uma vez e reabra o gerenciador: uv run python scripts/build_portable_plugin_runtime.py develop"
+msgstr ""
+
+#: src/player/plugins/dialog.py
 msgid "Plugin instalado. Use Abrir plugin no Gerenciador de plugins."
 msgstr ""
 
@@ -10648,6 +10681,7 @@ msgid "Preferências salvas, mas o dispositivo de áudio anterior foi mantido."
 msgstr ""
 
 #: src/player/frames/commands/app_commands.py
+#: src/player/frames/diagnostics.py
 msgid "Preferências salvas."
 msgstr ""
 
@@ -11018,7 +11052,7 @@ msgstr ""
 msgid "Quanto a mídia avança ou volta a cada seta esquerda ou direita."
 msgstr ""
 
-#: src/player/preferences/dialog.py
+#: src/player/diagnostics/logging_dialog.py
 msgid "Quanto mais detalhado, maior o arquivo."
 msgstr ""
 
@@ -11142,24 +11176,20 @@ msgstr ""
 msgid "Registra as faixas ouvidas."
 msgstr ""
 
-#: src/player/preferences/dialog.py
+#: src/player/diagnostics/logging_dialog.py
 msgid "Registrar &logs de diagnóstico"
 msgstr ""
 
-#: src/player/preferences/dialog.py
+#: src/player/diagnostics/logging_dialog.py
 msgid "Registro de logs"
 msgstr ""
 
-#: src/player/preferences/dialog.py
+#: src/player/diagnostics/logging_dialog.py
 msgid "Registro de logs ativado. Nível de detalhe disponível."
 msgstr ""
 
-#: src/player/preferences/dialog.py
+#: src/player/diagnostics/logging_dialog.py
 msgid "Registro de logs desativado. Nível de detalhe indisponível."
-msgstr ""
-
-#: src/player/preferences/dialog.py
-msgid "Região"
 msgstr ""
 
 #: src/player/smart_library/smart_playlist_dialog.py
@@ -11614,6 +11644,10 @@ msgstr ""
 
 #: src/player/radio/folders.py
 msgid "Rádios do seu país"
+msgstr ""
+
+#: src/player/preferences/dialog.py
+msgid "Rádios e podcasts"
 msgstr ""
 
 #: src/player/radio/folders.py
@@ -12538,7 +12572,7 @@ msgid "Tocar apenas esta faixa"
 msgstr ""
 
 #: src/player/preferences/dialog.py
-msgid "Tocar efeitos de &DJ nas transições"
+msgid "Tocar efeitos de DJ nas transições"
 msgstr ""
 
 #: src/player/preferences/dialog.py

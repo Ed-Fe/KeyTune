@@ -291,6 +291,7 @@ def _build_screens():
     )
     from player.plugins.portable_view_dialog import PortableViewDialog
     from player.preferences.audio_output_dialog import AudioOutputDialog
+    from player.diagnostics.logging_dialog import DiagnosticLoggingDialog
     from player.preferences.dialog import PreferencesDialog
     from player.preferences.models import AppSettings
     from player.podcasts.panel import PodcastsTabPanel
@@ -422,6 +423,7 @@ def _build_screens():
         "PortableUpdateDialog": lambda parent: _ProgressDialog(parent).dialog,
         "PluginManagerDialog": lambda parent: PluginManagerDialog(parent, plugin_service),
         "PortableViewDialog": portable_view_dialog,
+        "DiagnosticLoggingDialog": lambda parent: DiagnosticLoggingDialog(parent, enabled=True, level="WARNING"),
         "PreferencesDialog": lambda parent: PreferencesDialog(parent, AppSettings()),
         "QuickPlayerPanel": lambda parent: QuickPlayerPanel(parent),
         "QueueManagerDialog": lambda parent: QueueManagerDialog(

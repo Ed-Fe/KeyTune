@@ -48,10 +48,12 @@ class RadioLifecycleMixin:
         return scopes
 
     def _set_radio_country(self, country_code, country_name):
+        previous_podcast_region = self._podcast_region()
         self.settings.radio_country_code = str(country_code or "").strip().upper()
         self.settings.radio_country_name = str(country_name or "").strip()
         self._save_settings()
         self._apply_radio_region_change()
+        self._handle_podcast_preferences_change(previous_podcast_region)
         self._announce(
             _("{country} definido como o seu país nas rádios online.").format(country=country_name),
             ANNOUNCE_CONFIRMATIONS,

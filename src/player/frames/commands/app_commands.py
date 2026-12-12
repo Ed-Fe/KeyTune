@@ -6,7 +6,7 @@ from ...exit_watchdog import SHUTDOWN_DEADLINE_SECONDS, arm_exit_watchdog
 from ... import interface_sounds
 from ...interface_sounds.custom import remove_unused_custom_sounds
 from ...i18n import _
-from ...log import get_logger, setup_logging
+from ...log import get_logger
 from ...playlists.queue_dialog import QueueManagerDialog
 from ...preferences import AudioOutputDialog, PreferencesDialog
 from ...restart import request_restart
@@ -47,7 +47,6 @@ class AppCommandsMixin:
         finally:
             dialog.Destroy()
 
-        setup_logging(self.settings.logging_enabled, self.settings.logging_level)
         # Os arquivos de som trocados ou abandonados na tela não servem mais para nada.
         remove_unused_custom_sounds(self.settings.interface_sounds_custom)
 

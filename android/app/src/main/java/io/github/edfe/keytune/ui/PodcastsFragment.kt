@@ -16,14 +16,13 @@ import io.github.edfe.keytune.core.PodcastEpisode
 import io.github.edfe.keytune.core.PodcastShow
 import io.github.edfe.keytune.playback.Cues
 import java.io.IOException
-import java.util.Locale
 
 /**
  * Os podcasts, organizados como no KeyTune para Windows (src/player/podcasts/folders.py e
  * panel.py): a busca "Buscar podcast ou colar endereço do feed" com o Buscar por (Podcasts
  * ou Episódios), e no início as pastas Minhas assinaturas, Episódios novos das assinaturas,
  * Continuar ouvindo, Ouvidos recentemente, Mais populares no país e Países (os mais
- * populares de cada país da lista do Windows). O país é o "País do catálogo" das
+ * populares de cada país da lista do Windows). O país é o "País dos podcasts" das
  * Preferências ou, sem ele, o das rádios. Um endereço de feed colado abre o podcast. As
  * pastas e a busca abrem na mesma lista, como as pastas da biblioteca: a Pasta acima no
  * topo, o caminho no nome da lista e o som de pasta aberta; o Voltar volta, com o foco no
@@ -50,6 +49,7 @@ class PodcastsFragment : ListScreen() {
     private var loading = false
     private var request = 0
     private var searchEpisodes = false
+    private var openCountry = ""
 
     private val importPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(::importOpml) }
     private val exportPicker = registerForActivityResult(ActivityResultContracts.CreateDocument(OPML_TYPE)) { uri -> uri?.let(::exportOpml) }
@@ -79,15 +79,15 @@ class PodcastsFragment : ListScreen() {
     }
 
     private fun refreshLocal() {
+        if (openCountry != country() && current.kind in CATALOG_VIEWS) {
+            open(focusId = null, focusIndex = null)
+            return
+        }
         if (current.kind in LOCAL) entries = localEntries(current.kind)
         render(null)
     }
 
-    /** O "País do catálogo" das Preferências; vazio segue o "Meu país" das rádios, como no Windows. */
-    private fun country(): String =
-        app.settings.podcastCountry.takeIf { it.length == 2 }
-            ?: app.settings.radioCountry?.takeIf { it.length == 2 }
-            ?: Locale.getDefault().country.uppercase(Locale.ROOT).takeIf { it.length == 2 }.orEmpty()
+    private fun country(): String = app.settings.effectivePodcastCountry()
 
     private fun countryName(code: String): String = ContentRegions.name(code)
 
@@ -125,7 +125,11 @@ class PodcastsFragment : ListScreen() {
 
     /** O nome de uma lista no caminho e na Pasta acima. */
     private fun folderName(folder: Folder): String =
-        if (folder.kind == Kind.HOME) getString(R.string.list_root) else folder.title
+        when (folder.kind) {
+            Kind.HOME -> getString(R.string.list_root)
+            Kind.TOP -> topTitle()
+            else -> folder.title
+        }
 
     /** O nome da lista aberta, para a Pasta acima de um podcast aberto daqui. */
     override val listName: String get() = folderName(current)
@@ -136,6 +140,7 @@ class PodcastsFragment : ListScreen() {
      */
     private fun open(focusId: String?, focusIndex: Int?, entering: Boolean = false) {
         val folder = current
+        openCountry = country()
         request++
         loading = false
         setCanGoBack(trail.canGoUp)
@@ -409,6 +414,7 @@ class PodcastsFragment : ListScreen() {
         const val OPML_TYPE = "text/x-opml"
         const val OPML_FILE_NAME = "keytune-podcasts.opml"
         const val MAX_OPML_BYTES = 5 * 1024 * 1024
+        val CATALOG_VIEWS = setOf(Kind.TOP, Kind.SEARCH_SHOWS, Kind.SEARCH_EPISODES)
         /** As listas que moram no aparelho e não vão à internet. */
         val LOCAL = setOf(Kind.HOME, Kind.SUBSCRIPTIONS, Kind.IN_PROGRESS, Kind.RECENTS, Kind.COUNTRIES)
     }

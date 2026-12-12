@@ -2,11 +2,10 @@ package io.github.edfe.keytune.ui
 
 import io.github.edfe.keytune.R
 
-/** Preferências, Rádios e podcasts: o país de cada uma, como as guias do Windows. */
+/** Preferências, Rádios e podcasts: os países dos dois catálogos, como no Windows. */
 class RadioPodcastPreferencesFragment : PreferencesCategoryFragment() {
     override val screenTitle: String get() = getString(R.string.prefs_radio_podcasts)
 
-    /** As guias Rádios online e Podcasts do Windows, juntas: o país de cada uma. */
     override fun rows(): List<Row> {
         val settings = app.settings
         return listOf(
@@ -45,8 +44,12 @@ class RadioPodcastPreferencesFragment : PreferencesCategoryFragment() {
         }
     }
 
-    private fun podcastCountryLabel(code: String): String =
-        if (code.isEmpty()) getString(R.string.prefs_podcast_country_follow) else ContentRegions.name(code)
+    private fun podcastCountryLabel(code: String): String {
+        if (code.isNotEmpty()) return ContentRegions.name(code)
+        val radio = app.settings.effectiveRadioCountry()
+        return if (radio.isEmpty()) getString(R.string.prefs_podcast_country_follow)
+        else getString(R.string.prefs_podcast_country_follow_named, ContentRegions.name(radio))
+    }
 
     private fun choosePodcastCountry() {
         val settings = app.settings
