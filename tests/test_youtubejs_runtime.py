@@ -244,7 +244,7 @@ class YouTubeJSRuntimeTests(unittest.TestCase):
     def test_live_age_and_timeout_reasons_become_a_fallback_error(self):
         from player.youtube_music.youtubejs_worker import YouTubeJSFallbackError
 
-        for reason in ("live", "age", "timeout", "blocked"):
+        for reason in ("live", "age", "timeout", "blocked", "unavailable"):
             with self.subTest(reason=reason), patch.object(
                 youtubejs_runtime, "_request_worker", return_value={"error": "não abre", "reason": reason}
             ):

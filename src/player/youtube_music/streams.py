@@ -69,7 +69,12 @@ def _youtubejs_fallback_reason(exc: BaseException) -> str:
 
 
 def _is_youtubejs_connection_error(exc: BaseException) -> bool:
-    """A rede ou o processo do YouTube.js caiu."""
+    """A rede caiu no meio do pedido do YouTube.js.
+
+    Os marcadores são os erros de rede do Node, que vêm sempre em inglês. A queda
+    do próprio processo chega como ``YouTubeJSFallbackError`` com o motivo
+    ``"connection"``, e não por aqui: o texto dessa mensagem muda com o idioma.
+    """
     message = " ".join(str(exc).split()).casefold()
     if not message:
         return False
@@ -78,7 +83,6 @@ def _is_youtubejs_connection_error(exc: BaseException) -> bool:
     return any(
         marker in message
         for marker in (
-            "processo do youtube.js foi encerrado",
             "econnrefused",
             "econnreset",
             "enotfound",
