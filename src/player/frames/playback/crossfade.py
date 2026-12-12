@@ -97,7 +97,16 @@ class CrossfadeMixin:
         media_length = self.player.get_length()
         return media_length is not None and media_length > 0
 
-    def _start_crossfade(self, media_path, *, tab_index, announce_message=None, autodj_transition=None):
+    def _start_crossfade(
+        self,
+        media_path,
+        *,
+        tab_index,
+        announce_message=None,
+        autodj_transition=None,
+        auto_skip_direction=0,
+        revert_snapshot=None,
+    ):
         duration_ms = (
             self._autodj_transition_duration_ms(autodj_transition)
             if autodj_transition is not None
@@ -143,9 +152,24 @@ class CrossfadeMixin:
                 crossfade=True,
                 start_position_ms=getattr(autodj_plan, "incoming_start_ms", 0) or 0,
                 pause_after_start=autodj_transition is not None,
+                auto_skip_direction=auto_skip_direction,
+                revert_snapshot=revert_snapshot,
             )
         else:
             request = {"serial": preloaded["serial"]}
+            # O pré-carregamento não passou pelo pedido normal: sem isto, um erro
+            # na faixa que entra acharia o pedido da que tocou antes neste slot.
+            remember_context = getattr(self, "_remember_player_request_context", None)
+            if callable(remember_context):
+                remember_context(
+                    incoming_key,
+                    serial=preloaded["serial"],
+                    tab_index=tab_index,
+                    media_path=media_path,
+                    crossfade=True,
+                    auto_skip_direction=auto_skip_direction,
+                    revert_snapshot=revert_snapshot,
+                )
         self._crossfade_state = {
             "phase": "pending",
             "duration_ms": duration_ms,

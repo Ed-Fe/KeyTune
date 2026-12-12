@@ -89,6 +89,8 @@
 #### Reproducción y AutoDJ
 
 - **Tiempo al cambiar de medio**: al abrir otro enlace u otra pista, la barra de tiempo y la `T` seguían con la posición y la duración del medio anterior hasta que empezaba el nuevo. Mientras el nuevo carga, la barra dice **Tiempo: cargando el medio.** y la `T` avisa que todavía está cargando.
+- **Pista que falla al reproducirse**: al avanzar por la playlist, sola o con Siguiente y Anterior, una pista que no llega a sonar, o que suena menos de 5 segundos y se detiene, se salta en el mismo sentido, hasta 5 seguidas. Esto vale también para la siguiente pista ya cargada para el crossfade y para un stream que se abre y se traba esperando la red. Una pista que ya sonaba desde hace más tiempo y se cae no se salta: KeyTune avisa del error.
+- **Anterior en modo aleatorio**: vuelve por las pistas que escuchaste, sin saltar a un punto cualquiera del orden. En la primera pista escuchada, se queda ahí; con **Repetir playlist**, sigue a la última pista del orden aleatorio.
 
 #### Accesibilidad
 

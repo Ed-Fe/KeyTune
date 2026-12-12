@@ -167,6 +167,9 @@ class AppCommandsMixin:
 
     def on_progress_timer(self, _event):
         self._update_time_bar()
+        note_playback_progress = getattr(self, "_note_active_playback_progress", None)
+        if callable(note_playback_progress):
+            note_playback_progress()
         record_snapshot = getattr(self, "_record_playback_state_snapshot", None)
         if callable(record_snapshot):
             record_snapshot()

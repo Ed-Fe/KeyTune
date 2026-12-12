@@ -13,6 +13,8 @@ from .titles import build_playlist_title
 TAB_TYPE_PLAYLIST = "playlist"
 TAB_TYPE_FOLDER = "folder"
 TAB_TYPE_SCREEN = "screen"
+# Quantas faixas ouvidas no aleatório Anterior consegue refazer.
+SHUFFLE_HISTORY_LIMIT = 200
 
 
 @dataclass
@@ -449,7 +451,7 @@ class PlaylistState:
             else []
         )
         truncated.append(media_path)
-        self.shuffle_history = truncated[-200:]
+        self.shuffle_history = truncated[-SHUFFLE_HISTORY_LIMIT:]
         self.shuffle_history_cursor = len(self.shuffle_history) - 1
 
     def forget_failed_shuffle_entry(self, media_path, direction):
@@ -486,6 +488,33 @@ class PlaylistState:
         # With a history of what was heard, Previous stops at its first entry
         # rather than jumping to some point of the shuffled order.
         return 0 <= self.shuffle_history_cursor < len(self.shuffle_history) and self.shuffle_history_cursor == 0
+
+    def _order_position_before_shuffle_history(self):
+        """Where Previous goes, with repeat-all on, from the first entry of the history.
+
+        Nothing heard comes before it, so Previous walks back through the
+        shuffled order: from its first track, it wraps to the last one.
+        """
+        if not self.playback_order:
+            return None
+        position = self.playback_order_position - 1
+        if not 0 <= position < len(self.playback_order):
+            position = len(self.playback_order) - 1
+        return position
+
+    def _step_back_before_shuffle_history(self):
+        position = self._order_position_before_shuffle_history()
+        if position is None:
+            return None
+        self.playback_order_position = position
+        self.select_index(self.playback_order[position], reset_playback_order=False, record_history=False)
+        # A faixa entra antes do começo do histórico: Próximo volta pelo mesmo
+        # caminho até a faixa de onde se recuou.
+        media_path = self.current_media_path
+        if not (self.shuffle_history and self.shuffle_history[0] == media_path):
+            self.shuffle_history = ([media_path] + self.shuffle_history)[:SHUFFLE_HISTORY_LIMIT]
+        self.shuffle_history_cursor = 0
+        return media_path
 
     def _prune_shuffle_history(self):
         """Drop history entries whose track left the playlist.
@@ -610,7 +639,8 @@ class PlaylistState:
             if self.shuffle_history_cursor > 0:
                 return self.items[self._shuffle_history_index(self.shuffle_history_cursor - 1)]
             if self._shuffle_history_reached_start():
-                return None
+                position = self._order_position_before_shuffle_history() if wrap else None
+                return self.items[self.playback_order[position]] if position is not None else None
         elif (
             direction > 0
             and self.shuffle_history_cursor >= 0
@@ -785,7 +815,7 @@ class PlaylistState:
                 target_index = self._shuffle_history_index(self.shuffle_history_cursor)
                 return self.select_index(target_index, reset_playback_order=False, record_history=False)
             if self._shuffle_history_reached_start():
-                return None
+                return self._step_back_before_shuffle_history() if wrap else None
         elif direction > 0 and self.shuffle_history_cursor >= 0 and self.shuffle_history_cursor + 1 < len(self.shuffle_history):
             self.shuffle_history_cursor += 1
             target_index = self._shuffle_history_index(self.shuffle_history_cursor)

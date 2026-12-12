@@ -149,6 +149,8 @@ class PlaylistPlaybackMixin:
                 tab_index=target_index,
                 announce_message=announce_message,
                 autodj_transition=autodj_transition,
+                auto_skip_direction=auto_skip_direction,
+                revert_snapshot=revert_snapshot,
             ):
                 # Entrou pelo crossfade, do começo: a posição da lista do YouTube não vale mais.
                 take_youtube_resume_hint = getattr(self, "_take_youtube_resume_hint_ms", None)
@@ -313,6 +315,8 @@ class PlaylistPlaybackMixin:
             # Also covers the plain (non-crossfade) fallback _play_media can
             # take when _start_crossfade() itself fails to begin.
             revert_snapshot=playlist_before_transition,
+            # Avanço automático, como no fim da faixa: uma que falhar é pulada.
+            auto_skip_direction=1,
         )
         if self._crossfade_state is not None:
             self._crossfade_state["playlist_before_transition"] = playlist_before_transition
