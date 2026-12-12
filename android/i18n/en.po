@@ -1221,7 +1221,7 @@ msgstr "Where to search"
 msgid "Onde buscar: %1$s"
 msgstr "Where to search: %1$s"
 
-#. keytube_source_music
+#. keytube_source_music, history_kind_youtube_music
 msgid "YouTube Music"
 msgstr "YouTube Music"
 
@@ -3185,13 +3185,13 @@ msgstr "The history is turned off in Preferences, Library."
 msgid "%1$s: %2$d"
 msgstr "%1$s: %2$d"
 
+#. history_view_recent
+msgid "Recentes"
+msgstr "Recent"
+
 #. history_view_all
 msgid "Todas as reproduções"
 msgstr "All plays"
-
-#. history_view_grouped
-msgid "Agrupado por mídia"
-msgstr "Grouped by media"
 
 #. history_change_view
 msgid "Ver"
@@ -3200,6 +3200,42 @@ msgstr "View"
 #. history_plays_last
 msgid "%1$d vezes, a última em %2$s"
 msgstr "%1$d times, last on %2$s"
+
+#. history_times
+msgid "%1$d vezes"
+msgstr "%1$d times"
+
+#. history_today
+msgid "Hoje"
+msgstr "Today"
+
+#. history_yesterday
+msgid "Ontem"
+msgstr "Yesterday"
+
+#. history_kind_local
+msgid "arquivo local"
+msgstr "local file"
+
+#. history_kind_youtube_video
+msgid "vídeo do YouTube"
+msgstr "YouTube video"
+
+#. history_kind_podcast
+msgid "podcast"
+msgstr "podcast"
+
+#. history_kind_radio
+msgid "rádio"
+msgstr "radio"
+
+#. history_kind_link
+msgid "link"
+msgstr "link"
+
+#. history_action
+msgid "Histórico"
+msgstr "History"
 
 #. history_remove
 msgid "Remover do histórico"

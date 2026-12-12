@@ -2115,7 +2115,7 @@ msgstr ""
 msgid "Onde buscar: %1$s"
 msgstr ""
 
-#. keytube_source_music, keytube_group_music
+#. keytube_source_music, history_kind_youtube_music, keytube_group_music
 msgid "YouTube Music"
 msgstr ""
 
@@ -3355,12 +3355,12 @@ msgstr ""
 msgid "%1$s: %2$d"
 msgstr ""
 
-#. history_view_all
-msgid "Todas as reproduções"
+#. history_view_recent
+msgid "Recentes"
 msgstr ""
 
-#. history_view_grouped
-msgid "Agrupado por mídia"
+#. history_view_all
+msgid "Todas as reproduções"
 msgstr ""
 
 #. history_change_view
@@ -3369,6 +3369,42 @@ msgstr ""
 
 #. history_plays_last
 msgid "%1$d vezes, a última em %2$s"
+msgstr ""
+
+#. history_times
+msgid "%1$d vezes"
+msgstr ""
+
+#. history_today
+msgid "Hoje"
+msgstr ""
+
+#. history_yesterday
+msgid "Ontem"
+msgstr ""
+
+#. history_kind_local
+msgid "arquivo local"
+msgstr ""
+
+#. history_kind_youtube_video
+msgid "vídeo do YouTube"
+msgstr ""
+
+#. history_kind_podcast
+msgid "podcast"
+msgstr ""
+
+#. history_kind_radio
+msgid "rádio"
+msgstr ""
+
+#. history_kind_link
+msgid "link"
+msgstr ""
+
+#. history_action
+msgid "Histórico"
 msgstr ""
 
 #. history_remove

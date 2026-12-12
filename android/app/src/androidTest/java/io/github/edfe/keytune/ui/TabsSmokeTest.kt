@@ -84,6 +84,34 @@ class TabsSmokeTest {
     }
 
     @Test
+    fun historyButtonOpensTheHistoryOnce() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            scenario.onActivity { activity ->
+                activity.showTab(R.id.tab_library)
+            }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.action_history).performClick()
+            }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                val visible = activity.visibleFragment()
+                assertTrue(visible is SmartListFragment && visible.isHistory)
+                assertEquals(1, activity.supportFragmentManager.backStackEntryCount)
+                // Já aberto, o histórico não entra de novo por cima (o Ctrl+Shift+H faz o mesmo).
+                activity.openHistory()
+            }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertEquals(1, activity.supportFragmentManager.backStackEntryCount)
+                val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+                assertTrue(!toolbar.menu.findItem(R.id.action_history).isVisible)
+            }
+        }
+    }
+
+    @Test
     fun changingTabsClosesADetailScreenThatIsStillQueued() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
@@ -121,14 +149,15 @@ class TabsSmokeTest {
             }
 
             // Tocar de novo na aba atual, abrir as Preferências pela barra do alto e voltar
-            // para outra aba. Nas abas, o equalizador fica à direita da barra, com o KeyTube e
-            // as Preferências, e o canto esquerdo fica vazio; numa tela aberta por cima, ali
-            // fica o Voltar, e os três somem.
+            // para outra aba. Nas abas, o equalizador fica à direita da barra, com o KeyTube, o
+            // histórico e as Preferências, e o canto esquerdo fica vazio; numa tela aberta por
+            // cima, ali fica o Voltar, e os quatro somem.
             scenario.onActivity { activity ->
                 activity.findViewById<View>(R.id.tab_podcasts).performClick()
                 val toolbar = activity.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
                 assertNull(toolbar.navigationIcon)
                 assertTrue(toolbar.menu.findItem(R.id.action_equalizer).isVisible)
+                assertTrue(toolbar.menu.findItem(R.id.action_history).isVisible)
                 activity.findViewById<View>(R.id.action_settings).performClick()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -139,6 +168,7 @@ class TabsSmokeTest {
                 assertTrue(!toolbar.menu.findItem(R.id.action_settings).isVisible)
                 assertTrue(!toolbar.menu.findItem(R.id.action_keytube).isVisible)
                 assertTrue(!toolbar.menu.findItem(R.id.action_equalizer).isVisible)
+                assertTrue(!toolbar.menu.findItem(R.id.action_history).isVisible)
                 // As categorias na ordem das abas do Windows: Geral, Reprodução, Acessibilidade,
                 // Biblioteca, KeyTube, Rádios e podcasts, AutoDJ, Plugins, Equalizador e Teclado físico.
                 val list = activity.visibleFragment()!!.requireView().findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list)

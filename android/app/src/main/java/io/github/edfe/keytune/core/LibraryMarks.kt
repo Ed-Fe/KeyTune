@@ -8,8 +8,9 @@ import java.time.ZoneId
  * estrelas e o histórico local de reprodução, com as mesmas regras.
  *
  * Cada mídia é guardada pelo endereço (o arquivo da biblioteca, o link do KeyTube, o
- * episódio). O histórico guarda uma linha por reprodução e é aparado ao limite, como no
- * Windows; agrupado, vira uma linha por mídia com quantas vezes tocou.
+ * episódio, a rádio) e pelo [MediaKind]. O histórico guarda uma linha por reprodução e é
+ * aparado ao limite, como no Windows; agrupado, vira uma linha por mídia com quantas vezes
+ * tocou (as vistas Recentes e Mais tocadas).
  */
 class LibraryMarks(
     records: Collection<MediaRecord> = emptyList(),
@@ -24,6 +25,8 @@ class LibraryMarks(
         val rating: Int = 0,
         val playCount: Int = 0,
         val lastPlayedAt: Long = 0,
+        /** `null` enquanto a mídia não tocou com o tipo guardado; aí vale o palpite pelo endereço. */
+        val kind: MediaKind? = null,
     )
 
     data class HistoryEntry(
@@ -35,6 +38,7 @@ class LibraryMarks(
         val playedAt: Long,
         val positionMs: Long,
         val durationMs: Long,
+        val kind: MediaKind = MediaKind.infer(location),
     )
 
     data class HistorySummary(
@@ -43,6 +47,7 @@ class LibraryMarks(
         val artist: String,
         val playCount: Int,
         val lastPlayedAt: Long,
+        val kind: MediaKind,
     )
 
     private val byLocation = LinkedHashMap<String, MediaRecord>()
@@ -65,14 +70,24 @@ class LibraryMarks(
 
     fun rating(location: String): Int = byLocation[location]?.rating ?: 0
 
-    /** Guarda o nome e a duração mais novos sem mexer nos marcadores. */
-    fun register(location: String, label: String = "", artist: String = "", durationMs: Long = 0): MediaRecord? {
+    /** O tipo guardado da mídia, ou o palpite pelo endereço. */
+    fun kind(location: String): MediaKind = byLocation[location]?.kind ?: MediaKind.infer(location)
+
+    /** Guarda o nome, a duração e o tipo mais novos sem mexer nos marcadores. */
+    fun register(
+        location: String,
+        label: String = "",
+        artist: String = "",
+        durationMs: Long = 0,
+        kind: MediaKind? = null,
+    ): MediaRecord? {
         if (location.isEmpty()) return null
         val old = byLocation[location] ?: MediaRecord(location)
         val updated = old.copy(
             label = label.ifBlank { old.label },
             artist = artist.ifBlank { old.artist },
             durationMs = if (durationMs > 0) durationMs else old.durationMs,
+            kind = kind ?: old.kind,
         )
         byLocation[location] = updated
         return updated
@@ -114,9 +129,10 @@ class LibraryMarks(
         playedAt: Long,
         positionMs: Long = 0,
         durationMs: Long = 0,
+        kind: MediaKind? = null,
         limit: Int = DEFAULT_HISTORY_LIMIT,
     ): HistoryEntry? {
-        val current = register(location, label, artist, durationMs) ?: return null
+        val current = register(location, label, artist, durationMs, kind) ?: return null
         byLocation[location] = current.copy(playCount = current.playCount + 1, lastPlayedAt = playedAt)
         val entry = HistoryEntry(
             id = nextId++,
@@ -126,6 +142,7 @@ class LibraryMarks(
             playedAt = playedAt,
             positionMs = positionMs.coerceAtLeast(0),
             durationMs = durationMs.coerceAtLeast(0),
+            kind = current.kind ?: MediaKind.infer(location),
         )
         entries.add(0, entry)
         trim(limit)
@@ -144,8 +161,10 @@ class LibraryMarks(
     }
 
     /**
-     * Uma linha por mídia, com quantas vezes tocou e quando foi a última. Com
-     * [mostPlayedFirst], as mais tocadas primeiro (a vista "Mais tocadas").
+     * Uma linha por mídia, com quantas vezes tocou e quando foi a última: a mais recente em
+     * cima, e tocar de novo a sobe em vez de repetir a linha (a vista "Recentes", como o
+     * histórico do YouTube). Com [mostPlayedFirst], as mais tocadas primeiro (a vista "Mais
+     * tocadas"). O tipo é o da reprodução mais recente.
      */
     fun grouped(query: String = "", mostPlayedFirst: Boolean = false): List<HistorySummary> {
         val terms = searchTerms(query)
@@ -161,6 +180,7 @@ class LibraryMarks(
                     record?.artist?.ifEmpty { null } ?: entry.artist,
                     1,
                     entry.playedAt,
+                    entry.kind,
                 )
             } else {
                 old.copy(playCount = old.playCount + 1, lastPlayedAt = maxOf(old.lastPlayedAt, entry.playedAt))
@@ -176,7 +196,7 @@ class LibraryMarks(
 
     fun removeEntry(id: Long): Boolean = entries.removeAll { it.id == id }
 
-    /** Apaga todas as reproduções de uma mídia (o Remover nas vistas agrupadas). */
+    /** Apaga todas as reproduções de uma mídia (o Remover em Recentes e em Mais tocadas). */
     fun removeMedia(location: String): Boolean = entries.removeAll { it.location == location }
 
     /** Apaga o histórico e zera as contagens; favoritos e avaliações ficam. */
