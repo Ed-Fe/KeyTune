@@ -20,11 +20,10 @@ _DESTINATION_OTHER_FOLDER = 1
 class SaveCopyDialog(wx.Dialog):
     """Uma caixa marcada para cada efeito ativo e a pasta onde a cópia fica.
 
-    *choices* são pares ``(id do efeito, rótulo)``; *announce* fala um aviso
-    sem fechar o diálogo (o ``_announce`` da janela).
+    *choices* são pares ``(id do efeito, rótulo)``.
     """
 
-    def __init__(self, parent, source_path, choices, *, settings=None, announce=None):
+    def __init__(self, parent, source_path, choices, *, settings=None):
         super().__init__(
             parent,
             title=_("Salvar cópia"),
@@ -32,7 +31,6 @@ class SaveCopyDialog(wx.Dialog):
         )
         self._source_path = str(source_path)
         self._settings = settings
-        self._announce = announce
         self._effect_ids = [effect for effect, _label in choices]
 
         panel = wx.Panel(self)
@@ -142,11 +140,14 @@ class SaveCopyDialog(wx.Dialog):
 
     def _on_confirm(self, _event):
         if not self.selected_effects():
-            message = _("Deixe pelo menos um efeito marcado para salvar a cópia.")
-            if callable(self._announce):
-                self._announce(message)
-            else:
-                wx.MessageBox(message, _("Salvar cópia"), wx.OK | wx.ICON_WARNING, self)
+            # Uma caixa, como a da pasta abaixo: um aviso só falado sumiria com
+            # os avisos de erro desligados, e Salvar pareceria não fazer nada.
+            wx.MessageBox(
+                _("Deixe pelo menos um efeito marcado para salvar a cópia."),
+                _("Salvar cópia"),
+                wx.OK | wx.ICON_WARNING,
+                self,
+            )
             return
         if self._saves_in_other_folder() and not self.other_directory():
             wx.MessageBox(

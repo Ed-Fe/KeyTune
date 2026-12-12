@@ -37,11 +37,14 @@ _logger = get_logger(__name__)
 
 _PROGRESS_SOURCE = "save_copy"
 _STATUS_UPDATE_INTERVAL_SECONDS = 0.5
+# Ao fechar o KeyTune, quanto esperar a cópia cancelada apagar o temporário.
+_SHUTDOWN_WAIT_SECONDS = 5.0
 
 
 class FrameSaveCopyMixin(TaskProgressMixin):
     def _initialize_save_copy_state(self):
         self._save_copy_token = None
+        self._save_copy_thread = None
         self._save_copy_percent = None
         self._save_copy_last_status_at = 0.0
 
@@ -49,9 +52,17 @@ class FrameSaveCopyMixin(TaskProgressMixin):
         return getattr(self, "_save_copy_token", None) is not None
 
     def _shutdown_save_copy(self):
+        """Ao fechar: cancela a cópia e espera a thread apagar o arquivo pela metade.
+
+        A thread é daemon e morreria junto com o processo antes de limpar.
+        """
         token = getattr(self, "_save_copy_token", None)
-        if token is not None:
-            token.cancel()
+        if token is None:
+            return
+        token.cancel()
+        thread = getattr(self, "_save_copy_thread", None)
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(_SHUTDOWN_WAIT_SECONDS)
 
     # -- Comando -----------------------------------------------------------------
 
@@ -114,13 +125,7 @@ class FrameSaveCopyMixin(TaskProgressMixin):
     def _ask_save_copy_options(self, source_path, choices):
         """``(efeitos escolhidos, pasta)``; ``None`` se o usuário desistiu."""
         settings = getattr(self, "settings", None)
-        dialog = SaveCopyDialog(
-            self,
-            source_path,
-            choices,
-            settings=settings,
-            announce=lambda message: self._announce(message, ANNOUNCE_ERRORS),
-        )
+        dialog = SaveCopyDialog(self, source_path, choices, settings=settings)
         try:
             if dialog.ShowModal() != wx.ID_OK:
                 return None
@@ -169,12 +174,14 @@ class FrameSaveCopyMixin(TaskProgressMixin):
         self._set_status_message(_("Salvando a cópia..."), auto_clear_ms=0)
         self._set_task_progress(_PROGRESS_SOURCE, None)
 
-        threading.Thread(
+        thread = threading.Thread(
             target=self._save_copy_worker,
             args=(source_path, output_directory, snapshot, tuple(selected), token, install_ffmpeg),
             name="keytune-save-copy",
             daemon=True,
-        ).start()
+        )
+        self._save_copy_thread = thread
+        thread.start()
 
     def _save_copy_worker(self, source_path, output_directory, snapshot, selected, token, install_ffmpeg):
         try:
@@ -230,6 +237,7 @@ class FrameSaveCopyMixin(TaskProgressMixin):
         if self._save_copy_token is not token:
             return False
         self._save_copy_token = None
+        self._save_copy_thread = None
         self._save_copy_percent = None
         self._clear_task_progress(_PROGRESS_SOURCE)
         return True

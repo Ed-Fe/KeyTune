@@ -2,9 +2,13 @@ from __future__ import annotations
 
 from array import array
 import dataclasses
+import base64
 import importlib
+import importlib.util
+import json
 import pathlib
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -32,6 +36,8 @@ _NEEDED_MODULES = (
     "player.save_copy.filters",
     "player.save_copy.labels",
     "player.save_copy.naming",
+    "player.save_copy.ogg_cover",
+    "player.save_copy.output_file",
     "player.save_copy.plan",
     "player.save_copy.runner",
     "player.save_copy.snapshot",
@@ -73,10 +79,13 @@ effects = _MODULES["player.save_copy.effects"]
 filters = _MODULES["player.save_copy.filters"]
 labels = _MODULES["player.save_copy.labels"]
 naming = _MODULES["player.save_copy.naming"]
+ogg_cover = _MODULES["player.save_copy.ogg_cover"]
+output_file = _MODULES["player.save_copy.output_file"]
 plan = _MODULES["player.save_copy.plan"]
 save_runner = _MODULES["player.save_copy.runner"]
 snapshot_module = _MODULES["player.save_copy.snapshot"]
 
+from player.convert import probe as probe_module  # noqa: E402
 from player.convert.probe import MediaInfo, StreamInfo, parse_probe_output  # noqa: E402
 from player.convert.runner import ConversionCancelled  # noqa: E402
 from player.replaygain import REPLAYGAIN_ALBUM, REPLAYGAIN_OFF, REPLAYGAIN_TRACK  # noqa: E402
@@ -348,7 +357,8 @@ class SaveCopyCommandTests(unittest.TestCase):
         opus = StreamInfo(0, "audio", "opus", sample_rate=48000)
         command = _command("C:\\m\\a.opus", _info(opus, bit_rate=97000), EffectSnapshot(pitch_semitones=1))
         self.assertEqual(_pairs(command, "-c:a"), ["libopus"])
-        self.assertEqual(_pairs(command, "-b:a"), ["97k"])
+        # A taxa do arquivo inteiro desce para a taxa comum logo abaixo.
+        self.assertEqual(_pairs(command, "-b:a"), ["96k"])
         # O Opus fica nos 48 kHz dele.
         self.assertEqual(_pairs(command, "-ar"), [])
 
@@ -359,6 +369,33 @@ class SaveCopyCommandTests(unittest.TestCase):
         loud_mp3 = StreamInfo(0, "audio", "mp3", bit_rate=999000)
         command = _command("C:\\m\\a.mp3", _info(loud_mp3), EffectSnapshot(pitch_semitones=1))
         self.assertEqual(_pairs(command, "-b:a"), ["320k"])
+
+    def test_a_measured_bitrate_beats_the_file_bitrate_with_its_cover(self):
+        # Um Opus de 96k com capa: o arquivo inteiro passa de 150k.
+        opus = StreamInfo(0, "audio", "opus", sample_rate=48000)
+        info = _info(opus, COVER, bit_rate=154372)
+        command = _command("C:\\m\\a.opus", info, EffectSnapshot(pitch_semitones=1), measured_bit_rate=96096)
+        self.assertEqual(_pairs(command, "-b:a"), ["96k"])
+        command = _command("C:\\m\\a.opus", info, EffectSnapshot(pitch_semitones=1))
+        self.assertEqual(_pairs(command, "-b:a"), ["128k"])
+        # A taxa do cabeçalho da faixa vale como está.
+        vorbis = StreamInfo(0, "audio", "vorbis", sample_rate=44100, bit_rate=187000)
+        command = _command("C:\\m\\a.ogg", _info(vorbis), EffectSnapshot(pitch_semitones=1), measured_bit_rate=99000)
+        self.assertEqual(_pairs(command, "-b:a"), ["187k"])
+
+    def test_bitrates_snap_down_to_a_common_rate(self):
+        self.assertEqual(plan.snap_bitrate_kbps(115.3), 112)
+        self.assertEqual(plan.snap_bitrate_kbps(134), 128)
+        self.assertEqual(plan.snap_bitrate_kbps(63.6), 64)
+        self.assertEqual(plan.snap_bitrate_kbps(96), 96)
+        self.assertEqual(plan.snap_bitrate_kbps(20), 20)
+
+    def test_only_audio_without_a_header_bitrate_is_measured(self):
+        opus = StreamInfo(0, "audio", "opus", sample_rate=48000)
+        self.assertTrue(plan.needs_measured_bit_rate(_info(opus, COVER), "opus"))
+        self.assertFalse(plan.needs_measured_bit_rate(_info(MP3), "mp3"))
+        self.assertFalse(plan.needs_measured_bit_rate(_info(FLAC), "flac"))
+        self.assertFalse(plan.needs_measured_bit_rate(_info(H264, StreamInfo(1, "audio", "opus")), "mkv"))
 
     def test_codec_family_follows_the_source(self):
         cases = {
@@ -391,7 +428,25 @@ class SaveCopyCommandTests(unittest.TestCase):
     def test_ape_becomes_flac(self):
         info = _info(StreamInfo(0, "audio", "ape", sample_rate=44100))
         self.assertEqual(plan.output_extension("C:\\m\\a.ape", info), "flac")
-        self.assertEqual(plan.output_extension("C:\\m\\a.MP3", info), "mp3")
+        self.assertEqual(plan.output_extension("C:\\m\\a.MP3", _info(MP3)), "mp3")
+
+    def test_lossless_audio_never_goes_lossy(self):
+        wma_lossless = _info(StreamInfo(0, "audio", "wmalossless", sample_rate=44100))
+        self.assertEqual(plan.output_extension("C:\\m\\a.wma", wma_lossless), "flac")
+        command = _command("C:\\m\\a.wma", wma_lossless, EffectSnapshot(pitch_semitones=1))
+        self.assertEqual(_pairs(command, "-c:a"), ["flac"])
+        self.assertEqual(_pairs(command, "-b:a"), [])
+        self.assertTrue(command[-1].endswith(".flac"))
+
+        truehd = StreamInfo(0, "audio", "truehd", sample_rate=48000)
+        self.assertEqual(plan.output_extension("C:\\m\\a.thd", _info(truehd)), "flac")
+        # O Matroska e o MP4 guardam um substituto sem perdas.
+        self.assertEqual(plan.output_extension("C:\\m\\a.mka", _info(truehd)), "mka")
+        self.assertEqual(plan.output_extension("C:\\m\\v.mp4", _info(H264, truehd)), "mp4")
+        # Com vídeo num contêiner que não guarda, o vídeo vai junto para um MKV.
+        self.assertEqual(plan.output_extension("C:\\m\\v.m2ts", _info(H264, truehd)), "mkv")
+        # Um WMA com perdas continua WMA.
+        self.assertEqual(plan.output_extension("C:\\m\\a.wma", _info(StreamInfo(0, "audio", "wmapro"))), "wma")
 
     def test_cover_art_is_kept(self):
         for name in ("a.mp3", "a.m4a", "a.flac"):
@@ -401,7 +456,43 @@ class SaveCopyCommandTests(unittest.TestCase):
             self.assertEqual(_pairs(command, "-c:v"), ["copy"], name)
             self.assertEqual(_pairs(command, "-disposition:v:0"), ["attached_pic"], name)
         command = _command("C:\\m\\a.ogg", _info(StreamInfo(0, "audio", "vorbis"), COVER), EffectSnapshot(pitch_semitones=1))
+        # O FFmpeg não grava a capa no Ogg; o runner a copia depois.
         self.assertNotIn("0:1", _pairs(command, "-map"))
+
+    def test_a_cover_that_is_not_jpeg_or_png_becomes_jpeg(self):
+        aac = StreamInfo(0, "audio", "aac", sample_rate=44100, bit_rate=128000)
+        for codec in ("gif", "webp", "bmp"):
+            cover = StreamInfo(1, "video", codec, attached_pic=True)
+            command = _command("C:\\m\\a.m4a", _info(aac, cover), EffectSnapshot(pitch_semitones=1))
+            self.assertEqual(_pairs(command, "-c:v"), ["mjpeg"], codec)
+            self.assertEqual(_pairs(command, "-disposition:v:0"), ["attached_pic"], codec)
+        png = StreamInfo(1, "video", "png", attached_pic=True)
+        command = _command("C:\\m\\a.m4a", _info(aac, png), EffectSnapshot(pitch_semitones=1))
+        self.assertEqual(_pairs(command, "-c:v"), ["copy"])
+
+    def test_a_matroska_cover_is_attached_again(self):
+        flac = StreamInfo(0, "audio", "flac", sample_rate=44100)
+        font = StreamInfo(2, "attachment", "ttf")
+        info = _info(flac, COVER, font)
+        self.assertEqual(plan.matroska_cover_stream(info, "mka"), COVER)
+        self.assertIsNone(plan.matroska_cover_stream(info, "webm"))
+        self.assertIsNone(plan.matroska_cover_stream(_info(flac), "mka"))
+        attachment = plan.cover_attachment_for(COVER, "C:\\tmp\\cover")
+        self.assertEqual((attachment.mimetype, attachment.filename), ("image/jpeg", "cover.jpg"))
+
+        command = _command("C:\\m\\a.mka", info, EffectSnapshot(pitch_semitones=1), cover_attachment=attachment)
+        # A capa não vira uma faixa de vídeo: ela volta como anexo, depois da fonte.
+        self.assertEqual(_pairs(command, "-map"), ["0:0", "0:t?"])
+        self.assertEqual(_pairs(command, "-attach"), ["C:\\tmp\\cover"])
+        self.assertEqual(_pairs(command, "-metadata:s:t:1"), ["mimetype=image/jpeg", "filename=cover.jpg"])
+        self.assertEqual(_pairs(command, "-c:v"), [])
+
+        extract = plan.extract_cover_bytes_command("ffmpeg", "C:\\m\\a.mka", COVER, "C:\\tmp\\cover")
+        self.assertEqual(extract[-7:], ["-map", "0:1", "-c", "copy", "-f", "data", "C:\\tmp\\cover"])
+
+    def test_the_command_overwrites_only_its_own_temporary_file(self):
+        command = _command("C:\\m\\a.mp3", _info(MP3), EffectSnapshot(pitch_semitones=1))
+        self.assertLess(command.index("-y"), command.index("-i"))
 
     def test_metadata_title_and_key_tags(self):
         command = _command("C:\\m\\a.mp3", _info(MP3), EffectSnapshot(pitch_semitones=2), title="Música (tom +2)")
@@ -499,6 +590,33 @@ class NamingTests(unittest.TestCase):
         with patch.object(naming, "_", side_effect=lambda text: "{whole}.{fraction}" if text == "{whole},{fraction}" else text):
             self.assertEqual(naming.format_speed(0.75), "0.75x")
 
+    def test_a_long_name_is_cut_and_keeps_the_suffix(self):
+        snapshot = EffectSnapshot(pitch_semitones=2, speed=1.25)
+        stem = "Ação " * 80
+        name = naming.output_file_name(f"/m/{stem}.mp3", snapshot, ALL, "mp3")
+        self.assertLessEqual(len(name.encode("utf-8")), naming.MAX_FILE_NAME_BYTES)
+        self.assertTrue(name.endswith(" (tom +2, 1,25x).mp3"))
+        self.assertTrue(name.startswith("Ação Ação"))
+        # O corte não deixa espaço no fim do nome da origem.
+        self.assertNotIn("  (", name)
+        name = naming.output_file_name(f"/m/{stem}.mp3", snapshot, ALL, "mp3", counter=12)
+        self.assertLessEqual(len(name.encode("utf-8")), naming.MAX_FILE_NAME_BYTES)
+        self.assertTrue(name.endswith(" (tom +2, 1,25x) (12).mp3"))
+        # Nomes que cabem não mudam.
+        self.assertEqual(naming.output_file_name("/m/Música.mp3", snapshot, ALL, "mp3"), "Música (tom +2, 1,25x).mp3")
+        self.assertEqual(naming.output_file_name("/m/Música.mp3", snapshot, ALL, "mp3", counter=1), "Música (tom +2, 1,25x) (1).mp3")
+
+    def test_cutting_never_splits_a_character(self):
+        self.assertEqual(naming.truncate_utf8("aé", 2), "a")
+        self.assertEqual(naming.truncate_utf8("日本語", 7), "日本")
+        self.assertEqual(naming.truncate_utf8("a😀b", 4), "a")
+        # A letra sai junto com o acento combinado que não coube.
+        self.assertEqual(naming.truncate_utf8("ae\u0301", 3), "a")
+        self.assertEqual(naming.truncate_utf8("curto", 220), "curto")
+        for size in range(0, 40):
+            cut = naming.truncate_utf8("Canção 日本😀" * 3, size)
+            self.assertLessEqual(len(cut.encode("utf-8")), size)
+
     def test_title_gets_the_same_suffix(self):
         snapshot = EffectSnapshot(pitch_semitones=2, speed=0.75)
         self.assertEqual(naming.title_with_suffix("Canção", snapshot, ALL), "Canção (tom +2, 0,75x)")
@@ -556,18 +674,18 @@ class RubberbandDetectionTests(unittest.TestCase):
     def test_listing_is_parsed_and_cached_per_path(self):
         listing = " ... rubberband        A->A       Apply time-stretching and pitch-shifting.\n"
         with patch.object(capabilities.subprocess, "run", return_value=self._completed(listing)) as run:
-            self.assertTrue(plan.has_rubberband("C:\\ff\\ffmpeg.exe"))
-            self.assertTrue(plan.has_rubberband("C:\\ff\\ffmpeg.exe"))
+            self.assertTrue(capabilities.has_rubberband("C:\\ff\\ffmpeg.exe"))
+            self.assertTrue(capabilities.has_rubberband("C:\\ff\\ffmpeg.exe"))
         self.assertEqual(run.call_count, 1)
 
         listing = " ... rubberbandx       A->A       Not it.\n ... atempo   A->A  Tempo.\n"
         with patch.object(capabilities.subprocess, "run", return_value=self._completed(listing)):
-            self.assertFalse(plan.has_rubberband("D:\\other\\ffmpeg.exe"))
+            self.assertFalse(capabilities.has_rubberband("D:\\other\\ffmpeg.exe"))
 
     def test_a_failed_check_is_not_cached(self):
         with patch.object(capabilities.subprocess, "run", side_effect=OSError("missing")) as run:
-            self.assertFalse(plan.has_rubberband("C:\\nope\\ffmpeg.exe"))
-            self.assertFalse(plan.has_rubberband("C:\\nope\\ffmpeg.exe"))
+            self.assertFalse(capabilities.has_rubberband("C:\\nope\\ffmpeg.exe"))
+            self.assertFalse(capabilities.has_rubberband("C:\\nope\\ffmpeg.exe"))
         self.assertEqual(run.call_count, 2)
 
 
@@ -580,11 +698,19 @@ class RunSaveCopyTests(unittest.TestCase):
         self.source.write_bytes(b"fake")
         self.info = _info(MP3, duration=10.0, tags=(("title", "Canção"),))
 
-    def _run(self, snapshot, selected=ALL, *, rubberband=True, irnorm=True, run_ffmpeg=None, **kwargs):
+    def _run(self, snapshot, selected=ALL, *, rubberband=True, irnorm=True, run_ffmpeg=None, measured=0, **kwargs):
+        def render(command, *_args):
+            # O FFmpeg de mentira grava no destino do comando, como o de verdade.
+            pathlib.Path(command[-1]).write_bytes(b"copia")
+            if run_ffmpeg is not None:
+                run_ffmpeg(command, *_args)
+
         with patch.object(save_runner, "has_rubberband", return_value=rubberband), patch.object(
             save_runner, "has_afir_irnorm", return_value=irnorm
         ), patch.object(save_runner, "probe_media", return_value=self.info), patch.object(
-            save_runner, "run_ffmpeg", side_effect=run_ffmpeg
+            save_runner, "measure_stream_bit_rate", return_value=measured
+        ) as self.measure_mock, patch.object(
+            save_runner, "run_ffmpeg", side_effect=render
         ) as runner_mock:
             path = save_runner.run_save_copy(
                 self.source, self.directory / "saida", snapshot, selected, ffmpeg_directory=self.directory, **kwargs
@@ -631,7 +757,12 @@ class RunSaveCopyTests(unittest.TestCase):
         self.assertAlmostEqual(duration, 8.0)
         self.assertEqual(callback, progress.append)
         self.assertIn("title=Canção (tom +2, 1,25x)", _pairs(command, "-metadata"))
-        self.assertEqual(command[-1], path)
+        # O FFmpeg grava num temporário da mesma pasta, que depois ganha o nome.
+        part = pathlib.Path(command[-1])
+        self.assertEqual(part.parent, pathlib.Path(path).parent)
+        self.assertTrue(part.name.endswith(".part.mp3"))
+        self.assertFalse(part.exists())
+        self.assertEqual(pathlib.Path(path).read_bytes(), b"copia")
 
     def test_replaygain_without_a_usable_gain_does_not_name_the_copy(self):
         snapshot = EffectSnapshot(pitch_semitones=2, replaygain_mode=REPLAYGAIN_TRACK, media_has_replaygain=True)
@@ -660,6 +791,189 @@ class RunSaveCopyTests(unittest.TestCase):
         with self.assertRaises(ConversionCancelled):
             self._run(EffectSnapshot(pitch_semitones=2), run_ffmpeg=fail)
         self.assertEqual(list((self.directory / "saida").iterdir()), [])
+
+    def test_an_existing_file_is_never_overwritten_or_removed(self):
+        target = self.directory / "saida"
+        target.mkdir()
+        (target / "Música (tom +2).mp3").write_bytes(b"de outra pessoa")
+        path, _runner = self._run(EffectSnapshot(pitch_semitones=2))
+        self.assertEqual(pathlib.Path(path).name, "Música (tom +2) (1).mp3")
+        self.assertEqual((target / "Música (tom +2).mp3").read_bytes(), b"de outra pessoa")
+
+        def fail(*_args):
+            raise RuntimeError("falhou")
+
+        with self.assertRaises(RuntimeError):
+            self._run(EffectSnapshot(pitch_semitones=2), run_ffmpeg=fail)
+        self.assertEqual(
+            sorted(item.name for item in target.iterdir()), ["Música (tom +2) (1).mp3", "Música (tom +2).mp3"]
+        )
+
+    def test_a_file_that_appears_while_rendering_keeps_its_name(self):
+        target = self.directory / "saida"
+
+        def someone_else_saves(_command, *_args):
+            (target / "Música (tom +2).mp3").write_bytes(b"chegou antes")
+
+        path, _runner = self._run(EffectSnapshot(pitch_semitones=2), run_ffmpeg=someone_else_saves)
+        self.assertEqual(pathlib.Path(path).name, "Música (tom +2) (1).mp3")
+        self.assertEqual((target / "Música (tom +2).mp3").read_bytes(), b"chegou antes")
+        self.assertEqual(pathlib.Path(path).read_bytes(), b"copia")
+
+    def test_the_bitrate_is_measured_only_when_the_header_lacks_it(self):
+        self._run(EffectSnapshot(pitch_semitones=2))
+        self.measure_mock.assert_not_called()
+
+        self.source = self.directory / "voz.opus"
+        self.source.write_bytes(b"fake")
+        self.info = _info(StreamInfo(0, "audio", "opus", sample_rate=48000), COVER, bit_rate=154000)
+        with patch.object(save_runner, "copy_ogg_pictures", return_value=True) as copy_pictures:
+            path, runner_mock = self._run(EffectSnapshot(pitch_semitones=2), measured=96096)
+        self.measure_mock.assert_called_once()
+        self.assertEqual(self.measure_mock.call_args.args[2:], (0, 10.0))
+        command = runner_mock.call_args.args[0]
+        self.assertEqual(_pairs(command, "-b:a"), ["96k"])
+        # A capa do Ogg vai para o temporário, antes de ele ganhar o nome.
+        part = command[-1]
+        copy_pictures.assert_called_once_with(self.source, pathlib.Path(part))
+        self.assertTrue(path.endswith("voz (tom +2).opus"))
+
+
+class OutputFileTests(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.directory = pathlib.Path(self.temp_dir.name)
+
+    def test_the_temporary_file_is_ours_and_keeps_the_extension(self):
+        first = output_file.create_part_file(self.directory, "m4a")
+        second = output_file.create_part_file(self.directory, "m4a")
+        self.assertNotEqual(first, second)
+        self.assertEqual(first.parent, self.directory)
+        self.assertTrue(first.name.endswith(".part.m4a"))
+        self.assertEqual(first.stat().st_size, 0)
+
+    def test_the_first_free_name_is_claimed(self):
+        (self.directory / "faixa.mp3").write_bytes(b"outra")
+        (self.directory / "faixa (1).mp3").mkdir()
+        part = output_file.create_part_file(self.directory, "mp3")
+        part.write_bytes(b"nova")
+        final = output_file.claim_final_name(
+            part, self.directory, lambda counter: f"faixa ({counter}).mp3" if counter else "faixa.mp3"
+        )
+        self.assertEqual(final.name, "faixa (2).mp3")
+        self.assertEqual(final.read_bytes(), b"nova")
+        self.assertFalse(part.exists())
+        self.assertEqual((self.directory / "faixa.mp3").read_bytes(), b"outra")
+
+    def test_a_name_taken_at_the_last_moment_is_skipped(self):
+        part = output_file.create_part_file(self.directory, "mp3")
+        part.write_bytes(b"nova")
+        real_move = output_file._move_without_replacing
+        calls = []
+
+        def racing_move(source, target):
+            calls.append(target.name)
+            if len(calls) == 1:
+                target.write_bytes(b"chegou antes")
+            return real_move(source, target)
+
+        with patch.object(output_file, "_move_without_replacing", side_effect=racing_move):
+            final = output_file.claim_final_name(
+                part, self.directory, lambda counter: f"a ({counter}).mp3" if counter else "a.mp3"
+            )
+        self.assertEqual(calls, ["a.mp3", "a (1).mp3"])
+        self.assertEqual(final.name, "a (1).mp3")
+        self.assertEqual((self.directory / "a.mp3").read_bytes(), b"chegou antes")
+
+    @unittest.skipIf(sys.platform.startswith("win"), "o Windows usa rename, que não substitui")
+    def test_without_hard_links_the_move_still_never_replaces(self):
+        part = output_file.create_part_file(self.directory, "mp3")
+        taken = self.directory / "a.mp3"
+        taken.write_bytes(b"outra")
+        with patch.object(output_file.os, "link", side_effect=OSError("sem links")):
+            with self.assertRaises(FileExistsError):
+                output_file._move_without_replacing(part, taken)
+            output_file._move_without_replacing(part, self.directory / "b.mp3")
+        self.assertEqual(taken.read_bytes(), b"outra")
+        self.assertTrue((self.directory / "b.mp3").exists())
+        self.assertFalse(part.exists())
+
+    def test_removing_the_temporary_file_never_fails(self):
+        part = output_file.create_part_file(self.directory, "mp3")
+        output_file.remove_part_file(part)
+        output_file.remove_part_file(part)
+        self.assertFalse(part.exists())
+
+
+class _FakeVComment(dict):
+    """Comentários Vorbis do mutagen de mentira: listas de textos por nome."""
+
+
+def _fake_mutagen():
+    """Um ``mutagen`` mínimo: cada teste diz o que o ``File`` dele devolve."""
+    module = types.ModuleType("mutagen")
+
+    class OggOpus:
+        def __init__(self, tags):
+            self.tags = tags
+            self.saved = 0
+
+        def add_tags(self):
+            self.tags = _FakeVComment()
+
+        def save(self):
+            self.saved += 1
+
+    OggOpus.__module__ = "mutagen.oggopus"
+    module.OggOpus = OggOpus
+    return module
+
+
+class OggCoverTests(unittest.TestCase):
+    def test_the_picture_blocks_are_copied_as_they_are(self):
+        module = _fake_mutagen()
+        source = module.OggOpus(_FakeVComment(metadata_block_picture=["AAAA", "BBBB"], title=["T"]))
+        output = module.OggOpus(_FakeVComment(title=["T (tom +2)"]))
+        module.File = {"a.opus": source, "b.opus": output}.get
+        with patch.dict(sys.modules, {"mutagen": module}):
+            self.assertTrue(ogg_cover.copy_ogg_pictures("a.opus", "b.opus"))
+        self.assertEqual(output.tags["metadata_block_picture"], ["AAAA", "BBBB"])
+        self.assertEqual(output.tags["title"], ["T (tom +2)"])
+        self.assertEqual(output.saved, 1)
+
+    def test_nothing_happens_without_a_cover_or_when_it_fails(self):
+        module = _fake_mutagen()
+        output = module.OggOpus(None)
+        module.File = {"a.opus": module.OggOpus(_FakeVComment()), "b.opus": output}.get
+        with patch.dict(sys.modules, {"mutagen": module}):
+            self.assertFalse(ogg_cover.copy_ogg_pictures("a.opus", "b.opus"))
+        self.assertEqual(output.saved, 0)
+
+        def broken(_path):
+            raise ValueError("estragado")
+
+        module.File = broken
+        with patch.dict(sys.modules, {"mutagen": module}), self.assertLogs(ogg_cover._logger, "WARNING"):
+            self.assertFalse(ogg_cover.copy_ogg_pictures("a.opus", "b.opus"))
+
+
+class MeasureBitRateTests(unittest.TestCase):
+    def test_the_packets_of_the_track_are_summed(self):
+        completed = subprocess.CompletedProcess(["ffprobe"], 0, stdout="400,\n600\n\n1000\n", stderr="")
+        with patch.object(probe_module.subprocess, "run", return_value=completed) as run:
+            self.assertEqual(probe_module.measure_stream_bit_rate("ffprobe", "a.opus", 0, 2.0), 8000)
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index("-select_streams") + 1], "0")
+        self.assertIn("packet=size", command)
+
+    def test_failures_measure_nothing(self):
+        failed = subprocess.CompletedProcess(["ffprobe"], 1, stdout="", stderr="erro")
+        with patch.object(probe_module.subprocess, "run", return_value=failed):
+            self.assertEqual(probe_module.measure_stream_bit_rate("ffprobe", "a.opus", 0, 2.0), 0)
+        with patch.object(probe_module.subprocess, "run", side_effect=OSError("sem ffprobe")):
+            self.assertEqual(probe_module.measure_stream_bit_rate("ffprobe", "a.opus", 0, 2.0), 0)
+        self.assertEqual(probe_module.measure_stream_bit_rate("ffprobe", "a.opus", 0, 0.0), 0)
 
 
 def _real_ffmpeg():
@@ -725,6 +1039,105 @@ class RealFfmpegSaveCopyTests(unittest.TestCase):
         samples = self._samples(output)
         self.assertAlmostEqual(len(samples) / 44100, 4 / 1.25, delta=0.1)
         self.assertAlmostEqual(self._frequency(samples, 44100), 880, delta=15)
+
+    def _ffmpeg(self, *arguments):
+        subprocess.run(
+            [str(_REAL_FFMPEG), "-hide_banner", "-loglevel", "error", "-nostdin", "-y", *arguments],
+            check=True,
+            timeout=60,
+        )
+
+    def _streams(self, path):
+        probed = subprocess.run(
+            [shutil.which("ffprobe"), "-v", "error",
+             "-show_streams", "-of", "json", str(path)],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        return json.loads(probed.stdout)["streams"]
+
+    def _image(self, name, *codec_args):
+        path = self.directory / name
+        self._ffmpeg("-f", "lavfi", "-i", "testsrc=s=96x96:d=1", "-frames:v", "1", *codec_args, str(path))
+        return path
+
+    def _save(self, source, snapshot=None):
+        return save_runner.run_save_copy(
+            source,
+            self.directory / "saida",
+            snapshot or EffectSnapshot(pitch_semitones=2),
+            ALL,
+            ffmpeg_directory=_REAL_FFMPEG.parent,
+        )
+
+    def test_an_opus_cover_does_not_inflate_the_bitrate(self):
+        noise = self.directory / "ruido.wav"
+        self._ffmpeg("-f", "lavfi", "-i", "anoisesrc=d=6:c=pink:r=48000", "-ac", "2", str(noise))
+        cover = self._image("capa.jpg").read_bytes()
+        mime = b"image/jpeg"
+        block = struct.pack(">II", 3, len(mime)) + mime + struct.pack(">IIIIII", 0, 96, 96, 24, 0, len(cover)) + cover
+        source = self.directory / "voz.opus"
+        self._ffmpeg(
+            "-i", str(noise), "-c:a", "libopus", "-b:a", "96k", "-vbr", "off",
+            "-metadata", "METADATA_BLOCK_PICTURE=" + base64.b64encode(block).decode(), str(source),
+        )
+        self.assertTrue(any(stream["disposition"].get("attached_pic") for stream in self._streams(source)))
+
+        output = self._save(source)
+        self.assertTrue(output.endswith("voz (tom +2).opus"))
+        probed = subprocess.run(
+            [shutil.which("ffprobe"), "-v", "error", "-select_streams", "a:0",
+             "-show_entries", "packet=size", "-of", "csv=p=0", output],
+            check=True, capture_output=True, text=True, timeout=60,
+        )
+        payload_kbps = sum(int(line.strip(",")) for line in probed.stdout.split()) * 8 / 6 / 1000
+        self.assertLess(payload_kbps, 100)
+        streams = self._streams(output)
+        has_cover = any(stream["disposition"].get("attached_pic") for stream in streams)
+        # Com o mutagen (sempre no KeyTune), a capa passa para a cópia.
+        self.assertEqual(has_cover, importlib.util.find_spec("mutagen") is not None)
+
+    def test_a_matroska_cover_stays_an_attachment(self):
+        source = self.directory / "faixa.mka"
+        cover = self._image("capa.jpg")
+        self._ffmpeg(
+            "-i", str(self._tone("faixa.wav", 440, 2)), "-c:a", "flac",
+            "-attach", str(cover), "-metadata:s:t", "mimetype=image/jpeg", "-metadata:s:t", "filename=cover.jpg",
+            str(source),
+        )
+        output = self._save(source)
+        streams = self._streams(output)
+        covers = [stream for stream in streams if stream["codec_type"] == "video"]
+        self.assertEqual(len(covers), 1)
+        self.assertEqual(covers[0]["disposition"]["attached_pic"], 1)
+        self.assertEqual(covers[0]["tags"]["mimetype"], "image/jpeg")
+        self.assertEqual([stream["codec_name"] for stream in streams if stream["codec_type"] == "audio"], ["flac"])
+
+    def test_a_gif_cover_becomes_jpeg(self):
+        # GIF e WebP copiados quebram o MP4 e o FLAC (ou somem); a cópia leva um JPEG.
+        source = self.directory / "faixa.mp3"
+        self._ffmpeg(
+            "-i", str(self._tone("faixa.wav", 440, 2)), "-i", str(self._image("capa.gif")),
+            "-map", "0", "-map", "1", "-c:a", "libmp3lame", "-b:a", "128k", "-c:v", "gif",
+            "-disposition:v:0", "attached_pic", str(source),
+        )
+        output = self._save(source)
+        covers = [stream for stream in self._streams(output) if stream["codec_type"] == "video"]
+        self.assertEqual([(stream["codec_name"], stream["disposition"]["attached_pic"]) for stream in covers], [("mjpeg", 1)])
+
+    def test_truehd_comes_out_lossless_as_flac(self):
+        source = self.directory / "filme.thd"
+        self._ffmpeg("-i", str(self._tone("filme.wav", 440, 2)), "-ar", "48000", "-c:a", "truehd", "-strict", "-2", str(source))
+        output = self._save(source)
+        self.assertTrue(output.endswith("filme (tom +2).flac"))
+        self.assertEqual([stream["codec_name"] for stream in self._streams(output)], ["flac"])
+
+    def test_no_temporary_file_is_left_behind(self):
+        source = self._tone("limpo.wav", 440, 1)
+        self._save(source)
+        self.assertEqual([item.name for item in (self.directory / "saida").iterdir()], ["limpo (tom +2).wav"])
 
     def test_every_equalizer_preset_and_plain_effect_runs(self):
         source = self._tone("curto.wav", 440, 0.5)

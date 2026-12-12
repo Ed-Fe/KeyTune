@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import sys
 import tempfile
+import threading
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -115,7 +117,7 @@ class SaveCopyOutcomeTests(unittest.TestCase):
         self.frame._save_copy_token = self.token
 
     def test_success_announces_the_file_name(self):
-        self.frame._on_save_copy_finished(self.token, "D:\\saida\\faixa (tom +2).mp3")
+        self.frame._on_save_copy_finished(self.token, os.path.join("saida", "faixa (tom +2).mp3"))
         self.assertEqual(self.frame.announcements[-1], "Cópia salva: faixa (tom +2).mp3.")
         self.assertFalse(self.frame._save_copy_in_progress())
 
@@ -135,6 +137,21 @@ class SaveCopyOutcomeTests(unittest.TestCase):
         self.frame._shutdown_save_copy()
         self.assertTrue(self.token.cancelled)
 
+    def test_shutdown_waits_for_the_copy_to_clean_up(self):
+        cleaned = threading.Event()
+
+        def worker():
+            # A cópia de verdade apaga o temporário assim que o FFmpeg morre.
+            self.token.event.wait(5)
+            cleaned.set()
+
+        thread = threading.Thread(target=worker, daemon=True)
+        self.frame._save_copy_thread = thread
+        thread.start()
+        self.frame._shutdown_save_copy()
+        self.assertTrue(cleaned.is_set())
+        self.assertFalse(thread.is_alive())
+
 
 @unittest.skipIf(wx is None, "wx indisponível")
 class SaveCopyDialogTests(unittest.TestCase):
@@ -142,13 +159,12 @@ class SaveCopyDialogTests(unittest.TestCase):
     def setUpClass(cls):
         cls._app = wx.App.Get() or wx.App()
 
-    def _dialog(self, settings=None, announce=None):
+    def _dialog(self, settings=None):
         dialog = SaveCopyDialog(
             None,
             "C:\\m\\faixa.mp3",
             [("pitch", "Tom: +2 semitons"), ("equalizer", "Equalizador: Rock & Pop")],
             settings=settings or AppSettings(),
-            announce=announce,
         )
         self.addCleanup(dialog.Destroy)
         return dialog
@@ -161,15 +177,16 @@ class SaveCopyDialogTests(unittest.TestCase):
             self.assertIsInstance(checkbox.GetParent(), wx.StaticBox)
         self.assertEqual(dialog.output_directory(), "C:\\m")
 
-    def test_saving_with_nothing_checked_only_announces(self):
-        spoken = []
-        dialog = self._dialog(announce=spoken.append)
+    def test_saving_with_nothing_checked_always_warns(self):
+        # Uma caixa, e não um aviso falado que some com os avisos de erro desligados.
+        dialog = self._dialog()
         for checkbox in dialog.effect_checkboxes:
             checkbox.SetValue(False)
-        with patch.object(dialog, "EndModal") as end_modal:
+        with patch.object(dialog, "EndModal") as end_modal, patch("wx.MessageBox") as message_box:
             dialog._on_confirm(None)
         end_modal.assert_not_called()
-        self.assertEqual(len(spoken), 1)
+        message_box.assert_called_once()
+        self.assertIn("pelo menos um efeito", message_box.call_args.args[0])
 
     def test_the_last_destination_comes_back(self):
         settings = AppSettings(save_copy_same_folder=False, save_copy_directory="D:\\Copias")
