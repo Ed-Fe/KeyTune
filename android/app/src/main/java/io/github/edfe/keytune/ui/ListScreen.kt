@@ -24,7 +24,12 @@ import io.github.edfe.keytune.databinding.FragmentListBinding
 import io.github.edfe.keytune.playback.Cues
 
 /** Uma ação da tela: com uma só, ela vira o botão ao lado do nome da lista; com mais, o menu Ações. */
-data class ScreenAction(val label: String, val run: () -> Unit)
+data class ScreenAction(
+    val label: String,
+    /** Para uma ação que só existe às vezes: as que valem agora, vistas de novo ao abrir o menu. */
+    val expand: (() -> List<ScreenAction>)? = null,
+    val run: () -> Unit,
+)
 
 /**
  * A base das telas de lista, na ordem do KeyTune para Windows: a busca opcional, o nome
@@ -139,8 +144,15 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
         showActions()
     }
 
+    /**
+     * O "Baixar as que falharam", que só aparece enquanto há falhas: as da lista [listName], ou
+     * todas sem ela. O nome é visto ao abrir o menu, porque a lista pode ter mudado de nome.
+     */
+    protected fun failedDownloadsAction(listName: () -> String? = { null }): ScreenAction =
+        ScreenAction("", expand = { DownloadActions.failedActions(main, listName()) }) {}
+
     private fun showActions() {
-        actions = screenActions.flatMap { if (it === findSlot) findActions() else listOf(it) }
+        actions = screenActions.flatMap { if (it === findSlot) findActions() else it.expand?.invoke() ?: listOf(it) }
         val button = binding.actionsButton
         button.text = actions.singleOrNull()?.label ?: getString(R.string.screen_actions)
         button.isVisible = actions.isNotEmpty()
@@ -148,6 +160,7 @@ abstract class ListScreen : Fragment(R.layout.fragment_list), Titled {
     }
 
     private fun runActions(anchor: View) {
+        showActions()
         actions.singleOrNull()?.let { it.run(); return }
         val popup = PopupMenu(requireContext(), anchor)
         actions.forEachIndexed { index, action -> popup.menu.add(0, index, index, action.label) }

@@ -17,6 +17,7 @@ import java.security.MessageDigest
  */
 class YouTubeMusicAccount(context: Context) {
     private val vault = CookieVault(context.noBackupFilesDir)
+    private val cacheDir = context.cacheDir
 
     @Volatile
     private var state: KeyTubeAccounts? = null
@@ -129,6 +130,7 @@ class YouTubeMusicAccount(context: Context) {
     fun signOut(): KeyTubeAccounts.Account? {
         val account = active() ?: return null
         update { it.remove(account.id) }
+        io.github.edfe.keytune.net.YtDlpResolver.deleteCookieFiles(cacheDir)
         return active()
     }
 

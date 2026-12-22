@@ -146,7 +146,11 @@ object KeyTubeStreams {
     }
 
     fun allowsAlternate(reason: KeyTubeException.Reason?): Boolean = when (reason) {
-        null, KeyTubeException.Reason.NETWORK, KeyTubeException.Reason.NO_AUDIO, KeyTubeException.Reason.FAILED -> true
+        // BOT_CHECK também vai para o yt-dlp: com a conta logada, ele pede ao YouTube pelo
+        // cliente "web_safari" e o cookie da sessão, que não exige essa confirmação.
+        null, KeyTubeException.Reason.NETWORK, KeyTubeException.Reason.NO_AUDIO,
+        KeyTubeException.Reason.FAILED, KeyTubeException.Reason.BOT_CHECK,
+        -> true
         else -> false
     }
 

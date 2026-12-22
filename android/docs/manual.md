@@ -174,7 +174,23 @@ O áudio vai para `Music/KeyTune` e o vídeo para `Download/KeyTune`. No Android
 
 Em **Personalizar nome do arquivo**, use **Inserir campo** ou digite um modelo como `{número} - {título}`. Confira a prévia antes de baixar. O formato final define a extensão.
 
+### Baixar de novo as que falharam
+
+Quando algum download falha, o KeyTune guarda o item e o motivo, mesmo se você fechar o app. Para tentar de novo:
+
+1. Abra a playlist, o álbum ou o podcast e escolha **Ações > Baixar as que falharam**. O número entre parênteses diz quantas são. Para ver as de todas as listas, use **Biblioteca > Abrir downloads > Ações**.
+2. Desmarque o que não quiser baixar agora.
+3. Escolha **Baixar marcadas**.
+
+Cada item vai para a mesma pasta, com o mesmo número e as mesmas opções de antes. O que baixar sai da lista, e a opção some quando não sobrar nenhuma falha. Se o vídeo não estiver mais disponível no YouTube, deixe só ele marcado e use **Tirar da lista**.
+
 ### Acompanhar ou cancelar
+
+O **Baixar tudo** abre a tela **Andamento dos downloads**, com uma linha por música: na fila, a etapa e a porcentagem, "Download concluído" ou "Download não concluído" com o motivo. Toque em uma música na fila para cancelar, ou em uma que falhou para baixar de novo. Se fechar a tela, volte a ela pela notificação do download.
+
+Durante o download, o KeyTune fala cada etapa: a preparação, 25, 50 e 75% e a extração ou conversão do áudio. Em **Baixar tudo**, ele também diz qual é o item, como "Baixando 3 de 20", e o nome. Num download curto, algumas porcentagens podem não ser faladas.
+
+Para consultar na hora, toque na barra do download, acima do player: o TalkBack lê a etapa e a porcentagem. Se preferir ouvir só o resultado, desligue **Etapas e porcentagem do download** em **Preferências > Acessibilidade > Avisos falados**.
 
 Volte à ação do item na fila para consultar o andamento ou cancelar. Se permitir notificações, você também verá o progresso e o botão de cancelar na notificação. O download funciona mesmo sem essa permissão e continua com o app fechado.
 
@@ -458,7 +474,7 @@ Abra **Preferências > Acessibilidade > Avisos falados**. Com **Ativar anúncios
 
 - Reprodução, troca de faixa, velocidade, modos e progresso.
 - Confirmações, erros e capítulos.
-- Chat, notificações, downloads e temporizador.
+- Chat, notificações, etapas e fim dos downloads e temporizador.
 
 ### Trocar os sons de aviso
 

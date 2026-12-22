@@ -7,8 +7,10 @@ import androidx.media3.common.MediaItem
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.edfe.keytune.KeyTuneApp
 import io.github.edfe.keytune.R
+import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Cue
 import io.github.edfe.keytune.core.DownloadFilename
+import io.github.edfe.keytune.core.DownloadNames
 import io.github.edfe.keytune.download.MediaDownloads
 import io.github.edfe.keytune.playback.Cues
 
@@ -43,7 +45,7 @@ object DownloadActions {
     private fun offerCancel(window: MainActivity, request: MediaDownloads.Request, position: MediaDownloads.Position) {
         val (title, state) = when (position) {
             is MediaDownloads.Position.Downloading -> position.title to (
-                position.percent?.let { window.getString(R.string.download_state_percent, it) }
+                position.step ?: position.percent?.let { window.getString(R.string.download_state_percent, it) }
                     ?: window.getString(R.string.download_state)
                 )
             is MediaDownloads.Position.Waiting -> position.title to (
@@ -79,6 +81,54 @@ object DownloadActions {
         }
         val ignored = items.size - candidates.size
         DownloadOptionsDialog.show(window, DownloadOptionsDialog.Job(requests, listName, ignored))
+    }
+
+    /**
+     * A ação de tentar de novo as que falharam, com quantas são; vazia sem falhas. Com
+     * [listName], só as do "Baixar tudo" dessa lista.
+     */
+    internal fun failedActions(window: MainActivity, listName: String?): List<ScreenAction> {
+        val folder = listName?.let { DownloadNames.folderName(it) ?: return emptyList() }
+        val count = app(window).downloads.failed.entries(folder).size
+        if (count == 0) return emptyList()
+        return listOf(ScreenAction(window.getString(R.string.download_failed_action, count)) { showFailed(window, folder) })
+    }
+
+    /** As que falharam, com o motivo e uma caixa cada, todas marcadas: baixar de novo ou tirar da lista. */
+    private fun showFailed(window: MainActivity, folder: String?) {
+        val downloads = app(window).downloads
+        val entries = downloads.failed.entries(folder)
+            .sortedWith(compareBy({ it.request.folder.orEmpty() }, { it.request.playlistPosition?.index ?: 0 }))
+        if (entries.isEmpty()) {
+            window.announce(window.getString(R.string.download_failed_none))
+            return
+        }
+        val checked = BooleanArray(entries.size) { true }
+        val labels = entries.map { (request, reason) ->
+            "${DownloadNames.baseName(request.artist, request.title)}\n${reason.replaceFirstChar(Char::uppercase)}"
+        }
+        fun chosen() = entries.filterIndexed { index, _ -> checked[index] }.map { it.request }
+            .also { if (it.isEmpty()) window.announce(window.getString(R.string.download_failed_unchecked)) }
+        MaterialAlertDialogBuilder(window)
+            .setTitle(R.string.download_failed_title)
+            .setMultiChoiceItems(labels.toTypedArray(), checked) { _, index, on -> checked[index] = on }
+            .setPositiveButton(R.string.download_failed_retry) { _, _ ->
+                val requests = chosen()
+                if (requests.isNotEmpty()) {
+                    askNotificationsOnce(window)
+                    downloads.retry(requests)
+                    if (requests.size > 1) window.window.decorView.post { window.openDownloadProgress() }
+                }
+            }
+            .setNeutralButton(R.string.download_failed_forget) { _, _ ->
+                val requests = chosen()
+                if (requests.isNotEmpty()) {
+                    downloads.failed.remove(requests.mapNotNull { it.key }.toSet())
+                    window.announce(window.getString(R.string.download_failed_forgotten, requests.size), AnnounceKind.CONFIRMATIONS)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     /**

@@ -6499,3 +6499,131 @@ msgstr "Usar el país de las radios en línea (%1$s)"
 
 msgid "Gerenciar plugins"
 msgstr "Administrar plugins"
+
+#. a11y_kind_download_steps
+msgid "Etapas e porcentagem do download"
+msgstr "Etapas y porcentaje de la descarga"
+
+#. download_step_preparing
+msgid "Preparando o download"
+msgstr "Preparando la descarga"
+
+#. download_step_downloading
+msgid "Baixando"
+msgstr "Descargando"
+
+#. download_step_audio
+msgid "Baixando o áudio do vídeo"
+msgstr "Descargando el audio del vídeo"
+
+#. download_step_extracting
+msgid "Extraindo o áudio do vídeo"
+msgstr "Extrayendo el audio del vídeo"
+
+#. download_step_converting
+msgid "Convertendo para %1$s"
+msgstr "Convirtiendo a %1$s"
+
+#. download_step_merging
+msgid "Juntando o vídeo e o áudio"
+msgstr "Uniendo el vídeo y el audio"
+
+#. download_step_percent
+msgid "%1$s: %2$d%%"
+msgstr "%1$s: %2$d%%"
+
+#. download_step_item
+msgid "Baixando %1$d de %2$d: %3$s."
+msgstr "Descargando %1$d de %2$d: %3$s."
+
+#. download_panel_item
+msgid "Item %1$d de %2$d."
+msgstr "Elemento %1$d de %2$d."
+
+#. download_video_erased
+msgid "Vídeo temporário apagado."
+msgstr "Vídeo temporal eliminado."
+
+#. download_panel
+msgid "Download de %1$s. %2$s"
+msgstr "Descarga de %1$s. %2$s"
+
+#. download_started
+msgid "Preparando o download de %1$s."
+msgstr "Preparando la descarga de %1$s."
+
+#. effect_copy_none_checked
+msgid "Mude o tom ou deixe pelo menos um efeito marcado."
+msgstr "Cambia el tono o deja al menos un efecto marcado."
+
+#. effect_copy_no_rubberband
+msgid "O FFmpeg deste aparelho não muda o tom nem a velocidade. Volte o tom para o original, desmarque Velocidade e tente de novo."
+msgstr "El FFmpeg de este dispositivo no cambia el tono ni la velocidad. Vuelve el tono al original, desmarca Velocidad e inténtalo de nuevo."
+
+#. download_step_repacking
+msgid "Finalizando o arquivo"
+msgstr "Finalizando el archivo"
+
+#. download_failed_action
+msgid "Baixar as que falharam (%1$d)"
+msgstr "Descargar las que fallaron (%1$d)"
+
+#. download_failed_title
+msgid "Downloads que falharam"
+msgstr "Descargas que fallaron"
+
+#. download_failed_retry
+msgid "Baixar marcadas"
+msgstr "Descargar marcadas"
+
+#. download_failed_forget
+msgid "Tirar da lista"
+msgstr "Quitar de la lista"
+
+#. download_failed_forgotten
+msgid "Tirados da lista de falhas: %1$d."
+msgstr "Quitados de la lista de fallos: %1$d."
+
+#. download_failed_unchecked
+msgid "Nenhum item marcado."
+msgstr "Ningún elemento marcado."
+
+#. download_failed_none
+msgid "Nenhum download com falha."
+msgstr "No hay descargas con fallos."
+
+#. download_screen_title
+msgid "Andamento dos downloads"
+msgstr "Progreso de las descargas"
+
+#. download_screen_summary
+msgid "Concluídos: %1$d de %2$d."
+msgstr "Terminadas: %1$d de %2$d."
+
+#. download_screen_summary_failed
+msgid "Não concluídos: %1$d."
+msgstr "No terminadas: %1$d."
+
+#. download_screen_empty
+msgid "Nenhum download em andamento."
+msgstr "No hay descargas en curso."
+
+#. download_item_waiting
+msgid "Na fila"
+msgstr "En la cola"
+
+#. download_item_done
+msgid "Download concluído"
+msgstr "Descarga terminada"
+
+#. download_item_failed
+msgid "Download não concluído: %1$s"
+msgstr "Descarga no terminada: %1$s"
+
+#. download_item_cancelled
+msgid "Download cancelado"
+msgstr "Descarga cancelada"
+
+#. download_item_retry
+msgid "Baixar de novo"
+msgstr "Volver a descargar"

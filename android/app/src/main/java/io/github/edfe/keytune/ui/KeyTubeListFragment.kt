@@ -249,6 +249,7 @@ class KeyTubeListFragment : KeyTubeScreen() {
                     ScreenAction(getString(R.string.download_all)) {
                         DownloadActions.requestAll(main, items.map(MediaItems::keyTube), screenTitle)
                     },
+                    failedDownloadsAction { screenTitle },
                     findAction(),
                 )
             } else {

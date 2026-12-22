@@ -113,6 +113,35 @@ class YtDlpResolverTest {
     }
 
     @Test
+    fun downloadsFragmentedAudioBySegmentUrlAndResolvesRelativePaths() {
+        val data = JSONObject(
+            """{"url":"https://cdn.example.com/manifest.m3u8","protocol":"m3u8_native","ext":"m4a","vcodec":"none",
+                "fragment_base_url":"https://cdn.example.com/seg/",
+                "fragments":[{"url":"https://cdn.example.com/seg/0.ts"},{"path":"1.ts"},{"path":"2.ts"}]}""",
+        )
+        val plan = YtDlpResolver.parse(data, YtDlpResolver.Mode.DOWNLOAD_AUDIO)
+        assertFalse(plan.primary.isHls)
+        assertEquals("audio/mp4", plan.primary.mime)
+        assertEquals(
+            listOf(
+                "https://cdn.example.com/seg/0.ts", "https://cdn.example.com/seg/1.ts", "https://cdn.example.com/seg/2.ts",
+            ),
+            plan.primary.fragments,
+        )
+    }
+
+    @Test
+    fun ignoresFragmentsOutsideDownloadModesSoPlaybackStillGetsTheManifest() {
+        val data = JSONObject(
+            """{"url":"https://cdn.example.com/manifest.m3u8","protocol":"m3u8_native","ext":"m4a","vcodec":"none",
+                "fragments":[{"url":"https://cdn.example.com/seg/0.ts"}]}""",
+        )
+        val plan = YtDlpResolver.parse(data, YtDlpResolver.Mode.PLAYBACK_AUDIO)
+        assertTrue(plan.primary.isHls)
+        assertNull(plan.primary.fragments)
+    }
+
+    @Test
     fun playsHlsButDoesNotSaveManifestAsMediaAndRejectsNonWebOrDrm() {
         val hls = JSONObject(
             """{"url":"https://example.com/media","protocol":"m3u8_native","ext":"mp4","is_live":true}""",

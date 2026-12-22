@@ -11,7 +11,9 @@ plataforma do SDK Android 37.0, sem mudar o Android mínimo ou o alvo do app. O 
 já usa para o FFmpegKit, e precisa extrair as bibliotecas nativas porque o Python é
 iniciado como subprocesso. Não há atualização automática do motor em tempo de execução.
 
-Não encaminhe cookies do KeyTube a sites externos. O resolvedor aceita HTTP(S) e só
+Não encaminhe cookies do KeyTube a sites externos: só um pedido do KeyTube (com `videoId`)
+leva a sessão ao yt-dlp, num arquivo temporário do cache que é apagado ao terminar, ao abrir o
+app e ao sair da conta. O resolvedor aceita HTTP(S) e só
 repassa cabeçalhos não autenticados necessários ao stream. Teste URL direta, HLS, lista
 M3U e uma página pública compatível por **Abrir link de mídia**; teste a preferência
 pela rota nativa e o fallback do YouTube, além de cancelar o download sem deixar arquivos

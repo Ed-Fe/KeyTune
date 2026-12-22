@@ -33,6 +33,7 @@ class PlaylistDetailFragment : ListScreen() {
                 ScreenAction(getString(R.string.autodj_playlist_action)) { main.push(PlaylistAutoDjFragment.create(playlistId)) },
                 ScreenAction(getString(R.string.equalizer_playlist_action)) { main.push(EqualizerFragment.forPlaylist(playlistId)) },
                 ScreenAction(getString(R.string.download_all)) { DownloadActions.requestAll(main, allItems(), playlist?.name.orEmpty()) },
+                failedDownloadsAction { playlist?.name.orEmpty() },
                 findAction(),
                 ScreenAction(getString(R.string.delete)) { delete() },
             ),

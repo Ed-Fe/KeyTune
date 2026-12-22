@@ -43,6 +43,9 @@ class KeyTuneApp : Application() {
         super.onCreate()
         // O processo isolado também cria a Application, mas não pode abrir os dados do app.
         if (!PortablePluginWorkerProtocol.hasHostPermissions(this)) return
+        // Os cookies que sobraram num arquivo se o Android encerrou o app no meio de uma busca.
+        val startedAt = System.currentTimeMillis()
+        kotlin.concurrent.thread { io.github.edfe.keytune.net.YtDlpResolver.deleteCookieFiles(cacheDir, before = startedAt) }
         // As cores do papel de parede (Material You) no Android 12 ou mais novo; antes, as do tema.
         com.google.android.material.color.DynamicColors.applyToActivitiesIfAvailable(this)
         // O áudio do KeyTube usa a conta só quando o YouTube pede para confirmar que não é robô.

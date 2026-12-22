@@ -6,6 +6,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.InetSocketAddress
 import io.github.edfe.keytune.keytube.KeyTubeException
+import io.github.edfe.keytune.net.YtDlpResolver
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -121,6 +122,116 @@ class DownloadTransferTest {
         }
     }
 
+    @Test fun concatenatesFragmentsInOrderAndRetriesEachOneIndependently() {
+        var secondSegmentAttempts = 0
+        serve({ request ->
+            when (request.requestURI.path) {
+                "/seg0" -> request.reply(200, byteArrayOf(1, 2))
+                "/seg1" -> {
+                    secondSegmentAttempts++
+                    if (secondSegmentAttempts == 1) request.reply(503, byteArrayOf())
+                    else request.reply(200, byteArrayOf(3, 4))
+                }
+                else -> request.reply(200, byteArrayOf(5, 6))
+            }
+        }) { url ->
+            val out = ByteArrayOutputStream()
+            val progress = Progress()
+            val fragmented = DownloadTransfer.Source(
+                "${url}manifest.m3u8", emptyMap(), null, inPieces = false,
+                fragments = listOf("${url}seg0", "${url}seg1", "${url}seg2"),
+            )
+            DownloadTransfer { null }.copy(fragmented, out, progress)
+            assertArrayEquals(byteArrayOf(1, 2, 3, 4, 5, 6), out.toByteArray())
+            assertEquals(2, secondSegmentAttempts)
+            assertEquals(6, progress.done)
+        }
+    }
+
+    @Test fun restartsASegmentWhoseConnectionDropsWithoutRepeatingBytes() {
+        var attempts = 0
+        serve({ request ->
+            if (++attempts == 1) {
+                request.sendResponseHeaders(200, 4)
+                request.responseBody.write(byteArrayOf(1, 2))
+                request.responseBody.flush()
+                request.close()
+            } else request.reply(200, byteArrayOf(1, 2, 3, 4))
+        }) { url ->
+            val out = ByteArrayOutputStream()
+            DownloadTransfer { null }.copy(DownloadTransfer.Source(url, emptyMap(), null, inPieces = false, fragments = listOf("${url}a")), out, Progress())
+            assertArrayEquals(byteArrayOf(1, 2, 3, 4), out.toByteArray())
+            assertEquals(2, attempts)
+        }
+    }
+
+    @Test fun keepsMediaLabeledAsTextButNeverAPageAndStopsAtAPermanentError() {
+        var status = 200; var type = "text/plain"; var body = byteArrayOf(1, 2, 3); var requests = 0
+        serve({ request ->
+            requests++
+            request.responseHeaders.add("Content-Type", type)
+            request.reply(status, body)
+        }) { url ->
+            fun download() = ByteArrayOutputStream().also {
+                DownloadTransfer { null }.copy(DownloadTransfer.Source(url, emptyMap(), null, inPieces = true), it, Progress())
+            }.toByteArray()
+            assertArrayEquals(body, download())
+            body = "<!DOCTYPE html><p>".toByteArray()
+            assertThrows(IOException::class.java) { download() }
+            type = "text/html"; status = 404; requests = 0
+            assertEquals(404, assertThrows(DownloadHttpFailure::class.java) { download() }.status)
+            assertEquals(1, requests)
+        }
+    }
+
+    @Test fun asksForPiecesOnlyFromYouTubeServers() {
+        fun pieces(url: String) = DownloadTransfer { null }
+            .sourceOf(YtDlpResolver.Stream(url, emptyMap(), "audio/mp4", "m4a", isHls = false), video = false).inPieces
+        assertEquals(true, pieces("https://rr1---sn-x.googlevideo.com/videoplayback"))
+        assertEquals(false, pieces("https://cdn.example.com/a.m4a"))
+    }
+
+    @Test fun asksAgainForAnEmptyOrShortSegmentWithoutKeepingItsBytes() {
+        val attempts = mutableMapOf<String, Int>()
+        serve({ request ->
+            val path = request.requestURI.path
+            val attempt = attempts.merge(path, 1, Int::plus)
+            when {
+                path == "/empty" && attempt == 1 -> request.reply(200, byteArrayOf())
+                path == "/empty" -> request.reply(200, byteArrayOf(3, 4))
+                path == "/never" -> request.reply(200, byteArrayOf())
+                else -> request.reply(200, byteArrayOf(1, 2))
+            }
+        }) { url ->
+            fun source(vararg names: String) = DownloadTransfer.Source(url, emptyMap(), null, inPieces = true, fragments = names.map { "$url$it" })
+            val out = ByteArrayOutputStream()
+            DownloadTransfer { null }.copy(source("first", "empty"), out, Progress())
+            assertArrayEquals(byteArrayOf(1, 2, 3, 4), out.toByteArray())
+            assertEquals(2, attempts["/empty"])
+            assertThrows(IOException::class.java) { DownloadTransfer { null }.copy(source("never"), ByteArrayOutputStream(), Progress()) }
+            assertEquals(4, attempts["/never"])
+        }
+    }
+
+    @Test fun fetchesTheResolvedStreamsOwnAddressAndHeaders() {
+        val headers = mapOf("User-Agent" to "test")
+        val stream = YtDlpResolver.Stream("https://media.example.com/a.mp4", headers, "video/mp4", "mp4", isHls = false, hasVideo = true)
+        val source = DownloadTransfer { null }.sourceOf(stream, video = false)
+        assertEquals(stream.url, source.url)
+        assertEquals(headers, source.headers)
+    }
+
+    @Test fun turnsAnHlsAudioStreamIntoItsSegmentsButRefusesItForVideo() {
+        serve({ request ->
+            request.reply(200, "#EXTM3U\n#EXTINF:5,\n0.ts\n#EXTINF:5,\n1.ts\n#EXT-X-ENDLIST\n".toByteArray())
+        }) { url ->
+            val stream = YtDlpResolver.Stream(url, emptyMap(), "application/x-mpegURL", "mp4", isHls = true, hasVideo = true)
+            val transfer = DownloadTransfer { null }
+            assertEquals(listOf("0.ts", "1.ts"), transfer.sourceOf(stream, video = false).fragments?.map { it.substringAfterLast('/') })
+            assertThrows(UnsupportedDownloadStream::class.java) { transfer.sourceOf(stream, video = true) }
+        }
+    }
+
     @Test fun neverSavesKnownManifestsAsMedia() {
         for (mime in listOf("application/x-mpegURL", "application/dash+xml")) {
             serve({ request ->
@@ -231,6 +342,7 @@ class DownloadTransferTest {
                 reason in setOf(
                     KeyTubeException.Reason.NETWORK, KeyTubeException.Reason.NO_AUDIO,
                     KeyTubeException.Reason.FAILED, KeyTubeException.Reason.DOWNLOAD_FORMAT,
+                    KeyTubeException.Reason.BOT_CHECK,
                 ),
                 shouldRetryNativeDownload(KeyTubeException(reason)),
             )

@@ -164,7 +164,10 @@ class PlaybackService : MediaSessionService() {
         val resolverContext = applicationContext
         KeyTubeStreams.alternate = { videoId, video ->
             val mode = if (video) YtDlpResolver.Mode.PLAYBACK else YtDlpResolver.Mode.PLAYBACK_AUDIO
-            val result = YtDlpResolver.resolveBlocking(resolverContext, YouTubeLinks.extractorUrl(videoId), mode)
+            val result = YtDlpResolver.resolveBlocking(
+                resolverContext, YouTubeLinks.extractorUrl(videoId), mode,
+                cookieHeader = app.keyTubeAccount.sessionCookie(),
+            )
             val stream = result.primary
             val now = System.currentTimeMillis()
             val expires = minOf(StreamHeaders.expiresAtMs(stream.url, now), now + 5 * 60_000L)

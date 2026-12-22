@@ -3,7 +3,9 @@ package io.github.edfe.keytune.download
 import android.content.Context
 import io.github.edfe.keytune.core.DownloadNames
 import io.github.edfe.keytune.core.MediaTypes
+import io.github.edfe.keytune.keytube.InnerTubePlayer
 import io.github.edfe.keytune.keytube.KeyTubeException
+import io.github.edfe.keytune.keytube.StreamHeaders
 import io.github.edfe.keytune.keytube.YouTubeLinks
 import io.github.edfe.keytune.net.YtDlpResolver
 import io.github.edfe.keytune.keytube.KeyTubeExtractor
@@ -17,11 +19,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.ProtocolException
 import javax.net.ssl.SSLException
+import kotlinx.coroutines.CancellationException
 
 /** Quem conta o que chegou; [add] verifica o cancelamento inclusive com zero bytes. */
 internal interface TransferProgress {
     var total: Long?
     fun add(bytes: Int)
+    /** For a stream that comes in segments, whose size in bytes is unknown: how many arrived. */
+    fun parts(done: Int, total: Int) = Unit
 }
 
 internal class DownloadHttpFailure(val status: Int, val fromYouTubeCdn: Boolean = false) : IOException("HTTP $status")
@@ -35,7 +40,7 @@ internal fun shouldRetryNativeDownload(failure: Exception): Boolean {
     val reason = KeyTubeException.reasonOf(failure)
     if (reason != null) return reason in setOf(
         KeyTubeException.Reason.NETWORK, KeyTubeException.Reason.NO_AUDIO, KeyTubeException.Reason.FAILED,
-        KeyTubeException.Reason.DOWNLOAD_FORMAT,
+        KeyTubeException.Reason.DOWNLOAD_FORMAT, KeyTubeException.Reason.BOT_CHECK,
     )
     return when (failure) {
         is DownloadHttpFailure -> failure.status in setOf(408, 416, 429, 500, 502, 503, 504) ||
@@ -52,6 +57,8 @@ internal class DownloadTransfer(private val session: () -> String?) {
         val mime: String?,
         val inPieces: Boolean,
         val extension: String? = null,
+        /** An HLS/DASH stream's segment URLs, in play order, fetched and concatenated instead of [url]. */
+        val fragments: List<String>? = null,
     )
 
     data class Plan(
@@ -62,6 +69,31 @@ internal class DownloadTransfer(private val session: () -> String?) {
         val primaryHasVideo: Boolean = false,
         val resolvedTitle: String? = null,
     )
+
+    /**
+     * The same single-request, no-account resolve the fast playback path uses
+     * ([InnerTubePlayer]), tried before [plan]'s heavier NewPipeExtractor call and well before
+     * [resolvedPlan]'s yt-dlp: it is quicker, and on a network where YouTube asks the account's
+     * own cookie-authenticated client to confirm it is not a robot, it is often the only one
+     * that is not blocked at all. Audio only (it never resolves a muxed video stream) and never
+     * for a live stream, which [plan] already handles with an HLS-capable source. `null` when it
+     * cannot resolve the track, so the caller falls through to [plan] exactly as before.
+     */
+    fun fastPlan(videoId: String, options: DownloadOptions): Plan? {
+        // It picks the best track in any format; [plan] is the one that can ask for a native M4A.
+        if (options.kind == DownloadKind.VIDEO || options.audioQuality == DownloadAudioQuality.M4A) return null
+        val audio = try {
+            InnerTubePlayer.resolve(videoId)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        if (audio.isLive || audio.isHls) return null
+        val mime = DownloadNames.youTubeMime(audio.url) ?: return null
+        val extension = DownloadNames.extensionFor(mime, audio.url)
+        return Plan(Source(audio.url, audio.headers, mime, inPieces = true, extension = extension))
+    }
 
     fun plan(request: MediaDownloads.Request): Plan {
         val videoId = request.videoId
@@ -107,19 +139,41 @@ internal class DownloadTransfer(private val session: () -> String?) {
         val result = YtDlpResolver.resolve(
             context, url, if (video) YtDlpResolver.Mode.DOWNLOAD_VIDEO else YtDlpResolver.Mode.DOWNLOAD_AUDIO,
             options.videoHeight.takeIf { video } ?: 0, options.audioQuality == DownloadAudioQuality.M4A,
+            // Never the account's cookies for a page outside YouTube.
+            cookieHeader = request.videoId?.let { session() },
         )
-        fun YtDlpResolver.Stream.source(): Source {
-            if (isHls || isDownloadManifest(url, mime)) throw UnsupportedDownloadStream()
-            return Source(url, headers, mime, inPieces = false, extension = extension)
-        }
         return Plan(
-            result.primary.source(), result.companionAudio?.source(),
+            sourceOf(result.primary, video), result.companionAudio?.let { sourceOf(it, video) },
             heightFallback = video && options.videoHeight > 0 && result.height != options.videoHeight,
             actualHeight = result.height,
-            primaryHasVideo = result.primary.hasVideo,
+            // Joined HLS segments are a transport stream even when they carry only sound, so their
+            // audio is always copied out into a proper container, as with a muxed file.
+            primaryHasVideo = result.primary.hasVideo || result.primary.isHls,
             resolvedTitle = result.title?.takeIf { request.resolvePage && it.isNotBlank() },
         )
     }
+
+    /**
+     * What to fetch for a stream yt-dlp resolved. Its own function on purpose: as an extension
+     * inside [resolvedPlan], a bare `url` meant that function's page address, and the download
+     * fetched the YouTube page instead of the media.
+     */
+    internal fun sourceOf(stream: YtDlpResolver.Stream, video: Boolean): Source {
+        if (stream.isHls && !video) {
+            return Source(stream.url, stream.headers, null, inPieces = false, fragments = hlsSegments(stream.url, stream.headers))
+        }
+        if (stream.fragments.isNullOrEmpty() && (stream.isHls || isDownloadManifest(stream.url, stream.mime))) {
+            throw UnsupportedDownloadStream()
+        }
+        return Source(
+            stream.url, stream.headers, stream.mime, inPieces = servesPieces(stream.url),
+            extension = stream.extension, fragments = stream.fragments,
+        )
+    }
+
+    /** YouTube's servers slow down a whole-file request; elsewhere, ranges may not even work. */
+    private fun servesPieces(url: String): Boolean =
+        StreamHeaders.isVideoServer(runCatching { URL(url).host }.getOrNull()?.lowercase())
 
     private fun isDownloadManifest(url: String, mime: String?): Boolean {
         val path = url.substringBefore('?').substringBefore('#').lowercase()
@@ -128,11 +182,86 @@ internal class DownloadTransfer(private val session: () -> String?) {
             type?.contains("mpegurl") == true || type == "application/dash+xml"
     }
 
+    /** The segments of the HLS playlist at [url], resolved against the address that answered. */
+    internal fun hlsSegments(url: String, headers: Map<String, String>): List<String> {
+        val quiet = object : TransferProgress {
+            override var total: Long? = null
+            override fun add(bytes: Int) = Unit
+        }
+        var segments: List<String>? = null
+        withConnection(Source(url, headers, null, inPieces = false), null, null, quiet) { connection, code ->
+            if (code != 200) throw DownloadHttpFailure(code)
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(BUFFER)
+            connection.inputStream.use { input ->
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    out.write(buffer, 0, read)
+                    if (out.size() > MAX_PLAYLIST_BYTES) throw IOException("HLS playlist is too large")
+                }
+            }
+            val text = out.toString("UTF-8")
+            if (!text.removePrefix("\uFEFF").trimStart().startsWith("#EXTM3U")) {
+                throw IOException("expected an HLS playlist, got ${describe(connection)}, ${out.size()} bytes")
+            }
+            segments = HlsSegments.parse(text, connection.url.toExternalForm())
+        }
+        return checkNotNull(segments)
+    }
+
+    /**
+     * [source]'s bytes, or, when it carries [Source.fragments], each segment's bytes fetched and
+     * written one after another in that order. A fragmented YouTube stream (fMP4 init+media, or
+     * MPEG-TS) is designed to be read back exactly that way, so no remuxing step follows: the
+     * concatenation itself is the whole file.
+     */
+    fun copy(source: Source, output: OutputStream, progress: TransferProgress) {
+        val fragments = source.fragments
+        if (fragments.isNullOrEmpty()) {
+            copyOne(source, output, progress)
+            return
+        }
+        // Each segment only knows its own size; shown as the total it would make the percentage jump.
+        val whole = object : TransferProgress {
+            override var total: Long?
+                get() = null
+                set(_) = Unit
+            override fun add(bytes: Int) = progress.add(bytes)
+        }
+        fragments.forEachIndexed { index, fragmentUrl ->
+            progress.parts(index, fragments.size)
+            copySegment(Source(fragmentUrl, source.headers, source.mime, inPieces = false), output, whole)
+        }
+    }
+
+    /**
+     * One segment, written only once it is whole. When the connection drops or the server answers
+     * it empty or cut short, that one starts over, instead of losing the entire download.
+     */
+    private fun copySegment(segment: Source, output: OutputStream, progress: TransferProgress) {
+        var retries = 0
+        while (true) {
+            val held = java.io.ByteArrayOutputStream()
+            try {
+                copyOne(segment, held, progress)
+            } catch (failure: IOException) {
+                progress.add(0) // Cancelado: sai daqui, sem tentar de novo.
+                val permanent = failure is UnsupportedDownloadStream || failure is ProtocolException || failure is SSLException ||
+                    (failure is DownloadHttpFailure && failure.status !in RETRY_STATUS)
+                if (permanent || retries++ >= MAX_RETRIES) throw failure
+                continue
+            }
+            held.writeTo(output)
+            return
+        }
+    }
+
     /**
      * Ranged requests can resume a short read at the exact written byte. Do not append a full
      * response, and do not mistake unexpected 416 or EOF for a finished download.
      */
-    fun copy(source: Source, output: OutputStream, progress: TransferProgress) {
+    private fun copyOne(source: Source, output: OutputStream, progress: TransferProgress) {
         var start = 0L
         var total: Long? = null
         var validator: Validator? = null
@@ -163,6 +292,12 @@ internal class DownloadTransfer(private val session: () -> String?) {
                     if (contentEncoding != null && !contentEncoding.equals("identity", ignoreCase = true)) {
                         throw IOException("unexpected Content-Encoding")
                     }
+                    // A media host that rejects the request (throttling, an expired signature) can
+                    // redirect to an ordinary page instead of answering with an error status.
+                    val contentType = connection.contentType?.substringBefore(';')?.trim()?.lowercase()
+                    if (code in 200..299 && contentType != null && (contentType.contains("html") || contentType.contains("json"))) {
+                        throw RetryableTransfer(IOException("expected media, got ${describe(connection)}"))
+                    }
                     when (code) {
                         206 -> {
                             if (end == null) throw IOException("unexpected partial response")
@@ -188,7 +323,7 @@ internal class DownloadTransfer(private val session: () -> String?) {
                             }
                             return
                         }
-                        408, 429, 500, 502, 503, 504 -> throw RetryableTransfer(DownloadHttpFailure(code))
+                        in RETRY_STATUS -> throw RetryableTransfer(DownloadHttpFailure(code))
                         else -> {
                             // A public signed media URL can expire independently of the YouTube watch page.
                             val host = connection.url.host.lowercase().trimEnd('.')
@@ -225,6 +360,10 @@ internal class DownloadTransfer(private val session: () -> String?) {
                 if (text.startsWith("#EXTM3U") || text.startsWith("<MPD") ||
                     (text.startsWith("<?xml") && "<MPD" in text)
                 ) throw UnsupportedDownloadStream()
+                // Só o começo diz se um "text/plain" é uma página ou um áudio mal identificado.
+                if (text.startsWith("<!doctype html", ignoreCase = true) || text.startsWith("<html", ignoreCase = true)) {
+                    throw RetryableTransfer(IOException("expected media, got a page"))
+                }
                 reset()
             }
         } else body
@@ -293,6 +432,12 @@ internal class DownloadTransfer(private val session: () -> String?) {
         }
     }
 
+    /** Who answered and with what, for the log: only the site's name, never the address. */
+    private fun describe(connection: HttpURLConnection): String {
+        val site = connection.url.host.split('.').takeLast(2).joinToString(".")
+        return "${connection.contentType?.substringBefore(';')} from $site"
+    }
+
     private fun checkedUrl(address: String, base: URL? = null): URL {
         try {
             val url = URL(base, address)
@@ -317,6 +462,8 @@ internal class DownloadTransfer(private val session: () -> String?) {
         const val BUFFER = 64 * 1024
         const val TIMEOUT_MS = 30_000
         const val MAX_RETRIES = 3
+        val RETRY_STATUS = setOf(408, 429, 500, 502, 503, 504)
+        const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
         const val MAX_REDIRECTS = 5
         val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
     }

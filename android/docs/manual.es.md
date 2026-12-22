@@ -174,7 +174,23 @@ El audio se guarda en `Music/KeyTune` y el vídeo en `Download/KeyTune`. En Andr
 
 En **Personalizar el nombre del archivo**, usa **Insertar campo** o escribe una plantilla como `{número} - {título}`. Comprueba la vista previa antes de descargar. El formato final determina la extensión.
 
+### Descargar las que fallaron
+
+Cuando una descarga falla, KeyTune guarda el elemento y el motivo, aunque cierres la aplicación. Para volver a intentarlo:
+
+1. Abre la lista, el álbum o el pódcast y elige **Acciones > Descargar las que fallaron**. El número entre paréntesis indica cuántas son. Para ver las de todas las listas, usa **Biblioteca > Abrir descargas > Acciones**.
+2. Desmarca lo que no quieras descargar ahora.
+3. Elige **Descargar marcadas**.
+
+Cada elemento va a la misma carpeta, con el mismo número y las mismas opciones de antes. Lo que se descarga sale de la lista, y la opción desaparece cuando no queda ningún fallo. Si un vídeo ya no está disponible en YouTube, deja solo ese marcado y usa **Quitar de la lista**.
+
 ### Consultar el progreso o cancelar la descarga
+
+**Descargar todo** abre la pantalla **Progreso de las descargas**, con una línea por canción: en la cola, la etapa y el porcentaje, "Descarga terminada" o "Descarga no terminada" con el motivo. Toca una canción de la cola para cancelarla, o una que falló para volver a descargarla. Si cierras la pantalla, vuelve a ella desde la notificación de la descarga.
+
+Durante la descarga, KeyTune dice cada etapa: la preparación, el 25, 50 y 75 % y la extracción o conversión del audio. En **Descargar todo**, también dice qué elemento es, como "Descargando 3 de 20", y su nombre. En una descarga corta pueden omitirse algunos porcentajes.
+
+Para consultarla en cualquier momento, toca la barra de descarga encima del reproductor: TalkBack lee la etapa y el porcentaje. Si prefieres oír solo el resultado, desactiva **Etapas y porcentaje de la descarga** en **Preferencias > Accesibilidad > Avisos hablados**.
 
 Vuelve a la acción del elemento en la cola para consultar el progreso o cancelar la descarga. Si permites las notificaciones, también verás el progreso y el botón para cancelar en la notificación. La descarga funciona incluso sin ese permiso y continúa con la aplicación cerrada.
 
@@ -458,7 +474,7 @@ Abre **Preferencias > Accesibilidad > Avisos hablados**. Con la opción **Activa
 
 - Reproducción, cambio de pista, velocidad, modos y progreso.
 - Confirmaciones, errores y capítulos.
-- Chat, notificaciones, descargas y temporizador.
+- Chat, notificaciones, etapas y fin de las descargas, y temporizador.
 
 ### Cambiar los sonidos de aviso
 

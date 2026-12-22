@@ -3075,7 +3075,7 @@ msgstr ""
 msgid "%1$s, pausado."
 msgstr ""
 
-#. shortcut_status_item
+#. shortcut_status_item, download_panel_item
 msgid "Item %1$d de %2$d."
 msgstr ""
 
@@ -3764,7 +3764,7 @@ msgid "Ativar ou desativar a saída de vídeo"
 msgstr ""
 
 #. download_started
-msgid "Baixando %1$s."
+msgid "Preparando o download de %1$s."
 msgstr ""
 
 #. download_queued
@@ -5211,8 +5211,12 @@ msgstr ""
 msgid "Notificações novas do YouTube"
 msgstr ""
 
-#. a11y_kind_downloads, cue_download_done
+#. a11y_kind_downloads, cue_download_done, download_item_done
 msgid "Download concluído"
+msgstr ""
+
+#. a11y_kind_download_steps
+msgid "Etapas e porcentagem do download"
 msgstr ""
 
 #. a11y_kind_timer
@@ -5571,12 +5575,48 @@ msgstr ""
 msgid "Cancelar downloads"
 msgstr ""
 
-#. download_progress_percent
-msgid "%1$d%% baixado"
+#. download_step_preparing
+msgid "Preparando o download"
 msgstr ""
 
-#. download_progress_unknown
-msgid "Baixando…"
+#. download_step_downloading
+msgid "Baixando"
+msgstr ""
+
+#. download_step_audio
+msgid "Baixando o áudio do vídeo"
+msgstr ""
+
+#. download_step_extracting
+msgid "Extraindo o áudio do vídeo"
+msgstr ""
+
+#. download_step_converting
+msgid "Convertendo para %1$s"
+msgstr ""
+
+#. download_step_repacking
+msgid "Finalizando o arquivo"
+msgstr ""
+
+#. download_step_merging
+msgid "Juntando o vídeo e o áudio"
+msgstr ""
+
+#. download_step_percent
+msgid "%1$s: %2$d%%"
+msgstr ""
+
+#. download_step_item
+msgid "Baixando %1$d de %2$d: %3$s."
+msgstr ""
+
+#. download_video_erased
+msgid "Vídeo temporário apagado."
+msgstr ""
+
+#. download_panel
+msgid "Download de %1$s. %2$s"
 msgstr ""
 
 #. download_progress_waiting
@@ -6087,6 +6127,66 @@ msgstr ""
 msgid "Downloads na fila: %1$d, na pasta %2$s."
 msgstr ""
 
+#. download_failed_action
+msgid "Baixar as que falharam (%1$d)"
+msgstr ""
+
+#. download_failed_title
+msgid "Downloads que falharam"
+msgstr ""
+
+#. download_failed_retry
+msgid "Baixar marcadas"
+msgstr ""
+
+#. download_failed_forget
+msgid "Tirar da lista"
+msgstr ""
+
+#. download_failed_forgotten
+msgid "Tirados da lista de falhas: %1$d."
+msgstr ""
+
+#. download_failed_unchecked
+msgid "Nenhum item marcado."
+msgstr ""
+
+#. download_failed_none
+msgid "Nenhum download com falha."
+msgstr ""
+
+#. download_screen_title
+msgid "Andamento dos downloads"
+msgstr ""
+
+#. download_screen_summary
+msgid "Concluídos: %1$d de %2$d."
+msgstr ""
+
+#. download_screen_summary_failed
+msgid "Não concluídos: %1$d."
+msgstr ""
+
+#. download_screen_empty
+msgid "Nenhum download em andamento."
+msgstr ""
+
+#. download_item_waiting
+msgid "Na fila"
+msgstr ""
+
+#. download_item_failed
+msgid "Download não concluído: %1$s"
+msgstr ""
+
+#. download_item_cancelled
+msgid "Download cancelado"
+msgstr ""
+
+#. download_item_retry
+msgid "Baixar de novo"
+msgstr ""
+
 #. download_all_skipped
 msgid "Já estavam na fila: %1$d."
 msgstr ""
@@ -6423,16 +6523,12 @@ msgstr ""
 msgid "Salvar uma cópia com os efeitos funciona com arquivos do aparelho. Baixe a mídia primeiro."
 msgstr ""
 
-#. effect_copy_nothing_active
-msgid "Nenhum efeito ativo, não há o que salvar."
-msgstr ""
-
 #. effect_copy_unsupported
 msgid "Não dá para salvar uma cópia com efeitos deste arquivo."
 msgstr ""
 
 #. effect_copy_none_checked
-msgid "Deixe pelo menos um efeito marcado."
+msgid "Mude o tom ou deixe pelo menos um efeito marcado."
 msgstr ""
 
 #. effect_copy_pick_folder
@@ -6468,7 +6564,7 @@ msgid "Cópia salva: %1$s."
 msgstr ""
 
 #. effect_copy_no_rubberband
-msgid "O FFmpeg deste aparelho não muda o tom nem a velocidade. Desmarque Tom e Velocidade e tente de novo."
+msgid "O FFmpeg deste aparelho não muda o tom nem a velocidade. Volte o tom para o original, desmarque Velocidade e tente de novo."
 msgstr ""
 
 #. effect_copy_failed

@@ -226,6 +226,7 @@ class AccessibilityPreferencesFragment : ListScreen() {
             AnnounceKind.CHAT_STATUS -> R.string.a11y_kind_chat_status
             AnnounceKind.YT_NOTIFICATIONS -> R.string.a11y_kind_notifications
             AnnounceKind.DOWNLOAD -> R.string.a11y_kind_downloads
+            AnnounceKind.DOWNLOAD_STEPS -> R.string.a11y_kind_download_steps
             AnnounceKind.TIMER -> R.string.a11y_kind_timer
         },
     )

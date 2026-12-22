@@ -174,7 +174,23 @@ Audio goes to `Music/KeyTune` and video to `Download/KeyTune`. On Android 8 and 
 
 Under **Customize filename**, use **Insert field** or enter a pattern such as `{number} - {title}`. Check the preview before downloading. The final format determines the extension.
 
+### Download the ones that failed
+
+When a download fails, KeyTune keeps the item and the reason, even if you close the app. To try again:
+
+1. Open the playlist, album or podcast and choose **Actions > Download the ones that failed**. The number in parentheses is how many there are. To see those from every list, use **Library > Open downloads > Actions**.
+2. Clear anything you don’t want to download now.
+3. Choose **Download selected**.
+
+Each item goes to the same folder, with the same number and options as before. Whatever downloads leaves the list, and the option disappears when no failure is left. If a video is no longer available on YouTube, leave only that one selected and use **Remove from the list**.
+
 ### Track or cancel a download
+
+**Download all** opens the **Download progress** screen, with one line per song: in the queue, the step and percentage, "Download finished", or "Download not completed" with the reason. Tap a song in the queue to cancel it, or one that failed to download it again. If you close the screen, return to it from the download notification.
+
+During a download, KeyTune speaks each step: preparing, 25, 50 and 75%, and extracting or converting the audio. With **Download all**, it also says which item it is, such as "Downloading 3 of 20", and its name. Some percentages may be skipped in a short download.
+
+To check at any time, touch the download bar above the player: TalkBack reads the step and percentage. To hear only the result, turn off **Download steps and percentage** under **Preferences > Accessibility > Spoken announcements**.
 
 Return to the queued item’s action to check progress or cancel. If you allow notifications, the notification also shows progress and a cancel button. Downloads work without that permission and continue when you close the app.
 
@@ -458,7 +474,7 @@ Open **Preferences > Accessibility > Spoken announcements**. With **Enable acces
 
 - Playback, track changes, speed, modes and progress.
 - Confirmations, errors and chapters.
-- Chat, notifications, downloads and sleep timer.
+- Chat, notifications, download steps and completion, and sleep timer.
 
 ### Change alert sounds
 

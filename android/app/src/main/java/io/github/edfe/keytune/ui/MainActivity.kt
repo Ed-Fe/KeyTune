@@ -15,6 +15,8 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.session.MediaController
 import androidx.media3.common.Player
 import io.github.edfe.keytune.KeyTuneApp
+import io.github.edfe.keytune.download.MediaDownloads
+import io.github.edfe.keytune.download.stepText
 import io.github.edfe.keytune.R
 import io.github.edfe.keytune.core.AnnounceKind
 import io.github.edfe.keytune.core.Announcements
@@ -165,6 +167,7 @@ class MainActivity : AppCompatActivity() {
             openStartScreen()
             if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
             if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment.create())
+            if (intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)) openDownloadProgress()
             openLinkFrom(intent)
         } else {
             refreshTitle()
@@ -188,12 +191,38 @@ class MainActivity : AppCompatActivity() {
     /** Os avisos dos downloads e da cópia com efeitos, falados por esta janela enquanto ela está à vista. */
     private val downloadAnnouncer: (String, AnnounceKind) -> Unit = { text, kind -> announce(text, kind) }
 
+    /**
+     * A barra do download de agora, acima do mini player: um item só para o TalkBack, com o
+     * título, a etapa e a porcentagem. Não é região viva: quem fala sozinho são os avisos.
+     */
+    private val downloadBar: (MediaDownloads.Status?) -> Unit = { status ->
+        binding.downloadPanel.isVisible = status != null
+        if (status != null) {
+            val step = status.stepText(this)
+            val waiting = when {
+                status.items > 0 -> ". " + getString(R.string.download_panel_item, status.item, status.items)
+                status.waiting > 0 -> ". " + getString(R.string.download_progress_waiting, status.waiting)
+                else -> ""
+            }
+            val text = "${status.title}\n$step$waiting"
+            if (binding.downloadText.text.toString() != text) {
+                binding.downloadText.text = text
+                binding.downloadPanel.contentDescription = getString(R.string.download_panel, status.title, step + waiting)
+            }
+            val percent = status.percent
+            binding.downloadBar.isIndeterminate = percent == null
+            if (percent != null) binding.downloadBar.progress = percent
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         val app = application as KeyTuneApp
         app.libraryMarks.addListener(marksChanged)
         hub.connect()
         app.downloads.announcer = downloadAnnouncer
+        app.downloads.screenListener = downloadBar
+        downloadBar(app.downloads.status)
         EffectCopyRun.announcer = downloadAnnouncer
     }
 
@@ -204,6 +233,7 @@ class MainActivity : AppCompatActivity() {
         val downloads = app.downloads
         // Só larga os avisos se ainda são desta janela: outra janela do app pode tê-los pegado.
         if (downloads.announcer === downloadAnnouncer) downloads.announcer = null
+        if (downloads.screenListener === downloadBar) downloads.screenListener = null
         if (EffectCopyRun.announcer === downloadAnnouncer) EffectCopyRun.announcer = null
         hub.release()
         super.onStop()
@@ -218,7 +248,14 @@ class MainActivity : AppCompatActivity() {
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayer()
         // O aviso de notificações novas do YouTube abre a tela delas.
         if (intent.getBooleanExtra(EXTRA_OPEN_YOUTUBE_NOTIFICATIONS, false)) push(KeyTubeNotificationsFragment.create())
+        if (intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)) openDownloadProgress()
         openLinkFrom(intent)
+    }
+
+    /** A tela de andamento, se há o que mostrar e ela já não é a que está à vista. */
+    fun openDownloadProgress() {
+        val downloads = (application as KeyTuneApp).downloads
+        if (downloads.items.isNotEmpty() && visibleFragment() !is DownloadProgressFragment) push(DownloadProgressFragment())
     }
 
     /**
@@ -584,6 +621,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        const val EXTRA_OPEN_DOWNLOADS = "io.github.edfe.keytune.OPEN_DOWNLOADS"
         const val EXTRA_OPEN_PLAYER = "io.github.edfe.keytune.OPEN_PLAYER"
         const val EXTRA_OPEN_YOUTUBE_NOTIFICATIONS = "io.github.edfe.keytune.OPEN_YOUTUBE_NOTIFICATIONS"
 

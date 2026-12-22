@@ -18,6 +18,7 @@ class DownloadsFragment : ListScreen() {
         super.onViewCreated(view, savedInstanceState)
         setHeading(screenTitle)
         setActions(listOf(
+            failedDownloadsAction(),
             ScreenAction(getString(R.string.download_options_title)) { DownloadOptionsDialog.showDefaults(main) },
             ScreenAction(getString(R.string.refresh)) { load() },
         ))

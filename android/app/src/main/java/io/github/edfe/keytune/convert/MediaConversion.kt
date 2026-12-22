@@ -73,6 +73,13 @@ object MediaConversion {
         }
     }
 
+    /** O codec do áudio ("aac", "opus"...), ou null quando não dá para saber. */
+    internal suspend fun audioCodec(input: File): String? = try {
+        FfmpegJobs.probe(input).streams.firstOrNull { it.type == "audio" }?.codec
+    } catch (exc: IOException) {
+        null
+    }
+
     /** Guarda só o áudio de um fluxo progressivo, sem recodificar na opção Original. */
     internal suspend fun copyDownloadAudio(input: File, folder: File, onProgress: (Int?) -> Unit): File {
         val media = FfmpegJobs.probe(input)

@@ -68,6 +68,7 @@ class EpisodesFragment : ListScreen() {
                 ScreenAction(getString(R.string.download_all)) {
                     DownloadActions.requestAll(main, episodes.map { MediaItems.episode(show, it) }, show.title)
                 },
+                failedDownloadsAction { show.title },
                 findAction(),
             ),
         )

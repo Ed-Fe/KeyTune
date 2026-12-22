@@ -102,7 +102,8 @@ class DownloadService : Service() {
         val open = PendingIntent.getActivity(
             this,
             REQUEST_OPEN,
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(MainActivity.EXTRA_OPEN_DOWNLOADS, true),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val cancel = PendingIntent.getService(
@@ -121,11 +122,11 @@ class DownloadService : Service() {
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .addAction(0, getString(R.string.download_cancel_all), cancel)
         if (status != null) {
-            val total = status.totalBytes
-            val percent = if (total != null && total > 0) ((status.doneBytes * 100) / total).toInt().coerceIn(0, 100) else null
+            val percent = status.percent
             val text = buildString {
-                append(if (percent != null) getString(R.string.download_progress_percent, percent) else getString(R.string.download_progress_unknown))
-                if (status.waiting > 0) append(" ").append(getString(R.string.download_progress_waiting, status.waiting))
+                append(status.stepText(this@DownloadService))
+                if (status.items > 0) append(". ").append(getString(R.string.download_panel_item, status.item, status.items))
+                else if (status.waiting > 0) append(". ").append(getString(R.string.download_progress_waiting, status.waiting))
             }
             builder.setContentText(text)
             if (percent != null) builder.setProgress(100, percent, false) else builder.setProgress(0, 0, true)

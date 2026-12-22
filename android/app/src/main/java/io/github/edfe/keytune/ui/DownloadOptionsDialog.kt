@@ -348,7 +348,11 @@ class DownloadOptionsDialog : DialogFragment() {
         if (request == null) return
         DownloadActions.askNotificationsOnce(window())
         if (request.listName == null) downloads.enqueue(request.requests.single().copy(options = options))
-        else downloads.enqueueAll(request.requests, request.listName, options = options)
+        else if (downloads.enqueueAll(request.requests, request.listName, options = options) > 0) {
+            // Depois de esta janela fechar, para a tela nova não disputar o foco com ela.
+            val window = window()
+            window.window.decorView.post { window.openDownloadProgress() }
+        }
     }
 
     private fun window() = requireActivity() as MainActivity

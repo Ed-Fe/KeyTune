@@ -19,6 +19,8 @@ enum class AnnounceKind(val key: String) {
     CHAT_STATUS("chat_status"),
     YT_NOTIFICATIONS("notifications"),
     DOWNLOAD("downloads"),
+    /** As etapas e a porcentagem de um download; só no Android. */
+    DOWNLOAD_STEPS("download_steps"),
     TIMER("timer"),
     ;
 
