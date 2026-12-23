@@ -22,7 +22,12 @@ impl Key {
             return None;
         };
         let modifiers = Modifiers { control: key.control_down(), alt: key.alt_down(), shift: key.shift_down() };
-        Some(Self { code: key.get_key_code()?, modifiers })
+        let code = key.get_key_code()?;
+        // Para os testes automáticos verem o que o Windows entregou.
+        if std::env::var_os("KEYTUNE_PRINT_KEYS").is_some() {
+            eprintln!("TECLA: {code}");
+        }
+        Some(Self { code, modifiers })
     }
 
     /// Só a tecla, sem Ctrl, Alt nem Shift.

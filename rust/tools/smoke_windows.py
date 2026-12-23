@@ -60,7 +60,7 @@ def main():
     for number in (1, 2, 3):
         make_tone(music / f"Faixa {number}.wav", 220 * number)
     environment = dict(
-        os.environ, KEYTUNE_PORTABLE_DIR=str(data), KEYTUNE_PRINT_SPEECH="1", LANGUAGE="pt_BR", PYTHONUTF8="1"
+        os.environ, KEYTUNE_PORTABLE_DIR=str(data), KEYTUNE_PRINT_SPEECH="1", KEYTUNE_PRINT_KEYS="1", LANGUAGE="pt_BR", PYTHONUTF8="1"
     )
     log = open(folder / "saida.txt", "w+", encoding="utf-8", errors="replace")
     process = subprocess.Popen(
@@ -106,7 +106,11 @@ def main():
         press("{Space}", "Reprodução retomada.")
         press("{Ctrl}{PageDown}", "Faixa 2.wav. Item 2 de 3.")
         press("{Right}")
-        press("i", "Faixa 2.wav, tocando.")
+        for code, words in ((auto.Keys.VK_V, "80%."), (auto.Keys.VK_T, " de 0:20."), (auto.Keys.VK_I, "Faixa 2.wav, tocando.")):
+            before = len(said())
+            auto.SendKey(code)
+            time.sleep(1)
+            check(words in said()[before:], f"a letra {chr(code)} deveria falar {words!r}; saída {said()[before:]!r}")
         press("{Tab}")
         focused = auto.GetFocusedControl()
         # A lista não segue a faixa: fica onde a pessoa a deixou.
