@@ -1,0 +1,15 @@
+//! Regras do KeyTune sem tela, internet nem som.
+//!
+//! Tudo aqui repete o comportamento da versão em Python (`src/player`). Os
+//! testes em `tests/` comparam com saídas geradas por ela.
+
+pub mod constants;
+pub mod i18n;
+pub mod paths;
+pub mod playlist;
+pub mod pyvalue;
+pub mod session;
+pub mod settings;
+pub mod shortcuts;
+pub mod storage;
+pub mod text;

@@ -1,0 +1,990 @@
+{
+ "local": [
+  {
+   "id": "play_pause",
+   "category": "playback",
+   "label": "Reproduzir ou pausar",
+   "default": "Space",
+   "handler": "on_play_pause",
+   "accelerator": false
+  },
+  {
+   "id": "stop",
+   "category": "playback",
+   "label": "Parar",
+   "default": "Ctrl+.",
+   "handler": "on_stop",
+   "accelerator": false
+  },
+  {
+   "id": "previous_track",
+   "category": "playback",
+   "label": "Faixa anterior",
+   "default": "Ctrl+PageUp",
+   "handler": "on_previous_track",
+   "accelerator": false
+  },
+  {
+   "id": "next_track",
+   "category": "playback",
+   "label": "Próxima faixa",
+   "default": "Ctrl+PageDown",
+   "handler": "on_next_track",
+   "accelerator": false
+  },
+  {
+   "id": "previous_track_alt",
+   "category": "playback",
+   "label": "Faixa anterior (alternativo)",
+   "default": "Alt+Left",
+   "handler": "on_previous_track",
+   "accelerator": false
+  },
+  {
+   "id": "next_track_alt",
+   "category": "playback",
+   "label": "Próxima faixa (alternativo)",
+   "default": "Alt+Right",
+   "handler": "on_next_track",
+   "accelerator": false
+  },
+  {
+   "id": "volume_up",
+   "category": "playback",
+   "label": "Aumentar volume",
+   "default": "Up",
+   "handler": "_shortcut_volume_up",
+   "accelerator": false
+  },
+  {
+   "id": "volume_down",
+   "category": "playback",
+   "label": "Diminuir volume",
+   "default": "Down",
+   "handler": "_shortcut_volume_down",
+   "accelerator": false
+  },
+  {
+   "id": "broadcast_volume_up",
+   "category": "playback",
+   "label": "Aumentar volume da transmissão",
+   "default": "",
+   "handler": "_shortcut_broadcast_volume_up",
+   "accelerator": false
+  },
+  {
+   "id": "broadcast_volume_down",
+   "category": "playback",
+   "label": "Diminuir volume da transmissão",
+   "default": "",
+   "handler": "_shortcut_broadcast_volume_down",
+   "accelerator": false
+  },
+  {
+   "id": "toggle_shuffle",
+   "category": "playback",
+   "label": "Embaralhar",
+   "default": "E",
+   "handler": "on_toggle_shuffle",
+   "accelerator": false
+  },
+  {
+   "id": "cycle_repeat",
+   "category": "playback",
+   "label": "Modo de repetição",
+   "default": "R",
+   "handler": "on_cycle_repeat_mode",
+   "accelerator": false
+  },
+  {
+   "id": "toggle_related_autoplay",
+   "category": "playback",
+   "label": "Conteúdo relacionado do YouTube Music",
+   "default": "A",
+   "handler": "on_toggle_related_autoplay",
+   "accelerator": false
+  },
+  {
+   "id": "increase_rate",
+   "category": "playback",
+   "label": "Aumentar velocidade",
+   "default": "]",
+   "handler": "on_increase_playback_rate",
+   "accelerator": false
+  },
+  {
+   "id": "decrease_rate",
+   "category": "playback",
+   "label": "Diminuir velocidade",
+   "default": "[",
+   "handler": "on_decrease_playback_rate",
+   "accelerator": false
+  },
+  {
+   "id": "reset_rate",
+   "category": "playback",
+   "label": "Restaurar velocidade normal",
+   "default": "\\",
+   "handler": "on_reset_playback_rate",
+   "accelerator": false
+  },
+  {
+   "id": "increase_pitch",
+   "category": "playback",
+   "label": "Aumentar tom",
+   "default": "Shift+]",
+   "handler": "on_increase_pitch",
+   "accelerator": false
+  },
+  {
+   "id": "decrease_pitch",
+   "category": "playback",
+   "label": "Diminuir tom",
+   "default": "Shift+[",
+   "handler": "on_decrease_pitch",
+   "accelerator": false
+  },
+  {
+   "id": "reset_pitch",
+   "category": "playback",
+   "label": "Restaurar tom original",
+   "default": "Shift+\\",
+   "handler": "on_reset_pitch",
+   "accelerator": false
+  },
+  {
+   "id": "save_copy_with_effects",
+   "category": "playback",
+   "label": "Salvar cópia com os efeitos atuais",
+   "default": "Ctrl+Alt+S",
+   "handler": "on_save_copy_with_effects",
+   "accelerator": true
+  },
+  {
+   "id": "toggle_volume_normalization",
+   "category": "playback",
+   "label": "Ligar ou desligar a normalização de volume",
+   "default": "",
+   "handler": "on_toggle_volume_normalization",
+   "accelerator": false
+  },
+  {
+   "id": "toggle_skip_silence",
+   "category": "playback",
+   "label": "Ligar ou desligar pular silêncio",
+   "default": "",
+   "handler": "on_toggle_skip_silence",
+   "accelerator": false
+  },
+  {
+   "id": "cycle_replaygain",
+   "category": "playback",
+   "label": "Trocar o modo do ReplayGain",
+   "default": "",
+   "handler": "on_cycle_replaygain_mode",
+   "accelerator": false
+  },
+  {
+   "id": "start_radio",
+   "category": "playback",
+   "label": "Iniciar rádio desta faixa",
+   "default": "Ctrl+R",
+   "handler": "on_start_radio_from_current",
+   "accelerator": false
+  },
+  {
+   "id": "enqueue_item",
+   "category": "playback",
+   "label": "Adicionar à fila de reprodução",
+   "default": "Ctrl+Shift+F",
+   "handler": "on_enqueue_item",
+   "accelerator": true
+  },
+  {
+   "id": "manage_queue",
+   "category": "playback",
+   "label": "Gerenciar fila de reprodução",
+   "default": "Ctrl+Shift+Q",
+   "handler": "on_manage_queue",
+   "accelerator": true
+  },
+  {
+   "id": "cycle_audio_output",
+   "category": "playback",
+   "label": "Selecionar dispositivo de áudio",
+   "default": "Alt+D",
+   "handler": "on_cycle_audio_output_device",
+   "accelerator": true
+  },
+  {
+   "id": "sleep_timer",
+   "category": "playback",
+   "label": "Configurar temporizador",
+   "default": "Ctrl+Shift+D",
+   "handler": "_open_sleep_timer_dialog",
+   "accelerator": false
+  },
+  {
+   "id": "toggle_video_output",
+   "category": "playback",
+   "label": "Ativar ou desativar a saída de vídeo",
+   "default": "Ctrl+Alt+V",
+   "handler": "_toggle_video_output",
+   "accelerator": false
+  },
+  {
+   "id": "toggle_read_subtitles",
+   "category": "playback",
+   "label": "Ler legendas",
+   "default": "Ctrl+Alt+G",
+   "handler": "on_toggle_read_subtitles",
+   "accelerator": true
+  },
+  {
+   "id": "like_media",
+   "category": "playback",
+   "label": "Gostei da mídia atual (YouTube)",
+   "default": "Ctrl+L",
+   "handler": "_shortcut_like_media",
+   "accelerator": false
+  },
+  {
+   "id": "dislike_media",
+   "category": "playback",
+   "label": "Não gostei da mídia atual (YouTube)",
+   "default": "Ctrl+Shift+L",
+   "handler": "_shortcut_dislike_media",
+   "accelerator": false
+  },
+  {
+   "id": "seek_backward",
+   "category": "navigation",
+   "label": "Voltar",
+   "default": "Left",
+   "handler": "_shortcut_seek_backward",
+   "accelerator": false
+  },
+  {
+   "id": "seek_forward",
+   "category": "navigation",
+   "label": "Avançar",
+   "default": "Right",
+   "handler": "_shortcut_seek_forward",
+   "accelerator": false
+  },
+  {
+   "id": "seek_backward_large",
+   "category": "navigation",
+   "label": "Voltar mais",
+   "default": "Shift+Left",
+   "handler": "_shortcut_seek_backward_large",
+   "accelerator": false
+  },
+  {
+   "id": "seek_forward_large",
+   "category": "navigation",
+   "label": "Avançar mais",
+   "default": "Shift+Right",
+   "handler": "_shortcut_seek_forward_large",
+   "accelerator": false
+  },
+  {
+   "id": "seek_start",
+   "category": "navigation",
+   "label": "Ir para o início da mídia",
+   "default": "Home",
+   "handler": "_seek_to_start",
+   "accelerator": false
+  },
+  {
+   "id": "seek_end",
+   "category": "navigation",
+   "label": "Ir para o fim da mídia",
+   "default": "End",
+   "handler": "_seek_to_end",
+   "accelerator": false
+  },
+  {
+   "id": "previous_chapter",
+   "category": "navigation",
+   "label": "Capítulo anterior",
+   "default": "PageUp",
+   "handler": "go_to_previous_chapter",
+   "accelerator": false
+  },
+  {
+   "id": "next_chapter",
+   "category": "navigation",
+   "label": "Próximo capítulo",
+   "default": "PageDown",
+   "handler": "go_to_next_chapter",
+   "accelerator": false
+  },
+  {
+   "id": "add_bookmark",
+   "category": "navigation",
+   "label": "Criar marcador na posição atual",
+   "default": "Ctrl+M",
+   "handler": "add_bookmark_here",
+   "accelerator": true
+  },
+  {
+   "id": "previous_bookmark",
+   "category": "navigation",
+   "label": "Marcador anterior",
+   "default": "Shift+PageUp",
+   "handler": "go_to_previous_bookmark",
+   "accelerator": false
+  },
+  {
+   "id": "next_bookmark",
+   "category": "navigation",
+   "label": "Próximo marcador",
+   "default": "Shift+PageDown",
+   "handler": "go_to_next_bookmark",
+   "accelerator": false
+  },
+  {
+   "id": "bookmarks_list",
+   "category": "navigation",
+   "label": "Ver marcadores da mídia atual",
+   "default": "Ctrl+Alt+M",
+   "handler": "show_bookmark_list",
+   "accelerator": false
+  },
+  {
+   "id": "toggle_ab_repeat",
+   "category": "navigation",
+   "label": "Repetição A-B: marcar início, marcar fim ou desligar",
+   "default": "L",
+   "handler": "toggle_ab_repeat",
+   "accelerator": false
+  },
+  {
+   "id": "repeat_between_bookmarks",
+   "category": "navigation",
+   "label": "Repetir o trecho entre os marcadores",
+   "default": "Shift+L",
+   "handler": "repeat_between_bookmarks",
+   "accelerator": false
+  },
+  {
+   "id": "clear_ab_repeat",
+   "category": "navigation",
+   "label": "Desligar a repetição A-B",
+   "default": "",
+   "handler": "clear_ab_repeat",
+   "accelerator": false
+  },
+  {
+   "id": "announce_time",
+   "category": "announce",
+   "label": "Anunciar tempo",
+   "default": "T",
+   "handler": "on_announce_time",
+   "accelerator": false
+  },
+  {
+   "id": "announce_volume",
+   "category": "announce",
+   "label": "Anunciar volume",
+   "default": "V",
+   "handler": "on_announce_volume",
+   "accelerator": false
+  },
+  {
+   "id": "announce_status",
+   "category": "announce",
+   "label": "Anunciar status",
+   "default": "S",
+   "handler": "on_announce_status",
+   "accelerator": false
+  },
+  {
+   "id": "open_file",
+   "category": "files",
+   "label": "Abrir",
+   "default": "Ctrl+O",
+   "handler": "on_open",
+   "accelerator": true
+  },
+  {
+   "id": "open_without_playing",
+   "category": "files",
+   "label": "Abrir sem tocar",
+   "default": "Ctrl+Shift+O",
+   "handler": "on_add_files_without_playing",
+   "accelerator": true
+  },
+  {
+   "id": "open_folder",
+   "category": "files",
+   "label": "Explorador de pastas",
+   "default": "Ctrl+E",
+   "handler": "on_open_folder",
+   "accelerator": true
+  },
+  {
+   "id": "new_playlist",
+   "category": "files",
+   "label": "Nova playlist",
+   "default": "Ctrl+T",
+   "handler": "on_new_playlist",
+   "accelerator": false
+  },
+  {
+   "id": "save_playlist",
+   "category": "files",
+   "label": "Salvar playlist",
+   "default": "Ctrl+Shift+S",
+   "handler": "on_save_playlist",
+   "accelerator": false
+  },
+  {
+   "id": "close_media",
+   "category": "files",
+   "label": "Fechar mídia",
+   "default": "Ctrl+Shift+W",
+   "handler": "_close_current_media",
+   "accelerator": false
+  },
+  {
+   "id": "close_tab",
+   "category": "files",
+   "label": "Fechar aba ou playlist",
+   "default": "Ctrl+W",
+   "handler": "on_close_current_tab",
+   "accelerator": false
+  },
+  {
+   "id": "move_item_up",
+   "category": "files",
+   "label": "Mover o item atual para cima na playlist",
+   "default": "Alt+Up",
+   "handler": "_shortcut_move_item_up",
+   "accelerator": false
+  },
+  {
+   "id": "move_item_down",
+   "category": "files",
+   "label": "Mover o item atual para baixo na playlist",
+   "default": "Alt+Down",
+   "handler": "_shortcut_move_item_down",
+   "accelerator": false
+  },
+  {
+   "id": "first_item",
+   "category": "files",
+   "label": "Ir ao primeiro item da playlist",
+   "default": "Alt+Home",
+   "handler": "_shortcut_first_item",
+   "accelerator": false
+  },
+  {
+   "id": "last_item",
+   "category": "files",
+   "label": "Ir ao último item da playlist",
+   "default": "Alt+End",
+   "handler": "_shortcut_last_item",
+   "accelerator": false
+  },
+  {
+   "id": "copy_playing_path",
+   "category": "files",
+   "label": "Copiar o caminho da mídia em execução",
+   "default": "Ctrl+Shift+C",
+   "handler": "on_copy_playing_media_path",
+   "accelerator": false
+  },
+  {
+   "id": "convert",
+   "category": "files",
+   "label": "Converter seleção ou mídia atual",
+   "default": "Ctrl+Shift+K",
+   "handler": "on_convert_shortcut",
+   "accelerator": true
+  },
+  {
+   "id": "download",
+   "category": "files",
+   "label": "Baixar seleção ou mídia atual",
+   "default": "Ctrl+Shift+B",
+   "handler": "on_download_shortcut",
+   "accelerator": true
+  },
+  {
+   "id": "edit_tags",
+   "category": "files",
+   "label": "Editar tags da seleção ou da mídia atual",
+   "default": "Ctrl+I",
+   "handler": "on_edit_tags_shortcut",
+   "accelerator": true
+  },
+  {
+   "id": "toggle_item_navigation",
+   "category": "view",
+   "label": "Alternar foco entre itens e player",
+   "default": "Ctrl+B",
+   "handler": "on_toggle_playlist_browser",
+   "accelerator": false
+  },
+  {
+   "id": "find_item",
+   "category": "view",
+   "label": "Localizar item",
+   "default": "Ctrl+F",
+   "handler": "_open_item_search_dialog",
+   "accelerator": false
+  },
+  {
+   "id": "find_next",
+   "category": "view",
+   "label": "Próximo resultado",
+   "default": "F3",
+   "handler": "_shortcut_find_next",
+   "accelerator": false
+  },
+  {
+   "id": "find_previous",
+   "category": "view",
+   "label": "Resultado anterior",
+   "default": "Shift+F3",
+   "handler": "_shortcut_find_previous",
+   "accelerator": false
+  },
+  {
+   "id": "toggle_video_fullscreen",
+   "category": "view",
+   "label": "Tela cheia do vídeo",
+   "default": "Alt+Enter",
+   "handler": "on_toggle_video_fullscreen",
+   "accelerator": false
+  },
+  {
+   "id": "toggle_lyrics",
+   "category": "view",
+   "label": "Mostrar ou ocultar a letra",
+   "default": "Ctrl+Alt+L",
+   "handler": "toggle_lyrics_panel",
+   "accelerator": false
+  },
+  {
+   "id": "open_equalizer",
+   "category": "view",
+   "label": "Equalizador",
+   "default": "Ctrl+Shift+E",
+   "handler": "on_open_equalizer",
+   "accelerator": false
+  },
+  {
+   "id": "next_equalizer_preset",
+   "category": "view",
+   "label": "Equalizador: próximo preset",
+   "default": "Ctrl+Alt+.",
+   "handler": "on_next_equalizer_preset",
+   "accelerator": false
+  },
+  {
+   "id": "previous_equalizer_preset",
+   "category": "view",
+   "label": "Equalizador: preset anterior",
+   "default": "Ctrl+Alt+,",
+   "handler": "on_previous_equalizer_preset",
+   "accelerator": false
+  },
+  {
+   "id": "open_youtube_music",
+   "category": "view",
+   "label": "KeyTube por aba",
+   "default": "Ctrl+Shift+Y",
+   "handler": "on_open_youtube_music",
+   "accelerator": false
+  },
+  {
+   "id": "open_radio",
+   "category": "view",
+   "label": "Rádios online por aba",
+   "default": "Ctrl+Shift+N",
+   "handler": "on_open_radio",
+   "accelerator": false
+  },
+  {
+   "id": "open_podcasts",
+   "category": "view",
+   "label": "Podcasts por aba",
+   "default": "Ctrl+Shift+P",
+   "handler": "on_open_podcasts",
+   "accelerator": false
+  },
+  {
+   "id": "open_youtube_notifications",
+   "category": "view",
+   "label": "Notificações do YouTube",
+   "default": "",
+   "handler": "on_open_youtube_notifications",
+   "accelerator": false
+  },
+  {
+   "id": "add_to_youtube_playlist",
+   "category": "view",
+   "label": "Adicionar à playlist do YouTube Music",
+   "default": "Ctrl+Shift+A",
+   "handler": "on_add_to_youtube_playlist",
+   "accelerator": false
+  },
+  {
+   "id": "media_comments",
+   "category": "view",
+   "label": "Ver comentários da mídia atual",
+   "default": "Ctrl+Shift+M",
+   "handler": "on_show_media_comments",
+   "accelerator": false
+  },
+  {
+   "id": "media_details",
+   "category": "view",
+   "label": "Ver detalhes da mídia atual",
+   "default": "Ctrl+Shift+I",
+   "handler": "on_show_media_details",
+   "accelerator": false
+  },
+  {
+   "id": "media_live_chat",
+   "category": "view",
+   "label": "Ver chat ao vivo da mídia atual",
+   "default": "",
+   "handler": "on_show_media_live_chat",
+   "accelerator": false
+  },
+  {
+   "id": "media_chapters",
+   "category": "view",
+   "label": "Ver capítulos da mídia atual",
+   "default": "Ctrl+Alt+P",
+   "handler": "on_show_media_chapters",
+   "accelerator": false
+  },
+  {
+   "id": "media_transcript",
+   "category": "view",
+   "label": "Ver transcrição da mídia atual",
+   "default": "",
+   "handler": "on_show_media_transcript",
+   "accelerator": false
+  },
+  {
+   "id": "sponsorblock_skip",
+   "category": "playback",
+   "label": "SponsorBlock: pular o trecho avisado",
+   "default": "Ctrl+J",
+   "handler": "on_sponsorblock_skip_segment",
+   "accelerator": false
+  },
+  {
+   "id": "sponsorblock_undo",
+   "category": "playback",
+   "label": "SponsorBlock: voltar ao último trecho pulado",
+   "default": "Ctrl+Shift+J",
+   "handler": "on_sponsorblock_undo_skip",
+   "accelerator": false
+  },
+  {
+   "id": "sponsorblock_mark_start",
+   "category": "playback",
+   "label": "SponsorBlock: marcar início de um trecho",
+   "default": "Ctrl+[",
+   "handler": "on_sponsorblock_mark_start",
+   "accelerator": false
+  },
+  {
+   "id": "sponsorblock_submit",
+   "category": "playback",
+   "label": "SponsorBlock: marcar fim e enviar o trecho",
+   "default": "Ctrl+]",
+   "handler": "on_sponsorblock_submit_segment",
+   "accelerator": false
+  },
+  {
+   "id": "sponsorblock_vote_up",
+   "category": "playback",
+   "label": "SponsorBlock: votar que o último trecho está certo",
+   "default": "Ctrl+U",
+   "handler": "on_sponsorblock_vote_up",
+   "accelerator": false
+  },
+  {
+   "id": "sponsorblock_vote_down",
+   "category": "playback",
+   "label": "SponsorBlock: votar que o último trecho está errado",
+   "default": "Ctrl+Shift+U",
+   "handler": "on_sponsorblock_vote_down",
+   "accelerator": false
+  },
+  {
+   "id": "preferences",
+   "category": "view",
+   "label": "Preferências",
+   "default": "Ctrl+,",
+   "handler": "on_open_preferences",
+   "accelerator": false
+  },
+  {
+   "id": "customize_keyboard",
+   "category": "view",
+   "label": "Personalizar teclado",
+   "default": "",
+   "handler": "_open_keyboard_customization",
+   "accelerator": false
+  },
+  {
+   "id": "keyboard_help",
+   "category": "view",
+   "label": "Ajuda rápida de atalhos",
+   "default": "F1",
+   "handler": "on_show_keyboard_help",
+   "accelerator": false
+  },
+  {
+   "id": "search_library",
+   "category": "library",
+   "label": "Buscar na biblioteca",
+   "default": "Ctrl+G",
+   "handler": "on_search_library",
+   "accelerator": false
+  },
+  {
+   "id": "continue_listening",
+   "category": "library",
+   "label": "Continuar ouvindo",
+   "default": "Ctrl+Shift+R",
+   "handler": "on_continue_listening",
+   "accelerator": false
+  },
+  {
+   "id": "toggle_favorite",
+   "category": "library",
+   "label": "Favoritar ou desfavoritar seleção",
+   "default": "Ctrl+D",
+   "handler": "on_toggle_favorite",
+   "accelerator": false
+  },
+  {
+   "id": "playback_history",
+   "category": "library",
+   "label": "Histórico de reprodução",
+   "default": "Ctrl+Shift+H",
+   "handler": "on_open_playback_history",
+   "accelerator": false
+  },
+  {
+   "id": "retrospective",
+   "category": "library",
+   "label": "Retrospectiva do ano",
+   "default": "",
+   "handler": "on_open_retrospective",
+   "accelerator": false
+  },
+  {
+   "id": "rate_0",
+   "category": "library",
+   "label": "Sem avaliação",
+   "default": "Ctrl+0",
+   "handler": "_shortcut_rate_0",
+   "accelerator": false
+  },
+  {
+   "id": "rate_1",
+   "category": "library",
+   "label": "Avaliar com 1 estrela(s)",
+   "default": "Ctrl+1",
+   "handler": "_shortcut_rate_1",
+   "accelerator": false
+  },
+  {
+   "id": "rate_2",
+   "category": "library",
+   "label": "Avaliar com 2 estrela(s)",
+   "default": "Ctrl+2",
+   "handler": "_shortcut_rate_2",
+   "accelerator": false
+  },
+  {
+   "id": "rate_3",
+   "category": "library",
+   "label": "Avaliar com 3 estrela(s)",
+   "default": "Ctrl+3",
+   "handler": "_shortcut_rate_3",
+   "accelerator": false
+  },
+  {
+   "id": "rate_4",
+   "category": "library",
+   "label": "Avaliar com 4 estrela(s)",
+   "default": "Ctrl+4",
+   "handler": "_shortcut_rate_4",
+   "accelerator": false
+  },
+  {
+   "id": "rate_5",
+   "category": "library",
+   "label": "Avaliar com 5 estrela(s)",
+   "default": "Ctrl+5",
+   "handler": "_shortcut_rate_5",
+   "accelerator": false
+  },
+  {
+   "id": "hide_to_tray",
+   "category": "window",
+   "label": "Ocultar na bandeja do sistema",
+   "default": "",
+   "handler": "_hide_to_tray",
+   "accelerator": false
+  }
+ ],
+ "global": [
+  {
+   "id": "play_pause",
+   "category": "playback",
+   "label": "Reproduzir ou pausar",
+   "default": "Ctrl+Alt+Shift+P",
+   "handler": "on_play_pause",
+   "accelerator": false
+  },
+  {
+   "id": "next_track",
+   "category": "playback",
+   "label": "Próxima faixa",
+   "default": "Ctrl+Alt+Shift+Right",
+   "handler": "on_next_track",
+   "accelerator": false
+  },
+  {
+   "id": "previous_track",
+   "category": "playback",
+   "label": "Faixa anterior",
+   "default": "Ctrl+Alt+Shift+Left",
+   "handler": "on_previous_track",
+   "accelerator": false
+  },
+  {
+   "id": "stop",
+   "category": "playback",
+   "label": "Parar",
+   "default": "Ctrl+Alt+Shift+X",
+   "handler": "on_stop",
+   "accelerator": false
+  },
+  {
+   "id": "volume_up",
+   "category": "playback",
+   "label": "Aumentar volume",
+   "default": "Ctrl+Alt+Shift+Up",
+   "handler": "_shortcut_volume_up_announced",
+   "accelerator": false
+  },
+  {
+   "id": "volume_down",
+   "category": "playback",
+   "label": "Diminuir volume",
+   "default": "Ctrl+Alt+Shift+Down",
+   "handler": "_shortcut_volume_down_announced",
+   "accelerator": false
+  },
+  {
+   "id": "broadcast_volume_up",
+   "category": "playback",
+   "label": "Aumentar volume da transmissão",
+   "default": "",
+   "handler": "_shortcut_broadcast_volume_up",
+   "accelerator": false
+  },
+  {
+   "id": "broadcast_volume_down",
+   "category": "playback",
+   "label": "Diminuir volume da transmissão",
+   "default": "",
+   "handler": "_shortcut_broadcast_volume_down",
+   "accelerator": false
+  },
+  {
+   "id": "seek_forward",
+   "category": "navigation",
+   "label": "Avançar",
+   "default": "",
+   "handler": "_shortcut_seek_forward",
+   "accelerator": false
+  },
+  {
+   "id": "seek_backward",
+   "category": "navigation",
+   "label": "Voltar",
+   "default": "",
+   "handler": "_shortcut_seek_backward",
+   "accelerator": false
+  },
+  {
+   "id": "toggle_shuffle",
+   "category": "playback",
+   "label": "Embaralhar",
+   "default": "",
+   "handler": "on_toggle_shuffle",
+   "accelerator": false
+  },
+  {
+   "id": "cycle_repeat",
+   "category": "playback",
+   "label": "Modo de repetição",
+   "default": "",
+   "handler": "on_cycle_repeat_mode",
+   "accelerator": false
+  },
+  {
+   "id": "announce_status",
+   "category": "announce",
+   "label": "Anunciar status",
+   "default": "Ctrl+Alt+Shift+I",
+   "handler": "on_announce_status",
+   "accelerator": false
+  },
+  {
+   "id": "announce_time",
+   "category": "announce",
+   "label": "Anunciar tempo",
+   "default": "Ctrl+Alt+Shift+T",
+   "handler": "on_announce_time",
+   "accelerator": false
+  },
+  {
+   "id": "announce_volume",
+   "category": "announce",
+   "label": "Anunciar volume",
+   "default": "",
+   "handler": "on_announce_volume",
+   "accelerator": false
+  },
+  {
+   "id": "toggle_tray",
+   "category": "window",
+   "label": "Mostrar ou ocultar o KeyTune na bandeja do sistema",
+   "default": "Ctrl+Alt+Shift+K",
+   "handler": "_toggle_tray_visibility",
+   "accelerator": false
+  },
+  {
+   "id": "minimize_restore",
+   "category": "window",
+   "label": "Minimizar ou restaurar a janela",
+   "default": "Ctrl+Alt+Shift+M",
+   "handler": "_toggle_minimized",
+   "accelerator": false
+  },
+  {
+   "id": "bring_to_front",
+   "category": "window",
+   "label": "Trazer o KeyTune para a frente",
+   "default": "",
+   "handler": "_bring_to_front",
+   "accelerator": false
+  }
+ ]
+}

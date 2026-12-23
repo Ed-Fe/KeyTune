@@ -1,0 +1,142 @@
+[
+ {
+  "input": "ctrl+shift+p",
+  "normalized": "Ctrl+Shift+P",
+  "bare": false,
+  "ok_local": true,
+  "ok_global": true
+ },
+ {
+  "input": "Ctrl++",
+  "normalized": "Ctrl++",
+  "bare": false,
+  "ok_local": true,
+  "ok_global": true
+ },
+ {
+  "input": "ctrl+-",
+  "normalized": "Ctrl+-",
+  "bare": false,
+  "ok_local": true,
+  "ok_global": true
+ },
+ {
+  "input": "shift+ctrl+a",
+  "normalized": "Ctrl+Shift+A",
+  "bare": false,
+  "ok_local": true,
+  "ok_global": true
+ },
+ {
+  "input": "a",
+  "normalized": "A",
+  "bare": true,
+  "ok_local": true,
+  "ok_global": false
+ },
+ {
+  "input": "",
+  "normalized": "",
+  "bare": true,
+  "ok_local": false,
+  "ok_global": false
+ },
+ {
+  "input": "ctrl",
+  "normalized": "",
+  "bare": true,
+  "ok_local": false,
+  "ok_global": false
+ },
+ {
+  "input": "a+b",
+  "normalized": "",
+  "bare": true,
+  "ok_local": false,
+  "ok_global": false
+ },
+ {
+  "input": "Esc",
+  "normalized": "Escape",
+  "bare": true,
+  "ok_local": false,
+  "ok_global": false
+ },
+ {
+  "input": "pgup",
+  "normalized": "PageUp",
+  "bare": true,
+  "ok_local": true,
+  "ok_global": false
+ },
+ {
+  "input": "espaço",
+  "normalized": "Space",
+  "bare": true,
+  "ok_local": true,
+  "ok_global": false
+ },
+ {
+  "input": "win+k",
+  "normalized": "Win+K",
+  "bare": false,
+  "ok_local": false,
+  "ok_global": true
+ },
+ {
+  "input": "Alt+F4",
+  "normalized": "Alt+F4",
+  "bare": false,
+  "ok_local": false,
+  "ok_global": false
+ },
+ {
+  "input": "F10",
+  "normalized": "F10",
+  "bare": false,
+  "ok_local": false,
+  "ok_global": false
+ },
+ {
+  "input": "f25",
+  "normalized": "",
+  "bare": true,
+  "ok_local": false,
+  "ok_global": false
+ },
+ {
+  "input": "ctrl+ç",
+  "normalized": "",
+  "bare": true,
+  "ok_local": false,
+  "ok_global": false
+ },
+ {
+  "input": " Ctrl + M ",
+  "normalized": "Ctrl+M",
+  "bare": false,
+  "ok_local": true,
+  "ok_global": true
+ },
+ {
+  "input": "super+f1",
+  "normalized": "Win+F1",
+  "bare": false,
+  "ok_local": false,
+  "ok_global": true
+ },
+ {
+  "input": "Shift+[",
+  "normalized": "Shift+[",
+  "bare": true,
+  "ok_local": true,
+  "ok_global": false
+ },
+ {
+  "input": "Ctrl+Tab",
+  "normalized": "Ctrl+Tab",
+  "bare": false,
+  "ok_local": false,
+  "ok_global": false
+ }
+]

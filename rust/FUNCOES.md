@@ -1,0 +1,232 @@
+# Lista de conferência das funções
+
+Gerada do manual e do catálogo de atalhos por `rust/tools/export_reference.py`.
+O estado de cada item fica em `rust/ESTADO.md`.
+
+## Partes do manual
+
+- O que o KeyTune oferece
+- Primeiros passos
+- Versão portátil
+- Interface
+- Como abrir mídia
+    - Ouvir um arquivo direto do Explorador de Arquivos do Windows
+- Reproduzir
+    - Atalhos de reprodução
+    - Ouvir no fone enquanto transmite
+    - Fila de reprodução
+    - Temporizador
+    - Letras
+    - Capítulos
+    - Marcadores
+    - Repetição A-B
+- Playlist, pastas e abas
+    - Atalhos de abas e itens
+    - Navegador de itens
+    - Como as listas funcionam
+    - Explorador de pastas
+    - Localizar itens
+- Baixar e converter
+    - Baixar da internet
+    - Converter mídia
+    - Salvar uma cópia com os efeitos
+- Editar tags
+- Biblioteca inteligente
+    - O que entra no índice
+    - Busca global
+    - Favoritos e avaliações
+    - Histórico de reprodução
+    - Retrospectiva do ano
+    - Retomar de onde parou
+    - Playlists inteligentes
+- KeyTube: YouTube e YouTube Music
+    - Conta e biblioteca
+    - A lista
+    - Buscar e abrir links
+    - Abrir no KeyTune os links do YouTube clicados em outros programas
+    - Detalhes de vídeos e músicas
+    - Comentários
+    - Escrever, responder e avaliar comentários
+    - Notificações do YouTube
+    - Inscrição e notificações de um canal
+    - Posts dos canais
+    - Capítulos e transcrição
+    - Chat ao vivo
+    - Idioma do áudio
+    - Transmissões ao vivo
+    - Rádio a partir da faixa atual
+    - Gerenciar playlists do YouTube Music
+    - Conectar a conta
+    - Atalhos do KeyTube
+- Rádios online
+    - O início
+    - Teclas e ações
+    - Buscar e colar endereços
+    - Adicionar rádio manualmente
+    - Publicar uma rádio no diretório
+    - Como a rádio toca
+- Podcasts
+    - O início
+    - Teclas e ações
+    - Buscar e colar o endereço de um feed
+    - Importar e exportar assinaturas
+    - Como o episódio toca
+- Equalizador
+    - Como usar
+    - Presets embutidos
+    - Dial de presets
+    - Efeito especial
+    - Compressor
+    - Normalizar volume
+    - ReplayGain
+    - Pular silêncio
+    - Dicas
+- AutoDJ
+    - AutoDJ de uma playlist só
+- Personalizar o teclado
+    - Atalhos globais
+    - Bandeja do sistema
+- Configurações
+    - Geral
+    - Reprodução
+    - Acessibilidade
+    - Biblioteca
+    - Download
+    - KeyTube
+    - Rádios e podcasts
+    - Recursos adicionais
+- Recursos de acessibilidade
+- Atualizações
+    - Receber versões de teste (canal alfa)
+- Solução de problemas
+- Plugins e marketplace
+- Para desenvolvedores
+
+## Ações com atalho na janela
+
+- Reproduzir ou pausar (`Space`)
+- Parar (`Ctrl+.`)
+- Faixa anterior (`Ctrl+PageUp`)
+- Próxima faixa (`Ctrl+PageDown`)
+- Faixa anterior (alternativo) (`Alt+Left`)
+- Próxima faixa (alternativo) (`Alt+Right`)
+- Aumentar volume (`Up`)
+- Diminuir volume (`Down`)
+- Aumentar volume da transmissão (sem atalho padrão)
+- Diminuir volume da transmissão (sem atalho padrão)
+- Embaralhar (`E`)
+- Modo de repetição (`R`)
+- Conteúdo relacionado do YouTube Music (`A`)
+- Aumentar velocidade (`]`)
+- Diminuir velocidade (`[`)
+- Restaurar velocidade normal (`\`)
+- Aumentar tom (`Shift+]`)
+- Diminuir tom (`Shift+[`)
+- Restaurar tom original (`Shift+\`)
+- Salvar cópia com os efeitos atuais (`Ctrl+Alt+S`)
+- Ligar ou desligar a normalização de volume (sem atalho padrão)
+- Ligar ou desligar pular silêncio (sem atalho padrão)
+- Trocar o modo do ReplayGain (sem atalho padrão)
+- Iniciar rádio desta faixa (`Ctrl+R`)
+- Adicionar à fila de reprodução (`Ctrl+Shift+F`)
+- Gerenciar fila de reprodução (`Ctrl+Shift+Q`)
+- Selecionar dispositivo de áudio (`Alt+D`)
+- Configurar temporizador (`Ctrl+Shift+D`)
+- Ativar ou desativar a saída de vídeo (`Ctrl+Alt+V`)
+- Ler legendas (`Ctrl+Alt+G`)
+- Gostei da mídia atual (YouTube) (`Ctrl+L`)
+- Não gostei da mídia atual (YouTube) (`Ctrl+Shift+L`)
+- Voltar (`Left`)
+- Avançar (`Right`)
+- Voltar mais (`Shift+Left`)
+- Avançar mais (`Shift+Right`)
+- Ir para o início da mídia (`Home`)
+- Ir para o fim da mídia (`End`)
+- Capítulo anterior (`PageUp`)
+- Próximo capítulo (`PageDown`)
+- Criar marcador na posição atual (`Ctrl+M`)
+- Marcador anterior (`Shift+PageUp`)
+- Próximo marcador (`Shift+PageDown`)
+- Ver marcadores da mídia atual (`Ctrl+Alt+M`)
+- Repetição A-B: marcar início, marcar fim ou desligar (`L`)
+- Repetir o trecho entre os marcadores (`Shift+L`)
+- Desligar a repetição A-B (sem atalho padrão)
+- Anunciar tempo (`T`)
+- Anunciar volume (`V`)
+- Anunciar status (`S`)
+- Abrir (`Ctrl+O`)
+- Abrir sem tocar (`Ctrl+Shift+O`)
+- Explorador de pastas (`Ctrl+E`)
+- Nova playlist (`Ctrl+T`)
+- Salvar playlist (`Ctrl+Shift+S`)
+- Fechar mídia (`Ctrl+Shift+W`)
+- Fechar aba ou playlist (`Ctrl+W`)
+- Mover o item atual para cima na playlist (`Alt+Up`)
+- Mover o item atual para baixo na playlist (`Alt+Down`)
+- Ir ao primeiro item da playlist (`Alt+Home`)
+- Ir ao último item da playlist (`Alt+End`)
+- Copiar o caminho da mídia em execução (`Ctrl+Shift+C`)
+- Converter seleção ou mídia atual (`Ctrl+Shift+K`)
+- Baixar seleção ou mídia atual (`Ctrl+Shift+B`)
+- Editar tags da seleção ou da mídia atual (`Ctrl+I`)
+- Alternar foco entre itens e player (`Ctrl+B`)
+- Localizar item (`Ctrl+F`)
+- Próximo resultado (`F3`)
+- Resultado anterior (`Shift+F3`)
+- Tela cheia do vídeo (`Alt+Enter`)
+- Mostrar ou ocultar a letra (`Ctrl+Alt+L`)
+- Equalizador (`Ctrl+Shift+E`)
+- Equalizador: próximo preset (`Ctrl+Alt+.`)
+- Equalizador: preset anterior (`Ctrl+Alt+,`)
+- KeyTube por aba (`Ctrl+Shift+Y`)
+- Rádios online por aba (`Ctrl+Shift+N`)
+- Podcasts por aba (`Ctrl+Shift+P`)
+- Notificações do YouTube (sem atalho padrão)
+- Adicionar à playlist do YouTube Music (`Ctrl+Shift+A`)
+- Ver comentários da mídia atual (`Ctrl+Shift+M`)
+- Ver detalhes da mídia atual (`Ctrl+Shift+I`)
+- Ver chat ao vivo da mídia atual (sem atalho padrão)
+- Ver capítulos da mídia atual (`Ctrl+Alt+P`)
+- Ver transcrição da mídia atual (sem atalho padrão)
+- SponsorBlock: pular o trecho avisado (`Ctrl+J`)
+- SponsorBlock: voltar ao último trecho pulado (`Ctrl+Shift+J`)
+- SponsorBlock: marcar início de um trecho (`Ctrl+[`)
+- SponsorBlock: marcar fim e enviar o trecho (`Ctrl+]`)
+- SponsorBlock: votar que o último trecho está certo (`Ctrl+U`)
+- SponsorBlock: votar que o último trecho está errado (`Ctrl+Shift+U`)
+- Preferências (`Ctrl+,`)
+- Personalizar teclado (sem atalho padrão)
+- Ajuda rápida de atalhos (`F1`)
+- Buscar na biblioteca (`Ctrl+G`)
+- Continuar ouvindo (`Ctrl+Shift+R`)
+- Favoritar ou desfavoritar seleção (`Ctrl+D`)
+- Histórico de reprodução (`Ctrl+Shift+H`)
+- Retrospectiva do ano (sem atalho padrão)
+- Sem avaliação (`Ctrl+0`)
+- Avaliar com 1 estrela(s) (`Ctrl+1`)
+- Avaliar com 2 estrela(s) (`Ctrl+2`)
+- Avaliar com 3 estrela(s) (`Ctrl+3`)
+- Avaliar com 4 estrela(s) (`Ctrl+4`)
+- Avaliar com 5 estrela(s) (`Ctrl+5`)
+- Ocultar na bandeja do sistema (sem atalho padrão)
+
+## Ações com atalho global
+
+- Reproduzir ou pausar (`Ctrl+Alt+Shift+P`)
+- Próxima faixa (`Ctrl+Alt+Shift+Right`)
+- Faixa anterior (`Ctrl+Alt+Shift+Left`)
+- Parar (`Ctrl+Alt+Shift+X`)
+- Aumentar volume (`Ctrl+Alt+Shift+Up`)
+- Diminuir volume (`Ctrl+Alt+Shift+Down`)
+- Aumentar volume da transmissão (sem atalho padrão)
+- Diminuir volume da transmissão (sem atalho padrão)
+- Avançar (sem atalho padrão)
+- Voltar (sem atalho padrão)
+- Embaralhar (sem atalho padrão)
+- Modo de repetição (sem atalho padrão)
+- Anunciar status (`Ctrl+Alt+Shift+I`)
+- Anunciar tempo (`Ctrl+Alt+Shift+T`)
+- Anunciar volume (sem atalho padrão)
+- Mostrar ou ocultar o KeyTune na bandeja do sistema (`Ctrl+Alt+Shift+K`)
+- Minimizar ou restaurar a janela (`Ctrl+Alt+Shift+M`)
+- Trazer o KeyTune para a frente (sem atalho padrão)
