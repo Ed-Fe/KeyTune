@@ -66,7 +66,7 @@ fn new_tab(notebook: &Notebook, playlist: Playlist) -> Tab {
     let rows = Rc::new(RefCell::new(Rows::default()));
     let page = build_page(notebook, &rows);
     notebook.add_page(&page.panel, &playlist.title, false, None);
-    Tab { playlist, page, rows, type_ahead: Default::default(), last_letter: None, shown_revision: None }
+    Tab::new(playlist, page, rows)
 }
 
 fn bind_page(tab: &Tab) {
@@ -84,7 +84,10 @@ impl App {
     /// Cria uma playlist vazia no fim das abas.
     pub fn add_tab(&self) -> usize {
         let mut state = self.state.borrow_mut();
-        let mut playlist = Playlist::new(tr!("Playlist {number}", number = state.tabs.len() + 1));
+        let mut playlist = Playlist::new(tr!(
+            "Playlist {number}",
+            number = state.tabs.iter().filter(|tab| tab.screen.is_none()).count() + 1
+        ));
         playlist.set_shuffle(state.settings.bool("shuffle_new_playlists"));
         playlist.set_repeat_mode(state.settings.text("repeat_mode_new_playlists"));
         let tab = new_tab(&self.ui.notebook, playlist);
@@ -170,6 +173,7 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
         sleep_warned: i64::MAX,
         last_search: String::new(),
         last_chapter: None,
+        resolving: None,
         ready: false,
     };
     let app = App::install(Ui { frame, notebook, time_label, gauge }, state, Speaker::start(), storage);

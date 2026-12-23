@@ -1,0 +1,1420 @@
+//! As abas de rádios, podcasts e YouTube.
+//!
+//! Cada uma é uma busca em cima e uma lista só: o início fica embaixo e cada
+//! pasta aberta entra por cima, numa pilha. Nada disso existe até a pessoa
+//! abrir a aba, e nenhum pedido à internet é feito pela thread da tela.
+
+use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+use std::thread;
+
+use keytune_core::i18n::{fill, tr, trn};
+use keytune_core::tr;
+use keytune_library::Library;
+use keytune_net::podcasts::{self, Episode, Show};
+use keytune_net::radio::{self, Group, Station};
+use keytune_net::youtube::{self, Source, Video};
+use keytune_net::{PAGE_SIZE, Page};
+use wxdragon::prelude::*;
+
+use crate::app::{App, Attempt, Notice, Page as TabPage, Rows, Tab, clock, focused_row, select_row, selected_rows};
+use crate::dialogs;
+use crate::keys::Key;
+
+/// Quantos episódios a lista de novidades mostra.
+const NEW_EPISODES: usize = 200;
+const PARALLEL_FEEDS: usize = 6;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Radio,
+    Podcasts,
+    Youtube,
+}
+
+/// O que uma pasta mostra quando aberta.
+#[derive(Debug, Clone, PartialEq)]
+enum Folder {
+    FavoriteStations,
+    RecentStations,
+    Countries,
+    Country { code: String, name: String },
+    States { code: String, name: String },
+    Tags,
+    Languages,
+    Stations(radio::Query),
+    Subscriptions,
+    NewEpisodes,
+    UnfinishedEpisodes,
+    RecentEpisodes,
+    TopShows(String),
+    PodcastCountries,
+    Show(Box<Show>),
+    SearchShows { text: String, country: String },
+    SearchEpisodes { text: String, country: String },
+    Videos(Source),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum Item {
+    Folder { folder: Folder, title: String, detail: String },
+    Station(Box<Station>),
+    Show(Box<Show>),
+    Episode(Box<Episode>),
+    Video(Box<Video>),
+}
+
+impl Item {
+    fn folder(folder: Folder, title: impl Into<String>, detail: impl Into<String>) -> Self {
+        Self::Folder { folder, title: title.into(), detail: detail.into() }
+    }
+
+    fn id(&self) -> String {
+        match self {
+            Self::Folder { folder, title, .. } => format!("{folder:?}{title}"),
+            Self::Station(station) => station.key(),
+            Self::Show(show) => show.key(),
+            Self::Episode(episode) => episode.key(),
+            Self::Video(video) => video.id.clone(),
+        }
+    }
+
+    /// O caminho e o nome numa playlist. `None` para o que não toca.
+    fn media(&self) -> Option<(String, String)> {
+        match self {
+            Self::Folder { .. } | Self::Show(_) => None,
+            Self::Station(station) => Some((station.media_path(), station.name.clone())),
+            Self::Episode(episode) => Some((episode.media_path(), episode.playlist_label())),
+            Self::Video(video) => Some((video.url(), video.title.clone())),
+        }
+    }
+
+    /// O que abre por cima, e o título da lista nova.
+    fn opens(&self) -> Option<(Folder, String)> {
+        match self {
+            Self::Folder { folder, title, .. } => {
+                let title = match folder {
+                    Folder::Country { name, .. } => tr!("Rádios de {country}", country = name),
+                    Folder::States { name, .. } => tr!("Estados e regiões de {country}", country = name),
+                    Folder::Stations(radio::Query::State { state, .. }) => tr!("Rádios de {place}", place = state),
+                    Folder::Stations(radio::Query::Tag(tag)) => tr!("Gênero {name}", name = tag),
+                    Folder::Stations(radio::Query::Language(name)) => tr!("Idioma {name}", name = name),
+                    Folder::TopShows(code) if !code.is_empty() && !title.contains(' ') => {
+                        tr!("Mais populares em {country}", country = title)
+                    }
+                    _ => title.clone(),
+                };
+                Some((folder.clone(), title))
+            }
+            Self::Show(show) => Some((Folder::Show(show.clone()), show.title.clone())),
+            _ => None,
+        }
+    }
+
+    /// O texto da linha, com o que a biblioteca sabe do item.
+    fn label(&self, local: &Local, inside_show: bool) -> String {
+        match self {
+            Self::Folder { title, detail, .. } if detail.is_empty() => title.clone(),
+            Self::Folder { title, detail, .. } => format!("{title} — {detail}"),
+            Self::Station(station) if local.favorite_keys.contains(&station.key()) => {
+                format!("{} — {}", station.label(), tr("favorita"))
+            }
+            Self::Station(station) => station.label(),
+            Self::Show(show) if local.subscribed_keys.contains(&show.key()) => {
+                tr!("{item} — assinado", item = show.label())
+            }
+            Self::Show(show) => show.label(),
+            Self::Episode(episode) => {
+                let mut parts = vec![episode.title.clone()];
+                // Dentro do podcast o nome dele se repetiria em cada linha.
+                if !inside_show && !episode.podcast_title.is_empty() {
+                    parts.push(episode.podcast_title.clone());
+                }
+                if episode.published_epoch > 0 {
+                    parts.push(date_text(episode.published_epoch));
+                }
+                if episode.duration_ms > 0 {
+                    parts.push(clock(episode.duration_ms));
+                }
+                if episode.is_video() {
+                    parts.push(tr("vídeo"));
+                }
+                let label = parts.join(" — ");
+                match local.episodes.get(&episode.key()) {
+                    Some(0) => tr!("{item} — já ouvido", item = label),
+                    Some(position) => tr!("{item} — parou em {position}", item = label, position = clock(*position)),
+                    None => label,
+                }
+            }
+            Self::Video(video) => video.label(),
+        }
+    }
+}
+
+/// dia/mês/ano. O feed traz a hora em UTC, e um dia de diferença não importa aqui.
+fn date_text(epoch: i64) -> String {
+    // O inverso do calendário gregoriano (algoritmo de Howard Hinnant).
+    let days = epoch.div_euclid(86_400) + 719_468;
+    let era = days.div_euclid(146_097);
+    let day_of_era = days.rem_euclid(146_097);
+    let year_of_era = (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let month = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * month + 2) / 5 + 1;
+    let month = if month < 10 { month + 3 } else { month - 9 };
+    let year = year_of_era + era * 400 + i64::from(month <= 2);
+    format!("{day:02}/{month:02}/{year}")
+}
+
+/// O que a biblioteca guarda de rádios e podcasts.
+#[derive(Debug, Clone, Default)]
+struct Local {
+    favorites: Vec<Station>,
+    recent_stations: Vec<Station>,
+    subscriptions: Vec<Show>,
+    unfinished: Vec<Episode>,
+    recent_episodes: Vec<Episode>,
+    favorite_keys: HashSet<String>,
+    subscribed_keys: HashSet<String>,
+    /// Onde cada episódio parou; 0 para o que já foi ouvido.
+    episodes: HashMap<String, i64>,
+}
+
+impl Local {
+    fn read(library: &Library) -> keytune_library::Result<Self> {
+        fn parse<T: serde::de::DeserializeOwned>(texts: Vec<String>) -> Vec<T> {
+            texts.iter().filter_map(|text| serde_json::from_str(text).ok()).collect()
+        }
+        let favorites: Vec<Station> = parse(library.favorite_stations()?);
+        let subscriptions: Vec<Show> = parse(library.subscriptions()?);
+        let recent_episodes: Vec<Episode> = parse(library.recent_episodes()?);
+        let unfinished = library.unfinished_episodes()?;
+        let unfinished: Vec<(Episode, i64)> = unfinished
+            .into_iter()
+            .filter_map(|(details, position)| Some((serde_json::from_str(&details).ok()?, position)))
+            .collect();
+        let mut episodes: HashMap<String, i64> = recent_episodes.iter().map(|episode| (episode.key(), 0)).collect();
+        episodes.extend(unfinished.iter().map(|(episode, position)| (episode.key(), *position)));
+        Ok(Self {
+            favorite_keys: favorites.iter().map(Station::key).collect(),
+            subscribed_keys: subscriptions.iter().map(Show::key).collect(),
+            recent_stations: parse(library.recent_stations()?),
+            unfinished: unfinished.into_iter().map(|(episode, _)| episode).collect(),
+            favorites,
+            subscriptions,
+            recent_episodes,
+            episodes,
+        })
+    }
+}
+
+fn station_count(count: i64) -> String {
+    if count <= 0 {
+        return String::new();
+    }
+    trn("{count} rádio", "{count} rádios", count).replace("{count}", &count.to_string())
+}
+
+fn group_items(groups: Vec<Group>, folder: impl Fn(&Group) -> Folder) -> Vec<Item> {
+    groups.iter().map(|group| Item::folder(folder(group), group.name.clone(), station_count(group.stations))).collect()
+}
+
+/// Os países da lista de podcasts, com o código de cada um.
+fn regions() -> Vec<(String, String)> {
+    serde_json::from_str(include_str!("../data/regions.json")).unwrap_or_default()
+}
+
+/// Os episódios mais novos de todas as assinaturas.
+fn new_episodes(shows: Vec<Show>) -> Result<Vec<Item>, String> {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let found = std::sync::Mutex::new((Vec::new(), 0usize));
+    thread::scope(|scope| {
+        for _ in 0..PARALLEL_FEEDS.min(shows.len()) {
+            scope.spawn(|| {
+                while let Some(show) = shows.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                    let feed = podcasts::read_feed(show);
+                    let mut found = found.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                    match feed {
+                        Ok((_, episodes)) => found.0.extend(episodes.into_iter().take(NEW_EPISODES)),
+                        Err(_) => found.1 += 1,
+                    }
+                }
+            });
+        }
+    });
+    let (mut episodes, failed) = found.into_inner().unwrap_or_else(std::sync::PoisonError::into_inner);
+    // Sem resposta nenhuma, uma lista vazia daria a entender que não há novidades.
+    if failed > 0 && failed == shows.len() {
+        return Err(tr("Nenhuma das suas assinaturas respondeu. Confira a conexão com a internet."));
+    }
+    episodes.sort_by_key(|episode| std::cmp::Reverse(episode.published_epoch));
+    episodes.truncate(NEW_EPISODES);
+    Ok(episodes.into_iter().map(|episode| Item::Episode(Box::new(episode))).collect())
+}
+
+/// Busca o conteúdo de uma pasta. Roda fora da tela.
+fn load(folder: &Folder, start: usize, local: &Local) -> Result<Page<Item>, String> {
+    let failed = |error: keytune_net::http::Error| error.to_string();
+    let station = |station: Station| Item::Station(Box::new(station));
+    let show = |show: Show| Item::Show(Box::new(show));
+    let episode = |episode: Episode| Item::Episode(Box::new(episode));
+    fn map<T>(page: Page<T>, item: impl Fn(T) -> Item) -> Page<Item> {
+        Page { has_more: page.has_more, items: page.items.into_iter().map(item).collect() }
+    }
+    Ok(match folder {
+        Folder::FavoriteStations => Page::whole(local.favorites.iter().cloned().map(station).collect()),
+        Folder::RecentStations => Page::whole(local.recent_stations.iter().cloned().map(station).collect()),
+        Folder::Subscriptions => Page::whole(local.subscriptions.iter().cloned().map(show).collect()),
+        Folder::UnfinishedEpisodes => Page::whole(local.unfinished.iter().cloned().map(episode).collect()),
+        Folder::RecentEpisodes => Page::whole(local.recent_episodes.iter().cloned().map(episode).collect()),
+        Folder::Country { code, name } => {
+            let top = Folder::Stations(radio::Query::Top { country_code: code.clone() });
+            let states = Folder::States { code: code.clone(), name: name.clone() };
+            Page::whole(vec![
+                Item::folder(top, tr("Mais ouvidas"), ""),
+                Item::folder(states, tr("Por estado ou região"), ""),
+                Item::folder(
+                    Folder::Stations(radio::Query::Country(code.clone())),
+                    tr("Todas, em ordem alfabética"),
+                    "",
+                ),
+            ])
+        }
+        Folder::PodcastCountries => Page::whole(
+            regions().into_iter().map(|(code, name)| Item::folder(Folder::TopShows(code), tr(&name), "")).collect(),
+        ),
+        Folder::Countries => {
+            let country = |group: &Group| Folder::Country { code: group.code.clone(), name: group.name.clone() };
+            Page::whole(group_items(radio::countries().map_err(failed)?, country))
+        }
+        Folder::States { code, .. } => {
+            let state = |group: &Group| {
+                Folder::Stations(radio::Query::State { country_code: code.clone(), state: group.name.clone() })
+            };
+            Page::whole(group_items(radio::states(code).map_err(failed)?, state))
+        }
+        Folder::Tags => {
+            let page = radio::tags(start).map_err(failed)?;
+            let tag = |group: &Group| Folder::Stations(radio::Query::Tag(group.name.clone()));
+            Page { has_more: page.has_more, items: group_items(page.items, tag) }
+        }
+        Folder::Languages => {
+            let language = |group: &Group| Folder::Stations(radio::Query::Language(group.name.clone()));
+            Page::whole(group_items(radio::languages().map_err(failed)?, language))
+        }
+        Folder::Stations(query) => map(radio::stations(query, start).map_err(failed)?, station),
+        Folder::NewEpisodes => Page::whole(new_episodes(local.subscriptions.clone())?),
+        Folder::TopShows(code) => {
+            Page::whole(podcasts::top_shows(code).map_err(failed)?.into_iter().map(show).collect())
+        }
+        Folder::Show(known) => {
+            Page::whole(podcasts::read_feed(known).map_err(failed)?.1.into_iter().map(episode).collect())
+        }
+        Folder::SearchShows { text, country } => {
+            map(podcasts::search_shows(text, country, start).map_err(failed)?, show)
+        }
+        Folder::SearchEpisodes { text, country } => {
+            map(podcasts::search_episodes(text, country, start).map_err(failed)?, episode)
+        }
+        Folder::Videos(source) => {
+            map(youtube::list(source, start).map_err(failed)?, |video| Item::Video(Box::new(video)))
+        }
+    })
+}
+
+/// Uma lista da pilha. A primeira é o início, sem pasta.
+#[derive(Default)]
+struct Level {
+    title: String,
+    folder: Option<Folder>,
+    items: Vec<Item>,
+    has_more: bool,
+    next_start: usize,
+    selected: usize,
+}
+
+pub struct Screen {
+    pub kind: Kind,
+    search: TextCtrl,
+    scope: Option<Choice>,
+    header: StaticText,
+    list: ListCtrl,
+    rows: Rc<RefCell<Rows>>,
+    levels: RefCell<Vec<Level>>,
+    local: RefCell<Local>,
+    /// Só a resposta do último pedido vale.
+    ticket: Cell<u64>,
+    loading: Cell<bool>,
+}
+
+impl Kind {
+    pub fn title(self) -> String {
+        match self {
+            Self::Radio => tr("Rádios online"),
+            Self::Podcasts => tr("Podcasts"),
+            Self::Youtube => "KeyTube".to_owned(),
+        }
+    }
+
+    fn welcome(self) -> String {
+        tr(match self {
+            Self::Radio => "Rádios online. Navegue pela lista, busque uma rádio ou cole o endereço de um stream.",
+            Self::Podcasts => "Podcasts. Navegue pela lista, busque um podcast ou cole o endereço de um feed.",
+            Self::Youtube => "Central do KeyTube. Navegue pela lista, faça uma busca ou cole um link.",
+        })
+    }
+
+    fn error(self) -> String {
+        tr(match self {
+            Self::Radio => "Não foi possível abrir esta lista de rádios agora.",
+            Self::Podcasts => "Não foi possível abrir esta lista de podcasts agora.",
+            Self::Youtube => "Não foi possível abrir este resultado agora.",
+        })
+    }
+}
+
+/// O país do computador: o código e o nome. Vazios quando não dá para saber.
+#[cfg(windows)]
+fn system_region() -> (String, String) {
+    unsafe extern "system" {
+        fn GetUserDefaultGeoName(name: *mut u16, count: i32) -> i32;
+        fn GetGeoInfoEx(location: *const u16, kind: u32, data: *mut u16, count: i32) -> i32;
+    }
+    const FRIENDLY_NAME: u32 = 8;
+    let text = |buffer: &[u16], length: i32| {
+        let length = usize::try_from(length - 1).unwrap_or(0).min(buffer.len());
+        String::from_utf16_lossy(&buffer[..length])
+    };
+    let mut code = [0u16; 16];
+    let mut name = [0u16; 128];
+    // SAFETY: os tamanhos passados são os dos vetores, e `code` termina em zero.
+    let (code_length, name_length) = unsafe {
+        let code_length = GetUserDefaultGeoName(code.as_mut_ptr(), code.len() as i32);
+        (code_length, GetGeoInfoEx(code.as_ptr(), FRIENDLY_NAME, name.as_mut_ptr(), name.len() as i32))
+    };
+    let code = text(&code, code_length);
+    let valid = code.len() == 2 && code.bytes().all(|b| b.is_ascii_alphabetic());
+    if valid { (code, text(&name, name_length)) } else { Default::default() }
+}
+
+#[cfg(not(windows))]
+fn system_region() -> (String, String) {
+    let locale = std::env::var("LANG").unwrap_or_default();
+    let code = locale.split_once('_').and_then(|(_, rest)| rest.get(..2)).unwrap_or_default().to_uppercase();
+    (code.clone(), code)
+}
+
+impl App {
+    fn screen(&self, tab: usize) -> Option<Rc<Screen>> {
+        self.state.borrow().tabs.get(tab)?.screen.clone()
+    }
+
+    fn region(&self) -> (String, String) {
+        let state = self.state.borrow();
+        let code = state.settings.text("radio_country_code").to_owned();
+        if code.is_empty() {
+            return system_region();
+        }
+        let name = state.settings.text("radio_country_name");
+        (code.clone(), if name.is_empty() { code } else { name.to_owned() })
+    }
+
+    fn podcast_region(&self) -> (String, String) {
+        let code = self.state.borrow().settings.text("podcast_country_code").to_owned();
+        match regions().into_iter().find(|(known, _)| *known == code) {
+            Some((code, name)) => (code, tr(&name)),
+            None => self.region(),
+        }
+    }
+
+    fn home(&self, kind: Kind, local: &Local) -> Vec<Item> {
+        let item = |folder, title: &str| Item::folder(folder, tr(title), "");
+        match kind {
+            Kind::Radio => {
+                let mut items = vec![
+                    Item::folder(
+                        Folder::FavoriteStations,
+                        tr("Rádios favoritas"),
+                        station_count(local.favorites.len() as i64),
+                    ),
+                    item(Folder::RecentStations, "Ouvidas recentemente"),
+                ];
+                let (code, name) = self.region();
+                if !code.is_empty() {
+                    let folder = Folder::Country { code, name: name.clone() };
+                    items.push(Item::folder(folder, tr("Rádios do seu país"), name));
+                }
+                let everywhere = radio::Query::Top { country_code: String::new() };
+                items.extend([
+                    item(Folder::Stations(everywhere), "Mais ouvidas no mundo"),
+                    item(Folder::Countries, "Países"),
+                    item(Folder::Tags, "Gêneros"),
+                    item(Folder::Languages, "Idiomas"),
+                ]);
+                items
+            }
+            Kind::Podcasts => {
+                let count = |one: &str, many: &str, count: usize| match count {
+                    0 => String::new(),
+                    _ => trn(one, many, count as i64).replace("{count}", &count.to_string()),
+                };
+                let (code, name) = self.podcast_region();
+                let top = if name.is_empty() {
+                    tr("Mais populares")
+                } else {
+                    tr!("Mais populares em {country}", country = name)
+                };
+                let shows = count("{count} podcast", "{count} podcasts", local.subscriptions.len());
+                let episodes = count("{count} episódio", "{count} episódios", local.unfinished.len());
+                vec![
+                    Item::folder(Folder::Subscriptions, tr("Minhas assinaturas"), shows),
+                    item(Folder::NewEpisodes, "Episódios novos das assinaturas"),
+                    Item::folder(Folder::UnfinishedEpisodes, tr("Continuar ouvindo"), episodes),
+                    item(Folder::RecentEpisodes, "Ouvidos recentemente"),
+                    Item::folder(Folder::TopShows(code), top, ""),
+                    item(Folder::PodcastCountries, "Países"),
+                ]
+            }
+            // Sem conta, o começo é a busca.
+            Kind::Youtube => Vec::new(),
+        }
+    }
+
+    /// Abre a aba ou volta para ela.
+    pub fn open_screen(self: &Rc<Self>, kind: Kind) {
+        let open = {
+            let state = self.state.borrow();
+            state.tabs.iter().position(|tab| tab.screen.as_ref().is_some_and(|screen| screen.kind == kind))
+        };
+        if let Some(tab) = open {
+            self.show_tab(tab, false);
+            self.announce(kind.title(), Notice::Navigation);
+            return;
+        }
+        let (screen, tab) = self.build_screen(kind);
+        let index = {
+            let mut state = self.state.borrow_mut();
+            state.tabs.push(tab);
+            state.tabs.len() - 1
+        };
+        screen.levels.borrow_mut().push(Level {
+            title: tr("Início"),
+            items: self.home(kind, &Local::default()),
+            ..Level::default()
+        });
+        self.show_level(&screen);
+        self.show_tab(index, false);
+        // Com a lista vazia (YouTube), o foco começa na busca.
+        if screen.levels.borrow()[0].items.is_empty() {
+            screen.search.set_focus();
+        }
+        self.announce(kind.welcome(), Notice::Navigation);
+        self.refresh_local(&screen);
+        if kind == Kind::Youtube {
+            self.in_background("youtube", youtube::is_available, |app, found| {
+                if !found {
+                    app.announce(tr("O executável yt-dlp não está disponível."), Notice::Errors);
+                }
+            });
+        }
+    }
+
+    fn build_screen(self: &Rc<Self>, kind: Kind) -> (Rc<Screen>, Tab) {
+        let panel = Panel::builder(&self.ui.notebook).build();
+        let sizer = BoxSizer::builder(Orientation::Vertical).build();
+        let side = SizerFlag::Left | SizerFlag::Right | SizerFlag::Top | SizerFlag::Expand;
+        let label = |text: &str| StaticText::builder(&panel).with_label(&tr(text)).build();
+        let (search_label, scope_label, scopes, list_name) = match kind {
+            Kind::Radio => {
+                let mut scopes = vec![tr("Todo o mundo")];
+                let (code, name) = self.region();
+                if !code.is_empty() {
+                    scopes.push(name);
+                }
+                ("B&uscar rádio ou colar endereço:", "&Onde buscar:", scopes, tr("Rádios online"))
+            }
+            Kind::Podcasts => {
+                let scopes = vec![tr("Podcasts"), tr("Episódios")];
+                ("B&uscar podcast ou colar endereço do feed:", "Buscar &por:", scopes, tr("Podcasts"))
+            }
+            Kind::Youtube => ("B&uscar ou colar link:", "", Vec::new(), "KeyTube".to_owned()),
+        };
+        let caption = label(search_label);
+        let search = TextCtrl::builder(&panel).with_style(TextCtrlStyle::ProcessEnter).build();
+        sizer.add(&caption, 0, side, 10);
+        sizer.add(&search, 0, side, 10);
+        let scope = (!scopes.is_empty()).then(|| {
+            let caption = label(scope_label);
+            let choice = Choice::builder(&panel).with_choices(scopes).build();
+            choice.set_selection(0);
+            sizer.add(&caption, 0, side, 10);
+            sizer.add(&choice, 0, side, 10);
+            choice
+        });
+        let header = StaticText::builder(&panel).build();
+        let list = ListCtrl::builder(&panel)
+            .with_style(ListCtrlStyle::Report | ListCtrlStyle::Virtual | ListCtrlStyle::NoHeader)
+            .build();
+        list.set_accessibility_label(&list_name);
+        list.insert_column(0, "", ListColumnFormat::Left, 700);
+        let rows = Rc::new(RefCell::new(Rows::default()));
+        let shown = rows.clone();
+        list.set_virtual_text_callback(move |row, _| shown.borrow().text(row));
+        panel.on_size(move |event| {
+            list.set_column_width(0, (panel.get_client_size().width - 40).max(40));
+            event.skip(true);
+        });
+        sizer.add(&header, 0, side, 10);
+        sizer.add(&list, 1, SizerFlag::All | SizerFlag::Expand, 10);
+        let actions = Button::builder(&panel).with_label(&tr("&Ações...")).build();
+        sizer.add(&actions, 0, SizerFlag::Left | SizerFlag::Bottom, 10);
+        panel.set_sizer(sizer, true);
+
+        let screen = Rc::new(Screen {
+            kind,
+            search,
+            scope,
+            header,
+            list,
+            rows: rows.clone(),
+            levels: RefCell::default(),
+            local: RefCell::default(),
+            ticket: Cell::new(0),
+            loading: Cell::new(false),
+        });
+        let (app, this) = (self.clone(), screen.clone());
+        actions.on_click(move |_| app.show_screen_menu(&this));
+        let (app, this) = (self.clone(), screen.clone());
+        list.on_item_activated(move |_| app.activate(&this, true));
+        self.ui.notebook.add_page(&panel, &kind.title(), false, None);
+        let page = TabPage { panel, header, list, surface: panel };
+        let playlist = keytune_core::playlist::Playlist::new(kind.title());
+        let tab = Tab { screen: Some(screen.clone()), ..Tab::new(playlist, page, rows) };
+        (screen, tab)
+    }
+
+    /// Lê de novo o que a biblioteca sabe e atualiza as linhas.
+    fn refresh_local(self: &Rc<Self>, screen: &Rc<Screen>) {
+        let screen = screen.clone();
+        self.read_local(move |app, local| {
+            {
+                let mut levels = screen.levels.borrow_mut();
+                for level in levels.iter_mut() {
+                    match &level.folder {
+                        None => level.items = app.home(screen.kind, &local),
+                        Some(
+                            folder @ (Folder::FavoriteStations
+                            | Folder::RecentStations
+                            | Folder::Subscriptions
+                            | Folder::UnfinishedEpisodes
+                            | Folder::RecentEpisodes),
+                        ) => {
+                            if let Ok(page) = load(folder, 0, &local) {
+                                level.items = page.items;
+                            }
+                        }
+                        Some(_) => {}
+                    }
+                }
+            }
+            screen.local.replace(local);
+            app.keep_selection(&screen);
+            app.show_level(&screen);
+        });
+    }
+
+    fn read_local(&self, done: impl FnOnce(&Rc<Self>, Local) + 'static) {
+        self.ask_library_or(|library| Local::read(library), Local::default, done);
+    }
+
+    fn keep_selection(&self, screen: &Screen) {
+        if let Some(level) = screen.levels.borrow_mut().last_mut() {
+            level.selected = focused_row(&screen.list).unwrap_or(level.selected);
+        }
+    }
+
+    /// Mostra a lista do topo da pilha.
+    fn show_level(&self, screen: &Screen) {
+        let (labels, selected, summary) = {
+            let levels = screen.levels.borrow();
+            let Some(level) = levels.last() else { return };
+            let local = screen.local.borrow();
+            let inside_show = matches!(level.folder, Some(Folder::Show(_)));
+            let labels: Vec<String> = level.items.iter().map(|item| item.label(&local, inside_show)).collect();
+            let summary = if screen.loading.get() { tr("Carregando…") } else { summary(level, true) };
+            (labels, level.selected, summary)
+        };
+        let count = labels.len();
+        screen.rows.borrow_mut().labels = labels;
+        screen.list.set_item_count(count as i64);
+        screen.list.refresh(true, None);
+        if count > 0 {
+            select_row(&screen.list, selected.min(count - 1));
+        }
+        screen.header.set_label(&summary);
+    }
+
+    /// Abre uma pasta por cima da lista atual ou, na busca, por cima do início.
+    fn open_level(self: &Rc<Self>, screen: &Rc<Screen>, folder: Folder, title: String, from_home: bool) {
+        self.keep_selection(screen);
+        let level = Level { title, folder: Some(folder), ..Level::default() };
+        self.fetch(screen, level, move |app, screen, level| {
+            {
+                let mut levels = screen.levels.borrow_mut();
+                if from_home {
+                    levels.truncate(1);
+                }
+                levels.push(level);
+            }
+            app.show_level(screen);
+            let (text, has_items) = {
+                let levels = screen.levels.borrow();
+                let level = &levels[levels.len() - 1];
+                (summary(level, false), !level.items.is_empty())
+            };
+            if from_home && has_items {
+                screen.list.set_focus();
+            }
+            app.announce(text, Notice::Navigation);
+        });
+    }
+
+    /// Pede a página seguinte de `level` e entrega a lista completada a `done`.
+    fn fetch(
+        self: &Rc<Self>,
+        screen: &Rc<Screen>,
+        level: Level,
+        done: impl FnOnce(&Rc<Self>, &Rc<Screen>, Level) + 'static,
+    ) {
+        let ticket = screen.ticket.get() + 1;
+        screen.ticket.set(ticket);
+        screen.loading.set(true);
+        screen.header.set_label(&tr("Carregando…"));
+        let screen = screen.clone();
+        self.read_local(move |app, local| {
+            screen.local.replace(local.clone());
+            let Some(folder) = level.folder.clone() else { return };
+            let start = level.next_start;
+            let work = move || load(&folder, start, &local);
+            app.in_background("online", work, move |app, found| {
+                if screen.ticket.get() != ticket {
+                    return;
+                }
+                screen.loading.set(false);
+                match found {
+                    Ok(page) => {
+                        let mut level = level;
+                        let known: HashSet<String> = level.items.iter().map(Item::id).collect();
+                        let new: Vec<Item> =
+                            page.items.into_iter().filter(|item| !known.contains(&item.id())).collect();
+                        // Uma página sem nada de novo encerra a lista.
+                        level.has_more = page.has_more && !new.is_empty();
+                        level.next_start = start + PAGE_SIZE;
+                        level.items.extend(new);
+                        // Um feed colado só ganha nome depois de lido.
+                        if let (Some(Folder::Show(_)), Some(Item::Episode(episode))) =
+                            (&level.folder, level.items.first())
+                        {
+                            level.title.clone_from(&episode.podcast_title);
+                        }
+                        done(app, &screen, level);
+                    }
+                    Err(detail) => {
+                        app.show_level(&screen);
+                        let mut text = screen.kind.error();
+                        if !detail.is_empty() {
+                            text = format!("{text}\n\n{}", tr!("Detalhes: {detail}", detail = detail));
+                        }
+                        dialogs::warn(&app.ui.frame, &screen.kind.title(), &text);
+                    }
+                }
+            });
+        });
+    }
+
+    fn load_more(self: &Rc<Self>, screen: &Rc<Screen>) -> bool {
+        let level = {
+            let mut levels = screen.levels.borrow_mut();
+            let Some(level) = levels.last_mut() else { return false };
+            if !level.has_more || screen.loading.get() || focused_row(&screen.list) != level.items.len().checked_sub(1)
+            {
+                return false;
+            }
+            level.selected = level.items.len();
+            // Uma cópia: se a página falhar ou a pessoa voltar, a lista fica como está.
+            Level {
+                title: level.title.clone(),
+                folder: level.folder.clone(),
+                items: level.items.clone(),
+                has_more: true,
+                next_start: level.next_start,
+                selected: level.items.len(),
+            }
+        };
+        self.announce(tr("Carregando mais itens."), Notice::Progress);
+        let before = level.items.len();
+        self.fetch(screen, level, move |app, screen, level| {
+            let total = level.items.len();
+            if let Some(top) = screen.levels.borrow_mut().last_mut() {
+                *top = level;
+            }
+            app.show_level(screen);
+            let text = match total - before {
+                0 => tr("Fim da lista: não há mais itens."),
+                new => {
+                    let text =
+                        trn("Mais {count} item. Total: {total}.", "Mais {count} itens. Total: {total}.", new as i64);
+                    fill(&text, &[("count", &new.to_string()), ("total", &total.to_string())])
+                }
+            };
+            app.announce(text, Notice::Navigation);
+        });
+        true
+    }
+
+    fn go_back(&self, screen: &Screen) {
+        if screen.levels.borrow().len() < 2 {
+            self.announce(tr("Não há lista anterior para voltar."), Notice::Errors);
+            return;
+        }
+        // O pedido em curso era da lista que saiu.
+        screen.ticket.set(screen.ticket.get() + 1);
+        screen.loading.set(false);
+        screen.levels.borrow_mut().pop();
+        self.show_level(screen);
+        let text = screen.levels.borrow().last().map(|level| summary(level, false));
+        self.announce(text.unwrap_or_default(), Notice::Navigation);
+    }
+
+    /// F5: lê de novo a lista atual.
+    fn reload(self: &Rc<Self>, screen: &Rc<Screen>) {
+        if screen.loading.get() {
+            return;
+        }
+        self.keep_selection(screen);
+        let level = screen.levels.borrow().last().map(|level| Level {
+            title: level.title.clone(),
+            folder: level.folder.clone(),
+            selected: level.selected,
+            ..Level::default()
+        });
+        let Some(level) = level else { return };
+        if level.folder.is_none() {
+            self.refresh_local(screen);
+            return;
+        }
+        self.announce(tr!("Atualizando {title}.", title = level.title), Notice::Progress);
+        self.fetch(screen, level, |app, screen, level| {
+            let text = summary(&level, false);
+            if let Some(top) = screen.levels.borrow_mut().last_mut() {
+                *top = level;
+            }
+            app.show_level(screen);
+            app.announce(text, Notice::Navigation);
+        });
+    }
+
+    fn run_search(self: &Rc<Self>, screen: &Rc<Screen>) {
+        let text = screen.search.get_value().trim().to_owned();
+        let scope = screen.scope.and_then(|scope| scope.get_selection()).unwrap_or(0);
+        if text.is_empty() {
+            let message = match screen.kind {
+                Kind::Radio => "Digite o nome de uma rádio para pesquisar.",
+                Kind::Podcasts => "Digite o nome de um podcast para pesquisar.",
+                Kind::Youtube => "Digite um texto para localizar.",
+            };
+            self.announce(tr(message), Notice::Errors);
+            return;
+        }
+        let folder = match screen.kind {
+            Kind::Radio => {
+                if let Some(station) = Station::custom("", &text) {
+                    self.play_items(screen, vec![Item::Station(Box::new(station))], true);
+                    return;
+                }
+                let country_code = if scope == 1 { self.region().0 } else { String::new() };
+                Folder::Stations(radio::Query::Name { text: text.clone(), country_code })
+            }
+            Kind::Podcasts => {
+                if let Some(show) = Show::custom(&text) {
+                    self.announce(tr("Abrindo o feed."), Notice::Progress);
+                    let title = show.title.clone();
+                    self.open_level(screen, Folder::Show(Box::new(show)), title, true);
+                    return;
+                }
+                let country = self.podcast_region().0;
+                if scope == 1 {
+                    let title = tr!("Episódios com {query}", query = text);
+                    self.announce(tr!("Pesquisando {query}.", query = text), Notice::Progress);
+                    self.open_level(screen, Folder::SearchEpisodes { text, country }, title, true);
+                    return;
+                }
+                Folder::SearchShows { text: text.clone(), country }
+            }
+            Kind::Youtube if text.contains("://") => {
+                if let Some(id) = keytune_core::bookmarks::youtube_video_id(&text)
+                    && !text.contains("list=")
+                {
+                    let video =
+                        Video { id: id.to_owned(), title: text.clone(), channel: String::new(), duration_ms: 0 };
+                    self.play_items(screen, vec![Item::Video(Box::new(video))], true);
+                    return;
+                }
+                Folder::Videos(Source::List(text.clone()))
+            }
+            Kind::Youtube => Folder::Videos(Source::Search(text.clone())),
+        };
+        self.announce(tr!("Pesquisando {query}.", query = text), Notice::Progress);
+        self.open_level(screen, folder, tr!("Busca por {query}", query = text), true);
+    }
+
+    fn selected_items(&self, screen: &Screen) -> Vec<Item> {
+        let rows = selected_rows(&screen.list);
+        let levels = screen.levels.borrow();
+        let Some(level) = levels.last() else { return Vec::new() };
+        rows.iter().filter_map(|row| level.items.get(*row).cloned()).collect()
+    }
+
+    /// Enter: entra na pasta ou toca. `play` falso só adiciona.
+    fn activate(self: &Rc<Self>, screen: &Rc<Screen>, play: bool) {
+        let items = self.selected_items(screen);
+        if let [item] = items.as_slice()
+            && let Some((folder, title)) = item.opens()
+        {
+            if play && !screen.loading.get() {
+                self.announce(tr!("Abrindo {title}.", title = title), Notice::Navigation);
+                self.open_level(screen, folder, title, false);
+            }
+            return;
+        }
+        self.play_items(screen, items, play);
+    }
+
+    fn play_items(self: &Rc<Self>, screen: &Rc<Screen>, items: Vec<Item>, play: bool) {
+        let media: Vec<(String, String)> = items.iter().filter_map(Item::media).collect();
+        let Some((first, name)) = media.first().cloned() else {
+            let text = match screen.kind {
+                Kind::Radio => "Selecione ao menos uma rádio.",
+                Kind::Podcasts => "Selecione ao menos um episódio.",
+                Kind::Youtube => "Nenhum item selecionado.",
+            };
+            self.announce(tr(text), Notice::Errors);
+            return;
+        };
+        self.remember_items(&items);
+        let tab = self.playlist_tab();
+        let (added, index, title) = {
+            let mut state = self.state.borrow_mut();
+            let playlist = &mut state.tabs[tab].playlist;
+            let was_empty = playlist.is_empty();
+            let added = playlist.append(media.into_iter().map(|(path, label)| (path, Some(label)))).len();
+            if was_empty {
+                playlist.title = keytune_core::playlist::build_title(playlist.labels());
+            }
+            (added, playlist.index_of(&first), playlist.title.clone())
+        };
+        self.refresh_tab_title(tab);
+        self.refresh_list(tab);
+        if let (true, Some(index)) = (play, index) {
+            self.state.borrow_mut().tabs[tab].playlist.select(index);
+            let start_ms = self.resume_position(tab);
+            let announcement = Some(tr!("Tocando {name}.", name = name));
+            self.play_current(tab, start_ms, false, Attempt { announcement, ..Attempt::default() });
+            return;
+        }
+        let count = added as i64;
+        let text = match (screen.kind, added) {
+            (Kind::Radio, 0) => tr!("As rádios selecionadas já estavam em {title}.", title = title),
+            (Kind::Podcasts, 0) => tr!("Os episódios selecionados já estavam em {title}.", title = title),
+            (_, 0) => tr!("Os itens já estavam em {title}.", title = title),
+            (kind, _) => {
+                let text = match kind {
+                    Kind::Radio => trn(
+                        "{count} rádio adicionada a {title}, sem tocar.",
+                        "{count} rádios adicionadas a {title}, sem tocar.",
+                        count,
+                    ),
+                    Kind::Podcasts => trn(
+                        "{count} episódio adicionado a {title}, sem tocar.",
+                        "{count} episódios adicionados a {title}, sem tocar.",
+                        count,
+                    ),
+                    Kind::Youtube => trn(
+                        "{count} item adicionado a {title}, sem tocar.",
+                        "{count} itens adicionados a {title}, sem tocar.",
+                        count,
+                    ),
+                };
+                fill(&text, &[("count", &count.to_string()), ("title", &title)])
+            }
+        };
+        self.announce(text, Notice::Confirmations);
+    }
+
+    /// Com os dados na biblioteca, a rádio e o episódio são reconhecidos depois.
+    fn remember_items(&self, items: &[Item]) {
+        let mut saved = Vec::new();
+        for item in items {
+            let Some((path, label)) = item.media() else { continue };
+            match item {
+                Item::Station(station) => saved.push((path, label, None, serde_json::to_string(station))),
+                Item::Episode(episode) => {
+                    let key = podcasts::feed_key(&episode.feed_url);
+                    saved.push((path, label, Some(key), serde_json::to_string(episode)));
+                }
+                _ => {}
+            }
+        }
+        self.tell_library(move |library| {
+            for (path, label, feed, details) in saved {
+                let Ok(details) = details else { continue };
+                match feed {
+                    Some(feed) => library.save_episode(&path, &label, &feed, &details)?,
+                    None => library.save_station(&path, &label, &details)?,
+                }
+            }
+            Ok(())
+        });
+    }
+
+    /// Ctrl+D: favorita a rádio ou assina o podcast.
+    fn toggle_saved(self: &Rc<Self>, screen: &Rc<Screen>) {
+        let items = self.selected_items(screen);
+        let local = screen.local.borrow().clone();
+        match items.as_slice() {
+            [Item::Station(station)] => {
+                let favorite = !local.favorite_keys.contains(&station.key());
+                self.set_station_favorite(screen, station, favorite);
+            }
+            [Item::Show(show)] => self.set_subscribed(screen, show, !local.subscribed_keys.contains(&show.key())),
+            [Item::Episode(episode)] if !episode.feed_url.is_empty() => {
+                let show = Show {
+                    title: episode.podcast_title.clone(),
+                    feed_url: episode.feed_url.clone(),
+                    ..Show::default()
+                };
+                self.set_subscribed(screen, &show, !local.subscribed_keys.contains(&show.key()));
+            }
+            _ => {
+                let text = match screen.kind {
+                    Kind::Radio => "Selecione uma rádio para favoritar.",
+                    Kind::Podcasts => "Selecione um podcast ou um episódio para assinar.",
+                    Kind::Youtube => "Nenhum item selecionado para favoritar.",
+                };
+                self.announce(tr(text), Notice::Errors);
+            }
+        }
+    }
+
+    fn set_station_favorite(self: &Rc<Self>, screen: &Rc<Screen>, station: &Station, favorite: bool) {
+        let (path, name) = (station.media_path(), station.name.clone());
+        let details = serde_json::to_string(station).unwrap_or_default();
+        let (screen, label) = (screen.clone(), name.clone());
+        let work = move |library: &mut Library| {
+            library.save_station(&path, &label, &details)?;
+            library.set_favorite(&path, favorite, &label)
+        };
+        self.change_saved(screen, work, move || {
+            if favorite {
+                tr!("{name} adicionada às rádios favoritas.", name = name)
+            } else {
+                tr!("{name} removida das rádios favoritas.", name = name)
+            }
+        });
+    }
+
+    fn set_subscribed(self: &Rc<Self>, screen: &Rc<Screen>, show: &Show, subscribed: bool) {
+        let show = show.clone();
+        let name = show.title.clone();
+        let work = move |library: &mut Library| {
+            if !subscribed {
+                return library.unsubscribe(&show.key());
+            }
+            let details = serde_json::to_string(&show).unwrap_or_default();
+            library.subscribe(&show.key(), &show.feed_url, &show.title, &details)
+        };
+        self.change_saved(screen.clone(), work, move || {
+            if subscribed {
+                tr!("Assinatura de {name} feita.", name = name)
+            } else {
+                tr!("Assinatura de {name} cancelada.", name = name)
+            }
+        });
+    }
+
+    fn change_saved(
+        self: &Rc<Self>,
+        screen: Rc<Screen>,
+        work: impl FnOnce(&mut Library) -> keytune_library::Result<()> + Send + 'static,
+        text: impl FnOnce() -> String + 'static,
+    ) {
+        if !self.has_library() {
+            return;
+        }
+        self.ask_library(work, move |app, done| {
+            if done.is_none() {
+                app.announce(tr("A biblioteca inteligente não está disponível agora."), Notice::Errors);
+                return;
+            }
+            app.announce(text(), Notice::Confirmations);
+            app.refresh_local(&screen);
+        });
+    }
+
+    fn copy_address(&self, screen: &Screen) {
+        let (address, text) = match self.selected_items(screen).as_slice() {
+            [Item::Station(station)] => (station.stream_url.clone(), "Endereço do stream copiado."),
+            [Item::Show(show)] => (show.feed_url.clone(), "Endereço do feed copiado."),
+            [Item::Episode(episode)] => (episode.enclosure_url.clone(), "Endereço do episódio copiado."),
+            [Item::Video(video)] => (video.url(), "Item copiado."),
+            _ => return self.announce(tr("Nenhum item selecionado para copiar."), Notice::Errors),
+        };
+        self.copy_text(&address, tr(text));
+    }
+
+    fn show_details(&self, item: &Item) {
+        let line = |template: &str, value: &str| (!value.is_empty()).then(|| fill(&tr(template), &[("value", value)]));
+        let count = |count: i64| if count > 0 { count.to_string() } else { String::new() };
+        let (name, lines, description) = match item {
+            Item::Station(station) => (
+                station.name.clone(),
+                vec![
+                    line("Nome: {value}", &station.name),
+                    line("País: {value}", &station.country),
+                    line("Estado ou região: {value}", &station.state),
+                    line("Idioma: {value}", &station.language),
+                    line("Gêneros: {value}", &station.tags.join(", ")),
+                    line("Qualidade: {value}", &station.quality()),
+                    line("Votos: {value}", &count(station.votes)),
+                    line("Ouvintes nas últimas 24 horas: {value}", &count(station.click_count)),
+                    line("Site: {value}", &station.homepage),
+                    line("Stream: {value}", &station.stream_url),
+                ],
+                String::new(),
+            ),
+            Item::Show(show) => (
+                show.title.clone(),
+                vec![
+                    line("Nome: {value}", &show.title),
+                    line("Autor: {value}", &show.author),
+                    line("Gênero: {value}", &show.genre),
+                    line("Episódios: {value}", &count(show.episode_count)),
+                    line("Site: {value}", &show.website),
+                    line("Feed: {value}", &show.feed_url),
+                ],
+                show.description.clone(),
+            ),
+            Item::Episode(episode) => {
+                let date = if episode.published_epoch > 0 { date_text(episode.published_epoch) } else { String::new() };
+                let duration = if episode.duration_ms > 0 { clock(episode.duration_ms) } else { String::new() };
+                (
+                    episode.title.clone(),
+                    vec![
+                        line("Episódio: {value}", &episode.title),
+                        line("Podcast: {value}", &episode.podcast_title),
+                        line("Publicado em: {value}", &date),
+                        line("Duração: {value}", &duration),
+                        line("Tipo: {value}", &tr(if episode.is_video() { "vídeo" } else { "áudio" })),
+                        line("Página do episódio: {value}", &episode.link),
+                        line("Arquivo: {value}", &episode.enclosure_url),
+                    ],
+                    episode.description.clone(),
+                )
+            }
+            _ => return,
+        };
+        let mut text = lines.into_iter().flatten().collect::<Vec<_>>().join("\n");
+        if !description.is_empty() {
+            text = format!("{text}\n\n{description}");
+        }
+        dialogs::read_text(&self.ui.frame, &tr!("Detalhes de {title}", title = name), &tr("Detalhes"), &text);
+    }
+
+    fn vote(&self, station: &Station) {
+        let (id, name) = (station.station_uuid.clone(), station.name.clone());
+        self.in_background(
+            "voto",
+            move || radio::vote(&id),
+            move |app, answer| match answer {
+                Ok(None) => app.announce(tr!("Voto registrado para {name}.", name = name), Notice::Confirmations),
+                Ok(Some(detail)) if !detail.is_empty() => {
+                    app.announce(tr!("O diretório não aceitou o voto: {detail}", detail = detail), Notice::Errors);
+                }
+                _ => app.announce(tr("Não foi possível votar nesta rádio agora."), Notice::Errors),
+            },
+        );
+    }
+
+    fn show_screen_menu(self: &Rc<Self>, screen: &Rc<Screen>) {
+        type Command = Box<dyn Fn(&Rc<App>, &Rc<Screen>)>;
+        let items = self.selected_items(screen);
+        let single = (items.len() == 1).then(|| items[0].clone());
+        let local = screen.local.borrow();
+        let mut commands: Vec<(String, bool, Command)> = vec![
+            (
+                tr("Tocar (Enter)"),
+                items.iter().any(|item| item.media().is_some()),
+                Box::new(|app, screen| app.play_items(screen, app.selected_items(screen), true)),
+            ),
+            (
+                tr("Adicionar sem tocar (Shift+Enter)"),
+                items.iter().any(|item| item.media().is_some()),
+                Box::new(|app, screen| app.play_items(screen, app.selected_items(screen), false)),
+            ),
+            (
+                tr("Ver conteúdo (Seta para a direita)"),
+                single.as_ref().is_some_and(|item| item.opens().is_some()),
+                Box::new(|app, screen| app.activate(screen, true)),
+            ),
+            (
+                tr("Voltar à lista anterior (Backspace)"),
+                screen.levels.borrow().len() > 1,
+                Box::new(|app, screen| app.go_back(screen)),
+            ),
+            (tr("Atualizar a lista (F5)"), true, Box::new(|app, screen| app.reload(screen))),
+        ];
+        let saved: Command = Box::new(|app, screen| app.toggle_saved(screen));
+        match &single {
+            Some(Item::Station(station)) => {
+                let favorite = local.favorite_keys.contains(&station.key());
+                let text = if favorite { "Remover das favoritas (Ctrl+D)" } else { "Adicionar às favoritas (Ctrl+D)" };
+                commands.push((tr(text), true, saved));
+                let voted = station.clone();
+                let text = tr("Votar nesta rádio no diretório");
+                commands.push((text, !station.station_uuid.is_empty(), Box::new(move |app, _| app.vote(&voted))));
+            }
+            Some(Item::Show(show)) => {
+                let subscribed = local.subscribed_keys.contains(&show.key());
+                let text = if subscribed {
+                    tr!("Cancelar a assinatura de {name} (Ctrl+D)", name = show.title)
+                } else {
+                    tr!("Assinar {name} (Ctrl+D)", name = show.title)
+                };
+                commands.push((text.replace('&', "&&"), true, saved));
+            }
+            Some(Item::Folder { folder: Folder::Country { code, name }, .. }) => {
+                let text = tr!("Definir {country} como o meu país", country = name).replace('&', "&&");
+                let (code, name) = (code.clone(), name.clone());
+                let set: Command = Box::new(move |app, screen| {
+                    app.set_setting("radio_country_code", code.clone());
+                    app.set_setting("radio_country_name", name.clone());
+                    app.refresh_local(screen);
+                    let text = tr!("{country} definido como o seu país nas rádios online.", country = name);
+                    app.announce(text, Notice::Confirmations);
+                });
+                commands.push((text, true, set));
+            }
+            _ => {}
+        }
+        if let Some(item @ (Item::Station(_) | Item::Show(_) | Item::Episode(_))) = single {
+            commands.push((tr("Ver detalhes"), true, Box::new(move |app, _| app.show_details(&item))));
+        }
+        commands.push((
+            tr("Copiar o endereço (Ctrl+C)"),
+            items.len() == 1,
+            Box::new(|app, screen| app.copy_address(screen)),
+        ));
+        match screen.kind {
+            Kind::Radio => {
+                let add: Command = Box::new(|app, screen| app.add_station(screen));
+                commands.push((tr("Adicionar rádio manualmente..."), true, add));
+            }
+            Kind::Podcasts => {
+                let import: Command = Box::new(|app, screen| app.import_opml(screen));
+                commands.push((tr("Importar assinaturas (OPML)..."), true, import));
+                let export: Command = Box::new(|app, screen| app.export_opml(screen));
+                commands.push((tr("Exportar assinaturas (OPML)..."), true, export));
+            }
+            Kind::Youtube => {}
+        }
+        drop(local);
+
+        const FIRST: i32 = 7600;
+        let mut menu = Menu::builder().build();
+        for (index, (text, enabled, _)) in commands.iter().enumerate() {
+            menu.append(FIRST + index as i32, text, "", ItemKind::Normal);
+            menu.enable_item(FIRST + index as i32, *enabled);
+        }
+        let (app, this) = (self.clone(), screen.clone());
+        menu.on_selected(move |event| {
+            if let Some((.., run)) = usize::try_from(event.get_id() - FIRST).ok().and_then(|index| commands.get(index))
+            {
+                run(&app, &this);
+            }
+        });
+        screen.list.popup_menu(&mut menu, None);
+    }
+
+    /// Cadastra uma rádio que não está no diretório e a leva às favoritas.
+    fn add_station(self: &Rc<Self>, screen: &Rc<Screen>) {
+        let title = tr("Adicionar rádio manualmente");
+        let Some(name) = dialogs::ask_text(&self.ui.frame, &title, &tr("&Nome da rádio"), "") else { return };
+        let Some(address) = dialogs::ask_text(&self.ui.frame, &title, &tr("&Endereço do stream ou M3U"), "") else {
+            return;
+        };
+        match Station::custom(&name, &address) {
+            Some(station) => self.set_station_favorite(screen, &station, true),
+            None => {
+                let text = tr("Não foi possível reconhecer este endereço como um stream de rádio válido.");
+                dialogs::warn(&self.ui.frame, &tr("Endereço inválido"), &text);
+            }
+        }
+    }
+
+    fn import_opml(self: &Rc<Self>, screen: &Rc<Screen>) {
+        let title = tr("Importar assinaturas de podcasts");
+        let Some(path) = dialogs::open_file(&self.ui.frame, &title, &opml_wildcard()) else { return };
+        let read = move || {
+            let text = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
+            podcasts::parse_opml(&text).map_err(|error| error.to_string())
+        };
+        let screen = screen.clone();
+        self.in_background("opml", read, move |app, shows| {
+            let shows = match shows {
+                Ok(shows) => shows,
+                Err(detail) => {
+                    let text = tr(
+                        "Não foi possível importar as assinaturas deste arquivo. Ele precisa ser um OPML de podcasts.",
+                    );
+                    let text = format!("{text}\n\n{}", tr!("Detalhes: {detail}", detail = detail));
+                    return dialogs::warn(&app.ui.frame, &tr("Podcasts"), &text);
+                }
+            };
+            if shows.is_empty() {
+                return app.announce(tr("O arquivo não tem nenhum podcast para assinar."), Notice::Errors);
+            }
+            let total = shows.len();
+            let known = screen.local.borrow().subscribed_keys.clone();
+            let new: Vec<Show> = shows.into_iter().filter(|show| !known.contains(&show.key())).collect();
+            let (count, already) = (new.len() as i64, (total - new.len()) as i64);
+            let work = move |library: &mut Library| {
+                new.iter().try_for_each(|show| {
+                    let details = serde_json::to_string(show).unwrap_or_default();
+                    library.subscribe(&show.key(), &show.feed_url, &show.title, &details)
+                })
+            };
+            app.change_saved(screen, work, move || {
+                let mut text = trn("{count} podcast assinado.", "{count} podcasts assinados.", count)
+                    .replace("{count}", &count.to_string());
+                if already > 0 {
+                    let known = trn("{count} já era assinado.", "{count} já eram assinados.", already);
+                    text = format!("{text} {}", known.replace("{count}", &already.to_string()));
+                }
+                text
+            });
+        });
+    }
+
+    fn export_opml(&self, screen: &Screen) {
+        let title = tr("Exportar assinaturas de podcasts");
+        let shows = screen.local.borrow().subscriptions.clone();
+        if shows.is_empty() {
+            self.announce(tr("Nenhuma assinatura para exportar."), Notice::Errors);
+            return;
+        }
+        let Some(path) = dialogs::save_file(&self.ui.frame, &title, "podcasts.opml", &opml_wildcard()) else { return };
+        let count = shows.len() as i64;
+        let name = keytune_core::paths::basename(&path).to_owned();
+        let write = move || std::fs::write(path, podcasts::build_opml(&shows));
+        self.in_background("opml", write, move |app, done| match done {
+            Ok(()) => {
+                let text = trn(
+                    "{count} assinatura exportada para {name}.",
+                    "{count} assinaturas exportadas para {name}.",
+                    count,
+                );
+                app.announce(fill(&text, &[("count", &count.to_string()), ("name", &name)]), Notice::Confirmations);
+            }
+            Err(error) => {
+                let text = tr("Não foi possível gravar o arquivo de assinaturas.");
+                let text = format!("{text}\n\n{}", tr!("Detalhes: {detail}", detail = error));
+                dialogs::warn(&app.ui.frame, &tr("Podcasts"), &text);
+            }
+        });
+    }
+
+    /// As teclas de uma aba destas. `false` deixa o controle em foco ficar com ela.
+    pub fn on_screen_key(self: &Rc<Self>, tab: usize, key: Key) -> Option<bool> {
+        let screen = self.screen(tab)?;
+        let shortcut = key.shortcut()?;
+        if shortcut == "Escape" {
+            self.run("close_tab");
+            return Some(true);
+        }
+        if screen.search.has_focus() {
+            return match shortcut.as_str() {
+                "Enter" => {
+                    self.run_search(&screen);
+                    Some(true)
+                }
+                // Copiar e colar são do campo de texto.
+                "Ctrl+C" | "Ctrl+V" | "Ctrl+X" | "Ctrl+A" | "Ctrl+Z" => Some(false),
+                _ => None,
+            };
+        }
+        if !screen.list.has_focus() {
+            return None;
+        }
+        match shortcut.as_str() {
+            "Enter" => self.activate(&screen, true),
+            "Shift+Enter" => self.activate(&screen, false),
+            "Right" if matches!(self.selected_items(&screen).as_slice(), [item] if item.opens().is_some()) => {
+                self.activate(&screen, true);
+            }
+            "Back" | "Alt+Left" => self.go_back(&screen),
+            "Left" if screen.levels.borrow().len() > 1 => self.go_back(&screen),
+            "Down" | "PageDown" => return self.load_more(&screen).then_some(true).or(Some(false)),
+            "Ctrl+D" => self.toggle_saved(&screen),
+            "Ctrl+C" => self.copy_address(&screen),
+            "F5" => self.reload(&screen),
+            "Shift+F10" | "Menu" => self.show_screen_menu(&screen),
+            _ => return None,
+        }
+        Some(true)
+    }
+}
+
+fn opml_wildcard() -> String {
+    format!("{}|*.opml;*.xml", tr("Arquivos OPML (*.opml;*.xml)"))
+}
+
+/// "Países: 200 itens."
+fn summary(level: &Level, with_hint: bool) -> String {
+    let count = level.items.len();
+    if count == 0 {
+        return tr!("{title}: nenhum item.", title = level.title);
+    }
+    let text = trn("{title}: {count} item.", "{title}: {count} itens.", count as i64);
+    let text = fill(&text, &[("title", &level.title), ("count", &count.to_string())]);
+    if with_hint && level.has_more {
+        return format!("{text} {}", tr("Desça até o fim da lista para carregar mais."));
+    }
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dates_and_labels() {
+        assert_eq!(date_text(0), "01/01/1970");
+        assert_eq!(date_text(1_709_164_800), "29/02/2024");
+        let episode = Episode {
+            title: "Ep".into(),
+            podcast_title: "Pod".into(),
+            enclosure_url: "https://x/e.mp3".into(),
+            duration_ms: 65_000,
+            ..Episode::default()
+        };
+        let mut local = Local::default();
+        let item = Item::Episode(Box::new(episode.clone()));
+        assert_eq!(item.label(&local, false), "Ep — Pod — 1:05");
+        local.episodes.insert(episode.key(), 0);
+        assert_eq!(item.label(&local, true), "Ep — 1:05 — já ouvido");
+        local.episodes.insert(episode.key(), 30_000);
+        assert_eq!(item.label(&local, true), "Ep — 1:05 — parou em 0:30");
+        assert!(regions().len() > 50);
+    }
+}

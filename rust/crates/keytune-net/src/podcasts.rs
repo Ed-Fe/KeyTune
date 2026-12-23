@@ -1,0 +1,509 @@
+//! Podcasts: o diretório da Apple, os feeds e o OPML.
+
+use std::collections::HashMap;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::http::{self, Error, Result};
+use crate::{PAGE_SIZE, Page, unique};
+
+const SEARCH_URL: &str = "https://itunes.apple.com/search";
+const LOOKUP_URL: &str = "https://itunes.apple.com/lookup";
+const CHART_URL: &str = "https://rss.marketingtools.apple.com/api/v2";
+/// A busca da Apple não devolve mais do que isto.
+const SEARCH_LIMIT: usize = 200;
+/// Feeds com milhares de episódios passam de 10 MB; mais do que isto não é um feed.
+const MAX_FEED_BYTES: u64 = 40 * 1024 * 1024;
+const FEED_TYPES: &str = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5";
+pub const MARK: &str = "#keytune-podcast=";
+
+/// Um podcast. Os nomes dos campos são os do banco do KeyTune.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Show {
+    pub title: String,
+    pub feed_url: String,
+    pub author: String,
+    pub description: String,
+    pub website: String,
+    pub artwork_url: String,
+    pub genre: String,
+    pub episode_count: i64,
+    pub collection_id: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Episode {
+    pub title: String,
+    pub enclosure_url: String,
+    pub feed_url: String,
+    pub podcast_title: String,
+    pub guid: String,
+    pub published_epoch: i64,
+    pub duration_ms: i64,
+    pub mime_type: String,
+    pub size_bytes: i64,
+    pub description: String,
+    pub link: String,
+}
+
+fn is_web(address: &str) -> bool {
+    let address = address.to_lowercase();
+    address.starts_with("http://") || address.starts_with("https://")
+}
+
+/// O endereço de um feed como fica guardado. `None` se não é um.
+pub fn feed_url(address: &str) -> Option<String> {
+    let address = address.trim();
+    let lower = address.to_lowercase();
+    let address = if lower.starts_with("feed:http") {
+        address["feed:".len()..].to_owned()
+    } else {
+        match ["feed://", "pcast://", "itpc://", "podcast://"].iter().find(|scheme| lower.starts_with(**scheme)) {
+            Some(scheme) => format!("https://{}", &address[scheme.len()..]),
+            None => address.to_owned(),
+        }
+    };
+    is_web(&address).then_some(address)
+}
+
+/// A identidade do feed: sem o esquema, sem a barra final e sem maiúsculas.
+pub fn feed_key(address: &str) -> String {
+    let Some(address) = feed_url(address) else { return String::new() };
+    address.split_once("://").map_or("", |(_, rest)| rest).trim_end_matches('/').to_lowercase()
+}
+
+impl Show {
+    pub fn custom(address: &str) -> Option<Self> {
+        let feed_url = feed_url(address)?;
+        Some(Self { title: feed_url.clone(), feed_url, ..Self::default() })
+    }
+
+    pub fn key(&self) -> String {
+        feed_key(&self.feed_url)
+    }
+
+    pub fn label(&self) -> String {
+        let episodes = keytune_core::i18n::trn("{count} episódio", "{count} episódios", self.episode_count)
+            .replace("{count}", &self.episode_count.to_string());
+        let mut parts = vec![self.title.clone(), self.author.clone(), self.genre.clone()];
+        if self.episode_count > 0 {
+            parts.push(episodes);
+        }
+        parts.retain(|part| !part.is_empty());
+        parts.join(" — ")
+    }
+
+    /// Completa com o que o feed diz; o que já se sabia só cede ao preenchido.
+    fn merged_with(self, other: Self) -> Self {
+        let pick = |new: String, old: String| if new.is_empty() { old } else { new };
+        Self {
+            // Um feed sem nome usa o endereço; ele não apaga um nome de verdade.
+            title: if other.title == other.feed_url {
+                pick(self.title, other.title)
+            } else {
+                pick(other.title, self.title)
+            },
+            feed_url: pick(other.feed_url, self.feed_url),
+            author: pick(other.author, self.author),
+            description: pick(other.description, self.description),
+            website: pick(other.website, self.website),
+            artwork_url: pick(other.artwork_url, self.artwork_url),
+            genre: pick(other.genre, self.genre),
+            episode_count: if other.episode_count > 0 { other.episode_count } else { self.episode_count },
+            collection_id: pick(other.collection_id, self.collection_id),
+        }
+    }
+
+    fn from_directory(data: &Value) -> Option<Self> {
+        let feed_url = feed_url(&text(data, &["feedUrl"]))?;
+        let title = text(data, &["collectionName", "trackName"]);
+        Some(Self {
+            title: if title.is_empty() { feed_url.clone() } else { title },
+            feed_url,
+            author: text(data, &["artistName"]),
+            website: text(data, &["collectionViewUrl"]),
+            artwork_url: text(data, &["artworkUrl600", "artworkUrl100"]),
+            genre: text(data, &["primaryGenreName"]),
+            episode_count: number(data, "trackCount"),
+            collection_id: number(data, "collectionId").to_string(),
+            description: String::new(),
+        })
+    }
+}
+
+impl Episode {
+    /// Como o episódio aparece numa playlist: o arquivo com a marca do feed.
+    pub fn media_path(&self) -> String {
+        let key = feed_key(&self.feed_url);
+        let mark = if key.is_empty() {
+            String::new()
+        } else {
+            sha1_smol::Sha1::from(key).digest().to_string()[..12].to_owned()
+        };
+        format!("{}{MARK}{mark}", self.enclosure_url.trim().split('#').next().unwrap_or_default())
+    }
+
+    pub fn key(&self) -> String {
+        self.media_path().to_lowercase()
+    }
+
+    /// O nome na playlist: o episódio e, se faltar nele, o podcast.
+    pub fn playlist_label(&self) -> String {
+        if self.podcast_title.is_empty() || self.title.to_lowercase().contains(&self.podcast_title.to_lowercase()) {
+            return self.title.clone();
+        }
+        keytune_core::tr!("{episode} — {podcast}", episode = self.title, podcast = self.podcast_title)
+    }
+
+    pub fn is_video(&self) -> bool {
+        let path = self.enclosure_url.split(['?', '#']).next().unwrap_or_default().to_lowercase();
+        let by_name = [".mp4", ".m4v", ".mov", ".webm", ".mkv", ".avi"].iter().any(|end| path.ends_with(end));
+        self.mime_type.starts_with("video/") || (!self.mime_type.starts_with("audio/") && by_name)
+    }
+
+    fn from_directory(data: &Value) -> Option<Self> {
+        let enclosure_url = text(data, &["episodeUrl"]);
+        let title = text(data, &["trackName"]);
+        let (kind, extension) = (text(data, &["episodeContentType"]), text(data, &["episodeFileExtension"]));
+        is_web(&enclosure_url).then(|| Self {
+            title: if title.is_empty() { enclosure_url.clone() } else { title },
+            enclosure_url,
+            feed_url: feed_url(&text(data, &["feedUrl"])).unwrap_or_default(),
+            podcast_title: text(data, &["collectionName"]),
+            guid: text(data, &["episodeGuid"]),
+            published_epoch: epoch(&text(data, &["releaseDate"])),
+            duration_ms: number(data, "trackTimeMillis"),
+            mime_type: if kind.is_empty() || extension.is_empty() {
+                String::new()
+            } else {
+                format!("{kind}/{extension}")
+            },
+            size_bytes: 0,
+            description: text(data, &["description", "shortDescription"]),
+            link: text(data, &["trackViewUrl"]),
+        })
+    }
+}
+
+/// O primeiro dos campos que estiver preenchido.
+fn text(data: &Value, keys: &[&str]) -> String {
+    let find = |key: &&str| data.get(*key).and_then(Value::as_str).map(str::trim).filter(|text| !text.is_empty());
+    keys.iter().find_map(find).unwrap_or_default().to_owned()
+}
+
+fn number(data: &Value, key: &str) -> i64 {
+    data.get(key).and_then(keytune_core::pyvalue::int).unwrap_or(0).max(0)
+}
+
+/// `2024-05-01T10:00:00Z` em segundos desde 1970; 0 quando não dá para ler.
+fn epoch(date: &str) -> i64 {
+    let digits = |range: std::ops::Range<usize>| date.get(range).and_then(|part| part.parse::<i64>().ok());
+    let (Some(year), Some(month), Some(day)) = (digits(0..4), digits(5..7), digits(8..10)) else { return 0 };
+    let time = |range| digits(range).unwrap_or(0);
+    let seconds = time(11..13) * 3600 + time(14..16) * 60 + time(17..19);
+    // Dias desde 1970 no calendário gregoriano (algoritmo de Howard Hinnant).
+    let year = if month <= 2 { year - 1 } else { year };
+    let era = year.div_euclid(400);
+    let year_of_era = year - era * 400;
+    let day_of_year = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    ((era * 146_097 + day_of_era - 719_468) * 86_400 + seconds).max(0)
+}
+
+fn country(code: &str) -> &str {
+    if code.len() == 2 && code.bytes().all(|b| b.is_ascii_alphabetic()) { code } else { "US" }
+}
+
+fn results(url: &str, query: &[(&str, &str)]) -> Result<Vec<Value>> {
+    let mut answer = http::get_json(url, query)?;
+    Ok(match answer.get_mut("results").map(Value::take) {
+        Some(Value::Array(items)) => items,
+        _ => Vec::new(),
+    })
+}
+
+/// A Apple não divide em páginas: pede-se mais e corta-se o que já foi visto.
+fn search(term: &str, entity: &str, country_code: &str, start: usize) -> Result<(Vec<Value>, bool)> {
+    let limit = (start + PAGE_SIZE).min(SEARCH_LIMIT);
+    let found = results(
+        SEARCH_URL,
+        &[
+            ("term", term.trim()),
+            ("media", "podcast"),
+            ("entity", entity),
+            ("country", country(country_code)),
+            ("limit", &limit.to_string()),
+        ],
+    )?;
+    let has_more = found.len() >= limit && limit < SEARCH_LIMIT;
+    Ok((found, has_more))
+}
+
+fn page<T>(items: Vec<T>, start: usize, has_more: bool) -> Page<T> {
+    let items: Vec<T> = items.into_iter().skip(start).take(PAGE_SIZE).collect();
+    Page { has_more: has_more && !items.is_empty(), items }
+}
+
+pub fn search_shows(term: &str, country_code: &str, start: usize) -> Result<Page<Show>> {
+    let (found, has_more) = search(term, "podcast", country_code, start)?;
+    Ok(page(unique(found.iter().filter_map(Show::from_directory), Show::key), start, has_more))
+}
+
+pub fn search_episodes(term: &str, country_code: &str, start: usize) -> Result<Page<Episode>> {
+    let (found, has_more) = search(term, "podcastEpisode", country_code, start)?;
+    Ok(page(unique(found.iter().filter_map(Episode::from_directory), Episode::key), start, has_more))
+}
+
+/// Os mais populares de um país, na ordem da Apple.
+pub fn top_shows(country_code: &str) -> Result<Vec<Show>> {
+    let country = country(country_code);
+    let chart = http::get_json(&format!("{CHART_URL}/{}/podcasts/top/100/podcasts.json", country.to_lowercase()), &[])?;
+    let entries = chart.pointer("/feed/results").and_then(Value::as_array).cloned().unwrap_or_default();
+    let ids = unique(entries.iter().map(|entry| text(entry, &["id"])).filter(|id| !id.is_empty()), Clone::clone);
+    let mut found: HashMap<String, Show> = HashMap::new();
+    for ids in ids.chunks(50) {
+        let shows = results(LOOKUP_URL, &[("id", &ids.join(",")), ("entity", "podcast"), ("country", country)])?;
+        found.extend(shows.iter().filter_map(Show::from_directory).map(|show| (show.collection_id.clone(), show)));
+    }
+    Ok(unique(ids.iter().filter_map(|id| found.remove(id)), Show::key))
+}
+
+/// Lê o feed: o podcast e os episódios, do mais novo para o mais antigo.
+pub fn read_feed(show: &Show) -> Result<(Show, Vec<Episode>)> {
+    let content = http::get_bytes(&show.feed_url, FEED_TYPES, MAX_FEED_BYTES)?;
+    let (found, episodes) = parse_feed(&content, &show.feed_url)?;
+    Ok((show.clone().merged_with(found), episodes))
+}
+
+pub fn parse_feed(content: &[u8], address: &str) -> Result<(Show, Vec<Episode>)> {
+    // Sem `base_uri` o leitor não completa nem segue endereço nenhum.
+    let feed = feed_rs::parser::parse(content).map_err(|error| Error::Unreadable(error.to_string()))?;
+    let plain = |text: Option<feed_rs::model::Text>| text.map(|text| html_to_text(&text.content)).unwrap_or_default();
+    let title = plain(feed.title);
+    let title = if title.is_empty() { address.to_owned() } else { title };
+    let mut episodes = Vec::new();
+    for entry in feed.entries {
+        let media = entry.media.iter().flat_map(|media| media.content.iter().map(move |content| (media, content)));
+        let playable = media.filter_map(|(media, content)| {
+            let address = content.url.as_ref()?.to_string();
+            is_web(&address).then_some((media, content, address))
+        });
+        let is_media = |kind: &str| kind.starts_with("audio/") || kind.starts_with("video/");
+        let kind = |content: &feed_rs::model::MediaContent| {
+            content.content_type.as_ref().map(|kind| kind.essence().to_string().to_lowercase()).unwrap_or_default()
+        };
+        let mut playable: Vec<_> = playable.collect();
+        playable.sort_by_key(|(_, content, _)| !is_media(&kind(content)));
+        let Some((media, content, enclosure_url)) = playable.into_iter().next() else { continue };
+        let duration = content.duration.or(media.duration).map_or(0, |duration| duration.as_millis() as i64);
+        let name = plain(entry.title);
+        let description = plain(entry.summary);
+        episodes.push(Episode {
+            title: if name.is_empty() { enclosure_url.clone() } else { name },
+            mime_type: kind(content),
+            size_bytes: content.size.unwrap_or(0) as i64,
+            enclosure_url,
+            feed_url: address.to_owned(),
+            podcast_title: title.clone(),
+            guid: entry.id,
+            published_epoch: entry.published.or(entry.updated).map_or(0, |date| date.timestamp().max(0)),
+            duration_ms: duration,
+            description: if description.is_empty() {
+                entry.content.and_then(|content| content.body).map(|body| html_to_text(&body)).unwrap_or_default()
+            } else {
+                description
+            },
+            link: entry.links.first().map(|link| link.href.clone()).unwrap_or_default(),
+        });
+    }
+    let mut episodes = unique(episodes, Episode::key);
+    episodes.sort_by_key(|episode| std::cmp::Reverse(episode.published_epoch));
+    let show = Show {
+        author: feed.authors.first().map(|author| author.name.clone()).unwrap_or_default(),
+        description: plain(feed.description),
+        website: feed.links.first().map(|link| link.href.clone()).unwrap_or_default(),
+        artwork_url: feed.logo.or(feed.icon).map(|image| image.uri).unwrap_or_default(),
+        genre: feed.categories.first().map(|category| category.term.clone()).unwrap_or_default(),
+        episode_count: episodes.len() as i64,
+        title,
+        feed_url: address.to_owned(),
+        collection_id: String::new(),
+    };
+    Ok((show, episodes))
+}
+
+/// Uma descrição sem as marcas de HTML, em parágrafos.
+pub fn html_to_text(source: &str) -> String {
+    const BREAKS: [&str; 12] = ["br", "p", "div", "li", "tr", "ul", "h1", "h2", "h3", "h4", "h5", "h6"];
+    let mut text = String::with_capacity(source.len());
+    let mut rest = source;
+    while let Some(start) = rest.find('<') {
+        text.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+        // "a < b" não é uma marca.
+        let is_tag = after.starts_with(|c: char| c.is_ascii_alphabetic() || c == '/' || c == '!');
+        let Some(end) = after.find('>').filter(|_| is_tag) else {
+            text.push('<');
+            rest = after;
+            continue;
+        };
+        let name: String =
+            after[..end].trim_start_matches('/').chars().take_while(char::is_ascii_alphanumeric).collect();
+        if BREAKS.contains(&name.to_lowercase().as_str()) {
+            text.push('\n');
+        }
+        rest = &after[end + 1..];
+    }
+    text.push_str(rest);
+    let mut lines: Vec<String> = Vec::new();
+    for line in unescape(&text).lines() {
+        let line = line.split_whitespace().collect::<Vec<_>>().join(" ");
+        if !line.is_empty() || lines.last().is_some_and(|last| !last.is_empty()) {
+            lines.push(line);
+        }
+    }
+    lines.join("\n").trim().to_owned()
+}
+
+fn unescape(text: &str) -> String {
+    let mut result = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find('&') {
+        result.push_str(&rest[..start]);
+        rest = &rest[start..];
+        let decoded = rest.find(';').filter(|end| *end <= 10).and_then(|end| {
+            let name = &rest[1..end];
+            let character = match name {
+                "amp" => '&',
+                "lt" => '<',
+                "gt" => '>',
+                "quot" => '"',
+                "apos" => '\'',
+                "nbsp" => ' ',
+                "ndash" => '–',
+                "mdash" => '—',
+                "hellip" => '…',
+                "ldquo" => '“',
+                "rdquo" => '”',
+                "lsquo" => '‘',
+                "rsquo" => '’',
+                "bull" => '•',
+                _ => {
+                    let code = name.strip_prefix('#')?;
+                    let code = match code.strip_prefix(['x', 'X']) {
+                        Some(hex) => u32::from_str_radix(hex, 16).ok()?,
+                        None => code.parse().ok()?,
+                    };
+                    char::from_u32(code)?
+                }
+            };
+            Some((character, end + 1))
+        });
+        let (character, length) = decoded.unwrap_or(('&', 1));
+        result.push(character);
+        rest = &rest[length..];
+    }
+    result + rest
+}
+
+/// Os podcasts de um OPML, em qualquer nível e sem repetir.
+pub fn parse_opml(content: &str) -> Result<Vec<Show>> {
+    // O leitor recusa DOCTYPE por padrão, o que evita a expansão sem fim de entidades.
+    let document = roxmltree::Document::parse(content.trim_start_matches('\u{feff}'))
+        .map_err(|e| Error::Unreadable(e.to_string()))?;
+    if !document.root_element().has_tag_name("opml") {
+        return Err(Error::Unreadable("OPML".into()));
+    }
+    let outlines = document.descendants().filter(|node| node.has_tag_name("outline")).filter_map(|node| {
+        let get = |name: &str| node.attribute(name).unwrap_or_default().trim().to_owned();
+        let address = ["xmlUrl", "xmlurl", "url"].iter().find_map(|name| node.attribute(*name))?;
+        let show = Show::custom(address)?;
+        let title = [get("title"), get("text")].into_iter().find(|title| !title.is_empty()).unwrap_or(show.title);
+        Some(Show { title, website: get("htmlUrl"), description: get("description"), ..Show::custom(address)? })
+    });
+    Ok(unique(outlines, Show::key))
+}
+
+pub fn build_opml(shows: &[Show]) -> String {
+    let escape = |text: &str| {
+        text.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+            .replace('\n', "&#10;")
+    };
+    let mut text = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\">\n  <head>\n    <title>KeyTune podcasts</title>\n  </head>\n  <body>\n",
+    );
+    for show in shows {
+        let title = escape(&show.title);
+        text += &format!(
+            "    <outline type=\"rss\" text=\"{title}\" title=\"{title}\" xmlUrl=\"{}\"",
+            escape(&show.feed_url)
+        );
+        if !show.website.is_empty() {
+            text += &format!(" htmlUrl=\"{}\"", escape(&show.website));
+        }
+        text += " />\n";
+    }
+    text + "  </body>\n</opml>\n"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FEED: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
+<title>Prosa &amp; Café</title><link>https://exemplo.com</link><description>Um podcast</description>
+<itunes:author>Ana</itunes:author>
+<item><title>Antigo</title><guid>1</guid><pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate>
+<enclosure url="https://exemplo.com/1.mp3" type="audio/mpeg" length="10"/><itunes:duration>1:02:03</itunes:duration>
+<description><![CDATA[<p>Olá &amp; tchau</p><p>Fim</p>]]></description></item>
+<item><title>Sem arquivo</title><guid>2</guid></item>
+<item><title>Novo</title><guid>3</guid><pubDate>Tue, 02 Jan 2024 10:00:00 GMT</pubDate>
+<enclosure url="https://exemplo.com/2.mp4" type="video/mp4" length="20"/></item>
+</channel></rss>"#;
+
+    #[test]
+    fn reads_a_feed_newest_first() {
+        let (show, episodes) = parse_feed(FEED.as_bytes(), "https://exemplo.com/feed").unwrap();
+        assert_eq!((show.title.as_str(), show.episode_count), ("Prosa & Café", 2));
+        assert_eq!(episodes.iter().map(|e| e.title.as_str()).collect::<Vec<_>>(), ["Novo", "Antigo"]);
+        assert!(episodes[0].is_video() && !episodes[1].is_video());
+        assert_eq!((episodes[1].duration_ms, episodes[1].published_epoch), (3_723_000, epoch("2024-01-01T10:00:00Z")));
+        assert_eq!(episodes[1].description, "Olá & tchau\n\nFim");
+        assert_eq!(episodes[1].playlist_label(), "Antigo — Prosa & Café");
+        assert!(parse_feed(b"<html><body>404</body></html>", "https://x").is_err());
+    }
+
+    #[test]
+    fn keys_match_the_python_version() {
+        assert_eq!(feed_url("feed://X.com/a").as_deref(), Some("https://X.com/a"));
+        assert_eq!(feed_url("feed:https://x.com/a").as_deref(), Some("https://x.com/a"));
+        assert!(feed_url("procura comum").is_none());
+        let episode = Episode {
+            enclosure_url: "https://h/e.mp3#x".into(),
+            feed_url: "https://Exemplo.com/feed/".into(),
+            ..Episode::default()
+        };
+        // hashlib.sha1(b"exemplo.com/feed").hexdigest()[:12]
+        assert_eq!(episode.media_path(), "https://h/e.mp3#keytune-podcast=661615fd61cd");
+        assert_eq!(epoch("1970-01-02"), 86_400);
+    }
+
+    #[test]
+    fn opml_round_trips() {
+        let shows =
+            [Show { title: "A & \"B\"".into(), website: "https://a".into(), ..Show::custom("https://a/f").unwrap() }];
+        let nested = build_opml(&shows)
+            .replace("<body>", "<body><outline text=\"Pasta\">")
+            .replace("</body>", "</outline></body>");
+        assert_eq!(parse_opml(&nested).unwrap(), shows);
+        assert!(parse_opml("<!DOCTYPE x [<!ENTITY a \"b\">]><opml/>").is_err());
+        assert!(parse_opml("<rss/>").is_err());
+    }
+}

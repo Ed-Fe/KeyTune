@@ -116,7 +116,7 @@ impl App {
     }
 
     fn append_items(&self, items: Vec<(String, Option<String>)>) {
-        let tab = self.visible_tab();
+        let tab = self.playlist_tab();
         let (added, title) = {
             let mut state = self.state.borrow_mut();
             let playlist = &mut state.tabs[tab].playlist;
@@ -162,7 +162,7 @@ impl App {
     }
 
     pub fn save_playlist(&self) {
-        let tab = self.visible_tab();
+        let tab = self.playlist_tab();
         let (title, items, folder, autodj) = {
             let state = self.state.borrow();
             let playlist = &state.tabs[tab].playlist;

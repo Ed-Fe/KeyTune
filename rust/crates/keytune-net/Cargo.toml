@@ -1,0 +1,15 @@
+[package]
+name = "keytune-net"
+description = "Rádios, podcasts, letras e YouTube: as consultas do KeyTune à internet."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+feed-rs = "2"
+keytune-core = { path = "../keytune-core" }
+roxmltree = "0.21"
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha1_smol = "1"
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "platform-verifier"] }

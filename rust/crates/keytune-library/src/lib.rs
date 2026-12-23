@@ -452,6 +452,87 @@ impl Library {
         self.db.execute("UPDATE media SET resume_position_ms = 0, resume_updated_epoch = 0", []).map(drop)
     }
 
+    // Rádios e podcasts: os dados vêm e vão como JSON, no formato do programa em Python
+
+    /// Guarda os dados de uma rádio e registra a mídia dela.
+    pub fn save_station(&self, path: &str, label: &str, details: &str) -> Result<()> {
+        self.ensure(path, label)?;
+        self.db.execute(
+            "INSERT INTO radio_stations (media_id, details, updated_epoch)
+             SELECT id, ?2, ?3 FROM media WHERE path_key = ?1
+             ON CONFLICT(media_id) DO UPDATE SET details = excluded.details, updated_epoch = excluded.updated_epoch",
+            params![path_key(path), details, now()],
+        )?;
+        Ok(())
+    }
+
+    fn texts(&self, sql: &str) -> Result<Vec<String>> {
+        self.db.prepare(sql)?.query_map([], |row| row.get(0))?.collect()
+    }
+
+    pub fn favorite_stations(&self) -> Result<Vec<String>> {
+        self.texts(
+            "SELECT details FROM radio_stations JOIN media ON media.id = media_id
+             WHERE favorite = 1 ORDER BY label COLLATE NOCASE LIMIT 500",
+        )
+    }
+
+    pub fn recent_stations(&self) -> Result<Vec<String>> {
+        self.texts(
+            "SELECT details FROM radio_stations JOIN media ON media.id = media_id
+             WHERE last_played_epoch > 0 ORDER BY last_played_epoch DESC LIMIT 500",
+        )
+    }
+
+    pub fn subscribe(&self, feed_key: &str, feed_url: &str, title: &str, details: &str) -> Result<()> {
+        self.db.execute(
+            "INSERT INTO podcast_subscriptions (feed_key, feed_url, title, details, subscribed_epoch, updated_epoch)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?5)
+             ON CONFLICT(feed_key) DO UPDATE SET feed_url = excluded.feed_url, title = excluded.title,
+                details = excluded.details, updated_epoch = excluded.updated_epoch",
+            params![feed_key, feed_url, title, details, now()],
+        )?;
+        Ok(())
+    }
+
+    pub fn unsubscribe(&self, feed_key: &str) -> Result<()> {
+        self.db.execute("DELETE FROM podcast_subscriptions WHERE feed_key = ?", [feed_key]).map(drop)
+    }
+
+    pub fn subscriptions(&self) -> Result<Vec<String>> {
+        self.texts("SELECT details FROM podcast_subscriptions ORDER BY title COLLATE NOCASE LIMIT 500")
+    }
+
+    pub fn save_episode(&self, path: &str, label: &str, feed_key: &str, details: &str) -> Result<()> {
+        self.ensure(path, label)?;
+        self.db.execute(
+            "INSERT INTO podcast_episodes (media_id, feed_key, details, updated_epoch)
+             SELECT id, ?2, ?3, ?4 FROM media WHERE path_key = ?1
+             ON CONFLICT(media_id) DO UPDATE SET feed_key = excluded.feed_key, details = excluded.details,
+                updated_epoch = excluded.updated_epoch",
+            params![path_key(path), feed_key, details, now()],
+        )?;
+        Ok(())
+    }
+
+    /// Os episódios parados no meio, com a posição de cada um.
+    pub fn unfinished_episodes(&self) -> Result<Vec<(String, i64)>> {
+        self.db
+            .prepare(
+                "SELECT details, resume_position_ms FROM podcast_episodes JOIN media ON media.id = media_id
+                 WHERE resume_position_ms > 0 ORDER BY resume_updated_epoch DESC LIMIT 500",
+            )?
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect()
+    }
+
+    pub fn recent_episodes(&self) -> Result<Vec<String>> {
+        self.texts(
+            "SELECT details FROM podcast_episodes JOIN media ON media.id = media_id
+             WHERE last_played_epoch > 0 ORDER BY last_played_epoch DESC LIMIT 500",
+        )
+    }
+
     // Manutenção
 
     pub fn statistics(&self) -> Result<Statistics> {
@@ -598,6 +679,26 @@ mod tests {
         assert_eq!(labels(View::MostPlayed).len(), 2);
         library.clear_history().unwrap();
         assert_eq!(library.statistics().unwrap(), Statistics { media: 3, folders: 1, favorites: 0, history: 0 });
+    }
+
+    #[test]
+    fn stations_and_podcasts_follow_their_media() {
+        let mut library = library();
+        library.save_station("http://r#keytune-radio=1", "Rádio", "{\"name\":\"Rádio\"}").unwrap();
+        assert!(library.favorite_stations().unwrap().is_empty());
+        library.set_favorite("http://r#keytune-radio=1", true, "").unwrap();
+        assert_eq!(library.favorite_stations().unwrap(), ["{\"name\":\"Rádio\"}"]);
+        library.subscribe("x.com/f", "https://x.com/f", "Pod", "{}").unwrap();
+        library.subscribe("x.com/f", "https://x.com/f", "Pod", "{\"a\":1}").unwrap();
+        assert_eq!(library.subscriptions().unwrap(), ["{\"a\":1}"]);
+        library.save_episode("https://x/e#keytune-podcast=k", "Ep", "x.com/f", "{\"e\":1}").unwrap();
+        library.remember_position("https://x/e#keytune-podcast=k", "", 60_000, 600_000).unwrap();
+        assert_eq!(library.unfinished_episodes().unwrap(), [("{\"e\":1}".to_owned(), 60_000)]);
+        library.record_playback("http://r#keytune-radio=1", "Rádio", 1, 0, 10).unwrap();
+        assert_eq!(library.recent_stations().unwrap().len(), 1);
+        library.unsubscribe("x.com/f").unwrap();
+        library.clear().unwrap();
+        assert!(library.subscriptions().unwrap().is_empty() && library.unfinished_episodes().unwrap().is_empty());
     }
 
     #[test]

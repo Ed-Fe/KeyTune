@@ -5,12 +5,14 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use keytune_audio::{Deck, DeckEvent, Event, LoadError, Media, Mpv, PlayerOptions, find_library};
+use keytune_core::bookmarks::youtube_video_id;
 use keytune_core::constants::{PLAYBACK_RESTART_THRESHOLD_MS, REPEAT_ALL, REPEAT_OFF, REPEAT_ONE, REPEAT_STOP};
 use keytune_core::i18n::tr;
 use keytune_core::media::is_remote;
 use keytune_core::playlist::{Direction, Playlist, Snapshot};
 use keytune_core::sound::{ChainOptions, filter_chain};
 use keytune_core::tr;
+use keytune_net::{podcasts, radio, youtube};
 use wxdragon::prelude::*;
 
 use crate::app::{App, Attempt, Notice, SleepTimer, State, clock, post};
@@ -38,6 +40,18 @@ fn open_mpv() -> Result<Mpv, LoadError> {
         None if cfg!(windows) => Err(LoadError::NotFound),
         None => Mpv::open(None),
     }
+}
+
+/// Como abrir uma mídia. `None` quando o endereço dela ainda precisa ser localizado.
+fn media_for(path: &str) -> Option<Media> {
+    let address = |mark: &str| path.find(mark).map(|position| path[..position].to_owned());
+    if let Some(address) = address(radio::MARK) {
+        return Some(Media { address: Some(address), live: true, ..Media::new(path) });
+    }
+    if let Some(address) = address(podcasts::MARK) {
+        return Some(Media { address: Some(address), ..Media::new(path) });
+    }
+    youtube_video_id(path).is_none().then(|| Media::new(path))
 }
 
 /// O nome da faixa como a lista mostra.
@@ -161,11 +175,21 @@ impl App {
                 }
                 self.show_playing_status();
                 self.refresh_time();
+                self.count_radio_click();
             }
             Event::Ended { load } if load == current => self.on_media_end(),
             Event::Failed { load, detail } if load == current => self.on_media_failed(&detail),
             Event::Subtitle { load, text } if load == current => self.speak_subtitle(&text),
             _ => {}
+        }
+    }
+
+    /// Avisa o diretório de que a rádio foi ouvida.
+    fn count_radio_click(&self) {
+        let path = self.state.borrow().player().path.unwrap_or_default();
+        if let Some((_, id)) = path.split_once(radio::MARK).filter(|(_, id)| !id.is_empty()) {
+            let id = id.to_owned();
+            self.in_background("radio", move || radio::count_click(&id), |_, ()| {});
         }
     }
 
@@ -212,12 +236,55 @@ impl App {
                 self.explain_missing_audio();
                 return;
             }
+            state.resolving = None;
+            let Some(media) = media_for(&path) else {
+                state.resolving = Some(path.clone());
+                if let Some(deck) = &mut state.deck {
+                    deck.set_window(window);
+                    deck.stop();
+                }
+                drop(state);
+                self.after_track_change(tab);
+                self.resolve(path, start_ms, paused);
+                return;
+            };
             if let Some(deck) = &mut state.deck {
                 deck.set_window(window);
-                deck.load(Media::new(path), start_ms, paused);
+                deck.load(media, start_ms, paused);
             }
         }
         self.after_track_change(tab);
+    }
+
+    /// Localiza um vídeo do YouTube e só então toca.
+    fn resolve(self: &Rc<Self>, path: String, start_ms: i64, paused: bool) {
+        let video = !self.state.borrow().settings.bool("disable_video_output") && !path.contains("music.youtube.com");
+        let link = path.clone();
+        self.in_background(
+            "youtube",
+            move || youtube::stream(&link, video),
+            move |app, found| {
+                // A pessoa já foi para outra mídia.
+                if app.state.borrow().resolving.as_deref() != Some(path.as_str()) {
+                    return;
+                }
+                app.state.borrow_mut().resolving = None;
+                match found {
+                    Ok(stream) => {
+                        let media = Media {
+                            address: Some(stream.url),
+                            headers: stream.headers,
+                            live: stream.live,
+                            ..Media::new(path)
+                        };
+                        if let Some(deck) = &mut app.state.borrow_mut().deck {
+                            deck.load(media, start_ms, paused);
+                        }
+                    }
+                    Err(error) => app.on_media_failed(&error.to_string()),
+                }
+            },
+        );
     }
 
     fn after_track_change(&self, tab: usize) {
@@ -255,7 +322,7 @@ impl App {
 
     /// Enter com o foco no player: a playlist à vista assume, de onde parou.
     pub fn play_visible(self: &Rc<Self>) {
-        let tab = self.visible_tab();
+        let tab = self.playlist_tab();
         let (empty, is_playing_tab, paused, position) = {
             let state = self.state.borrow();
             let playlist = &state.tabs[tab].playlist;
@@ -277,7 +344,7 @@ impl App {
     pub fn toggle_pause(self: &Rc<Self>) {
         let player = self.state.borrow().player();
         if player.path.is_none() {
-            let tab = self.visible_tab();
+            let tab = self.playlist_tab();
             let has_media = self.state.borrow().tabs[tab].playlist.current_path().is_some();
             if has_media {
                 self.play_visible()
@@ -316,6 +383,7 @@ impl App {
     pub fn stop(&self) {
         {
             let mut state = self.state.borrow_mut();
+            state.resolving = None;
             state.playing_mut().remember_position(0, false);
             if let Some(deck) = &mut state.deck {
                 deck.fade_out(keytune_audio::Player::stop);
@@ -405,6 +473,8 @@ impl App {
             return false;
         }
         let Some(path) = state.playing().current_path().map(str::to_owned) else { return false };
+        // O endereço de um vídeo ainda teria de ser localizado.
+        let Some(media) = media_for(&path) else { return false };
         state.attempt = Attempt {
             direction: attempt.direction,
             before: attempt.before.clone(),
@@ -412,7 +482,7 @@ impl App {
             failures: 0,
         };
         let Some(deck) = &mut state.deck else { return false };
-        deck.prepare_crossfade(Media::new(path), 0, Duration::from_millis(duration_ms as u64));
+        deck.prepare_crossfade(media, 0, Duration::from_millis(duration_ms as u64));
         true
     }
 
@@ -737,6 +807,9 @@ impl App {
                     }
                     if playlist.len() > 1 {
                         parts.push(tr!("Item {current} de {total}.", current = index + 1, total = playlist.len()));
+                    }
+                    if !player.stream_title.is_empty() && player.live {
+                        parts.push(tr!("Tocando na rádio: {title}.", title = player.stream_title));
                     }
                     if let Some((start, end)) = player.ab_loop {
                         parts.push(tr!("Repetindo de {start} a {end}.", start = clock(start), end = clock(end)));

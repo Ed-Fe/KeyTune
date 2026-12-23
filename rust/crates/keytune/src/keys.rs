@@ -49,6 +49,7 @@ impl Key {
             WXK_TAB => "Tab",
             WXK_ESCAPE => "Escape",
             WXK_PAUSE => "Pause",
+            WXK_WINDOWS_MENU => "Menu",
             WXK_F1..=WXK_F24 => return Some(format!("F{}", self.code - WXK_F1 + 1)),
             code => {
                 let character = char::from_u32(u32::try_from(code).ok()?)?;

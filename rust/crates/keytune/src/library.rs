@@ -158,11 +158,11 @@ impl App {
                 }
             },
         );
-        self.refresh_marks(self.visible_tab());
+        self.refresh_marks(self.playlist_tab());
     }
 
     /// Pede algo ao banco. `None` quer dizer que a biblioteca falhou.
-    fn ask_library<R: Send + 'static>(
+    pub fn ask_library<R: Send + 'static>(
         &self,
         work: impl FnOnce(&mut Library) -> keytune_library::Result<R> + Send + 'static,
         done: impl FnOnce(&Rc<Self>, Option<R>) + 'static,
@@ -173,8 +173,23 @@ impl App {
         worker.run(move |library| answer(library.as_mut().and_then(|library| work(library).ok())));
     }
 
+    /// Como [`Self::ask_library`], mas responde `otherwise` sem a biblioteca.
+    pub fn ask_library_or<R: Send + 'static>(
+        &self,
+        work: impl FnOnce(&mut Library) -> keytune_library::Result<R> + Send + 'static,
+        otherwise: impl FnOnce() -> R + 'static,
+        done: impl FnOnce(&Rc<Self>, R) + 'static,
+    ) {
+        if self.library.borrow().worker.is_some() {
+            self.ask_library(work, move |app, found| done(app, found.unwrap_or_else(otherwise)));
+        } else {
+            let answer = self.expect(done);
+            answer(otherwise());
+        }
+    }
+
     /// Grava no banco sem esperar resposta.
-    fn tell_library(&self, work: impl FnOnce(&mut Library) -> keytune_library::Result<()> + Send + 'static) {
+    pub fn tell_library(&self, work: impl FnOnce(&mut Library) -> keytune_library::Result<()> + Send + 'static) {
         if let Some(worker) = &self.library.borrow().worker {
             worker.run(move |library| {
                 if let Some(library) = library {
@@ -185,7 +200,7 @@ impl App {
     }
 
     /// Avisa e devolve `false` quando a biblioteca está desligada.
-    fn has_library(&self) -> bool {
+    pub fn has_library(&self) -> bool {
         if self.library.borrow().worker.is_some() {
             return true;
         }
@@ -257,7 +272,7 @@ impl App {
 
     /// A seleção da lista ou, sem ela, a mídia atual.
     fn library_targets(&self) -> Vec<(String, String)> {
-        let tab = self.visible_tab();
+        let tab = self.playlist_tab();
         let Some(page) = self.page(tab) else { return Vec::new() };
         let rows = selected_rows(&page.list);
         let state = self.state.borrow();
@@ -276,7 +291,7 @@ impl App {
             return;
         }
         let targets = self.library_targets();
-        let tab = self.visible_tab();
+        let tab = self.playlist_tab();
         match targets.as_slice() {
             [] => self.announce(tr("Nenhum item selecionado para favoritar."), Notice::Errors),
             [(path, label)] => {
@@ -323,7 +338,7 @@ impl App {
             self.announce(tr("Nenhum item selecionado para avaliar."), Notice::Errors);
             return;
         }
-        let (tab, count, name) = (self.visible_tab(), targets.len(), targets[0].1.clone());
+        let (tab, count, name) = (self.playlist_tab(), targets.len(), targets[0].1.clone());
         self.ask_library(
             move |library| targets.iter().try_for_each(|(path, label)| library.set_rating(path, rating, label)),
             move |app, done| {
@@ -671,7 +686,7 @@ impl App {
                 if done.is_some() {
                     app.library.borrow_mut().positions.clear();
                     app.set_setting("smart_library_indexed_folders", Vec::<String>::new());
-                    app.refresh_marks(app.visible_tab());
+                    app.refresh_marks(app.playlist_tab());
                 }
                 app.finish_clearing(done, "Biblioteca limpa.", "Não foi possível limpar a biblioteca.");
             },
@@ -795,7 +810,7 @@ impl App {
         }
         let count = folders.len();
         self.tell_library(|library| library.forget_missing().map(drop));
-        self.index(folders, |app, _| app.refresh_marks(app.visible_tab()));
+        self.index(folders, |app, _| app.refresh_marks(app.playlist_tab()));
         let text = trn(
             "Atualizando {count} pasta indexada em segundo plano.",
             "Atualizando {count} pastas indexadas em segundo plano.",

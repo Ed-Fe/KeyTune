@@ -41,6 +41,33 @@ pub fn save_playlist(parent: &dyn WxWidget, folder: &str, title: &str) -> Option
     (dialog.show_modal() == ID_OK).then(|| dialog.get_path()).flatten()
 }
 
+pub fn open_file(parent: &dyn WxWidget, title: &str, wildcard: &str) -> Option<String> {
+    let dialog = FileDialog::builder(parent)
+        .with_message(title)
+        .with_wildcard(wildcard)
+        .with_style(FileDialogStyle::Open | FileDialogStyle::FileMustExist)
+        .build();
+    (dialog.show_modal() == ID_OK).then(|| dialog.get_path()).flatten()
+}
+
+pub fn save_file(parent: &dyn WxWidget, title: &str, name: &str, wildcard: &str) -> Option<String> {
+    let dialog = FileDialog::builder(parent)
+        .with_message(title)
+        .with_default_file(name)
+        .with_wildcard(wildcard)
+        .with_style(FileDialogStyle::Save | FileDialogStyle::OverwritePrompt)
+        .build();
+    (dialog.show_modal() == ID_OK).then(|| dialog.get_path()).flatten()
+}
+
+/// Um aviso que a pessoa fecha com Enter.
+pub fn warn(parent: &dyn WxWidget, title: &str, message: &str) {
+    MessageDialog::builder(parent, message, title)
+        .with_style(MessageDialogStyle::OK | MessageDialogStyle::IconWarning)
+        .build()
+        .show_modal();
+}
+
 pub fn choose_folder(parent: &dyn WxWidget, message: &str, folder: &str) -> Option<String> {
     let dialog = DirDialog::builder(parent, message, folder).build();
     (dialog.show_modal() == ID_OK).then(|| dialog.get_path()).flatten()

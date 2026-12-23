@@ -21,6 +21,7 @@ use wxdragon::prelude::*;
 
 use crate::background::Waiting;
 use crate::library::LibraryState;
+use crate::online::Screen;
 use crate::speech::Speaker;
 
 /// As categorias de aviso das preferências (`announcements.py`).
@@ -106,6 +107,22 @@ pub struct Tab {
     pub last_letter: Option<Instant>,
     /// A versão dos itens que a lista mostra.
     pub shown_revision: Option<u64>,
+    /// As abas de rádios, podcasts e YouTube. A playlist delas fica vazia.
+    pub screen: Option<Rc<Screen>>,
+}
+
+impl Tab {
+    pub fn new(playlist: Playlist, page: Page, rows: Rc<RefCell<Rows>>) -> Self {
+        Self {
+            playlist,
+            page,
+            rows,
+            type_ahead: TypeAhead::default(),
+            last_letter: None,
+            shown_revision: None,
+            screen: None,
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -158,6 +175,8 @@ pub struct State {
     pub sleep_warned: i64,
     pub last_search: String,
     pub last_chapter: Option<usize>,
+    /// A mídia da internet que ainda está sendo localizada.
+    pub resolving: Option<String>,
     pub ready: bool,
 }
 
@@ -171,6 +190,9 @@ impl State {
     }
 
     pub fn player(&self) -> PlayerState {
+        if let Some(path) = &self.resolving {
+            return PlayerState { path: Some(path.clone()), loading: true, ..PlayerState::default() };
+        }
         self.deck.as_ref().map(|deck| deck.active().state()).unwrap_or_default()
     }
 
@@ -279,6 +301,14 @@ impl App {
         usize::try_from(self.ui.notebook.selection()).unwrap_or(0).min(count.saturating_sub(1))
     }
 
+    /// A playlist em que os comandos agem: a que está à vista ou, numa aba de
+    /// rádios, podcasts ou YouTube, a que toca.
+    pub fn playlist_tab(&self) -> usize {
+        let visible = self.visible_tab();
+        let state = self.state.borrow();
+        if state.tabs[visible].screen.is_some() { state.playing_tab } else { visible }
+    }
+
     pub fn page(&self, tab: usize) -> Option<Page> {
         self.state.borrow().tabs.get(tab).map(|tab| tab.page)
     }
@@ -288,6 +318,9 @@ impl App {
         let (page, rows, count, changed, current, old_current, title) = {
             let mut state = self.state.borrow_mut();
             let Some(tab) = state.tabs.get_mut(tab) else { return };
+            if tab.screen.is_some() {
+                return;
+            }
             let playlist = &tab.playlist;
             let changed = tab.shown_revision != Some(playlist.revision());
             let mut rows = tab.rows.borrow_mut();
@@ -390,11 +423,13 @@ impl App {
             session.set("volume", volume);
             session.set("playback_rate", rate);
             session.set("pitch_semitones", pitch);
-            session.set("selected_tab", *playing_tab);
+            let is_playlist = |tab: &&Tab| tab.screen.is_none();
+            let selected = tabs[..*playing_tab].iter().filter(is_playlist).count();
+            session.set("selected_tab", selected);
             if let Some(size) = size {
                 session.set("window_size", vec![size.width, size.height]);
             }
-            session.set_playlists(tabs.iter().map(|tab| &tab.playlist));
+            session.set_playlists(tabs.iter().filter(is_playlist).map(|tab| &tab.playlist));
             session.clone()
         };
         let _ = session.save(&self.storage);

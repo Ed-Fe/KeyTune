@@ -33,7 +33,10 @@ const OBSERVED: [&str; 15] = [
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Media {
+    /// Quem é a mídia para o resto do programa.
     pub path: String,
+    /// O endereço que o MPV abre, quando não é o próprio `path`.
+    pub address: Option<String>,
     pub headers: Vec<(String, String)>,
     /// Transmissão ao vivo: entra sempre no ponto atual.
     pub live: bool,
@@ -497,7 +500,7 @@ impl Worker {
         // Vai junto com a carga: pedir o ponto depois disputaria com a abertura.
         let start = if start_ms > 0 && !media.live { seconds(start_ms) } else { "none".into() };
         let _ = self.mpv.set("start", &start);
-        match self.mpv.command(&["loadfile", &media.path, "replace"]) {
+        match self.mpv.command(&["loadfile", media.address.as_deref().unwrap_or(&media.path), "replace"]) {
             Ok(()) => self.requested_entry = self.mpv.get("playlist/0/id").and_then(|id| id.parse().ok()),
             Err(detail) => self.fail(detail),
         }

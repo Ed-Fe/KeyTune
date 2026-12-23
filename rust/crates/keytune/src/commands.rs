@@ -14,6 +14,7 @@ use crate::app::{AbStart, App, Notice, SleepTimer, State, clock, focused_row, se
 use crate::dialogs::{self, ListAnswer};
 use crate::files::OpenMode;
 use crate::keys::Key;
+use crate::online::Kind;
 use crate::playback::chapter_name;
 
 /// Se a letra seguinte demorar mais que isso, a busca recomeça.
@@ -56,6 +57,9 @@ impl App {
     pub fn on_key(self: &Rc<Self>, key: Key) -> bool {
         let tab = self.visible_tab();
         let Some(page) = self.page(tab) else { return false };
+        if let Some(handled) = self.on_screen_key(tab, key) {
+            return handled;
+        }
         let in_list = page.list.has_focus();
         let in_player = page.surface.has_focus();
         let Some(shortcut) = key.shortcut() else { return false };
@@ -110,7 +114,7 @@ impl App {
                 self.remove_rows(tab, &selected_rows(&page.list));
                 true
             }
-            "Shift+F10" => {
+            "Shift+F10" | "Menu" => {
                 self.show_item_menu(tab);
                 true
             }
@@ -250,13 +254,13 @@ impl App {
             "close_tab" => self.close_tab(),
             "close_media" => self.close_media(),
             "play_selected" => {
-                let tab = self.visible_tab();
+                let tab = self.playlist_tab();
                 if let Some(row) = self.page(tab).and_then(|page| focused_row(&page.list)) {
                     self.play_item(tab, row);
                 }
             }
             "remove_selected" => {
-                let tab = self.visible_tab();
+                let tab = self.playlist_tab();
                 if let Some(page) = self.page(tab) {
                     self.remove_rows(tab, &selected_rows(&page.list));
                 }
@@ -290,6 +294,10 @@ impl App {
             "clear_resume_positions" => self.clear_positions(),
             "clear_library_index" => self.clear_library(),
             "library_statistics" => self.library_statistics(),
+            "open_radio" => self.open_screen(Kind::Radio),
+            "open_podcasts" => self.open_screen(Kind::Podcasts),
+            "open_youtube_music" => self.open_screen(Kind::Youtube),
+            "toggle_lyrics" => self.show_lyrics(),
             "keyboard_help" => self.show_shortcuts(),
             "about" => self.show_about(),
             "exit" => {
@@ -311,7 +319,7 @@ impl App {
 
     /// Uma aba vazia para receber o que foi aberto: a que está à vista, se der.
     pub fn empty_tab(&self) -> usize {
-        let visible = self.visible_tab();
+        let visible = self.playlist_tab();
         let is_empty = self.state.borrow().tabs[visible].playlist.is_empty();
         if is_empty { visible } else { self.add_tab() }
     }
@@ -320,10 +328,14 @@ impl App {
         // `change_selection` não avisa a troca: quem fala é esta função.
         self.ui.notebook.change_selection(tab);
         self.refresh_list(tab);
+        let is_screen = self.state.borrow().tabs.get(tab).is_some_and(|tab| tab.screen.is_some());
         if let Some(page) = self.page(tab) {
-            page.surface.set_focus();
+            if is_screen { page.list.set_focus() } else { page.surface.set_focus() }
         }
-        if announce {
+        if announce && is_screen {
+            let title = self.state.borrow().tabs[tab].playlist.title.clone();
+            self.announce(tr!("Aba {num}: {title}.", num = tab + 1, title = title), Notice::Navigation);
+        } else if announce {
             let text = describe_tab(&self.state.borrow(), tab);
             self.announce(text, Notice::Navigation);
         }
@@ -342,10 +354,17 @@ impl App {
         let tab = self.visible_tab();
         let title = self.state.borrow().tabs[tab].playlist.title.clone();
         let is_playing = self.state.borrow().playing_tab == tab;
+        if is_playing {
+            self.state.borrow_mut().resolving = None;
+        }
         if is_playing && let Some(deck) = &mut self.state.borrow_mut().deck {
             deck.stop();
         }
-        let is_last = self.state.borrow().tabs.len() == 1;
+        // Sem nenhuma playlist não há onde tocar.
+        let is_last = {
+            let state = self.state.borrow();
+            !state.tabs.iter().enumerate().any(|(index, other)| index != tab && other.screen.is_none())
+        };
         if is_last {
             self.add_tab();
         }
@@ -356,6 +375,9 @@ impl App {
                 state.playing_tab -= 1;
             }
             state.playing_tab = state.playing_tab.min(state.tabs.len() - 1);
+            if state.tabs[state.playing_tab].screen.is_some() {
+                state.playing_tab = state.tabs.iter().position(|tab| tab.screen.is_none()).unwrap_or(0);
+            }
         }
         self.ui.notebook.remove_page(tab);
         let next = tab.min(self.state.borrow().tabs.len() - 1);
@@ -391,7 +413,10 @@ impl App {
     }
 
     fn toggle_navigation(&self) {
-        let Some(page) = self.page(self.visible_tab()) else { return };
+        let tab = self.visible_tab();
+        // Nas abas de rádios e podcasts o Tab comum já anda entre os campos.
+        let is_screen = self.state.borrow().tabs[tab].screen.is_some();
+        let Some(page) = self.page(tab).filter(|_| !is_screen) else { return };
         if page.list.has_focus() {
             page.surface.set_focus();
         } else {
@@ -463,7 +488,7 @@ impl App {
     }
 
     fn move_item(&self, direction: Direction) {
-        let tab = self.visible_tab();
+        let tab = self.playlist_tab();
         let Some(page) = self.page(tab) else { return };
         let focused = page.list.has_focus().then(|| focused_row(&page.list)).flatten();
         let moved = {
@@ -497,7 +522,7 @@ impl App {
 
     /// Põe a seleção na fila, ou tira o que já está nela.
     fn enqueue(&self) {
-        let tab = self.visible_tab();
+        let tab = self.playlist_tab();
         let Some(page) = self.page(tab) else { return };
         let rows = selected_rows(&page.list);
         let (mut added, mut removed) = (Vec::new(), Vec::new());
@@ -536,7 +561,7 @@ impl App {
     }
 
     fn manage_queue(self: &Rc<Self>) {
-        let tab = self.visible_tab();
+        let tab = self.playlist_tab();
         let mut selected = 0;
         loop {
             let (paths, names): (Vec<String>, Vec<String>) = {
@@ -601,7 +626,7 @@ impl App {
         }
     }
 
-    fn copy_text(&self, text: &str, message: String) {
+    pub fn copy_text(&self, text: &str, message: String) {
         if Clipboard::get().set_text(text) {
             self.announce(message, Notice::Confirmations);
         } else {
@@ -610,7 +635,7 @@ impl App {
     }
 
     fn copy_selection(&self) {
-        let tab = self.visible_tab();
+        let tab = self.playlist_tab();
         let Some(page) = self.page(tab) else { return };
         let paths: Vec<String> = {
             let state = self.state.borrow();
@@ -679,7 +704,7 @@ impl App {
     }
 
     fn search(&self, forward: bool, include_current: bool) {
-        let tab = self.visible_tab();
+        let tab = self.playlist_tab();
         let Some(page) = self.page(tab) else { return };
         let focused = focused_row(&page.list);
         let (query, matches, count) = {
