@@ -2,11 +2,15 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod account;
+mod announcer;
 mod app;
 mod background;
 mod commands;
+mod copies;
 mod dialogs;
 mod downloads;
+mod equalizer;
+mod explorer;
 mod files;
 mod form;
 mod instance;
@@ -15,16 +19,20 @@ mod keys;
 mod library;
 mod lyrics;
 mod marks;
+mod media_keys;
 mod menu;
+mod monitor;
 mod online;
 mod playback;
 mod preferences;
+mod quick;
 mod retrospective;
 mod smart;
 mod sounds;
 mod speech;
 mod tags;
 mod tasks;
+mod tray;
 mod window;
 
 use std::path::PathBuf;
@@ -85,7 +93,15 @@ fn main() {
     };
     i18n::activate(&locale_dir(), &language);
     let startup = window::Startup::new(start, flags.iter().any(|flag| flag == "--startup-times"));
-    if let Err(error) = wxdragon::main(move |_| window::open(settings, folder, paths, startup)) {
+    if let Err(error) = wxdragon::main(move |_| {
+        // Um arquivo solto aberto pelo Windows não precisa das playlists.
+        let quick = quick::paths_for(&paths, &settings);
+        if quick.is_empty() {
+            window::open(settings, folder, paths, startup, None);
+        } else {
+            quick::open(settings, folder, quick);
+        }
+    }) {
         eprintln!("{error}");
         std::process::exit(1);
     }

@@ -199,22 +199,10 @@ impl App {
     /// Um atalho global foi apertado, com o KeyTune em qualquer lugar.
     fn run_global(self: &Rc<Self>, action: &str) {
         match action {
-            "minimize_restore" | "toggle_tray" => {
-                if self.ui.frame.is_iconized() {
-                    self.bring_to_front()
-                } else {
-                    self.ui.frame.iconize(true)
-                }
-            }
+            "minimize_restore" => self.toggle_minimized(),
             "bring_to_front" => self.bring_to_front(),
             action => self.run(action),
         }
-    }
-
-    pub fn bring_to_front(&self) {
-        self.ui.frame.show(true);
-        self.ui.frame.iconize(false);
-        self.ui.frame.raise();
     }
 }
 
@@ -237,7 +225,6 @@ mod platform {
     use std::sync::mpsc::channel;
     use std::thread;
 
-    use keytune_core::i18n::tr;
     use keytune_core::tr;
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{

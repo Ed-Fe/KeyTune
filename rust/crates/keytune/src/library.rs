@@ -14,6 +14,7 @@ use keytune_library::{Library, Media, Moment, Played, Scope, View, path_key, sho
 use crate::app::{App, Attempt, Notice, clock, selected_rows};
 use crate::background::Worker;
 use crate::dialogs::{self, Finder, FinderAnswer, Found};
+use crate::sounds::Sound;
 
 const HISTORY_MINIMUM_MS: i64 = 20_000;
 const RESUME_SAVE_INTERVAL_MS: i64 = 5_000;
@@ -538,7 +539,7 @@ impl App {
         if added {
             let tab = self.state.borrow().playing_tab;
             self.refresh_list(tab);
-            self.sound("queue_added");
+            self.play_sound(Sound::QueueAdded);
             self.announce(tr!("{item} adicionado à fila de reprodução.", item = label), Notice::Confirmations);
         } else {
             self.announce(tr("Este item já está na fila de reprodução."), Notice::Errors);
@@ -757,7 +758,15 @@ impl App {
         }
         let folder = self.state.borrow().settings.text("last_open_dir").to_owned();
         let title = tr("Escolha uma pasta para indexar na biblioteca");
-        let Some(path) = dialogs::choose_folder(&self.ui.frame, &title, &folder) else { return };
+        if let Some(path) = dialogs::choose_folder(&self.ui.frame, &title, &folder) {
+            self.index_folder_at(path);
+        }
+    }
+
+    pub fn index_folder_at(&self, path: String) {
+        if !self.has_library() {
+            return;
+        }
         let name = keytune_core::paths::display_name(&path);
         let text = tr!("Indexando {name} na biblioteca. Isso continua em segundo plano.", name = name);
         self.announce(text, Notice::Progress);

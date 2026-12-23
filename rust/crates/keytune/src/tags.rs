@@ -12,6 +12,7 @@ use wxdragon::prelude::*;
 
 use crate::app::{App, Attempt, Notice};
 use crate::dialogs;
+use crate::tasks::Chosen;
 use crate::tasks::offer_failures;
 
 /// O que tocava e foi solto para o arquivo ser gravado.
@@ -161,14 +162,18 @@ fn ask(parent: &dyn WxWidget, files: &[Tags]) -> Option<Edited> {
 impl App {
     /// Com o foco numa lista, edita a seleção dela; fora, o que toca.
     pub fn edit_tags(self: &Rc<Self>) {
-        if self.editing_tags.get() {
-            self.announce(tr("Aguarde: as tags ainda estão sendo gravadas."), Notice::Errors);
-            return;
-        }
         let in_list = self.is_list_focused();
         let chosen = if in_list { self.chosen_in_list() } else { self.chosen_in_player() };
         if chosen.is_empty() && !in_list {
             self.announce(tr("Nenhuma mídia está aberta para editar as tags."), Notice::Errors);
+            return;
+        }
+        self.edit_tags_of(chosen);
+    }
+
+    pub fn edit_tags_of(self: &Rc<Self>, chosen: Vec<Chosen>) {
+        if self.editing_tags.get() {
+            self.announce(tr("Aguarde: as tags ainda estão sendo gravadas."), Notice::Errors);
             return;
         }
         let total = chosen.len();

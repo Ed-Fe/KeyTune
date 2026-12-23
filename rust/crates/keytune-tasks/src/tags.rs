@@ -421,6 +421,27 @@ pub fn write(path: &str, changes: &Changes) -> Result<()> {
     edit(path, Some(changes)).map(drop).map_err(|error| tr!("Não foi possível gravar as tags: {error}", error = error))
 }
 
+/// Copia as imagens de um Ogg para outro: o FFmpeg não as grava.
+pub(crate) fn copy_pictures(from: &str, to: &str) -> Outcome<()> {
+    fn read(path: &str) -> Outcome<(FileType, VorbisComments)> {
+        let kind = Probe::open(path)?.guess_file_type()?.file_type().ok_or("ogg")?;
+        let mut file = fs::File::open(path)?;
+        let options = ParseOptions::new().read_properties(false);
+        let tags = match kind {
+            FileType::Opus => OpusFile::read_from(&mut file, options)?.vorbis_comments().clone(),
+            _ => VorbisFile::read_from(&mut file, options)?.vorbis_comments().clone(),
+        };
+        Ok((kind, tags))
+    }
+    let (_, source) = read(from)?;
+    let (_, mut target) = read(to)?;
+    for (picture, information) in source.pictures() {
+        target.insert_picture(picture.clone(), Some(*information))?;
+    }
+    lofty::prelude::TagExt::save_to_path(&target, to, WriteOptions::default())?;
+    Ok(())
+}
+
 /// O valor que todos os arquivos têm. `None` quando eles diferem.
 pub fn common(files: &[Tags], field: usize) -> Option<String> {
     let first = files.first().map(|tags| tags.fields[field].clone()).unwrap_or_default();

@@ -122,6 +122,7 @@ struct Profile(PathBuf);
 impl Profile {
     fn new() -> std::io::Result<Self> {
         let path = std::env::temp_dir().join(format!("{PROFILE_PREFIX}{}_{}", std::process::id(), now()));
+        #[cfg_attr(not(unix), allow(unused_mut))]
         let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
         std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);

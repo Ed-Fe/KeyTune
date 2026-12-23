@@ -19,6 +19,7 @@ use wxdragon::prelude::WxWidget;
 
 use crate::app::{App, Notice};
 use crate::dialogs::{self, ListAnswer, LongText};
+use crate::sounds::Sound;
 
 const TITLE: &str = "KeyTube";
 /// Por quanto tempo vale a avaliação lembrada, mesmo que o YouTube ainda não a mostre.
@@ -256,7 +257,7 @@ impl App {
             let changed = match done {
                 Ok(changed) => changed,
                 Err(error) => {
-                    app.sound("failure");
+                    app.play_sound(Sound::Failure);
                     let text = with_details("Não foi possível avaliar a mídia atual no YouTube.", &error);
                     return dialogs::warn(&app.ui.frame, TITLE, &text);
                 }
@@ -273,7 +274,7 @@ impl App {
             };
             if changed {
                 app.ratings.borrow_mut().insert(rated, (rating, Instant::now()));
-                app.sound(if rating == Rating::Like { "like" } else { "unlike" });
+                app.play_sound(if rating == Rating::Like { Sound::Like } else { Sound::Unlike });
                 app.refresh_liked();
             }
             app.announce(tr(text), Notice::Confirmations);

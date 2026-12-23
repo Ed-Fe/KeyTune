@@ -2,6 +2,7 @@
 
 use std::path::Path;
 use std::rc::Rc;
+use std::time::Duration;
 
 use keytune_core::bookmarks::youtube_video_id;
 use keytune_core::i18n::tr;
@@ -14,6 +15,7 @@ use serde_json::Value;
 use crate::app::{App, Notice, post};
 use crate::dialogs;
 use crate::form::{self, Field, Form, Group, Question, check};
+use crate::sounds::Sound;
 use crate::tasks::{self, Chosen};
 
 pub const OPTIONS: &[Group] = &[Group {
@@ -313,10 +315,12 @@ impl App {
                 let note = tr("Sem o FFmpeg, o arquivo foi baixado na qualidade original, sem conversão.");
                 text = format!("{text} {note}");
             }
+            match notice {
+                Notice::Downloads => app.play_sound(Sound::DownloadDone),
+                Notice::Errors => app.play_sound(Sound::Failure),
+                _ => Duration::ZERO,
+            };
             app.status(&text);
-            if !cancelled {
-                app.sound(if count > 0 { "download_done" } else { "failure" });
-            }
             app.announce(text, notice);
             if total > 1 {
                 tasks::offer_failures(app, &tr("Falhas no download"), &failures);

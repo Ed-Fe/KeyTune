@@ -57,6 +57,8 @@ pub struct Deck {
     pending: Option<(u64, Duration)>,
     fading: bool,
     volume: f64,
+    /// Quanto do volume sai agora: menos de 1 enquanto o locutor fala.
+    gain: f64,
     /// Cada mudança de volume invalida a thread de passagem anterior.
     fade: Arc<AtomicU64>,
     /// Quem mexe no volume segura isto: um passo atrasado não desfaz o último.
@@ -87,6 +89,7 @@ impl Deck {
             pending: None,
             fading: false,
             volume: 100.0,
+            gain: 1.0,
             fade: Arc::default(),
             volume_lock: Arc::default(),
             after_fade: Arc::default(),
@@ -168,7 +171,7 @@ impl Deck {
         };
         self.fading = true;
         incoming.set_paused(false);
-        let volume = self.volume;
+        let volume = self.level();
         self.run_fade(duration, move |progress| {
             // Potência constante: o volume somado não afunda no meio.
             let angle = progress * std::f64::consts::FRAC_PI_2;
@@ -214,6 +217,23 @@ impl Deck {
         self.apply_volume();
     }
 
+    fn level(&self) -> f64 {
+        self.volume * self.gain
+    }
+
+    /// Abaixa a música sem mudar o volume da pessoa. Não desfaz uma pausa em curso.
+    pub fn set_gain(&mut self, gain: f64) {
+        if self.gain == gain {
+            return;
+        }
+        self.gain = gain;
+        let pausing = self.after_fade.lock().unwrap_or_else(PoisonError::into_inner).is_some();
+        if !pausing {
+            self.settle();
+            self.apply_volume();
+        }
+    }
+
     fn take_after_fade(&self) -> Option<Then> {
         self.after_fade.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
@@ -221,14 +241,14 @@ impl Deck {
     fn apply_volume(&self) {
         let _guard = self.volume_lock.lock().unwrap_or_else(PoisonError::into_inner);
         self.fade.fetch_add(1, Ordering::SeqCst);
-        self.active().set_volume(self.volume);
+        self.active().set_volume(self.level());
     }
 
     /// Abaixa o som e então roda `then`, em outra thread. O volume volta depois.
     pub fn fade_out(&mut self, then: impl FnOnce(&Player) + Send + 'static) {
         self.settle();
         let Some(player) = self.player(self.active).cloned() else { return };
-        let volume = self.volume;
+        let volume = self.level();
         *self.after_fade.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(then));
         let after = self.after_fade.clone();
         self.run_fade(SHORT_FADE, move |progress| {

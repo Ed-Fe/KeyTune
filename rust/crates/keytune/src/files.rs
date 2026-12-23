@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::thread;
 
 use keytune_core::i18n::{fill, tr, trn};
-use keytune_core::media::{M3u, collect_media, is_media, is_playlist, is_remote, read_m3u, write_m3u};
+use keytune_core::media::{M3u, collect_media, is_audio, is_media, is_playlist, is_remote, read_m3u, write_m3u};
 use keytune_core::paths::{basename, file_stem};
 use keytune_core::playlist::{AutoDjOverrides, build_title};
 use keytune_core::tr;
@@ -19,6 +19,8 @@ struct Opened {
     title: Option<String>,
     source: Option<String>,
     autodj: AutoDjOverrides,
+    /// Se veio de uma pasta inteira.
+    from_folder: bool,
 }
 
 /// Lê o que a pessoa escolheu: uma playlist, arquivos e pastas inteiras.
@@ -34,12 +36,14 @@ fn read_sources(paths: Vec<String>) -> Result<Opened, String> {
                 title: Some(title),
                 source: Some((*playlist).clone()),
                 autodj: autodj.as_deref().map(AutoDjOverrides::from_m3u).unwrap_or_default(),
+                from_folder: false,
             });
         }
         [_] => return Err(tr("Selecione uma única playlist ou apenas arquivos de mídia.")),
         _ => return Err(tr("Selecione apenas uma playlist por vez.")),
     }
     let mut items = Vec::new();
+    let from_folder = paths.iter().any(|path| Path::new(path).is_dir());
     for path in paths {
         if is_remote(&path) || (is_media(&path) && !Path::new(&path).is_dir()) {
             items.push((path, None));
@@ -48,13 +52,17 @@ fn read_sources(paths: Vec<String>) -> Result<Opened, String> {
             items.extend(found.into_iter().map(|path| (path, None)));
         }
     }
-    Ok(Opened { items, title: None, source: None, autodj: AutoDjOverrides::default() })
+    Ok(Opened { items, title: None, source: None, autodj: AutoDjOverrides::default(), from_folder })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpenMode {
     /// Numa aba vazia ou nova, e toca.
     Play,
+    /// No fim da playlist à vista, tocando o primeiro.
+    Here,
+    /// Na aba Fora da playlist, se a preferência deixar; senão, como `Here`.
+    Alone,
     /// No fim da playlist à vista, sem tocar.
     Append,
 }
@@ -92,9 +100,16 @@ impl App {
         let known =
             opened.items.iter().map(|(path, label)| (path.clone(), label.clone().unwrap_or_default())).collect();
         self.register_in_library(known);
+        let has_items = !self.state.borrow().tabs[self.playlist_tab()].playlist.is_empty();
+        let is_media = opened.source.is_none();
+        // Uma pasta aberta de fora ganha uma playlist dela.
+        let loose = is_media && !opened.from_folder;
         match mode {
             OpenMode::Append => self.append_items(opened.items),
-            OpenMode::Play => {
+            OpenMode::Alone if loose && self.can_play_alone(&opened.items) => self.play_alone(opened.items),
+            OpenMode::Alone if loose && has_items => self.play_here(opened.items),
+            OpenMode::Here if is_media && has_items => self.play_here(opened.items),
+            _ => {
                 let tab = self.empty_tab();
                 {
                     let mut state = self.state.borrow_mut();
@@ -112,6 +127,52 @@ impl App {
                 let start_ms = self.resume_position(tab);
                 self.play_current(tab, start_ms, false, Attempt { announcement, ..Attempt::default() });
             }
+        }
+    }
+
+    /// Com a imagem ligada, um vídeo precisa da aba à vista para aparecer.
+    fn can_play_alone(&self, items: &[(String, Option<String>)]) -> bool {
+        let state = self.state.borrow();
+        let settings = &state.settings;
+        settings.bool("play_opened_files_alone")
+            && (settings.bool("disable_video_output") || items.iter().all(|(path, _)| is_audio(path)))
+    }
+
+    /// Toca numa aba à parte, trocada a cada vez. A aba à vista e o foco ficam onde estão.
+    fn play_alone(self: &Rc<Self>, items: Vec<(String, Option<String>)>) {
+        let found = self.state.borrow().tabs.iter().position(|tab| tab.playlist.standalone_tab);
+        let tab = found.unwrap_or_else(|| self.add_tab());
+        {
+            let mut state = self.state.borrow_mut();
+            let playlist = &mut state.tabs[tab].playlist;
+            let (paths, labels): (Vec<_>, Vec<_>) = items.into_iter().unzip();
+            let labels = labels.into_iter().map(Option::unwrap_or_default).collect();
+            // Toca o que foi aberto e para, seja qual for o padrão das playlists novas.
+            playlist.set_shuffle(false);
+            playlist.set_repeat_mode("off");
+            playlist.set_items(paths, Some(labels), Some(0));
+            playlist.title = tr("Fora da playlist");
+            playlist.source_path = None;
+            playlist.standalone_tab = true;
+        }
+        self.refresh_tab_title(tab);
+        self.refresh_list(tab);
+        self.play_item(tab, 0);
+    }
+
+    /// Põe no fim da playlist à vista e toca o primeiro.
+    fn play_here(self: &Rc<Self>, items: Vec<(String, Option<String>)>) {
+        let tab = self.playlist_tab();
+        let row = {
+            let mut state = self.state.borrow_mut();
+            let playlist = &mut state.tabs[tab].playlist;
+            let first = items[0].0.clone();
+            let added = playlist.append(items);
+            playlist.index_of(added.first().unwrap_or(&first))
+        };
+        self.refresh_list(tab);
+        if let Some(row) = row {
+            self.play_item(tab, row);
         }
     }
 
@@ -157,8 +218,8 @@ impl App {
     pub fn choose_files(self: &Rc<Self>, mode: OpenMode) {
         let folder = self.state.borrow().settings.text("last_open_dir").to_owned();
         let message = match mode {
-            OpenMode::Play => tr("Escolha um ou mais arquivos de mídia ou uma playlist"),
             OpenMode::Append => tr("Escolha os arquivos para abrir sem tocar"),
+            _ => tr("Escolha um ou mais arquivos de mídia ou uma playlist"),
         };
         let paths = dialogs::open_files(&self.ui.frame, &message, &folder);
         self.open_paths(paths, mode);
@@ -226,6 +287,9 @@ impl App {
             self.announce(tr("O item recente selecionado não está mais disponível."), Notice::Errors);
             return;
         }
-        self.open_paths(vec![path], OpenMode::Play);
+        if key == "recent_folders" {
+            return self.show_explorer(Some(path), true);
+        }
+        self.open_paths(vec![path], OpenMode::Here);
     }
 }

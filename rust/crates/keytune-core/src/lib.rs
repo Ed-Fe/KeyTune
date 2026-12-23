@@ -6,6 +6,7 @@
 pub mod bookmarks;
 pub mod constants;
 pub mod i18n;
+pub mod lrc;
 pub mod media;
 pub mod paths;
 pub mod playlist;

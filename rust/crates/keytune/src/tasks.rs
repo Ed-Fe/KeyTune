@@ -22,42 +22,42 @@ const fn choice(
     label: &'static str,
     help: &'static str,
     options: fn() -> Vec<(Value, String)>,
-) -> Field {
+) -> Field<'static> {
     Field::Choice { key, label, help, options }
 }
 
-pub const AUDIO_QUALITY: Field = choice(
+pub const AUDIO_QUALITY: Field<'static> = choice(
     "download_audio_quality",
     "&Qualidade do áudio",
     "Original não converte. M4A vem pronto do YouTube, sem conversão, um pouco abaixo do Original; de outros sites, pode precisar do FFmpeg. MP3 e FLAC convertem o áudio e exigem o FFmpeg.",
     audio_qualities,
 );
-pub const SAMPLE_RATE: Field = choice(
+pub const SAMPLE_RATE: Field<'static> = choice(
     "download_sample_rate",
     "Taxa de &amostragem do áudio",
     "Só vale quando o áudio é convertido para MP3 ou FLAC.",
     sample_rates,
 );
-pub const VIDEO_QUALITY: Field = choice(
+pub const VIDEO_QUALITY: Field<'static> = choice(
     "download_video_quality",
     "Qualidade do &vídeo",
     "Altura máxima do vídeo; sem ela, vem a melhor disponível.",
     video_qualities,
 );
-pub const DOWNLOAD_FOLDER: Field = Field::Folder {
+pub const DOWNLOAD_FOLDER: Field<'static> = Field::Folder {
     key: "download_directory",
     label: "Pasta de &download",
     help: "Pasta onde os arquivos baixados serão salvos.",
     choose: "Escolha a pasta de download",
 };
 
-const SAVE_IN: Field = choice(
+const SAVE_IN: Field<'static> = choice(
     "convert_same_folder",
     "&Salvar em",
     "Mesma pasta do arquivo original ou outra pasta à sua escolha. O arquivo original nunca é alterado.",
     destinations,
 );
-const OTHER_FOLDER: Field = Field::Folder {
+const OTHER_FOLDER: Field<'static> = Field::Folder {
     key: "convert_directory",
     label: "&Outra pasta",
     help: "Pasta onde o arquivo convertido será salvo. Só vale com a opção Outra pasta.",
@@ -285,7 +285,7 @@ impl App {
         self.convert(self.chosen_in_list());
     }
 
-    fn convert(self: &Rc<Self>, chosen: Vec<Chosen>) {
+    pub fn convert(self: &Rc<Self>, chosen: Vec<Chosen>) {
         if self.offer_to_cancel_conversion() {
             return;
         }

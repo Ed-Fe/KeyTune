@@ -57,18 +57,26 @@ fn requests(folder: &Path) -> Vec<PathBuf> {
     fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.path()).filter(is_request).collect()
 }
 
+/// Os pedidos que chegaram, cada um com os arquivos dele. Cada pedido sai uma vez só.
+pub fn take_requests(folder: &Path) -> Vec<Vec<String>> {
+    let mut found = Vec::new();
+    for request in requests(folder) {
+        let paths = keytune_core::storage::read_json(&request);
+        // Um pedido que não sai do lugar seria atendido para sempre.
+        if fs::remove_file(&request).is_ok() {
+            let paths = paths.as_ref().and_then(Value::as_array).cloned().unwrap_or_default();
+            found.push(paths.iter().filter_map(|path| path.as_str().map(str::to_owned)).collect());
+        }
+    }
+    found
+}
+
 impl App {
     /// Atende quem tentou abrir o KeyTune de novo.
     pub fn answer_requests(self: &Rc<Self>) {
-        for request in requests(&self.storage) {
-            let paths = keytune_core::storage::read_json(&request);
-            // Um pedido que não sai do lugar seria atendido para sempre.
-            if fs::remove_file(&request).is_err() {
-                continue;
-            }
+        for paths in take_requests(&self.storage) {
             self.bring_to_front();
-            let paths = paths.as_ref().and_then(Value::as_array).cloned().unwrap_or_default();
-            self.open_paths(paths.iter().filter_map(|path| path.as_str().map(str::to_owned)).collect(), OpenMode::Play);
+            self.open_paths(paths, OpenMode::Alone);
         }
     }
 }

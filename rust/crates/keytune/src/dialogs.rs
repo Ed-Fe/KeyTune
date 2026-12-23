@@ -82,9 +82,23 @@ pub fn new_dialog(parent: &dyn WxWidget, title: &str, width: i32, height: i32) -
 
 /// Os botões do rodapé. O primeiro é o do Enter; Esc fecha.
 pub fn add_buttons(dialog: &Dialog, sizer: &BoxSizer, buttons: &[(i32, &str)]) {
-    let row = BoxSizer::builder(Orientation::Horizontal).build();
-    row.add_stretch_spacer(1);
+    // Letras por linha: mais que isto e os últimos botões sairiam da janela.
+    const ROW: usize = 48;
+    let new_row = || {
+        let row = BoxSizer::builder(Orientation::Horizontal).build();
+        row.add_stretch_spacer(1);
+        row
+    };
+    let finish = |row: BoxSizer| sizer.add_sizer(&row, 0, SizerFlag::Expand | SizerFlag::All, MARGIN / 2);
+    let (mut row, mut used) = (new_row(), 0);
     for (index, (id, label)) in buttons.iter().enumerate() {
+        // Cada botão ocupa o texto e uma folga de umas cinco letras.
+        let size = label.chars().count() + 5;
+        if used > 0 && used + size > ROW {
+            finish(std::mem::replace(&mut row, new_row()));
+            used = 0;
+        }
+        used += size;
         let button = Button::builder(dialog).with_id(*id).with_label(label).build();
         if index == 0 {
             // Enter num campo vale por este botão.
@@ -94,7 +108,7 @@ pub fn add_buttons(dialog: &Dialog, sizer: &BoxSizer, buttons: &[(i32, &str)]) {
         button.on_click(move |_| dialog.end_modal(id));
         row.add(&button, 0, SizerFlag::Left, 8);
     }
-    sizer.add_sizer(&row, 0, SizerFlag::Expand | SizerFlag::All, MARGIN);
+    finish(row);
     if let Some((id, _)) = buttons.first() {
         dialog.set_affirmative_id(*id);
     }
@@ -241,26 +255,26 @@ pub fn read_text(parent: &dyn WxWidget, title: &str, label: &str, text: &str) {
     run(&dialog);
 }
 
+fn play_question() {
+    if let Some(app) = crate::app::current() {
+        app.play_sound(crate::sounds::Sound::Question);
+    }
+}
+
 pub fn confirm(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
-    question_sound();
+    play_question();
     let style = MessageDialogStyle::YesNo | MessageDialogStyle::IconQuestion;
     MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() == ID_YES
 }
 
 /// Sim, não ou desistir (`None`).
 pub fn confirm_or_cancel(parent: &dyn WxWidget, title: &str, message: &str) -> Option<bool> {
-    question_sound();
+    play_question();
     let style = MessageDialogStyle::YesNo | MessageDialogStyle::Cancel | MessageDialogStyle::IconQuestion;
     match MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() {
         ID_YES => Some(true),
         ID_NO => Some(false),
         _ => None,
-    }
-}
-
-fn question_sound() {
-    if let Some(app) = crate::app::current() {
-        app.sound("question");
     }
 }
 

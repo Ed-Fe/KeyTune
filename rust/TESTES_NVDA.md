@@ -75,6 +75,38 @@ e o nome de cada controle. Só uma pessoa com o NVDA confere se a leitura é boa
 4. Com vários arquivos, um campo diferente entre eles diz "valores diferentes".
 5. Biblioteca > Playlists inteligentes: criar uma regra, abrir, editar e remover.
 
+## Explorador de pastas
+
+1. Ctrl+E abre o explorador e o NVDA lê a primeira pasta. De novo, com o foco nele, fecha.
+2. Enter entra na pasta. O NVDA lê "[..] Pasta acima" ao entrar e, ao voltar com
+   Backspace, a pasta de onde se saiu?
+3. Enter num arquivo toca na aba "Fora da playlist", sem tirar o foco da lista.
+4. Shift+Enter adiciona sem tocar, Ctrl+Shift+F põe na fila e Shift+F10 mostra as ações.
+5. Ctrl+C no explorador e Ctrl+V numa pasta do Windows copiam o arquivo de verdade.
+
+## Letra, equalizador e cópia
+
+1. Ctrl+Alt+L abre a letra. Com "Ler a linha atual" marcada, cada verso é falado na hora certa?
+2. Ctrl+Shift+E, Novo: cada banda é lida com o nome e o valor em decibéis, e as setas mudam?
+3. Ctrl+Alt+S salva uma cópia com o tom e os efeitos, e fala o nome do arquivo.
+
+## Sons, locutor e outra saída
+
+1. Os sons de aviso tocam: abrir uma aba, bater no fim da lista, pôr na fila.
+   Preferências > Sons de aviso desliga um por um e troca o arquivo de cada um.
+2. Preferências > Reprodução > Locutor: "Ouvir um exemplo agora" fala. Com o modo
+   ligado, a música abaixa, a voz diz a faixa e a música volta.
+3. Monitoração: com um fone em outro dispositivo, o som sai nos dois. As setas mudam só o fone.
+
+## Bandeja, controles do Windows e player rápido
+
+1. Arquivo > Ocultar na bandeja: a janela some e o ícone aparece. Enter no ícone traz de
+   volta, com o foco onde estava. A tecla de aplicações abre o menu.
+2. Com "Ao minimizar, ocultar na bandeja", Windows+D só minimiza, e de novo traz de volta.
+3. As teclas de mídia e o botão do fone pausam e trocam de faixa, com outro programa na frente.
+4. Abrir um áudio pelo Windows, com o KeyTune fechado, mostra o player rápido.
+   Ctrl+Enter passa para a janela completa sem cortar o som.
+
 ## Preferências e teclado
 
 1. Ctrl+vírgula: cada opção é lida com o nome, o grupo e o estado.

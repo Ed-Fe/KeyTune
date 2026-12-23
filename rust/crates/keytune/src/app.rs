@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use keytune_audio::{Deck, State as PlayerState};
 use keytune_core::bookmarks::Bookmarks;
@@ -140,6 +140,8 @@ pub struct Ui {
     pub frame: Frame,
     pub root: Panel,
     pub progress: Panel,
+    pub explorer: crate::explorer::Panels,
+    pub lyrics: crate::lyrics::Panels,
     pub notebook: Notebook,
     pub time_label: StaticText,
     pub gauge: Gauge,
@@ -179,6 +181,8 @@ pub struct State {
     pub deck: Option<Deck>,
     pub audio_error: Option<String>,
     pub volume: i64,
+    /// O volume da saída de monitoração.
+    pub monitor_volume: i64,
     pub rate: f64,
     pub pitch: i64,
     pub attempt: Attempt,
@@ -225,6 +229,17 @@ pub struct App {
     pub hotkeys: HotkeySlot,
     pub downloading: RefCell<Option<Stop>>,
     pub converting: RefCell<Option<Stop>>,
+    pub saving_copy: RefCell<Option<Stop>>,
+    pub lyrics: RefCell<crate::lyrics::Shown>,
+    pub explorer: RefCell<crate::explorer::Shown>,
+    pub tray: crate::tray::Tray,
+    pub media_keys: crate::media_keys::MediaKeys,
+    pub monitor: crate::monitor::Monitor,
+    pub announcer: crate::announcer::Announcer,
+    /// O Windows está desligando.
+    pub ending_session: Cell<bool>,
+    /// Se o explorador e a letra estavam à vista antes da tela cheia.
+    pub docked: Cell<[bool; 2]>,
     /// Se há tags sendo lidas ou gravadas.
     pub editing_tags: Cell<bool>,
     /// A conta do YouTube. `None` por fora: o arquivo ainda não foi lido.
@@ -233,6 +248,8 @@ pub struct App {
     pub signing_in: RefCell<Option<Cancel>>,
     /// O que foi curtido ou não desde a abertura, e quando.
     pub ratings: RefCell<HashMap<String, (Rating, Instant)>>,
+    /// Se a tecla em uso é só a repetição de uma que continua apertada.
+    pub key_held: Cell<bool>,
     /// Uma avaliação por vez: apertar de novo não envia outra.
     pub is_rating: Cell<bool>,
     timers: RefCell<Vec<Timer<Frame>>>,
@@ -264,7 +281,13 @@ pub fn post(action: impl FnOnce(&Rc<App>) + Send + 'static) {
 }
 
 impl App {
-    pub fn install(ui: Ui, state: State, speaker: Speaker, storage: PathBuf) -> Rc<Self> {
+    pub fn install(
+        ui: Ui,
+        state: State,
+        explorer: crate::explorer::Shown,
+        speaker: Speaker,
+        storage: PathBuf,
+    ) -> Rc<Self> {
         let app = Rc::new(Self {
             ui,
             state: RefCell::new(state),
@@ -274,11 +297,21 @@ impl App {
             hotkeys: HotkeySlot::default(),
             downloading: RefCell::default(),
             converting: RefCell::default(),
+            saving_copy: RefCell::default(),
+            lyrics: RefCell::default(),
+            explorer: RefCell::new(explorer),
+            tray: Default::default(),
+            media_keys: Default::default(),
+            monitor: Default::default(),
+            announcer: Default::default(),
+            ending_session: Cell::new(false),
+            docked: Cell::default(),
             editing_tags: Cell::new(false),
             account: RefCell::default(),
             signing_in: RefCell::default(),
             ratings: RefCell::default(),
             is_rating: Cell::new(false),
+            key_held: Cell::new(false),
             bookmarks: RefCell::new(Bookmarks::load(&storage)),
             storage,
             timers: RefCell::default(),
@@ -307,16 +340,8 @@ impl App {
         let interrupt = {
             let state = self.state.borrow();
             let settings = &state.settings;
-            if !settings.bool("announcements_enabled") {
+            if !should_speak(settings, notice, self.active.get()) {
                 return;
-            }
-            if let Some(id) = notice.id() {
-                let silenced = settings.list("announcements_disabled").iter().any(|name| name == id);
-                let quiet_in_window =
-                    notice.is_event() && !settings.bool("announcements_in_window") && self.active.get();
-                if silenced || quiet_in_window {
-                    return;
-                }
             }
             settings.bool("announcements_interrupt")
         };
@@ -449,6 +474,7 @@ impl App {
     }
 
     pub fn save_session(&self) {
+        let (visible, explorer) = (self.visible_tab(), self.explorer_session());
         let session = {
             let mut state = self.state.borrow_mut();
             let player = state.player();
@@ -457,13 +483,19 @@ impl App {
                 state.playing_mut().remember_position(position, was_playing);
             }
             let (volume, rate, pitch) = (state.volume, state.rate, state.pitch);
+            let monitor_volume = state.monitor_volume;
             let size = state.settings.bool("remember_window_size").then(|| self.ui.frame.get_size());
             let State { session, tabs, playing_tab, .. } = &mut *state;
             session.set("volume", volume);
+            session.set("monitor_volume", monitor_volume);
             session.set("playback_rate", rate);
             session.set("pitch_semitones", pitch);
             let is_playlist = |tab: &&Tab| tab.screen.is_none();
-            let selected = tabs[..*playing_tab].iter().filter(is_playlist).count();
+            // O arquivo avulso toca numa aba que não está à vista: volta a que se via.
+            let standalone = tabs[*playing_tab].playlist.standalone_tab;
+            let seen = if standalone && tabs[visible].screen.is_none() { visible } else { *playing_tab };
+            let selected = tabs[..seen].iter().filter(is_playlist).count();
+            session.set("explorer", explorer);
             session.set("selected_tab", selected);
             if let Some(size) = size {
                 session.set("window_size", vec![size.width, size.height]);
@@ -486,10 +518,14 @@ impl App {
         self.save_session();
         self.save_settings();
         self.timers.borrow_mut().clear();
+        let goodbye = Instant::now()
+            + if self.ending_session.get() { Duration::ZERO } else { self.play_sound(crate::sounds::Sound::AppClosed) };
         // Fechar o MPV pode demorar; a janela some antes.
         self.ui.frame.show(false);
-        self.sound("app_closed");
         if let Some(stop) = self.downloading.take() {
+            stop.cancel();
+        }
+        if let Some(stop) = self.saving_copy.take() {
             stop.cancel();
         }
         if let Some(stop) = self.converting.take() {
@@ -498,13 +534,18 @@ impl App {
         if let Some(cancel) = self.signing_in.take() {
             cancel.cancel();
         }
+        self.silence_announcer();
+        self.stop_monitor();
+        self.stop_media_keys();
+        self.close_tray();
         self.hotkeys.release();
         self.close_library();
         let deck = self.state.borrow_mut().deck.take();
         drop(deck);
         // Só depois do MPV: é por ele que a música chega.
         keytune_net::youtubejs::stop();
-        crate::sounds::wait_until_played();
+        // O programa que sai corta o som.
+        std::thread::sleep(goodbye.saturating_duration_since(Instant::now()).min(Duration::from_secs(4)));
     }
 }
 
@@ -542,6 +583,13 @@ pub fn focused_row(list: &ListCtrl) -> Option<usize> {
 }
 
 /// "1:02:03" ou "4:05".
+/// Se as preferências deixam falar este aviso.
+pub fn should_speak(settings: &Settings, notice: Notice, window_active: bool) -> bool {
+    let silenced = notice.id().is_some_and(|id| settings.list("announcements_disabled").iter().any(|name| name == id));
+    let quiet_in_window = notice.is_event() && !settings.bool("announcements_in_window") && window_active;
+    settings.bool("announcements_enabled") && !silenced && !quiet_in_window
+}
+
 pub fn clock(milliseconds: i64) -> String {
     let seconds = milliseconds.max(0) / 1000;
     let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);

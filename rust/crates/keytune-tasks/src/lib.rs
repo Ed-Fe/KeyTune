@@ -5,6 +5,7 @@
 pub mod convert;
 pub mod download;
 pub mod ffmpeg;
+pub mod save_copy;
 pub mod tags;
 
 /// O motivo de uma falha, já pronto para a pessoa.

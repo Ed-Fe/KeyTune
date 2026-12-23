@@ -9,7 +9,6 @@ use keytune_core::playlist::Direction;
 use keytune_core::text::normalize_search_text;
 use keytune_core::tr;
 use keytune_net::music::Rating;
-use wxdragon::event::WindowEventData;
 use wxdragon::prelude::*;
 
 use crate::app::{AbStart, App, Notice, SleepTimer, State, clock, focused_row, select_row, selected_rows};
@@ -18,6 +17,7 @@ use crate::files::OpenMode;
 use crate::keys::Key;
 use crate::online::Kind;
 use crate::playback::chapter_name;
+use crate::sounds::Sound;
 
 /// Se a letra seguinte demorar mais que isso, a busca recomeça.
 const TYPE_AHEAD_RESET: Duration = Duration::from_millis(1000);
@@ -59,7 +59,10 @@ impl App {
     pub fn on_key(self: &Rc<Self>, key: Key) -> bool {
         let tab = self.visible_tab();
         let Some(page) = self.page(tab) else { return false };
-        if let Some(handled) = self.on_screen_key(tab, key) {
+        let own = key
+            .shortcut()
+            .and_then(|shortcut| self.on_lyrics_key(&shortcut).or_else(|| self.on_explorer_key(key, &shortcut)));
+        if let Some(handled) = own.or_else(|| self.on_screen_key(tab, key)) {
             return handled;
         }
         let in_list = page.list.has_focus();
@@ -104,26 +107,6 @@ impl App {
         true
     }
 
-    /// O som de quando a seta bate no começo ou no fim da lista. Com a tecla segurada, uma vez só.
-    pub fn list_edge_sound(&self, key: Key, event: &WindowEventData) {
-        const ALREADY_DOWN: u32 = 1 << 30;
-        let WindowEventData::Keyboard(raw) = event else { return };
-        if !key.is_plain() || raw.get_raw_key_flags().is_some_and(|flags| flags & ALREADY_DOWN != 0) {
-            return;
-        }
-        let shortcut = key.shortcut().unwrap_or_default();
-        let Some(page) = self.page(self.visible_tab()).filter(|page| page.list.has_focus()) else { return };
-        let count = usize::try_from(page.list.get_item_count()).unwrap_or(0);
-        let edge = match shortcut.as_str() {
-            "Up" => 0,
-            "Down" => count.saturating_sub(1),
-            _ => return,
-        };
-        if count <= 1 || focused_row(&page.list) == Some(edge) {
-            self.sound("list_edge");
-        }
-    }
-
     fn on_list_key(self: &Rc<Self>, tab: usize, key: Key, shortcut: &str) -> bool {
         let Some(page) = self.page(tab) else { return false };
         match shortcut {
@@ -140,6 +123,10 @@ impl App {
             "Shift+F10" | "Menu" => {
                 self.show_item_menu(tab);
                 true
+            }
+            "Up" | "Down" => {
+                self.play_edge_sound(&page.list, shortcut == "Down");
+                false
             }
             _ if key.modifiers.control || key.modifiers.alt => false,
             _ => match u32::try_from(key.code).ok().and_then(char::from_u32) {
@@ -254,21 +241,21 @@ impl App {
             "cycle_replaygain" => self.cycle_replaygain(),
             "next_equalizer_preset" => self.step_preset(true),
             "previous_equalizer_preset" => self.step_preset(false),
-            "open_equalizer" => self.choose_preset(),
+            "open_equalizer" => self.show_equalizer(),
             "sleep_timer" => self.configure_sleep_timer(),
             "sleep_timer_end_of_track" => self.set_sleep_timer(SleepTimer::EndOfTrack),
             "sleep_timer_status" => self.announce_sleep_timer(),
             "sleep_timer_cancel" => self.cancel_sleep_timer(),
-            "open_file" => self.choose_files(OpenMode::Play),
+            "open_file" => self.choose_files(OpenMode::Here),
             "open_without_playing" => self.choose_files(OpenMode::Append),
-            "open_folder" => self.choose_folder(),
+            "open_folder" => self.toggle_explorer(),
             "recent_media_files" => self.open_recent("recent_media_files", "Arquivos recentes"),
             "recent_folders" => self.open_recent("recent_folders", "Pastas recentes"),
             "recent_playlists" => self.open_recent("recent_playlists", "Playlists recentes"),
             "copy_selection" => self.copy_selection(),
             "copy_selection_path" => self.copy_selection(),
             "copy_playing_path" => self.copy_playing(),
-            "paste" => self.paste(OpenMode::Play),
+            "paste" => self.paste(OpenMode::Here),
             "paste_without_playing" => self.paste(OpenMode::Append),
             "save_playlist" => self.save_playlist(),
             "new_playlist" => {
@@ -326,7 +313,7 @@ impl App {
             "like_media" => self.rate_on_youtube(Rating::Like),
             "dislike_media" => self.rate_on_youtube(Rating::Dislike),
             "add_to_youtube_playlist" => self.add_current_to_youtube_playlist(),
-            "toggle_lyrics" => self.show_lyrics(),
+            "toggle_lyrics" => self.toggle_lyrics(),
             "preferences" => self.show_preferences(),
             "customize_keyboard" => self.customize_keyboard(),
             "toggle_video_output" => self.toggle_video_output(),
@@ -341,12 +328,15 @@ impl App {
             "convert_current" => self.convert_current(),
             "convert_selection" => self.convert_selection(),
             "edit_tags" => self.edit_tags(),
+            "save_copy_with_effects" => self.save_copy(),
             "smart_playlists" => self.show_smart_playlists(),
             "keyboard_help" => self.show_shortcuts(),
             "about" => self.show_about(),
-            "exit" => {
-                self.ui.frame.close(false);
-            }
+            "exit" => self.exit(),
+            "hide_to_tray" => self.hide_to_tray(),
+            "toggle_tray" => self.toggle_tray(),
+            "broadcast_volume_up" => self.change_broadcast_volume(step),
+            "broadcast_volume_down" => self.change_broadcast_volume(-step),
             // Os que ainda não foram migrados dizem isso, em vez de não fazer nada.
             _ => self.announce(tr("Esta função ainda não está na versão em Rust."), Notice::Errors),
         }
@@ -424,7 +414,7 @@ impl App {
             }
         }
         self.ui.notebook.remove_page(tab);
-        self.sound("tab_closed");
+        self.play_sound(Sound::TabClosed);
         let next = tab.min(self.state.borrow().tabs.len() - 1);
         self.show_tab(next, false);
         self.refresh_title();
@@ -449,10 +439,18 @@ impl App {
         {
             let mut state = self.state.borrow_mut();
             state.playing_mut().remember_position(0, false);
+            // A aba do arquivo avulso esvazia e continua pronta para o próximo.
+            if state.playing().standalone_tab {
+                state.playing_mut().set_items(Vec::new(), None, None);
+                state.playing_mut().standalone_tab = true;
+            }
             if let Some(deck) = &mut state.deck {
                 deck.stop();
             }
         }
+        let tab = self.state.borrow().playing_tab;
+        self.refresh_list(tab);
+        self.refresh_title();
         self.refresh_time();
         self.announce(tr("Mídia fechada."), Notice::Playback);
     }
@@ -602,7 +600,7 @@ impl App {
                 removed = removed.len()
             ),
         };
-        self.sound(if added.is_empty() { "queue_removed" } else { "queue_added" });
+        self.play_sound(if added.is_empty() { Sound::QueueRemoved } else { Sound::QueueAdded });
         self.announce(text, Notice::Confirmations);
     }
 
@@ -642,6 +640,9 @@ impl App {
             }
             selected = row;
             let name = &names[row];
+            if action == 0 {
+                self.play_sound(Sound::QueueRemoved);
+            }
             let text = {
                 let mut state = self.state.borrow_mut();
                 let playlist = &mut state.tabs[tab].playlist;
@@ -680,6 +681,23 @@ impl App {
         }
     }
 
+    /// Copia arquivos do computador como arquivos, para colar também no Windows.
+    /// Com um link no meio, só o texto serve.
+    pub fn copy_files(&self, paths: &[String], message: String) {
+        if paths.iter().any(|path| keytune_core::media::is_remote(path)) {
+            return self.copy_text(&paths.join("\n"), message);
+        }
+        let mut files = FileDataObject::new();
+        paths.iter().for_each(|path| files.add_file(path));
+        let clipboard = Clipboard::get();
+        let copied = clipboard.locker().is_some_and(|_open| clipboard.set_data(&mut files));
+        if copied {
+            self.announce(message, Notice::Confirmations);
+        } else {
+            self.announce(tr("Não foi possível acessar a área de transferência."), Notice::Errors);
+        }
+    }
+
     fn copy_selection(&self) {
         let tab = self.playlist_tab();
         let Some(page) = self.page(tab) else { return };
@@ -690,8 +708,8 @@ impl App {
         };
         match paths.len() {
             0 => self.announce(tr("Nenhum item selecionado para copiar."), Notice::Errors),
-            1 => self.copy_text(&paths[0], tr("Item copiado.")),
-            count => self.copy_text(&paths.join("\n"), tr!("{count} itens copiados.", count = count)),
+            1 => self.copy_files(&paths, tr("Item copiado.")),
+            count => self.copy_files(&paths, tr!("{count} itens copiados.", count = count)),
         }
     }
 
@@ -708,7 +726,10 @@ impl App {
     }
 
     fn paste(self: &Rc<Self>, mode: OpenMode) {
-        let text = Clipboard::get().get_text().unwrap_or_default();
+        let clipboard = Clipboard::get();
+        let files = FileDataObject::new();
+        let has_files = clipboard.locker().is_some_and(|_open| clipboard.get_data(&files));
+        let text = if has_files { files.get_files().join("\n") } else { clipboard.get_text().unwrap_or_default() };
         let paths: Vec<String> =
             text.lines().map(|line| line.trim().trim_matches('"').to_owned()).filter(|line| !line.is_empty()).collect();
         if paths.is_empty() {
@@ -721,17 +742,10 @@ impl App {
         }
     }
 
-    fn choose_folder(self: &Rc<Self>) {
-        let folder = self.state.borrow().settings.text("last_open_dir").to_owned();
-        if let Some(path) = dialogs::choose_folder(&self.ui.frame, &tr("Abrir pasta como playlist"), &folder) {
-            self.state.borrow_mut().settings.push_recent("recent_folders", &path);
-            self.open_paths(vec![path], OpenMode::Play);
-        }
-    }
-
     // Busca na lista
 
     fn find_item(&self) {
+        let in_explorer = self.is_explorer_focused();
         let last = self.state.borrow().last_search.clone();
         let Some(text) = dialogs::ask_text(&self.ui.frame, &tr("Localizar item"), &tr("&Localizar"), &last) else {
             return;
@@ -742,21 +756,26 @@ impl App {
             return;
         }
         self.state.borrow_mut().last_search = text;
-        self.search(true, true);
+        self.search(in_explorer, true, true);
     }
 
     fn repeat_search(&self, forward: bool) {
-        if self.state.borrow().last_search.is_empty() { self.find_item() } else { self.search(forward, false) }
+        if self.state.borrow().last_search.is_empty() {
+            self.find_item()
+        } else {
+            self.search(self.is_explorer_focused(), forward, false)
+        }
     }
 
-    fn search(&self, forward: bool, include_current: bool) {
+    fn search(&self, in_explorer: bool, forward: bool, include_current: bool) {
         let tab = self.playlist_tab();
         let Some(page) = self.page(tab) else { return };
-        let focused = focused_row(&page.list);
+        let list = if in_explorer { self.ui.explorer.list } else { page.list };
+        let focused = focused_row(&list);
         let (query, matches, count) = {
             let state = self.state.borrow();
             let needle = normalize_search_text(&state.last_search);
-            let labels = state.tabs[tab].playlist.labels();
+            let labels = if in_explorer { self.explorer_labels() } else { state.tabs[tab].playlist.labels().to_vec() };
             let matches: Vec<usize> = (0..labels.len())
                 .filter(|row| !needle.is_empty() && normalize_search_text(&labels[*row]).contains(&needle))
                 .collect();
@@ -776,8 +795,8 @@ impl App {
             self.announce(text, Notice::Errors);
             return;
         };
-        page.list.set_focus();
-        select_row(&page.list, row);
+        list.set_focus();
+        select_row(&list, row);
         // Mover o foco já faz o leitor de tela ler o item; a posição fica na barra de status.
         let position = matches.iter().position(|found| *found == row).unwrap_or(0) + 1;
         let total = matches.len();
@@ -962,7 +981,12 @@ impl App {
     }
 
     /// Troca o preset da aba, se ela tem o dela, ou o geral.
-    fn use_preset(&self, id: &str, name: &str) {
+    pub fn use_preset(&self, id: &str, name: &str) {
+        self.select_preset(id);
+        self.announce(tr!("Equalizador: {name}.", name = name), Notice::State);
+    }
+
+    pub fn select_preset(&self, id: &str) {
         {
             let mut state = self.state.borrow_mut();
             if state.playing().equalizer_custom {
@@ -976,7 +1000,6 @@ impl App {
         }
         self.save_settings();
         self.apply_filters();
-        self.announce(tr!("Equalizador: {name}.", name = name), Notice::State);
     }
 
     fn presets(&self) -> (Vec<(String, String)>, Option<usize>) {
@@ -1009,25 +1032,7 @@ impl App {
         self.use_preset(&presets[index].0, &presets[index].1);
     }
 
-    fn choose_preset(&self) {
-        let (presets, current) = self.presets();
-        let names: Vec<String> = presets.iter().map(|(_, name)| name.clone()).collect();
-        let actions = [tr("Ativar &equalizador"), tr("Efeito es&pecial"), tr("&Compressor")];
-        let title = tr("Equalizador");
-        match dialogs::list(&self.ui.frame, &title, &tr("Prese&t:"), &names, current.unwrap_or(0), &actions) {
-            ListAnswer::Chosen(index) => self.use_preset(&presets[index].0, &presets[index].1),
-            ListAnswer::Action(0, row) if current.is_none() => {
-                let (id, name) = &presets[row.unwrap_or(0)];
-                self.use_preset(id, name);
-            }
-            ListAnswer::Action(0, _) => self.disable_equalizer(),
-            ListAnswer::Action(1, _) => self.choose_effect(),
-            ListAnswer::Action(..) => self.choose_compressor(),
-            ListAnswer::Cancelled => {}
-        }
-    }
-
-    fn disable_equalizer(&self) {
+    pub fn disable_equalizer(&self) {
         let own_tab = {
             let mut state = self.state.borrow_mut();
             let own = state.playing().equalizer_custom;
@@ -1047,7 +1052,7 @@ impl App {
         self.announce(text, Notice::State);
     }
 
-    fn choose_effect(&self) {
+    pub fn choose_effect(&self) {
         if let Some((name, description)) =
             self.choose_sound("audio_effect", &keytune_core::sound::catalog().effects, "Efeito es&pecial")
         {
@@ -1056,7 +1061,7 @@ impl App {
         }
     }
 
-    fn choose_compressor(&self) {
+    pub fn choose_compressor(&self) {
         if let Some((name, description)) =
             self.choose_sound("audio_compressor_mode", &keytune_core::sound::catalog().compressors, "&Compressor")
         {
@@ -1246,8 +1251,8 @@ impl App {
         let minutes = (left + 59) / 60;
         if SLEEP_TIMER_WARNING_MINUTES.contains(&minutes) && self.state.borrow().sleep_warned != minutes {
             self.state.borrow_mut().sleep_warned = minutes;
+            self.play_sound(Sound::TimerWarning);
             let text = trn("Temporizador: falta {minutes} minuto.", "Temporizador: faltam {minutes} minutos.", minutes);
-            self.sound("timer_warning");
             self.announce(text.replace("{minutes}", &minutes.to_string()), Notice::Timer);
         }
     }

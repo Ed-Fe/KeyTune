@@ -11,9 +11,17 @@ use serde_json::Value;
 use wxdragon::prelude::*;
 
 use crate::app::{App, Notice};
-use crate::{dialogs, sounds};
+use crate::dialogs;
 use crate::form::{Field, Form, Group, check, number};
-use Field::{Choice as Pick, Notice as Speaks, Sound as Plays};
+use Field::Choice as Pick;
+
+/// Fica na sessão, como o volume principal, e não nas preferências.
+const MONITOR_VOLUME: &str = "monitor_volume";
+
+/// Um aviso que fala.
+const fn speaks(id: &'static str, label: &'static str) -> Field<'static> {
+    Field::Switch { list: "announcements_disabled", id, label }
+}
 
 const PAGES: &[(&str, &[Group])] = &[
     (
@@ -52,6 +60,26 @@ const PAGES: &[(&str, &[Group])] = &[
                         "Abre os diálogos de arquivo na última pasta usada.",
                     ),
                     check("confirm_on_exit", "Con&firmar ao sair", "Pede confirmação antes de fechar."),
+                    check(
+                        "quick_player_enabled",
+                        "Usar o player rápido ao abrir arqui&vos pelo Windows",
+                        "Toca numa janela pequena, sem carregar as playlists.",
+                    ),
+                ],
+            },
+            Group {
+                title: "Bandeja do sistema",
+                fields: &[
+                    check(
+                        "minimize_to_tray",
+                        "Ao m&inimizar, ocultar na bandeja do sistema",
+                        "A janela sai da barra de tarefas e fica um ícone perto do relógio.",
+                    ),
+                    check(
+                        "close_to_tray",
+                        "Ao fechar, ocultar na band&eja do sistema",
+                        "Fechar a janela só a esconde; para sair, use Arquivo > Sair ou o menu do ícone.",
+                    ),
                 ],
             },
         ],
@@ -94,6 +122,69 @@ const PAGES: &[(&str, &[Group])] = &[
                 ],
             },
             Group {
+                title: "Locutor",
+                fields: &[
+                    check(
+                        "announcer_mode_enabled",
+                        "Modo locutor: anunciar cada música por cima do com&eço",
+                        "Abaixa a música enquanto a voz fala o nome da faixa.",
+                    ),
+                    Pick {
+                        key: "announcer_engine",
+                        label: "Motor de &fala",
+                        help: "Cada motor tem as próprias vozes.",
+                        options: crate::announcer::engines,
+                    },
+                    Pick {
+                        key: "announcer_voice_id",
+                        label: "Vo&z do locutor",
+                        help: "A automática segue o idioma do KeyTune.",
+                        options: crate::announcer::voices,
+                    },
+                    number(
+                        "announcer_rate",
+                        "Velocidade da fala",
+                        "De -10, a mais lenta, a 10, a mais rápida.",
+                        (-10, 10),
+                    ),
+                    number(
+                        "announcer_volume",
+                        "Volume da fala",
+                        "De 10 a 100, independente do volume da música.",
+                        (10, 100),
+                    ),
+                    Field::Action { label: "Ouvir um exemplo a&gora", help: "", run: |app, _| app.preview_announcer() },
+                ],
+            },
+            Group {
+                title: "Saída de monitoração",
+                fields: &[
+                    check(
+                        "monitor_output_enabled",
+                        "Ativar mo&nitoração",
+                        "Copia o som da saída de áudio para um fone ou caixas em outro dispositivo.",
+                    ),
+                    Pick {
+                        key: "monitor_output_device_id",
+                        label: "Dispositivo da mon&itoração",
+                        help: "Saída do fone ou das caixas, diferente da saída de transmissão.",
+                        options: crate::monitor::devices,
+                    },
+                    number(
+                        MONITOR_VOLUME,
+                        "Vol&ume da monitoração",
+                        "Nível do fone ou das caixas, de 0 a 100. As setas mudam este volume.",
+                        (0, 100),
+                    ),
+                    number(
+                        "broadcast_volume",
+                        "Volume da tr&ansmissão",
+                        "Nível da saída principal enquanto a monitoração estiver ligada, de 0 a 100.",
+                        (0, 100),
+                    ),
+                ],
+            },
+            Group {
                 title: "Reprodução automática",
                 fields: &[check(
                     "autoplay_next",
@@ -116,6 +207,14 @@ const PAGES: &[(&str, &[Group])] = &[
                         "Playlists novas já começam em modo aleatório.",
                     ),
                 ],
+            },
+            Group {
+                title: "Arquivos abertos",
+                fields: &[check(
+                    "play_opened_files_alone",
+                    "&Tocar arquivos abertos sem pôr na playlist",
+                    "O Enter no explorador de pastas e os arquivos abertos pelo Windows tocam na aba Fora da playlist.",
+                )],
             },
             Group {
                 title: "Saída de áudio e vídeo",
@@ -165,28 +264,24 @@ const PAGES: &[(&str, &[Group])] = &[
             Group {
                 title: "&Avisos que falam:",
                 fields: &[
-                    Speaks {
-                        id: "playback",
-                        label: "Reprodução: pausa, retomada, início e fim do arquivo, dispositivo de áudio",
-                    },
-                    Speaks {
-                        id: "track_change",
-                        label: "Troca de faixa e SponsorBlock: faixa que começou e trechos pulados",
-                    },
-                    Speaks { id: "speed_pitch", label: "Velocidade e tom ao mudar" },
-                    Speaks {
-                        id: "state",
-                        label: "Modos ligados ou desligados: aleatório, repetição, equalizador, AutoDJ",
-                    },
-                    Speaks { id: "navigation", label: "Navegação: abas, início e fim de listas, abertura de itens" },
-                    Speaks { id: "progress", label: "Progresso: carregando, pesquisando, iniciando" },
-                    Speaks { id: "confirmations", label: "Confirmações: copiado, salvo, adicionado, removido" },
-                    Speaks { id: "errors", label: "Erros e ações indisponíveis" },
-                    Speaks { id: "chapters", label: "Capítulo que começou durante a reprodução" },
-                    Speaks { id: "downloads", label: "Download concluído" },
-                    Speaks { id: "timer", label: "Avisos do temporizador" },
+                    speaks("playback", "Reprodução: pausa, retomada, início e fim do arquivo, dispositivo de áudio"),
+                    speaks("track_change", "Troca de faixa e SponsorBlock: faixa que começou e trechos pulados"),
+                    speaks("speed_pitch", "Velocidade e tom ao mudar"),
+                    speaks("state", "Modos ligados ou desligados: aleatório, repetição, equalizador, AutoDJ"),
+                    speaks("navigation", "Navegação: abas, início e fim de listas, abertura de itens"),
+                    speaks("progress", "Progresso: carregando, pesquisando, iniciando"),
+                    speaks("confirmations", "Confirmações: copiado, salvo, adicionado, removido"),
+                    speaks("errors", "Erros e ações indisponíveis"),
+                    speaks("chapters", "Capítulo que começou durante a reprodução"),
+                    speaks("downloads", "Download concluído"),
+                    speaks("timer", "Avisos do temporizador"),
                 ],
             },
+        ],
+    ),
+    (
+        "Sons de aviso",
+        &[
             Group {
                 title: "Sons de aviso",
                 fields: &[
@@ -201,29 +296,14 @@ const PAGES: &[(&str, &[Group])] = &[
                         "De 1 a 100, sem depender do volume da mídia.",
                         (1, 100),
                     ),
+                    Field::Action {
+                        label: "Escolher um a&rquivo para o som...",
+                        help: "Um áudio do computador toca no lugar do som do item selecionado.",
+                        run: |app, parent| app.customize_sounds(parent),
+                    },
                 ],
             },
-            Group {
-                title: "Sons que &tocam:",
-                fields: &[
-                    Plays { id: "app_opened", label: "KeyTune aberto" },
-                    Plays { id: "app_closed", label: "KeyTune fechado" },
-                    Plays { id: "like", label: "Curtir" },
-                    Plays { id: "unlike", label: "Remover a curtida ou não gostei" },
-                    Plays { id: "failure", label: "Ação que falhou" },
-                    Plays { id: "list_edge", label: "Fim ou começo da lista" },
-                    Plays { id: "open", label: "Pasta ou lista aberta" },
-                    Plays { id: "back", label: "Volta à pasta ou lista anterior" },
-                    Plays { id: "loading", label: "Mais itens sendo carregados" },
-                    Plays { id: "tab_opened", label: "Aba aberta" },
-                    Plays { id: "tab_closed", label: "Aba fechada" },
-                    Plays { id: "queue_added", label: "Item posto na fila" },
-                    Plays { id: "queue_removed", label: "Item tirado da fila" },
-                    Plays { id: "download_done", label: "Download concluído" },
-                    Plays { id: "timer_warning", label: "Aviso do temporizador" },
-                    Plays { id: "question", label: "Pergunta de confirmação" },
-                ],
-            },
+            Group { title: "Sons que &tocam:", fields: crate::sounds::FIELDS },
         ],
     ),
     (
@@ -302,6 +382,9 @@ const PAGES: &[(&str, &[Group])] = &[
     ),
 ];
 
+/// As listas que guardam o que está desligado.
+const SWITCH_LISTS: [&str; 2] = ["announcements_disabled", "interface_sounds_disabled"];
+
 pub fn options(pairs: &[(&str, &str)]) -> Vec<(Value, String)> {
     pairs.iter().map(|(value, label)| (Value::from(*value), tr(label))).collect()
 }
@@ -334,11 +417,16 @@ impl App {
         notebook.set_accessibility_label(&tr("Categorias de preferências"));
         let mut form = Form::default();
         let settings = self.state.borrow().settings.clone();
+        let monitor_volume = self.state.borrow().monitor_volume;
+        let read = |key: &str| match key {
+            MONITOR_VOLUME => monitor_volume.into(),
+            key => settings.value(key).clone(),
+        };
         for (title, groups) in PAGES {
             let page = ScrolledWindow::builder(&notebook).build();
             page.set_scroll_rate(0, 12);
             let page_sizer = BoxSizer::builder(Orientation::Vertical).build();
-            form.add_groups(&page, &page_sizer, groups, &|key| settings.value(key).clone());
+            form.add_groups(&page, &page_sizer, groups, &read);
             page.set_sizer(page_sizer, true);
             notebook.add_page(&page, &tr(title), false, None);
         }
@@ -349,34 +437,18 @@ impl App {
         notebook.set_focus();
         dialog.centre();
         let saved = dialog.show_modal() == ID_OK;
-        let (changes, silenced, muted) =
-            if saved { (form.values(), form.silenced(), form.muted()) } else { Default::default() };
+        let changes = if saved { form.values() } else { Vec::new() };
+        let lists = SWITCH_LISTS.map(|list| (list, form.switched_off(list)));
         dialog.destroy();
         if saved {
-            self.apply_preferences(changes, silenced, muted);
+            self.apply_preferences(changes, lists);
         }
     }
 
-    fn apply_preferences(
-        self: &Rc<Self>,
-        changes: Vec<(&str, Value)>,
-        mut silenced: Vec<String>,
-        mut muted: Vec<String>,
-    ) {
+    fn apply_preferences(self: &Rc<Self>, changes: Vec<(&str, Value)>, lists: [(&'static str, Vec<String>); 2]) {
         let (had_library, had_video, language) = {
             let state = self.state.borrow();
             let settings = &state.settings;
-            // Avisos que esta janela não mostra ficam como estavam.
-            let shown: Vec<&str> = PAGES
-                .iter()
-                .flat_map(|(_, groups)| groups.iter().flat_map(|group| group.fields))
-                .filter_map(|field| if let Speaks { id, .. } = field { Some(*id) } else { None })
-                .collect();
-            let hidden = settings.list("announcements_disabled").into_iter().filter(|id| !shown.contains(&id.as_str()));
-            silenced.extend(hidden);
-            // O mesmo com os sons que esta versão ainda não toca.
-            let hidden = settings.list("interface_sounds_disabled").into_iter().filter(|name| !sounds::exists(name));
-            muted.extend(hidden);
             (
                 settings.bool("smart_library_enabled"),
                 !settings.bool("disable_video_output"),
@@ -386,14 +458,39 @@ impl App {
         {
             let mut state = self.state.borrow_mut();
             for (key, value) in changes {
+                if key == MONITOR_VOLUME {
+                    state.monitor_volume = value.as_i64().unwrap_or(100).clamp(0, 100);
+                    continue;
+                }
+                // A voz escolhida diz de que motor ela é.
+                if key == "announcer_voice_id"
+                    && let Some(voice) = value.as_str().filter(|voice| !voice.is_empty())
+                {
+                    let engine = if voice.contains("Speech_OneCore") { "onecore" } else { "sapi5" };
+                    state.settings.set("announcer_engine", engine);
+                }
                 state.settings.set(key, value);
             }
-            state.settings.set("announcements_disabled", silenced);
-            state.settings.set("interface_sounds_disabled", muted);
+            for (list, mut off) in lists {
+                // O que esta janela não mostra fica como estava.
+                let shown: Vec<&str> = PAGES
+                    .iter()
+                    .flat_map(|(_, groups)| groups.iter().flat_map(|group| group.fields))
+                    .filter_map(|field| match field {
+                        Field::Switch { list: name, id, .. } if *name == list => Some(*id),
+                        _ => None,
+                    })
+                    .collect();
+                off.extend(state.settings.list(list).into_iter().filter(|id| !shown.contains(&id.as_str())));
+                state.settings.set(list, off);
+            }
         }
         self.save_settings();
         self.rebuild_menu();
         self.apply_filters();
+        self.apply_volume();
+        self.refresh_monitor();
+        self.refresh_tray();
         let (library, video, new_language) = {
             let state = self.state.borrow();
             let settings = &state.settings;
@@ -443,6 +540,9 @@ impl App {
         }
         self.ui.frame.show_full_screen(false);
         self.ui.progress.show(true);
+        let [explorer, lyrics] = self.docked.take();
+        self.ui.explorer.panel.show(explorer);
+        self.ui.lyrics.panel().show(lyrics);
         let sides: Vec<Panel> = self.state.borrow().tabs.iter().filter_map(|tab| tab.page.side).collect();
         for side in sides {
             side.show(true);
@@ -463,6 +563,9 @@ impl App {
         };
         side.show(false);
         self.ui.progress.show(false);
+        let panels = [self.ui.explorer.panel, self.ui.lyrics.panel()];
+        self.docked.set(panels.map(|panel| panel.is_shown()));
+        panels.iter().for_each(|panel| panel.show(false));
         self.ui.frame.show_full_screen(true);
         self.relayout(tab);
         page.surface.set_focus();
@@ -600,6 +703,7 @@ mod tests {
         for field in groups.flat_map(|group| group.fields) {
             match field {
                 Field::Check { key, .. } => assert!(settings.value(key).is_boolean(), "{key}"),
+                Field::Number { key: MONITOR_VOLUME, .. } => {}
                 Field::Number { key, .. } => assert!(settings.value(key).is_number(), "{key}"),
                 Pick { key, options, .. } => {
                     assert!(options().iter().any(|(value, _)| value == settings.value(key)), "{key}");
@@ -607,8 +711,8 @@ mod tests {
                 Field::Text { key, .. } | Field::Folder { key, .. } => {
                     assert!(settings.value(key).is_string(), "{key}");
                 }
-                Plays { id, .. } => assert!(sounds::exists(id), "{id}"),
-                Speaks { .. } => {}
+                Field::Switch { list, .. } => assert!(settings.value(list).is_array(), "{list}"),
+                Field::Gain { .. } | Field::Action { .. } => {}
             }
         }
     }

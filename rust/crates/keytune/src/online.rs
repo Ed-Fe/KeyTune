@@ -25,6 +25,7 @@ use wxdragon::prelude::*;
 use crate::app::{App, Attempt, Notice, Page as TabPage, Rows, Tab, clock, focused_row, select_row, selected_rows};
 use crate::dialogs;
 use crate::keys::Key;
+use crate::sounds::Sound;
 
 /// Quantos episódios a lista de novidades mostra.
 const NEW_EPISODES: usize = 200;
@@ -569,7 +570,6 @@ impl App {
             return;
         }
         let (screen, tab) = self.build_screen(kind);
-        self.sound("tab_opened");
         let index = {
             let mut state = self.state.borrow_mut();
             state.tabs.push(tab);
@@ -583,6 +583,7 @@ impl App {
         self.show_level(&screen);
         self.show_tab(index, false);
         screen.search.set_focus();
+        self.play_sound(Sound::TabOpened);
         self.announce(kind.welcome(), Notice::Navigation);
         self.refresh_local(&screen);
         if kind == Kind::Youtube {
@@ -810,7 +811,7 @@ impl App {
                 }
                 levels.push(level);
             }
-            app.sound("open");
+            app.play_sound(Sound::Open);
             app.show_level(screen);
             let (text, has_items) = {
                 let levels = screen.levels.borrow();
@@ -899,7 +900,7 @@ impl App {
                 selected: level.items.len(),
             }
         };
-        self.sound("loading");
+        self.play_sound(Sound::Loading);
         self.announce(tr("Carregando mais itens."), Notice::Progress);
         let before = level.items.len();
         self.fetch(screen, level, move |app, screen, level| {
@@ -930,7 +931,7 @@ impl App {
         screen.ticket.set(screen.ticket.get() + 1);
         screen.loading.set(false);
         screen.levels.borrow_mut().pop();
-        self.sound("back");
+        self.play_sound(Sound::Back);
         self.show_level(screen);
         let text = screen.levels.borrow().last().map(|level| summary(level, false));
         self.announce(text.unwrap_or_default(), Notice::Navigation);
@@ -1582,7 +1583,17 @@ impl App {
             }
             "Back" | "Alt+Left" => self.go_back(&screen),
             "Left" if screen.levels.borrow().len() > 1 => self.go_back(&screen),
-            "Down" | "PageDown" => return self.load_more(&screen).then_some(true).or(Some(false)),
+            "Up" => {
+                self.play_edge_sound(&screen.list, false);
+                return Some(false);
+            }
+            "Down" | "PageDown" if self.load_more(&screen) => {}
+            "Down" | "PageDown" => {
+                if shortcut == "Down" {
+                    self.play_edge_sound(&screen.list, true);
+                }
+                return Some(false);
+            }
             "Ctrl+D" => self.toggle_saved(&screen),
             "Ctrl+C" => self.copy_address(&screen),
             "F5" => self.reload(&screen),

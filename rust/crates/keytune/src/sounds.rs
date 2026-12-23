@@ -1,288 +1,383 @@
-//! Os sons curtos que avisam o que aconteceu: listas, abas, fila, curtidas e avisos.
+//! Os sons curtos de aviso, os mesmos arquivos da versão em Python.
 //!
-//! São os mesmos arquivos da versão em Python. Tocam pelo Windows, fora do MPV,
-//! para não mexer na mídia; quando algo falha, simplesmente não há som.
+//! Tocam pelo Windows, fora do MPV, para não mexer na mídia. Em outros sistemas
+//! simplesmente não há som.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
-use std::sync::mpsc::{Sender, channel};
-use std::sync::{Mutex, OnceLock, PoisonError};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use crate::app::App;
+use keytune_core::i18n::tr;
+use keytune_core::tr;
+use keytune_tasks::ffmpeg::Ffmpeg;
+
+use crate::app::{App, Notice, focused_row};
+use crate::dialogs::{self, ListAnswer};
+use crate::form::Field;
+use wxdragon::prelude::{ListCtrl, WxWidget};
 
 macro_rules! sounds {
-    ($($name:literal),* $(,)?) => {
-        /// Os sons que esta versão já toca, com o arquivo de cada um.
-        const FILES: &[(&str, &[u8])] = &[$((
-            $name,
-            include_bytes!(concat!("../../../../src/player/interface_sounds/sounds/", $name, ".wav")),
-        )),*];
+    ($($id:ident, $file:literal, $label:literal;)+) => {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+        pub enum Sound { $($id),+ }
+
+        impl Sound {
+            pub const fn id(self) -> &'static str {
+                match self { $(Self::$id => $file),+ }
+            }
+
+            fn label(self) -> &'static str {
+                match self { $(Self::$id => $label),+ }
+            }
+
+            fn data(self) -> &'static [u8] {
+                match self {
+                    $(Self::$id => include_bytes!(
+                        concat!("../../../../src/player/interface_sounds/sounds/", $file, ".wav")
+                    )),+
+                }
+            }
+        }
+
+        const ALL: &[Sound] = &[$(Sound::$id),+];
+
+        /// Os que esta versão toca, para a pessoa ligar e desligar.
+        pub const FIELDS: &[Field<'static>] = &[$(Field::Switch {
+            list: "interface_sounds_disabled",
+            id: $file,
+            label: $label,
+        }),+];
     };
 }
 
-sounds![
-    "app_opened", "app_closed", "like", "unlike", "failure", "list_edge", "open", "back", "loading", "tab_opened",
-    "tab_closed", "queue_added", "queue_removed", "download_done", "timer_warning", "question",
-];
+sounds! {
+    AppOpened, "app_opened", "KeyTune aberto";
+    AppClosed, "app_closed", "KeyTune fechado";
+    Like, "like", "Curtir";
+    Unlike, "unlike", "Remover a curtida ou não gostei";
+    Failure, "failure", "Ação que falhou";
+    ListEdge, "list_edge", "Fim ou começo da lista";
+    Open, "open", "Pasta ou lista aberta";
+    Back, "back", "Volta à pasta ou lista anterior";
+    Loading, "loading", "Mais itens sendo carregados";
+    TabOpened, "tab_opened", "Aba aberta";
+    TabClosed, "tab_closed", "Aba fechada";
+    QueueAdded, "queue_added", "Item posto na fila";
+    QueueRemoved, "queue_removed", "Item tirado da fila";
+    DownloadDone, "download_done", "Download concluído";
+    TimerWarning, "timer_warning", "Aviso do temporizador";
+    Question, "question", "Pergunta de confirmação";
+}
 
-/// Todo som é levado a esta intensidade média: nenhum sai mais alto que o outro.
-const TARGET_LEVEL: f64 = 0.1;
-/// Abaixo desta fração do pico é silêncio ou cauda, e não entra na média.
-const LEVEL_GATE: f64 = 0.05;
-const PEAK_LIMIT: f64 = 29_000.0;
+/// Acima disto os sons seguintes são esquecidos: segurar uma tecla não os empilha.
+const MAX_PLAYING: usize = 4;
 /// O mesmo som pedido de novo antes disto só tocaria em dobro.
 const REPEAT_GUARD: Duration = Duration::from_millis(80);
-/// O tempo que a saída leva para abrir, somado à espera pelo fim do som.
-const OUTPUT_LATENCY: Duration = Duration::from_millis(150);
-const MAX_WAIT: Duration = Duration::from_secs(4);
 
-/// Um WAV de 16 bits já lido.
+/// Um aviso é curto: o que passar disto é cortado.
+const MAX_SECONDS: u64 = 5;
+
+static PLAYING: AtomicUsize = AtomicUsize::new(0);
+
+thread_local! {
+    static LAST: RefCell<HashMap<Sound, Instant>> = RefCell::default();
+}
+
+/// Um WAV de 16 bits aberto.
 #[derive(Debug, Clone, PartialEq)]
-struct Sound {
+struct Wave {
     channels: u16,
     rate: u32,
     samples: Vec<i16>,
 }
 
-impl Sound {
+impl Wave {
+    fn parse(data: &[u8]) -> Option<Self> {
+        let short = |at: usize| Some(u16::from_le_bytes(data.get(at..at + 2)?.try_into().ok()?));
+        let long = |at: usize| Some(u32::from_le_bytes(data.get(at..at + 4)?.try_into().ok()?));
+        if data.get(..4)? != b"RIFF" || data.get(8..12)? != b"WAVE" {
+            return None;
+        }
+        let (mut at, mut format) = (12, None);
+        loop {
+            let (name, size) = (data.get(at..at + 4)?, long(at + 4)? as usize);
+            let body = at + 8;
+            match name {
+                b"fmt " if short(body)? == 1 && short(body + 14)? == 16 => {
+                    format = Some((short(body + 2)?, long(body + 4)?));
+                }
+                b"fmt " => return None,
+                b"data" => {
+                    let (channels, rate) = format.filter(|(channels, rate)| *channels > 0 && *rate > 0)?;
+                    // Um tamanho maior que o arquivo vale até o fim dele.
+                    let bytes = data.get(body..(body.saturating_add(size)).min(data.len()))?;
+                    let samples = bytes.chunks_exact(2).map(|pair| i16::from_le_bytes([pair[0], pair[1]])).collect();
+                    return Some(Self { channels, rate, samples });
+                }
+                _ => {}
+            }
+            // Cada bloco começa num endereço par.
+            at = body.checked_add(size)?.checked_add(size % 2)?;
+        }
+    }
+
+    /// Leva o som à intensidade comum e ao volume, sem estourar.
+    fn at_volume(mut self, volume: i64) -> Self {
+        let peak = self.samples.iter().map(|sample| f64::from(*sample).abs()).fold(0.0, f64::max);
+        if peak == 0.0 {
+            return self;
+        }
+        // O silêncio e a cauda ficam fora da média.
+        let loud: Vec<f64> = self.samples.iter().map(|s| f64::from(*s)).filter(|s| s.abs() >= peak * 0.05).collect();
+        let level = (loud.iter().map(|sample| sample * sample).sum::<f64>() / loud.len() as f64).sqrt();
+        // Ao quadrado, como o ouvido percebe.
+        let volume = (volume.clamp(0, 100) as f64 / 100.0).powi(2);
+        let gain = (0.1 * 32768.0 / level).min(29_000.0 / peak) * volume;
+        for sample in &mut self.samples {
+            *sample = (f64::from(*sample) * gain).round().clamp(-32768.0, 32767.0) as i16;
+        }
+        self
+    }
+
     fn duration(&self) -> Duration {
-        let frames = self.samples.len() as f64 / f64::from(self.channels.max(1));
-        Duration::from_secs_f64(frames / f64::from(self.rate.max(1)))
-    }
-}
-
-fn read_wav(bytes: &[u8]) -> Option<Sound> {
-    let number = |at: usize, size: usize| {
-        let bytes = bytes.get(at..at + size)?;
-        Some(bytes.iter().rev().fold(0u32, |total, byte| total << 8 | u32::from(*byte)))
-    };
-    if bytes.get(..4)? != b"RIFF" || bytes.get(8..12)? != b"WAVE" {
-        return None;
-    }
-    let (mut at, mut format) = (12, None);
-    loop {
-        let (id, length) = (bytes.get(at..at + 4)?, number(at + 4, 4)? as usize);
-        let start = at + 8;
-        if id == b"fmt " {
-            // Só o PCM de 16 bits, como o que vem com o KeyTune.
-            let plain = matches!(number(start, 2)?, 1 | 0xFFFE) && number(start + 14, 2)? == 16;
-            format = plain.then_some((number(start + 2, 2)? as u16, number(start + 4, 4)?));
-        } else if id == b"data" {
-            let (channels, rate) = format?;
-            let data = &bytes[start..bytes.len().min(start + length)];
-            let samples = data.chunks_exact(2).map(|pair| i16::from_le_bytes([pair[0], pair[1]])).collect();
-            return Some(Sound { channels, rate, samples });
-        }
-        at = start + length + length % 2;
-    }
-}
-
-/// O ganho que leva o som à intensidade comum, sem estourar o pico.
-fn level_gain(samples: &[i16]) -> f64 {
-    let peak = samples.iter().map(|sample| f64::from(*sample).abs()).fold(0.0, f64::max);
-    if peak == 0.0 {
-        return 1.0;
-    }
-    let loud = samples.iter().map(|sample| f64::from(*sample)).filter(|sample| sample.abs() >= peak * LEVEL_GATE);
-    let (total, count) = loud.fold((0.0, 0.0), |(total, count), sample| (total + sample * sample, count + 1.0));
-    (TARGET_LEVEL * 32_768.0 / f64::sqrt(total / count)).min(PEAK_LIMIT / peak)
-}
-
-/// O som no volume pedido, de 0 a 100: ao quadrado, como o ouvido percebe.
-fn at_volume(mut sound: Sound, volume: i64) -> Sound {
-    let gain = level_gain(&sound.samples) * (volume.clamp(0, 100) as f64 / 100.0).powi(2);
-    for sample in &mut sound.samples {
-        *sample = (f64::from(*sample) * gain).round().clamp(-32_768.0, 32_767.0) as i16;
-    }
-    sound
-}
-
-#[derive(Default)]
-struct Played {
-    last: HashMap<String, Instant>,
-    /// Quando o último som pedido acaba.
-    ends: Option<Instant>,
-}
-
-fn played() -> &'static Mutex<Played> {
-    static PLAYED: OnceLock<Mutex<Played>> = OnceLock::new();
-    PLAYED.get_or_init(Mutex::default)
-}
-
-fn output() -> &'static Sender<Sound> {
-    static OUTPUT: OnceLock<Sender<Sound>> = OnceLock::new();
-    OUTPUT.get_or_init(|| {
-        let (sender, inbox) = channel::<Sound>();
-        // Sem a thread não há som, e o player segue funcionando.
-        let _ = thread::Builder::new().name("keytune-sons".into()).spawn(move || platform::run(&inbox));
-        sender
-    })
-}
-
-pub fn exists(name: &str) -> bool {
-    FILES.iter().any(|(known, _)| *known == name)
-}
-
-/// Toca `name` sem esperar. Um arquivo escolhido que sumiu dá lugar ao do KeyTune.
-pub fn play(name: &str, volume: i64, custom: &str) {
-    let chosen = (!custom.is_empty()).then(|| std::fs::read(custom).ok().and_then(|bytes| read_wav(&bytes))).flatten();
-    let known = || FILES.iter().find(|(known, _)| *known == name).and_then(|(_, bytes)| read_wav(bytes));
-    let Some(sound) = chosen.or_else(known).filter(|_| volume > 0) else { return };
-    let now = Instant::now();
-    {
-        let mut played = played().lock().unwrap_or_else(PoisonError::into_inner);
-        if played.last.get(name).is_some_and(|last| now - *last < REPEAT_GUARD) {
-            return;
-        }
-        played.last.insert(name.to_owned(), now);
-        played.ends = Some(now + sound.duration() + OUTPUT_LATENCY);
-    }
-    // Para os testes automáticos.
-    if std::env::var_os("KEYTUNE_PRINT_SPEECH").is_some() {
-        eprintln!("SOM: {name}");
-    }
-    if std::env::var_os("KEYTUNE_SILENT_INTERFACE_SOUNDS").is_none() {
-        let _ = output().send(at_volume(sound, volume));
-    }
-}
-
-/// Espera o último som acabar: o programa que sai corta o som.
-pub fn wait_until_played() {
-    let ends = played().lock().unwrap_or_else(PoisonError::into_inner).ends;
-    let left = ends.map(|ends| ends.saturating_duration_since(Instant::now())).unwrap_or_default();
-    if std::env::var_os("KEYTUNE_SILENT_INTERFACE_SOUNDS").is_none() {
-        thread::sleep(left.min(MAX_WAIT));
+        Duration::from_secs_f64(self.samples.len() as f64 / f64::from(self.channels) / f64::from(self.rate))
     }
 }
 
 impl App {
-    /// Toca um som de aviso, se a pessoa não o desligou.
-    pub fn sound(&self, name: &str) {
-        let Ok(state) = self.state.try_borrow() else { return };
-        let settings = &state.settings;
-        if settings.bool("interface_sounds_enabled")
-            && !settings.list("interface_sounds_disabled").iter().any(|disabled| disabled == name)
-        {
+    /// Toca um aviso, conforme as preferências, sem esperar ele acabar.
+    /// Devolve quanto ele dura, ou zero se não vai tocar.
+    pub fn play_sound(&self, sound: Sound) -> Duration {
+        let (volume, custom) = {
+            let state = self.state.borrow();
+            let settings = &state.settings;
+            let off = settings.list("interface_sounds_disabled").iter().any(|name| name == sound.id());
+            if off || !settings.bool("interface_sounds_enabled") {
+                return Duration::ZERO;
+            }
             let custom = settings.object("interface_sounds_custom");
-            let custom = custom.get(name).and_then(serde_json::Value::as_str).unwrap_or_default();
-            play(name, settings.int("interface_sounds_volume"), custom);
+            let custom = custom.get(sound.id()).and_then(|path| path.as_str()).unwrap_or_default().to_owned();
+            (settings.int("interface_sounds_volume"), custom)
+        };
+        play(sound, volume, custom)
+    }
+
+    /// Avisa que a seta bateu no começo ou no fim. A tecla segue o caminho dela.
+    pub fn play_edge_sound(&self, list: &ListCtrl, down: bool) {
+        let count = usize::try_from(list.get_item_count()).unwrap_or(0);
+        let edge = if down { count.saturating_sub(1) } else { 0 };
+        if !self.key_held.get() && (count <= 1 || focused_row(list) == Some(edge)) {
+            self.play_sound(Sound::ListEdge);
         }
     }
 }
 
+/// A pasta dos sons que a pessoa escolheu.
+fn custom_folder(storage: &Path) -> PathBuf {
+    storage.join("interface_sounds")
+}
+
+/// Guarda o arquivo como WAV de 16 bits: vale mesmo se o original for movido.
+fn import(storage: &Path, sound: Sound, source: &Path) -> Result<PathBuf, String> {
+    let folder = custom_folder(storage);
+    std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+    let time = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis();
+    let target = folder.join(format!("{}-{time}.wav", sound.id()));
+    let Some(ffmpeg) = Ffmpeg::find(storage) else {
+        let wave = std::fs::read(source).ok().and_then(|data| Wave::parse(&data));
+        let wave = wave.ok_or_else(|| tr("Sem o FFmpeg, só serve arquivo WAV de 16 bits."))?;
+        if wave.duration() > Duration::from_secs(MAX_SECONDS) {
+            return Err(tr!("Sem o FFmpeg, o som precisa ter até {seconds} segundos.", seconds = MAX_SECONDS));
+        }
+        std::fs::copy(source, &target).map_err(|error| error.to_string())?;
+        return Ok(target);
+    };
+    // O silêncio do começo sai: um aviso tem de soar na hora.
+    let trim = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.005";
+    let mut command = keytune_net::youtube::command(&ffmpeg.ffmpeg());
+    command.args(["-v", "error", "-nostdin", "-y", "-i"]).arg(source).args(["-af", trim, "-t"]);
+    command.arg(MAX_SECONDS.to_string()).args(["-vn", "-ar", "44100", "-c:a", "pcm_s16le"]).arg(&target);
+    let done = command.output().map_err(|_| tr("Não foi possível converter o arquivo escolhido."))?;
+    let opens = std::fs::read(&target).is_ok_and(|data| Wave::parse(&data).is_some_and(|w| !w.samples.is_empty()));
+    if done.status.success() && opens {
+        return Ok(target);
+    }
+    let _ = std::fs::remove_file(&target);
+    Err(tr("O arquivo escolhido não é um áudio que o KeyTune consiga usar."))
+}
+
+impl App {
+    /// Ouvir cada som e trocar por um arquivo da pessoa.
+    pub fn customize_sounds(self: &Rc<Self>, parent: &dyn WxWidget) {
+        let title = tr("Sons de aviso");
+        let mut row = 0;
+        loop {
+            let custom = self.state.borrow().settings.object("interface_sounds_custom");
+            let names: Vec<String> = ALL
+                .iter()
+                .map(|sound| {
+                    let name = tr(sound.label());
+                    if custom.contains_key(sound.id()) {
+                        tr!("{sound} (arquivo escolhido)", sound = name)
+                    } else {
+                        name
+                    }
+                })
+                .collect();
+            let actions = ["O&uvir o som", "Escolher um a&rquivo para o som...", "&Voltar ao som original"].map(tr);
+            let answer = dialogs::list(parent, &title, &tr("Sons que &tocam:"), &names, row, &actions);
+            let (action, chosen) = match answer {
+                ListAnswer::Cancelled => return,
+                ListAnswer::Chosen(chosen) => (0, chosen),
+                ListAnswer::Action(action, chosen) => (action, chosen.unwrap_or(row)),
+            };
+            row = chosen;
+            let sound = ALL[row];
+            match action {
+                0 => {
+                    let volume = self.state.borrow().settings.int("interface_sounds_volume");
+                    let path = custom.get(sound.id()).and_then(|path| path.as_str()).unwrap_or_default();
+                    play(sound, volume, path.to_owned());
+                }
+                1 => {
+                    let kinds = "*.wav;*.mp3;*.ogg;*.oga;*.opus;*.flac;*.m4a;*.aac;*.wma";
+                    let (audio, all) = (tr("Arquivos de áudio"), tr("Todos os arquivos"));
+                    let wildcard = format!("{audio}|{kinds}|{all}|*.*");
+                    let choose = tr!("Escolher o som de: {sound}", sound = tr(sound.label()));
+                    let Some(source) = dialogs::open_file(parent, &choose, &wildcard) else { continue };
+                    let storage = self.storage.clone();
+                    let work = move || import(&storage, sound, Path::new(&source));
+                    self.in_background("som", work, move |app, result: Result<PathBuf, String>| match result {
+                        Ok(path) => {
+                            app.change_custom_sound(sound, Some(path));
+                            app.play_sound(sound);
+                            app.announce(tr("Arquivo escolhido para o som."), Notice::Confirmations);
+                        }
+                        Err(problem) => app.announce(problem, Notice::Errors),
+                    });
+                    return;
+                }
+                _ => {
+                    self.change_custom_sound(sound, None);
+                    self.play_sound(sound);
+                    self.announce(tr("O som voltou ao original."), Notice::Confirmations);
+                }
+            }
+        }
+    }
+
+    fn change_custom_sound(&self, sound: Sound, path: Option<PathBuf>) {
+        let mut custom = self.state.borrow().settings.object("interface_sounds_custom");
+        let before = match path {
+            Some(path) => custom.insert(sound.id().to_owned(), path.to_string_lossy().into_owned().into()),
+            None => custom.remove(sound.id()),
+        };
+        self.set_setting("interface_sounds_custom", custom);
+        // Só apaga o que está na pasta do KeyTune, nunca um arquivo da pessoa.
+        if let Some(old) = before.as_ref().and_then(|path| path.as_str()).map(Path::new)
+            && old.parent() == Some(custom_folder(&self.storage).as_path())
+        {
+            let _ = std::fs::remove_file(old);
+        }
+    }
+}
+
+fn play(sound: Sound, volume: i64, custom: String) -> Duration {
+    let now = Instant::now();
+    let repeated = LAST.with(|last| {
+        let before = last.borrow_mut().insert(sound, now);
+        before.is_some_and(|before| now - before < REPEAT_GUARD)
+    });
+    if repeated || volume <= 0 || std::env::var_os("KEYTUNE_SILENT_INTERFACE_SOUNDS").is_some() {
+        return Duration::ZERO;
+    }
+    // Para os testes automáticos.
+    if std::env::var_os("KEYTUNE_PRINT_SPEECH").is_some() {
+        eprintln!("SOM: {}", sound.id());
+    }
+    let length = Wave::parse(sound.data()).map(|wave| wave.duration()).unwrap_or_default();
+    if PLAYING.fetch_add(1, Ordering::SeqCst) >= MAX_PLAYING {
+        PLAYING.fetch_sub(1, Ordering::SeqCst);
+        return Duration::ZERO;
+    }
+    let started = std::thread::Builder::new().name("keytune-aviso".into()).spawn(move || {
+        // Um arquivo da pessoa que sumiu ou não abre dá lugar ao som original.
+        let own = if custom.is_empty() { None } else { std::fs::read(custom).ok() };
+        let wave = own.and_then(|data| Wave::parse(&data)).or_else(|| Wave::parse(sound.data()));
+        if let Some(wave) = wave {
+            platform::play(&wave.at_volume(volume));
+        }
+        PLAYING.fetch_sub(1, Ordering::SeqCst);
+    });
+    if started.is_err() {
+        PLAYING.fetch_sub(1, Ordering::SeqCst);
+        return Duration::ZERO;
+    }
+    if cfg!(windows) { length } else { Duration::ZERO }
+}
+
 #[cfg(windows)]
 mod platform {
-    use std::collections::VecDeque;
-    use std::ptr::{null_mut, from_mut};
-    use std::sync::mpsc::{Receiver, RecvTimeoutError};
+    use std::mem::{size_of, zeroed};
+    use std::ptr::null_mut;
     use std::time::Duration;
 
     use windows_sys::Win32::Media::Audio::{
-        HWAVEOUT, WAVEFORMATEX, WAVEHDR, waveOutClose, waveOutOpen, waveOutPrepareHeader, waveOutReset,
-        waveOutUnprepareHeader, waveOutWrite,
+        CALLBACK_NULL, HWAVEOUT, WAVE_FORMAT_PCM, WAVE_MAPPER, WAVEFORMATEX, WAVEHDR, WHDR_DONE, waveOutClose,
+        waveOutOpen, waveOutPrepareHeader, waveOutReset, waveOutUnprepareHeader, waveOutWrite,
     };
 
-    use super::Sound;
+    use super::Wave;
 
-    const WAVE_MAPPER: u32 = u32::MAX;
-    const WAVE_FORMAT_PCM: u16 = 1;
-    const WHDR_DONE: u32 = 1;
-    /// Sons demais ao mesmo tempo viram barulho: o mais antigo dá lugar ao novo.
-    const MAX_VOICES: usize = 6;
-    const REAP_EVERY: Duration = Duration::from_millis(250);
-    const HEADER_SIZE: u32 = size_of::<WAVEHDR>() as u32;
-
-    /// Um som tocando: a saída aberta para ele e a memória que o Windows lê.
-    struct Voice {
-        handle: HWAVEOUT,
-        header: Box<WAVEHDR>,
-        _samples: Vec<i16>,
-    }
-
-    impl Voice {
-        fn start(sound: Sound) -> Option<Self> {
-            let Sound { channels, rate, mut samples } = sound;
-            let block = channels * 2;
-            let format = WAVEFORMATEX {
-                wFormatTag: WAVE_FORMAT_PCM,
-                nChannels: channels,
-                nSamplesPerSec: rate,
-                nAvgBytesPerSec: rate * u32::from(block),
-                nBlockAlign: block,
-                wBitsPerSample: 16,
-                cbSize: 0,
-            };
-            let mut handle: HWAVEOUT = null_mut();
-            // SAFETY: os ponteiros valem durante a chamada; sem função de retorno.
-            if samples.is_empty() || unsafe { waveOutOpen(&mut handle, WAVE_MAPPER, &format, 0, 0, 0) } != 0 {
-                return None;
+    /// Toca até o fim, nesta thread.
+    pub fn play(wave: &Wave) {
+        let align = wave.channels * 2;
+        let format = WAVEFORMATEX {
+            wFormatTag: WAVE_FORMAT_PCM as u16,
+            nChannels: wave.channels,
+            nSamplesPerSec: wave.rate,
+            nAvgBytesPerSec: wave.rate * u32::from(align),
+            nBlockAlign: align,
+            wBitsPerSample: 16,
+            cbSize: 0,
+        };
+        let mut samples = wave.samples.clone();
+        let limit = wave.duration() + Duration::from_secs(1);
+        // SAFETY: o cabeçalho e as amostras vivem até depois de `waveOutReset`,
+        // que devolve os dois antes de a saída fechar.
+        unsafe {
+            let mut output: HWAVEOUT = null_mut();
+            if waveOutOpen(&mut output, WAVE_MAPPER, &format, 0, 0, CALLBACK_NULL) != 0 {
+                return;
             }
-            let header = WAVEHDR {
-                lpData: samples.as_mut_ptr().cast(),
-                dwBufferLength: (samples.len() * 2) as u32,
-                dwBytesRecorded: 0,
-                dwUser: 0,
-                dwFlags: 0,
-                dwLoops: 0,
-                lpNext: null_mut(),
-                reserved: 0,
-            };
-            // Na pilha de `Voice` o cabeçalho mudaria de lugar; o Windows guarda o endereço.
-            let mut voice = Self { handle, header: Box::new(header), _samples: samples };
-            let header = from_mut(voice.header.as_mut());
-            // SAFETY: o cabeçalho e as amostras vivem até `drop`, que antes para a saída.
-            let started = unsafe {
-                waveOutPrepareHeader(handle, header, HEADER_SIZE) == 0 && waveOutWrite(handle, header, HEADER_SIZE) == 0
-            };
-            started.then_some(voice)
-        }
-
-        fn is_done(&self) -> bool {
-            // SAFETY: o Windows muda este campo de outra thread, por isso a leitura volátil.
-            unsafe { (&raw const self.header.dwFlags).read_volatile() & WHDR_DONE != 0 }
-        }
-    }
-
-    impl Drop for Voice {
-        fn drop(&mut self) {
-            // SAFETY: a saída foi aberta por `start`; depois de parada, o Windows larga a memória.
-            unsafe {
-                waveOutReset(self.handle);
-                waveOutUnprepareHeader(self.handle, from_mut(self.header.as_mut()), HEADER_SIZE);
-                waveOutClose(self.handle);
-            }
-        }
-    }
-
-    pub fn run(inbox: &Receiver<Sound>) {
-        let mut voices: VecDeque<Voice> = VecDeque::new();
-        loop {
-            let next = if voices.is_empty() {
-                inbox.recv().map_err(|_| RecvTimeoutError::Disconnected)
-            } else {
-                inbox.recv_timeout(REAP_EVERY)
-            };
-            voices.retain(|voice| !voice.is_done());
-            match next {
-                Ok(sound) => {
-                    while voices.len() >= MAX_VOICES {
-                        voices.pop_front();
+            let mut header: WAVEHDR = zeroed();
+            header.lpData = samples.as_mut_ptr().cast();
+            header.dwBufferLength = (samples.len() * 2) as u32;
+            let size = size_of::<WAVEHDR>() as u32;
+            if waveOutPrepareHeader(output, &mut header, size) == 0 {
+                if waveOutWrite(output, &mut header, size) == 0 {
+                    let start = std::time::Instant::now();
+                    // Quem muda a marca é o Windows, de outra thread.
+                    while std::ptr::read_volatile(&raw const header.dwFlags) & WHDR_DONE == 0 && start.elapsed() < limit
+                    {
+                        std::thread::sleep(Duration::from_millis(20));
                     }
-                    voices.extend(Voice::start(sound));
                 }
-                Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => return,
+                waveOutReset(output);
+                waveOutUnprepareHeader(output, &mut header, size);
             }
+            waveOutClose(output);
         }
+        drop(samples);
     }
 }
 
 #[cfg(not(windows))]
 mod platform {
-    pub fn run(inbox: &std::sync::mpsc::Receiver<super::Sound>) {
-        inbox.iter().for_each(drop);
-    }
+    pub fn play(_wave: &super::Wave) {}
 }
 
 #[cfg(test)]
@@ -290,15 +385,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_file_opens_at_the_same_level() {
-        for (name, bytes) in FILES {
-            let sound = read_wav(bytes).unwrap_or_else(|| panic!("{name}"));
-            assert!(!sound.duration().is_zero() && sound.duration() < Duration::from_secs(5), "{name}");
-            let loudest = at_volume(sound.clone(), 100).samples.iter().map(|s| i32::from(*s).abs()).max();
-            assert!(loudest.is_some_and(|peak| (1000..=29_001).contains(&peak)), "{name}: {loudest:?}");
-            assert!(at_volume(sound, 0).samples.iter().all(|sample| *sample == 0));
-            assert!(keytune_core::settings::INTERFACE_SOUNDS.contains(name), "{name}");
+    fn every_sound_opens_and_has_the_common_level() {
+        for field in FIELDS {
+            let Field::Switch { id, .. } = field else { panic!("campo inesperado") };
+            assert!(keytune_core::settings::INTERFACE_SOUNDS.contains(id), "{id}");
         }
-        assert_eq!(read_wav(b"RIFF"), None);
+        for sound in [Sound::AppOpened, Sound::Question, Sound::ListEdge, Sound::DownloadDone] {
+            let wave = Wave::parse(sound.data()).unwrap();
+            assert!(wave.duration() > Duration::from_millis(20) && wave.duration() < Duration::from_secs(5));
+            let peak = |wave: &Wave| wave.samples.iter().map(|s| i32::from(*s).abs()).max().unwrap();
+            let (loud, quiet) = (peak(&wave.clone().at_volume(100)), peak(&wave.clone().at_volume(50)));
+            assert!(loud <= 29_001 && (loud / 4 - quiet).abs() <= 1, "{sound:?}: {loud} {quiet}");
+            assert!(peak(&wave.at_volume(0)) == 0);
+        }
+        assert!(Wave::parse(b"RIFF").is_none() && Wave::parse(&[0; 64]).is_none());
+        let mut broken = Sound::Open.data().to_vec();
+        broken[16..20].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert!(Wave::parse(&broken).is_none());
     }
 }

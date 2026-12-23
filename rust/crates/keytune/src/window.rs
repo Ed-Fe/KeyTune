@@ -4,8 +4,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 
+use keytune_audio::Deck;
 use keytune_core::i18n::tr;
-use keytune_core::playlist::Playlist;
+use keytune_core::playlist::{Playlist, build_title};
 use keytune_core::session::Session;
 use keytune_core::settings::Settings;
 use keytune_core::shortcuts::{Keymap, Scope};
@@ -15,6 +16,7 @@ use wxdragon::prelude::*;
 use crate::app::{App, Attempt, Notice, Page, Rows, State, Tab, Ui, current};
 use crate::files::OpenMode;
 use crate::keys::Key;
+use crate::quick::Adopted;
 use crate::speech::Speaker;
 
 const HINT: &str =
@@ -83,7 +85,7 @@ fn bind_page(tab: &Tab) {
 impl App {
     /// Cria uma playlist vazia no fim das abas.
     pub fn add_tab(&self) -> usize {
-        self.sound("tab_opened");
+        self.play_sound(crate::sounds::Sound::TabOpened);
         self.add_silent_tab()
     }
 
@@ -127,7 +129,13 @@ impl Startup {
 }
 
 /// Monta e mostra a janela. O que pode esperar fica para depois dela.
-pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>, startup: Startup) {
+pub fn open(
+    settings: Settings,
+    storage: std::path::PathBuf,
+    paths: Vec<String>,
+    startup: Startup,
+    adopted: Option<Adopted>,
+) {
     let session = if settings.bool("restore_session_on_startup") { Session::load(&storage) } else { None };
     let session = session.unwrap_or_default();
     let size = session
@@ -149,24 +157,41 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
     progress_sizer.add(&time_label, 0, SizerFlag::All | SizerFlag::Expand, 10);
     progress_sizer.add(&gauge, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom | SizerFlag::Expand, 10);
     progress.set_sizer(progress_sizer, true);
-    sizer.add(&notebook, 1, SizerFlag::Expand, 0);
+    let (explorer, explored) = crate::explorer::build(&root);
+    let lyrics = crate::lyrics::build(&root);
+    let middle = BoxSizer::builder(Orientation::Horizontal).build();
+    middle.add(&explorer.panel, 0, SizerFlag::Expand | SizerFlag::All, 4);
+    middle.add(&notebook, 2, SizerFlag::Expand, 0);
+    middle.add(&lyrics.panel(), 1, SizerFlag::Expand | SizerFlag::All, 4);
+    sizer.add_sizer(&middle, 1, SizerFlag::Expand, 0);
     sizer.add(&progress, 0, SizerFlag::Expand | SizerFlag::All, 4);
     root.set_sizer(sizer, true);
     frame.create_status_bar(1, 0, ID_ANY as i32, "statusbar");
 
     let mut playlists = session.playlists();
     let restored = !playlists.is_empty();
-    if !restored {
+    let volume = if restored { session.volume() } else { settings.int("default_volume") };
+    if !restored && adopted.is_none() {
         playlists.push(Playlist::new(tr!("Playlist {number}", number = 1)));
     }
+    // O que o player rápido tocava ganha uma playlist dela, que é a que se vê.
+    let adopted = adopted.map(|adopted| {
+        let mut playlist = Playlist::new(build_title(&adopted.paths));
+        playlist.set_items(adopted.paths, None, Some(0));
+        playlist.remember_position(0, true);
+        playlists.push(playlist);
+        (adopted.deck, adopted.volume, adopted.rate)
+    });
     let tabs: Vec<Tab> = playlists.into_iter().map(|playlist| new_tab(&notebook, playlist)).collect();
     tabs.iter().for_each(bind_page);
     let selected = session.get("selected_tab").and_then(|tab| tab.as_u64()).unwrap_or(0) as usize;
-    let selected = selected.min(tabs.len() - 1);
+    let selected = if adopted.is_some() { tabs.len() - 1 } else { selected.min(tabs.len() - 1) };
     let number = |key: &str| session.get(key).and_then(|value| value.as_f64());
+    let rate = number("playback_rate").unwrap_or(1.0).clamp(0.25, 3.0);
     let state = State {
-        volume: if restored { session.volume() } else { settings.int("default_volume") },
-        rate: number("playback_rate").unwrap_or(1.0).clamp(0.25, 3.0),
+        volume: adopted.as_ref().map_or(volume, |(_, volume, _)| *volume),
+        monitor_volume: session.monitor_volume(),
+        rate: adopted.as_ref().map_or(rate, |(_, _, rate)| *rate),
         pitch: (number("pitch_semitones").unwrap_or(0.0) as i64).clamp(-12, 12),
         keymap: Keymap::new(Scope::Local, &settings.object("custom_shortcuts")),
         settings,
@@ -184,7 +209,13 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
         resolving: None,
         ready: false,
     };
-    let app = App::install(Ui { frame, root, progress, notebook, time_label, gauge }, state, Speaker::start(), storage);
+    let app = App::install(
+        Ui { frame, root, progress, explorer, lyrics, notebook, time_label, gauge },
+        state,
+        explored,
+        Speaker::start(),
+        storage,
+    );
     app.rebuild_menu();
 
     // As demais abas são preenchidas quando a pessoa entra nelas.
@@ -197,34 +228,49 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
     if let Some(page) = app.page(selected) {
         page.surface.set_focus();
     }
-    app.sound("app_opened");
     startup.mark("janela visível");
 
-    let mut later = Some((paths, startup, restored));
+    let mut later = Some((paths, startup, restored, adopted.map(|(deck, ..)| deck)));
     call_after(Box::new(move || {
-        if let (Some(app), Some((paths, startup, restored))) = (current(), later.take()) {
+        if let (Some(app), Some((paths, startup, restored, adopted))) = (current(), later.take()) {
             startup.mark("janela respondendo");
-            finish_startup(&app, paths, restored);
+            finish_startup(&app, paths, restored, adopted);
             startup.mark("restante pedido");
         }
     }));
 }
 
-fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool) {
-    app.start_audio();
+fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool, adopted: Option<Deck>) {
+    let is_adopted = adopted.is_some();
+    app.play_sound(crate::sounds::Sound::AppOpened);
+    app.start_audio(adopted);
     app.start_library();
     app.state.borrow_mut().ready = true;
     app.every(500, App::tick);
+    app.every(250, App::tick_lyrics);
     app.every(1000, App::tick_sleep_timer);
     app.every(1000, App::answer_requests);
     app.apply_global_hotkeys();
+    app.watch_window();
+    app.refresh_tray();
+    app.start_media_keys();
+    app.every(1000, |app| app.refresh_media_keys());
+    app.refresh_monitor();
     if app.state.borrow().settings.bool("open_keytube_on_startup") {
         app.open_screen(crate::online::Kind::Youtube);
     }
+    let explorer = app.state.borrow().session.get("explorer").cloned();
+    app.restore_explorer(explorer);
     // Uma queda não pode levar a sessão inteira.
     app.every(60_000, |app| app.save_session());
+    if is_adopted {
+        let tab = app.state.borrow().playing_tab;
+        app.announce(crate::commands::describe_tab(&app.state.borrow(), tab), Notice::Navigation);
+        app.show_playing_status();
+        return;
+    }
     if !paths.is_empty() {
-        app.open_paths(paths, OpenMode::Play);
+        app.open_paths(paths, OpenMode::Alone);
         return;
     }
     let (tab, start, playing, has_media) = {
@@ -245,7 +291,7 @@ fn bind_window(app: &Rc<App>) {
     frame.on_char_hook(|event| {
         let handled = match (current(), Key::from_event(&event)) {
             (Some(app), Some(key)) => {
-                app.list_edge_sound(key, &event);
+                app.key_held.set(crate::keys::is_held(&event));
                 app.on_key(key)
             }
             _ => false,
@@ -270,13 +316,20 @@ fn bind_window(app: &Rc<App>) {
     });
     frame.on_close(move |event| {
         if let Some(app) = current() {
-            let confirm = app.state.borrow().settings.bool("confirm_on_exit");
+            if !app.is_closing() && app.closes_to_tray() {
+                if let WindowEventData::General(event) = &event {
+                    event.veto();
+                }
+                return app.hide_to_tray();
+            }
+            let confirm = app.state.borrow().settings.bool("confirm_on_exit") && !app.ending_session.get();
             if confirm && !app.is_closing() {
                 let text = tr("Deseja realmente sair do KeyTune?");
                 if !crate::dialogs::confirm(&app.ui.frame, "KeyTune", &text) {
                     if let WindowEventData::General(event) = &event {
                         event.veto();
                     }
+                    app.tray.exiting.set(false);
                     return;
                 }
             }
@@ -287,7 +340,7 @@ fn bind_window(app: &Rc<App>) {
     FileDropTarget::builder(&frame)
         .with_on_drop_files(|paths, _, _| {
             if let Some(app) = current() {
-                app.open_paths(paths, OpenMode::Play);
+                app.open_paths(paths, OpenMode::Here);
             }
             true
         })

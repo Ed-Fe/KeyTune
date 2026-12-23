@@ -220,7 +220,7 @@ fn arguments(source: &str, options: &Options, info: &Info, cover: Option<&str>) 
 
 /// `nome.ext`, `nome (1).ext`... o primeiro livre. O arquivo já sai criado, para
 /// ninguém mais ficar com o nome.
-fn reserve(folder: &Path, stem: &str, extension: &str) -> std::io::Result<PathBuf> {
+pub(crate) fn reserve(folder: &Path, stem: &str, extension: &str) -> std::io::Result<PathBuf> {
     let names = std::iter::once(format!("{stem}.{extension}"))
         .chain((1..).map(|number| format!("{stem} ({number}).{extension}")));
     for name in names {
@@ -284,7 +284,7 @@ fn extract_cover(ffmpeg: &Ffmpeg, source: &str, cover: &Stream, output: &Path) -
     None
 }
 
-fn run(
+pub(crate) fn run(
     ffmpeg: &Ffmpeg,
     arguments: &[String],
     output: &Path,

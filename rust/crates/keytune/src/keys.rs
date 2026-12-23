@@ -16,6 +16,13 @@ pub struct Key {
     pub modifiers: Modifiers,
 }
 
+/// Se é a repetição de uma tecla que continua apertada.
+pub fn is_held(event: &WindowEventData) -> bool {
+    const ALREADY_DOWN: u32 = 1 << 30;
+    let WindowEventData::Keyboard(key) = event else { return false };
+    key.get_raw_key_flags().is_some_and(|flags| flags & ALREADY_DOWN != 0)
+}
+
 impl Key {
     pub fn from_event(event: &WindowEventData) -> Option<Self> {
         let WindowEventData::Keyboard(key) = event else {
