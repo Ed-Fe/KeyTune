@@ -154,6 +154,7 @@ pub fn open(
     let time_label = StaticText::builder(&progress).with_label(&tr("Tempo: nenhuma mídia carregada.")).build();
     let gauge = Gauge::builder(&progress).with_range(1000).build();
     gauge.set_accessibility_label(&tr("Barra de tempo"));
+    gauge.set_accessibility_value(&time_label.get_label());
     let time_row = BoxSizer::builder(Orientation::Horizontal).build();
     time_row.add(&time_label, 1, SizerFlag::AlignCenterVertical, 0);
     let show_lyrics = crate::lyrics::build_switch(&progress);

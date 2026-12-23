@@ -18,7 +18,7 @@ use wxdragon::prelude::*;
 
 use crate::app::{Notice, should_speak};
 use crate::keys::Key;
-use crate::playback::{self, time_bar, time_text};
+use crate::playback::{self, show_time, time_text};
 use crate::speech::Speaker;
 use crate::window::Startup;
 
@@ -101,6 +101,7 @@ pub fn open(settings: Settings, storage: PathBuf, paths: Vec<String>) {
     let time = StaticText::builder(&panel).with_label(&tr("Tempo: nenhuma mídia carregada.")).build();
     let gauge = Gauge::builder(&panel).with_range(1000).build();
     gauge.set_accessibility_label(&tr("Barra de tempo"));
+    gauge.set_accessibility_value(&time.get_label());
     let buttons = BoxSizer::builder(Orientation::Horizontal).build();
     let play = Button::builder(&panel).with_label(&tr("&Pausar")).build();
     let resume = Button::builder(&panel).with_label(&tr("&Continuar no KeyTune completo")).build();
@@ -263,13 +264,7 @@ impl Quick {
     }
 
     fn refresh(&self) {
-        let (text, value) = time_bar(&self.player());
-        if self.time.get_label() != text {
-            self.time.set_label(&text);
-        }
-        if self.gauge.get_value() != value {
-            self.gauge.set_value(value);
-        }
+        show_time(&self.time, &self.gauge, &self.player());
     }
 
     fn announce(&self, text: impl Into<String>, notice: Notice) {

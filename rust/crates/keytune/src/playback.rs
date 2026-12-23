@@ -106,8 +106,23 @@ pub fn deliver(event: DeckEvent) {
     wake_up_idle();
 }
 
+/// Mostra o tempo no texto e na barra.
+///
+/// O leitor de tela lê na barra o mesmo texto, e não a porcentagem dela: com um
+/// número, o NVDA a trata como a de um download e apita a música inteira.
+pub fn show_time(label: &StaticText, gauge: &Gauge, player: &keytune_audio::State) {
+    let (text, value) = time_bar(player);
+    if label.get_label() != text {
+        label.set_label(&text);
+        gauge.set_accessibility_value(&text);
+    }
+    if gauge.get_value() != value {
+        gauge.set_value(value);
+    }
+}
+
 /// O texto do tempo e a posição da barra, de 0 a 1000.
-pub fn time_bar(player: &keytune_audio::State) -> (String, i32) {
+fn time_bar(player: &keytune_audio::State) -> (String, i32) {
     if player.loading {
         return (tr("Tempo: carregando a mídia."), 0);
     } else if player.path.is_none() {
@@ -932,13 +947,7 @@ impl App {
 
     pub fn refresh_time(&self) {
         let player = self.state.borrow().player();
-        let (text, value) = time_bar(&player);
-        if self.ui.time_label.get_label() != text {
-            self.ui.time_label.set_label(&text);
-        }
-        if self.ui.gauge.get_value() != value {
-            self.ui.gauge.set_value(value);
-        }
+        show_time(&self.ui.time_label, &self.ui.gauge, &player);
     }
 
     fn announce_chapter(&self) {
