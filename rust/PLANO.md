@@ -40,6 +40,28 @@ Quem atualizar do Python para o Rust deve encontrar o mesmo KeyTune, com os mesm
 
 Na primeira abertura, a versão em Rust faz uma cópia de segurança desses arquivos. Assim dá para voltar à versão em Python.
 
+## Acessibilidade e compatibilidade
+
+Todas as janelas continuam acessíveis, sem exceção. Uma janela que não funciona com o leitor de tela não está pronta, mesmo que o resto esteja.
+
+### Regras para cada janela
+
+- Tudo funciona só com o teclado, sem nenhuma ação que dependa do mouse.
+- Cada campo, lista e botão tem um nome que o leitor de tela fala. Cada grupo de controles também é anunciado.
+- A ordem do Tab, os atalhos e o foco são os mesmos de hoje. O foco não muda sozinho e nunca cai na área de vídeo.
+- Textos de leitura, como detalhes e comentários, não são lidos em pedaços.
+- Quando uma lista é atualizada, o item em foco continua no lugar e não é lido de novo.
+
+### Como conferir
+
+- A auditoria que o projeto já tem, `scripts/audit_ui_accessibility.py`, ganha uma versão para as telas em Rust. Ela pergunta ao Windows o nome de cada controle, como o NVDA e o JAWS fazem. Se faltar nome, o teste falha.
+- Cada janela nova é comparada com a janela em Python: mesmos nomes, mesma ordem e mesmas teclas.
+- Uma pessoa testa cada janela com o NVDA antes de a etapa terminar.
+
+### Compatibilidade
+
+A meta é compatibilidade total com funções, atalhos, configurações, playlists, biblioteca, conta e plugins portáteis. Só há uma exceção conhecida: plugins em Python que criam telas próprias em wxPython precisam ser adaptados.
+
 ## O app de Android
 
 A migração troca só a versão de Windows. O app de Android é um programa separado, em Kotlin, e continua funcionando. Quatro ligações entre os dois precisam ser mantidas:
@@ -178,6 +200,7 @@ O projeto atual tem 152 arquivos de teste. Os que não dependem de tela servem d
 
 ## Para decidir com o Edu
 
+- [ ] A branch `ft/migrarust` pode continuar no repositório dele?
 - [ ] A versão em Python para de receber funções novas durante a migração, ou só recebe correções?
 - [ ] Plugins com tela em wxPython podem ser trocados pelo formato portátil?
 - [ ] O AutoDJ pode começar usando a análise atual, em Python, como pacote separado?
