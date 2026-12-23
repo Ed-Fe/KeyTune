@@ -47,7 +47,14 @@ jobs:
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/download_mpv_runtime.py --output-dir "$env:RUNNER_TEMP\mpv"
+        # A consulta da release às vezes falha; uma nova tentativa resolve.
+        run: |
+          foreach ($attempt in 1..5) {
+            python scripts/download_mpv_runtime.py --output-dir "$env:RUNNER_TEMP\mpv"
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds (20 * $attempt)
+          }
+          exit 1
       # As falhas saem também como avisos, que aparecem no resumo da execução.
       - name: Testes
         env:
