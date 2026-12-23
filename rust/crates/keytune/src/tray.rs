@@ -14,6 +14,8 @@ use crate::app::{App, Notice, current, post};
 #[derive(Default)]
 pub struct Tray {
     icon: RefCell<Option<TaskBarIcon>>,
+    /// O ícone só aponta para ele, então vive aqui.
+    menu: RefCell<Option<Menu>>,
     pub hidden: Cell<bool>,
     /// Sair de verdade, mesmo com "ao fechar, ocultar na bandeja".
     pub exiting: Cell<bool>,
@@ -85,8 +87,7 @@ impl App {
             }
         }
         icon.set_popup_menu(&mut menu);
-        // O menu agora é do ícone.
-        std::mem::forget(menu);
+        self.tray.menu.replace(Some(menu));
     }
 
     pub fn hide_to_tray(&self) {

@@ -9,7 +9,7 @@ em `TESTES_NVDA.md`.
 | 1. Medir e listar | Feita, menos a medida em computador real | Lista em `FUNCOES.md`; tempos do Python medidos no Windows do GitHub |
 | 2. Provar a base | Feita, falta o NVDA | Janela aberta em menos de 0,1 s no Windows do GitHub; teclas, fala pedida e nome dos controles |
 | 3. Dados | Feita | Configurações, atalhos, playlists e sessão comparados com o Python; banco da biblioteca lido e gravado pelos dois |
-| 4. Player | Quase toda | Uso pelo teclado em teste automático e teclas ao acaso |
+| 4. Player | Escrita; falta testar no Windows o que é só dele | Uso pelo teclado em teste automático e teclas ao acaso. O explorador, a letra, os presets, a cópia com efeitos e o player rápido foram usados pelo teclado no Linux; a parte do Windows só passou pelo compilador |
 | 5. Biblioteca | Quase toda | Testes do banco e uso pelo teclado |
 | 6. Rádio, podcasts e letras | Quase toda | Leitura das respostas testada; consulta de verdade no GitHub |
 | 7. YouTube | Busca, link, reprodução e a parte principal da conta | Busca conferida de verdade; o endereço para tocar também, embora o YouTube às vezes bloqueie os servidores do GitHub. A conta foi testada só com respostas de exemplo: falta uma conta de verdade |
@@ -19,10 +19,9 @@ em `TESTES_NVDA.md`.
 
 ## O que falta em cada etapa
 
-- **Player**: bandeja do sistema, locutor, sons de aviso, saída de monitoração,
-  player rápido, controles de mídia do Windows, aba "Fora da playlist",
-  explorador de pastas ao lado das abas, letra sincronizada, editor de presets
-  do equalizador e salvar cópia com efeitos.
+- **Player**: tudo foi escrito. Falta conferir no Windows o que só existe nele:
+  bandeja do sistema, saída de monitoração, vozes do locutor, controles de mídia
+  e o som dos avisos.
 - **Biblioteca**: no editor de tags, escolher uma faixa só de dentro da seleção.
 - **Rádio**: cadastrar no diretório e juntar as grafias de um mesmo idioma.
 - **YouTube**: tirar faixas de uma playlist, excluir playlist, gravar no histórico

@@ -10,12 +10,13 @@ use keytune_core::constants::{PLAYBACK_RESTART_THRESHOLD_MS, REPEAT_ALL, REPEAT_
 use keytune_core::i18n::tr;
 use keytune_core::media::is_remote;
 use keytune_core::playlist::{Direction, Playlist, Snapshot};
+use keytune_core::settings::Settings;
 use keytune_core::sound::{ChainOptions, filter_chain};
 use keytune_core::tr;
 use keytune_net::{podcasts, radio, youtube};
 use wxdragon::prelude::*;
 
-use crate::app::{App, Attempt, Notice, SleepTimer, State, clock, post};
+use crate::app::{App, Attempt, Notice, SleepTimer, State, clock};
 
 /// Faixas seguidas que podem falhar antes de parar e avisar.
 const MAX_AUTO_SKIPS: usize = 5;
@@ -82,33 +83,69 @@ fn repeat_label(mode: &str) -> String {
     })
 }
 
-/// Os filtros para as preferências e a aba que toca: com e sem ReplayGain.
-fn chains(state: &State) -> (String, String) {
-    let settings = &state.settings;
-    let playlist = state.playing();
-    let (enabled, preset) = if playlist.equalizer_custom {
-        (playlist.equalizer_enabled, playlist.equalizer_preset_id.as_str())
-    } else {
-        (settings.bool("equalizer_enabled"), settings.text("equalizer_preset_id"))
+/// Os filtros para um preset, sem e com o ganho gravado no arquivo, e o modo do
+/// ReplayGain no MPV.
+pub fn chains(settings: &Settings, preset: Option<&str>, pitch: i64) -> (String, String, String) {
+    let replaygain = match settings.text("audio_replaygain_mode") {
+        mode @ ("track" | "album") => mode,
+        _ => "no",
     };
-    let options =
-        ChainOptions { preset: enabled.then_some(preset), pitch_semitones: state.pitch, skip_normalization: false };
-    let normal = filter_chain(settings, &options);
-    let with_replaygain = settings.text("audio_replaygain_mode") != "off";
-    let other = filter_chain(settings, &ChainOptions { skip_normalization: with_replaygain, ..options });
-    (normal, other)
+    let chain = |skip_normalization| {
+        filter_chain(settings, &ChainOptions { preset, pitch_semitones: pitch, skip_normalization })
+    };
+    (chain(false), chain(replaygain != "no"), replaygain.to_owned())
+}
+
+/// Entrega um aviso do player à janela aberta, a completa ou a rápida.
+pub fn deliver(event: DeckEvent) {
+    call_after(Box::new(move || match crate::app::current() {
+        Some(app) if !app.is_closing() => app.on_deck_event(event),
+        Some(_) => {}
+        None => crate::quick::on_deck_event(event),
+    }));
+    wake_up_idle();
+}
+
+/// O texto do tempo e a posição da barra, de 0 a 1000.
+pub fn time_bar(player: &keytune_audio::State) -> (String, i32) {
+    if player.loading {
+        return (tr("Tempo: carregando a mídia."), 0);
+    } else if player.path.is_none() {
+        return (tr("Tempo: nenhuma mídia carregada."), 0);
+    } else if player.live {
+        return (tr("Tempo: transmissão ao vivo"), 1000);
+    }
+    let position = player.position_ms.unwrap_or(0);
+    let Some(total) = player.duration_ms.filter(|total| *total > 0) else {
+        return (tr!("Tempo: {current} / duração desconhecida", current = clock(position)), 0);
+    };
+    let position = position.min(total);
+    let percent = (position as f64 / total as f64 * 100.0).round() as i64;
+    let text = tr!(
+        "Tempo: {current} / {total} ({percent}%)",
+        current = clock(position),
+        total = clock(total),
+        percent = percent
+    );
+    (text, (position * 1000 / total) as i32)
 }
 
 impl App {
     /// Prepara o som em segundo plano. A janela já está em uso.
-    pub fn start_audio(&self) {
+    ///
+    /// Com `adopted`, o player já existe e segue tocando.
+    pub fn start_audio(&self, adopted: Option<Deck>) {
         let mut state = self.state.borrow_mut();
         let options = PlayerOptions {
             video: !state.settings.bool("disable_video_output"),
             output_device: state.settings.text("audio_output_device_id").to_owned(),
             window: Some(self.page_window(&state)),
         };
-        let mut deck = Deck::new(open_mpv, options, |event| post(move |app| app.on_deck_event(event)));
+        let window = options.window;
+        let mut deck = adopted.unwrap_or_else(|| Deck::new(open_mpv, options, deliver));
+        if let Some(window) = window {
+            deck.set_window(window);
+        }
         deck.set_volume(crate::monitor::output_volume(&state));
         deck.set_rate(state.rate);
         state.deck = Some(deck);
@@ -122,10 +159,14 @@ impl App {
 
     pub fn apply_filters(&self) {
         let mut state = self.state.borrow_mut();
-        let (chain, with_replaygain) = chains(&state);
-        let replaygain = match state.settings.text("audio_replaygain_mode") {
-            mode @ ("track" | "album") => mode.to_owned(),
-            _ => "no".to_owned(),
+        let (chain, with_replaygain, replaygain) = {
+            let (settings, playlist) = (&state.settings, state.playing());
+            let (enabled, preset) = if playlist.equalizer_custom {
+                (playlist.equalizer_enabled, playlist.equalizer_preset_id.as_str())
+            } else {
+                (settings.bool("equalizer_enabled"), settings.text("equalizer_preset_id"))
+            };
+            chains(settings, enabled.then_some(preset), state.pitch)
         };
         if let Some(deck) = &mut state.deck {
             deck.set_filters(chain, with_replaygain, &replaygain);
@@ -861,7 +902,7 @@ impl App {
         self.announce(parts.join(" "), Notice::Answer);
     }
 
-    fn show_playing_status(&self) {
+    pub fn show_playing_status(&self) {
         let (name, paused) = {
             let state = self.state.borrow();
             (label(state.playing()), state.player().paused)
@@ -879,29 +920,7 @@ impl App {
 
     pub fn refresh_time(&self) {
         let player = self.state.borrow().player();
-        let (text, value) = if player.loading {
-            (tr("Tempo: carregando a mídia."), 0)
-        } else if player.path.is_none() {
-            (tr("Tempo: nenhuma mídia carregada."), 0)
-        } else if player.live {
-            (tr("Tempo: transmissão ao vivo"), 1000)
-        } else {
-            let position = player.position_ms.unwrap_or(0);
-            match player.duration_ms {
-                None => (tr!("Tempo: {current} / duração desconhecida", current = clock(position)), 0),
-                Some(total) => {
-                    let position = position.min(total);
-                    let percent = (position as f64 / total as f64 * 100.0).round() as i64;
-                    let text = tr!(
-                        "Tempo: {current} / {total} ({percent}%)",
-                        current = clock(position),
-                        total = clock(total),
-                        percent = percent
-                    );
-                    (text, (position * 1000 / total) as i32)
-                }
-            }
-        };
+        let (text, value) = time_bar(&player);
         if self.ui.time_label.get_label() != text {
             self.ui.time_label.set_label(&text);
         }
@@ -945,7 +964,7 @@ fn pitch_label(semitones: i64) -> String {
     }
 }
 
-fn time_text(player: &keytune_audio::State) -> String {
+pub fn time_text(player: &keytune_audio::State) -> String {
     let position = player.position_ms.unwrap_or(0);
     if player.live {
         return tr("Transmissão ao vivo.");

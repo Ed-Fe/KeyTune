@@ -82,9 +82,23 @@ pub fn new_dialog(parent: &dyn WxWidget, title: &str, width: i32, height: i32) -
 
 /// Os botões do rodapé. O primeiro é o do Enter; Esc fecha.
 pub fn add_buttons(dialog: &Dialog, sizer: &BoxSizer, buttons: &[(i32, &str)]) {
-    let row = BoxSizer::builder(Orientation::Horizontal).build();
-    row.add_stretch_spacer(1);
+    // Letras por linha: mais que isto e os últimos botões sairiam da janela.
+    const ROW: usize = 48;
+    let new_row = || {
+        let row = BoxSizer::builder(Orientation::Horizontal).build();
+        row.add_stretch_spacer(1);
+        row
+    };
+    let finish = |row: BoxSizer| sizer.add_sizer(&row, 0, SizerFlag::Expand | SizerFlag::All, MARGIN / 2);
+    let (mut row, mut used) = (new_row(), 0);
     for (index, (id, label)) in buttons.iter().enumerate() {
+        // Cada botão ocupa o texto e uma folga de umas cinco letras.
+        let size = label.chars().count() + 5;
+        if used > 0 && used + size > ROW {
+            finish(std::mem::replace(&mut row, new_row()));
+            used = 0;
+        }
+        used += size;
         let button = Button::builder(dialog).with_id(*id).with_label(label).build();
         if index == 0 {
             // Enter num campo vale por este botão.
@@ -94,7 +108,7 @@ pub fn add_buttons(dialog: &Dialog, sizer: &BoxSizer, buttons: &[(i32, &str)]) {
         button.on_click(move |_| dialog.end_modal(id));
         row.add(&button, 0, SizerFlag::Left, 8);
     }
-    sizer.add_sizer(&row, 0, SizerFlag::Expand | SizerFlag::All, MARGIN);
+    finish(row);
     if let Some((id, _)) = buttons.first() {
         dialog.set_affirmative_id(*id);
     }

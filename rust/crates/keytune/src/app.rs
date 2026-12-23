@@ -330,16 +330,8 @@ impl App {
         let interrupt = {
             let state = self.state.borrow();
             let settings = &state.settings;
-            if !settings.bool("announcements_enabled") {
+            if !should_speak(settings, notice, self.active.get()) {
                 return;
-            }
-            if let Some(id) = notice.id() {
-                let silenced = settings.list("announcements_disabled").iter().any(|name| name == id);
-                let quiet_in_window =
-                    notice.is_event() && !settings.bool("announcements_in_window") && self.active.get();
-                if silenced || quiet_in_window {
-                    return;
-                }
             }
             settings.bool("announcements_interrupt")
         };
@@ -579,6 +571,13 @@ pub fn focused_row(list: &ListCtrl) -> Option<usize> {
 }
 
 /// "1:02:03" ou "4:05".
+/// Se as preferências deixam falar este aviso.
+pub fn should_speak(settings: &Settings, notice: Notice, window_active: bool) -> bool {
+    let silenced = notice.id().is_some_and(|id| settings.list("announcements_disabled").iter().any(|name| name == id));
+    let quiet_in_window = notice.is_event() && !settings.bool("announcements_in_window") && window_active;
+    settings.bool("announcements_enabled") && !silenced && !quiet_in_window
+}
+
 pub fn clock(milliseconds: i64) -> String {
     let seconds = milliseconds.max(0) / 1000;
     let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);

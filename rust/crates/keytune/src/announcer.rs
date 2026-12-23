@@ -155,6 +155,7 @@ fn language() -> u16 {
 }
 
 /// A voz automática: a melhor do idioma. A Maria só entra se for a única.
+#[cfg_attr(not(windows), allow(dead_code))]
 fn pick(voices: &[Voice], language: u16) -> Option<&Voice> {
     let same = || voices.iter().filter(|voice| voice.language == language);
     same().find(|voice| !voice.name.to_lowercase().contains("maria")).or_else(|| same().next()).or(voices.first())

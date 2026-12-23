@@ -4,8 +4,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 
+use keytune_audio::Deck;
 use keytune_core::i18n::tr;
-use keytune_core::playlist::Playlist;
+use keytune_core::playlist::{Playlist, build_title};
 use keytune_core::session::Session;
 use keytune_core::settings::Settings;
 use keytune_core::shortcuts::{Keymap, Scope};
@@ -15,6 +16,7 @@ use wxdragon::prelude::*;
 use crate::app::{App, Attempt, Notice, Page, Rows, State, Tab, Ui, current};
 use crate::files::OpenMode;
 use crate::keys::Key;
+use crate::quick::Adopted;
 use crate::speech::Speaker;
 
 const HINT: &str =
@@ -122,7 +124,13 @@ impl Startup {
 }
 
 /// Monta e mostra a janela. O que pode esperar fica para depois dela.
-pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>, startup: Startup) {
+pub fn open(
+    settings: Settings,
+    storage: std::path::PathBuf,
+    paths: Vec<String>,
+    startup: Startup,
+    adopted: Option<Adopted>,
+) {
     let session = if settings.bool("restore_session_on_startup") { Session::load(&storage) } else { None };
     let session = session.unwrap_or_default();
     let size = session
@@ -157,18 +165,28 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
 
     let mut playlists = session.playlists();
     let restored = !playlists.is_empty();
-    if !restored {
+    let volume = if restored { session.volume() } else { settings.int("default_volume") };
+    if !restored && adopted.is_none() {
         playlists.push(Playlist::new(tr!("Playlist {number}", number = 1)));
     }
+    // O que o player rápido tocava ganha uma playlist dela, que é a que se vê.
+    let adopted = adopted.map(|adopted| {
+        let mut playlist = Playlist::new(build_title(&adopted.paths));
+        playlist.set_items(adopted.paths, None, Some(0));
+        playlist.remember_position(0, true);
+        playlists.push(playlist);
+        (adopted.deck, adopted.volume, adopted.rate)
+    });
     let tabs: Vec<Tab> = playlists.into_iter().map(|playlist| new_tab(&notebook, playlist)).collect();
     tabs.iter().for_each(bind_page);
     let selected = session.get("selected_tab").and_then(|tab| tab.as_u64()).unwrap_or(0) as usize;
-    let selected = selected.min(tabs.len() - 1);
+    let selected = if adopted.is_some() { tabs.len() - 1 } else { selected.min(tabs.len() - 1) };
     let number = |key: &str| session.get(key).and_then(|value| value.as_f64());
+    let rate = number("playback_rate").unwrap_or(1.0).clamp(0.25, 3.0);
     let state = State {
-        volume: if restored { session.volume() } else { settings.int("default_volume") },
+        volume: adopted.as_ref().map_or(volume, |(_, volume, _)| *volume),
         monitor_volume: session.monitor_volume(),
-        rate: number("playback_rate").unwrap_or(1.0).clamp(0.25, 3.0),
+        rate: adopted.as_ref().map_or(rate, |(_, _, rate)| *rate),
         pitch: (number("pitch_semitones").unwrap_or(0.0) as i64).clamp(-12, 12),
         keymap: Keymap::new(Scope::Local, &settings.object("custom_shortcuts")),
         settings,
@@ -207,19 +225,20 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
     }
     startup.mark("janela visível");
 
-    let mut later = Some((paths, startup, restored));
+    let mut later = Some((paths, startup, restored, adopted.map(|(deck, ..)| deck)));
     call_after(Box::new(move || {
-        if let (Some(app), Some((paths, startup, restored))) = (current(), later.take()) {
+        if let (Some(app), Some((paths, startup, restored, adopted))) = (current(), later.take()) {
             startup.mark("janela respondendo");
-            finish_startup(&app, paths, restored);
+            finish_startup(&app, paths, restored, adopted);
             startup.mark("restante pedido");
         }
     }));
 }
 
-fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool) {
+fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool, adopted: Option<Deck>) {
+    let is_adopted = adopted.is_some();
     app.play_sound(crate::sounds::Sound::AppOpened);
-    app.start_audio();
+    app.start_audio(adopted);
     app.start_library();
     app.state.borrow_mut().ready = true;
     app.every(500, App::tick);
@@ -239,6 +258,12 @@ fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool) {
     app.restore_explorer(explorer);
     // Uma queda não pode levar a sessão inteira.
     app.every(60_000, |app| app.save_session());
+    if is_adopted {
+        let tab = app.state.borrow().playing_tab;
+        app.announce(crate::commands::describe_tab(&app.state.borrow(), tab), Notice::Navigation);
+        app.show_playing_status();
+        return;
+    }
     if !paths.is_empty() {
         app.open_paths(paths, OpenMode::Alone);
         return;

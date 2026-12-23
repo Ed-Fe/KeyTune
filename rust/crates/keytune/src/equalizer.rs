@@ -63,6 +63,7 @@ impl App {
                 "E&xcluir",
                 "Efeito es&pecial",
                 "&Compressor",
+                "Usar um equalizador só para esta a&ba",
             ]
             .map(tr);
             let title = tr("Equalizador");
@@ -105,9 +106,33 @@ impl App {
                 }
                 4 => self.delete_preset(&preset),
                 5 => self.choose_effect(),
-                _ => self.choose_compressor(),
+                6 => self.choose_compressor(),
+                _ => self.toggle_own_equalizer(),
             }
         }
+    }
+
+    /// A aba que toca ganha um equalizador só dela, igual ao geral, ou volta a seguir o geral.
+    fn toggle_own_equalizer(&self) {
+        let (own, title) = {
+            let mut state = self.state.borrow_mut();
+            let enabled = state.settings.bool("equalizer_enabled");
+            let preset = state.settings.text("equalizer_preset_id").to_owned();
+            let playlist = state.playing_mut();
+            playlist.equalizer_custom = !playlist.equalizer_custom;
+            if playlist.equalizer_custom {
+                playlist.equalizer_enabled = enabled;
+                playlist.equalizer_preset_id = preset;
+            }
+            (playlist.equalizer_custom, playlist.title.clone())
+        };
+        self.apply_filters();
+        let text = if own {
+            tr!("A aba {tab} agora tem um equalizador só dela.", tab = title)
+        } else {
+            tr!("A aba {tab} voltou a seguir o equalizador de todas as abas.", tab = title)
+        };
+        self.announce(text, Notice::State);
     }
 
     /// O preset em uso, se o equalizador está ligado.
