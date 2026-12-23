@@ -144,7 +144,9 @@ def main():
         check(not unnamed, f"controles sem nome nas opções da conversão: {unnamed}")
         auto.SendKeys("{Esc}", waitTime=0.5)
         # Playlists inteligentes, pelo menu.
+        # Biblioteca e Abas têm a mesma letra: Alt+B só marca o menu, e Enter o abre.
         auto.SendKeys("{Alt}b", waitTime=0.5, charMode=False)
+        auto.SendKeys("{Enter}", waitTime=0.5, charMode=False)
         auto.SendKeys("i", waitTime=1.2, charMode=False)
         dialog = auto.GetForegroundControl()
         check(dialog.Name == "Playlists inteligentes", f"o menu abriu {dialog.Name!r}")
