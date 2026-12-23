@@ -78,7 +78,8 @@ pub fn is_available() -> bool {
     program.is_absolute() || command(&program).arg("--version").output().is_ok_and(|output| output.status.success())
 }
 
-fn command(program: &Path) -> Command {
+/// Um programa sem janela, com a saída lida por aqui.
+pub fn command(program: &Path) -> Command {
     let mut command = Command::new(program);
     command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).env("PYTHONIOENCODING", "utf-8");
     #[cfg(windows)]
@@ -114,7 +115,7 @@ fn run(arguments: &[&str]) -> Result<Value> {
     serde_json::from_slice(&output.stdout).map_err(|error| Error::Unreadable(error.to_string()))
 }
 
-/// Por onde um download é cancelado.
+/// Por onde um download ou uma conversão é cancelado.
 #[derive(Debug, Clone, Default)]
 pub struct Stop(Arc<AtomicU32>);
 
@@ -132,26 +133,57 @@ impl Stop {
         self.0.load(Ordering::SeqCst) == Self::CANCELLED
     }
 
-    /// Anota o processo em curso. `false` se já foi cancelado.
-    fn watch(&self, id: u32) -> bool {
+    /// Anota o processo em curso, ou 0 quando ele acaba. `false` se já foi cancelado.
+    pub fn watch(&self, id: u32) -> bool {
         let now = self.0.load(Ordering::SeqCst);
         // Só `cancel` mexe aqui ao mesmo tempo: se a troca falhar, foi ele.
         now != Self::CANCELLED && self.0.compare_exchange(now, id, Ordering::SeqCst, Ordering::SeqCst).is_ok()
     }
 }
 
-/// Baixa um link para `folder`, no formato original, e devolve o nome do arquivo.
-pub fn download(link: &str, folder: &str, video: bool, stop: &Stop, mut progress: impl FnMut(i64)) -> Result<String> {
+/// Um arquivo a baixar.
+pub struct Download<'a> {
+    pub link: &'a str,
+    pub folder: &'a str,
+    /// Sem a extensão. Vazio usa o título.
+    pub stem: &'a str,
+    /// O formato e a conversão.
+    pub arguments: &'a [String],
+    pub account: Option<&'a Account>,
+}
+
+/// Baixa um link e devolve o nome do arquivo.
+///
+/// Como em [`stream`], a conta só entra quando o YouTube recusa sem ela.
+pub fn download(wanted: &Download, stop: &Stop, mut progress: impl FnMut(i64)) -> Result<String> {
+    let first = download_with(wanted, &[], stop, &mut progress);
+    let from_youtube = wanted.link.starts_with("https://www.youtube.com/");
+    let (error, account) = match (first, wanted.account) {
+        (Err(error), Some(account)) if from_youtube && !stop.is_cancelled() => (error, account),
+        (result, _) => return result,
+    };
+    let Ok(cookies) = account.cookie_copy() else { return Err(error) };
+    download_with(wanted, &["--cookies", &cookies.0.to_string_lossy()], stop, &mut progress)
+}
+
+fn download_with(wanted: &Download, options: &[&str], stop: &Stop, progress: &mut impl FnMut(i64)) -> Result<String> {
     let failed = |detail: &str| Error::Network(detail.to_owned());
     if stop.is_cancelled() {
         return Err(failed(""));
     }
-    let format = if video { "b/bv*+ba" } else { "ba/b" };
+    // No modelo do yt-dlp, "%" é especial.
+    let name = match wanted.stem {
+        "" => "%(title).150B.%(ext)s".to_owned(),
+        stem => format!("{}.%(ext)s", stem.replace('%', "%%")),
+    };
     let mut child = command(&executable())
-        .args(["--ignore-config", "--encoding", "utf-8", "--no-playlist", "--newline", "--progress", "-f", format])
+        .args(["--ignore-config", "--encoding", "utf-8", "--no-playlist", "--newline", "--progress"])
         .args(["--progress-template", "download:PROGRESSO %(progress._percent_str)s"])
         .args(["--print", "after_move:ARQUIVO %(filepath)s", "--match-filter", "!is_live"])
-        .args(["--windows-filenames", "--paths", folder, "--output", "%(title).150B.%(ext)s", "--", link])
+        .args(["--windows-filenames", "--paths", wanted.folder, "--output", &name])
+        .args(options)
+        .args(wanted.arguments)
+        .args(["--", wanted.link])
         .spawn()
         .map_err(|error| failed(&format!("yt-dlp: {error}")))?;
     if !stop.watch(child.id()) {

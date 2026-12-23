@@ -1,5 +1,8 @@
 //! Pedidos HTTP com tempo limite, tamanho máximo e o nome do KeyTune.
 
+use std::fs::File;
+use std::io::{self, Read, Write};
+use std::path::Path;
 use std::sync::OnceLock;
 use std::time::Duration;
 
@@ -90,6 +93,44 @@ pub fn get_bytes(url: &str, accept: &str, max_bytes: u64) -> Result<Vec<u8>> {
 pub fn get_json(url: &str, query: &[(&str, &str)]) -> Result<Value> {
     let bytes = get_bytes(&with_query(url, query), "application/json", MAX_JSON_BYTES)?;
     serde_json::from_slice(&bytes).map_err(|error| Error::Unreadable(error.to_string()))
+}
+
+/// Baixa um arquivo grande. `progress` recebe a porcentagem, quando o servidor diz
+/// o tamanho. O que foi baixado pela metade é apagado.
+pub fn download(
+    url: &str,
+    path: &Path,
+    max_bytes: u64,
+    cancelled: impl Fn() -> bool,
+    mut progress: impl FnMut(i64),
+) -> Result<()> {
+    let request = agent().get(url).config().timeout_global(None).timeout_connect(Some(TIMEOUT));
+    let mut response = request.timeout_recv_response(Some(TIMEOUT)).build().call()?;
+    let total = response.body().content_length().unwrap_or(0);
+    let mut body = response.body_mut().with_config().limit(max_bytes).reader();
+    let mut copy = || -> io::Result<()> {
+        let mut file = File::create(path)?;
+        let mut buffer = vec![0; 256 * 1024];
+        let mut done = 0u64;
+        loop {
+            if cancelled() {
+                return Err(io::ErrorKind::Interrupted.into());
+            }
+            let length = body.read(&mut buffer)?;
+            if length == 0 {
+                return file.sync_all();
+            }
+            file.write_all(&buffer[..length])?;
+            done += length as u64;
+            if let Some(percent) = (done * 100).checked_div(total) {
+                progress(percent.min(100) as i64);
+            }
+        }
+    };
+    copy().map_err(|error| {
+        let _ = std::fs::remove_file(path);
+        Error::Network(error.to_string())
+    })
 }
 
 /// Envia JSON e lê JSON, com os cabeçalhos dados. Não segue para outro endereço:

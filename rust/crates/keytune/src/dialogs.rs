@@ -84,8 +84,12 @@ pub fn new_dialog(parent: &dyn WxWidget, title: &str, width: i32, height: i32) -
 pub fn add_buttons(dialog: &Dialog, sizer: &BoxSizer, buttons: &[(i32, &str)]) {
     let row = BoxSizer::builder(Orientation::Horizontal).build();
     row.add_stretch_spacer(1);
-    for (id, label) in buttons {
+    for (index, (id, label)) in buttons.iter().enumerate() {
         let button = Button::builder(dialog).with_id(*id).with_label(label).build();
+        if index == 0 {
+            // Enter num campo vale por este botão.
+            button.set_default();
+        }
         let (dialog, id) = (*dialog, *id);
         button.on_click(move |_| dialog.end_modal(id));
         row.add(&button, 0, SizerFlag::Left, 8);
@@ -240,6 +244,16 @@ pub fn read_text(parent: &dyn WxWidget, title: &str, label: &str, text: &str) {
 pub fn confirm(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
     let style = MessageDialogStyle::YesNo | MessageDialogStyle::IconQuestion;
     MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() == ID_YES
+}
+
+/// Sim, não ou desistir (`None`).
+pub fn confirm_or_cancel(parent: &dyn WxWidget, title: &str, message: &str) -> Option<bool> {
+    let style = MessageDialogStyle::YesNo | MessageDialogStyle::Cancel | MessageDialogStyle::IconQuestion;
+    match MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() {
+        ID_YES => Some(true),
+        ID_NO => Some(false),
+        _ => None,
+    }
 }
 
 /// Um número de minutos para o temporizador.

@@ -360,6 +360,14 @@ impl Playlist {
         }
     }
 
+    /// Troca o nome de um item. `false` se ele não está aqui ou já se chama assim.
+    pub fn rename(&mut self, path: &str, label: &str) -> bool {
+        let Some(index) = self.index_of(path).filter(|index| self.labels[*index] != label) else { return false };
+        label.clone_into(&mut self.labels[index]);
+        self.revision += 1;
+        true
+    }
+
     /// Junta itens no fim, pulando os que já estão na playlist. Devolve os que entraram.
     pub fn append(&mut self, new_items: impl IntoIterator<Item = (String, Option<String>)>) -> Vec<String> {
         let mut seen: HashSet<String> = self.index.keys().cloned().collect();

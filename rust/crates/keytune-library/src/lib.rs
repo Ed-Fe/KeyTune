@@ -4,13 +4,14 @@
 //! as chamadas podem esperar pelo disco: quem usa roda isto fora da tela.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{MAIN_SEPARATOR, Path};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use keytune_core::media::is_remote;
 use keytune_core::paths::{absolute, basename, file_key};
 use keytune_core::text::normalize_search_text;
 use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
+use serde::{Deserialize, Serialize};
 
 pub use rusqlite::Error;
 pub type Result<T> = rusqlite::Result<T>;
@@ -85,6 +86,38 @@ pub enum Scope {
     Favorites,
     Rated,
     Played,
+}
+
+/// Uma playlist inteligente, com os mesmos campos do `settings.json`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SmartRule {
+    pub name: String,
+    pub favorites_only: bool,
+    pub minimum_rating: i64,
+    pub folder_path: String,
+    pub not_played_for_days: i64,
+    pub minimum_play_count: i64,
+    pub include_never_played: bool,
+    pub exclude_remote: bool,
+    pub sort_order: String,
+    pub limit: i64,
+}
+
+impl Default for SmartRule {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            favorites_only: false,
+            minimum_rating: 0,
+            folder_path: String::new(),
+            not_played_for_days: 0,
+            minimum_play_count: 0,
+            include_never_played: true,
+            exclude_remote: true,
+            sort_order: "recently_played".into(),
+            limit: 100,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -321,6 +354,49 @@ impl Library {
     pub fn favorites(&self) -> Result<Vec<Media>> {
         let order = "rating DESC, last_played_epoch DESC, label COLLATE NOCASE";
         self.select(&["favorite = 1"], &[], order, SEARCH_LIMIT)
+    }
+
+    /// As mídias que atendem a uma playlist inteligente, na ordem dela.
+    pub fn smart(&self, rule: &SmartRule) -> Result<Vec<Media>> {
+        let mut conditions = Vec::new();
+        let mut values: Vec<String> = Vec::new();
+        let mut add = |condition: String| conditions.push(condition);
+        if rule.favorites_only {
+            add("favorite = 1".into());
+        }
+        if rule.minimum_rating > 0 {
+            add(format!("rating >= {}", rule.minimum_rating));
+        }
+        if rule.exclude_remote {
+            add("is_remote = 0".into());
+        }
+        if rule.minimum_play_count > 0 {
+            add(format!("play_count >= {}", rule.minimum_play_count));
+        }
+        let cutoff = now() - rule.not_played_for_days * 86_400;
+        match (rule.not_played_for_days > 0, rule.include_never_played) {
+            (true, true) => add(format!("last_played_epoch <= {cutoff}")),
+            (true, false) => add(format!("last_played_epoch BETWEEN 1 AND {cutoff}")),
+            (false, false) => add("last_played_epoch > 0".into()),
+            (false, true) => {}
+        }
+        if !rule.folder_path.is_empty() {
+            // A pasta e tudo abaixo dela.
+            let key = path_key(&rule.folder_path);
+            let inside = like(&format!("{}{}", key.trim_end_matches(MAIN_SEPARATOR), MAIN_SEPARATOR));
+            add("(folder_key = ? OR folder_key LIKE ? ESCAPE '\\')".into());
+            values.extend([key, inside.trim_start_matches('%').to_owned()]);
+        }
+        let order = match rule.sort_order.as_str() {
+            "least_recently_played" => "last_played_epoch ASC, label COLLATE NOCASE",
+            "most_played" => "play_count DESC, last_played_epoch DESC, label COLLATE NOCASE",
+            "highest_rated" => "rating DESC, favorite DESC, label COLLATE NOCASE",
+            "title" => "label COLLATE NOCASE",
+            "random" => "RANDOM()",
+            _ => "last_played_epoch DESC, label COLLATE NOCASE",
+        };
+        let conditions: Vec<&str> = std::iter::once("1").chain(conditions.iter().map(String::as_str)).collect();
+        self.select(&conditions, &values, order, rule.limit.clamp(1, 5000))
     }
 
     // Histórico
@@ -644,6 +720,32 @@ mod tests {
         library.set_favorite("/músicas/./Canção.mp3", true, "").unwrap();
         assert_eq!(labels("", Scope::Favorites), ["Canção.mp3"]);
         assert!(labels("radio", Scope::Favorites).is_empty());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn smart_rules_filter_and_sort() {
+        let mut library = library();
+        library
+            .register([("/rock/a.mp3", "A"), ("/rock/100%/b.mp3", "B"), ("/rocks/c.mp3", "C"), ("https://x/y", "D")])
+            .unwrap();
+        library.set_rating("/rock/a.mp3", 5, "").unwrap();
+        library.set_favorite("/rocks/c.mp3", true, "").unwrap();
+        library.record_playback("/rock/100%/b.mp3", "B", 0, 0, 10).unwrap();
+        let labels = |rule: SmartRule| -> Vec<String> {
+            library.smart(&rule).unwrap().into_iter().map(|media| media.label).collect()
+        };
+        let base = || SmartRule { sort_order: "title".into(), ..SmartRule::default() };
+        assert_eq!(labels(base()), ["A", "B", "C"]);
+        assert_eq!(labels(SmartRule { exclude_remote: false, limit: 9, ..base() }).len(), 4);
+        assert_eq!(labels(SmartRule { folder_path: "/rock".into(), ..base() }), ["A", "B"]);
+        assert_eq!(labels(SmartRule { folder_path: "/rock/100%".into(), ..base() }), ["B"]);
+        assert_eq!(labels(SmartRule { minimum_rating: 4, ..base() }), ["A"]);
+        assert_eq!(labels(SmartRule { favorites_only: true, ..base() }), ["C"]);
+        assert_eq!(labels(SmartRule { include_never_played: false, ..base() }), ["B"]);
+        assert_eq!(labels(SmartRule { not_played_for_days: 1, ..base() }), ["A", "C"]);
+        assert!(labels(SmartRule { not_played_for_days: 1, include_never_played: false, ..base() }).is_empty());
+        assert_eq!(labels(SmartRule { sort_order: "most_played".into(), limit: 1, ..base() }), ["B"]);
     }
 
     #[test]

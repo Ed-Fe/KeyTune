@@ -1,0 +1,17 @@
+[package]
+name = "keytune-tasks"
+description = "Conversão pelo FFmpeg e edição de tags do KeyTune."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+keytune-core = { path = "../keytune-core" }
+keytune-net = { path = "../keytune-net" }
+lofty = "0.26.0"
+serde_json = { workspace = true }
+sha2 = "0.11.3"
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3"

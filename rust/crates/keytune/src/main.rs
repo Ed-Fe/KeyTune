@@ -8,6 +8,7 @@ mod commands;
 mod dialogs;
 mod downloads;
 mod files;
+mod form;
 mod instance;
 mod keyboard;
 mod keys;
@@ -19,7 +20,10 @@ mod online;
 mod playback;
 mod preferences;
 mod retrospective;
+mod smart;
 mod speech;
+mod tags;
+mod tasks;
 mod window;
 
 use std::path::PathBuf;

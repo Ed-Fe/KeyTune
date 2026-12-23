@@ -12,46 +12,8 @@ use wxdragon::prelude::*;
 
 use crate::app::{App, Notice};
 use crate::dialogs;
-
-enum Field {
-    Check {
-        key: &'static str,
-        label: &'static str,
-        help: &'static str,
-    },
-    Number {
-        key: &'static str,
-        label: &'static str,
-        help: &'static str,
-        range: (i32, i32),
-    },
-    /// O valor gravado e o texto de cada opção.
-    Choice {
-        key: &'static str,
-        label: &'static str,
-        help: &'static str,
-        options: fn() -> Vec<(Value, String)>,
-    },
-    /// Um aviso da lista de avisos que falam. Marcado quer dizer ligado.
-    Notice {
-        id: &'static str,
-        label: &'static str,
-    },
-}
-use Field::{Check, Choice as Pick, Notice as Speaks, Number};
-
-struct Group {
-    title: &'static str,
-    fields: &'static [Field],
-}
-
-const fn check(key: &'static str, label: &'static str, help: &'static str) -> Field {
-    Check { key, label, help }
-}
-
-const fn number(key: &'static str, label: &'static str, help: &'static str, range: (i32, i32)) -> Field {
-    Number { key, label, help, range }
-}
+use crate::form::{Field, Form, Group, check, number};
+use Field::{Choice as Pick, Notice as Speaks};
 
 const PAGES: &[(&str, &[Group])] = &[
     (
@@ -282,17 +244,28 @@ const PAGES: &[(&str, &[Group])] = &[
         "Download",
         &[Group {
             title: "Opções de download",
-            fields: &[Pick {
-                key: "download_kind",
-                label: "&Tipo de download padrão",
-                help: "",
-                options: download_kinds,
-            }],
+            fields: &[
+                Pick {
+                    key: "download_kind",
+                    label: "&Tipo de download padrão",
+                    help: "Só o áudio ou o vídeo completo.",
+                    options: crate::tasks::download_kinds,
+                },
+                crate::tasks::AUDIO_QUALITY,
+                crate::tasks::SAMPLE_RATE,
+                crate::tasks::VIDEO_QUALITY,
+                crate::tasks::DOWNLOAD_FOLDER,
+                check(
+                    "download_always_ask",
+                    "Sempre &mostrar este diálogo ao baixar",
+                    "Desmarcado, o download começa direto com as opções da guia Download das Preferências, sem perguntar.",
+                ),
+            ],
         }],
     ),
 ];
 
-fn options(pairs: &[(&str, &str)]) -> Vec<(Value, String)> {
+pub fn options(pairs: &[(&str, &str)]) -> Vec<(Value, String)> {
     pairs.iter().map(|(value, label)| (Value::from(*value), tr(label))).collect()
 }
 
@@ -315,70 +288,6 @@ fn repeat_modes() -> Vec<(Value, String)> {
     ])
 }
 
-fn download_kinds() -> Vec<(Value, String)> {
-    options(&[("audio", "Áudio"), ("video", "Vídeo")])
-}
-
-/// Um controle na tela e como ler o valor dele.
-enum Control {
-    Check(&'static str, CheckBox),
-    Number(&'static str, SpinCtrl),
-    Choice(&'static str, Choice, Vec<Value>),
-    Notice(&'static str, CheckBox),
-}
-
-fn add_field(field: &Field, parent: &StaticBox, sizer: &StaticBoxSizer, app: &App) -> Control {
-    let state = app.state.borrow();
-    let settings = &state.settings;
-    let side = SizerFlag::All | SizerFlag::Expand;
-    let describe = |widget: &dyn WxWidget, label: &str, help: &str| {
-        if !help.is_empty() {
-            widget.set_tooltip(&tr(help));
-            widget.set_accessibility_description(&tr(help));
-        }
-        widget.set_accessibility_label(&tr(label).replace('&', ""));
-    };
-    match field {
-        Check { key, label, help } => {
-            let control = CheckBox::builder(parent).with_label(&tr(label)).build();
-            control.set_value(settings.bool(key));
-            describe(&control, label, help);
-            sizer.add(&control, 0, side, 6);
-            Control::Check(key, control)
-        }
-        Speaks { id, label } => {
-            let control = CheckBox::builder(parent).with_label(&tr(label)).build();
-            control.set_value(!settings.list("announcements_disabled").iter().any(|name| name == id));
-            describe(&control, label, "");
-            sizer.add(&control, 0, side, 4);
-            Control::Notice(id, control)
-        }
-        Number { key, label, help, range } => {
-            let caption = StaticText::builder(parent).with_label(&tr(label)).build();
-            let control = SpinCtrl::builder(parent)
-                .with_min_value(range.0)
-                .with_max_value(range.1)
-                .with_initial_value(settings.int(key) as i32)
-                .build();
-            describe(&control, label, help);
-            sizer.add(&caption, 0, side, 6);
-            sizer.add(&control, 0, side, 6);
-            Control::Number(key, control)
-        }
-        Pick { key, label, help, options } => {
-            let (values, labels): (Vec<Value>, Vec<String>) = options().into_iter().unzip();
-            let caption = StaticText::builder(parent).with_label(&tr(label)).build();
-            let control = Choice::builder(parent).with_choices(labels).build();
-            let current = settings.value(key);
-            control.set_selection(values.iter().position(|value| value == current).unwrap_or(0) as u32);
-            describe(&control, label, help);
-            sizer.add(&caption, 0, side, 6);
-            sizer.add(&control, 0, side, 6);
-            Control::Choice(key, control, values)
-        }
-    }
-}
-
 impl App {
     pub fn show_preferences(self: &Rc<Self>) {
         let title = tr("Preferências");
@@ -386,23 +295,13 @@ impl App {
         let sizer = BoxSizer::builder(Orientation::Vertical).build();
         let notebook = Notebook::builder(&dialog).build();
         notebook.set_accessibility_label(&tr("Categorias de preferências"));
-        let mut controls = Vec::new();
+        let mut form = Form::default();
+        let settings = self.state.borrow().settings.clone();
         for (title, groups) in PAGES {
             let page = ScrolledWindow::builder(&notebook).build();
             page.set_scroll_rate(0, 12);
             let page_sizer = BoxSizer::builder(Orientation::Vertical).build();
-            for group in *groups {
-                let section = StaticBoxSizerBuilder::new_with_label(
-                    Orientation::Vertical,
-                    &page,
-                    &tr(group.title).replace('&', ""),
-                )
-                .build();
-                // Os controles são filhos do grupo: é assim que o leitor de tela fala o nome dele.
-                let Some(parent) = section.get_static_box() else { continue };
-                controls.extend(group.fields.iter().map(|field| add_field(field, &parent, &section, self)));
-                page_sizer.add_sizer(&section, 0, SizerFlag::All | SizerFlag::Expand, 8);
-            }
+            form.add_groups(&page, &page_sizer, groups, &|key| settings.value(key).clone());
             page.set_sizer(page_sizer, true);
             notebook.add_page(&page, &tr(title), false, None);
         }
@@ -413,22 +312,7 @@ impl App {
         notebook.set_focus();
         dialog.centre();
         let saved = dialog.show_modal() == ID_OK;
-        let mut changes: Vec<(&str, Value)> = Vec::new();
-        let mut silenced = Vec::new();
-        if saved {
-            for control in &controls {
-                match control {
-                    Control::Check(key, control) => changes.push((key, control.get_value().into())),
-                    Control::Number(key, control) => changes.push((key, control.value().into())),
-                    Control::Choice(key, control, values) => {
-                        let index = control.get_selection().unwrap_or(0) as usize;
-                        changes.push((key, values[index].clone()));
-                    }
-                    Control::Notice(id, control) if !control.get_value() => silenced.push((*id).to_owned()),
-                    Control::Notice(..) => {}
-                }
-            }
-        }
+        let (changes, silenced) = if saved { (form.values(), form.silenced()) } else { Default::default() };
         dialog.destroy();
         if saved {
             self.apply_preferences(changes, silenced);
@@ -664,12 +548,17 @@ mod tests {
     #[test]
     fn every_field_has_a_setting() {
         let settings = keytune_core::settings::Settings::default();
-        for field in PAGES.iter().flat_map(|(_, groups)| groups.iter().flat_map(|group| group.fields)) {
+        let groups = PAGES.iter().flat_map(|(_, groups)| groups.iter());
+        let groups = groups.chain(crate::tasks::CONVERT.into_iter().flatten()).chain(crate::downloads::OPTIONS);
+        for field in groups.flat_map(|group| group.fields) {
             match field {
-                Check { key, .. } => assert!(settings.value(key).is_boolean(), "{key}"),
-                Number { key, .. } => assert!(settings.value(key).is_number(), "{key}"),
+                Field::Check { key, .. } => assert!(settings.value(key).is_boolean(), "{key}"),
+                Field::Number { key, .. } => assert!(settings.value(key).is_number(), "{key}"),
                 Pick { key, options, .. } => {
                     assert!(options().iter().any(|(value, _)| value == settings.value(key)), "{key}");
+                }
+                Field::Text { key, .. } | Field::Folder { key, .. } => {
+                    assert!(settings.value(key).is_string(), "{key}");
                 }
                 Speaks { .. } => {}
             }

@@ -223,6 +223,9 @@ pub struct App {
     pub bookmarks: RefCell<Bookmarks>,
     pub hotkeys: HotkeySlot,
     pub downloading: RefCell<Option<Stop>>,
+    pub converting: RefCell<Option<Stop>>,
+    /// Se há tags sendo lidas ou gravadas.
+    pub editing_tags: Cell<bool>,
     /// A conta do YouTube. `None` por fora: o arquivo ainda não foi lido.
     pub account: RefCell<Option<Option<Arc<Account>>>>,
     /// O navegador aberto para a pessoa entrar na conta.
@@ -265,6 +268,8 @@ impl App {
             library: RefCell::default(),
             hotkeys: HotkeySlot::default(),
             downloading: RefCell::default(),
+            converting: RefCell::default(),
+            editing_tags: Cell::new(false),
             account: RefCell::default(),
             signing_in: RefCell::default(),
             bookmarks: RefCell::new(Bookmarks::load(&storage)),
@@ -477,6 +482,9 @@ impl App {
         // Fechar o MPV pode demorar; a janela some antes.
         self.ui.frame.show(false);
         if let Some(stop) = self.downloading.take() {
+            stop.cancel();
+        }
+        if let Some(stop) = self.converting.take() {
             stop.cancel();
         }
         if let Some(cancel) = self.signing_in.take() {

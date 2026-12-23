@@ -153,6 +153,9 @@ impl App {
             ("paste", "Colar\tCtrl+V"),
             ("paste_without_playing", "Colar sem tocar\tCtrl+Shift+V"),
             ("enqueue_item", "Adicionar à &Fila\tCtrl+Shift+F"),
+            ("edit_tags", "Editar ta&gs... (Ctrl+I)"),
+            ("convert_selection", "Converter &seleção... (Ctrl+Shift+K na lista)"),
+            ("download_selection", "Baixar &seleção... (Ctrl+Shift+B na lista)"),
             ("remove_selected", "Remover seleção"),
         ];
         const FIRST: i32 = 7500;
@@ -310,8 +313,14 @@ impl App {
             "changelog" => self.show_changelog(),
             "open_manual" => self.show_manual(),
             "download_current" => self.download_current(),
-            "download" | "download_selection" => self.download_items(true),
-            "download_playlist" => self.download_items(false),
+            "download" => self.download_focused(),
+            "download_selection" => self.download_selection(),
+            "download_playlist" => self.download_playlist(),
+            "convert" => self.convert_focused(),
+            "convert_current" => self.convert_current(),
+            "convert_selection" => self.convert_selection(),
+            "edit_tags" => self.edit_tags(),
+            "smart_playlists" => self.show_smart_playlists(),
             "keyboard_help" => self.show_shortcuts(),
             "about" => self.show_about(),
             "exit" => {

@@ -65,6 +65,16 @@ e o nome de cada controle. Só uma pessoa com o NVDA confere se a leitura é boa
 5. Gostei, Não gostei e Ctrl+Shift+A funcionam com uma faixa tocando.
 6. Shift+F10 na lista tem "Desconectar conta do YouTube".
 
+## Converter, baixar e editar tags
+
+1. Ctrl+Shift+K na lista converte a seleção; no player, o que toca. A primeira
+   conversão oferece instalar o FFmpeg.
+2. Ctrl+Shift+B mostra as opções, e a qualidade do vídeo só fica ligada para vídeo.
+3. Ctrl+I abre o editor de tags. Com um arquivo tocando, a música volta do mesmo
+   ponto depois de salvar, e a lista mostra o nome novo.
+4. Com vários arquivos, um campo diferente entre eles diz "valores diferentes".
+5. Biblioteca > Playlists inteligentes: criar uma regra, abrir, editar e remover.
+
 ## Preferências e teclado
 
 1. Ctrl+vírgula: cada opção é lida com o nome, o grupo e o estado.

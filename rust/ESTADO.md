@@ -12,8 +12,8 @@ em `TESTES_NVDA.md`.
 | 4. Player | Quase toda | Uso pelo teclado em teste automático e teclas ao acaso |
 | 5. Biblioteca | Quase toda | Testes do banco e uso pelo teclado |
 | 6. Rádio, podcasts e letras | Quase toda | Leitura das respostas testada; consulta de verdade no GitHub |
-| 7. YouTube | Busca, link, reprodução e a parte principal da conta | Busca conferida de verdade; a reprodução não, porque o YouTube bloqueia os servidores do GitHub. A conta foi testada só com respostas de exemplo: falta uma conta de verdade |
-| 8. Downloads, conversão e AutoDJ | Só o download simples | Sem teste com download de verdade |
+| 7. YouTube | Busca, link, reprodução e a parte principal da conta | Busca conferida de verdade; o endereço para tocar também, embora o YouTube às vezes bloqueie os servidores do GitHub. A conta foi testada só com respostas de exemplo: falta uma conta de verdade |
+| 8. Downloads, conversão e AutoDJ | Downloads e conversão quase prontos; AutoDJ não começou | Todas as conversões feitas com o FFmpeg de verdade; os pedidos ao yt-dlp conferidos, sem um download de verdade |
 | 9. Plugins | Não começou | |
 | 10. Instalador e atualização | Não começou; há um pacote portátil de teste | |
 
@@ -23,14 +23,13 @@ em `TESTES_NVDA.md`.
   player rápido, controles de mídia do Windows, aba "Fora da playlist",
   explorador de pastas ao lado das abas, letra sincronizada, editor de presets
   do equalizador e salvar cópia com efeitos.
-- **Biblioteca**: playlists inteligentes e editor de tags.
+- **Biblioteca**: no editor de tags, escolher uma faixa só de dentro da seleção.
 - **Rádio**: cadastrar no diretório e juntar as grafias de um mesmo idioma.
 - **YouTube**: tirar faixas de uma playlist, excluir playlist, gravar no histórico
   da conta, álbuns e artistas, inscrições, comentários, detalhes, chat ao vivo,
   transcrição, notificações, rádio da faixa, SponsorBlock e a integração com o
   YouTube.js.
-- **Tarefas**: escolher formato e qualidade do download, FFmpeg, conversão e
-  AutoDJ.
+- **Tarefas**: modelo do nome do arquivo e três downloads ao mesmo tempo; AutoDJ.
 - **Preferências**: só aparecem as opções que já valem. As outras continuam no
   `settings.json`, intactas.
 - **Ajuda**: tela de boas-vindas, histórico de mudanças e diagnóstico.

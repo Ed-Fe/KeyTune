@@ -425,6 +425,12 @@ impl App {
         self.state.borrow().tabs.get(tab)?.screen.clone()
     }
 
+    /// O que está selecionado numa aba destas e toca. `None` numa playlist.
+    pub fn screen_media(&self, tab: usize) -> Option<Vec<(String, String)>> {
+        let screen = self.screen(tab)?;
+        Some(self.selected_items(&screen).iter().filter_map(Item::media).collect())
+    }
+
     fn region(&self) -> (String, String) {
         let state = self.state.borrow();
         let code = state.settings.text("radio_country_code").to_owned();
