@@ -22,9 +22,7 @@ pub const AUTODJ_BEAT_COUNTS: [i64; 3] = [8, 16, 32];
 pub const DEFAULT_EQUALIZER_PRESET_ID: &str = "builtin:flat";
 pub const EQUALIZER_BANDS: usize = 10;
 
-pub const VIDEO_EXTENSIONS: [&str; 15] = [
-    "mp4", "m4v", "mkv", "avi", "mov", "webm", "flv", "wmv", "mpg", "mpeg", "3gp", "ts", "m2ts", "mts", "ogv",
-];
-pub const AUDIO_EXTENSIONS: [&str; 15] = [
-    "mp3", "wav", "flac", "aac", "ogg", "oga", "m4a", "opus", "wma", "aiff", "aif", "ac3", "mka", "wv", "ape",
-];
+pub const VIDEO_EXTENSIONS: [&str; 15] =
+    ["mp4", "m4v", "mkv", "avi", "mov", "webm", "flv", "wmv", "mpg", "mpeg", "3gp", "ts", "m2ts", "mts", "ogv"];
+pub const AUDIO_EXTENSIONS: [&str; 15] =
+    ["mp3", "wav", "flac", "aac", "ogg", "oga", "m4a", "opus", "wma", "aiff", "aif", "ac3", "mka", "wv", "ape"];

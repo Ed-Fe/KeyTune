@@ -129,6 +129,44 @@ def export_extra_settings():
     write_json(CORE / "tests" / "data" / "settings.json", {"defaults": defaults, "cases": cases})
 
 
+def export_extra_sound():
+    from player.equalizer import dynamics, effects, loudness, models
+    from player.equalizer.backend import build_audio_processing_chain, build_mpv_equalizer_filter, load_equalizer_catalog
+    from player.preferences.models import AppSettings
+
+    catalog = load_equalizer_catalog()
+    frequencies = catalog.band_frequencies_hz
+    write_json(CORE / "data" / "sound.json", {
+        "presets": [
+            {"id": p.preset_id, "name": p.name, "description": p.description, "secret": p.builtin_key in models.SECRET_PRESET_KEYS,
+             "preamp_db": p.preamp_db, "band_gains_db": p.band_gains_db,
+             "filter": build_mpv_equalizer_filter(p, band_frequencies_hz=frequencies)}
+            for p in catalog.builtin_presets
+        ],
+        "frequencies_hz": frequencies,
+        "effects": [
+            {"id": e, "name": effects.effect_labels()[e], "description": effects.effect_descriptions()[e],
+             "filter": effects.build_mpv_effect_filter(e)} for e in effects.EFFECTS
+        ],
+        "compressors": [
+            {"id": m, "name": dynamics.compressor_mode_labels()[m], "description": dynamics.compressor_mode_descriptions()[m],
+             "filter": dynamics.build_mpv_compressor_filter(m)} for m in dynamics.COMPRESSOR_MODES
+        ],
+        "normalization": loudness.build_mpv_normalization_filter(True),
+    })
+    cases = []
+    for index, gains in enumerate(([0] * 10, [1.5] * 10, [12, -12] * 5, [0, 0, 3.3, 0, 0, -1.2, 0, 0, 0, 9.9], [-5] * 10)):
+        settings = AppSettings()
+        settings.audio_effect = effects.EFFECTS[index % len(effects.EFFECTS)]
+        settings.audio_compressor_mode = dynamics.COMPRESSOR_MODES[index % len(dynamics.COMPRESSOR_MODES)]
+        settings.audio_normalization_enabled = bool(index % 2)
+        preset = models.create_custom_preset("x", index - 2, list(gains), preset_id="custom:x")
+        settings.equalizer_custom_presets = [preset]
+        equalizer = build_mpv_equalizer_filter(preset, band_frequencies_hz=frequencies)
+        cases.append({"settings": settings.to_dict(), "chain": build_audio_processing_chain(settings, equalizer_chain=equalizer)})
+    write_json(CORE / "tests" / "data" / "sound.json", cases)
+
+
 def export_extra_playlists():
     import random
 

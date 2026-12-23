@@ -1,0 +1,137 @@
+//! Presets do equalizador e a cadeia de filtros do MPV (`src/player/equalizer`).
+//!
+//! Os filtros prontos vêm de `data/sound.json`, gerado do Python. Só a curva
+//! dos presets da pessoa é montada aqui.
+
+use std::sync::OnceLock;
+
+use serde::Deserialize;
+use serde_json::Value;
+
+use crate::pyvalue::round1;
+use crate::settings::{Settings, clamp_gain_db};
+
+/// Rótulo do detector de silêncio na cadeia; é também o nome dos metadados lidos.
+pub const SILENCE_LABEL: &str = "keytune_silence";
+
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+pub struct Preset {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    /// Escondido até o código secreto ser digitado.
+    pub secret: bool,
+    pub preamp_db: f64,
+    pub band_gains_db: Vec<f64>,
+    filter: String,
+}
+
+/// Uma opção de efeito ou de compressor.
+#[derive(Debug, Deserialize)]
+pub struct Choice {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    filter: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Catalog {
+    pub presets: Vec<Preset>,
+    pub frequencies_hz: Vec<f64>,
+    pub effects: Vec<Choice>,
+    pub compressors: Vec<Choice>,
+    normalization: String,
+}
+
+pub fn catalog() -> &'static Catalog {
+    static CATALOG: OnceLock<Catalog> = OnceLock::new();
+    CATALOG.get_or_init(|| serde_json::from_str(include_str!("../data/sound.json")).expect("catálogo de som embutido"))
+}
+
+/// Os presets embutidos liberados e depois os da pessoa.
+pub fn presets(settings: &Settings) -> Vec<Preset> {
+    let unlocked = settings.bool("secret_presets_unlocked");
+    let builtin = catalog().presets.iter().filter(|preset| unlocked || !preset.secret).cloned();
+    let custom = settings.value("equalizer_custom_presets").as_array().into_iter().flatten().map(custom_preset);
+    builtin.chain(custom).collect()
+}
+
+fn custom_preset(value: &Value) -> Preset {
+    let text = |key: &str| value[key].as_str().unwrap_or_default().to_owned();
+    let mut gains: Vec<f64> =
+        value["band_gains_db"].as_array().into_iter().flatten().map(|gain| clamp_gain_db(Some(gain))).collect();
+    gains.resize(catalog().frequencies_hz.len(), 0.0);
+    let preamp_db = clamp_gain_db(value.get("preamp_db"));
+    Preset {
+        id: text("id"),
+        name: text("name"),
+        description: String::new(),
+        secret: false,
+        filter: curve_filter(preamp_db, &gains),
+        preamp_db,
+        band_gains_db: gains,
+    }
+}
+
+fn band_width_octaves(index: usize) -> f64 {
+    let bands = &catalog().frequencies_hz;
+    let current = bands[index];
+    let previous = if index > 0 { bands[index - 1] } else { current / 2f64.sqrt() }.max(1.0);
+    let next = bands.get(index + 1).copied().unwrap_or(current * 2f64.sqrt()).max(current + 1.0);
+    (0.5 * (next / previous).log2()).max(0.25)
+}
+
+fn curve_filter(preamp_db: f64, gains: &[f64]) -> String {
+    // Reserva metade do maior realce: as bandas raramente chegam juntas ao pico.
+    let highest = gains.iter().copied().fold(0.0, f64::max);
+    let preamp = if highest > 0.0 { preamp_db.min(round1(-highest / 2.0)) } else { preamp_db };
+    let bands: Vec<String> = gains
+        .iter()
+        .enumerate()
+        .map(|(index, gain)| {
+            let frequency = catalog().frequencies_hz[index];
+            format!("equalizer=f={frequency:.1}:t=o:w={:.3}:g={gain:.1}", band_width_octaves(index))
+        })
+        .collect();
+    format!(
+        "lavfi=[volume=volume={preamp:.1}dB,{},alimiter=limit=0.97:attack=5:release=50:level=disabled]",
+        bands.join(",")
+    )
+}
+
+/// O que muda na cadeia de uma aba para outra ou durante a reprodução.
+#[derive(Debug, Clone, Default)]
+pub struct ChainOptions<'a> {
+    /// Id do preset em uso; `None` com o equalizador desligado.
+    pub preset: Option<&'a str>,
+    pub pitch_semitones: i64,
+    /// O arquivo já tem ReplayGain: a normalização sai, para não somar os dois.
+    pub skip_normalization: bool,
+}
+
+/// A cadeia `af` do MPV, na ordem em que o som passa pelos filtros:
+/// equalizador, efeito, normalização, compressor, tom e, por último, o
+/// detector de silêncio.
+pub fn filter_chain(settings: &Settings, options: &ChainOptions) -> String {
+    let chosen = |choices: &'static [Choice], key: &str| {
+        let id = settings.text(key);
+        choices.iter().find(|choice| choice.id == id).map_or(String::new(), |choice| choice.filter.clone())
+    };
+    let equalizer = options.preset.and_then(|id| presets(settings).into_iter().find(|preset| preset.id == id));
+    let normalize = settings.bool("audio_normalization_enabled") && !options.skip_normalization;
+    let mut parts = vec![
+        equalizer.map(|preset| preset.filter).unwrap_or_default(),
+        chosen(&catalog().effects, "audio_effect"),
+        if normalize { catalog().normalization.clone() } else { String::new() },
+        chosen(&catalog().compressors, "audio_compressor_mode"),
+    ];
+    if options.pitch_semitones != 0 {
+        parts.push(format!("rubberband=pitch-scale={:.6}", 2f64.powf(options.pitch_semitones as f64 / 12.0)));
+    }
+    if settings.bool("audio_skip_silence_enabled") {
+        parts.push(format!("@{SILENCE_LABEL}:lavfi=[silencedetect=n=-45dB:d=0.6]"));
+    }
+    parts.retain(|part| !part.is_empty());
+    parts.join(",")
+}

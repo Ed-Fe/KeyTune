@@ -5,11 +5,7 @@ use unicode_normalization::{UnicodeNormalization, char::canonical_combining_clas
 
 /// Tira acentos e diferença entre maiúsculas, para comparar de forma tolerante.
 pub fn normalize_search_text(text: &str) -> String {
-    let folded: String = text
-        .nfkd()
-        .filter(|c| canonical_combining_class(*c) == 0)
-        .default_case_fold()
-        .collect();
+    let folded: String = text.nfkd().filter(|c| canonical_combining_class(*c) == 0).default_case_fold().collect();
     folded.trim().to_owned()
 }
 
@@ -57,9 +53,7 @@ impl TypeAhead {
         }
         let count = self.labels.len();
         let start = current.map_or(0, |index| index + 1);
-        (0..count)
-            .map(|offset| (start + offset) % count)
-            .find(|index| self.labels[*index].starts_with(&query))
+        (0..count).map(|offset| (start + offset) % count).find(|index| self.labels[*index].starts_with(&query))
     }
 }
 

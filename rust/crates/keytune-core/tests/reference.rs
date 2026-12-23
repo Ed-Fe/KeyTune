@@ -3,6 +3,7 @@
 use keytune_core::playlist::{Direction, Playlist, Shuffler};
 use keytune_core::settings::Settings;
 use keytune_core::shortcuts::{self, Scope};
+use keytune_core::sound::{ChainOptions, filter_chain};
 use serde_json::{Value, json};
 
 fn data(name: &str) -> Value {
@@ -105,6 +106,15 @@ fn saved_playlists_match_python() {
     for case in array(&data("playlists")["saved"]) {
         let actual = Playlist::from_value(&case["input"]).to_value();
         assert_eq!(actual, case["output"], "{}", case["input"]);
+    }
+}
+
+#[test]
+fn sound_filters_match_python() {
+    for case in array(&data("sound")) {
+        let settings = Settings::from_value(&case["settings"]);
+        let options = ChainOptions { preset: Some("custom:x"), ..Default::default() };
+        assert_eq!(filter_chain(&settings, &options), case["chain"]);
     }
 }
 

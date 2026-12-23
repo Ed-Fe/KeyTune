@@ -13,13 +13,23 @@ const PUNCTUATION: &str = ",.;/\\[]'`-=+";
 
 /// Atalhos de navegar e editar texto, que nenhuma ação pode receber.
 const RESERVED: [&str; 13] = [
-    "Tab", "Shift+Tab", "Ctrl+Tab", "Ctrl+Shift+Tab", "Escape", "Enter", "Shift+F10", "Ctrl+A", "Ctrl+C", "Ctrl+V",
-    "Ctrl+X", "Ctrl+Z", "Ctrl+Shift+V",
+    "Tab",
+    "Shift+Tab",
+    "Ctrl+Tab",
+    "Ctrl+Shift+Tab",
+    "Escape",
+    "Enter",
+    "Shift+F10",
+    "Ctrl+A",
+    "Ctrl+C",
+    "Ctrl+V",
+    "Ctrl+X",
+    "Ctrl+Z",
+    "Ctrl+Shift+V",
 ];
 /// Combinações que são do Windows.
-const SYSTEM: [&str; 8] = [
-    "Alt+F4", "Alt+Tab", "Alt+Shift+Tab", "Alt+Escape", "Ctrl+Escape", "Ctrl+Shift+Escape", "Ctrl+Alt+Delete", "F10",
-];
+const SYSTEM: [&str; 8] =
+    ["Alt+F4", "Alt+Tab", "Alt+Shift+Tab", "Alt+Escape", "Ctrl+Escape", "Ctrl+Shift+Escape", "Ctrl+Alt+Delete", "F10"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Scope {

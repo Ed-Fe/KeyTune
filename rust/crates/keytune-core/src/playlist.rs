@@ -8,7 +8,9 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use serde_json::{Map, Value, json};
 
-use crate::constants::{AUTODJ_BEAT_COUNTS, AUTODJ_PROFILES, DEFAULT_EQUALIZER_PRESET_ID, MAX_CROSSFADE_SECONDS, REPEAT_MODES, REPEAT_OFF};
+use crate::constants::{
+    AUTODJ_BEAT_COUNTS, AUTODJ_PROFILES, DEFAULT_EQUALIZER_PRESET_ID, MAX_CROSSFADE_SECONDS, REPEAT_MODES, REPEAT_OFF,
+};
 use crate::i18n::tr;
 use crate::paths::{basename, display_name, file_stem};
 use crate::pyvalue::{float, int, string_or_empty, truthy};
@@ -340,10 +342,8 @@ impl Playlist {
     /// Troca a ordem dos itens sem mexer na faixa atual nem na fila.
     pub fn reorder(&mut self, items: Vec<String>) {
         let current = self.current_path().map(str::to_owned);
-        let old_order: Vec<String> =
-            self.at.order.iter().filter_map(|index| self.items.get(*index).cloned()).collect();
-        let labels: HashMap<String, String> =
-            self.items.iter().cloned().zip(self.labels.iter().cloned()).collect();
+        let old_order: Vec<String> = self.at.order.iter().filter_map(|index| self.items.get(*index).cloned()).collect();
+        let labels: HashMap<String, String> = self.items.iter().cloned().zip(self.labels.iter().cloned()).collect();
         let labels = items.iter().map(|item| labels.get(item).cloned()).collect();
         self.replace_items(items, labels);
         self.at.current = current.as_deref().and_then(|path| self.index_of(path));

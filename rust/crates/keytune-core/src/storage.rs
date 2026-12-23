@@ -31,8 +31,13 @@ pub fn write_json(path: &Path, value: &Value) -> io::Result<()> {
 /// Devolve `true` quando a cópia foi feita agora.
 pub fn backup_once(folder: &Path) -> io::Result<bool> {
     const FILES: [&str; 7] = [
-        "settings.json", "session.json", "bookmarks.json", "smart_library.db", "smart_library.db-wal",
-        "ytmusic_browser.json", "youtube_music_feedback.json",
+        "settings.json",
+        "session.json",
+        "bookmarks.json",
+        "smart_library.db",
+        "smart_library.db-wal",
+        "ytmusic_browser.json",
+        "youtube_music_feedback.json",
     ];
     let backup = folder.join("backup-python");
     if backup.exists() || !FILES.iter().any(|name| folder.join(name).is_file()) {

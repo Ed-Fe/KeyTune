@@ -11,5 +11,6 @@ pub mod pyvalue;
 pub mod session;
 pub mod settings;
 pub mod shortcuts;
+pub mod sound;
 pub mod storage;
 pub mod text;

@@ -7,8 +7,7 @@ use std::path::Path;
 use std::sync::RwLock;
 
 pub const SOURCE_LANGUAGE: &str = "pt_BR";
-pub const LANGUAGES: [(&str, &str); 3] =
-    [("pt_BR", "Português (Brasil)"), ("en", "English"), ("es", "Español")];
+pub const LANGUAGES: [(&str, &str); 3] = [("pt_BR", "Português (Brasil)"), ("en", "English"), ("es", "Español")];
 
 static CATALOG: RwLock<Option<HashMap<String, String>>> = RwLock::new(None);
 

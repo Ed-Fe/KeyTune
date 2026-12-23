@@ -1,0 +1,752 @@
+//! Um player: uma instância do MPV e a thread que cuida dela.
+
+use std::collections::HashMap;
+use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::thread::{self, JoinHandle};
+
+use serde_json::Value;
+
+use crate::ffi::{END_FILE_ERROR, Handle, LoadError, Mpv, MpvEvent, Waker};
+use crate::silence::{SKIP_SPEED, SilenceTracker};
+
+const SILENCE_PROPERTY: &str = "af-metadata/keytune_silence";
+
+/// O que o player observa no MPV.
+const OBSERVED: [&str; 15] = [
+    "time-pos",
+    "duration",
+    "pause",
+    "core-idle",
+    "eof-reached",
+    "audio-device-list",
+    "track-list",
+    "chapter-list",
+    "media-title",
+    "icy-title",
+    "sub-text",
+    "aid",
+    "sid",
+    "seekable",
+    SILENCE_PROPERTY,
+];
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Media {
+    pub path: String,
+    pub headers: Vec<(String, String)>,
+    /// Transmissão ao vivo: entra sempre no ponto atual.
+    pub live: bool,
+    /// `None` segue a escolha do player.
+    pub video: Option<bool>,
+    pub audio_track: Option<i64>,
+}
+
+impl Media {
+    pub fn new(path: impl Into<String>) -> Self {
+        Self { path: path.into(), ..Self::default() }
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct PlayerOptions {
+    pub video: bool,
+    pub output_device: String,
+    /// A janela onde o vídeo aparece.
+    pub window: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct OutputDevice {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Track {
+    pub id: i64,
+    /// "audio", "video" ou "sub".
+    pub kind: String,
+    pub title: String,
+    pub language: String,
+    pub selected: bool,
+    /// Capa de álbum, que o MPV mostra como vídeo.
+    pub album_art: bool,
+}
+
+/// O retrato do player, para ler sem esperar por ele.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct State {
+    /// Qual carga está valendo: sobe a cada mídia pedida ou parada.
+    pub load: u64,
+    pub path: Option<String>,
+    /// O MPV ainda está abrindo a mídia: posição e duração são desconhecidas.
+    pub loading: bool,
+    pub paused: bool,
+    pub playing: bool,
+    pub ended: bool,
+    pub live: bool,
+    pub seekable: bool,
+    pub position_ms: Option<i64>,
+    pub duration_ms: Option<i64>,
+    pub rate: f64,
+    pub title: String,
+    /// O nome da música que uma rádio informa.
+    pub stream_title: String,
+    pub tracks: Vec<Track>,
+    /// Início e nome de cada capítulo.
+    pub chapters: Vec<(i64, String)>,
+    pub devices: Vec<OutputDevice>,
+    pub has_replaygain: bool,
+    /// Início e fim do trecho em repetição.
+    pub ab_loop: Option<(i64, i64)>,
+}
+
+/// O que o player avisa. Cada aviso traz o número da carga a que pertence.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Event {
+    Loaded {
+        load: u64,
+    },
+    Ended {
+        load: u64,
+    },
+    Failed {
+        load: u64,
+        detail: String,
+    },
+    Subtitle {
+        load: u64,
+        text: String,
+    },
+    /// Mudou algo que a tela mostra. Os números estão em [`Player::state`].
+    Changed,
+    DevicesChanged,
+}
+
+enum Request {
+    Load { load: u64, media: Media, start_ms: i64, paused: bool },
+    Stop { load: u64 },
+    Pause(bool),
+    SeekTo(i64),
+    SeekBy(i64),
+    Volume(f64),
+    Rate(f64),
+    Filters { chain: String, chain_with_replaygain: String, replaygain: String },
+    OutputDevice(String),
+    ReloadOutput,
+    Window(i64),
+    VideoTrack(bool),
+    AudioTrack(i64),
+    SubtitleTrack(Option<i64>),
+    AddSubtitle { path: String, select: bool },
+    AbLoop(Option<(i64, i64)>),
+    HoldSilence(bool),
+    Quit,
+}
+
+type Shared = Arc<Mutex<State>>;
+
+fn lock(state: &Shared) -> MutexGuard<'_, State> {
+    state.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Cópias falam com o mesmo player; ele fecha quando a última some.
+pub struct Player {
+    requests: Sender<Request>,
+    waker: Arc<Mutex<Option<Waker>>>,
+    state: Shared,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Player {
+    /// Cria o player numa thread própria. `on_event` é chamado nessa thread.
+    ///
+    /// Volta na hora. `on_ready` diz se o MPV abriu; os pedidos feitos antes
+    /// esperam na fila.
+    pub fn spawn(
+        open: impl FnOnce() -> Result<Mpv, LoadError> + Send + 'static,
+        options: PlayerOptions,
+        on_ready: impl FnOnce(Result<(), LoadError>) + Send + 'static,
+        on_event: impl Fn(Event) + Send + 'static,
+    ) -> Self {
+        let (requests, inbox) = channel();
+        let waker = Arc::new(Mutex::new(None));
+        let state: Shared = Arc::new(Mutex::new(State { rate: 1.0, ..State::default() }));
+        let (thread_waker, thread_state) = (waker.clone(), state.clone());
+        let thread = thread::Builder::new().name("keytune-mpv".into()).spawn(move || {
+            match open().and_then(|mpv| create(&mpv, &options)) {
+                Ok(handle) => {
+                    *thread_waker.lock().unwrap_or_else(PoisonError::into_inner) = Some(handle.waker());
+                    on_ready(Ok(()));
+                    Worker::new(handle, thread_state, Box::new(on_event)).run(&inbox, &thread_waker);
+                }
+                Err(error) => on_ready(Err(error)),
+            }
+        });
+        Self { requests, waker, state, thread: thread.ok() }
+    }
+
+    fn send(&self, request: Request) {
+        // Sem a thread (MPV ausente) o pedido não tem quem o atenda.
+        if self.requests.send(request).is_ok()
+            && let Some(waker) = &*self.waker.lock().unwrap_or_else(PoisonError::into_inner)
+        {
+            waker.wake();
+        }
+    }
+
+    /// Abre uma mídia no lugar da atual. Devolve o número da carga, que os
+    /// eventos dela repetem.
+    pub fn load(&self, media: Media, start_ms: i64, paused: bool) -> u64 {
+        let load = {
+            let mut state = lock(&self.state);
+            let load = state.load + 1;
+            *state = State {
+                load,
+                path: Some(media.path.clone()),
+                loading: true,
+                paused,
+                live: media.live,
+                rate: state.rate,
+                devices: std::mem::take(&mut state.devices),
+                ..State::default()
+            };
+            load
+        };
+        self.send(Request::Load { load, media, start_ms, paused });
+        load
+    }
+
+    pub fn stop(&self) {
+        let load = {
+            let mut state = lock(&self.state);
+            let load = state.load + 1;
+            let devices = std::mem::take(&mut state.devices);
+            *state = State { load, rate: state.rate, devices, ..State::default() };
+            load
+        };
+        self.send(Request::Stop { load });
+    }
+
+    pub fn state(&self) -> State {
+        lock(&self.state).clone()
+    }
+
+    pub fn set_paused(&self, paused: bool) {
+        self.send(Request::Pause(paused));
+    }
+
+    pub fn seek_to(&self, position_ms: i64) {
+        self.send(Request::SeekTo(position_ms));
+    }
+
+    pub fn seek_by(&self, delta_ms: i64) {
+        self.send(Request::SeekBy(delta_ms));
+    }
+
+    /// De 0 a 100.
+    pub fn set_volume(&self, volume: f64) {
+        self.send(Request::Volume(volume));
+    }
+
+    pub fn set_rate(&self, rate: f64) {
+        self.send(Request::Rate(rate));
+    }
+
+    /// Troca os filtros. `chain_with_replaygain` vale nos arquivos que têm
+    /// ReplayGain gravado, e `replaygain` é o modo do MPV ("no", "track", "album").
+    pub fn set_filters(&self, chain: String, chain_with_replaygain: String, replaygain: &str) {
+        self.send(Request::Filters { chain, chain_with_replaygain, replaygain: replaygain.to_owned() });
+    }
+
+    pub fn set_output_device(&self, id: &str) {
+        self.send(Request::OutputDevice(id.to_owned()));
+    }
+
+    pub fn reload_output(&self) {
+        self.send(Request::ReloadOutput);
+    }
+
+    pub fn set_window(&self, window: i64) {
+        self.send(Request::Window(window));
+    }
+
+    pub fn set_video(&self, enabled: bool) {
+        self.send(Request::VideoTrack(enabled));
+    }
+
+    pub fn set_audio_track(&self, id: i64) {
+        self.send(Request::AudioTrack(id));
+    }
+
+    pub fn set_subtitle_track(&self, id: Option<i64>) {
+        self.send(Request::SubtitleTrack(id));
+    }
+
+    pub fn add_subtitle(&self, path: &str, select: bool) {
+        self.send(Request::AddSubtitle { path: path.to_owned(), select });
+    }
+
+    pub fn set_ab_loop(&self, points: Option<(i64, i64)>) {
+        self.send(Request::AbLoop(points));
+    }
+
+    /// Segura o pular silêncio enquanto a passagem para a próxima se aproxima.
+    pub fn hold_silence_skip(&self, held: bool) {
+        self.send(Request::HoldSilence(held));
+    }
+}
+
+impl Drop for Player {
+    fn drop(&mut self) {
+        self.send(Request::Quit);
+        if let Some(thread) = self.thread.take()
+            && thread.thread().id() != thread::current().id()
+        {
+            let _ = thread.join();
+        }
+    }
+}
+
+fn create(mpv: &Mpv, options: &PlayerOptions) -> Result<Handle, LoadError> {
+    let mut settings = vec![
+        ("config", "no"),
+        ("input-default-bindings", "no"),
+        ("input-vo-keyboard", "no"),
+        ("osc", "no"),
+        ("ytdl", "no"),
+        // Para no último instante em vez de fechar o arquivo: o fim da faixa
+        // chega por `eof-reached`.
+        ("keep-open", "yes"),
+        // A saída de som sumiu (fone desconectado): continua andando em
+        // silêncio até outra aparecer.
+        ("audio-fallback-to-null", "yes"),
+        ("network-timeout", "60"),
+        ("stream-lavf-o", "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5"),
+        // As legendas ao lado do arquivo são escolhidas pelo KeyTune.
+        ("sub-auto", "no"),
+        ("sub-codepage", "auto"),
+        ("idle", "yes"),
+    ];
+    let window = options.window.map(|window| window.to_string());
+    if let Some(window) = &window {
+        settings.push(("wid", window));
+    }
+    if !options.video {
+        settings.push(("vid", "no"));
+    }
+    let handle = mpv.create(&settings)?;
+    let _ = set_output(&handle, &options.output_device);
+    for property in OBSERVED {
+        handle.observe(property);
+    }
+    Ok(handle)
+}
+
+fn set_output(handle: &Handle, id: &str) -> Result<(), String> {
+    let default = if cfg!(windows) { "wasapi" } else { "auto" };
+    handle.set("audio-device", if id.is_empty() { default } else { id })
+}
+
+fn seconds(ms: i64) -> String {
+    format!("{:.3}", ms as f64 / 1000.0)
+}
+
+struct Worker {
+    mpv: Handle,
+    state: Shared,
+    emit: Box<dyn Fn(Event)>,
+    load: u64,
+    /// O arquivo pedido por último e o que o MPV abriu por último. Um aviso
+    /// atrasado do anterior não vale para o novo.
+    requested_entry: Option<i64>,
+    started_entry: Option<i64>,
+    /// `eof-reached` ainda é o da mídia anterior até passar por falso.
+    ignore_eof: bool,
+    messages: Vec<String>,
+    rate: f64,
+    applied_rate: f64,
+    silence: SilenceTracker,
+    chains: (String, String),
+    applied_chain: String,
+}
+
+impl Worker {
+    fn new(mpv: Handle, state: Shared, emit: Box<dyn Fn(Event)>) -> Self {
+        Self {
+            mpv,
+            state,
+            emit,
+            load: 0,
+            requested_entry: None,
+            started_entry: None,
+            ignore_eof: false,
+            messages: Vec::new(),
+            rate: 1.0,
+            applied_rate: 1.0,
+            silence: SilenceTracker::default(),
+            chains: Default::default(),
+            applied_chain: String::new(),
+        }
+    }
+
+    fn run(mut self, inbox: &Receiver<Request>, waker: &Mutex<Option<Waker>>) {
+        loop {
+            loop {
+                match inbox.try_recv() {
+                    Ok(Request::Quit) | Err(TryRecvError::Disconnected) => {
+                        // Ninguém mais pode acordar o MPV depois que ele for encerrado.
+                        waker.lock().unwrap_or_else(PoisonError::into_inner).take();
+                        return;
+                    }
+                    Ok(request) => self.handle(request),
+                    Err(TryRecvError::Empty) => break,
+                }
+            }
+            // O limite é só uma garantia: um pedido novo acorda a espera.
+            match self.mpv.wait(1.0) {
+                MpvEvent::Shutdown => {
+                    waker.lock().unwrap_or_else(PoisonError::into_inner).take();
+                    return;
+                }
+                event => self.event(event),
+            }
+        }
+    }
+
+    /// Mexe no retrato, se ele ainda for da carga desta thread.
+    fn update(&self, change: impl FnOnce(&mut State)) -> bool {
+        let mut state = lock(&self.state);
+        if state.load != self.load {
+            return false;
+        }
+        change(&mut state);
+        true
+    }
+
+    fn handle(&mut self, request: Request) {
+        let result = match request {
+            Request::Load { load, media, start_ms, paused } => {
+                self.start(load, &media, start_ms, paused);
+                Ok(())
+            }
+            Request::Stop { load } => {
+                self.begin(load);
+                self.mpv.command(&["stop"])
+            }
+            Request::Pause(paused) => self.mpv.set("pause", if paused { "yes" } else { "no" }),
+            Request::SeekTo(position) => self.mpv.command(&["seek", &seconds(position.max(0)), "absolute"]),
+            Request::SeekBy(delta) => self.mpv.command(&["seek", &seconds(delta), "relative"]),
+            Request::Volume(volume) => self.mpv.set("volume", &format!("{:.2}", volume.clamp(0.0, 100.0))),
+            Request::Rate(rate) => {
+                self.rate = rate.clamp(0.25, 4.0);
+                self.update(|state| state.rate = rate);
+                self.apply_rate();
+                Ok(())
+            }
+            Request::Filters { chain, chain_with_replaygain, replaygain } => {
+                self.chains = (chain, chain_with_replaygain);
+                let result = self.mpv.set("replaygain", &replaygain);
+                self.apply_filters();
+                result
+            }
+            Request::OutputDevice(id) => set_output(&self.mpv, &id),
+            Request::ReloadOutput => self.mpv.command(&["ao-reload"]),
+            Request::Window(window) => self.mpv.set("wid", &window.to_string()),
+            Request::VideoTrack(enabled) => self.mpv.set("vid", if enabled { "auto" } else { "no" }),
+            Request::AudioTrack(id) => self.mpv.set("aid", &id.to_string()),
+            Request::SubtitleTrack(id) => self.mpv.set("sid", &id.map_or("no".to_owned(), |id| id.to_string())),
+            Request::AddSubtitle { path, select } => {
+                self.mpv.command(&["sub-add", &path, if select { "select" } else { "auto" }])
+            }
+            Request::AbLoop(points) => self.ab_loop(points),
+            Request::HoldSilence(held) => {
+                self.silence.hold(held);
+                self.apply_rate();
+                Ok(())
+            }
+            Request::Quit => Ok(()),
+        };
+        // Um pedido recusado (ir para um ponto de uma rádio, por exemplo) não
+        // muda nada; o motivo entra no detalhe se a mídia falhar.
+        if let Err(error) = result {
+            self.remember(error);
+        }
+    }
+
+    fn begin(&mut self, load: u64) {
+        self.ignore_eof = self.mpv.get("eof-reached").as_deref() == Some("yes");
+        self.load = load;
+        self.requested_entry = None;
+        self.messages.clear();
+        self.silence.discontinuity();
+        self.apply_rate();
+        let _ = self.ab_loop(None);
+    }
+
+    fn start(&mut self, load: u64, media: &Media, start_ms: i64, paused: bool) {
+        self.begin(load);
+        let _ = self.mpv.set("pause", if paused { "yes" } else { "no" });
+        self.set_headers(&media.headers);
+        let aid = media.audio_track.map_or("auto".to_owned(), |id| id.to_string());
+        let _ = self.mpv.set("aid", &aid);
+        if let Some(video) = media.video {
+            let _ = self.mpv.set("vid", if video { "auto" } else { "no" });
+        }
+        // Vai junto com a carga: pedir o ponto depois disputaria com a abertura.
+        let start = if start_ms > 0 && !media.live { seconds(start_ms) } else { "none".into() };
+        let _ = self.mpv.set("start", &start);
+        match self.mpv.command(&["loadfile", &media.path, "replace"]) {
+            Ok(()) => self.requested_entry = self.mpv.get("playlist/0/id").and_then(|id| id.parse().ok()),
+            Err(detail) => self.fail(detail),
+        }
+    }
+
+    /// Um cabeçalho por vez: assim uma vírgula no valor não o parte em dois.
+    fn set_headers(&self, headers: &[(String, String)]) {
+        let _ = self.mpv.command(&["change-list", "http-header-fields", "clr", ""]);
+        for (name, value) in headers {
+            if !name.trim().is_empty() && !value.trim().is_empty() && !value.contains(['\r', '\n']) {
+                let field = format!("{}: {}", name.trim(), value.trim());
+                let _ = self.mpv.command(&["change-list", "http-header-fields", "append", &field]);
+            }
+        }
+    }
+
+    fn ab_loop(&self, points: Option<(i64, i64)>) -> Result<(), String> {
+        let points = points.filter(|(start, end)| end > start);
+        let value = |point: Option<i64>| point.map_or("no".to_owned(), seconds);
+        self.update(|state| state.ab_loop = points);
+        self.mpv.set("ab-loop-a", &value(points.map(|p| p.0)))?;
+        self.mpv.set("ab-loop-b", &value(points.map(|p| p.1)))
+    }
+
+    fn apply_rate(&mut self) {
+        let may_skip = {
+            let state = lock(&self.state);
+            // Vídeo ficaria acelerado na imagem, e ao vivo não há o que adiantar.
+            let has_video =
+                state.tracks.iter().any(|track| track.kind == "video" && track.selected && !track.album_art);
+            !state.live && state.duration_ms.is_some() && !has_video
+        };
+        let rate = if self.silence.active && may_skip { self.rate.max(SKIP_SPEED) } else { self.rate };
+        if (rate - self.applied_rate).abs() > f64::EPSILON && self.mpv.set("speed", &rate.to_string()).is_ok() {
+            self.applied_rate = rate;
+        }
+    }
+
+    fn apply_filters(&mut self) {
+        let has_replaygain = lock(&self.state).has_replaygain;
+        let chain = if has_replaygain { &self.chains.1 } else { &self.chains.0 };
+        if *chain != self.applied_chain {
+            match self.mpv.set("af", chain) {
+                Ok(()) => self.applied_chain.clone_from(chain),
+                Err(error) => self.remember(error),
+            }
+        }
+    }
+
+    fn remember(&mut self, message: String) {
+        // Endereços de vídeo trazem senhas temporárias depois do "?".
+        let message = message.split('?').next().unwrap_or_default().to_owned();
+        if self.messages.len() >= 5 {
+            self.messages.remove(0);
+        }
+        self.messages.push(message);
+    }
+
+    fn fail(&mut self, detail: String) {
+        self.messages.push(detail);
+        let detail = std::mem::take(&mut self.messages).join(" | ");
+        if self.update(|state| {
+            state.loading = false;
+            state.playing = false;
+        }) {
+            (self.emit)(Event::Failed { load: self.load, detail });
+        }
+    }
+
+    fn event(&mut self, event: MpvEvent) {
+        match event {
+            MpvEvent::Log(message) => self.remember(message),
+            MpvEvent::StartFile(entry) => {
+                self.started_entry = Some(entry);
+                self.silence.hold(false);
+                self.silence.discontinuity();
+                self.apply_rate();
+            }
+            MpvEvent::Seek => {
+                self.silence.discontinuity();
+                self.apply_rate();
+            }
+            MpvEvent::EndFile { reason: END_FILE_ERROR, error, entry_id } => {
+                if self.requested_entry.is_none_or(|requested| requested == entry_id) {
+                    self.fail(error);
+                }
+            }
+            MpvEvent::FileLoaded if self.is_current() => {
+                if self.update(|state| state.loading = false) {
+                    // Os números que chegaram durante a abertura podiam ser da
+                    // mídia anterior e foram ignorados.
+                    for name in ["time-pos", "duration", "track-list", "chapter-list", "media-title", "seekable"] {
+                        let value = self.mpv.get(name);
+                        self.property(name, value.as_deref());
+                    }
+                    (self.emit)(Event::Loaded { load: self.load });
+                }
+            }
+            MpvEvent::Property(name, value) if name == SILENCE_PROPERTY => {
+                self.silence.feed(value);
+                self.apply_rate();
+            }
+            MpvEvent::Property(name, value) => self.property(&name, value.as_deref()),
+            _ => {}
+        }
+    }
+
+    fn is_current(&self) -> bool {
+        self.requested_entry.is_none() || self.requested_entry == self.started_entry
+    }
+
+    fn property(&mut self, name: &str, value: Option<&str>) {
+        let flag = value == Some("yes");
+        let milliseconds =
+            value.and_then(|text| text.parse::<f64>().ok()).map(|seconds| (seconds * 1000.0).round() as i64);
+        match name {
+            // Sem aviso: a tela lê a posição quando precisa.
+            "time-pos" => {
+                self.update(|state| {
+                    if !state.loading {
+                        state.position_ms = milliseconds.map(|ms| ms.max(0));
+                    }
+                });
+                return;
+            }
+            "duration" => {
+                self.update(|state| {
+                    if !state.loading {
+                        state.duration_ms = milliseconds.filter(|ms| *ms > 0);
+                    }
+                });
+            }
+            "eof-reached" => {
+                self.eof(flag);
+                return;
+            }
+            "pause" => {
+                self.update(|state| state.paused = flag);
+            }
+            "core-idle" => {
+                self.update(|state| state.playing = !flag);
+            }
+            "seekable" => {
+                self.update(|state| state.seekable = flag);
+            }
+            "media-title" => {
+                self.update(|state| state.title = value.unwrap_or_default().to_owned());
+            }
+            "icy-title" => {
+                self.update(|state| state.stream_title = value.unwrap_or_default().to_owned());
+            }
+            "track-list" => {
+                let (tracks, replaygain) = parse_tracks(value);
+                self.update(|state| {
+                    if !state.loading {
+                        state.tracks = tracks;
+                        state.has_replaygain = replaygain;
+                    }
+                });
+                self.apply_filters();
+            }
+            "chapter-list" => {
+                let chapters = parse_chapters(value);
+                self.update(|state| {
+                    if !state.loading {
+                        state.chapters = chapters;
+                    }
+                });
+            }
+            "audio-device-list" => {
+                let devices = parse_devices(value);
+                let mut state = lock(&self.state);
+                if state.devices != devices {
+                    state.devices = devices;
+                    drop(state);
+                    (self.emit)(Event::DevicesChanged);
+                }
+                return;
+            }
+            "sub-text" => {
+                if self.is_current() {
+                    let text = value.unwrap_or_default().to_owned();
+                    (self.emit)(Event::Subtitle { load: self.load, text });
+                }
+                return;
+            }
+            _ => return,
+        }
+        (self.emit)(Event::Changed);
+    }
+
+    fn eof(&mut self, reached: bool) {
+        if !reached {
+            self.ignore_eof = false;
+            self.update(|state| state.ended = false);
+            return;
+        }
+        if self.ignore_eof || !self.is_current() {
+            return;
+        }
+        let mut first = false;
+        self.update(|state| first = !std::mem::replace(&mut state.ended, true));
+        if first {
+            (self.emit)(Event::Ended { load: self.load });
+        }
+    }
+}
+
+fn parse_list(value: Option<&str>) -> Vec<HashMap<String, Value>> {
+    value.and_then(|text| serde_json::from_str(text).ok()).unwrap_or_default()
+}
+
+fn text_field(item: &HashMap<String, Value>, key: &str) -> String {
+    item.get(key).and_then(Value::as_str).unwrap_or_default().to_owned()
+}
+
+fn parse_tracks(value: Option<&str>) -> (Vec<Track>, bool) {
+    let items = parse_list(value);
+    let flag = |item: &HashMap<String, Value>, key: &str| item.get(key).and_then(Value::as_bool).unwrap_or_default();
+    let audio: Vec<_> = items.iter().filter(|item| text_field(item, "type") == "audio").collect();
+    let chosen = audio.iter().find(|item| flag(item, "selected")).or(audio.first());
+    let replaygain = chosen.is_some_and(|item| item.get("replaygain-track-gain").is_some_and(|gain| !gain.is_null()));
+    let tracks = items
+        .iter()
+        .map(|item| Track {
+            id: item.get("id").and_then(Value::as_i64).unwrap_or_default(),
+            kind: text_field(item, "type"),
+            title: text_field(item, "title"),
+            language: text_field(item, "lang"),
+            selected: flag(item, "selected"),
+            album_art: flag(item, "albumart"),
+        })
+        .collect();
+    (tracks, replaygain)
+}
+
+fn parse_chapters(value: Option<&str>) -> Vec<(i64, String)> {
+    let start = |item: &HashMap<String, Value>| item.get("time").and_then(Value::as_f64).unwrap_or_default();
+    parse_list(value).iter().map(|item| ((start(item) * 1000.0).round() as i64, text_field(item, "title"))).collect()
+}
+
+fn parse_devices(value: Option<&str>) -> Vec<OutputDevice> {
+    parse_list(value)
+        .iter()
+        .map(|item| {
+            let (id, description) = (text_field(item, "name"), text_field(item, "description"));
+            OutputDevice { name: if description.is_empty() { id.clone() } else { description }, id }
+        })
+        // "auto" e "wasapi" são o padrão do sistema, que tem a opção dele.
+        .filter(|device| device.id.contains('/') || device.id.contains('\\'))
+        .collect()
+}

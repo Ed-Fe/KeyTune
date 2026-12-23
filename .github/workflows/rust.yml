@@ -43,5 +43,15 @@ jobs:
             rust/target
           key: rust-${{ hashFiles('rust/Cargo.lock') }}
           restore-keys: rust-
+      - name: Baixar o MPV
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/download_mpv_runtime.py --output-dir "$env:RUNNER_TEMP\mpv"
+      # As falhas saem também como avisos, que aparecem no resumo da execução.
       - name: Testes
-        run: cargo test --workspace --locked
+        env:
+          KEYTUNE_REQUIRE_MPV: "1"
+        run: |
+          $env:KEYTUNE_MPV_DIR = "$env:RUNNER_TEMP\mpv"
+          python tools/run_reported.py cargo test --workspace --locked

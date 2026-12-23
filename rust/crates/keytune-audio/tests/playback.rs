@@ -1,0 +1,203 @@
+//! Toca arquivos de verdade no MPV do sistema, com uma saída de som muda.
+//!
+//! Sem o MPV instalado os testes passam sem conferir nada, a não ser que
+//! `KEYTUNE_REQUIRE_MPV` esteja definida (é o caso da automação).
+
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, channel};
+use std::time::{Duration, Instant};
+
+use keytune_audio::{Event, Media, Mpv, Player, PlayerOptions, State, find_library};
+
+const RATE: u32 = 8000;
+
+/// Um WAV mono com um tom, ou silêncio onde `sound` diz que não há.
+fn write_wav(path: &Path, seconds: f64, sound: impl Fn(f64) -> bool) {
+    let samples = (seconds * f64::from(RATE)) as u32;
+    let mut data = Vec::new();
+    data.extend(b"RIFF");
+    data.extend((36 + samples * 2).to_le_bytes());
+    data.extend(b"WAVEfmt ");
+    data.extend(16u32.to_le_bytes());
+    data.extend(1u16.to_le_bytes());
+    data.extend(1u16.to_le_bytes());
+    data.extend(RATE.to_le_bytes());
+    data.extend((RATE * 2).to_le_bytes());
+    data.extend(2u16.to_le_bytes());
+    data.extend(16u16.to_le_bytes());
+    data.extend(b"data");
+    data.extend((samples * 2).to_le_bytes());
+    for index in 0..samples {
+        let time = f64::from(index) / f64::from(RATE);
+        let value = if sound(time) { (time * 440.0 * std::f64::consts::TAU).sin() * 12000.0 } else { 0.0 };
+        data.extend((value as i16).to_le_bytes());
+    }
+    std::fs::write(path, data).unwrap();
+}
+
+struct Bench {
+    player: Player,
+    events: Receiver<Event>,
+    folder: PathBuf,
+}
+
+impl Drop for Bench {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.folder);
+    }
+}
+
+fn bench(name: &str) -> Option<Bench> {
+    let folders: Vec<PathBuf> = std::env::var_os("KEYTUNE_MPV_DIR").map(PathBuf::from).into_iter().collect();
+    let library = find_library(&folders);
+    let mpv = match Mpv::open(library.as_deref()) {
+        Ok(mpv) => mpv,
+        Err(error) => {
+            assert!(std::env::var_os("KEYTUNE_REQUIRE_MPV").is_none(), "MPV indisponível: {error}");
+            return None;
+        }
+    };
+    let folder = std::env::temp_dir().join(format!("keytune-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let (sender, events) = channel();
+    let (ready, started) = channel();
+    let options = PlayerOptions { output_device: "null".into(), ..Default::default() };
+    let player = Player::spawn(
+        move || Ok(mpv),
+        options,
+        move |result| ready.send(result).unwrap(),
+        move |event| {
+            let _ = sender.send(event);
+        },
+    );
+    started.recv_timeout(Duration::from_secs(20)).unwrap().unwrap();
+    Some(Bench { player, events, folder })
+}
+
+impl Bench {
+    fn wav(&self, name: &str, seconds: f64) -> String {
+        let path = self.folder.join(name);
+        write_wav(&path, seconds, |_| true);
+        path.to_string_lossy().into_owned()
+    }
+
+    fn wait(&self, wanted: impl Fn(&Event) -> bool) -> Event {
+        let limit = Instant::now() + Duration::from_secs(15);
+        loop {
+            let left = limit.saturating_duration_since(Instant::now());
+            let event = self.events.recv_timeout(left).expect("o evento esperado não chegou");
+            if wanted(&event) {
+                return event;
+            }
+        }
+    }
+
+    fn until(&self, wanted: impl Fn(&State) -> bool) -> State {
+        let limit = Instant::now() + Duration::from_secs(15);
+        loop {
+            let state = self.player.state();
+            if wanted(&state) {
+                return state;
+            }
+            assert!(Instant::now() < limit, "estado parado em {state:?}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+#[test]
+fn plays_to_the_end_once() {
+    let Some(bench) = bench("fim") else { return };
+    let load = bench.player.load(Media::new(bench.wav("a.wav", 0.6)), 0, false);
+    bench.wait(|event| *event == Event::Loaded { load });
+    assert_eq!(bench.player.state().duration_ms, Some(600));
+    bench.wait(|event| *event == Event::Ended { load });
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(!bench.events.try_iter().any(|event| matches!(event, Event::Ended { .. })), "o fim saiu duas vezes");
+}
+
+#[test]
+fn next_track_after_the_end_is_not_ended_by_the_old_one() {
+    let Some(bench) = bench("troca") else { return };
+    let first = bench.player.load(Media::new(bench.wav("a.wav", 0.3)), 0, false);
+    bench.wait(|event| *event == Event::Ended { load: first });
+    let second = bench.player.load(Media::new(bench.wav("b.wav", 0.8)), 0, false);
+    let next = bench.wait(|event| matches!(event, Event::Loaded { .. } | Event::Ended { .. }));
+    assert_eq!(next, Event::Loaded { load: second });
+    assert_eq!(bench.player.state().duration_ms, Some(800));
+    bench.wait(|event| *event == Event::Ended { load: second });
+}
+
+#[test]
+fn rapid_changes_keep_only_the_last() {
+    let Some(bench) = bench("rapido") else { return };
+    let paths: Vec<String> = (0..8).map(|n| bench.wav(&format!("{n}.wav"), 1.0 + f64::from(n) / 10.0)).collect();
+    let mut load = 0;
+    for path in &paths {
+        load = bench.player.load(Media::new(path.clone()), 0, true);
+    }
+    bench.wait(|event| *event == Event::Loaded { load });
+    let state = bench.player.state();
+    assert_eq!(state.path.as_deref(), Some(paths[7].as_str()));
+    assert_eq!(state.duration_ms, Some(1700));
+}
+
+#[test]
+fn starts_where_it_stopped_and_seeks() {
+    let Some(bench) = bench("posicao") else {
+        return;
+    };
+    let load = bench.player.load(Media::new(bench.wav("a.wav", 10.0)), 4000, true);
+    bench.wait(|event| *event == Event::Loaded { load });
+    bench.until(|state| state.position_ms.is_some_and(|ms| (3900..4200).contains(&ms)));
+    bench.player.seek_by(-2000);
+    bench.until(|state| state.position_ms.is_some_and(|ms| (1900..2200).contains(&ms)));
+    bench.player.seek_to(7000);
+    let state = bench.until(|state| state.position_ms.is_some_and(|ms| (6900..7200).contains(&ms)));
+    assert!(state.paused);
+    // A próxima começa do zero.
+    let load = bench.player.load(Media::new(bench.wav("b.wav", 10.0)), 0, true);
+    bench.wait(|event| *event == Event::Loaded { load });
+    bench.until(|state| state.position_ms.is_some_and(|ms| ms < 100));
+}
+
+#[test]
+fn missing_file_reports_the_failure_and_the_next_one_plays() {
+    let Some(bench) = bench("falha") else { return };
+    let missing = bench.folder.join("nada.mp3").to_string_lossy().into_owned();
+    let load = bench.player.load(Media::new(missing), 0, false);
+    bench
+        .wait(|event| matches!(event, Event::Failed { load: failed, detail } if *failed == load && !detail.is_empty()));
+    let load = bench.player.load(Media::new(bench.wav("a.wav", 0.3)), 0, false);
+    bench.wait(|event| *event == Event::Ended { load });
+}
+
+#[test]
+fn repeats_a_section() {
+    let Some(bench) = bench("trecho") else { return };
+    let load = bench.player.load(Media::new(bench.wav("a.wav", 3.0)), 0, false);
+    bench.wait(|event| *event == Event::Loaded { load });
+    bench.player.set_ab_loop(Some((200, 500)));
+    std::thread::sleep(Duration::from_millis(1500));
+    let state = bench.player.state();
+    assert_eq!(state.ab_loop, Some((200, 500)));
+    assert!(state.position_ms.is_some_and(|ms| ms < 700), "{state:?}");
+    bench.player.load(Media::new(bench.wav("b.wav", 1.0)), 0, true);
+    assert_eq!(bench.player.state().ab_loop, None);
+}
+
+#[test]
+fn skips_silence() {
+    let Some(bench) = bench("silencio") else {
+        return;
+    };
+    let path = bench.folder.join("pausa.wav");
+    write_wav(&path, 9.0, |time| !(1.0..8.0).contains(&time));
+    let chain = "@keytune_silence:lavfi=[silencedetect=n=-45dB:d=0.6]";
+    bench.player.set_filters(chain.into(), chain.into(), "no");
+    let start = Instant::now();
+    let load = bench.player.load(Media::new(path.to_string_lossy()), 0, false);
+    bench.wait(|event| *event == Event::Ended { load });
+    let elapsed = start.elapsed();
+    assert!(elapsed < Duration::from_secs(7), "9 s com 7 s de silêncio levaram {elapsed:?}");
+}

@@ -11,7 +11,9 @@ use std::sync::OnceLock;
 
 use serde_json::{Map, Value, json};
 
-use crate::constants::{APP_VERSION, AUTODJ_BEAT_COUNTS, AUTODJ_PROFILES, DEFAULT_EQUALIZER_PRESET_ID, EQUALIZER_BANDS, REPEAT_MODES};
+use crate::constants::{
+    APP_VERSION, AUTODJ_BEAT_COUNTS, AUTODJ_PROFILES, DEFAULT_EQUALIZER_PRESET_ID, EQUALIZER_BANDS, REPEAT_MODES,
+};
 use crate::i18n;
 use crate::pyvalue::{float, int, round1, string_list, string_or_empty, truthy};
 use crate::shortcuts::{Scope, normalize_overrides};
@@ -22,14 +24,48 @@ pub const FILE_NAME: &str = "settings.json";
 const SPONSORBLOCK_CATEGORIES: [&str; 9] =
     ["sponsor", "selfpromo", "interaction", "intro", "outro", "preview", "hook", "filler", "music_offtopic"];
 const ANNOUNCEMENTS: [&str; 14] = [
-    "playback", "track_change", "speed_pitch", "state", "navigation", "progress", "confirmations", "errors",
-    "chapters", "chat_messages", "chat_status", "notifications", "downloads", "timer",
+    "playback",
+    "track_change",
+    "speed_pitch",
+    "state",
+    "navigation",
+    "progress",
+    "confirmations",
+    "errors",
+    "chapters",
+    "chat_messages",
+    "chat_status",
+    "notifications",
+    "downloads",
+    "timer",
 ];
 pub const INTERFACE_SOUNDS: [&str; 26] = [
-    "chat_message", "chat_sent", "chat_ended", "notification", "success", "failure", "chat_mention", "chat_paid",
-    "list_edge", "open", "back", "loading", "like", "unlike", "queue_added", "queue_removed", "download_done",
-    "timer_warning", "question", "tab_opened", "tab_closed", "update_available", "welcome", "app_opened",
-    "app_closed", "segment_skipped",
+    "chat_message",
+    "chat_sent",
+    "chat_ended",
+    "notification",
+    "success",
+    "failure",
+    "chat_mention",
+    "chat_paid",
+    "list_edge",
+    "open",
+    "back",
+    "loading",
+    "like",
+    "unlike",
+    "queue_added",
+    "queue_removed",
+    "download_done",
+    "timer_warning",
+    "question",
+    "tab_opened",
+    "tab_closed",
+    "update_available",
+    "welcome",
+    "app_opened",
+    "app_closed",
+    "segment_skipped",
 ];
 
 /// Como o valor lido do arquivo é corrigido.
@@ -148,11 +184,7 @@ fn rules() -> &'static [Entry] {
                 json!("original"),
                 OneOf(&["original", "m4a", "mp3_320", "mp3_256", "mp3_192", "mp3_128", "flac"]),
             ),
-            e(
-                "download_video_quality",
-                json!("best"),
-                Custom(video_quality),
-            ),
+            e("download_video_quality", json!("best"), Custom(video_quality)),
             e("download_sample_rate", json!(0), OneOfInt(SAMPLE_RATES)),
             e("download_directory", json!(""), Text),
             e("download_always_ask", json!(true), Bool),
@@ -212,7 +244,9 @@ fn apply(rule: &Rule, default: &Value, value: Option<&Value>, all: &Map<String, 
         Rule::StrictBool => pick(value.filter(|v| v.is_boolean()).cloned()),
         Rule::Clamp(low, high) => pick(value.and_then(int).map(|n| json!(n.clamp(*low, *high)))),
         Rule::OneOfInt(choices) => pick(value.and_then(int).filter(|n| choices.contains(n)).map(|n| json!(n))),
-        Rule::ExactInt(choices) => pick(value.and_then(Value::as_i64).filter(|n| choices.contains(n)).map(|n| json!(n))),
+        Rule::ExactInt(choices) => {
+            pick(value.and_then(Value::as_i64).filter(|n| choices.contains(n)).map(|n| json!(n)))
+        }
         Rule::OneOf(choices) => pick(value.and_then(Value::as_str).filter(|t| choices.contains(t)).map(|t| json!(t))),
         Rule::OneOfLower(choices) => {
             let text = string_or_empty(value).trim().to_lowercase();

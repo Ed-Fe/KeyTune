@@ -79,11 +79,7 @@ pub fn string_list(value: Option<&Value>) -> Vec<String> {
     let Some(Value::Array(items)) = value else {
         return Vec::new();
     };
-    items
-        .iter()
-        .map(|item| string_or_empty(Some(item)).trim().to_owned())
-        .filter(|item| !item.is_empty())
-        .collect()
+    items.iter().map(|item| string_or_empty(Some(item)).trim().to_owned()).filter(|item| !item.is_empty()).collect()
 }
 
 /// `round(value, 1)` do Python: arredonda pelo valor exato, com empate para o par.
@@ -118,6 +114,6 @@ mod tests {
     fn round1_follows_python() {
         assert_eq!(round1(0.25), 0.2);
         assert_eq!(round1(0.35), 0.3);
-        assert_eq!(round1(-3.14), -3.1);
+        assert_eq!(round1(-3.16), -3.2);
     }
 }
