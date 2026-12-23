@@ -119,6 +119,8 @@ pub struct Tab {
     pub shown_revision: Option<u64>,
     /// As abas de rádios, podcasts e YouTube. A playlist delas fica vazia.
     pub screen: Option<Rc<Screen>>,
+    /// Por onde continua a rádio que encheu esta playlist.
+    pub radio: Option<String>,
 }
 
 impl Tab {
@@ -131,6 +133,7 @@ impl Tab {
             last_letter: None,
             shown_revision: None,
             screen: None,
+            radio: None,
         }
     }
 }
@@ -309,6 +312,8 @@ pub struct App {
     pub ratings: RefCell<HashMap<String, (Rating, Instant)>>,
     /// Se a tecla em uso é só a repetição de uma que continua apertada.
     pub key_held: Cell<bool>,
+    /// A busca do que tocar depois da última faixa.
+    pub related: RefCell<Option<crate::related::Request>>,
     /// Uma avaliação por vez: apertar de novo não envia outra.
     pub is_rating: Cell<bool>,
     timers: RefCell<Vec<Timer<Frame>>>,
@@ -369,6 +374,7 @@ impl App {
             account: RefCell::default(),
             signing_in: RefCell::default(),
             ratings: RefCell::default(),
+            related: RefCell::default(),
             is_rating: Cell::new(false),
             key_held: Cell::new(false),
             bookmarks: RefCell::new(Bookmarks::load(&storage)),

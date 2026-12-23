@@ -26,7 +26,7 @@ em `TESTES_NVDA.md`.
 - **Rádio**: cadastrar no diretório e juntar as grafias de um mesmo idioma.
 - **YouTube**: tirar faixas de uma playlist, excluir playlist, gravar no histórico
   da conta, busca de canais e playlists do YouTube, inscrições, comentários, detalhes, chat ao vivo,
-  transcrição, notificações, rádio da faixa e SponsorBlock. O YouTube.js já toca as
+  transcrição, notificações e SponsorBlock. O YouTube.js já toca as
   faixas; o que ele faz além disso (comentários, chat, notificações) ainda não foi ligado.
 - **Tarefas**: modelo do nome do arquivo e três downloads ao mesmo tempo; AutoDJ.
 - **Preferências**: só aparecem as opções que já valem. As outras continuam no

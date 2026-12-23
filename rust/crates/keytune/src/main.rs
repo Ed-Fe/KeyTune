@@ -26,6 +26,7 @@ mod online;
 mod playback;
 mod preferences;
 mod quick;
+mod related;
 mod retrospective;
 mod smart;
 mod sounds;

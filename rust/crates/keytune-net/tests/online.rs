@@ -1,7 +1,7 @@
 //! Consultas de verdade aos serviços. Fora do teste comum, porque um serviço
 //! fora do ar não é um erro do KeyTune: `cargo test -p keytune-net -- --ignored`.
 
-use keytune_net::{lyrics, music, podcasts, radio, youtube};
+use keytune_net::{lyrics, music, podcasts, radio, related, youtube};
 
 #[test]
 #[ignore = "usa a internet"]
@@ -88,4 +88,15 @@ fn youtube_music_search_answers() {
 fn youtube_gives_a_stream() {
     let stream = youtube::stream("https://www.youtube.com/watch?v=dQw4w9WgXcQ", false, None).unwrap();
     assert!(stream.url.starts_with("https://"));
+}
+
+/// A rádio de uma música e a continuação dela, sem conta.
+#[test]
+#[ignore = "usa a internet"]
+fn related_tracks_answer() {
+    let seeds = ["https://music.youtube.com/watch?v=wSg6tNk8620".to_owned()];
+    let first = related::find(&seeds, None, Default::default(), None).unwrap();
+    assert!(first.items.len() > 10 && first.next.is_some(), "{first:?}");
+    let known = first.items.iter().map(|video| video.id.clone()).collect();
+    assert!(!related::find(&seeds, first.next, known, None).unwrap().items.is_empty());
 }

@@ -56,7 +56,7 @@ fn media_for(path: &str) -> Option<Media> {
 }
 
 /// O nome da faixa como a lista mostra.
-fn label(playlist: &Playlist) -> String {
+pub fn label(playlist: &Playlist) -> String {
     playlist.current_label().unwrap_or_default().to_owned()
 }
 
@@ -170,7 +170,7 @@ impl App {
         self.apply_filters();
     }
 
-    fn page_window(&self, state: &State) -> i64 {
+    pub fn page_window(&self, state: &State) -> i64 {
         state.tabs[state.playing_tab].page.surface.get_handle() as i64
     }
 
@@ -281,6 +281,7 @@ impl App {
         if tab >= self.state.borrow().tabs.len() {
             return;
         }
+        self.stop_waiting_for_related();
         if self.state.borrow().playing_tab != tab {
             self.state.borrow_mut().drop_next_track();
         }
@@ -435,6 +436,7 @@ impl App {
     }
 
     pub fn stop(&self) {
+        self.stop_waiting_for_related();
         self.silence_announcer();
         {
             let mut state = self.state.borrow_mut();
@@ -480,6 +482,9 @@ impl App {
             (tab, moved, before)
         };
         if !moved {
+            if direction == Direction::Next && self.continue_with_related() {
+                return;
+            }
             let text = match direction {
                 Direction::Next => "Você já está no último item.",
                 Direction::Previous => "Você já está no primeiro item.",
@@ -680,6 +685,7 @@ impl App {
                 let start_ms = self.resume_position(tab);
                 self.play_current(tab, start_ms, false, attempt);
             }
+            Err(_) if self.continue_with_related() => {}
             Err(title) => self.announce(tr!("Playlist {title} finalizada.", title = title), Notice::Playback),
         }
     }
@@ -942,6 +948,7 @@ impl App {
         self.refresh_time();
         self.track_playback();
         self.maybe_crossfade();
+        self.prepare_related();
         self.announce_chapter();
     }
 

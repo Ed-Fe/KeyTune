@@ -8,6 +8,7 @@ pub mod lyrics;
 pub mod music;
 pub mod podcasts;
 pub mod radio;
+pub mod related;
 pub mod youtube;
 pub mod youtubejs;
 

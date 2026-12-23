@@ -313,6 +313,8 @@ impl App {
             "like_media" => self.rate_on_youtube(Rating::Like),
             "dislike_media" => self.rate_on_youtube(Rating::Dislike),
             "add_to_youtube_playlist" => self.add_current_to_youtube_playlist(),
+            "start_radio" => self.start_radio(),
+            "toggle_related_autoplay" => self.toggle_related(),
             "toggle_lyrics" => self.toggle_lyrics(),
             "preferences" => self.show_preferences(),
             "customize_keyboard" => self.customize_keyboard(),
@@ -440,6 +442,7 @@ impl App {
         }
         {
             let mut state = self.state.borrow_mut();
+            self.stop_waiting_for_related();
             state.resolving = None;
             state.drop_next_track();
             state.playing_mut().remember_position(0, false);

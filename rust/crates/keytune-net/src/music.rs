@@ -189,7 +189,7 @@ fn text(label: Option<&Value>) -> String {
 }
 
 /// "3:45" ou "1:02:03" em milissegundos.
-fn duration(text: &str) -> Option<i64> {
+pub(crate) fn duration(text: &str) -> Option<i64> {
     let parts: Vec<&str> = text.split(':').collect();
     if !(2..=3).contains(&parts.len()) {
         return None;
@@ -492,6 +492,51 @@ fn parse_rating(answer: &Value, id: &str) -> Option<Option<Rating>> {
     Some((next.as_str()? == "INDIFFERENT").then_some(Rating::Like))
 }
 
+fn radio_track(entry: &Value) -> Option<Video> {
+    // Uma música com clipe vem embrulhada, com as duas versões: vale a principal.
+    let row = entry
+        .get("playlistPanelVideoRenderer")
+        .or_else(|| entry.pointer("/playlistPanelVideoWrapperRenderer/primaryRenderer/playlistPanelVideoRenderer"))?;
+    if row.get("unplayableText").is_some() {
+        return None;
+    }
+    Some(Video {
+        id: row.get("videoId")?.as_str()?.to_owned(),
+        title: Some(text(row.get("title"))).filter(|title| !title.is_empty())?,
+        channel: text(row.get("longBylineText")).split(" • ").next().unwrap_or_default().to_owned(),
+        duration_ms: duration(&text(row.get("lengthText"))).unwrap_or(0),
+        music: true,
+    })
+}
+
+fn parse_radio(answer: &Value) -> (Vec<Video>, Option<String>) {
+    let panel = first(answer, "playlistPanelRenderer").or_else(|| first(answer, "playlistPanelContinuation"));
+    let Some(panel) = panel else { return Default::default() };
+    let rows = panel.get("contents").and_then(Value::as_array).into_iter().flatten();
+    let next = panel.get("continuations").and_then(|next| first(next, "continuation")).and_then(Value::as_str);
+    (rows.filter_map(radio_track).collect(), next.map(str::to_owned))
+}
+
+/// A rádio que o YouTube Music monta a partir de uma faixa, e por onde ela continua.
+/// Com `next`, traz as faixas seguintes de uma rádio já aberta.
+pub fn radio(id: &str, next: Option<&str>) -> Result<(Vec<Video>, Option<String>)> {
+    let mut body = json!({
+        "enablePersistentPlaylistPanel": true,
+        "isAudioOnly": true,
+        "tunerSettingValue": "AUTOMIX_SETTING_NORMAL",
+    });
+    let answer = match next {
+        Some(next) => request("next", body, &[("ctoken", next), ("continuation", next), ("type", "next")], None),
+        None => {
+            body["videoId"] = json!(id);
+            body["playlistId"] = json!(format!("RDAMVM{id}"));
+            body["params"] = json!("wAEB");
+            request("next", body, &[], None)
+        }
+    };
+    answer.map(|answer| parse_radio(&answer))
+}
+
 /// Avalia um vídeo. `false` quando a conta já o tinha avaliado assim. `known` é a
 /// avaliação que esta sessão já fez, e se foi agora há pouco.
 pub fn change_rating(id: &str, rating: Rating, known: Option<(Rating, bool)>, account: &Account) -> Result<bool> {
@@ -545,6 +590,30 @@ pub fn create_playlist(title: &str, ids: &[String], account: &Account) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_a_radio_and_where_it_continues() {
+        let run = |text: &str| json!({ "runs": [{ "text": text }] });
+        let row = |id: &str, title: &str| {
+            json!({ "playlistPanelVideoRenderer": {
+                "videoId": id, "title": run(title), "longBylineText": run("Ana • Disco • 2020"), "lengthText": run("2:25"),
+            } })
+        };
+        let mut blocked = row("ccccccccccc", "Bloqueada");
+        blocked["playlistPanelVideoRenderer"]["unplayableText"] = run("Indisponível");
+        let wrapped = json!({ "playlistPanelVideoWrapperRenderer": {
+            "primaryRenderer": row("bbbbbbbbbbb", "Música"),
+            "counterpart": [{ "counterpartRenderer": row("ddddddddddd", "Clipe") }],
+        } });
+        let answer = json!({ "contents": { "playlistPanelRenderer": {
+            "contents": [row("aaaaaaaaaaa", "Canção"), wrapped, blocked],
+            "continuations": [{ "nextRadioContinuationData": { "continuation": "adiante" } }],
+        } } });
+        let (items, next) = parse_radio(&answer);
+        assert_eq!(items.iter().map(Video::label).collect::<Vec<_>>(), ["Canção — Ana — 2:25", "Música — Ana — 2:25"]);
+        assert_eq!(next.as_deref(), Some("adiante"));
+        assert_eq!(parse_radio(&json!({})), (Vec::new(), None));
+    }
 
     fn row(id: &str, title: &str, artist: &str, time: &str) -> Value {
         let column = |label: Value| json!({ "musicResponsiveListItemFlexColumnRenderer": { "text": label } });
