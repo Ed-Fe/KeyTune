@@ -36,12 +36,12 @@ jobs:
         working-directory: rust
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
             rust/target
-          key: rust-${{ hashFiles('rust/Cargo.lock') }}
+          key: rust-${{ github.run_id }}
           restore-keys: rust-
       - name: Baixar o MPV
         working-directory: .
@@ -105,6 +105,14 @@ jobs:
         run: |
           $env:PATH = "$env:RUNNER_TEMP\KeyTune-Rust;$env:PATH"
           python tools/run_reported.py cargo test -p keytune-net --locked --test online -- --ignored
+      # Guardado também quando algo falha: compilar o wxWidgets leva muito tempo.
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/target
+          key: rust-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

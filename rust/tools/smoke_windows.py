@@ -84,6 +84,9 @@ def main():
     window = auto.WindowControl(searchDepth=1, RegexName="^KeyTune")
     if not window.Exists(30, 0.5):
         shown = [(item.ControlTypeName, item.ClassName, item.Name) for item in auto.GetRootControl().GetChildren()]
+        for item in auto.GetRootControl().GetChildren():
+            if item.ClassName == "#32770":
+                shown += [child.Name for child, _ in auto.WalkControl(item, maxDepth=3)]
         code = process.poll()
         process.kill()
         details = f"a janela não abriu; código {code}; janelas {shown}; saída {said()[-1500:]!r}"

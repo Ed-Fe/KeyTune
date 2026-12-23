@@ -129,7 +129,9 @@ impl Stop {
 
     /// Anota o processo em curso. `false` se já foi cancelado.
     fn watch(&self, id: u32) -> bool {
-        self.0.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |now| (now != Self::CANCELLED).then_some(id)).is_ok()
+        let now = self.0.load(Ordering::SeqCst);
+        // Só `cancel` mexe aqui ao mesmo tempo: se a troca falhar, foi ele.
+        now != Self::CANCELLED && self.0.compare_exchange(now, id, Ordering::SeqCst, Ordering::SeqCst).is_ok()
     }
 }
 
