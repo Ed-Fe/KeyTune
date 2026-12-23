@@ -83,15 +83,18 @@ fn bind_page(tab: &Tab) {
 impl App {
     /// Cria uma playlist vazia no fim das abas.
     pub fn add_tab(&self) -> usize {
-        let mut state = self.state.borrow_mut();
+        let state = self.state.borrow();
         let mut playlist = Playlist::new(tr!(
             "Playlist {number}",
             number = state.tabs.iter().filter(|tab| tab.screen.is_none()).count() + 1
         ));
         playlist.set_shuffle(state.settings.bool("shuffle_new_playlists"));
         playlist.set_repeat_mode(state.settings.text("repeat_mode_new_playlists"));
+        // Criar a página pode disparar eventos que também leem o estado.
+        drop(state);
         let tab = new_tab(&self.ui.notebook, playlist);
         bind_page(&tab);
+        let mut state = self.state.borrow_mut();
         state.tabs.push(tab);
         let index = state.tabs.len() - 1;
         drop(state);
@@ -239,6 +242,12 @@ fn bind_window(app: &Rc<App>) {
             _ => false,
         };
         event.skip(!handled);
+    });
+    frame.on_activate(|event| {
+        if let (Some(app), WindowEventData::Activate(change)) = (current(), &event) {
+            app.active.set(change.is_active());
+        }
+        event.skip(true);
     });
     frame.on_menu(|event| {
         if let (Some(app), Some(command)) = (current(), crate::menu::command_for(event.get_id())) {

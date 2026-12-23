@@ -222,6 +222,8 @@ pub struct App {
     pub downloading: RefCell<Option<Stop>>,
     timers: RefCell<Vec<Timer<Frame>>>,
     last_status: RefCell<String>,
+    /// Se o KeyTune é o programa em uso.
+    pub active: Cell<bool>,
     closing: Cell<bool>,
 }
 
@@ -260,6 +262,7 @@ impl App {
             storage,
             timers: RefCell::default(),
             last_status: RefCell::default(),
+            active: Cell::new(true),
             closing: Cell::new(false),
         });
         APP.with(|slot| *slot.borrow_mut() = Some(app.clone()));
@@ -289,7 +292,7 @@ impl App {
             if let Some(id) = notice.id() {
                 let silenced = settings.list("announcements_disabled").iter().any(|name| name == id);
                 let quiet_in_window =
-                    notice.is_event() && !settings.bool("announcements_in_window") && !self.ui.frame.is_iconized();
+                    notice.is_event() && !settings.bool("announcements_in_window") && self.active.get();
                 if silenced || quiet_in_window {
                     return;
                 }
@@ -327,7 +330,7 @@ impl App {
 
     /// Atualiza a lista de uma aba. O foco fica na mesma faixa.
     pub fn refresh_list(&self, tab: usize) {
-        let (page, rows, count, changed, current, old_current, title) = {
+        let (page, rows, count, changed, was_empty, current, old_current, title) = {
             let mut state = self.state.borrow_mut();
             let Some(tab) = state.tabs.get_mut(tab) else { return };
             if tab.screen.is_some() {
@@ -335,6 +338,7 @@ impl App {
             }
             let playlist = &tab.playlist;
             let changed = tab.shown_revision != Some(playlist.revision());
+            let was_empty = tab.shown_revision.is_none() || tab.rows.borrow().labels.is_empty();
             let mut rows = tab.rows.borrow_mut();
             let old_current = rows.current;
             if changed {
@@ -351,14 +355,16 @@ impl App {
                 &keytune_core::i18n::trn("{title} — {count} item", "{title} — {count} itens", count as i64),
                 &[("title", &playlist.title), ("count", &count.to_string())],
             );
-            (tab.page, tab.rows.clone(), count, changed, playlist.current_index(), old_current, title)
+            (tab.page, tab.rows.clone(), count, changed, was_empty, playlist.current_index(), old_current, title)
         };
         let rows_shown = if rows.borrow().placeholder.is_some() { 1 } else { count };
         if changed {
+            let focused = focused_row(&page.list);
             page.list.set_item_count(rows_shown as i64);
             page.list.refresh(true, None);
-            if let Some(current) = current {
-                select_row(&page.list, current);
+            // Numa lista que só cresceu ou encolheu, a pessoa fica onde estava.
+            if let Some(row) = if was_empty { current } else { focused.or(current) }.filter(|_| count > 0) {
+                select_row(&page.list, row.min(count - 1));
             }
             self.refresh_marks(tab);
         } else if old_current != current {

@@ -217,6 +217,9 @@ impl App {
         if tab >= self.state.borrow().tabs.len() {
             return;
         }
+        // Só guardam algo se a playlist ainda aponta para o que está tocando.
+        self.save_resume_position(true);
+        self.keep_position(&mut self.state.borrow_mut());
         let window = {
             let mut state = self.state.borrow_mut();
             state.playing_tab = tab;
@@ -333,8 +336,6 @@ impl App {
         if empty {
             self.announce(tr("A playlist atual está vazia."), Notice::Errors);
         } else if !is_playing_tab {
-            self.save_resume_position(true);
-            self.keep_position(&mut self.state.borrow_mut());
             self.play_current(tab, position, false, Attempt::default());
         } else if paused {
             self.toggle_pause();

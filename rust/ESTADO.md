@@ -7,12 +7,31 @@ em `TESTES_NVDA.md`.
 | Etapa | Estado | Como foi conferido |
 | --- | --- | --- |
 | 1. Medir e listar | Feita, menos a medida em computador real | Lista em `FUNCOES.md`; tempos do Python medidos no Windows do GitHub |
-| 2. Provar a base | Feita, falta o NVDA | Janela, lista virtual, teclas e fala testadas no Linux e no Windows do GitHub |
-| 3. Dados | Em andamento | Configurações, atalhos, playlists e sessão comparados com o Python |
-| 4. Player completo | Em andamento | Arquivos, playlists, fila, capítulos, A-B, legendas, som e temporizador na janela |
-| 5. Biblioteca | Não começou | |
-| 6. Rádio, podcasts e letras | Não começou | |
-| 7. YouTube e YouTube Music | Não começou | |
-| 8. Downloads, conversão e AutoDJ | Não começou | |
+| 2. Provar a base | Feita, falta o NVDA | Janela, lista virtual, teclas e fala |
+| 3. Dados | Feita | Configurações, atalhos, playlists e sessão comparados com o Python; banco da biblioteca lido e gravado pelos dois |
+| 4. Player | Quase toda | Uso pelo teclado em teste automático e teclas ao acaso |
+| 5. Biblioteca | Quase toda | Testes do banco e uso pelo teclado |
+| 6. Rádio, podcasts e letras | Quase toda | Leitura das respostas testada; consulta de verdade no GitHub |
+| 7. YouTube | Só busca, link e reprodução, sem conta | Leitura das respostas testada; consulta de verdade no GitHub |
+| 8. Downloads, conversão e AutoDJ | Só o download simples | Sem teste com download de verdade |
 | 9. Plugins | Não começou | |
-| 10. Instalador e atualização | Não começou | |
+| 10. Instalador e atualização | Não começou; há um pacote portátil de teste | |
+
+## O que falta em cada etapa
+
+- **Player**: bandeja do sistema, locutor, sons de aviso, saída de monitoração,
+  player rápido, controles de mídia do Windows, aba "Fora da playlist",
+  explorador de pastas ao lado das abas, letra sincronizada, editor de presets
+  do equalizador e salvar cópia com efeitos.
+- **Biblioteca**: playlists inteligentes e editor de tags.
+- **Rádio**: cadastrar no diretório e juntar as grafias de um mesmo idioma.
+- **YouTube**: conta, biblioteca, curtir, comentários, detalhes, chat ao vivo,
+  transcrição, notificações, rádio da faixa, SponsorBlock e a integração com o
+  YouTube.js.
+- **Tarefas**: escolher formato e qualidade do download, FFmpeg, conversão e
+  AutoDJ.
+- **Preferências**: só aparecem as opções que já valem. As outras continuam no
+  `settings.json`, intactas.
+- **Ajuda**: tela de boas-vindas, histórico de mudanças e diagnóstico.
+
+Um comando que ainda não existe diz isso quando é usado, em vez de não fazer nada.

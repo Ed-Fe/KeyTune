@@ -30,7 +30,8 @@ pub struct LibraryState {
 
 #[derive(Default)]
 struct Tracking {
-    path: String,
+    /// A carga do player: ouvir de novo é outra carga.
+    load: (u64, String),
     recorded: bool,
     saved: bool,
     next_save_ms: i64,
@@ -856,13 +857,14 @@ impl App {
         let (record, save) = {
             let mut library = self.library.borrow_mut();
             let tracking = &mut library.tracking;
-            // Voltar ao começo depois do fim conta como ouvir de novo.
-            if tracking.path != *path || (tracking.recorded && position + 1000 < tracking.next_save_ms - 60_000) {
-                *tracking = Tracking { path: path.clone(), ..Tracking::default() };
+            // Os dois players da passagem contam as cargas cada um por si.
+            if tracking.load.0 != player.load || tracking.load.1 != *path {
+                *tracking = Tracking { load: (player.load, path.clone()), ..Tracking::default() };
             }
             let record = history && !tracking.recorded && position >= quarter.min(HISTORY_MINIMUM_MS);
             tracking.recorded |= record;
-            let save = position >= tracking.next_save_ms;
+            // Voltar para trás também muda o ponto a guardar.
+            let save = (position - tracking.next_save_ms + RESUME_SAVE_INTERVAL_MS).abs() >= RESUME_SAVE_INTERVAL_MS;
             if save {
                 tracking.next_save_ms = position + RESUME_SAVE_INTERVAL_MS;
             }
