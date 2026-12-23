@@ -1,0 +1,442 @@
+//! O estado da janela principal e as peças que os comandos usam.
+//!
+//! Tudo aqui roda na thread da tela e nada espera: som, disco e fala têm as
+//! threads deles e respondem por [`post`].
+
+use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::time::Instant;
+
+use keytune_audio::{Deck, State as PlayerState};
+use keytune_core::playlist::{Playlist, Snapshot};
+use keytune_core::session::Session;
+use keytune_core::settings::Settings;
+use keytune_core::shortcuts::{Keymap, Scope};
+use keytune_core::text::TypeAhead;
+use keytune_core::tr;
+use wxdragon::prelude::*;
+
+use crate::speech::Speaker;
+
+/// As categorias de aviso das preferências (`announcements.py`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Notice {
+    /// Resposta direta a uma pergunta (tempo, volume, status): sempre falada.
+    Answer,
+    Playback,
+    TrackChange,
+    SpeedPitch,
+    State,
+    Navigation,
+    Progress,
+    Confirmations,
+    Errors,
+    Chapters,
+    Timer,
+}
+
+impl Notice {
+    fn id(self) -> Option<&'static str> {
+        Some(match self {
+            Self::Answer => return None,
+            Self::Playback => "playback",
+            Self::TrackChange => "track_change",
+            Self::SpeedPitch => "speed_pitch",
+            Self::State => "state",
+            Self::Navigation => "navigation",
+            Self::Progress => "progress",
+            Self::Confirmations => "confirmations",
+            Self::Errors => "errors",
+            Self::Chapters => "chapters",
+            Self::Timer => "timer",
+        })
+    }
+
+    /// Acontece sem a pessoa pedir.
+    fn is_event(self) -> bool {
+        matches!(self, Self::Chapters | Self::Timer)
+    }
+}
+
+/// As linhas que a lista mostra. Ficam à parte porque o Windows as pede a
+/// qualquer momento, até no meio de um comando.
+#[derive(Default)]
+pub struct Rows {
+    pub labels: Vec<String>,
+    pub current: Option<usize>,
+    /// O aviso de lista vazia.
+    pub placeholder: Option<String>,
+}
+
+impl Rows {
+    pub fn text(&self, row: i64) -> String {
+        let Ok(row) = usize::try_from(row) else { return String::new() };
+        if let Some(text) = &self.placeholder {
+            return if row == 0 { text.clone() } else { String::new() };
+        }
+        let Some(label) = self.labels.get(row) else { return String::new() };
+        if self.current == Some(row) { format!("▶ {label}") } else { label.clone() }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct Page {
+    pub panel: Panel,
+    pub header: StaticText,
+    pub list: ListCtrl,
+    pub surface: Panel,
+}
+
+pub struct Tab {
+    pub playlist: Playlist,
+    pub page: Page,
+    pub rows: Rc<RefCell<Rows>>,
+    pub type_ahead: TypeAhead,
+    pub last_letter: Option<Instant>,
+    /// A versão dos itens que a lista mostra.
+    pub shown_revision: Option<u64>,
+}
+
+#[derive(Clone, Copy)]
+pub struct Ui {
+    pub frame: Frame,
+    pub notebook: Notebook,
+    pub time_label: StaticText,
+    pub gauge: Gauge,
+}
+
+/// Onde a repetição A-B começou, à espera do fim.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AbStart {
+    pub path: String,
+    pub position_ms: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SleepTimer {
+    Until(Instant),
+    EndOfTrack,
+}
+
+/// O que se sabe da faixa pedida por último, para o caso de ela falhar.
+#[derive(Default)]
+pub struct Attempt {
+    /// Para onde a pessoa ia: a faixa que falha é pulada nesse sentido.
+    pub direction: Option<keytune_core::playlist::Direction>,
+    pub before: Option<Snapshot>,
+    pub announcement: Option<String>,
+    /// Pulos automáticos seguidos.
+    pub failures: usize,
+}
+
+pub struct State {
+    pub settings: Settings,
+    pub session: Session,
+    pub keymap: Keymap,
+    pub tabs: Vec<Tab>,
+    /// A aba dona do som. Pode não ser a que está à vista.
+    pub playing_tab: usize,
+    pub deck: Option<Deck>,
+    pub audio_error: Option<String>,
+    pub volume: i64,
+    pub rate: f64,
+    pub pitch: i64,
+    pub attempt: Attempt,
+    pub ab_start: Option<AbStart>,
+    pub sleep_timer: Option<SleepTimer>,
+    pub sleep_warned: i64,
+    pub last_search: String,
+    pub last_chapter: Option<usize>,
+    pub ready: bool,
+}
+
+impl State {
+    pub fn playing(&self) -> &Playlist {
+        &self.tabs[self.playing_tab].playlist
+    }
+
+    pub fn playing_mut(&mut self) -> &mut Playlist {
+        &mut self.tabs[self.playing_tab].playlist
+    }
+
+    pub fn player(&self) -> PlayerState {
+        self.deck.as_ref().map(|deck| deck.active().state()).unwrap_or_default()
+    }
+
+    /// Se há mídia no player, tocando ou pausada.
+    pub fn has_media(&self) -> bool {
+        self.player().path.is_some()
+    }
+}
+
+pub struct App {
+    pub ui: Ui,
+    pub state: RefCell<State>,
+    pub speaker: Speaker,
+    pub storage: PathBuf,
+    timers: RefCell<Vec<Timer<Frame>>>,
+    last_status: RefCell<String>,
+    closing: Cell<bool>,
+}
+
+thread_local! {
+    static APP: RefCell<Option<Rc<App>>> = const { RefCell::new(None) };
+}
+
+/// A janela aberta. Só existe na thread da tela.
+pub fn current() -> Option<Rc<App>> {
+    APP.with(|app| app.borrow().clone())
+}
+
+/// Roda algo na thread da tela, a partir de qualquer outra.
+pub fn post(action: impl FnOnce(&Rc<App>) + Send + 'static) {
+    call_after(Box::new(move || {
+        if let Some(app) = current()
+            && !app.closing.get()
+        {
+            action(&app);
+        }
+    }));
+    wake_up_idle();
+}
+
+impl App {
+    pub fn install(ui: Ui, state: State, speaker: Speaker, storage: PathBuf) -> Rc<Self> {
+        let app = Rc::new(Self {
+            ui,
+            state: RefCell::new(state),
+            speaker,
+            storage,
+            timers: RefCell::default(),
+            last_status: RefCell::default(),
+            closing: Cell::new(false),
+        });
+        APP.with(|slot| *slot.borrow_mut() = Some(app.clone()));
+        app
+    }
+
+    /// Repete `action` enquanto a janela existir.
+    pub fn every(&self, milliseconds: i32, action: impl Fn(&Rc<App>) + 'static) {
+        let timer = Timer::new(&self.ui.frame);
+        timer.on_tick(move |_| {
+            if let Some(app) = current() {
+                action(&app);
+            }
+        });
+        timer.start(milliseconds, false);
+        self.timers.borrow_mut().push(timer);
+    }
+
+    /// Fala um aviso, se as preferências deixarem.
+    pub fn announce(&self, text: impl Into<String>, notice: Notice) {
+        let interrupt = {
+            let state = self.state.borrow();
+            let settings = &state.settings;
+            if !settings.bool("announcements_enabled") {
+                return;
+            }
+            if let Some(id) = notice.id() {
+                let silenced = settings.list("announcements_disabled").iter().any(|name| name == id);
+                let quiet_in_window =
+                    notice.is_event() && !settings.bool("announcements_in_window") && !self.ui.frame.is_iconized();
+                if silenced || quiet_in_window {
+                    return;
+                }
+            }
+            settings.bool("announcements_interrupt")
+        };
+        self.speaker.speak(text, interrupt);
+    }
+
+    /// Escreve na barra de status, sem falar.
+    pub fn status(&self, text: &str) {
+        if *self.last_status.borrow() != text {
+            self.last_status.replace(text.to_owned());
+            self.ui.frame.set_status_text(text, 0);
+        }
+    }
+
+    /// A aba à vista.
+    pub fn visible_tab(&self) -> usize {
+        let count = self.state.borrow().tabs.len();
+        usize::try_from(self.ui.notebook.selection()).unwrap_or(0).min(count.saturating_sub(1))
+    }
+
+    pub fn page(&self, tab: usize) -> Option<Page> {
+        self.state.borrow().tabs.get(tab).map(|tab| tab.page)
+    }
+
+    /// Atualiza a lista de uma aba. O foco fica na mesma faixa.
+    pub fn refresh_list(&self, tab: usize) {
+        let (page, rows, count, changed, current, old_current, title) = {
+            let mut state = self.state.borrow_mut();
+            let Some(tab) = state.tabs.get_mut(tab) else { return };
+            let playlist = &tab.playlist;
+            let changed = tab.shown_revision != Some(playlist.revision());
+            let mut rows = tab.rows.borrow_mut();
+            let old_current = rows.current;
+            if changed {
+                rows.labels = playlist.labels().to_vec();
+                rows.placeholder = playlist.is_empty().then(|| tr!("Nenhum item nesta playlist."));
+                tab.type_ahead.set_labels(playlist.labels().iter().map(String::as_str));
+                tab.shown_revision = Some(playlist.revision());
+            }
+            rows.current = playlist.current_index();
+            drop(rows);
+            let count = playlist.len();
+            let title = keytune_core::i18n::fill(
+                &keytune_core::i18n::trn("{title} — {count} item", "{title} — {count} itens", count as i64),
+                &[("title", &playlist.title), ("count", &count.to_string())],
+            );
+            (tab.page, tab.rows.clone(), count, changed, playlist.current_index(), old_current, title)
+        };
+        let rows_shown = if rows.borrow().placeholder.is_some() { 1 } else { count };
+        if changed {
+            page.list.set_item_count(rows_shown as i64);
+            page.list.refresh(true, None);
+            if let Some(current) = current {
+                select_row(&page.list, current);
+            }
+        } else if old_current != current {
+            for row in [old_current, current].into_iter().flatten().filter(|row| *row < count) {
+                page.list.refresh_item(row as i64);
+            }
+        }
+        if page.header.get_label() != title {
+            page.header.set_label(&title);
+        }
+    }
+
+    /// O nome da janela: o que está tocando.
+    pub fn refresh_title(&self) {
+        let title = match self.state.borrow().playing().current_label() {
+            Some(name) => format!("KeyTune — {name}"),
+            None => "KeyTune".to_owned(),
+        };
+        if self.ui.frame.get_title() != title {
+            self.ui.frame.set_title(&title);
+        }
+    }
+
+    /// Recria os menus com os atalhos em vigor.
+    pub fn rebuild_menu(&self) {
+        let (custom, checks) = {
+            let mut state = self.state.borrow_mut();
+            let custom = state.settings.object("custom_shortcuts");
+            state.keymap = Keymap::new(Scope::Local, &custom);
+            let checks = [
+                ("autoplay_next", state.settings.bool("autoplay_next")),
+                ("toggle_read_subtitles", state.settings.bool("read_subtitles")),
+                ("toggle_autodj", state.settings.bool("autodj_enabled")),
+            ];
+            (custom, checks)
+        };
+        let shortcut = |command: &str| custom.get(command).and_then(|value| value.as_str()).map(str::to_owned);
+        self.ui.frame.set_menu_bar(crate::menu::build(shortcut));
+        for (command, checked) in checks {
+            self.check_menu(command, checked);
+        }
+    }
+
+    pub fn check_menu(&self, command: &str, checked: bool) {
+        if let (Some(bar), Some(id)) = (self.ui.frame.get_menu_bar(), crate::menu::id_for(command)) {
+            bar.check_item(id, checked);
+        }
+    }
+
+    /// Troca uma preferência e grava.
+    pub fn set_setting(&self, key: &str, value: impl Into<serde_json::Value>) {
+        self.state.borrow_mut().settings.set(key, value);
+        self.save_settings();
+    }
+
+    pub fn save_settings(&self) {
+        let settings = self.state.borrow().settings.clone();
+        if settings.save(&self.storage).is_err() {
+            self.status(&tr!("Não foi possível salvar as preferências."));
+        }
+    }
+
+    pub fn save_session(&self) {
+        let session = {
+            let mut state = self.state.borrow_mut();
+            let player = state.player();
+            if let (Some(position), false) = (player.position_ms, player.loading) {
+                let was_playing = state.playing().was_playing();
+                state.playing_mut().remember_position(position, was_playing);
+            }
+            let (volume, rate, pitch) = (state.volume, state.rate, state.pitch);
+            let size = state.settings.bool("remember_window_size").then(|| self.ui.frame.get_size());
+            let State { session, tabs, playing_tab, .. } = &mut *state;
+            session.set("volume", volume);
+            session.set("playback_rate", rate);
+            session.set("pitch_semitones", pitch);
+            session.set("selected_tab", *playing_tab);
+            if let Some(size) = size {
+                session.set("window_size", vec![size.width, size.height]);
+            }
+            session.set_playlists(tabs.iter().map(|tab| &tab.playlist));
+            session.clone()
+        };
+        let _ = session.save(&self.storage);
+    }
+
+    pub fn is_closing(&self) -> bool {
+        self.closing.get()
+    }
+
+    /// Guarda tudo e solta o som. Depois disso nada mais é entregue à janela.
+    pub fn shut_down(&self) {
+        if self.closing.replace(true) {
+            return;
+        }
+        self.save_session();
+        self.save_settings();
+        self.timers.borrow_mut().clear();
+        // Fechar o MPV pode demorar; a janela some antes.
+        self.ui.frame.show(false);
+        let deck = self.state.borrow_mut().deck.take();
+        drop(deck);
+    }
+}
+
+pub fn select_row(list: &ListCtrl, row: usize) {
+    let both = ListItemState::Selected | ListItemState::Focused;
+    let mut selected = list.get_first_selected_item();
+    while selected >= 0 {
+        if selected as usize != row {
+            list.set_item_state(i64::from(selected), ListItemState::None, ListItemState::Selected);
+        }
+        let next = list.get_next_item(i64::from(selected), ListNextItemFlag::All, ListItemState::Selected);
+        if next <= selected {
+            break;
+        }
+        selected = next;
+    }
+    list.set_item_state(row as i64, both, both);
+    list.ensure_visible(row as i64);
+}
+
+/// Os itens marcados na lista, em ordem.
+pub fn selected_rows(list: &ListCtrl) -> Vec<usize> {
+    let mut rows = Vec::new();
+    let mut row = list.get_first_selected_item();
+    while row >= 0 && rows.last() != Some(&(row as usize)) {
+        rows.push(row as usize);
+        row = list.get_next_item(i64::from(row), ListNextItemFlag::All, ListItemState::Selected);
+    }
+    rows
+}
+
+pub fn focused_row(list: &ListCtrl) -> Option<usize> {
+    let row = list.get_next_item(-1, ListNextItemFlag::All, ListItemState::Focused);
+    usize::try_from(row).ok()
+}
+
+/// "1:02:03" ou "4:05".
+pub fn clock(milliseconds: i64) -> String {
+    let seconds = milliseconds.max(0) / 1000;
+    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    if hours > 0 { format!("{hours}:{minutes:02}:{seconds:02}") } else { format!("{minutes}:{seconds:02}") }
+}

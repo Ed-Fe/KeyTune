@@ -55,3 +55,38 @@ jobs:
         run: |
           $env:KEYTUNE_MPV_DIR = "$env:RUNNER_TEMP\mpv"
           python tools/run_reported.py cargo test --workspace --locked
+      - name: Textos no catálogo de tradução
+        run: python tools/check_texts.py
+        env:
+          PYTHONUTF8: "1"
+      - name: Compilar para uso
+        run: python tools/run_reported.py cargo build --release -p keytune --locked
+      - name: Montar o pacote de teste
+        run: |
+          $package = "$env:RUNNER_TEMP\KeyTune-Rust"
+          New-Item -ItemType Directory "$package\locale" | Out-Null
+          Copy-Item target\release\KeyTune.exe $package
+          Copy-Item "$env:RUNNER_TEMP\mpv" "$package\mpv" -Recurse
+          foreach ($language in "en", "es") {
+            New-Item -ItemType Directory "$package\locale\$language\LC_MESSAGES" | Out-Null
+            Copy-Item "..\locale\$language\LC_MESSAGES\keytune.mo" "$package\locale\$language\LC_MESSAGES"
+          }
+          foreach ($library in "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll") {
+            Copy-Item "$env:SystemRoot\System32\$library" $package
+          }
+          Copy-Item LEIA-ME.txt, TESTES_NVDA.md $package
+          # Os dados do teste ficam nesta pasta; o KeyTune instalado não é tocado.
+          New-Item -ItemType File "$package\portable.ini" | Out-Null
+      - name: Usar o programa com o teclado
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          python -m pip install --quiet uiautomation==2.0.29
+          python tools/smoke_windows.py "$env:RUNNER_TEMP\KeyTune-Rust\KeyTune.exe"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: KeyTune-Rust-teste
+          path: ${{ runner.temp }}/KeyTune-Rust
+          if-no-files-found: ignore
+          retention-days: 30

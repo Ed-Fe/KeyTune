@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
-use keytune_audio::{Event, Media, Mpv, Player, PlayerOptions, State, find_library};
+use keytune_audio::{Deck, DeckEvent, Event, Media, Mpv, Player, PlayerOptions, State, find_library};
 
 const RATE: u32 = 8000;
 
@@ -200,4 +200,52 @@ fn skips_silence() {
     bench.wait(|event| *event == Event::Ended { load });
     let elapsed = start.elapsed();
     assert!(elapsed < Duration::from_secs(7), "9 s com 7 s de silêncio levaram {elapsed:?}");
+}
+
+#[test]
+fn crossfade_hands_over_to_the_second_player() {
+    let Some(bench) = bench("passagem") else { return };
+    let (sender, events) = channel();
+    let folders: Vec<PathBuf> = std::env::var_os("KEYTUNE_MPV_DIR").map(PathBuf::from).into_iter().collect();
+    let mut deck = Deck::new(
+        move || Mpv::open(find_library(&folders).as_deref()),
+        PlayerOptions { output_device: "null".into(), ..Default::default() },
+        move |event| {
+            let _ = sender.send(event);
+        },
+    );
+    let wait = |wanted: &dyn Fn(&DeckEvent) -> bool| {
+        let limit = Instant::now() + Duration::from_secs(15);
+        loop {
+            let left = limit.saturating_duration_since(Instant::now());
+            let event = events.recv_timeout(left).expect("o evento esperado não chegou");
+            if wanted(&event) {
+                return;
+            }
+        }
+    };
+    wait(&|event| *event == DeckEvent::Ready(Ok(())));
+    let first = deck.active_slot();
+    let load = deck.load(Media::new(bench.wav("a.wav", 5.0)), 0, false);
+    wait(&|event| *event == DeckEvent::Player(first, Event::Loaded { load }));
+
+    let next = deck.prepare_crossfade(Media::new(bench.wav("b.wav", 1.2)), 0, Duration::from_millis(300));
+    assert_eq!(deck.active_slot(), first, "a atual segue no comando até a nova abrir");
+    wait(&|event| matches!(event, DeckEvent::Player(slot, Event::Loaded { load }) if *slot != first && *load == next));
+    deck.begin_crossfade();
+    let second = deck.active_slot();
+    assert_ne!(second, first);
+    wait(&|event| *event == DeckEvent::Player(second, Event::Ended { load: next }));
+    assert_eq!(deck.active().state().duration_ms, Some(1200));
+
+    // Pausar baixa o som antes; mudar o volume nesse instante não cancela a pausa.
+    let load = deck.load(Media::new(bench.wav("c.wav", 5.0)), 0, false);
+    wait(&|event| *event == DeckEvent::Player(second, Event::Loaded { load }));
+    deck.fade_out(|player| player.set_paused(true));
+    deck.set_volume(50.0);
+    let limit = Instant::now() + Duration::from_secs(5);
+    while !deck.active().state().paused {
+        assert!(Instant::now() < limit);
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }

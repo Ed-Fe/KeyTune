@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Confere se cada texto da janela existe no catálogo de tradução do programa em Python.
+
+Um texto fora do catálogo não tem tradução e, em geral, quer dizer que a frase
+ficou diferente da original.
+"""
+
+import ast
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+STRING = r'"((?:[^"\\]|\\.)*)"'
+CALL = re.compile(r"\b(?:tr|trn|tr!)\(\s*" + STRING + r"(?:\s*,\s*" + STRING + ")?")
+# Frases que só existem na versão em Rust.
+ONLY_HERE = {
+    "Esta função ainda não está na versão em Rust.",
+    "Versão em Rust, em teste.",
+    "Não foi possível salvar as preferências.",
+}
+
+
+def catalog():
+    text = (ROOT / "locale" / "keytune.pot").read_text(encoding="utf-8")
+    entries = re.finditer(r'(?:msgid|msgid_plural) ((?:"(?:[^"\\]|\\.)*"\s*)+)', text)
+    return {"".join(ast.literal_eval(part) for part in re.findall(r'"(?:[^"\\]|\\.)*"', entry[1])) for entry in entries}
+
+
+def main():
+    known = catalog() | ONLY_HERE
+    failures = 0
+    for path in sorted((ROOT / "rust" / "crates" / "keytune" / "src").rglob("*.rs")):
+        source = path.read_text(encoding="utf-8")
+        for match in CALL.finditer(source):
+            for text in (match[1], match[2] if "trn" in match[0][:4] else None):
+                if text is None:
+                    continue
+                text = text.replace("\\n", "\n").replace("\\t", "\t").replace('\\"', '"')
+                if text and text not in known:
+                    failures += 1
+                    line = source[: match.start()].count("\n") + 1
+                    print(f"::error file=rust/{path.relative_to(ROOT / 'rust')},line={line}::fora do catálogo: {text!r}")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

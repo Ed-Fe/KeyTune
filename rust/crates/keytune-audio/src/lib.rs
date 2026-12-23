@@ -4,9 +4,11 @@
 //! chama envia um pedido e segue em frente; as respostas chegam como
 //! [`Event`]. Assim a tela nunca espera o som.
 
+mod deck;
 mod ffi;
 mod player;
 mod silence;
 
+pub use deck::{Deck, DeckEvent, Slot};
 pub use ffi::{LoadError, Mpv, find_library};
 pub use player::{Event, Media, OutputDevice, Player, PlayerOptions, State, Track};

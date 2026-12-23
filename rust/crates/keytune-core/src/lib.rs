@@ -5,6 +5,7 @@
 
 pub mod constants;
 pub mod i18n;
+pub mod media;
 pub mod paths;
 pub mod playlist;
 pub mod pyvalue;

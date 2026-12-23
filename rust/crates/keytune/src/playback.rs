@@ -1,0 +1,861 @@
+//! Tocar, avançar e reagir ao que o player avisa.
+
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::time::Duration;
+
+use keytune_audio::{Deck, DeckEvent, Event, LoadError, Media, Mpv, PlayerOptions, find_library};
+use keytune_core::constants::{PLAYBACK_RESTART_THRESHOLD_MS, REPEAT_ALL, REPEAT_OFF, REPEAT_ONE, REPEAT_STOP};
+use keytune_core::i18n::tr;
+use keytune_core::media::is_remote;
+use keytune_core::playlist::{Direction, Playlist, Snapshot};
+use keytune_core::sound::{ChainOptions, filter_chain};
+use keytune_core::tr;
+use wxdragon::prelude::*;
+
+use crate::app::{App, Attempt, Notice, SleepTimer, State, clock, post};
+
+/// Faixas seguidas que podem falhar antes de parar e avisar.
+const MAX_AUTO_SKIPS: usize = 5;
+/// Folga para abrir a faixa seguinte antes da passagem.
+const CROSSFADE_HEADROOM_MS: i64 = 1500;
+
+/// Onde a biblioteca do MPV pode estar.
+fn mpv_folders() -> Vec<PathBuf> {
+    let mut folders: Vec<PathBuf> =
+        ["KEYTUNE_MPV_DIR", "MPV_HOME", "MPV_DLL_DIR"].iter().filter_map(std::env::var_os).map(PathBuf::from).collect();
+    if let Some(folder) = std::env::current_exe().ok().as_deref().and_then(|exe| exe.parent()) {
+        folders.push(folder.join("mpv"));
+        folders.push(folder.to_owned());
+    }
+    folders
+}
+
+fn open_mpv() -> Result<Mpv, LoadError> {
+    match find_library(&mpv_folders()) {
+        Some(path) => Mpv::open(Some(&path)),
+        // No Windows só vale o MPV que vem com o KeyTune ou foi indicado.
+        None if cfg!(windows) => Err(LoadError::NotFound),
+        None => Mpv::open(None),
+    }
+}
+
+/// O nome da faixa como a lista mostra.
+fn label(playlist: &Playlist) -> String {
+    playlist.current_label().unwrap_or_default().to_owned()
+}
+
+/// "Nome. Item 3 de 10."
+pub fn describe_position(playlist: &Playlist) -> String {
+    match playlist.current_index() {
+        None => tr!("Nenhuma mídia tocando agora."),
+        Some(_) if playlist.len() <= 1 => label(playlist),
+        Some(index) => tr!(
+            "{name}. Item {current} de {total}.",
+            name = label(playlist),
+            current = index + 1,
+            total = playlist.len()
+        ),
+    }
+}
+
+fn repeat_label(mode: &str) -> String {
+    tr(match mode {
+        REPEAT_ONE => "Repetir faixa atual",
+        REPEAT_ALL => "Repetir playlist",
+        REPEAT_STOP => "Tocar apenas esta faixa",
+        _ => "Repetição desligada",
+    })
+}
+
+/// Os filtros para as preferências e a aba que toca: com e sem ReplayGain.
+fn chains(state: &State) -> (String, String) {
+    let settings = &state.settings;
+    let playlist = state.playing();
+    let (enabled, preset) = if playlist.equalizer_custom {
+        (playlist.equalizer_enabled, playlist.equalizer_preset_id.as_str())
+    } else {
+        (settings.bool("equalizer_enabled"), settings.text("equalizer_preset_id"))
+    };
+    let options =
+        ChainOptions { preset: enabled.then_some(preset), pitch_semitones: state.pitch, skip_normalization: false };
+    let normal = filter_chain(settings, &options);
+    let with_replaygain = settings.text("audio_replaygain_mode") != "off";
+    let other = filter_chain(settings, &ChainOptions { skip_normalization: with_replaygain, ..options });
+    (normal, other)
+}
+
+impl App {
+    /// Prepara o som em segundo plano. A janela já está em uso.
+    pub fn start_audio(&self) {
+        let mut state = self.state.borrow_mut();
+        let options = PlayerOptions {
+            video: !state.settings.bool("disable_video_output"),
+            output_device: state.settings.text("audio_output_device_id").to_owned(),
+            window: Some(self.page_window(&state)),
+        };
+        let mut deck = Deck::new(open_mpv, options, |event| post(move |app| app.on_deck_event(event)));
+        deck.set_volume(state.volume as f64);
+        deck.set_rate(state.rate);
+        state.deck = Some(deck);
+        drop(state);
+        self.apply_filters();
+    }
+
+    fn page_window(&self, state: &State) -> i64 {
+        state.tabs[state.playing_tab].page.surface.get_handle() as i64
+    }
+
+    pub fn apply_filters(&self) {
+        let mut state = self.state.borrow_mut();
+        let (chain, with_replaygain) = chains(&state);
+        let replaygain = match state.settings.text("audio_replaygain_mode") {
+            mode @ ("track" | "album") => mode.to_owned(),
+            _ => "no".to_owned(),
+        };
+        if let Some(deck) = &mut state.deck {
+            deck.set_filters(chain, with_replaygain, &replaygain);
+        }
+    }
+
+    fn on_deck_event(self: &Rc<Self>, event: DeckEvent) {
+        match event {
+            DeckEvent::Ready(Ok(())) => {}
+            DeckEvent::Ready(Err(error)) => {
+                let detail = error.to_string();
+                self.state.borrow_mut().audio_error = Some(detail.clone());
+                self.explain_missing_audio();
+                self.status(&detail);
+            }
+            DeckEvent::Player(slot, event) => {
+                let (is_active, pending) = {
+                    let state = self.state.borrow();
+                    let Some(deck) = &state.deck else { return };
+                    (deck.active_slot() == slot, deck.pending_load())
+                };
+                match event {
+                    // A faixa preparada para a passagem abriu: agora ela começa.
+                    Event::Loaded { load } if !is_active && pending == Some(load) => self.begin_crossfade(),
+                    // Ela não abriu: a atual vai até o fim e o avanço normal decide.
+                    Event::Failed { load, .. } if !is_active && pending == Some(load) => self.abandon_crossfade(),
+                    Event::DevicesChanged | Event::Subtitle { .. } if !is_active => {}
+                    _ if !is_active => {}
+                    event => self.on_player_event(event),
+                }
+            }
+        }
+    }
+
+    fn on_player_event(self: &Rc<Self>, event: Event) {
+        let current = self.state.borrow().player().load;
+        match event {
+            Event::Loaded { load } if load == current => {
+                let text = {
+                    let mut state = self.state.borrow_mut();
+                    state.attempt.failures = 0;
+                    state.last_chapter = None;
+                    state.attempt.announcement.take()
+                };
+                if let Some(text) = text {
+                    self.announce(text, Notice::TrackChange);
+                }
+                self.show_playing_status();
+                self.refresh_time();
+            }
+            Event::Ended { load } if load == current => self.on_media_end(),
+            Event::Failed { load, detail } if load == current => self.on_media_failed(&detail),
+            Event::Subtitle { load, text } if load == current => self.speak_subtitle(&text),
+            _ => {}
+        }
+    }
+
+    /// Fala a legenda que apareceu, se a pessoa quiser ouvir.
+    fn speak_subtitle(&self, text: &str) {
+        let (wanted, interrupt) = {
+            let state = self.state.borrow();
+            let local = state.playing().current_path().is_some_and(|path| !is_remote(path));
+            let settings = &state.settings;
+            let wanted = local && settings.bool("read_subtitles") && settings.bool("announcements_enabled");
+            (wanted, settings.bool("subtitle_speech_interrupt"))
+        };
+        let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        if wanted && !line.is_empty() {
+            self.speaker.speak(line, interrupt);
+        }
+    }
+
+    pub fn explain_missing_audio(&self) {
+        self.announce(tr("A biblioteca do MPV não foi encontrada na instalação."), Notice::Errors);
+    }
+
+    /// Toca a faixa atual de uma aba, que passa a ser a dona do som.
+    pub fn play_current(self: &Rc<Self>, tab: usize, start_ms: i64, paused: bool, attempt: Attempt) {
+        let window = {
+            let mut state = self.state.borrow_mut();
+            if tab >= state.tabs.len() {
+                return;
+            }
+            self.keep_position(&mut state);
+            state.playing_tab = tab;
+            self.page_window(&state)
+        };
+        self.apply_filters();
+        {
+            let mut state = self.state.borrow_mut();
+            let Some(path) = state.playing().current_path().map(str::to_owned) else { return };
+            state.playing_mut().remember_position(start_ms, !paused);
+            if state.ab_start.as_ref().is_some_and(|start| start.path != path) {
+                state.ab_start = None;
+            }
+            state.attempt = attempt;
+            if state.audio_error.is_some() {
+                drop(state);
+                self.explain_missing_audio();
+                return;
+            }
+            if let Some(deck) = &mut state.deck {
+                deck.set_window(window);
+                deck.load(Media::new(path), start_ms, paused);
+            }
+        }
+        self.after_track_change(tab);
+    }
+
+    fn after_track_change(&self, tab: usize) {
+        self.refresh_list(tab);
+        self.refresh_title();
+        self.refresh_time();
+    }
+
+    /// Guarda onde a mídia atual parou antes de outra tomar o player.
+    fn keep_position(&self, state: &mut State) {
+        let player = state.player();
+        let same = player.path.as_deref() == state.playing().current_path();
+        if let (Some(position), true, false) = (player.position_ms, same, player.ended) {
+            let was_playing = state.playing().was_playing();
+            state.playing_mut().remember_position(position, was_playing);
+        }
+    }
+
+    /// Enter num item da lista.
+    pub fn play_item(self: &Rc<Self>, tab: usize, index: usize) {
+        let announcement = {
+            let mut state = self.state.borrow_mut();
+            let Some(entry) = state.tabs.get_mut(tab) else { return };
+            if index >= entry.playlist.len() {
+                return;
+            }
+            entry.playlist.select(index);
+            describe_position(&entry.playlist)
+        };
+        self.play_current(tab, 0, false, Attempt { announcement: Some(announcement), ..Attempt::default() });
+    }
+
+    /// Enter com o foco no player: a playlist à vista assume, de onde parou.
+    pub fn play_visible(self: &Rc<Self>) {
+        let tab = self.visible_tab();
+        let (empty, is_playing_tab, paused, position) = {
+            let state = self.state.borrow();
+            let playlist = &state.tabs[tab].playlist;
+            let player = state.player();
+            let loaded = state.playing_tab == tab && player.path.is_some();
+            (playlist.current_path().is_none(), loaded, player.paused, playlist.position_ms())
+        };
+        if empty {
+            self.announce(tr("A playlist atual está vazia."), Notice::Errors);
+        } else if !is_playing_tab {
+            self.play_current(tab, position, false, Attempt::default());
+        } else if paused {
+            self.toggle_pause();
+        }
+    }
+
+    pub fn toggle_pause(self: &Rc<Self>) {
+        let player = self.state.borrow().player();
+        if player.path.is_none() {
+            let tab = self.visible_tab();
+            let has_media = self.state.borrow().tabs[tab].playlist.current_path().is_some();
+            if has_media {
+                self.play_visible()
+            } else {
+                self.run("open_file")
+            }
+            return;
+        }
+        if player.ended {
+            let tab = self.state.borrow().playing_tab;
+            self.play_current(tab, 0, false, Attempt::default());
+            return;
+        }
+        let name = {
+            let mut state = self.state.borrow_mut();
+            let pausing = !player.paused;
+            state.playing_mut().remember_position(player.position_ms.unwrap_or(0), !pausing);
+            if let Some(deck) = &mut state.deck {
+                if pausing {
+                    deck.fade_out(|player| player.set_paused(true));
+                } else {
+                    deck.active().set_paused(false);
+                }
+            }
+            label(state.playing())
+        };
+        if player.paused {
+            self.announce(tr("Reprodução retomada."), Notice::Playback);
+            self.status(&tr!("Tocando: {name}", name = name));
+        } else {
+            self.announce(tr("Pausado."), Notice::Playback);
+            self.status(&tr!("Pausado: {name}", name = name));
+        }
+    }
+
+    pub fn stop(&self) {
+        {
+            let mut state = self.state.borrow_mut();
+            state.playing_mut().remember_position(0, false);
+            if let Some(deck) = &mut state.deck {
+                deck.fade_out(keytune_audio::Player::stop);
+            }
+        }
+        self.announce(tr("Parado."), Notice::Playback);
+        self.status(&tr("Parado."));
+    }
+
+    /// Faixa anterior ou próxima a pedido da pessoa.
+    pub fn play_adjacent(self: &Rc<Self>, direction: Direction) {
+        let (tab, moved, before) = {
+            let mut state = self.state.borrow_mut();
+            let tab = state.playing_tab;
+            if state.playing().is_empty() {
+                drop(state);
+                self.announce(tr("Nenhuma playlist carregada."), Notice::Errors);
+                return;
+            }
+            // Já no meio da faixa, Anterior volta ao começo dela.
+            let position = state.player().position_ms.unwrap_or(0);
+            if direction == Direction::Previous && position > PLAYBACK_RESTART_THRESHOLD_MS {
+                if let Some(deck) = &state.deck {
+                    deck.active().seek_to(0);
+                }
+                drop(state);
+                self.announce(tr("Início do arquivo."), Notice::Playback);
+                return;
+            }
+            let before = state.playing().snapshot();
+            let wrap = state.playing().repeat_mode() == REPEAT_ALL;
+            let moved = state.playing_mut().advance(direction, wrap).is_some();
+            (tab, moved, before)
+        };
+        if !moved {
+            let text = match direction {
+                Direction::Next => "Você já está no último item.",
+                Direction::Previous => "Você já está no primeiro item.",
+            };
+            self.announce(tr(text), Notice::Navigation);
+            return;
+        }
+        let announcement = Some(describe_position(self.state.borrow().playing()));
+        let attempt = Attempt { direction: Some(direction), before: Some(before), announcement, failures: 0 };
+        let crossfade = self.state.borrow().settings.bool("crossfade_on_manual_track_change");
+        if !(crossfade && self.start_crossfade(self.crossfade_ms(), &attempt)) {
+            self.play_current(tab, 0, false, attempt);
+        }
+    }
+
+    pub fn play_boundary(self: &Rc<Self>, last: bool) {
+        let result = {
+            let mut state = self.state.borrow_mut();
+            let tab = state.playing_tab;
+            let playlist = state.playing_mut();
+            let target = if last { playlist.len().saturating_sub(1) } else { 0 };
+            if playlist.is_empty() {
+                Err(("Nenhuma playlist carregada.", Notice::Errors))
+            } else if playlist.current_index() == Some(target) {
+                let text = if last { "Você já está no último item." } else { "Você já está no primeiro item." };
+                Err((text, Notice::Navigation))
+            } else {
+                Ok((tab, target))
+            }
+        };
+        match result {
+            Ok((tab, target)) => self.play_item(tab, target),
+            Err((text, notice)) => self.announce(tr(text), notice),
+        }
+    }
+
+    // Passagem entre faixas
+
+    fn crossfade_ms(&self) -> i64 {
+        let state = self.state.borrow();
+        let own = state.playing().autodj.crossfade_seconds;
+        own.unwrap_or_else(|| state.settings.int("crossfade_seconds")) * 1000
+    }
+
+    /// Prepara a faixa que a playlist já aponta. `false` se não há o que passar.
+    fn start_crossfade(&self, duration_ms: i64, attempt: &Attempt) -> bool {
+        let mut state = self.state.borrow_mut();
+        let player = state.player();
+        if duration_ms <= 0 || !player.playing || player.live || player.ended {
+            return false;
+        }
+        let Some(path) = state.playing().current_path().map(str::to_owned) else { return false };
+        state.attempt = Attempt {
+            direction: attempt.direction,
+            before: attempt.before.clone(),
+            announcement: attempt.announcement.clone(),
+            failures: 0,
+        };
+        let Some(deck) = &mut state.deck else { return false };
+        deck.prepare_crossfade(Media::new(path), 0, Duration::from_millis(duration_ms as u64));
+        true
+    }
+
+    fn begin_crossfade(self: &Rc<Self>) {
+        let (tab, text) = {
+            let mut state = self.state.borrow_mut();
+            if let Some(deck) = &mut state.deck {
+                deck.begin_crossfade();
+            }
+            state.playing_mut().remember_position(0, true);
+            state.last_chapter = None;
+            (state.playing_tab, state.attempt.announcement.take())
+        };
+        if let Some(text) = text {
+            self.announce(text, Notice::TrackChange);
+        }
+        self.after_track_change(tab);
+        self.show_playing_status();
+    }
+
+    /// A faixa seguinte não abriu: volta a playlist para a que ainda toca.
+    fn abandon_crossfade(&self) {
+        let tab = {
+            let mut state = self.state.borrow_mut();
+            if let Some(deck) = &mut state.deck {
+                deck.cancel_pending();
+            }
+            if let Some(before) = state.attempt.before.take() {
+                state.playing_mut().restore(before);
+            }
+            state.playing_tab
+        };
+        self.after_track_change(tab);
+    }
+
+    /// Chamado duas vezes por segundo: começa a passagem perto do fim.
+    fn maybe_crossfade(&self) {
+        let duration = self.crossfade_ms();
+        if duration <= 0 {
+            return;
+        }
+        let attempt = {
+            let mut state = self.state.borrow_mut();
+            let mode = state.playing().repeat_mode().to_owned();
+            let player = state.player();
+            let (Some(position), Some(total)) = (player.position_ms, player.duration_ms) else { return };
+            let busy = state.deck.as_ref().is_none_or(|deck| deck.pending_load().is_some());
+            let stops_here = mode == REPEAT_ONE
+                || mode == REPEAT_STOP
+                || !state.settings.bool("autoplay_next")
+                || state.sleep_timer == Some(SleepTimer::EndOfTrack);
+            let too_early = total - position > duration + CROSSFADE_HEADROOM_MS;
+            // Faixa curta demais para caber a passagem inteira.
+            let too_short = total < duration * 2;
+            if busy || stops_here || too_early || too_short || !player.playing || player.ab_loop.is_some() {
+                return;
+            }
+            let before = state.playing().snapshot();
+            if state.playing_mut().advance(Direction::Next, mode == REPEAT_ALL).is_none() {
+                return;
+            }
+            let announcement = Some(describe_position(state.playing()));
+            Attempt { direction: Some(Direction::Next), before: Some(before), announcement, failures: 0 }
+        };
+        if !self.start_crossfade(duration, &attempt)
+            && let Some(before) = attempt.before
+        {
+            self.state.borrow_mut().playing_mut().restore(before);
+        }
+    }
+
+    // Fim e falha
+
+    fn on_media_end(self: &Rc<Self>) {
+        let (tab, mode, autoplay, sleeps) = {
+            let mut state = self.state.borrow_mut();
+            state.playing_mut().remember_position(0, false);
+            let mode = state.playing().repeat_mode().to_owned();
+            let sleeps = state.sleep_timer == Some(SleepTimer::EndOfTrack);
+            if sleeps {
+                state.sleep_timer = None;
+            }
+            (state.playing_tab, mode, state.settings.bool("autoplay_next"), sleeps)
+        };
+        if sleeps {
+            self.announce(tr("Temporizador: fim da faixa. Reprodução encerrada."), Notice::Timer);
+            return;
+        }
+        if mode == REPEAT_ONE {
+            let position = describe_position(self.state.borrow().playing());
+            let announcement = Some(tr!("Repetindo faixa atual. {position}", position = position));
+            self.play_current(tab, 0, false, Attempt { announcement, ..Attempt::default() });
+            return;
+        }
+        if mode == REPEAT_STOP || !autoplay {
+            self.announce(tr("Faixa finalizada."), Notice::Playback);
+            return;
+        }
+        let next = {
+            let mut state = self.state.borrow_mut();
+            let before = state.playing().snapshot();
+            let old = state.playing().current_index();
+            let playlist = state.playing_mut();
+            let moved = playlist.advance(Direction::Next, mode == REPEAT_ALL).is_some();
+            let new_lap = !playlist.shuffle() && playlist.current_index() <= old;
+            let prefix = if new_lap { tr("Nova volta da playlist. ") } else { String::new() };
+            let text = format!("{prefix}{}", describe_position(playlist));
+            if moved { Ok((before, text)) } else { Err(playlist.title.clone()) }
+        };
+        match next {
+            Ok((before, text)) => {
+                let attempt = Attempt {
+                    direction: Some(Direction::Next),
+                    before: Some(before),
+                    announcement: Some(text),
+                    failures: 0,
+                };
+                self.play_current(tab, 0, false, attempt);
+            }
+            Err(title) => self.announce(tr!("Playlist {title} finalizada.", title = title), Notice::Playback),
+        }
+    }
+
+    /// A faixa não tocou: pula no sentido em que a pessoa ia, ou volta e avisa.
+    fn on_media_failed(self: &Rc<Self>, detail: &str) {
+        let (tab, name, skip) = {
+            let mut state = self.state.borrow_mut();
+            let tab = state.playing_tab;
+            let name = label(state.playing());
+            let failures = state.attempt.failures;
+            let direction = state.attempt.direction;
+            let limit = MAX_AUTO_SKIPS.min(state.playing().len().saturating_sub(1));
+            let skip = direction.filter(|_| failures < limit).and_then(|direction| {
+                let before = state.playing().snapshot();
+                let failed = state.playing().current_path()?.to_owned();
+                let playlist = state.playing_mut();
+                playlist.forget_failed(&failed, direction);
+                let wrap = playlist.repeat_mode() == REPEAT_ALL;
+                if playlist.advance(direction, wrap).is_some_and(|path| path != failed) {
+                    Some((direction, failures + 1))
+                } else {
+                    playlist.restore(before);
+                    None
+                }
+            });
+            state.playing_mut().remember_position(0, false);
+            (tab, name, skip)
+        };
+        if let Some((direction, failures)) = skip {
+            self.status(&tr!("Falha ao reproduzir {name}. Pulando para a próxima...", name = name));
+            let (announcement, before): (_, Option<Snapshot>) = {
+                let mut state = self.state.borrow_mut();
+                (Some(describe_position(state.playing())), state.attempt.before.take())
+            };
+            self.play_current(tab, 0, false, Attempt { direction: Some(direction), before, announcement, failures });
+            return;
+        }
+        self.after_track_change(tab);
+        let text = if detail.is_empty() {
+            tr("Não foi possível reproduzir a mídia.")
+        } else {
+            tr!("Não foi possível reproduzir a mídia: {detail}.", detail = detail)
+        };
+        self.announce(&text, Notice::Errors);
+        self.status(&text);
+    }
+
+    // Tempo, volume, velocidade e tom
+
+    pub fn seek_by(&self, delta_ms: i64) {
+        self.with_seekable(|app, player| {
+            // Recalculado daqui: apertos seguidos somam, sem esperar o MPV.
+            let target = (player.position_ms.unwrap_or(0) + delta_ms).max(0);
+            if let Some(deck) = &app.state.borrow().deck {
+                deck.active().seek_by(target - player.position_ms.unwrap_or(0));
+            }
+        });
+    }
+
+    pub fn seek_to_edge(&self, end: bool) {
+        self.with_seekable(|app, player| {
+            let target = if end { player.duration_ms.unwrap_or(1000) - 1000 } else { 0 };
+            app.seek_to(target.max(0));
+            let text = if end { "Fim do arquivo." } else { "Início do arquivo." };
+            app.announce(tr(text), Notice::Playback);
+        });
+    }
+
+    pub fn seek_to(&self, position_ms: i64) {
+        if let Some(deck) = &self.state.borrow().deck {
+            deck.active().seek_to(position_ms);
+        }
+    }
+
+    fn with_seekable(&self, action: impl FnOnce(&Self, &keytune_audio::State)) {
+        if let Some(deck) = &mut self.state.borrow_mut().deck {
+            deck.settle();
+        }
+        let player = self.state.borrow().player();
+        if player.live {
+            self.announce(tr("Não é possível avançar ou voltar em uma transmissão ao vivo."), Notice::Errors);
+        } else if player.path.is_some() && !player.loading {
+            action(self, &player);
+        }
+    }
+
+    pub fn change_volume(&self, delta: i64, announce: bool) {
+        let volume = {
+            let mut state = self.state.borrow_mut();
+            state.volume = (state.volume + delta).clamp(0, 100);
+            let volume = state.volume;
+            if let Some(deck) = &mut state.deck {
+                deck.set_volume(volume as f64);
+            }
+            volume
+        };
+        if announce {
+            self.announce(format!("{volume}%."), Notice::Answer);
+        }
+    }
+
+    pub fn change_rate(&self, delta: Option<f64>) {
+        let rate = {
+            let mut state = self.state.borrow_mut();
+            state.rate = delta.map_or(1.0, |delta| (state.rate + delta).clamp(0.25, 3.0));
+            let rate = state.rate;
+            if let Some(deck) = &mut state.deck {
+                deck.set_rate(rate);
+            }
+            rate
+        };
+        self.announce(tr!("Velocidade de reprodução: {rate}.", rate = format!("{rate}x")), Notice::SpeedPitch);
+    }
+
+    pub fn change_pitch(&self, delta: Option<i64>) {
+        let pitch = {
+            let mut state = self.state.borrow_mut();
+            state.pitch = delta.map_or(0, |delta| (state.pitch + delta).clamp(-12, 12));
+            state.pitch
+        };
+        self.apply_filters();
+        self.announce(tr!("Tom: {pitch}.", pitch = pitch_label(pitch)), Notice::SpeedPitch);
+    }
+
+    pub fn toggle_shuffle(&self) {
+        let (tab, enabled) = {
+            let mut state = self.state.borrow_mut();
+            let tab = self.order_tab(&state);
+            let playlist = &mut state.tabs[tab].playlist;
+            playlist.set_shuffle(!playlist.shuffle());
+            (tab, playlist.shuffle())
+        };
+        let status = tr(if enabled { "ativado" } else { "desativado" });
+        self.announce(tr!("Modo aleatório {status}.", status = status), Notice::State);
+        self.status(&tr!("Aleatório: {status}.", status = status));
+        self.refresh_list(tab);
+    }
+
+    pub fn cycle_repeat(&self) {
+        let mode = {
+            let mut state = self.state.borrow_mut();
+            let tab = self.order_tab(&state);
+            let playlist = &mut state.tabs[tab].playlist;
+            let next = match playlist.repeat_mode() {
+                REPEAT_OFF => REPEAT_ONE,
+                REPEAT_ONE => REPEAT_ALL,
+                REPEAT_ALL => REPEAT_STOP,
+                _ => REPEAT_OFF,
+            };
+            playlist.set_repeat_mode(next);
+            next
+        };
+        self.announce(format!("{}.", repeat_label(mode)), Notice::State);
+        self.status(&tr!("Repetir: {mode}.", mode = repeat_label(mode)));
+    }
+
+    /// A aba que o aleatório e a repetição mudam: a que toca; sem mídia, a que está à vista.
+    fn order_tab(&self, state: &State) -> usize {
+        if state.has_media() {
+            state.playing_tab
+        } else {
+            usize::try_from(self.ui.notebook.selection()).unwrap_or(0).min(state.tabs.len() - 1)
+        }
+    }
+
+    // Anúncios
+
+    pub fn announce_time(&self) {
+        let player = self.state.borrow().player();
+        if player.loading {
+            self.announce(tr("A mídia ainda está carregando."), Notice::Errors);
+        } else if player.path.is_none() {
+            self.announce(tr("Nenhuma mídia carregada."), Notice::Errors);
+        } else {
+            self.announce(time_text(&player), Notice::Answer);
+        }
+    }
+
+    pub fn announce_volume(&self) {
+        let volume = self.state.borrow().volume;
+        self.announce(format!("{volume}%."), Notice::Answer);
+    }
+
+    pub fn announce_status(&self) {
+        let mut parts = Vec::new();
+        {
+            let state = self.state.borrow();
+            let (playlist, player) = (state.playing(), state.player());
+            match playlist.current_index() {
+                None => parts.push(tr("Nenhuma mídia tocando agora.")),
+                Some(index) => {
+                    let name = label(playlist);
+                    if player.loading {
+                        parts.push(tr!("{name}.", name = name));
+                        parts.push(tr("A mídia ainda está carregando."));
+                    } else {
+                        let playing = tr(if player.path.is_some() && !player.paused { "tocando" } else { "pausado" });
+                        parts.push(tr!("{name}, {state}.", name = name, state = playing));
+                        parts.push(time_text(&player));
+                    }
+                    if playlist.len() > 1 {
+                        parts.push(tr!("Item {current} de {total}.", current = index + 1, total = playlist.len()));
+                    }
+                    if let Some((start, end)) = player.ab_loop {
+                        parts.push(tr!("Repetindo de {start} a {end}.", start = clock(start), end = clock(end)));
+                    }
+                }
+            }
+            parts.push(tr!("Volume {volume}%.", volume = state.volume));
+            if (state.rate - 1.0).abs() > f64::EPSILON {
+                parts.push(tr!("Velocidade {rate}.", rate = format!("{}x", state.rate)));
+            }
+            if state.pitch != 0 {
+                parts.push(tr!("Tom: {pitch}.", pitch = pitch_label(state.pitch)));
+            }
+            if playlist.shuffle() {
+                parts.push(tr("Aleatório ligado."));
+            }
+            if playlist.repeat_mode() != REPEAT_OFF {
+                parts.push(format!("{}.", repeat_label(playlist.repeat_mode())));
+            }
+        }
+        let visible = self.visible_tab();
+        let state = self.state.borrow();
+        if visible != state.playing_tab {
+            parts.push(tr!("Aba atual: {title}.", title = state.tabs[visible].playlist.title));
+        }
+        drop(state);
+        self.announce(parts.join(" "), Notice::Answer);
+    }
+
+    fn show_playing_status(&self) {
+        let (name, paused) = {
+            let state = self.state.borrow();
+            (label(state.playing()), state.player().paused)
+        };
+        self.status(&if paused { tr!("Pausado: {name}", name = name) } else { tr!("Tocando: {name}", name = name) });
+    }
+
+    /// Duas vezes por segundo: a barra de tempo e o que depende da posição.
+    pub fn tick(self: &Rc<Self>) {
+        self.refresh_time();
+        self.maybe_crossfade();
+        self.announce_chapter();
+    }
+
+    pub fn refresh_time(&self) {
+        let player = self.state.borrow().player();
+        let (text, value) = if player.loading {
+            (tr("Tempo: carregando a mídia."), 0)
+        } else if player.path.is_none() {
+            (tr("Tempo: nenhuma mídia carregada."), 0)
+        } else if player.live {
+            (tr("Tempo: transmissão ao vivo"), 1000)
+        } else {
+            let position = player.position_ms.unwrap_or(0);
+            match player.duration_ms {
+                None => (tr!("Tempo: {current} / duração desconhecida", current = clock(position)), 0),
+                Some(total) => {
+                    let position = position.min(total);
+                    let percent = (position as f64 / total as f64 * 100.0).round() as i64;
+                    let text = tr!(
+                        "Tempo: {current} / {total} ({percent}%)",
+                        current = clock(position),
+                        total = clock(total),
+                        percent = percent
+                    );
+                    (text, (position * 1000 / total) as i32)
+                }
+            }
+        };
+        if self.ui.time_label.get_label() != text {
+            self.ui.time_label.set_label(&text);
+        }
+        if self.ui.gauge.get_value() != value {
+            self.ui.gauge.set_value(value);
+        }
+    }
+
+    fn announce_chapter(&self) {
+        let name = {
+            let mut state = self.state.borrow_mut();
+            let player = state.player();
+            let Some(position) = player.position_ms else { return };
+            let index = player.chapters.iter().rposition(|(start, _)| *start <= position);
+            let first_look = state.last_chapter.is_none();
+            if index.is_none() || state.last_chapter == index {
+                return;
+            }
+            state.last_chapter = index;
+            // Ao abrir a mídia o capítulo em curso não é novidade.
+            if first_look { None } else { index.map(|index| chapter_name(&player.chapters, index)) }
+        };
+        if let Some(name) = name {
+            self.announce(name, Notice::Chapters);
+        }
+    }
+}
+
+pub fn chapter_name(chapters: &[(i64, String)], index: usize) -> String {
+    match chapters.get(index) {
+        Some((_, name)) if !name.trim().is_empty() => name.clone(),
+        _ => tr!("Capítulo {number}", number = index + 1),
+    }
+}
+
+fn pitch_label(semitones: i64) -> String {
+    if semitones == 0 {
+        tr("tom original")
+    } else {
+        tr("{semitones:+d} semitons").replace("{semitones:+d}", &format!("{semitones:+}"))
+    }
+}
+
+fn time_text(player: &keytune_audio::State) -> String {
+    let position = player.position_ms.unwrap_or(0);
+    if player.live {
+        return tr("Transmissão ao vivo.");
+    }
+    match player.duration_ms {
+        None => format!("{}.", clock(position)),
+        Some(total) => {
+            let percent = (position as f64 / total as f64 * 100.0).round().clamp(0.0, 100.0);
+            tr!(
+                "{current} de {total}. {percent}%.",
+                current = clock(position),
+                total = clock(total),
+                percent = percent as i64
+            )
+        }
+    }
+}

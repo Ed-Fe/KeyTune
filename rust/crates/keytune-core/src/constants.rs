@@ -26,3 +26,6 @@ pub const VIDEO_EXTENSIONS: [&str; 15] =
     ["mp4", "m4v", "mkv", "avi", "mov", "webm", "flv", "wmv", "mpg", "mpeg", "3gp", "ts", "m2ts", "mts", "ogv"];
 pub const AUDIO_EXTENSIONS: [&str; 15] =
     ["mp3", "wav", "flac", "aac", "ogg", "oga", "m4a", "opus", "wma", "aiff", "aif", "ac3", "mka", "wv", "ape"];
+
+pub const SLEEP_TIMER_PRESET_MINUTES: [i64; 8] = [5, 10, 15, 30, 45, 60, 90, 120];
+pub const SLEEP_TIMER_WARNING_MINUTES: [i64; 2] = [5, 1];

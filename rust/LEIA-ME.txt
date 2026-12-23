@@ -1,0 +1,12 @@
+KeyTune em Rust: versão de teste
+
+Extraia a pasta inteira e abra o KeyTune.exe. Não precisa instalar.
+
+Esta cópia guarda tudo na pasta "data", dentro dela mesma. O KeyTune que você já
+usa continua como está, com as suas músicas, preferências e histórico.
+
+Para testar com os seus dados de verdade, copie o conteúdo de
+%APPDATA%\KeyTune para a pasta "data" daqui.
+
+O que testar está em TESTES_NVDA.md. As funções que ainda não foram passadas
+para esta versão avisam: "Esta função ainda não está na versão em Rust."

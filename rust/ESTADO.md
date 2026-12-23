@@ -7,9 +7,9 @@ em `TESTES_NVDA.md`.
 | Etapa | Estado | Como foi conferido |
 | --- | --- | --- |
 | 1. Medir e listar | Feita, menos a medida em computador real | Lista em `FUNCOES.md`; tempos do Python medidos no Windows do GitHub |
-| 2. Provar a base | Em andamento | |
+| 2. Provar a base | Feita, falta o NVDA | Janela, lista virtual, teclas e fala testadas no Linux e no Windows do GitHub |
 | 3. Dados | Em andamento | Configurações, atalhos, playlists e sessão comparados com o Python |
-| 4. Player completo | Não começou | |
+| 4. Player completo | Em andamento | Arquivos, playlists, fila, capítulos, A-B, legendas, som e temporizador na janela |
 | 5. Biblioteca | Não começou | |
 | 6. Rádio, podcasts e letras | Não começou | |
 | 7. YouTube e YouTube Music | Não começou | |

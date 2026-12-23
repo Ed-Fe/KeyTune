@@ -1,0 +1,267 @@
+//! A montagem da janela principal.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Instant;
+
+use keytune_core::i18n::tr;
+use keytune_core::playlist::Playlist;
+use keytune_core::session::Session;
+use keytune_core::settings::Settings;
+use keytune_core::shortcuts::{Keymap, Scope};
+use keytune_core::tr;
+use wxdragon::prelude::*;
+
+use crate::app::{App, Attempt, Notice, Page, Rows, State, Tab, Ui, current};
+use crate::files::OpenMode;
+use crate::keys::Key;
+use crate::speech::Speaker;
+
+const HINT: &str =
+    "Enter ativa. Delete remove. Shift+F10 abre ações. Digite letras para localizar. Tab volta ao player.";
+
+fn build_page(notebook: &Notebook, rows: &Rc<RefCell<Rows>>) -> Page {
+    let panel = Panel::builder(notebook).build();
+    let columns = BoxSizer::builder(Orientation::Horizontal).build();
+
+    let side = Panel::builder(&panel).build();
+    let side_sizer = BoxSizer::builder(Orientation::Vertical).build();
+    // O rótulo vem logo antes da lista: é dele que o Windows tira o nome dela.
+    let header = StaticText::builder(&side).with_label(&tr("Playlist")).build();
+    let list = ListCtrl::builder(&side)
+        .with_style(ListCtrlStyle::Report | ListCtrlStyle::Virtual | ListCtrlStyle::NoHeader)
+        .build();
+    list.set_accessibility_label(&tr("Lista de itens"));
+    list.insert_column(0, "", ListColumnFormat::Left, 280);
+    let shown = rows.clone();
+    list.set_virtual_text_callback(move |row, _| shown.borrow().text(row));
+    side.on_size(move |event| {
+        list.set_column_width(0, (side.get_client_size().width - 40).max(40));
+        event.skip(true);
+    });
+    let hint = StaticText::builder(&side).with_label(&tr(HINT)).build();
+    side_sizer.add(&header, 0, SizerFlag::All | SizerFlag::Expand, 10);
+    side_sizer.add(&list, 1, SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom | SizerFlag::Expand, 10);
+    side_sizer.add(&hint, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom | SizerFlag::Expand, 10);
+    side.set_sizer(side_sizer, true);
+    side.set_min_size(Size::new(300, 320));
+
+    // Recebe o foco e as teclas do player; o vídeo é desenhado aqui dentro.
+    let surface = Panel::builder(&panel).with_style(PanelStyle::TabTraversal).build();
+    // Sem isto o Windows gasta as setas e o Tab na navegação entre controles.
+    const WANTS_CHARS: i64 = 0x0004_0000;
+    surface.set_style_raw(surface.get_style_raw() | WANTS_CHARS);
+    surface.set_can_focus(true);
+    surface.set_background_color(Colour::rgb(0, 0, 0));
+    surface.set_name(&tr("Área do player"));
+    surface.set_accessibility_label(&tr("Área do player"));
+
+    columns.add(&side, 0, SizerFlag::Expand | SizerFlag::All, 4);
+    columns.add(&surface, 1, SizerFlag::Expand | SizerFlag::All, 4);
+    panel.set_sizer(columns, true);
+    Page { panel, header, list, surface }
+}
+
+fn new_tab(notebook: &Notebook, playlist: Playlist) -> Tab {
+    let rows = Rc::new(RefCell::new(Rows::default()));
+    let page = build_page(notebook, &rows);
+    notebook.add_page(&page.panel, &playlist.title, false, None);
+    Tab { playlist, page, rows, type_ahead: Default::default(), last_letter: None, shown_revision: None }
+}
+
+fn bind_page(tab: &Tab) {
+    let list = tab.page.list;
+    list.on_item_activated(move |event| {
+        // O Enter já foi tratado como tecla; aqui chega o duplo clique.
+        if let (Some(app), Ok(row)) = (current(), usize::try_from(event.get_item_index())) {
+            let visible = app.visible_tab();
+            app.play_item(visible, row);
+        }
+    });
+}
+
+impl App {
+    /// Cria uma playlist vazia no fim das abas.
+    pub fn add_tab(&self) -> usize {
+        let mut state = self.state.borrow_mut();
+        let mut playlist = Playlist::new(tr!("Playlist {number}", number = state.tabs.len() + 1));
+        playlist.set_shuffle(state.settings.bool("shuffle_new_playlists"));
+        playlist.set_repeat_mode(state.settings.text("repeat_mode_new_playlists"));
+        let tab = new_tab(&self.ui.notebook, playlist);
+        bind_page(&tab);
+        state.tabs.push(tab);
+        let index = state.tabs.len() - 1;
+        drop(state);
+        self.refresh_list(index);
+        index
+    }
+}
+
+/// O tempo de cada fase da abertura, para comparar com o Python.
+pub struct Startup {
+    start: Instant,
+    pub report: bool,
+}
+
+impl Startup {
+    pub fn new(start: Instant, report: bool) -> Self {
+        Self { start, report }
+    }
+
+    fn mark(&self, phase: &str) {
+        if self.report {
+            println!("{phase}: {:.0} ms", self.start.elapsed().as_secs_f64() * 1000.0);
+        }
+    }
+}
+
+/// Monta e mostra a janela. O que pode esperar fica para depois dela.
+pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>, startup: Startup) {
+    let session = if settings.bool("restore_session_on_startup") { Session::load(&storage) } else { None };
+    let session = session.unwrap_or_default();
+    let size = session
+        .get("window_size")
+        .filter(|_| settings.bool("remember_window_size"))
+        .and_then(|size| Some((size.get(0)?.as_i64()?, size.get(1)?.as_i64()?)))
+        .filter(|(width, height)| (400..10_000).contains(width) && (300..10_000).contains(height))
+        .unwrap_or((980, 620));
+
+    let frame = Frame::builder().with_title("KeyTune").with_size(Size::new(size.0 as i32, size.1 as i32)).build();
+    let root = Panel::builder(&frame).build();
+    let sizer = BoxSizer::builder(Orientation::Vertical).build();
+    let notebook = Notebook::builder(&root).build();
+    let progress = Panel::builder(&root).build();
+    let progress_sizer = BoxSizer::builder(Orientation::Vertical).build();
+    let time_label = StaticText::builder(&progress).with_label(&tr("Tempo: nenhuma mídia carregada.")).build();
+    let gauge = Gauge::builder(&progress).with_range(1000).build();
+    gauge.set_accessibility_label(&tr("Barra de tempo"));
+    progress_sizer.add(&time_label, 0, SizerFlag::All | SizerFlag::Expand, 10);
+    progress_sizer.add(&gauge, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom | SizerFlag::Expand, 10);
+    progress.set_sizer(progress_sizer, true);
+    sizer.add(&notebook, 1, SizerFlag::Expand, 0);
+    sizer.add(&progress, 0, SizerFlag::Expand | SizerFlag::All, 4);
+    root.set_sizer(sizer, true);
+    frame.create_status_bar(1, 0, ID_ANY as i32, "statusbar");
+
+    let mut playlists = session.playlists();
+    let restored = !playlists.is_empty();
+    if !restored {
+        playlists.push(Playlist::new(tr!("Playlist {number}", number = 1)));
+    }
+    let tabs: Vec<Tab> = playlists.into_iter().map(|playlist| new_tab(&notebook, playlist)).collect();
+    tabs.iter().for_each(bind_page);
+    let selected = session.get("selected_tab").and_then(|tab| tab.as_u64()).unwrap_or(0) as usize;
+    let selected = selected.min(tabs.len() - 1);
+    let number = |key: &str| session.get(key).and_then(|value| value.as_f64());
+    let state = State {
+        volume: if restored { session.volume() } else { settings.int("default_volume") },
+        rate: number("playback_rate").unwrap_or(1.0).clamp(0.25, 3.0),
+        pitch: (number("pitch_semitones").unwrap_or(0.0) as i64).clamp(-12, 12),
+        keymap: Keymap::new(Scope::Local, &settings.object("custom_shortcuts")),
+        settings,
+        session,
+        tabs,
+        playing_tab: selected,
+        deck: None,
+        audio_error: None,
+        attempt: Attempt::default(),
+        ab_start: None,
+        sleep_timer: None,
+        sleep_warned: i64::MAX,
+        last_search: String::new(),
+        last_chapter: None,
+        ready: false,
+    };
+    let app = App::install(Ui { frame, notebook, time_label, gauge }, state, Speaker::start(), storage);
+    app.rebuild_menu();
+
+    // As demais abas são preenchidas quando a pessoa entra nelas.
+    notebook.change_selection(selected);
+    app.refresh_list(selected);
+    app.refresh_title();
+    bind_window(&app);
+    frame.centre();
+    frame.show(true);
+    if let Some(page) = app.page(selected) {
+        page.surface.set_focus();
+    }
+    startup.mark("janela visível");
+
+    let mut later = Some((paths, startup, restored));
+    call_after(Box::new(move || {
+        if let (Some(app), Some((paths, startup, restored))) = (current(), later.take()) {
+            startup.mark("janela respondendo");
+            finish_startup(&app, paths, restored);
+            startup.mark("restante pedido");
+        }
+    }));
+}
+
+fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool) {
+    app.start_audio();
+    app.state.borrow_mut().ready = true;
+    app.every(500, App::tick);
+    app.every(1000, App::tick_sleep_timer);
+    // Uma queda não pode levar a sessão inteira.
+    app.every(60_000, |app| app.save_session());
+    if !paths.is_empty() {
+        app.open_paths(paths, OpenMode::Play);
+        return;
+    }
+    let (tab, start, playing, has_media) = {
+        let state = app.state.borrow();
+        let playlist = state.playing();
+        (state.playing_tab, playlist.position_ms(), playlist.was_playing(), playlist.current_path().is_some())
+    };
+    if restored && has_media {
+        let announcement = Some(crate::commands::describe_tab(&app.state.borrow(), tab));
+        app.play_current(tab, start, !playing, Attempt { announcement, ..Attempt::default() });
+    } else if !restored {
+        app.announce(tr("Nenhuma mídia tocando agora."), Notice::Errors);
+    }
+}
+
+fn bind_window(app: &Rc<App>) {
+    let frame = app.ui.frame;
+    frame.on_char_hook(|event| {
+        let handled = match (current(), Key::from_event(&event)) {
+            (Some(app), Some(key)) => app.on_key(key),
+            _ => false,
+        };
+        event.skip(!handled);
+    });
+    frame.on_menu(|event| {
+        if let (Some(app), Some(command)) = (current(), crate::menu::command_for(event.get_id())) {
+            app.run(command);
+        }
+    });
+    app.ui.notebook.on_page_changed(|event| {
+        if let (Some(app), Some(tab)) = (current(), event.get_selection().and_then(|tab| usize::try_from(tab).ok())) {
+            app.refresh_list(tab);
+        }
+    });
+    frame.on_close(move |event| {
+        if let Some(app) = current() {
+            let confirm = app.state.borrow().settings.bool("confirm_on_exit");
+            if confirm && !app.is_closing() {
+                let text = tr("Deseja realmente sair do KeyTune?");
+                if !crate::dialogs::confirm(&app.ui.frame, "KeyTune", &text) {
+                    if let WindowEventData::General(event) = &event {
+                        event.veto();
+                    }
+                    return;
+                }
+            }
+            app.shut_down();
+        }
+        event.skip(true);
+    });
+    FileDropTarget::builder(&frame)
+        .with_on_drop_files(|paths, _, _| {
+            if let Some(app) = current() {
+                app.open_paths(paths, OpenMode::Play);
+            }
+            true
+        })
+        .build();
+}

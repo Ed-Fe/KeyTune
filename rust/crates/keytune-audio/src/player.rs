@@ -48,7 +48,7 @@ impl Media {
     }
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct PlayerOptions {
     pub video: bool,
     pub output_device: String,
@@ -151,7 +151,7 @@ fn lock(state: &Shared) -> MutexGuard<'_, State> {
     state.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Cópias falam com o mesmo player; ele fecha quando a última some.
+/// Fecha o MPV ao ser descartado.
 pub struct Player {
     requests: Sender<Request>,
     waker: Arc<Mutex<Option<Waker>>>,

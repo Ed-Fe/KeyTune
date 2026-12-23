@@ -104,6 +104,48 @@ impl AutoDjOverrides {
     }
 }
 
+/// Os nomes usados na linha da playlist salva.
+const M3U_AUTODJ_KEYS: [(&str, &str); 5] = [
+    ("enabled", "enabled"),
+    ("profile", "profile"),
+    ("beats", "beats"),
+    ("sounds", "transition_sounds"),
+    ("crossfade", "crossfade_seconds"),
+];
+const M3U_AUTODJ_DIRECTIVE: &str = "#KEYTUNE-AUTODJ:";
+
+impl AutoDjOverrides {
+    /// Lê a linha `#KEYTUNE-AUTODJ:enabled=on;beats=32` de um arquivo salvo.
+    pub fn from_m3u(line: &str) -> Self {
+        let text = line.get(M3U_AUTODJ_DIRECTIVE.len()..).unwrap_or_default();
+        let mut data = Map::new();
+        for (key, value) in text.split(';').filter_map(|part| part.split_once('=')) {
+            let key = key.trim().to_lowercase();
+            if let Some((_, name)) = M3U_AUTODJ_KEYS.iter().find(|(short, _)| *short == key) {
+                data.insert((*name).to_owned(), value.trim().into());
+            }
+        }
+        Self::from_value(Some(&Value::Object(data)))
+    }
+
+    /// A linha para o arquivo, ou nada se a playlist segue as preferências.
+    pub fn to_m3u(&self) -> Option<String> {
+        let data = self.to_value();
+        let parts: Vec<String> = M3U_AUTODJ_KEYS
+            .iter()
+            .filter_map(|(short, name)| {
+                let text = match data.get(name)? {
+                    Value::Bool(flag) => if *flag { "on" } else { "off" }.to_owned(),
+                    Value::String(text) => text.clone(),
+                    other => other.to_string(),
+                };
+                Some(format!("{short}={text}"))
+            })
+            .collect();
+        (!parts.is_empty()).then(|| format!("{M3U_AUTODJ_DIRECTIVE}{}", parts.join(";")))
+    }
+}
+
 /// Uma entrada do histórico do aleatório: o caminho e em que ordem foi ouvido.
 type Heard = (String, Option<u64>);
 
@@ -924,5 +966,17 @@ pub fn build_title(items: &[String]) -> String {
                 crate::tr!("Seleção ({count})", count = items.len())
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod autodj_tests {
+    use super::AutoDjOverrides;
+
+    #[test]
+    fn the_saved_line_round_trips() {
+        let line = "#KEYTUNE-AUTODJ:enabled=on;profile=party;beats=32;sounds=off;crossfade=8";
+        assert_eq!(AutoDjOverrides::from_m3u(line).to_m3u().as_deref(), Some(line));
+        assert_eq!(AutoDjOverrides::from_m3u("#KEYTUNE-AUTODJ:nada=1").to_m3u(), None);
     }
 }

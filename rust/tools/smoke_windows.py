@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Abre o KeyTune em Rust no Windows, usa o teclado e confere o que um leitor de tela veria.
+
+Lê a árvore de acessibilidade (UI Automation) e a fala que o programa pediria ao
+leitor de tela. Não substitui o teste de uma pessoa com o NVDA.
+"""
+
+import math
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+import wave
+from pathlib import Path
+
+import uiautomation as auto
+
+FOCUSABLE = {
+    "ButtonControl", "CheckBoxControl", "ComboBoxControl", "EditControl", "ListControl", "ListItemControl",
+    "RadioButtonControl", "SliderControl", "SpinnerControl", "TabControl", "TabItemControl", "TreeControl",
+    "TableControl", "DataGridControl", "DataItemControl", "ProgressBarControl",
+}
+problems = []
+
+
+def make_tone(path, frequency, seconds=20):
+    with wave.open(str(path), "wb") as output:
+        output.setnchannels(1)
+        output.setsampwidth(2)
+        output.setframerate(8000)
+        samples = (int(8000 * math.sin(2 * math.pi * frequency * i / 8000)) for i in range(8000 * seconds))
+        output.writeframes(b"".join(struct.pack("<h", sample) for sample in samples))
+
+
+def check(condition, message):
+    print(("ok: " if condition else "FALHOU: ") + message, flush=True)
+    if not condition:
+        problems.append(message)
+
+
+def names(window, depth=8):
+    """Tudo o que a janela mostra ao leitor de tela, e o que ficou sem nome."""
+    found = []
+    for control, level in auto.WalkControl(window, maxDepth=depth):
+        kind, name = control.ControlTypeName, (control.Name or "").strip()
+        found.append((kind, name))
+        print("  " * level + f"{kind}: {name!r}", flush=True)
+    # A barra de rolagem é do Windows; o leitor de tela não para nela.
+    return found, [kind for kind, name in found if kind in FOCUSABLE and not name and kind != "TabControl"]
+
+
+def main():
+    executable = Path(sys.argv[1]).resolve()
+    folder = Path(tempfile.mkdtemp())
+    data, music = folder / "programa", folder / "Músicas"
+    data.mkdir()
+    music.mkdir()
+    for number in (1, 2, 3):
+        make_tone(music / f"Faixa {number}.wav", 220 * number)
+    environment = dict(
+        os.environ, KEYTUNE_PORTABLE_DIR=str(data), KEYTUNE_PRINT_SPEECH="1", LANGUAGE="pt_BR", PYTHONUTF8="1"
+    )
+    log = open(folder / "saida.txt", "w+", encoding="utf-8", errors="replace")
+    process = subprocess.Popen(
+        [str(executable), "--startup-times", str(music)], env=environment, stdout=log, stderr=subprocess.STDOUT
+    )
+
+    def said():
+        return Path(log.name).read_text(encoding="utf-8", errors="replace")
+
+    def press(keys, expected=None, wait=6.0):
+        before = len(said())
+        auto.SendKeys(keys, waitTime=0.2)
+        if expected is None:
+            time.sleep(0.4)
+            return
+        deadline = time.time() + wait
+        while time.time() < deadline and expected not in said()[before:]:
+            time.sleep(0.1)
+        check(expected in said()[before:], f"{keys} deveria falar {expected!r}; falou {said()[before:]!r}")
+
+    window = auto.WindowControl(searchDepth=1, RegexName="^KeyTune")
+    check(window.Exists(20, 0.2), "a janela abriu")
+    time.sleep(3)
+    try:
+        window.SetActive()
+        window.SetFocus()
+        _, unnamed = names(window)
+        check(not unnamed, f"controles sem nome na janela principal: {unnamed}")
+        check("Faixa 1.wav. Item 1 de 3." in said(), "a pasta abriu e tocou")
+        focused = auto.GetFocusedControl()
+        check(focused is not None and focused.Name == "Área do player", f"foco no player: {focused}")
+        press("{Space}", "Pausado.")
+        press("{Space}", "Reprodução retomada.")
+        press("{Ctrl}{PageDown}", "Faixa 2.wav. Item 2 de 3.")
+        press("{Right}")
+        press("i", "Faixa 2.wav, tocando.")
+        press("{Tab}")
+        focused = auto.GetFocusedControl()
+        check("Faixa 2" in (focused.Name or "") or focused.Name == "Lista de itens", f"foco na lista: {focused}")
+        press("{Down}")
+        focused = auto.GetFocusedControl()
+        print("depois da seta:", focused)
+        press("{Enter}", "Faixa 3.wav. Item 3 de 3.")
+        press("{Tab}")
+        for keys, title in EXTRA_WINDOWS:
+            auto.SendKeys(keys, waitTime=0.8)
+            dialog = auto.GetForegroundControl()
+            check(title in (dialog.Name or ""), f"{keys} abriu {dialog.Name!r}, esperado {title!r}")
+            _, unnamed = names(dialog, 6)
+            check(not unnamed, f"controles sem nome em {title!r}: {unnamed}")
+            auto.SendKeys("{Esc}", waitTime=0.5)
+        press("{Ctrl}t", "Nenhuma mídia tocando agora.")
+        press("{Ctrl}w", "Fechou")
+        auto.SendKeys("{Alt}{F4}")
+        try:
+            check(process.wait(timeout=15) == 0, f"fechou com o código {process.returncode}")
+        except subprocess.TimeoutExpired:
+            check(False, "fechou em 15 segundos")
+        check((data / "data" / "session.json").is_file(), "a sessão foi gravada")
+    except Exception as error:  # noqa: BLE001 - qualquer falha precisa sair no relatório
+        problems.append(repr(error))
+    finally:
+        process.kill()
+        print("===== saída do programa =====")
+        print(said())
+    times = " / ".join(line for line in said().splitlines() if line.endswith(" ms"))
+    print(f"::notice title=Abertura do Rust::{times}")
+    for problem in problems:
+        print("::error title=Teste da janela::" + problem.replace("%", "%25").replace("\n", " ")[:900])
+    return 1 if problems else 0
+
+
+# As janelas que abrem por atalho a partir do player.
+EXTRA_WINDOWS = [
+    ("{Ctrl}f", "Localizar item"),
+    ("{Ctrl}{Shift}d", "Temporizador"),
+    ("{Ctrl}{Shift}e", "Equalizador"),
+    ("{F1}", "Ajuda rápida de atalhos"),
+]
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.exit(main())

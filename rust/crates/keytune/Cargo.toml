@@ -1,0 +1,22 @@
+[package]
+name = "keytune"
+description = "Player de música e vídeo para teclado e leitor de tela."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "KeyTune"
+path = "src/main.rs"
+
+[dependencies]
+keytune-audio = { path = "../keytune-audio" }
+keytune-core = { path = "../keytune-core" }
+serde_json = { workspace = true }
+wxdragon = "0.9.25"
+
+[target.'cfg(windows)'.dependencies]
+prismer = { version = "0.1.7", features = ["static"] }
+
+[dev-dependencies]
+tempfile = "3"
