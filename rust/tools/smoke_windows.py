@@ -72,7 +72,8 @@ def main():
 
     def press(keys, expected=None, wait=6.0):
         before = len(said())
-        auto.SendKeys(keys, waitTime=0.2)
+        # Teclas de verdade; sem isto as letras chegam como texto, sem código.
+        auto.SendKeys(keys, waitTime=0.2, charMode=False)
         if expected is None:
             time.sleep(0.4)
             return
@@ -108,19 +109,26 @@ def main():
         press("i", "Faixa 2.wav, tocando.")
         press("{Tab}")
         focused = auto.GetFocusedControl()
-        check("Faixa 2" in (focused.Name or "") or focused.Name == "Lista de itens", f"foco na lista: {focused}")
+        # A lista não segue a faixa: fica onde a pessoa a deixou.
+        check("Faixa 1" in (focused.Name or ""), f"foco na lista: {focused}")
+        press("{Down}")
         press("{Down}")
         focused = auto.GetFocusedControl()
-        print("depois da seta:", focused)
+        check("Faixa 3" in (focused.Name or ""), f"a seta andou na lista: {focused}")
         press("{Enter}", "Faixa 3.wav. Item 3 de 3.")
         press("{Tab}")
         for keys, title in EXTRA_WINDOWS:
-            auto.SendKeys(keys, waitTime=0.8)
+            auto.SendKeys(keys, waitTime=1.2, charMode=False)
             dialog = auto.GetForegroundControl()
             check(title in (dialog.Name or ""), f"{keys} abriu {dialog.Name!r}, esperado {title!r}")
             _, unnamed = names(dialog, 6)
             check(not unnamed, f"controles sem nome em {title!r}: {unnamed}")
             auto.SendKeys("{Esc}", waitTime=0.5)
+        for keys, words in (("{Ctrl}{Shift}n", "Rádios online"), ("{Ctrl}{Shift}p", "Podcasts")):
+            press(keys, words)
+            _, unnamed = names(window)
+            check(not unnamed, f"controles sem nome em {words!r}: {unnamed}")
+            press("{Ctrl}w", "Fechou")
         press("{Ctrl}t", "Nenhuma mídia tocando agora.")
         press("{Ctrl}w", "Fechou")
         auto.SendKeys("{Alt}{F4}")
@@ -148,6 +156,9 @@ EXTRA_WINDOWS = [
     ("{Ctrl}{Shift}d", "Temporizador"),
     ("{Ctrl}{Shift}e", "Equalizador"),
     ("{F1}", "Ajuda rápida de atalhos"),
+    ("{Ctrl},", "Preferências"),
+    ("{Ctrl}g", "Buscar na biblioteca"),
+    ("{Ctrl}{Shift}h", "Histórico de reprodução"),
 ]
 
 if __name__ == "__main__":
