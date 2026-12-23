@@ -33,7 +33,7 @@ fn mpv_folders() -> Vec<PathBuf> {
     folders
 }
 
-fn open_mpv() -> Result<Mpv, LoadError> {
+pub fn open_mpv() -> Result<Mpv, LoadError> {
     match find_library(&mpv_folders()) {
         Some(path) => Mpv::open(Some(&path)),
         // No Windows só vale o MPV que vem com o KeyTune ou foi indicado.
@@ -109,7 +109,7 @@ impl App {
             window: Some(self.page_window(&state)),
         };
         let mut deck = Deck::new(open_mpv, options, |event| post(move |app| app.on_deck_event(event)));
-        deck.set_volume(state.volume as f64);
+        deck.set_volume(crate::monitor::output_volume(&state));
         deck.set_rate(state.rate);
         state.deck = Some(deck);
         drop(state);
@@ -175,9 +175,12 @@ impl App {
                 }
                 self.show_playing_status();
                 self.refresh_time();
+                self.refresh_media_keys();
+                self.announce_track(Duration::ZERO);
                 self.count_radio_click();
             }
             Event::Ended { load } if load == current => self.on_media_end(),
+            Event::DevicesChanged => self.note_devices(),
             Event::Failed { load, detail } if load == current => self.on_media_failed(&detail),
             Event::Subtitle { load, text } if load == current => self.speak_subtitle(&text),
             _ => {}
@@ -359,6 +362,10 @@ impl App {
             self.play_current(tab, 0, false, Attempt::default());
             return;
         }
+        self.silence_announcer();
+        if player.paused {
+            self.restore_after_announcer();
+        }
         let name = {
             let mut state = self.state.borrow_mut();
             let pausing = !player.paused;
@@ -382,6 +389,7 @@ impl App {
     }
 
     pub fn stop(&self) {
+        self.silence_announcer();
         {
             let mut state = self.state.borrow_mut();
             state.resolving = None;
@@ -488,6 +496,7 @@ impl App {
     }
 
     fn begin_crossfade(self: &Rc<Self>) {
+        self.restore_after_announcer();
         let (tab, text) = {
             let mut state = self.state.borrow_mut();
             if let Some(deck) = &mut state.deck {
@@ -502,6 +511,8 @@ impl App {
         }
         self.after_track_change(tab);
         self.show_playing_status();
+        // Só quando a passagem acabar: mexer no volume agora a cortaria.
+        self.announce_track(Duration::from_millis(self.crossfade_ms().max(0) as u64));
     }
 
     /// A faixa seguinte não abriu: volta a playlist para a que ainda toca.
@@ -695,10 +706,16 @@ impl App {
     pub fn change_volume(&self, delta: i64, announce: bool) {
         let volume = {
             let mut state = self.state.borrow_mut();
-            state.volume = (state.volume + delta).clamp(0, 100);
-            let volume = state.volume;
-            if let Some(deck) = &mut state.deck {
-                deck.set_volume(volume as f64);
+            // Com a monitoração ligada, as setas são do fone.
+            let monitoring = crate::monitor::is_on(&state);
+            let volume = if monitoring { &mut state.monitor_volume } else { &mut state.volume };
+            *volume = (*volume + delta).clamp(0, 100);
+            let volume = *volume;
+            drop(state);
+            if monitoring {
+                self.refresh_monitor()
+            } else {
+                self.apply_volume()
             }
             volume
         };
@@ -785,8 +802,11 @@ impl App {
     }
 
     pub fn announce_volume(&self) {
-        let volume = self.state.borrow().volume;
-        self.announce(format!("{volume}%."), Notice::Answer);
+        let text = {
+            let state = self.state.borrow();
+            crate::monitor::volume_text(&state).unwrap_or_else(|| format!("{}%.", state.volume))
+        };
+        self.announce(text, Notice::Answer);
     }
 
     pub fn announce_status(&self) {
@@ -817,7 +837,8 @@ impl App {
                     }
                 }
             }
-            parts.push(tr!("Volume {volume}%.", volume = state.volume));
+            let volume = || tr!("Volume {volume}%.", volume = state.volume);
+            parts.push(crate::monitor::volume_text(&state).unwrap_or_else(volume));
             if (state.rate - 1.0).abs() > f64::EPSILON {
                 parts.push(tr!("Velocidade {rate}.", rate = format!("{}x", state.rate)));
             }

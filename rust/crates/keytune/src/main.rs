@@ -2,6 +2,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod account;
+mod announcer;
 mod app;
 mod background;
 mod commands;
@@ -18,7 +19,9 @@ mod keys;
 mod library;
 mod lyrics;
 mod marks;
+mod media_keys;
 mod menu;
+mod monitor;
 mod online;
 mod playback;
 mod preferences;
@@ -28,6 +31,7 @@ mod sounds;
 mod speech;
 mod tags;
 mod tasks;
+mod tray;
 mod window;
 
 use std::path::PathBuf;

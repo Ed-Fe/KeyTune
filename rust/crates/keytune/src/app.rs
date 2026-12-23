@@ -180,6 +180,8 @@ pub struct State {
     pub deck: Option<Deck>,
     pub audio_error: Option<String>,
     pub volume: i64,
+    /// O volume da saída de monitoração.
+    pub monitor_volume: i64,
     pub rate: f64,
     pub pitch: i64,
     pub attempt: Attempt,
@@ -229,6 +231,12 @@ pub struct App {
     pub saving_copy: RefCell<Option<Stop>>,
     pub lyrics: RefCell<crate::lyrics::Shown>,
     pub explorer: RefCell<crate::explorer::Shown>,
+    pub tray: crate::tray::Tray,
+    pub media_keys: crate::media_keys::MediaKeys,
+    pub monitor: crate::monitor::Monitor,
+    pub announcer: crate::announcer::Announcer,
+    /// O Windows está desligando.
+    pub ending_session: Cell<bool>,
     /// Se o explorador e a letra estavam à vista antes da tela cheia.
     pub docked: Cell<[bool; 2]>,
     /// Se há tags sendo lidas ou gravadas.
@@ -285,6 +293,11 @@ impl App {
             saving_copy: RefCell::default(),
             lyrics: RefCell::default(),
             explorer: RefCell::new(explorer),
+            tray: Default::default(),
+            media_keys: Default::default(),
+            monitor: Default::default(),
+            announcer: Default::default(),
+            ending_session: Cell::new(false),
             docked: Cell::default(),
             editing_tags: Cell::new(false),
             account: RefCell::default(),
@@ -468,9 +481,11 @@ impl App {
                 state.playing_mut().remember_position(position, was_playing);
             }
             let (volume, rate, pitch) = (state.volume, state.rate, state.pitch);
+            let monitor_volume = state.monitor_volume;
             let size = state.settings.bool("remember_window_size").then(|| self.ui.frame.get_size());
             let State { session, tabs, playing_tab, .. } = &mut *state;
             session.set("volume", volume);
+            session.set("monitor_volume", monitor_volume);
             session.set("playback_rate", rate);
             session.set("pitch_semitones", pitch);
             let is_playlist = |tab: &&Tab| tab.screen.is_none();
@@ -501,7 +516,8 @@ impl App {
         self.save_session();
         self.save_settings();
         self.timers.borrow_mut().clear();
-        let goodbye = Instant::now() + self.play_sound(crate::sounds::Sound::AppClosed);
+        let goodbye = Instant::now()
+            + if self.ending_session.get() { Duration::ZERO } else { self.play_sound(crate::sounds::Sound::AppClosed) };
         // Fechar o MPV pode demorar; a janela some antes.
         self.ui.frame.show(false);
         if let Some(stop) = self.downloading.take() {
@@ -516,6 +532,10 @@ impl App {
         if let Some(cancel) = self.signing_in.take() {
             cancel.cancel();
         }
+        self.silence_announcer();
+        self.stop_monitor();
+        self.stop_media_keys();
+        self.close_tray();
         self.hotkeys.release();
         self.close_library();
         let deck = self.state.borrow_mut().deck.take();

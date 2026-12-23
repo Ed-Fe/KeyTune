@@ -167,6 +167,7 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
     let number = |key: &str| session.get(key).and_then(|value| value.as_f64());
     let state = State {
         volume: if restored { session.volume() } else { settings.int("default_volume") },
+        monitor_volume: session.monitor_volume(),
         rate: number("playback_rate").unwrap_or(1.0).clamp(0.25, 3.0),
         pitch: (number("pitch_semitones").unwrap_or(0.0) as i64).clamp(-12, 12),
         keymap: Keymap::new(Scope::Local, &settings.object("custom_shortcuts")),
@@ -226,6 +227,11 @@ fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool) {
     app.every(1000, App::tick_sleep_timer);
     app.every(1000, App::answer_requests);
     app.apply_global_hotkeys();
+    app.watch_window();
+    app.refresh_tray();
+    app.start_media_keys();
+    app.every(1000, |app| app.refresh_media_keys());
+    app.refresh_monitor();
     if app.state.borrow().settings.bool("open_keytube_on_startup") {
         app.open_screen(crate::online::Kind::Youtube);
     }
@@ -277,13 +283,20 @@ fn bind_window(app: &Rc<App>) {
     });
     frame.on_close(move |event| {
         if let Some(app) = current() {
-            let confirm = app.state.borrow().settings.bool("confirm_on_exit");
+            if !app.is_closing() && app.closes_to_tray() {
+                if let WindowEventData::General(event) = &event {
+                    event.veto();
+                }
+                return app.hide_to_tray();
+            }
+            let confirm = app.state.borrow().settings.bool("confirm_on_exit") && !app.ending_session.get();
             if confirm && !app.is_closing() {
                 let text = tr("Deseja realmente sair do KeyTune?");
                 if !crate::dialogs::confirm(&app.ui.frame, "KeyTune", &text) {
                     if let WindowEventData::General(event) = &event {
                         event.veto();
                     }
+                    app.tray.exiting.set(false);
                     return;
                 }
             }

@@ -333,9 +333,11 @@ impl App {
             "smart_playlists" => self.show_smart_playlists(),
             "keyboard_help" => self.show_shortcuts(),
             "about" => self.show_about(),
-            "exit" => {
-                self.ui.frame.close(false);
-            }
+            "exit" => self.exit(),
+            "hide_to_tray" => self.hide_to_tray(),
+            "toggle_tray" => self.toggle_tray(),
+            "broadcast_volume_up" => self.change_broadcast_volume(step),
+            "broadcast_volume_down" => self.change_broadcast_volume(-step),
             // Os que ainda não foram migrados dizem isso, em vez de não fazer nada.
             _ => self.announce(tr("Esta função ainda não está na versão em Rust."), Notice::Errors),
         }

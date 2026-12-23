@@ -15,6 +15,9 @@ use crate::dialogs;
 use crate::form::{Field, Form, Group, check, number};
 use Field::Choice as Pick;
 
+/// Fica na sessão, como o volume principal, e não nas preferências.
+const MONITOR_VOLUME: &str = "monitor_volume";
+
 /// Um aviso que fala.
 const fn speaks(id: &'static str, label: &'static str) -> Field<'static> {
     Field::Switch { list: "announcements_disabled", id, label }
@@ -57,6 +60,26 @@ const PAGES: &[(&str, &[Group])] = &[
                         "Abre os diálogos de arquivo na última pasta usada.",
                     ),
                     check("confirm_on_exit", "Con&firmar ao sair", "Pede confirmação antes de fechar."),
+                    check(
+                        "quick_player_enabled",
+                        "Usar o player rápido ao abrir arqui&vos pelo Windows",
+                        "Toca numa janela pequena, sem carregar as playlists.",
+                    ),
+                ],
+            },
+            Group {
+                title: "Bandeja do sistema",
+                fields: &[
+                    check(
+                        "minimize_to_tray",
+                        "Ao m&inimizar, ocultar na bandeja do sistema",
+                        "A janela sai da barra de tarefas e fica um ícone perto do relógio.",
+                    ),
+                    check(
+                        "close_to_tray",
+                        "Ao fechar, ocultar na band&eja do sistema",
+                        "Fechar a janela só a esconde; para sair, use Arquivo > Sair ou o menu do ícone.",
+                    ),
                 ],
             },
         ],
@@ -95,6 +118,69 @@ const PAGES: &[(&str, &[Group])] = &[
                         "crossfade_on_manual_track_change",
                         "Aplicar crossfade ao trocar de fai&xa manualmente",
                         "Usa o crossfade também ao avançar ou voltar pelos controles.",
+                    ),
+                ],
+            },
+            Group {
+                title: "Locutor",
+                fields: &[
+                    check(
+                        "announcer_mode_enabled",
+                        "Modo locutor: anunciar cada música por cima do com&eço",
+                        "Abaixa a música enquanto a voz fala o nome da faixa.",
+                    ),
+                    Pick {
+                        key: "announcer_engine",
+                        label: "Motor de &fala",
+                        help: "Cada motor tem as próprias vozes.",
+                        options: crate::announcer::engines,
+                    },
+                    Pick {
+                        key: "announcer_voice_id",
+                        label: "Vo&z do locutor",
+                        help: "A automática segue o idioma do KeyTune.",
+                        options: crate::announcer::voices,
+                    },
+                    number(
+                        "announcer_rate",
+                        "Velocidade da fala",
+                        "De -10, a mais lenta, a 10, a mais rápida.",
+                        (-10, 10),
+                    ),
+                    number(
+                        "announcer_volume",
+                        "Volume da fala",
+                        "De 10 a 100, independente do volume da música.",
+                        (10, 100),
+                    ),
+                    Field::Action { label: "Ouvir um exemplo a&gora", help: "", run: |app, _| app.preview_announcer() },
+                ],
+            },
+            Group {
+                title: "Saída de monitoração",
+                fields: &[
+                    check(
+                        "monitor_output_enabled",
+                        "Ativar mo&nitoração",
+                        "Copia o som da saída de áudio para um fone ou caixas em outro dispositivo.",
+                    ),
+                    Pick {
+                        key: "monitor_output_device_id",
+                        label: "Dispositivo da mon&itoração",
+                        help: "Saída do fone ou das caixas, diferente da saída de transmissão.",
+                        options: crate::monitor::devices,
+                    },
+                    number(
+                        MONITOR_VOLUME,
+                        "Vol&ume da monitoração",
+                        "Nível do fone ou das caixas, de 0 a 100. As setas mudam este volume.",
+                        (0, 100),
+                    ),
+                    number(
+                        "broadcast_volume",
+                        "Volume da tr&ansmissão",
+                        "Nível da saída principal enquanto a monitoração estiver ligada, de 0 a 100.",
+                        (0, 100),
                     ),
                 ],
             },
@@ -331,11 +417,16 @@ impl App {
         notebook.set_accessibility_label(&tr("Categorias de preferências"));
         let mut form = Form::default();
         let settings = self.state.borrow().settings.clone();
+        let monitor_volume = self.state.borrow().monitor_volume;
+        let read = |key: &str| match key {
+            MONITOR_VOLUME => monitor_volume.into(),
+            key => settings.value(key).clone(),
+        };
         for (title, groups) in PAGES {
             let page = ScrolledWindow::builder(&notebook).build();
             page.set_scroll_rate(0, 12);
             let page_sizer = BoxSizer::builder(Orientation::Vertical).build();
-            form.add_groups(&page, &page_sizer, groups, &|key| settings.value(key).clone());
+            form.add_groups(&page, &page_sizer, groups, &read);
             page.set_sizer(page_sizer, true);
             notebook.add_page(&page, &tr(title), false, None);
         }
@@ -367,6 +458,17 @@ impl App {
         {
             let mut state = self.state.borrow_mut();
             for (key, value) in changes {
+                if key == MONITOR_VOLUME {
+                    state.monitor_volume = value.as_i64().unwrap_or(100).clamp(0, 100);
+                    continue;
+                }
+                // A voz escolhida diz de que motor ela é.
+                if key == "announcer_voice_id"
+                    && let Some(voice) = value.as_str().filter(|voice| !voice.is_empty())
+                {
+                    let engine = if voice.contains("Speech_OneCore") { "onecore" } else { "sapi5" };
+                    state.settings.set("announcer_engine", engine);
+                }
                 state.settings.set(key, value);
             }
             for (list, mut off) in lists {
@@ -386,6 +488,9 @@ impl App {
         self.save_settings();
         self.rebuild_menu();
         self.apply_filters();
+        self.apply_volume();
+        self.refresh_monitor();
+        self.refresh_tray();
         let (library, video, new_language) = {
             let state = self.state.borrow();
             let settings = &state.settings;
@@ -598,6 +703,7 @@ mod tests {
         for field in groups.flat_map(|group| group.fields) {
             match field {
                 Field::Check { key, .. } => assert!(settings.value(key).is_boolean(), "{key}"),
+                Field::Number { key: MONITOR_VOLUME, .. } => {}
                 Field::Number { key, .. } => assert!(settings.value(key).is_number(), "{key}"),
                 Pick { key, options, .. } => {
                     assert!(options().iter().any(|(value, _)| value == settings.value(key)), "{key}");
