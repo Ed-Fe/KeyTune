@@ -99,7 +99,9 @@ impl App {
             let known = self.bookmarks_of(&path);
             let names: Vec<String> = (0..known.len()).map(|index| label(&known, index)).collect();
             let actions = ["&Novo marcador aqui", "&Renomear...", "&Apagar"].map(tr);
-            let answer = dialogs::list(&self.ui.frame, &title, &tr("&Marcadores:"), &names, selected, &actions);
+            let extras = dialogs::Extras { empty: tr("Esta mídia não tem marcadores."), checks: None };
+            let caption = tr("&Marcadores:");
+            let answer = dialogs::list_with(&self.ui.frame, &title, &caption, &names, selected, &actions, extras);
             if self.state.borrow().player().path.as_deref() != Some(path.as_str()) {
                 if answer != ListAnswer::Cancelled {
                     self.announce(tr("A mídia mudou: feche a lista e abra de novo."), Notice::Errors);

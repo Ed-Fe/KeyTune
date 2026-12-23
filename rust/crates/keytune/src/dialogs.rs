@@ -7,6 +7,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use keytune_core::i18n::tr;
+use keytune_core::tr;
 use wxdragon::prelude::*;
 
 const MARGIN: i32 = 12;
@@ -37,6 +38,17 @@ pub fn save_playlist(parent: &dyn WxWidget, folder: &str, title: &str) -> Option
         .with_default_file(&format!("{name}.m3u8"))
         .with_wildcard(&format!("{}|*.m3u8|{}|*.m3u", tr("Playlist M3U8"), tr("Playlist M3U")))
         .with_style(FileDialogStyle::Save | FileDialogStyle::OverwritePrompt)
+        .build();
+    (dialog.show_modal() == ID_OK).then(|| dialog.get_path()).flatten()
+}
+
+pub fn open_subtitle(parent: &dyn WxWidget, folder: &str) -> Option<String> {
+    let extensions = "*.srt;*.ass;*.ssa;*.vtt";
+    let dialog = FileDialog::builder(parent)
+        .with_message(&tr("Escolha o arquivo de legenda"))
+        .with_default_dir(folder)
+        .with_wildcard(&tr!("Arquivos de legenda ({extensions})|{extensions}", extensions = extensions))
+        .with_style(FileDialogStyle::Open | FileDialogStyle::FileMustExist)
         .build();
     (dialog.show_modal() == ID_OK).then(|| dialog.get_path()).flatten()
 }
@@ -147,17 +159,64 @@ pub fn list(
     selected: usize,
     actions: &[String],
 ) -> ListAnswer {
+    list_with(parent, title, label, items, selected, actions, Extras::default())
+}
+
+/// Caixas de marcar que valem na hora, sem fechar a janela.
+pub struct Checks {
+    pub labels: Vec<String>,
+    pub values: Vec<bool>,
+    /// Recebe a caixa, o valor novo e o item em foco. Devolve como todas ficaram.
+    pub change: Box<dyn Fn(usize, bool, Option<usize>) -> Vec<bool>>,
+}
+
+#[derive(Default)]
+pub struct Extras {
+    /// O que a lista diz quando está vazia. Sem nada, o leitor de tela falaria "desconhecido".
+    pub empty: String,
+    pub checks: Option<Checks>,
+}
+
+pub fn list_with(
+    parent: &dyn WxWidget,
+    title: &str,
+    label: &str,
+    items: &[String],
+    selected: usize,
+    actions: &[String],
+    extras: Extras,
+) -> ListAnswer {
     const FIRST_ACTION: i32 = 7000;
     let dialog = new_dialog(parent, title, 560, 460);
     let sizer = BoxSizer::builder(Orientation::Vertical).build();
     let caption = StaticText::builder(&dialog).with_label(label).build();
-    let choices = ListBox::builder(&dialog).with_choices(items.to_vec()).build();
-    if !items.is_empty() {
-        choices.set_selection(selected.min(items.len() - 1) as u32, true);
+    let has_items = !items.is_empty();
+    let shown = if has_items || extras.empty.is_empty() { items.to_vec() } else { vec![extras.empty] };
+    let count = shown.len();
+    let choices = ListBox::builder(&dialog).with_choices(shown).build();
+    if count > 0 {
+        choices.set_selection(selected.min(count - 1) as u32, true);
     }
+    // A linha que diz que a lista está vazia não é um item.
+    let row = move || choices.get_selection().filter(|_| has_items).map(|row| row as usize);
     sizer.add(&caption, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Top, MARGIN);
     sizer.add(&choices, 1, SizerFlag::Expand | SizerFlag::All, MARGIN);
     choices.on_item_double_clicked(move |_| dialog.end_modal(ID_OK));
+    if let Some(Checks { labels, values, change }) = extras.checks {
+        let boxes: Rc<Vec<CheckBox>> =
+            Rc::new(labels.iter().map(|label| CheckBox::builder(&dialog).with_label(label).build()).collect());
+        let change = Rc::new(change);
+        for (index, control) in boxes.iter().enumerate() {
+            control.set_value(values[index]);
+            sizer.add(control, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom, MARGIN);
+            let (control, boxes, change) = (*control, boxes.clone(), change.clone());
+            control.on_toggled(move |_| {
+                for (other, value) in boxes.iter().zip(change(index, control.get_value(), row())) {
+                    other.set_value(value);
+                }
+            });
+        }
+    }
 
     let mut buttons = vec![(ID_OK, tr("&OK"))];
     buttons.extend(actions.iter().enumerate().map(|(index, label)| (FIRST_ACTION + index as i32, label.clone())));
@@ -175,7 +234,7 @@ pub fn list(
     choices.set_focus();
     dialog.centre();
     let result = dialog.show_modal();
-    let row = choices.get_selection().map(|row| row as usize);
+    let row = row();
     dialog.destroy();
     match (result, row) {
         (ID_OK, Some(row)) => ListAnswer::Chosen(row),
@@ -342,13 +401,20 @@ pub fn find(
         choice
     });
     let caption = StaticText::builder(&dialog).with_label(&finder.list_label).build();
-    let list = ListBox::builder(&dialog).build();
+    // Vazia, a lista diz o mesmo que o aviso embaixo dela: sem nada, o leitor de tela falaria "desconhecido".
+    let list = ListBox::builder(&dialog).with_choices(vec![finder.status.clone()]).build();
+    list.set_selection(0, true);
+    let has_rows = Rc::new(Cell::new(false));
+    let row = {
+        let has_rows = has_rows.clone();
+        move || list.get_selection().filter(|_| has_rows.get()).map(|row| row as usize)
+    };
     let status = StaticText::builder(&dialog).with_label(&finder.status).build();
     sizer.add(&caption, 0, side, MARGIN);
     sizer.add(&list, 1, side | SizerFlag::Expand, MARGIN);
     sizer.add(&status, 0, side | SizerFlag::Expand, MARGIN);
 
-    let row = BoxSizer::builder(Orientation::Horizontal).build();
+    let button_row = BoxSizer::builder(Orientation::Horizontal).build();
     let mut buttons = Vec::new();
     if let Some(label) = &finder.search_button {
         buttons.push((SEARCH, label.clone()));
@@ -362,22 +428,24 @@ pub fn find(
     let open = Rc::new(Cell::new(true));
     let search = Rc::new(search);
     let refresh: Rc<dyn Fn()> = {
-        let (ticket, open) = (ticket.clone(), open.clone());
+        let (ticket, open, has_rows) = (ticket.clone(), open.clone(), has_rows.clone());
         Rc::new(move || {
             let mine = ticket.get() + 1;
             ticket.set(mine);
-            let (ticket, open) = (ticket.clone(), open.clone());
+            let (ticket, open, has_rows) = (ticket.clone(), open.clone(), has_rows.clone());
             let show: Rc<dyn Fn(Found)> = Rc::new(move |found: Found| {
                 if !open.get() || ticket.get() != mine {
                     return;
                 }
                 let kept = list.get_selection().unwrap_or(0);
-                let rows: Vec<&str> = found.rows.iter().map(String::as_str).collect();
-                list.set_items(&rows);
-                if !rows.is_empty() {
-                    let row = if found.focus_list { 0 } else { kept.min(rows.len() as u32 - 1) };
-                    list.set_selection(row, true);
+                let mut rows: Vec<&str> = found.rows.iter().map(String::as_str).collect();
+                has_rows.set(!rows.is_empty());
+                if rows.is_empty() {
+                    rows.push(&found.status);
                 }
+                list.set_items(&rows);
+                let row = if found.focus_list { 0 } else { kept.min(rows.len() as u32 - 1) };
+                list.set_selection(row, true);
                 status.set_label(&found.status);
                 if found.focus_list {
                     list.set_focus();
@@ -389,9 +457,9 @@ pub fn find(
     };
     let chosen = Rc::new(Cell::new(None));
     let run_action: Rc<dyn Fn(usize)> = {
-        let (refresh, chosen) = (refresh.clone(), chosen.clone());
+        let (refresh, chosen, row) = (refresh.clone(), chosen.clone(), row.clone());
         Rc::new(move |action| {
-            let row = list.get_selection().map(|row| row as usize);
+            let row = row();
             if !act(action, row, refresh.clone()) && row.is_some() {
                 chosen.set(Some(action));
                 dialog.end_modal(ID_OK);
@@ -406,9 +474,9 @@ pub fn find(
             id if id >= FIRST_ACTION => run_action((id - FIRST_ACTION) as usize),
             _ => refresh(),
         });
-        row.add(&button, 0, SizerFlag::Right, 8);
+        button_row.add(&button, 0, SizerFlag::Right, 8);
     }
-    sizer.add_sizer(&row, 0, SizerFlag::All, MARGIN);
+    sizer.add_sizer(&button_row, 0, SizerFlag::All, MARGIN);
     dialog.set_sizer(sizer, true);
     dialog.set_escape_id(ID_CANCEL);
 
@@ -446,7 +514,7 @@ pub fn find(
     open.set(false);
     let answer = FinderAnswer {
         action: chosen.get(),
-        row: list.get_selection().map(|row| row as usize),
+        row: row(),
         query: field.get_value(),
     };
     dialog.destroy();

@@ -154,11 +154,15 @@ pub fn open(
     let time_label = StaticText::builder(&progress).with_label(&tr("Tempo: nenhuma mídia carregada.")).build();
     let gauge = Gauge::builder(&progress).with_range(1000).build();
     gauge.set_accessibility_label(&tr("Barra de tempo"));
-    progress_sizer.add(&time_label, 0, SizerFlag::All | SizerFlag::Expand, 10);
+    let time_row = BoxSizer::builder(Orientation::Horizontal).build();
+    time_row.add(&time_label, 1, SizerFlag::AlignCenterVertical, 0);
+    let show_lyrics = crate::lyrics::build_switch(&progress);
+    time_row.add(&show_lyrics, 0, SizerFlag::AlignCenterVertical | SizerFlag::Left, 10);
+    progress_sizer.add_sizer(&time_row, 0, SizerFlag::All | SizerFlag::Expand, 10);
     progress_sizer.add(&gauge, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom | SizerFlag::Expand, 10);
     progress.set_sizer(progress_sizer, true);
     let (explorer, explored) = crate::explorer::build(&root);
-    let lyrics = crate::lyrics::build(&root);
+    let lyrics = crate::lyrics::build(&root, show_lyrics);
     let middle = BoxSizer::builder(Orientation::Horizontal).build();
     middle.add(&explorer.panel, 0, SizerFlag::Expand | SizerFlag::All, 4);
     middle.add(&notebook, 2, SizerFlag::Expand, 0);
@@ -252,6 +256,7 @@ fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool, adopted: Op
     app.every(1000, App::answer_requests);
     app.apply_global_hotkeys();
     app.watch_window();
+    crate::announcer::warm_up();
     app.refresh_tray();
     app.start_media_keys();
     app.every(1000, |app| app.refresh_media_keys());

@@ -16,7 +16,7 @@ use keytune_core::tr;
 use keytune_net::{podcasts, radio, youtube};
 use wxdragon::prelude::*;
 
-use crate::app::{App, Attempt, Notice, SleepTimer, State, clock};
+use crate::app::{App, Attempt, Notice, Resolving, SleepTimer, State, clock};
 
 /// Faixas seguidas que podem falhar antes de parar e avisar.
 const MAX_AUTO_SKIPS: usize = 5;
@@ -141,11 +141,13 @@ impl App {
             output_device: state.settings.text("audio_output_device_id").to_owned(),
             window: Some(self.page_window(&state)),
         };
-        let window = options.window;
+        let (window, video) = (options.window, options.video);
         let mut deck = adopted.unwrap_or_else(|| Deck::new(open_mpv, options, deliver));
         if let Some(window) = window {
             deck.set_window(window);
         }
+        // O player rápido não mostra imagem.
+        deck.set_video(video);
         deck.set_volume(crate::monitor::output_volume(&state));
         deck.set_rate(state.rate);
         state.deck = Some(deck);
@@ -222,7 +224,10 @@ impl App {
             }
             Event::Ended { load } if load == current => self.on_media_end(),
             Event::DevicesChanged => self.note_devices(),
-            Event::Failed { load, detail } if load == current => self.on_media_failed(&detail),
+            Event::Failed { load, detail } if load == current => {
+                let paused = self.state.borrow().player().paused;
+                self.on_media_failed(&detail, paused);
+            }
             Event::Subtitle { load, text } if load == current => self.speak_subtitle(&text),
             _ => {}
         }
@@ -261,9 +266,12 @@ impl App {
         if tab >= self.state.borrow().tabs.len() {
             return;
         }
+        if self.state.borrow().playing_tab != tab {
+            self.state.borrow_mut().drop_next_track();
+        }
         // Só guardam algo se a playlist ainda aponta para o que está tocando.
         self.save_resume_position(true);
-        self.keep_position(&mut self.state.borrow_mut());
+        self.state.borrow_mut().keep_position();
         let window = {
             let mut state = self.state.borrow_mut();
             state.playing_tab = tab;
@@ -285,14 +293,14 @@ impl App {
             }
             state.resolving = None;
             let Some(media) = media_for(&path) else {
-                state.resolving = Some(path.clone());
+                state.resolving = Some(Resolving { path: path.clone(), paused });
                 if let Some(deck) = &mut state.deck {
                     deck.set_window(window);
                     deck.stop();
                 }
                 drop(state);
                 self.after_track_change(tab);
-                self.resolve(path, start_ms, paused);
+                self.resolve(path, start_ms);
                 return;
             };
             if let Some(deck) = &mut state.deck {
@@ -304,18 +312,16 @@ impl App {
     }
 
     /// Localiza um vídeo do YouTube e só então toca.
-    fn resolve(self: &Rc<Self>, path: String, start_ms: i64, paused: bool) {
+    fn resolve(self: &Rc<Self>, path: String, start_ms: i64) {
         let youtubejs = self.state.borrow().settings.bool("youtube_music_use_youtubejs");
         let (link, account) = (path.clone(), self.account());
         self.in_background(
             "youtube",
             move || youtube::stream(&link, youtubejs, account.as_deref()),
             move |app, found| {
-                // A pessoa já foi para outra mídia.
-                if app.state.borrow().resolving.as_deref() != Some(path.as_str()) {
-                    return;
-                }
-                app.state.borrow_mut().resolving = None;
+                // A pessoa já fechou esta mídia ou foi para outra.
+                let wanted = app.state.borrow_mut().resolving.take_if(|wanted| wanted.path == path);
+                let Some(Resolving { paused, .. }) = wanted else { return };
                 match found {
                     Ok(stream) => {
                         let media = Media {
@@ -328,7 +334,7 @@ impl App {
                             deck.load(media, start_ms, paused);
                         }
                     }
-                    Err(error) => app.on_media_failed(&error.to_string()),
+                    Err(error) => app.on_media_failed(&error.to_string(), paused),
                 }
             },
         );
@@ -340,25 +346,16 @@ impl App {
         self.refresh_time();
     }
 
-    /// Guarda onde a mídia atual parou antes de outra tomar o player.
-    fn keep_position(&self, state: &mut State) {
-        let player = state.player();
-        let same = player.path.as_deref() == state.playing().current_path();
-        if let (Some(position), true, false) = (player.position_ms, same, player.ended) {
-            let was_playing = state.playing().was_playing();
-            state.playing_mut().remember_position(position, was_playing);
-        }
-    }
-
     /// Enter num item da lista.
     pub fn play_item(self: &Rc<Self>, tab: usize, index: usize) {
+        self.state.borrow_mut().drop_next_track();
         self.save_resume_position(true);
         let announcement = {
             let mut state = self.state.borrow_mut();
             if state.tabs.get(tab).is_none_or(|entry| index >= entry.playlist.len()) {
                 return;
             }
-            self.keep_position(&mut state);
+            state.keep_position();
             let entry = &mut state.tabs[tab];
             entry.playlist.select(index);
             describe_position(&entry.playlist)
@@ -409,15 +406,8 @@ impl App {
         }
         let name = {
             let mut state = self.state.borrow_mut();
-            let pausing = !player.paused;
-            state.playing_mut().remember_position(player.position_ms.unwrap_or(0), !pausing);
-            if let Some(deck) = &mut state.deck {
-                if pausing {
-                    deck.fade_out(|player| player.set_paused(true));
-                } else {
-                    deck.active().set_paused(false);
-                }
-            }
+            state.drop_next_track();
+            state.set_paused(!player.paused);
             label(state.playing())
         };
         if player.paused {
@@ -434,6 +424,7 @@ impl App {
         {
             let mut state = self.state.borrow_mut();
             state.resolving = None;
+            state.drop_next_track();
             state.playing_mut().remember_position(0, false);
             if let Some(deck) = &mut state.deck {
                 deck.fade_out(keytune_audio::Player::stop);
@@ -445,6 +436,10 @@ impl App {
 
     /// Faixa anterior ou próxima a pedido da pessoa.
     pub fn play_adjacent(self: &Rc<Self>, direction: Direction) {
+        // Quem ouve ainda a atual conta a partir dela. Dois pedidos seguidos somam.
+        if self.state.borrow().attempt.automatic {
+            self.state.borrow_mut().drop_next_track();
+        }
         self.save_resume_position(true);
         let (tab, moved, before) = {
             let mut state = self.state.borrow_mut();
@@ -478,7 +473,8 @@ impl App {
             return;
         }
         let announcement = Some(describe_position(self.state.borrow().playing()));
-        let attempt = Attempt { direction: Some(direction), before: Some(before), announcement, failures: 0 };
+        let attempt =
+            Attempt { direction: Some(direction), before: Some(before), announcement, ..Attempt::default() };
         let crossfade = self.state.borrow().settings.bool("crossfade_on_manual_track_change");
         if !(crossfade && self.start_crossfade(self.crossfade_ms(), &attempt)) {
             let start_ms = self.resume_position(tab);
@@ -487,6 +483,7 @@ impl App {
     }
 
     pub fn play_boundary(self: &Rc<Self>, last: bool) {
+        self.state.borrow_mut().drop_next_track();
         let result = {
             let mut state = self.state.borrow_mut();
             let tab = state.playing_tab;
@@ -530,6 +527,7 @@ impl App {
             before: attempt.before.clone(),
             announcement: attempt.announcement.clone(),
             failures: 0,
+            automatic: attempt.automatic,
         };
         let Some(deck) = &mut state.deck else { return false };
         deck.prepare_crossfade(media, 0, Duration::from_millis(duration_ms as u64));
@@ -545,6 +543,7 @@ impl App {
             }
             state.playing_mut().remember_position(0, true);
             state.last_chapter = None;
+            state.attempt.automatic = false;
             (state.playing_tab, state.attempt.announcement.take())
         };
         if let Some(text) = text {
@@ -557,18 +556,17 @@ impl App {
     }
 
     /// A faixa seguinte não abriu: volta a playlist para a que ainda toca.
-    fn abandon_crossfade(&self) {
-        let tab = {
+    fn abandon_crossfade(self: &Rc<Self>) {
+        let (tab, ended) = {
             let mut state = self.state.borrow_mut();
-            if let Some(deck) = &mut state.deck {
-                deck.cancel_pending();
-            }
-            if let Some(before) = state.attempt.before.take() {
-                state.playing_mut().restore(before);
-            }
-            state.playing_tab
+            state.drop_next_track();
+            (state.playing_tab, state.player().ended)
         };
         self.after_track_change(tab);
+        // A atual acabou enquanto a outra abria: ninguém mais vai avançar.
+        if ended {
+            self.on_media_end();
+        }
     }
 
     /// Chamado duas vezes por segundo: começa a passagem perto do fim.
@@ -598,7 +596,13 @@ impl App {
                 return;
             }
             let announcement = Some(describe_position(state.playing()));
-            Attempt { direction: Some(Direction::Next), before: Some(before), announcement, failures: 0 }
+            Attempt {
+                direction: Some(Direction::Next),
+                before: Some(before),
+                announcement,
+                failures: 0,
+                automatic: true,
+            }
         };
         if !self.start_crossfade(duration, &attempt)
             && let Some(before) = attempt.before
@@ -610,6 +614,10 @@ impl App {
     // Fim e falha
 
     fn on_media_end(self: &Rc<Self>) {
+        // A seguinte ainda está abrindo e entra assim que puder.
+        if self.state.borrow().next_track_is_opening() {
+            return;
+        }
         self.save_resume_position(true);
         let (tab, mode, autoplay, sleeps) = {
             let mut state = self.state.borrow_mut();
@@ -652,7 +660,7 @@ impl App {
                     direction: Some(Direction::Next),
                     before: Some(before),
                     announcement: Some(text),
-                    failures: 0,
+                    ..Attempt::default()
                 };
                 let start_ms = self.resume_position(tab);
                 self.play_current(tab, start_ms, false, attempt);
@@ -662,9 +670,10 @@ impl App {
     }
 
     /// A faixa não tocou: pula no sentido em que a pessoa ia, ou volta e avisa.
-    fn on_media_failed(self: &Rc<Self>, detail: &str) {
+    fn on_media_failed(self: &Rc<Self>, detail: &str, paused: bool) {
         let (tab, name, skip) = {
             let mut state = self.state.borrow_mut();
+            state.drop_next_track();
             let tab = state.playing_tab;
             let name = label(state.playing());
             let failures = state.attempt.failures;
@@ -692,14 +701,16 @@ impl App {
                 let mut state = self.state.borrow_mut();
                 (Some(describe_position(state.playing())), state.attempt.before.take())
             };
-            self.play_current(tab, 0, false, Attempt { direction: Some(direction), before, announcement, failures });
+            let attempt =
+                Attempt { direction: Some(direction), before, announcement, failures, ..Attempt::default() };
+            self.play_current(tab, 0, paused, attempt);
             return;
         }
         self.after_track_change(tab);
         let text = if detail.is_empty() {
             tr("Não foi possível reproduzir a mídia.")
         } else {
-            tr!("Não foi possível reproduzir a mídia: {detail}.", detail = detail)
+            tr!("Não foi possível reproduzir a mídia: {detail}.", detail = detail.trim_end_matches('.'))
         };
         self.announce(&text, Notice::Errors);
         self.status(&text);
@@ -733,6 +744,7 @@ impl App {
     }
 
     fn with_seekable(&self, action: impl FnOnce(&Self, &keytune_audio::State)) {
+        self.state.borrow_mut().drop_next_track();
         if let Some(deck) = &mut self.state.borrow_mut().deck {
             deck.settle();
         }

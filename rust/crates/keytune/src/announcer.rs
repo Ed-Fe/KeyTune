@@ -6,7 +6,7 @@
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::channel;
 use std::thread;
@@ -214,11 +214,22 @@ pub fn engines() -> Vec<(Value, String)> {
     crate::preferences::options(&[("onecore", "Vozes do Windows 10 e 11 (OneCore)"), ("sapi5", "Vozes SAPI 5")])
 }
 
+static VOICES: OnceLock<Vec<Voice>> = OnceLock::new();
+
+/// O Windows demora a listar as vozes. Feito uma vez, e fora da tela, as
+/// preferências abrem sem travar o leitor de tela.
+fn known_voices() -> &'static [Voice] {
+    VOICES.get_or_init(|| ["onecore", "sapi5"].into_iter().flat_map(platform::voices).collect())
+}
+
+pub fn warm_up() {
+    let _ = thread::Builder::new().name("keytune-vozes".into()).spawn(known_voices);
+}
+
 /// Todas as vozes, dos dois motores: a escolhida manda no motor.
 pub fn voices() -> Vec<(Value, String)> {
     let mut found = vec![(Value::from(""), tr("Automática"))];
-    let all = ["onecore", "sapi5"].into_iter().flat_map(platform::voices);
-    found.extend(all.map(|voice| (Value::from(voice.id), voice.name)));
+    found.extend(known_voices().iter().map(|voice| (Value::from(voice.id.as_str()), voice.name.clone())));
     found
 }
 
@@ -231,7 +242,7 @@ impl App {
             voice: settings.text("announcer_voice_id").to_owned(),
             rate: settings.int("announcer_rate"),
             volume: settings.int("announcer_volume"),
-            device: settings.text("audio_output_device_id").to_owned(),
+            device: state.output_device(),
         }
     }
 

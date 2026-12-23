@@ -9,7 +9,7 @@ use keytune_library::SmartRule;
 use serde_json::{Map, Value, json};
 
 use crate::app::{App, Notice};
-use crate::dialogs::{self, ListAnswer};
+use crate::dialogs::{self, Extras, ListAnswer};
 use crate::form::{self, Field, Group, Question, check, number};
 use crate::preferences::options;
 
@@ -119,7 +119,15 @@ impl App {
             let names: Vec<String> = rules.iter().map(|rule| format!("{} — {}", rule.name, describe(rule))).collect();
             let actions = ["&Nova...", "&Editar...", "&Remover"].map(tr);
             let (title, label) = (tr("Playlists inteligentes"), tr("Playlists inteligentes salvas"));
-            let (action, row) = match dialogs::list(&self.ui.frame, &title, &label, &names, selected, &actions) {
+            let (action, row) = match dialogs::list_with(
+                &self.ui.frame,
+                &title,
+                &label,
+                &names,
+                selected,
+                &actions,
+                Extras { empty: tr("Nenhuma playlist inteligente ainda. Use Nova para criar a primeira."), checks: None },
+            ) {
                 ListAnswer::Cancelled => return,
                 ListAnswer::Chosen(row) => return self.open_smart_playlist(rules.swap_remove(row)),
                 ListAnswer::Action(action, row) => (action, row),

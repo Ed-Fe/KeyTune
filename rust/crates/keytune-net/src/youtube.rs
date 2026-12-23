@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
+use keytune_core::i18n::tr;
 use keytune_core::tr;
 use serde_json::Value;
 
@@ -278,7 +279,7 @@ fn download_with(wanted: &Download, options: &[&str], stop: &Stop, progress: &mu
         Some(file) if success => Ok(file),
         _ => {
             let reason = errors.lines().rev().find(|line| line.starts_with("ERROR:")).unwrap_or("yt-dlp");
-            Err(failed(reason.trim_start_matches("ERROR:").trim()))
+            Err(failed(&explain(reason.trim_start_matches("ERROR:"), !options.is_empty())))
         }
     }
 }
@@ -325,6 +326,39 @@ fn parse_list(answer: &Value) -> Page<Video> {
 ///
 /// Primeiro sem a conta; ela só entra quando o YouTube recusa ou pede login.
 pub fn stream(link: &str, youtubejs: bool, account: Option<&Account>) -> Result<Stream> {
+    find_stream(link, youtubejs, account).map_err(|error| match error {
+        Error::Network(detail) => Error::Refused(explain(&detail, account.is_some())),
+        other => other,
+    })
+}
+
+/// O motivo do yt-dlp em palavras que a pessoa entende: ele responde em inglês,
+/// com endereços e opções de linha de comando.
+pub fn explain(reason: &str, has_account: bool) -> String {
+    let lower = reason.to_lowercase();
+    let says = |texts: &[&str]| texts.iter().any(|text| lower.contains(text));
+    if says(&["confirm your age", "age-restricted", "age restricted"]) {
+        return tr("Este vídeo tem restrição de idade. Para tocá-lo, conecte a sua conta do YouTube na aba KeyTube (Ctrl+Shift+Y), em Conta e biblioteca > Conectar conta..., usando uma conta com a idade confirmada, e tente de novo.");
+    }
+    if says(&["not a bot", "sign in to confirm", "http error 429", "captcha"]) {
+        return if has_account {
+            tr("o YouTube recusou o acesso, mesmo com a sua conta. Espere alguns minutos e tente de novo")
+        } else {
+            tr("o YouTube não aceitou tocar sem uma conta. Conecte a sua conta na aba KeyTube (Ctrl+Shift+Y) e tente de novo")
+        };
+    }
+    // "[youtube] abc123: motivo. See https://..." fica só com o motivo.
+    let reason = reason.trim();
+    let reason = match reason.strip_prefix('[').and_then(|rest| rest.split_once("] ")) {
+        Some((_, rest)) => rest.split_once(": ").map_or(rest, |(_, reason)| reason),
+        None => reason,
+    };
+    let end = [" See ", " Use --", " Also see", "; please report", "http://", "https://"];
+    let end = end.iter().filter_map(|mark| reason.find(mark)).filter(|at| *at > 0).min().unwrap_or(reason.len());
+    reason[..end].trim().trim_end_matches(['.', ';', ',']).to_owned()
+}
+
+fn find_stream(link: &str, youtubejs: bool, account: Option<&Account>) -> Result<Stream> {
     if !youtubejs {
         return stream_with_yt_dlp(link, false, account);
     }
@@ -435,6 +469,16 @@ fn parse_stream(answer: &Value) -> Result<Stream> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn explains_refusals_without_links() {
+        let blocked = "[youtube] 8QoRJcs9iWM: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/x  for how";
+        assert!(explain(blocked, false).contains("Conecte a sua conta") && explain(blocked, true).contains("mesmo com"));
+        let reason = |text| explain(text, false);
+        assert_eq!(reason("[youtube] abc: Video unavailable. See https://x.y"), "Video unavailable");
+        assert_eq!(reason("[generic] Unable to download webpage: https://x.y"), "https://x.y");
+        assert_eq!(reason("yt-dlp: tempo esgotado"), "yt-dlp: tempo esgotado");
+    }
 
     #[test]
     fn reads_the_version_of_a_runtime() {

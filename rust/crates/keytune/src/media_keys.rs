@@ -4,9 +4,11 @@
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
+use keytune_audio::{DeviceChange, OutputDevice};
+use keytune_core::tr;
 use wxdragon::prelude::WxWidget;
 
-use crate::app::App;
+use crate::app::{App, Notice};
 
 /// De quanto em quanto o KeyTune se declara de novo: o Windows às vezes esquece.
 const KEEP_ALIVE: Duration = Duration::from_secs(5);
@@ -28,7 +30,7 @@ pub struct MediaKeys {
     shown: RefCell<Shown>,
     refreshed: RefCell<Option<Instant>>,
     ignore_pause_until: RefCell<Option<Instant>>,
-    devices: RefCell<Option<usize>>,
+    devices: RefCell<Option<Vec<OutputDevice>>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -80,11 +82,38 @@ impl App {
         self.media_keys.refreshed.replace(Some(now));
     }
 
-    /// A lista de saídas mudou: um fone voltou, talvez.
+    /// A lista de saídas mudou: um fone saiu ou voltou, talvez.
     pub fn note_devices(&self) {
-        let count = self.state.borrow().player().devices.len();
-        let before = self.media_keys.devices.replace(Some(count));
-        if before.is_some_and(|before| count > before) {
+        let (devices, preferred, change) = {
+            let mut state = self.state.borrow_mut();
+            let preferred = state.settings.text("audio_output_device_id").to_owned();
+            let Some(deck) = &mut state.deck else { return };
+            // Lida do player: `State::player` não a tem enquanto uma mídia é localizada.
+            let devices = deck.active().state().devices;
+            (devices, preferred.clone(), deck.follow_devices(&preferred))
+        };
+        let before = self.media_keys.devices.replace(Some(devices.clone()));
+        let is_new = |device: &OutputDevice, known: &[OutputDevice]| !known.iter().any(|old| old.id == device.id);
+        let appeared = before.as_ref().is_some_and(|known| devices.iter().any(|device| is_new(device, known)));
+        // Na abertura o nome ainda não é conhecido, e a música já sai pelo padrão.
+        if let Some(before) = &before {
+            let label = before.iter().chain(&devices).find(|device| device.id == preferred);
+            let label = label.map_or(preferred.as_str(), |device| device.name.as_str());
+            let text = match change {
+                DeviceChange::Same => None,
+                DeviceChange::Lost => {
+                    Some(tr!("Dispositivo de áudio '{label}' indisponível. Usando o padrão do sistema.", label = label))
+                }
+                DeviceChange::Restored => Some(tr!("Dispositivo de áudio '{label}' restaurado.", label = label)),
+            };
+            if let Some(text) = text {
+                self.announce(text, Notice::Playback);
+            }
+        }
+        if change != DeviceChange::Same {
+            self.refresh_monitor();
+        }
+        if appeared {
             self.media_keys.ignore_pause_until.replace(Some(Instant::now() + PAUSE_GRACE));
             // Depois de reconectar, o registro antigo deixa de receber os botões.
             self.stop_media_keys();

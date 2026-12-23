@@ -3,6 +3,8 @@
 //! Só mostra o que já vale nesta versão. O que ainda não foi migrado continua
 //! no `settings.json` como estava e volta a valer no programa em Python.
 
+use std::cell::RefCell;
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -415,21 +417,41 @@ impl App {
         let sizer = BoxSizer::builder(Orientation::Vertical).build();
         let notebook = Notebook::builder(&dialog).build();
         notebook.set_accessibility_label(&tr("Categorias de preferências"));
-        let mut form = Form::default();
+        let form = Rc::new(RefCell::new(Form::default()));
         let settings = self.state.borrow().settings.clone();
         let monitor_volume = self.state.borrow().monitor_volume;
-        let read = |key: &str| match key {
-            MONITOR_VOLUME => monitor_volume.into(),
-            key => settings.value(key).clone(),
-        };
-        for (title, groups) in PAGES {
-            let page = ScrolledWindow::builder(&notebook).build();
+        let pages: Vec<ScrolledWindow> = PAGES.iter().map(|_| ScrolledWindow::builder(&notebook).build()).collect();
+        for (page, (title, _)) in pages.iter().zip(PAGES) {
             page.set_scroll_rate(0, 12);
-            let page_sizer = BoxSizer::builder(Orientation::Vertical).build();
-            form.add_groups(&page, &page_sizer, groups, &read);
-            page.set_sizer(page_sizer, true);
-            notebook.add_page(&page, &tr(title), false, None);
+            notebook.add_page(page, &tr(title), false, None);
         }
+        // Cada página só é montada ao ser aberta: todas de uma vez travariam o leitor de tela.
+        let built = RefCell::new(HashSet::new());
+        let build = {
+            let form = form.clone();
+            move |index: usize| {
+                if index >= PAGES.len() || !built.borrow_mut().insert(index) {
+                    return;
+                }
+                let read = |key: &str| match key {
+                    MONITOR_VOLUME => monitor_volume.into(),
+                    key => settings.value(key).clone(),
+                };
+                let sizer = BoxSizer::builder(Orientation::Vertical).build();
+                form.borrow_mut().add_groups(&pages[index], &sizer, PAGES[index].1, &read);
+                pages[index].set_sizer(sizer, true);
+                // A mudança de tamanho é o que faz a página medir o conteúdo e rolar.
+                let size = pages[index].get_size();
+                pages[index].set_size(Size::new(size.width, size.height + 1));
+                pages[index].set_size(size);
+            }
+        };
+        build(0);
+        notebook.on_page_changed(move |event| {
+            if let Some(index) = event.get_selection().and_then(|index| usize::try_from(index).ok()) {
+                build(index);
+            }
+        });
         sizer.add(&notebook, 1, SizerFlag::All | SizerFlag::Expand, 10);
         dialogs::add_buttons(&dialog, &sizer, &[(ID_OK, &tr("&Salvar")), (ID_CANCEL, &tr("&Cancelar"))]);
         dialog.set_sizer(sizer, true);
@@ -437,15 +459,20 @@ impl App {
         notebook.set_focus();
         dialog.centre();
         let saved = dialog.show_modal() == ID_OK;
-        let changes = if saved { form.values() } else { Vec::new() };
-        let lists = SWITCH_LISTS.map(|list| (list, form.switched_off(list)));
+        let (changes, lists) = {
+            let form = form.borrow();
+            let changes = if saved { form.values() } else { Vec::new() };
+            // Uma lista que não chegou a ser mostrada fica como estava.
+            let shown = SWITCH_LISTS.into_iter().filter(|list| form.has_switches(list));
+            (changes, shown.map(|list| (list, form.switched_off(list))).collect::<Vec<_>>())
+        };
         dialog.destroy();
         if saved {
             self.apply_preferences(changes, lists);
         }
     }
 
-    fn apply_preferences(self: &Rc<Self>, changes: Vec<(&str, Value)>, lists: [(&'static str, Vec<String>); 2]) {
+    fn apply_preferences(self: &Rc<Self>, changes: Vec<(&str, Value)>, lists: Vec<(&'static str, Vec<String>)>) {
         let (had_library, had_video, language) = {
             let state = self.state.borrow();
             let settings = &state.settings;
@@ -519,8 +546,8 @@ impl App {
     /// Mostra ou esconde a imagem do que está tocando.
     pub fn apply_video_output(&self) {
         let enabled = !self.state.borrow().settings.bool("disable_video_output");
-        if let Some(deck) = &self.state.borrow().deck {
-            deck.active().set_video(enabled);
+        if let Some(deck) = &mut self.state.borrow_mut().deck {
+            deck.set_video(enabled);
         }
     }
 

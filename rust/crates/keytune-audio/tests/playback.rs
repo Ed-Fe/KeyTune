@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
-use keytune_audio::{Deck, DeckEvent, Event, Media, Mpv, Player, PlayerOptions, State, find_library};
+use keytune_audio::{Deck, DeckEvent, DeviceChange, Event, Media, Mpv, Player, PlayerOptions, State, find_library};
 
 const RATE: u32 = 8000;
 
@@ -231,6 +231,11 @@ fn crossfade_hands_over_to_the_second_player() {
 
     let next = deck.prepare_crossfade(Media::new(bench.wav("b.wav", 1.2)), 0, Duration::from_millis(300));
     assert_eq!(deck.active_slot(), first, "a atual segue no comando até a nova abrir");
+    // Mexer no volume enquanto ela abre não a descarta.
+    deck.set_volume(60.0);
+    deck.set_gain(0.5);
+    deck.set_gain(1.0);
+    assert_eq!(deck.pending_load(), Some(next));
     wait(&|event| matches!(event, DeckEvent::Player(slot, Event::Loaded { load }) if *slot != first && *load == next));
     deck.begin_crossfade();
     let second = deck.active_slot();
@@ -247,5 +252,15 @@ fn crossfade_hands_over_to_the_second_player() {
     while !deck.active().state().paused {
         assert!(Instant::now() < limit);
         std::thread::sleep(Duration::from_millis(5));
+    }
+
+    // O dispositivo preferido não está ligado: usa o padrão, e avisa uma vez só.
+    assert_eq!(deck.follow_devices("wasapi/{nenhum}"), DeviceChange::Lost);
+    assert_eq!(deck.output_device(), "");
+    assert_eq!(deck.follow_devices("wasapi/{nenhum}"), DeviceChange::Same);
+    let device = deck.active().state().devices.first().map(|device| device.id.clone());
+    if let Some(device) = device {
+        assert_eq!(deck.follow_devices(&device), DeviceChange::Restored);
+        assert_eq!(deck.output_device(), device);
     }
 }

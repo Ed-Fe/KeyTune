@@ -16,6 +16,8 @@ CALL = re.compile(r"\b(?:tr|trn|tr!)\(\s*" + STRING + r"(?:\s*,\s*" + STRING + "
 # Frases que só existem na versão em Rust.
 ONLY_HERE = {
     "Aberto em nova aba.",
+    "o YouTube não aceitou tocar sem uma conta. Conecte a sua conta na aba KeyTube (Ctrl+Shift+Y) e tente de novo",
+    "o YouTube recusou o acesso, mesmo com a sua conta. Espere alguns minutos e tente de novo",
     "Esta função ainda não está na versão em Rust.",
     "Versão em Rust, em teste.",
     "Não foi possível salvar as preferências.",

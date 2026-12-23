@@ -1,5 +1,6 @@
 //! O equalizador: escolher, criar, editar e excluir presets.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use keytune_core::i18n::tr;
@@ -9,7 +10,7 @@ use keytune_core::tr;
 use serde_json::{Value, json};
 
 use crate::app::{App, Notice};
-use crate::dialogs::{self, ListAnswer};
+use crate::dialogs::{self, Checks, Extras, ListAnswer};
 use crate::form::{self, Field, Group, Question};
 
 const BANDS: [&str; 10] = ["b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9"];
@@ -56,20 +57,24 @@ impl App {
                 })
                 .collect();
             let actions = [
-                "Ativar &equalizador",
                 "&Novo...",
                 "&Editar...",
                 "&Duplicar...",
                 "E&xcluir",
                 "Efeito es&pecial",
                 "&Compressor",
-                "Usar um equalizador só para esta a&ba",
             ]
             .map(tr);
             let title = tr("Equalizador");
-            let answer = dialogs::list(&self.ui.frame, &title, &tr("Prese&t:"), &names, selected, &actions);
+            let turned_off = Rc::new(Cell::new(false));
+            let checks = self.equalizer_checks(&presets, turned_off.clone());
+            let extras = Extras { checks: Some(checks), ..Extras::default() };
+            let label = tr("Prese&t:");
+            let answer = dialogs::list_with(&self.ui.frame, &title, &label, &names, selected, &actions, extras);
             let (action, preset) = match answer {
                 ListAnswer::Cancelled => return,
+                // Quem desligou aqui e deu OK quer sair com ele desligado.
+                ListAnswer::Chosen(_) if turned_off.get() => return,
                 ListAnswer::Chosen(row) => {
                     self.use_preset(&presets[row].id, &shown_name(&presets[row]));
                     return;
@@ -78,9 +83,7 @@ impl App {
             };
             focus = Some(preset.id.clone());
             match action {
-                0 if current.is_some() => return self.disable_equalizer(),
-                0 => return self.use_preset(&preset.id, &shown_name(&preset)),
-                1 => {
+                0 => {
                     let title = tr("Novo preset do equalizador");
                     let intro = tr("Crie um preset personalizado. Ele fica salvo nas preferências.");
                     let name = free_name(&tr("Preset personalizado"), &presets);
@@ -90,25 +93,47 @@ impl App {
                     focus = self.create_preset(title, intro, base, &presets).or(focus);
                 }
                 // Um embutido não muda: o que se edita é uma cópia dele.
-                2 if is_builtin(&preset) => {
+                1 if is_builtin(&preset) => {
                     let intro = tr("Crie uma cópia editável do preset selecionado.");
                     let name = free_name(&tr!("{name} personalizado", name = shown_name(&preset)), &presets);
                     let base = renamed(&preset, name);
                     let title = tr("Salvar cópia do preset embutido");
                     focus = self.create_preset(title, intro, base, &presets).or(focus);
                 }
-                2 => self.edit_preset(preset, &presets),
-                3 => {
+                1 => self.edit_preset(preset, &presets),
+                2 => {
                     let title = tr!("Duplicar preset: {name}", name = shown_name(&preset));
                     let intro = tr("Crie uma cópia editável do preset selecionado.");
                     let name = free_name(&tr!("{name} personalizado", name = shown_name(&preset)), &presets);
                     focus = self.create_preset(title, intro, renamed(&preset, name), &presets).or(focus);
                 }
-                4 => self.delete_preset(&preset),
-                5 => self.choose_effect(),
-                6 => self.choose_compressor(),
-                _ => self.toggle_own_equalizer(),
+                3 => self.delete_preset(&preset),
+                4 => self.choose_effect(),
+                _ => self.choose_compressor(),
             }
+        }
+    }
+
+    /// As caixas de ligar o equalizador e de separar o desta aba.
+    fn equalizer_checks(self: &Rc<Self>, presets: &[Preset], turned_off: Rc<Cell<bool>>) -> Checks {
+        let values = |app: &App| vec![app.current_preset().is_some(), app.state.borrow().playing().equalizer_custom];
+        let (app, presets) = (self.clone(), presets.to_vec());
+        Checks {
+            labels: ["Ativar &equalizador", "Usar um equalizador só para esta a&ba"].map(tr).to_vec(),
+            values: values(self),
+            change: Box::new(move |index, on, row| {
+                match row.and_then(|row| presets.get(row)) {
+                    _ if index == 1 => app.toggle_own_equalizer(),
+                    Some(preset) if on => app.use_preset(&preset.id, &shown_name(preset)),
+                    _ => app.disable_equalizer(),
+                }
+                let values = values(&app);
+                // Só a primeira caixa desliga: depois dela, o OK não liga de novo.
+                if index == 0 {
+                    turned_off.set(!values[0]);
+                }
+                values
+            }),
         }
     }
 

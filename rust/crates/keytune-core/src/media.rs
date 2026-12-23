@@ -12,7 +12,7 @@ use std::time::SystemTime;
 use crate::constants::{AUDIO_EXTENSIONS, VIDEO_EXTENSIONS};
 use crate::paths::{basename, display_name, file_stem};
 
-const REMOTE_PREFIXES: [&str; 6] = ["http://", "https://", "rtsp://", "mms://", "ftp://", "file://"];
+const REMOTE_PREFIXES: [&str; 7] = ["http://", "https://", "rtsp://", "rtmp://", "mms://", "ftp://", "file://"];
 
 pub fn is_remote(path: &str) -> bool {
     let path = path.trim().to_lowercase();
@@ -263,7 +263,13 @@ pub fn write_m3u<'a>(
         if is_remote(item) {
             text.push_str(item);
         } else {
-            text.push_str(&relative(&normalize(Path::new(item)), folder).to_string_lossy());
+            let entry = relative(&normalize(Path::new(item)), folder);
+            let entry = entry.to_string_lossy();
+            // Uma linha que começa com "#" seria lida como comentário.
+            if entry.starts_with('#') {
+                text.push_str(if cfg!(windows) { ".\\" } else { "./" });
+            }
+            text.push_str(&entry);
         }
         text.push('\n');
     }
@@ -325,6 +331,19 @@ mod tests {
             read.items,
             [(one, Some("Um, dois".into())), (two, None), ("https://x/y".into(), Some("Rádio".into()))]
         );
+    }
+
+    #[test]
+    fn playlist_keeps_odd_names_and_streams() {
+        let base = tempfile::tempdir().unwrap();
+        let base = base.path().canonicalize().unwrap();
+        let song = base.join("#41.mp3");
+        touch(&song);
+        let song = song.to_string_lossy().into_owned();
+        let file = base.join("minha.m3u8");
+        write_m3u(&file, [(song.as_str(), ""), ("rtmp://servidor/radio", "")], None).unwrap();
+        let items: Vec<String> = read_m3u(&file).unwrap().items.into_iter().map(|(item, _)| item).collect();
+        assert_eq!(items, [song, "rtmp://servidor/radio".to_owned()]);
     }
 
     #[test]

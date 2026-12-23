@@ -226,6 +226,11 @@ impl App {
 
     /// Entra numa pasta. O que está na lista fica até a nova chegar.
     fn explore(self: &Rc<Self>, path: String, selected: Option<String>) {
+        self.explore_from(path, selected, false);
+    }
+
+    /// `returning`: volta de uma pasta que não abriu. Se esta também não abrir, vai para a raiz.
+    fn explore_from(self: &Rc<Self>, path: String, selected: Option<String>, returning: bool) {
         let (ticket, sort, descending, before, is_empty) = {
             let mut shown = self.explorer.borrow_mut();
             shown.ticket += 1;
@@ -249,13 +254,15 @@ impl App {
                     } else {
                         tr!("Não foi possível carregar a pasta selecionada: {error}.", error = error)
                     };
-                    app.announce(text, Notice::Errors);
+                    if !returning {
+                        app.announce(text, Notice::Errors);
+                    }
                     // Volta para onde se estava; se foi essa que sumiu, para a raiz.
-                    let back = if before == path { String::new() } else { before };
+                    let back = if returning || before == path { String::new() } else { before };
                     if path.is_empty() {
                         app.put_nodes(Vec::new(), None, "Nenhuma pasta ou mídia nesta localização.");
                     } else {
-                        app.explore(back, Some(path));
+                        app.explore_from(back, Some(path), true);
                     }
                 }
             }

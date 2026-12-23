@@ -64,7 +64,7 @@ impl App {
         let icon = slot.get_or_insert_with(|| {
             let icon = TaskBarIcon::builder().build();
             let size = Some(Size::new(16, 16));
-            if let Some(picture) = ArtProvider::get_bitmap(ArtId::ExecutableFile, ArtClient::Other, size) {
+            if let Some(picture) = ArtProvider::get_bitmap(ArtId::ExecutableFile, ArtClient::Menu, size) {
                 icon.set_icon(&picture, "KeyTune");
             }
             #[cfg(any(windows, target_os = "linux"))]

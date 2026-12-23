@@ -78,7 +78,7 @@ impl App {
             let settings = &state.settings;
             (
                 is_on(&state),
-                settings.text("audio_output_device_id").to_owned(),
+                state.output_device(),
                 settings.text("monitor_output_device_id").to_owned(),
                 state.monitor_volume,
             )

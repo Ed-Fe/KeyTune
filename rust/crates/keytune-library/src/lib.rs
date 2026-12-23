@@ -645,7 +645,8 @@ impl Library {
         };
         let transaction = self.db.transaction()?;
         let mut count = 0;
-        for (id, _) in local.iter().filter(|(_, path)| gone(path)) {
+        // Um endereço gravado como arquivo por uma versão anterior não é um arquivo que sumiu.
+        for (id, _) in local.iter().filter(|(_, path)| !is_remote(path) && gone(path)) {
             count += transaction.execute("DELETE FROM media WHERE id = ?", [id])?;
         }
         transaction.commit()?;
@@ -818,7 +819,9 @@ mod tests {
         let mut library = library();
         let gone = folder.path().join("some.mp3");
         library.register([(kept.to_str().unwrap(), ""), (gone.to_str().unwrap(), ""), ("https://x/y", "")]).unwrap();
+        library.save_station("rtmp://servidor/radio", "Rádio", "{}").unwrap();
+        library.db.execute("UPDATE media SET is_remote = 0 WHERE label = 'Rádio'", []).unwrap();
         assert_eq!(library.forget_missing().unwrap(), 1);
-        assert_eq!(library.statistics().unwrap().media, 2);
+        assert_eq!(library.statistics().unwrap().media, 3);
     }
 }

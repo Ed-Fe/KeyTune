@@ -38,6 +38,18 @@ struct Tracking {
     next_save_ms: i64,
 }
 
+/// O nome da mídia sem o "parou em 12:34" que algumas listas mostram junto. Ele não
+/// pode ir para o banco: viraria o nome dela.
+fn without_position(label: &str) -> &str {
+    let shown = tr("{item} — parou em {position}");
+    let mark = shown.split("{item}").nth(1).and_then(|rest| rest.split("{position}").next()).unwrap_or_default();
+    let is_time = |rest: &str| rest.starts_with(|character: char| character.is_ascii_digit());
+    match label.split_once(mark) {
+        Some((name, rest)) if !mark.trim().is_empty() && !name.is_empty() && is_time(rest) => name,
+        _ => label,
+    }
+}
+
 fn unavailable() -> String {
     tr("A biblioteca inteligente não está disponível agora.")
 }
@@ -458,7 +470,8 @@ impl App {
                         } else {
                             position
                         };
-                        tr!("{item} — parou em {position}", item = media.label, position = position)
+                        let name = without_position(&media.label);
+                        tr!("{item} — parou em {position}", item = name, position = position)
                     };
                     let items = found.iter().map(|media| (media.path.clone(), label(media))).collect();
                     app.open_items(&tr("Continuar ouvindo"), items, 0, text.replace("{count}", &count.to_string()));
@@ -499,10 +512,12 @@ impl App {
             let shown = shown.clone();
             app.ask_library(
                 move |library| library.search(&query, scopes[choice]),
-                move |_, found| {
+                move |app, found| {
                     let found = found.unwrap_or_default();
                     let count = found.len();
                     let status = if count == 0 {
+                        // O foco fica no texto: sem a fala, a busca pareceria não ter respondido.
+                        app.announce(tr("Nenhum item encontrado na biblioteca."), Notice::Answer);
                         tr("Nenhum item encontrado na biblioteca.")
                     } else {
                         trn(
@@ -890,7 +905,7 @@ impl App {
     }
 
     fn playing_label(&self) -> String {
-        self.state.borrow().playing().current_label().unwrap_or_default().to_owned()
+        without_position(self.state.borrow().playing().current_label().unwrap_or_default()).to_owned()
     }
 
     /// Guarda onde a mídia atual está. `leaving`: antes de trocar ou fechar.
@@ -934,5 +949,17 @@ impl App {
                 self.tell_library(move |library| library.forget_position(&path));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_stopping_point_is_not_part_of_the_name() {
+        let twice = "Livro — parou em 12:34 de 1:00:00 — parou em 20:10 de 1:00:00";
+        assert_eq!([without_position("Livro — parou em 12:34"), without_position(twice)], ["Livro", "Livro"]);
+        assert_eq!(without_position("Ela — parou em casa"), "Ela — parou em casa");
     }
 }

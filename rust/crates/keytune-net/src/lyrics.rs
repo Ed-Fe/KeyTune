@@ -77,7 +77,9 @@ fn best(records: &Value, seconds: f64) -> Option<Lyrics> {
         seconds <= 0.0 || duration <= 0.0 || (duration - seconds).abs() > TOLERANCE_SECONDS
     };
     let found = records.as_array()?.iter().filter(|record| !instrumental(record) && read(record).is_some());
-    found.min_by_key(|record| far(record)).and_then(read)
+    // Primeiro a duração certa; entre iguais, a letra que acompanha a música.
+    let plain = |record: &Value| !matches!(read(record), Some(Lyrics::Text(_, lines)) if !lines.is_empty());
+    found.min_by_key(|record| (far(record), plain(record))).and_then(read)
 }
 
 fn search(query: &[(&str, &str)], seconds: f64) -> Result<Option<Lyrics>> {
@@ -147,7 +149,9 @@ mod tests {
         ]);
         let lines = lrc::parse("[00:01]linha um\n[00:02][00:09]linha dois");
         assert_eq!(best(&records, 200.0), Some(Lyrics::Text("linha um\nlinha dois\nlinha dois".into(), lines)));
-        assert_eq!(best(&records, 0.0), Some(Lyrics::Text("errada".into(), Vec::new())));
+        // Sem saber a duração, a sincronizada vale mais; com ela, só entre as que combinam.
+        assert_eq!(best(&records, 0.0), best(&records, 200.0));
+        assert_eq!(best(&records, 100.0), Some(Lyrics::Text("errada".into(), Vec::new())));
         assert_eq!(best(&json!({"erro": 1}), 0.0), None);
     }
 }

@@ -251,8 +251,9 @@ impl App {
     /// Solta do player um arquivo que vai ser regravado.
     fn release_for_writing(&self, plan: &[(String, Changes)]) -> Option<Paused> {
         let mut state = self.state.borrow_mut();
-        let deck = state.deck.as_mut()?;
         // Com uma passagem preparada, a próxima faixa também está aberta.
+        state.drop_next_track();
+        let deck = state.deck.as_mut()?;
         deck.settle();
         let player = deck.active().state();
         let path = player.path.clone().filter(|path| plan.iter().any(|(changed, _)| changed == path))?;

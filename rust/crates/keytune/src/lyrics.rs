@@ -33,6 +33,8 @@ pub struct Panels {
     current: StaticText,
     read_line: CheckBox,
     copy: Button,
+    /// A caixa ao lado do tempo, que abre e fecha o painel.
+    switch: CheckBox,
 }
 
 /// A letra que está no painel.
@@ -56,7 +58,18 @@ pub struct Shown {
 const LEAD_MS: i64 = 200;
 const RETRY: Duration = Duration::from_secs(30);
 
-pub fn build(parent: &Panel) -> Panels {
+pub fn build_switch(parent: &Panel) -> CheckBox {
+    let switch = CheckBox::builder(parent).with_label(&tr("Letras")).build();
+    switch.set_accessibility_label(&tr("Painel de letras"));
+    switch.on_toggled(|_| {
+        if let Some(app) = crate::app::current() {
+            app.toggle_lyrics();
+        }
+    });
+    switch
+}
+
+pub fn build(parent: &Panel, switch: CheckBox) -> Panels {
     let panel = Panel::builder(parent).build();
     panel.set_name(&tr("Painel de letras"));
     let sizer = BoxSizer::builder(Orientation::Vertical).build();
@@ -90,7 +103,7 @@ pub fn build(parent: &Panel) -> Panels {
             app.copy_lyrics(&text.get_value(), "Letra completa copiada.");
         }
     });
-    Panels { panel, text, current, read_line, copy }
+    Panels { panel, text, current, read_line, copy, switch }
 }
 
 impl Panels {
@@ -130,6 +143,8 @@ impl App {
             self.follow_lyrics(false);
         }
         ui.panel.show(open);
+        ui.switch.set_value(open);
+        self.check_menu("toggle_lyrics", open);
         self.ui.root.layout();
         if open {
             ui.text.set_focus();
@@ -153,6 +168,25 @@ impl App {
             if shown.track == track && (waiting || shown.retry_at.is_none()) && shown.asked {
                 return;
             }
+        }
+        // Sem a duração viria a letra de outra versão: espera a mídia abrir.
+        if player.loading && track.is_some() {
+            let is_new = {
+                let mut shown = self.lyrics.borrow_mut();
+                let is_new = shown.track != track;
+                if is_new {
+                    shown.ticket += 1;
+                    shown.track = track;
+                    shown.retry_at = None;
+                }
+                shown.asked = false;
+                is_new
+            };
+            if is_new {
+                self.ui.lyrics.text.set_accessibility_label(&tr!("Letra da música {info}", info = name));
+                self.put_lyrics(&tr("Buscando letra..."), Vec::new());
+            }
+            return;
         }
         let ticket = {
             let mut shown = self.lyrics.borrow_mut();

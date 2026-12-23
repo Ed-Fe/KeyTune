@@ -169,6 +169,15 @@ pub struct Attempt {
     pub announcement: Option<String>,
     /// Pulos automáticos seguidos.
     pub failures: usize,
+    /// Passagem que começou sozinha perto do fim, e não a pedido da pessoa.
+    pub automatic: bool,
+}
+
+/// Uma mídia da internet cujo endereço ainda está sendo localizado.
+pub struct Resolving {
+    pub path: String,
+    /// A pessoa pausou antes de ela abrir: abre pausada.
+    pub paused: bool,
 }
 
 pub struct State {
@@ -191,8 +200,7 @@ pub struct State {
     pub sleep_warned: i64,
     pub last_search: String,
     pub last_chapter: Option<usize>,
-    /// A mídia da internet que ainda está sendo localizada.
-    pub resolving: Option<String>,
+    pub resolving: Option<Resolving>,
     pub ready: bool,
 }
 
@@ -206,10 +214,61 @@ impl State {
     }
 
     pub fn player(&self) -> PlayerState {
-        if let Some(path) = &self.resolving {
-            return PlayerState { path: Some(path.clone()), loading: true, ..PlayerState::default() };
+        if let Some(Resolving { path, paused }) = &self.resolving {
+            return PlayerState { path: Some(path.clone()), loading: true, paused: *paused, ..PlayerState::default() };
         }
         self.deck.as_ref().map(|deck| deck.active().state()).unwrap_or_default()
+    }
+
+    /// Guarda onde a mídia atual está, se é ela mesma que o player tem aberta.
+    pub fn keep_position(&mut self) {
+        let player = self.player();
+        let same = player.path.as_deref() == self.playing().current_path();
+        if let (Some(position), true, false, false) = (player.position_ms, same, player.ended, player.loading) {
+            let was_playing = self.playing().was_playing();
+            self.playing_mut().remember_position(position, was_playing);
+        }
+    }
+
+    /// Pausa ou retoma, mesmo uma mídia que ainda está abrindo.
+    pub fn set_paused(&mut self, paused: bool) {
+        // Enquanto ela abre não há posição: vale a que foi pedida.
+        let position = self.player().position_ms.unwrap_or_else(|| self.playing().position_ms());
+        self.playing_mut().remember_position(position, !paused);
+        if let Some(resolving) = &mut self.resolving {
+            resolving.paused = paused;
+        } else if let Some(deck) = &mut self.deck {
+            if paused {
+                deck.fade_out(|player| player.set_paused(true));
+            } else {
+                deck.active().set_paused(false);
+            }
+        }
+    }
+
+    /// Se a faixa seguinte já foi pedida para a passagem e ainda não abriu.
+    pub fn next_track_is_opening(&self) -> bool {
+        self.deck.as_ref().is_some_and(|deck| deck.pending_load().is_some())
+    }
+
+    /// Desiste da faixa seguinte que ainda abria: a playlist volta à que toca.
+    pub fn drop_next_track(&mut self) {
+        if !self.next_track_is_opening() {
+            return;
+        }
+        if let Some(deck) = &mut self.deck {
+            deck.cancel_pending();
+        }
+        let attempt = std::mem::take(&mut self.attempt);
+        if let Some(before) = attempt.before {
+            self.playing_mut().restore(before);
+        }
+    }
+
+    /// O dispositivo por onde a música sai agora. Vazio é o padrão do sistema.
+    pub fn output_device(&self) -> String {
+        let saved = || self.settings.text("audio_output_device_id");
+        self.deck.as_ref().map_or_else(saved, Deck::output_device).to_owned()
     }
 
     /// Se há mídia no player, tocando ou pausada.
@@ -444,6 +503,7 @@ impl App {
                 ("autoplay_next", state.settings.bool("autoplay_next")),
                 ("toggle_read_subtitles", state.settings.bool("read_subtitles")),
                 ("toggle_autodj", state.settings.bool("autodj_enabled")),
+                ("toggle_lyrics", self.ui.lyrics.panel().is_shown()),
             ];
             (custom, checks)
         };
@@ -477,11 +537,7 @@ impl App {
         let (visible, explorer) = (self.visible_tab(), self.explorer_session());
         let session = {
             let mut state = self.state.borrow_mut();
-            let player = state.player();
-            if let (Some(position), false) = (player.position_ms, player.loading) {
-                let was_playing = state.playing().was_playing();
-                state.playing_mut().remember_position(position, was_playing);
-            }
+            state.keep_position();
             let (volume, rate, pitch) = (state.volume, state.rate, state.pitch);
             let monitor_volume = state.monitor_volume;
             let size = state.settings.bool("remember_window_size").then(|| self.ui.frame.get_size());
@@ -515,6 +571,7 @@ impl App {
         if self.closing.replace(true) {
             return;
         }
+        self.state.borrow_mut().drop_next_track();
         self.save_session();
         self.save_settings();
         self.timers.borrow_mut().clear();

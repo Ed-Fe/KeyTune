@@ -37,6 +37,8 @@ struct State {
     volume: i64,
     rate: f64,
     deck: Option<Deck>,
+    /// O arquivo atual não abriu.
+    failed: bool,
 }
 
 struct Quick {
@@ -118,7 +120,8 @@ pub fn open(settings: Settings, storage: PathBuf, paths: Vec<String>) {
     sizer.add(&hint, 0, side, 10);
     panel.set_sizer(sizer, true);
 
-    let state = State { paths, index: 0, volume: first_volume(&settings, &storage), rate: 1.0, deck: None };
+    let volume = first_volume(&settings, &storage);
+    let state = State { paths, index: 0, volume, rate: 1.0, deck: None, failed: false };
     let quick = Rc::new(Quick {
         frame,
         title,
@@ -156,6 +159,18 @@ impl Quick {
         self.resume.on_click(|_| {
             if let Some(quick) = current() {
                 quick.continue_in_full();
+            }
+        });
+        // O botão toma para si qualquer Enter, antes da janela: Ctrl+Enter é visto aqui.
+        self.play.on_char_hook(|event| {
+            let shortcut = Key::from_event(&event).and_then(|key| key.shortcut());
+            match current().filter(|_| shortcut.as_deref() == Some("Ctrl+Enter")) {
+                Some(quick) => {
+                    // Sem isto o botão ainda receberia o Enter, e pausaria.
+                    event.skip(false);
+                    quick.continue_later();
+                }
+                None => event.skip(true),
             }
         });
         self.frame.on_char_hook(|event| {
@@ -230,6 +245,7 @@ impl Quick {
         self.show_name();
         {
             let mut state = self.state.borrow_mut();
+            state.failed = false;
             let State { paths, index, deck, .. } = &mut *state;
             if let (Some(deck), Some(path)) = (deck, paths.get(*index)) {
                 deck.load(Media::new(path.as_str()), start_ms, false);
@@ -270,26 +286,41 @@ impl Quick {
                 self.time.set_label(&error.to_string());
                 self.show_playing(false);
             }
-            DeckEvent::Player(_, Event::Ended { load: ended }) if ended == load => {
-                let more = {
-                    let mut state = self.state.borrow_mut();
-                    let more = state.index + 1 < state.paths.len();
-                    state.index += usize::from(more);
-                    more
-                };
-                if more { self.load(0) } else { self.show_playing(false) }
-            }
+            DeckEvent::Player(_, Event::Ended { load: ended }) if ended == load => self.load_next(),
             DeckEvent::Player(_, Event::Failed { load: failed, detail }) if failed == load => {
-                self.show_playing(false);
+                self.state.borrow_mut().failed = true;
                 self.announce(tr!("Não foi possível reproduzir a mídia: {detail}.", detail = detail), Notice::Errors);
+                self.load_next();
+            }
+            DeckEvent::Player(_, Event::DevicesChanged) => {
+                if let Some(deck) = &mut self.state.borrow_mut().deck {
+                    deck.follow_devices(self.settings.text("audio_output_device_id"));
+                }
             }
             _ => {}
         }
     }
 
+    /// Passa ao arquivo seguinte, se há um.
+    fn load_next(&self) {
+        let more = {
+            let mut state = self.state.borrow_mut();
+            let more = state.index + 1 < state.paths.len();
+            state.index += usize::from(more);
+            more
+        };
+        if more { self.load(0) } else { self.show_playing(false) }
+    }
+
+    /// Nada toca nem está pausado: tocar é abrir de novo.
+    fn is_stopped(&self) -> bool {
+        let player = self.player();
+        player.ended || player.path.is_none() || self.state.borrow().failed
+    }
+
     fn toggle(&self) {
         let player = self.player();
-        let stopped = player.ended || player.path.is_none();
+        let stopped = self.is_stopped();
         if stopped {
             self.load(0);
         } else if let Some(deck) = &mut self.state.borrow_mut().deck {
@@ -354,7 +385,7 @@ impl Quick {
 
     fn status(&self) -> String {
         let player = self.player();
-        let doing = tr(if player.paused || player.ended { "pausado" } else { "tocando" });
+        let doing = tr(if player.paused || self.is_stopped() { "pausado" } else { "tocando" });
         let mut parts = vec![tr!("{name}, {state}.", name = self.name(), state = doing), self.position()];
         let state = self.state.borrow();
         if state.paths.len() > 1 {
@@ -423,22 +454,35 @@ impl Quick {
     }
 
     fn continue_in_full(&self) {
-        let ended = self.player().ended;
+        let stopped = self.is_stopped();
         let (paths, adopted) = {
             let mut state = self.state.borrow_mut();
             let paths = state.paths[state.index..].to_vec();
             let (volume, rate) = (state.volume, state.rate);
-            let deck = state.deck.take().filter(|_| !ended);
+            let deck = state.deck.take().filter(|_| !stopped);
             (paths.clone(), deck.map(|deck| Adopted { deck, paths, volume, rate }))
         };
         self.hand_over(if adopted.is_some() { Vec::new() } else { paths }, adopted);
     }
 
+    /// O botão em uso não pode sumir enquanto trata a própria tecla.
+    fn continue_later(&self) {
+        call_after(Box::new(|| {
+            if let Some(quick) = current() {
+                quick.continue_in_full();
+            }
+        }));
+    }
+
     fn hand_over(&self, paths: Vec<String>, adopted: Option<Adopted>) {
         QUICK.with(|slot| slot.borrow_mut().take());
-        self.release();
+        self.timers.borrow_mut().clear();
+        let deck = self.state.borrow_mut().deck.take();
+        drop(deck);
         let startup = Startup::new(std::time::Instant::now(), false);
         crate::window::open(self.settings.clone(), self.storage.clone(), paths, startup, adopted);
+        // Só some depois de a outra aparecer: no meio, o foco iria para outro programa.
+        self.frame.show(false);
         self.frame.destroy();
     }
 }

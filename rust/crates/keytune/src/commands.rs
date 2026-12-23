@@ -253,7 +253,7 @@ impl App {
             "recent_folders" => self.open_recent("recent_folders", "Pastas recentes"),
             "recent_playlists" => self.open_recent("recent_playlists", "Playlists recentes"),
             "copy_selection" => self.copy_selection(),
-            "copy_selection_path" => self.copy_selection(),
+            "copy_selection_path" => self.copy_selection_path(),
             "copy_playing_path" => self.copy_playing(),
             "paste" => self.paste(OpenMode::Here),
             "paste_without_playing" => self.paste(OpenMode::Append),
@@ -389,7 +389,9 @@ impl App {
         let title = self.state.borrow().tabs[tab].playlist.title.clone();
         let is_playing = self.state.borrow().playing_tab == tab;
         if is_playing {
-            self.state.borrow_mut().resolving = None;
+            let mut state = self.state.borrow_mut();
+            state.resolving = None;
+            state.drop_next_track();
         }
         if is_playing && let Some(deck) = &mut self.state.borrow_mut().deck {
             deck.stop();
@@ -438,6 +440,8 @@ impl App {
         }
         {
             let mut state = self.state.borrow_mut();
+            state.resolving = None;
+            state.drop_next_track();
             state.playing_mut().remember_position(0, false);
             // A aba do arquivo avulso esvazia e continua pronta para o próximo.
             if state.playing().standalone_tab {
@@ -482,15 +486,18 @@ impl App {
         let (removed, was_playing, left) = {
             let mut state = self.state.borrow_mut();
             let playing_tab = state.playing_tab == tab;
+            if playing_tab {
+                state.drop_next_track();
+            }
             let playlist = &mut state.tabs[tab].playlist;
             let was_playing = playing_tab && playlist.current_index().is_some_and(|index| rows.contains(&index));
             let removed = playlist.remove(rows);
             let left = playlist.len();
-            if removed
-                && was_playing
-                && let Some(deck) = &mut state.deck
-            {
-                deck.stop();
+            if removed && was_playing {
+                state.resolving = None;
+                if let Some(deck) = &mut state.deck {
+                    deck.stop();
+                }
             }
             (removed, was_playing, left)
         };
@@ -698,14 +705,28 @@ impl App {
         }
     }
 
-    fn copy_selection(&self) {
+    fn selected_paths(&self) -> Vec<String> {
         let tab = self.playlist_tab();
-        let Some(page) = self.page(tab) else { return };
-        let paths: Vec<String> = {
-            let state = self.state.borrow();
-            let items = state.tabs[tab].playlist.items();
-            selected_rows(&page.list).iter().filter_map(|row| items.get(*row).cloned()).collect()
+        let Some(page) = self.page(tab) else { return Vec::new() };
+        let state = self.state.borrow();
+        let items = state.tabs[tab].playlist.items();
+        selected_rows(&page.list).iter().filter_map(|row| items.get(*row).cloned()).collect()
+    }
+
+    /// Copia os caminhos como texto, e não os arquivos.
+    fn copy_selection_path(&self) {
+        let paths = self.selected_paths();
+        let message = match paths.as_slice() {
+            [] => return self.announce(tr("Nenhum item selecionado para copiar."), Notice::Errors),
+            [path] if keytune_core::media::is_remote(path) => tr("Link copiado."),
+            [_] => tr("Caminho copiado."),
+            paths => tr!("{count} itens copiados.", count = paths.len()),
         };
+        self.copy_text(&paths.join("\n"), message);
+    }
+
+    fn copy_selection(&self) {
+        let paths = self.selected_paths();
         match paths.len() {
             0 => self.announce(tr("Nenhum item selecionado para copiar."), Notice::Errors),
             1 => self.copy_files(&paths, tr("Item copiado.")),
@@ -744,7 +765,26 @@ impl App {
 
     // Busca na lista
 
+    /// Se há uma lista à vista para localizar; senão avisa. As abas de rádios,
+    /// podcasts e YouTube têm a busca delas.
+    fn can_search_items(&self) -> bool {
+        let has_items = if self.is_explorer_focused() {
+            !self.explorer_labels().is_empty()
+        } else {
+            let state = self.state.borrow();
+            let tab = &state.tabs[self.visible_tab()];
+            tab.screen.is_none() && !tab.playlist.is_empty()
+        };
+        if !has_items {
+            self.announce(tr("Não há itens para localizar nesta aba."), Notice::Errors);
+        }
+        has_items
+    }
+
     fn find_item(&self) {
+        if !self.can_search_items() {
+            return;
+        }
         let in_explorer = self.is_explorer_focused();
         let last = self.state.borrow().last_search.clone();
         let Some(text) = dialogs::ask_text(&self.ui.frame, &tr("Localizar item"), &tr("&Localizar"), &last) else {
@@ -762,7 +802,7 @@ impl App {
     fn repeat_search(&self, forward: bool) {
         if self.state.borrow().last_search.is_empty() {
             self.find_item()
-        } else {
+        } else if self.can_search_items() {
             self.search(self.is_explorer_focused(), forward, false)
         }
     }
@@ -1103,6 +1143,7 @@ impl App {
             deck.set_output_device(&id);
         }
         self.set_setting("audio_output_device_id", id);
+        self.refresh_monitor();
         let text = if index == 0 {
             tr("Dispositivo de áudio alterado para o padrão do sistema.")
         } else {
@@ -1163,14 +1204,12 @@ impl App {
             return;
         }
         let folder = self.state.borrow().settings.text("last_open_dir").to_owned();
-        let paths = dialogs::open_files(&self.ui.frame, &tr("Escolha o arquivo de legenda"), &folder);
-        if let (Some(path), Some(deck)) = (paths.first(), &self.state.borrow().deck) {
-            deck.active().add_subtitle(path, true);
+        let Some(path) = dialogs::open_subtitle(&self.ui.frame, &folder) else { return };
+        if let Some(deck) = &self.state.borrow().deck {
+            deck.active().add_subtitle(&path, true);
         }
-        if let Some(path) = paths.first() {
-            let name = keytune_core::paths::basename(path);
-            self.announce(tr!("Legenda carregada: {name}.", name = name), Notice::Confirmations);
-        }
+        let name = keytune_core::paths::basename(&path);
+        self.announce(tr!("Legenda carregada: {name}.", name = name), Notice::Confirmations);
     }
 
     // Temporizador
@@ -1201,6 +1240,10 @@ impl App {
             let mut state = self.state.borrow_mut();
             state.sleep_timer = Some(timer);
             state.sleep_warned = 0;
+            // O fim é o da faixa que se ouve, e não o da que ia entrar.
+            if timer == SleepTimer::EndOfTrack && state.attempt.automatic {
+                state.drop_next_track();
+            }
         }
         let text = match timer {
             SleepTimer::EndOfTrack => sleep_timer_text(timer),
@@ -1235,10 +1278,8 @@ impl App {
                 let player = state.player();
                 let playing = player.path.is_some() && !player.paused && !player.ended;
                 if playing {
-                    state.playing_mut().remember_position(player.position_ms.unwrap_or(0), false);
-                    if let Some(deck) = &mut state.deck {
-                        deck.fade_out(|player| player.set_paused(true));
-                    }
+                    state.drop_next_track();
+                    state.set_paused(true);
                 }
                 playing
             };

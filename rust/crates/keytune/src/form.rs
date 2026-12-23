@@ -145,6 +145,11 @@ impl Form {
         self.0.iter().filter(|(_, control)| off(control)).map(|(id, _)| (*id).to_owned()).collect()
     }
 
+    /// Se o formulário tem os itens da lista `list`.
+    pub fn has_switches(&self, list: &str) -> bool {
+        self.0.iter().any(|(_, control)| matches!(control, Control::Switch(name, _) if *name == list))
+    }
+
     /// Um campo que não se aplica fica desligado, nunca some.
     pub fn enable(&self, key: &str, enabled: bool) {
         for (_, control) in self.0.iter().filter(|(name, _)| *name == key) {

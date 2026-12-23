@@ -38,7 +38,15 @@ pub enum DeckEvent {
     Player(Slot, Event),
 }
 
-type Then = Box<dyn FnOnce(&Player) + Send>;
+/// O que aconteceu com o dispositivo de som preferido.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeviceChange {
+    Same,
+    Lost,
+    Restored,
+}
+
+type Then =Box<dyn FnOnce(&Player) + Send>;
 type AfterFade = Arc<Mutex<Option<Then>>>;
 type Notify = Arc<dyn Fn(DeckEvent) + Send + Sync>;
 
@@ -196,6 +204,11 @@ impl Deck {
     /// Encerra a passagem já: fica só o player ativo, no volume dele.
     pub fn settle(&mut self) {
         self.cancel_pending();
+        self.end_crossfade();
+    }
+
+    /// Encerra só a passagem já começada. Uma faixa ainda por abrir continua esperada.
+    fn end_crossfade(&mut self) {
         if std::mem::take(&mut self.fading) {
             self.fade.fetch_add(1, Ordering::SeqCst);
             if let Some(other) = self.player(self.active.other()) {
@@ -209,7 +222,7 @@ impl Deck {
         self.volume = volume;
         // Durante a passagem o volume novo encerra a rampa: a faixa que entra
         // já é a que a pessoa ouve.
-        self.settle();
+        self.end_crossfade();
         // Mudar o volume no meio do esmaecer não pode cancelar a pausa pedida.
         if let Some(then) = self.take_after_fade() {
             then(self.active());
@@ -229,7 +242,7 @@ impl Deck {
         self.gain = gain;
         let pausing = self.after_fade.lock().unwrap_or_else(PoisonError::into_inner).is_some();
         if !pausing {
-            self.settle();
+            self.end_crossfade();
             self.apply_volume();
         }
     }
@@ -306,6 +319,36 @@ impl Deck {
     pub fn set_output_device(&mut self, id: &str) {
         self.options.output_device = id.to_owned();
         self.each(|player| player.set_output_device(id));
+    }
+
+    /// O dispositivo em uso. Vazio é o padrão do sistema.
+    pub fn output_device(&self) -> &str {
+        &self.options.output_device
+    }
+
+    /// A lista de dispositivos mudou: usa `preferred` se ele está ligado, ou o padrão
+    /// do sistema enquanto não está.
+    pub fn follow_devices(&mut self, preferred: &str) -> DeviceChange {
+        let is_there = self.active().state().devices.iter().any(|device| device.id == preferred);
+        let target = if is_there { preferred } else { "" };
+        let change = match (self.options.output_device == target, is_there) {
+            (true, _) => DeviceChange::Same,
+            (false, true) => DeviceChange::Restored,
+            (false, false) => DeviceChange::Lost,
+        };
+        if change != DeviceChange::Same {
+            self.set_output_device(target);
+        }
+        self.each(Player::recover_output);
+        change
+    }
+
+    /// Mostra ou esconde a imagem, também nas próximas faixas.
+    pub fn set_video(&mut self, enabled: bool) {
+        if self.options.video != enabled {
+            self.options.video = enabled;
+            self.each(|player| player.set_video(enabled));
+        }
     }
 
     pub fn set_window(&mut self, window: i64) {

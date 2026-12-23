@@ -174,6 +174,8 @@ const VIEW: &[Item] = &[
     Action("next_equalizer_preset", "Pró&ximo preset do equalizador\tCtrl+Alt+."),
     Action("previous_equalizer_preset", "&Preset anterior do equalizador\tCtrl+Alt+,"),
     Separator,
+    Check("toggle_lyrics", "Pain&el de letras\tCtrl+Alt+L"),
+    Separator,
     Action("open_youtube_music", "&KeyTube por aba\tCtrl+Shift+Y"),
     Action("open_youtube_notifications", "&Notificações do YouTube"),
     Action("open_radio", "&Rádios online por aba\tCtrl+Shift+N"),
@@ -289,7 +291,13 @@ pub fn id_for(command: &str) -> Option<Id> {
 /// informativo: teclas simples não podem ser aceleradores, senão deixariam de
 /// funcionar nos campos de texto.
 fn label(command: &str, text: &str, shortcut: &impl Fn(&str) -> Option<String>) -> String {
-    let translated = tr(text);
+    let mut translated = tr(text);
+    // O nome pode estar no catálogo sem o atalho, por não ser de um menu no Python.
+    if let Some((name, keys)) = text.split_once('\t').filter(|_| translated == text) {
+        let plain = name.replace('&', "");
+        let found = tr(&plain);
+        translated = format!("{}\t{keys}", if found == plain { name } else { &found });
+    }
     match (translated.split_once('\t'), shortcut(command)) {
         (Some((name, _)), Some(custom)) if custom.is_empty() => name.to_owned(),
         (Some((name, _)), Some(custom)) => format!("{name}\t{custom}"),
@@ -365,8 +373,11 @@ mod tests {
         let missing: Vec<_> = texts
             .into_iter()
             .filter(|text| {
-                let quoted = text.replace('\\', "\\\\").replace('\t', "\\t");
-                !template.contains(&format!("msgid \"{quoted}\""))
+                let known = |text: &str| {
+                    let quoted = text.replace('\\', "\\\\").replace('\t', "\\t");
+                    template.contains(&format!("msgid \"{quoted}\""))
+                };
+                !known(text) && !text.split_once('\t').is_some_and(|(name, _)| known(&name.replace('&', "")))
             })
             .collect();
         assert!(missing.is_empty(), "{missing:#?}");

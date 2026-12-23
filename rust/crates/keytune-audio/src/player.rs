@@ -137,7 +137,7 @@ enum Request {
     Rate(f64),
     Filters { chain: String, chain_with_replaygain: String, replaygain: String },
     OutputDevice(String),
-    ReloadOutput,
+    RecoverOutput,
     Window(i64),
     VideoTrack(bool),
     AudioTrack(i64),
@@ -267,8 +267,9 @@ impl Player {
         self.send(Request::OutputDevice(id.to_owned()));
     }
 
-    pub fn reload_output(&self) {
-        self.send(Request::ReloadOutput);
+    /// Volta a abrir a saída de som, se o MPV tinha ficado sem nenhuma.
+    pub fn recover_output(&self) {
+        self.send(Request::RecoverOutput);
     }
 
     pub fn set_window(&self, window: i64) {
@@ -354,6 +355,10 @@ fn set_output(handle: &Handle, id: &str) -> Result<(), String> {
 
 fn seconds(ms: i64) -> String {
     format!("{:.3}", ms as f64 / 1000.0)
+}
+
+fn milliseconds(seconds: Option<&str>) -> Option<i64> {
+    seconds.and_then(|text| text.parse::<f64>().ok()).map(|seconds| (seconds * 1000.0).round() as i64)
 }
 
 struct Worker {
@@ -455,7 +460,10 @@ impl Worker {
                 result
             }
             Request::OutputDevice(id) => set_output(&self.mpv, &id),
-            Request::ReloadOutput => self.mpv.command(&["ao-reload"]),
+            Request::RecoverOutput if self.mpv.get("current-ao").as_deref() == Some("null") => {
+                self.mpv.command(&["ao-reload"])
+            }
+            Request::RecoverOutput => Ok(()),
             Request::Window(window) => self.mpv.set("wid", &window.to_string()),
             Request::VideoTrack(enabled) => self.mpv.set("vid", if enabled { "auto" } else { "no" }),
             Request::AudioTrack(id) => self.mpv.set("aid", &id.to_string()),
@@ -589,7 +597,12 @@ impl Worker {
                 }
             }
             MpvEvent::FileLoaded if self.is_current() => {
-                if self.update(|state| state.loading = false) {
+                let duration = milliseconds(self.mpv.get("duration").as_deref()).filter(|ms| *ms > 0);
+                // Juntos: quem vê a mídia aberta já vê quanto ela dura.
+                if self.update(|state| {
+                    state.loading = false;
+                    state.duration_ms = duration;
+                }) {
                     // Os números que chegaram durante a abertura podiam ser da
                     // mídia anterior e foram ignorados.
                     for name in ["time-pos", "duration", "track-list", "chapter-list", "media-title", "seekable"] {
@@ -614,8 +627,7 @@ impl Worker {
 
     fn property(&mut self, name: &str, value: Option<&str>) {
         let flag = value == Some("yes");
-        let milliseconds =
-            value.and_then(|text| text.parse::<f64>().ok()).map(|seconds| (seconds * 1000.0).round() as i64);
+        let milliseconds = milliseconds(value);
         match name {
             // Sem aviso: a tela lê a posição quando precisa.
             "time-pos" => {
