@@ -12,6 +12,7 @@ path = "src/main.rs"
 [dependencies]
 keytune-audio = { path = "../keytune-audio" }
 keytune-core = { path = "../keytune-core" }
+keytune-library = { path = "../keytune-library" }
 serde_json = { workspace = true }
 wxdragon = "0.9.25"
 

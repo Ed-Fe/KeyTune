@@ -89,6 +89,9 @@ impl App {
             }
         };
         self.remember_recent(&opened);
+        let known =
+            opened.items.iter().map(|(path, label)| (path.clone(), label.clone().unwrap_or_default())).collect();
+        self.register_in_library(known);
         match mode {
             OpenMode::Append => self.append_items(opened.items),
             OpenMode::Play => {
@@ -106,7 +109,8 @@ impl App {
                 self.refresh_tab_title(tab);
                 self.show_tab(tab, false);
                 let announcement = Some(crate::commands::describe_tab(&self.state.borrow(), tab));
-                self.play_current(tab, 0, false, Attempt { announcement, ..Attempt::default() });
+                let start_ms = self.resume_position(tab);
+                self.play_current(tab, start_ms, false, Attempt { announcement, ..Attempt::default() });
             }
         }
     }

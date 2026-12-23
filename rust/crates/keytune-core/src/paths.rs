@@ -1,7 +1,7 @@
 //! Pastas do KeyTune e nomes de arquivo (`session.py` e `portable.py`).
 
 use std::env;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 const STORAGE_DIR: &str = "KeyTune";
 /// Nome da pasta nas primeiras versões, que usavam o VLC.
@@ -34,6 +34,28 @@ pub fn file_stem(name: &str) -> &str {
         Some(position) => &name[..name.len() - body.len() + position],
         None => name,
     }
+}
+
+/// O caminho completo, sem `.` nem `..` e sem consultar o disco (`os.path.abspath`).
+pub fn absolute(path: &str) -> PathBuf {
+    let full = std::path::absolute(path).unwrap_or_else(|_| PathBuf::from(path));
+    let mut result = PathBuf::new();
+    for component in full.components() {
+        match component {
+            Component::ParentDir => {
+                result.pop();
+            }
+            Component::CurDir => {}
+            other => result.push(other),
+        }
+    }
+    result
+}
+
+/// A chave que identifica um arquivo: no Windows, maiúsculas e barras não contam.
+pub fn file_key(path: &str) -> String {
+    let full = absolute(path).to_string_lossy().into_owned();
+    if cfg!(windows) { full.replace('/', "\\").to_lowercase() } else { full }
 }
 
 /// A pasta do programa quando ele roda no modo portátil.

@@ -2,12 +2,16 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod app;
+mod background;
 mod commands;
 mod dialogs;
 mod files;
 mod keys;
+mod library;
+mod marks;
 mod menu;
 mod playback;
+mod retrospective;
 mod speech;
 mod window;
 

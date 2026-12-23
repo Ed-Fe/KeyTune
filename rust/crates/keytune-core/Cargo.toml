@@ -12,7 +12,6 @@ serde_json = { workspace = true }
 unicode-normalization = "0.1"
 caseless = "0.2"
 uuid = { version = "1", features = ["v4"] }
-rusqlite = { version = "0.40", features = ["bundled"] }
 
 [dev-dependencies]
 tempfile = "3"

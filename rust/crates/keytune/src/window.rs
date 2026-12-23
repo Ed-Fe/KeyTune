@@ -199,6 +199,7 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
 
 fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool) {
     app.start_audio();
+    app.start_library();
     app.state.borrow_mut().ready = true;
     app.every(500, App::tick);
     app.every(1000, App::tick_sleep_timer);

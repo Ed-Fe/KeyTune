@@ -3,6 +3,7 @@
 //! Tudo aqui repete o comportamento da versão em Python (`src/player`). Os
 //! testes em `tests/` comparam com saídas geradas por ela.
 
+pub mod bookmarks;
 pub mod constants;
 pub mod i18n;
 pub mod media;

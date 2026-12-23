@@ -624,6 +624,7 @@ version = "3.0.0"
 dependencies = [
  "keytune-audio",
  "keytune-core",
+ "keytune-library",
  "prismer",
  "serde_json",
  "tempfile",
@@ -644,12 +645,21 @@ version = "3.0.0"
 dependencies = [
  "caseless",
  "fastrand",
- "rusqlite",
  "serde",
  "serde_json",
  "tempfile",
  "unicode-normalization",
  "uuid",
+]
+
+[[package]]
+name = "keytune-library"
+version = "3.0.0"
+dependencies = [
+ "keytune-core",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

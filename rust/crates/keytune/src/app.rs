@@ -4,11 +4,13 @@
 //! threads deles e respondem por [`post`].
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
 
 use keytune_audio::{Deck, State as PlayerState};
+use keytune_core::bookmarks::Bookmarks;
 use keytune_core::playlist::{Playlist, Snapshot};
 use keytune_core::session::Session;
 use keytune_core::settings::Settings;
@@ -17,6 +19,8 @@ use keytune_core::text::TypeAhead;
 use keytune_core::tr;
 use wxdragon::prelude::*;
 
+use crate::background::Waiting;
+use crate::library::LibraryState;
 use crate::speech::Speaker;
 
 /// As categorias de aviso das preferências (`announcements.py`).
@@ -67,6 +71,8 @@ pub struct Rows {
     pub current: Option<usize>,
     /// O aviso de lista vazia.
     pub placeholder: Option<String>,
+    /// O favorito e as estrelas, por linha.
+    pub marks: HashMap<usize, String>,
 }
 
 impl Rows {
@@ -76,7 +82,11 @@ impl Rows {
             return if row == 0 { text.clone() } else { String::new() };
         }
         let Some(label) = self.labels.get(row) else { return String::new() };
-        if self.current == Some(row) { format!("▶ {label}") } else { label.clone() }
+        let playing = if self.current == Some(row) { "▶ " } else { "" };
+        match self.marks.get(&row) {
+            Some(marks) => format!("{playing}{label} — {marks}"),
+            None => format!("{playing}{label}"),
+        }
     }
 }
 
@@ -175,6 +185,9 @@ pub struct App {
     pub state: RefCell<State>,
     pub speaker: Speaker,
     pub storage: PathBuf,
+    pub waiting: Waiting,
+    pub library: RefCell<LibraryState>,
+    pub bookmarks: RefCell<Bookmarks>,
     timers: RefCell<Vec<Timer<Frame>>>,
     last_status: RefCell<String>,
     closing: Cell<bool>,
@@ -207,6 +220,9 @@ impl App {
             ui,
             state: RefCell::new(state),
             speaker,
+            waiting: Waiting::default(),
+            library: RefCell::default(),
+            bookmarks: RefCell::new(Bookmarks::load(&storage)),
             storage,
             timers: RefCell::default(),
             last_status: RefCell::default(),
@@ -278,6 +294,7 @@ impl App {
             let old_current = rows.current;
             if changed {
                 rows.labels = playlist.labels().to_vec();
+                rows.marks.clear();
                 rows.placeholder = playlist.is_empty().then(|| tr!("Nenhum item nesta playlist."));
                 tab.type_ahead.set_labels(playlist.labels().iter().map(String::as_str));
                 tab.shown_revision = Some(playlist.revision());
@@ -298,6 +315,7 @@ impl App {
             if let Some(current) = current {
                 select_row(&page.list, current);
             }
+            self.refresh_marks(tab);
         } else if old_current != current {
             for row in [old_current, current].into_iter().flatten().filter(|row| *row < count) {
                 page.list.refresh_item(row as i64);
@@ -396,6 +414,7 @@ impl App {
         self.timers.borrow_mut().clear();
         // Fechar o MPV pode demorar; a janela some antes.
         self.ui.frame.show(false);
+        self.close_library();
         let deck = self.state.borrow_mut().deck.take();
         drop(deck);
     }

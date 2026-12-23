@@ -190,12 +190,11 @@ impl App {
 
     /// Toca a faixa atual de uma aba, que passa a ser a dona do som.
     pub fn play_current(self: &Rc<Self>, tab: usize, start_ms: i64, paused: bool, attempt: Attempt) {
+        if tab >= self.state.borrow().tabs.len() {
+            return;
+        }
         let window = {
             let mut state = self.state.borrow_mut();
-            if tab >= state.tabs.len() {
-                return;
-            }
-            self.keep_position(&mut state);
             state.playing_tab = tab;
             self.page_window(&state)
         };
@@ -239,16 +238,19 @@ impl App {
 
     /// Enter num item da lista.
     pub fn play_item(self: &Rc<Self>, tab: usize, index: usize) {
+        self.save_resume_position(true);
         let announcement = {
             let mut state = self.state.borrow_mut();
-            let Some(entry) = state.tabs.get_mut(tab) else { return };
-            if index >= entry.playlist.len() {
+            if state.tabs.get(tab).is_none_or(|entry| index >= entry.playlist.len()) {
                 return;
             }
+            self.keep_position(&mut state);
+            let entry = &mut state.tabs[tab];
             entry.playlist.select(index);
             describe_position(&entry.playlist)
         };
-        self.play_current(tab, 0, false, Attempt { announcement: Some(announcement), ..Attempt::default() });
+        let start_ms = self.resume_position(tab);
+        self.play_current(tab, start_ms, false, Attempt { announcement: Some(announcement), ..Attempt::default() });
     }
 
     /// Enter com o foco no player: a playlist à vista assume, de onde parou.
@@ -264,6 +266,8 @@ impl App {
         if empty {
             self.announce(tr("A playlist atual está vazia."), Notice::Errors);
         } else if !is_playing_tab {
+            self.save_resume_position(true);
+            self.keep_position(&mut self.state.borrow_mut());
             self.play_current(tab, position, false, Attempt::default());
         } else if paused {
             self.toggle_pause();
@@ -323,6 +327,7 @@ impl App {
 
     /// Faixa anterior ou próxima a pedido da pessoa.
     pub fn play_adjacent(self: &Rc<Self>, direction: Direction) {
+        self.save_resume_position(true);
         let (tab, moved, before) = {
             let mut state = self.state.borrow_mut();
             let tab = state.playing_tab;
@@ -358,7 +363,8 @@ impl App {
         let attempt = Attempt { direction: Some(direction), before: Some(before), announcement, failures: 0 };
         let crossfade = self.state.borrow().settings.bool("crossfade_on_manual_track_change");
         if !(crossfade && self.start_crossfade(self.crossfade_ms(), &attempt)) {
-            self.play_current(tab, 0, false, attempt);
+            let start_ms = self.resume_position(tab);
+            self.play_current(tab, start_ms, false, attempt);
         }
     }
 
@@ -481,6 +487,7 @@ impl App {
     // Fim e falha
 
     fn on_media_end(self: &Rc<Self>) {
+        self.save_resume_position(true);
         let (tab, mode, autoplay, sleeps) = {
             let mut state = self.state.borrow_mut();
             state.playing_mut().remember_position(0, false);
@@ -524,7 +531,8 @@ impl App {
                     announcement: Some(text),
                     failures: 0,
                 };
-                self.play_current(tab, 0, false, attempt);
+                let start_ms = self.resume_position(tab);
+                self.play_current(tab, start_ms, false, attempt);
             }
             Err(title) => self.announce(tr!("Playlist {title} finalizada.", title = title), Notice::Playback),
         }
@@ -769,6 +777,7 @@ impl App {
     /// Duas vezes por segundo: a barra de tempo e o que depende da posição.
     pub fn tick(self: &Rc<Self>) {
         self.refresh_time();
+        self.track_playback();
         self.maybe_crossfade();
         self.announce_chapter();
     }

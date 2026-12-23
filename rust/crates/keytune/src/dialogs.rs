@@ -3,6 +3,9 @@
 //! Cada campo é criado logo depois do rótulo dele. No Windows é essa ordem que
 //! dá o nome ao controle.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use keytune_core::i18n::tr;
 use wxdragon::prelude::*;
 
@@ -185,4 +188,173 @@ pub fn confirm(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
 pub fn ask_minutes(parent: &dyn WxWidget, title: &str) -> Option<i64> {
     let text = ask_text(parent, title, &tr("&Minutos personalizados"), "30")?;
     text.trim().parse().ok().map(|minutes: i64| minutes.clamp(1, 720))
+}
+
+/// Uma janela de busca: texto, filtro, lista e botões.
+pub struct Finder {
+    pub title: String,
+    pub query_label: String,
+    pub query: String,
+    pub choice_label: String,
+    /// Vazio quando não há filtro.
+    pub choices: Vec<String>,
+    pub list_label: String,
+    pub status: String,
+    /// Sem este botão, a lista se atualiza enquanto a pessoa digita.
+    pub search_button: Option<String>,
+    /// A primeira é a do Enter na lista.
+    pub actions: Vec<String>,
+}
+
+pub struct Found {
+    pub rows: Vec<String>,
+    pub status: String,
+    /// Leva o foco à lista, para o leitor de tela já ler o primeiro item.
+    pub focus_list: bool,
+}
+
+#[derive(Default)]
+pub struct FinderAnswer {
+    /// O botão que fechou a janela. `None` quando a pessoa desistiu.
+    pub action: Option<usize>,
+    pub row: Option<usize>,
+    pub query: String,
+}
+
+/// Mostra a busca. `search` recebe o texto, o filtro e por onde mostrar o que
+/// achou, na hora ou depois. `act` devolve `true` para manter a janela aberta.
+pub fn find(
+    parent: &dyn WxWidget,
+    finder: Finder,
+    search: impl Fn(String, usize, Rc<dyn Fn(Found)>) + 'static,
+    act: impl Fn(usize, Option<usize>, Rc<dyn Fn()>) -> bool + 'static,
+) -> FinderAnswer {
+    const SEARCH: i32 = 6999;
+    const FIRST_ACTION: i32 = 7000;
+    let dialog = new_dialog(parent, &finder.title, 640, 560);
+    let sizer = BoxSizer::builder(Orientation::Vertical).build();
+    let side = SizerFlag::Left | SizerFlag::Right | SizerFlag::Top;
+
+    let caption = StaticText::builder(&dialog).with_label(&finder.query_label).build();
+    let field = TextCtrl::builder(&dialog).with_value(&finder.query).with_style(TextCtrlStyle::ProcessEnter).build();
+    sizer.add(&caption, 0, side, MARGIN);
+    sizer.add(&field, 0, side | SizerFlag::Expand, MARGIN);
+    let choice = (!finder.choices.is_empty()).then(|| {
+        let caption = StaticText::builder(&dialog).with_label(&finder.choice_label).build();
+        let choice = Choice::builder(&dialog).with_choices(finder.choices.clone()).build();
+        choice.set_selection(0);
+        sizer.add(&caption, 0, side, MARGIN);
+        sizer.add(&choice, 0, side | SizerFlag::Expand, MARGIN);
+        choice
+    });
+    let caption = StaticText::builder(&dialog).with_label(&finder.list_label).build();
+    let list = ListBox::builder(&dialog).build();
+    let status = StaticText::builder(&dialog).with_label(&finder.status).build();
+    sizer.add(&caption, 0, side, MARGIN);
+    sizer.add(&list, 1, side | SizerFlag::Expand, MARGIN);
+    sizer.add(&status, 0, side | SizerFlag::Expand, MARGIN);
+
+    let row = BoxSizer::builder(Orientation::Horizontal).build();
+    let mut buttons = Vec::new();
+    if let Some(label) = &finder.search_button {
+        buttons.push((SEARCH, label.clone()));
+    }
+    buttons
+        .extend(finder.actions.iter().enumerate().map(|(index, label)| (FIRST_ACTION + index as i32, label.clone())));
+    buttons.push((ID_CANCEL, tr("&Fechar")));
+
+    // Só vale a resposta do último pedido.
+    let ticket = Rc::new(Cell::new(0u32));
+    let open = Rc::new(Cell::new(true));
+    let search = Rc::new(search);
+    let refresh: Rc<dyn Fn()> = {
+        let (ticket, open) = (ticket.clone(), open.clone());
+        Rc::new(move || {
+            let mine = ticket.get() + 1;
+            ticket.set(mine);
+            let (ticket, open) = (ticket.clone(), open.clone());
+            let show: Rc<dyn Fn(Found)> = Rc::new(move |found: Found| {
+                if !open.get() || ticket.get() != mine {
+                    return;
+                }
+                let kept = list.get_selection().unwrap_or(0);
+                let rows: Vec<&str> = found.rows.iter().map(String::as_str).collect();
+                list.set_items(&rows);
+                if !rows.is_empty() {
+                    let row = if found.focus_list { 0 } else { kept.min(rows.len() as u32 - 1) };
+                    list.set_selection(row, true);
+                }
+                status.set_label(&found.status);
+                if found.focus_list {
+                    list.set_focus();
+                }
+            });
+            let filter = choice.and_then(|choice| choice.get_selection()).unwrap_or(0) as usize;
+            search(field.get_value(), filter, show);
+        })
+    };
+    let chosen = Rc::new(Cell::new(None));
+    let run_action: Rc<dyn Fn(usize)> = {
+        let (refresh, chosen) = (refresh.clone(), chosen.clone());
+        Rc::new(move |action| {
+            let row = list.get_selection().map(|row| row as usize);
+            if !act(action, row, refresh.clone()) && row.is_some() {
+                chosen.set(Some(action));
+                dialog.end_modal(ID_OK);
+            }
+        })
+    };
+    for (id, label) in &buttons {
+        let button = Button::builder(&dialog).with_id(*id).with_label(label).build();
+        let (id, refresh, run_action) = (*id, refresh.clone(), run_action.clone());
+        button.on_click(move |_| match id {
+            ID_CANCEL => dialog.end_modal(ID_CANCEL),
+            id if id >= FIRST_ACTION => run_action((id - FIRST_ACTION) as usize),
+            _ => refresh(),
+        });
+        row.add(&button, 0, SizerFlag::Right, 8);
+    }
+    sizer.add_sizer(&row, 0, SizerFlag::All, MARGIN);
+    dialog.set_sizer(sizer, true);
+    dialog.set_escape_id(ID_CANCEL);
+
+    let live = finder.search_button.is_none();
+    if live {
+        let refresh = refresh.clone();
+        field.on_text_updated(move |_| refresh());
+    }
+    if let Some(choice) = choice.filter(|_| live) {
+        let refresh = refresh.clone();
+        choice.on_selection_changed(move |_| refresh());
+    }
+    let act_on_enter = run_action.clone();
+    list.on_item_double_clicked(move |_| act_on_enter(0));
+    let search_now = refresh.clone();
+    dialog.on_char_hook(move |event| {
+        let key = crate::keys::Key::from_event(&event).filter(|key| key.is_plain());
+        match key.map(|key| key.code) {
+            Some(WXK_RETURN | WXK_NUMPAD_ENTER) if list.has_focus() => run_action(0),
+            Some(WXK_RETURN | WXK_NUMPAD_ENTER)
+                if field.has_focus() || choice.is_some_and(|choice| choice.has_focus()) =>
+            {
+                search_now();
+            }
+            _ => event.skip(true),
+        }
+    });
+    if live || !finder.query.is_empty() {
+        refresh();
+    }
+    field.set_focus();
+    field.select_all();
+    dialog.centre();
+    dialog.show_modal();
+    open.set(false);
+    let answer = FinderAnswer {
+        action: chosen.get(),
+        row: list.get_selection().map(|row| row as usize),
+        query: field.get_value(),
+    };
+    dialog.destroy();
+    answer
 }

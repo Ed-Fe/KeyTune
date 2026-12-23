@@ -269,6 +269,27 @@ impl App {
             "find_item" => self.find_item(),
             "find_next" => self.repeat_search(true),
             "find_previous" => self.repeat_search(false),
+            "add_bookmark" => self.add_bookmark(),
+            "next_bookmark" => self.step_bookmark(true),
+            "previous_bookmark" => self.step_bookmark(false),
+            "bookmarks_list" => self.show_bookmarks(),
+            "repeat_between_bookmarks" => self.repeat_between_bookmarks(),
+            "toggle_favorite" => self.toggle_favorite(),
+            "rate_0" | "rate_1" | "rate_2" | "rate_3" | "rate_4" | "rate_5" => {
+                self.rate(i64::from(command.as_bytes()[5] - b'0'));
+            }
+            "announce_library_marks" => self.announce_marks(),
+            "search_library" => self.search_library(),
+            "continue_listening" => self.continue_listening(),
+            "open_favorites" => self.open_favorites(),
+            "playback_history" => self.show_history(),
+            "clear_playback_history" => self.clear_history(|| {}),
+            "retrospective" => self.show_retrospective(),
+            "index_library_folder" => self.index_folder(),
+            "refresh_library_index" => self.refresh_index(),
+            "clear_resume_positions" => self.clear_positions(),
+            "clear_library_index" => self.clear_library(),
+            "library_statistics" => self.library_statistics(),
             "keyboard_help" => self.show_shortcuts(),
             "about" => self.show_about(),
             "exit" => {
@@ -792,18 +813,22 @@ impl App {
                     self.announce(text, Notice::Errors);
                     return;
                 }
-                {
-                    let mut state = self.state.borrow_mut();
-                    state.ab_start = None;
-                    if let Some(deck) = &state.deck {
-                        deck.active().set_ab_loop(Some((from, to)));
-                        deck.active().seek_to(from);
-                    }
-                }
-                let text = tr!("Repetindo de {start} a {end}.", start = clock(from), end = clock(to));
-                self.announce(text, Notice::Confirmations);
+                self.start_ab_loop(from, to);
             }
         }
+    }
+
+    pub fn start_ab_loop(&self, from: i64, to: i64) {
+        {
+            let mut state = self.state.borrow_mut();
+            state.ab_start = None;
+            if let Some(deck) = &state.deck {
+                deck.active().set_ab_loop(Some((from, to)));
+                deck.active().seek_to(from);
+            }
+        }
+        let text = tr!("Repetindo de {start} a {end}.", start = clock(from), end = clock(to));
+        self.announce(text, Notice::Confirmations);
     }
 
     fn clear_ab_repeat(&self) {
