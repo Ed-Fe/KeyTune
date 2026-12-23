@@ -68,7 +68,10 @@ impl App {
             }
             self.bring_to_front();
             let paths = paths.as_ref().and_then(Value::as_array).cloned().unwrap_or_default();
-            self.open_paths(paths.iter().filter_map(|path| path.as_str().map(str::to_owned)).collect(), OpenMode::Play);
+            self.open_paths(
+                paths.iter().filter_map(|path| path.as_str().map(str::to_owned)).collect(),
+                OpenMode::Alone,
+            );
         }
     }
 }

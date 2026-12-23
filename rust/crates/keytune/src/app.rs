@@ -139,6 +139,7 @@ pub struct Ui {
     pub frame: Frame,
     pub root: Panel,
     pub progress: Panel,
+    pub explorer: crate::explorer::Panels,
     pub lyrics: crate::lyrics::Panels,
     pub notebook: Notebook,
     pub time_label: StaticText,
@@ -227,8 +228,9 @@ pub struct App {
     pub converting: RefCell<Option<Stop>>,
     pub saving_copy: RefCell<Option<Stop>>,
     pub lyrics: RefCell<crate::lyrics::Shown>,
-    /// Se a letra estava à vista antes da tela cheia.
-    pub docked: Cell<bool>,
+    pub explorer: RefCell<crate::explorer::Shown>,
+    /// Se o explorador e a letra estavam à vista antes da tela cheia.
+    pub docked: Cell<[bool; 2]>,
     /// Se há tags sendo lidas ou gravadas.
     pub editing_tags: Cell<bool>,
     /// A conta do YouTube. `None` por fora: o arquivo ainda não foi lido.
@@ -264,7 +266,13 @@ pub fn post(action: impl FnOnce(&Rc<App>) + Send + 'static) {
 }
 
 impl App {
-    pub fn install(ui: Ui, state: State, speaker: Speaker, storage: PathBuf) -> Rc<Self> {
+    pub fn install(
+        ui: Ui,
+        state: State,
+        explorer: crate::explorer::Shown,
+        speaker: Speaker,
+        storage: PathBuf,
+    ) -> Rc<Self> {
         let app = Rc::new(Self {
             ui,
             state: RefCell::new(state),
@@ -276,6 +284,7 @@ impl App {
             converting: RefCell::default(),
             saving_copy: RefCell::default(),
             lyrics: RefCell::default(),
+            explorer: RefCell::new(explorer),
             docked: Cell::default(),
             editing_tags: Cell::new(false),
             account: RefCell::default(),
@@ -450,6 +459,7 @@ impl App {
     }
 
     pub fn save_session(&self) {
+        let (visible, explorer) = (self.visible_tab(), self.explorer_session());
         let session = {
             let mut state = self.state.borrow_mut();
             let player = state.player();
@@ -464,7 +474,11 @@ impl App {
             session.set("playback_rate", rate);
             session.set("pitch_semitones", pitch);
             let is_playlist = |tab: &&Tab| tab.screen.is_none();
-            let selected = tabs[..*playing_tab].iter().filter(is_playlist).count();
+            // O arquivo avulso toca numa aba que não está à vista: volta a que se via.
+            let standalone = tabs[*playing_tab].playlist.standalone_tab;
+            let seen = if standalone && tabs[visible].screen.is_none() { visible } else { *playing_tab };
+            let selected = tabs[..seen].iter().filter(is_playlist).count();
+            session.set("explorer", explorer);
             session.set("selected_tab", selected);
             if let Some(size) = size {
                 session.set("window_size", vec![size.width, size.height]);

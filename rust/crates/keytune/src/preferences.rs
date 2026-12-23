@@ -123,6 +123,14 @@ const PAGES: &[(&str, &[Group])] = &[
                 ],
             },
             Group {
+                title: "Arquivos abertos",
+                fields: &[check(
+                    "play_opened_files_alone",
+                    "&Tocar arquivos abertos sem pôr na playlist",
+                    "O Enter no explorador de pastas e os arquivos abertos pelo Windows tocam na aba Fora da playlist.",
+                )],
+            },
+            Group {
                 title: "Saída de áudio e vídeo",
                 fields: &[
                     check(
@@ -427,8 +435,9 @@ impl App {
         }
         self.ui.frame.show_full_screen(false);
         self.ui.progress.show(true);
-        let docked = self.docked.take();
-        self.ui.lyrics.panel().show(docked);
+        let [explorer, lyrics] = self.docked.take();
+        self.ui.explorer.panel.show(explorer);
+        self.ui.lyrics.panel().show(lyrics);
         let sides: Vec<Panel> = self.state.borrow().tabs.iter().filter_map(|tab| tab.page.side).collect();
         for side in sides {
             side.show(true);
@@ -449,8 +458,9 @@ impl App {
         };
         side.show(false);
         self.ui.progress.show(false);
-        self.docked.set(self.ui.lyrics.panel().is_shown());
-        self.ui.lyrics.panel().show(false);
+        let panels = [self.ui.explorer.panel, self.ui.lyrics.panel()];
+        self.docked.set(panels.map(|panel| panel.is_shown()));
+        panels.iter().for_each(|panel| panel.show(false));
         self.ui.frame.show_full_screen(true);
         self.relayout(tab);
         page.surface.set_focus();

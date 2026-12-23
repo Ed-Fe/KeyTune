@@ -9,6 +9,7 @@ mod copies;
 mod dialogs;
 mod downloads;
 mod equalizer;
+mod explorer;
 mod files;
 mod form;
 mod instance;

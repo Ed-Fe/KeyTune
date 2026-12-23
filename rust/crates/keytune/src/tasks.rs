@@ -285,7 +285,7 @@ impl App {
         self.convert(self.chosen_in_list());
     }
 
-    fn convert(self: &Rc<Self>, chosen: Vec<Chosen>) {
+    pub fn convert(self: &Rc<Self>, chosen: Vec<Chosen>) {
         if self.offer_to_cancel_conversion() {
             return;
         }

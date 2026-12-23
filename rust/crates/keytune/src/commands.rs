@@ -59,7 +59,9 @@ impl App {
     pub fn on_key(self: &Rc<Self>, key: Key) -> bool {
         let tab = self.visible_tab();
         let Some(page) = self.page(tab) else { return false };
-        let own = key.shortcut().and_then(|shortcut| self.on_lyrics_key(&shortcut));
+        let own = key
+            .shortcut()
+            .and_then(|shortcut| self.on_lyrics_key(&shortcut).or_else(|| self.on_explorer_key(key, &shortcut)));
         if let Some(handled) = own.or_else(|| self.on_screen_key(tab, key)) {
             return handled;
         }
@@ -244,16 +246,16 @@ impl App {
             "sleep_timer_end_of_track" => self.set_sleep_timer(SleepTimer::EndOfTrack),
             "sleep_timer_status" => self.announce_sleep_timer(),
             "sleep_timer_cancel" => self.cancel_sleep_timer(),
-            "open_file" => self.choose_files(OpenMode::Play),
+            "open_file" => self.choose_files(OpenMode::Here),
             "open_without_playing" => self.choose_files(OpenMode::Append),
-            "open_folder" => self.choose_folder(),
+            "open_folder" => self.toggle_explorer(),
             "recent_media_files" => self.open_recent("recent_media_files", "Arquivos recentes"),
             "recent_folders" => self.open_recent("recent_folders", "Pastas recentes"),
             "recent_playlists" => self.open_recent("recent_playlists", "Playlists recentes"),
             "copy_selection" => self.copy_selection(),
             "copy_selection_path" => self.copy_selection(),
             "copy_playing_path" => self.copy_playing(),
-            "paste" => self.paste(OpenMode::Play),
+            "paste" => self.paste(OpenMode::Here),
             "paste_without_playing" => self.paste(OpenMode::Append),
             "save_playlist" => self.save_playlist(),
             "new_playlist" => {
@@ -436,10 +438,18 @@ impl App {
         {
             let mut state = self.state.borrow_mut();
             state.playing_mut().remember_position(0, false);
+            // A aba do arquivo avulso esvazia e continua pronta para o próximo.
+            if state.playing().standalone_tab {
+                state.playing_mut().set_items(Vec::new(), None, None);
+                state.playing_mut().standalone_tab = true;
+            }
             if let Some(deck) = &mut state.deck {
                 deck.stop();
             }
         }
+        let tab = self.state.borrow().playing_tab;
+        self.refresh_list(tab);
+        self.refresh_title();
         self.refresh_time();
         self.announce(tr("Mídia fechada."), Notice::Playback);
     }
@@ -670,6 +680,23 @@ impl App {
         }
     }
 
+    /// Copia arquivos do computador como arquivos, para colar também no Windows.
+    /// Com um link no meio, só o texto serve.
+    pub fn copy_files(&self, paths: &[String], message: String) {
+        if paths.iter().any(|path| keytune_core::media::is_remote(path)) {
+            return self.copy_text(&paths.join("\n"), message);
+        }
+        let mut files = FileDataObject::new();
+        paths.iter().for_each(|path| files.add_file(path));
+        let clipboard = Clipboard::get();
+        let copied = clipboard.locker().is_some_and(|_open| clipboard.set_data(&mut files));
+        if copied {
+            self.announce(message, Notice::Confirmations);
+        } else {
+            self.announce(tr("Não foi possível acessar a área de transferência."), Notice::Errors);
+        }
+    }
+
     fn copy_selection(&self) {
         let tab = self.playlist_tab();
         let Some(page) = self.page(tab) else { return };
@@ -680,8 +707,8 @@ impl App {
         };
         match paths.len() {
             0 => self.announce(tr("Nenhum item selecionado para copiar."), Notice::Errors),
-            1 => self.copy_text(&paths[0], tr("Item copiado.")),
-            count => self.copy_text(&paths.join("\n"), tr!("{count} itens copiados.", count = count)),
+            1 => self.copy_files(&paths, tr("Item copiado.")),
+            count => self.copy_files(&paths, tr!("{count} itens copiados.", count = count)),
         }
     }
 
@@ -698,7 +725,10 @@ impl App {
     }
 
     fn paste(self: &Rc<Self>, mode: OpenMode) {
-        let text = Clipboard::get().get_text().unwrap_or_default();
+        let clipboard = Clipboard::get();
+        let files = FileDataObject::new();
+        let has_files = clipboard.locker().is_some_and(|_open| clipboard.get_data(&files));
+        let text = if has_files { files.get_files().join("\n") } else { clipboard.get_text().unwrap_or_default() };
         let paths: Vec<String> =
             text.lines().map(|line| line.trim().trim_matches('"').to_owned()).filter(|line| !line.is_empty()).collect();
         if paths.is_empty() {
@@ -711,17 +741,10 @@ impl App {
         }
     }
 
-    fn choose_folder(self: &Rc<Self>) {
-        let folder = self.state.borrow().settings.text("last_open_dir").to_owned();
-        if let Some(path) = dialogs::choose_folder(&self.ui.frame, &tr("Abrir pasta como playlist"), &folder) {
-            self.state.borrow_mut().settings.push_recent("recent_folders", &path);
-            self.open_paths(vec![path], OpenMode::Play);
-        }
-    }
-
     // Busca na lista
 
     fn find_item(&self) {
+        let in_explorer = self.is_explorer_focused();
         let last = self.state.borrow().last_search.clone();
         let Some(text) = dialogs::ask_text(&self.ui.frame, &tr("Localizar item"), &tr("&Localizar"), &last) else {
             return;
@@ -732,21 +755,26 @@ impl App {
             return;
         }
         self.state.borrow_mut().last_search = text;
-        self.search(true, true);
+        self.search(in_explorer, true, true);
     }
 
     fn repeat_search(&self, forward: bool) {
-        if self.state.borrow().last_search.is_empty() { self.find_item() } else { self.search(forward, false) }
+        if self.state.borrow().last_search.is_empty() {
+            self.find_item()
+        } else {
+            self.search(self.is_explorer_focused(), forward, false)
+        }
     }
 
-    fn search(&self, forward: bool, include_current: bool) {
+    fn search(&self, in_explorer: bool, forward: bool, include_current: bool) {
         let tab = self.playlist_tab();
         let Some(page) = self.page(tab) else { return };
-        let focused = focused_row(&page.list);
+        let list = if in_explorer { self.ui.explorer.list } else { page.list };
+        let focused = focused_row(&list);
         let (query, matches, count) = {
             let state = self.state.borrow();
             let needle = normalize_search_text(&state.last_search);
-            let labels = state.tabs[tab].playlist.labels();
+            let labels = if in_explorer { self.explorer_labels() } else { state.tabs[tab].playlist.labels().to_vec() };
             let matches: Vec<usize> = (0..labels.len())
                 .filter(|row| !needle.is_empty() && normalize_search_text(&labels[*row]).contains(&needle))
                 .collect();
@@ -766,8 +794,8 @@ impl App {
             self.announce(text, Notice::Errors);
             return;
         };
-        page.list.set_focus();
-        select_row(&page.list, row);
+        list.set_focus();
+        select_row(&list, row);
         // Mover o foco já faz o leitor de tela ler o item; a posição fica na barra de status.
         let position = matches.iter().position(|found| *found == row).unwrap_or(0) + 1;
         let total = matches.len();

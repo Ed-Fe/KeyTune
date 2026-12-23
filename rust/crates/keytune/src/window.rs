@@ -144,8 +144,10 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
     progress_sizer.add(&time_label, 0, SizerFlag::All | SizerFlag::Expand, 10);
     progress_sizer.add(&gauge, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom | SizerFlag::Expand, 10);
     progress.set_sizer(progress_sizer, true);
+    let (explorer, explored) = crate::explorer::build(&root);
     let lyrics = crate::lyrics::build(&root);
     let middle = BoxSizer::builder(Orientation::Horizontal).build();
+    middle.add(&explorer.panel, 0, SizerFlag::Expand | SizerFlag::All, 4);
     middle.add(&notebook, 2, SizerFlag::Expand, 0);
     middle.add(&lyrics.panel(), 1, SizerFlag::Expand | SizerFlag::All, 4);
     sizer.add_sizer(&middle, 1, SizerFlag::Expand, 0);
@@ -184,8 +186,9 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
         ready: false,
     };
     let app = App::install(
-        Ui { frame, root, progress, lyrics, notebook, time_label, gauge },
+        Ui { frame, root, progress, explorer, lyrics, notebook, time_label, gauge },
         state,
+        explored,
         Speaker::start(),
         storage,
     );
@@ -226,10 +229,12 @@ fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool) {
     if app.state.borrow().settings.bool("open_keytube_on_startup") {
         app.open_screen(crate::online::Kind::Youtube);
     }
+    let explorer = app.state.borrow().session.get("explorer").cloned();
+    app.restore_explorer(explorer);
     // Uma queda não pode levar a sessão inteira.
     app.every(60_000, |app| app.save_session());
     if !paths.is_empty() {
-        app.open_paths(paths, OpenMode::Play);
+        app.open_paths(paths, OpenMode::Alone);
         return;
     }
     let (tab, start, playing, has_media) = {
@@ -289,7 +294,7 @@ fn bind_window(app: &Rc<App>) {
     FileDropTarget::builder(&frame)
         .with_on_drop_files(|paths, _, _| {
             if let Some(app) = current() {
-                app.open_paths(paths, OpenMode::Play);
+                app.open_paths(paths, OpenMode::Here);
             }
             true
         })

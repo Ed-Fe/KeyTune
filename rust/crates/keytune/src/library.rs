@@ -758,7 +758,15 @@ impl App {
         }
         let folder = self.state.borrow().settings.text("last_open_dir").to_owned();
         let title = tr("Escolha uma pasta para indexar na biblioteca");
-        let Some(path) = dialogs::choose_folder(&self.ui.frame, &title, &folder) else { return };
+        if let Some(path) = dialogs::choose_folder(&self.ui.frame, &title, &folder) {
+            self.index_folder_at(path);
+        }
+    }
+
+    pub fn index_folder_at(&self, path: String) {
+        if !self.has_library() {
+            return;
+        }
         let name = keytune_core::paths::display_name(&path);
         let text = tr!("Indexando {name} na biblioteca. Isso continua em segundo plano.", name = name);
         self.announce(text, Notice::Progress);
