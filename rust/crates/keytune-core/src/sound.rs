@@ -57,6 +57,83 @@ pub fn presets(settings: &Settings) -> Vec<Preset> {
     builtin.chain(custom).collect()
 }
 
+/// O que muda o som agora e pode ir para uma cópia do arquivo.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CopyEffect {
+    pub kind: CopyKind,
+    /// O nome do preset, do efeito ou do modo.
+    pub name: String,
+    /// O texto do filtro no FFmpeg.
+    pub filter: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CopyKind {
+    Equalizer,
+    Special,
+    Normalization,
+    Compressor,
+}
+
+/// Os efeitos ligados, na ordem do player. Um equalizador plano não conta.
+pub fn copy_effects(settings: &Settings, preset: Option<&str>, skip_normalization: bool) -> Vec<CopyEffect> {
+    let mut found = Vec::new();
+    let mut add = |kind, name: &str, filter: &str| {
+        if !filter.is_empty() {
+            found.push(CopyEffect { kind, name: name.to_owned(), filter: unwrap(filter) });
+        }
+    };
+    let preset = preset.and_then(|id| presets(settings).into_iter().find(|preset| preset.id == id));
+    if let Some(preset) = preset.filter(|preset| !is_flat(preset)) {
+        add(CopyKind::Equalizer, &preset.name, &preset.filter);
+    }
+    let chosen = |choices: &'static [Choice], key: &str| {
+        let id = settings.text(key);
+        choices.iter().find(|choice| choice.id == id)
+    };
+    if let Some(effect) = chosen(&catalog().effects, "audio_effect") {
+        add(CopyKind::Special, &effect.name, &effect.filter);
+    }
+    if settings.bool("audio_normalization_enabled") && !skip_normalization {
+        add(CopyKind::Normalization, "", &catalog().normalization);
+    }
+    if let Some(mode) = chosen(&catalog().compressors, "audio_compressor_mode") {
+        add(CopyKind::Compressor, &mode.name, &mode.filter);
+    }
+    found
+}
+
+/// Uma curva em zero, sem os filtros extras de alguns presets embutidos.
+fn is_flat(preset: &Preset) -> bool {
+    preset.preamp_db == 0.0
+        && preset.band_gains_db.iter().all(|gain| *gain == 0.0)
+        && preset.filter == curve_filter(0.0, &preset.band_gains_db)
+}
+
+/// O filtro do FFmpeg dentro de `lavfi=[...]` ou de `lavfi=graph=%N%...`.
+fn unwrap(filter: &str) -> String {
+    let body = filter.strip_prefix("lavfi=").unwrap_or(filter);
+    if let Some(sized) = body.strip_prefix("graph=%") {
+        return sized.split_once('%').map_or(sized, |(_, graph)| graph).to_owned();
+    }
+    body.strip_prefix('[').and_then(|body| body.strip_suffix(']')).unwrap_or(body).to_owned()
+}
+
+/// O filtro de um preset, como vai para uma cópia.
+pub fn filter_for_copy(settings: &Settings, preset: &str) -> String {
+    copy_effects(settings, Some(preset), false).into_iter().next().map(|effect| effect.filter).unwrap_or_default()
+}
+
+/// Todos os filtros prontos, pelo id, para conferir com o FFmpeg.
+pub fn copy_filters() -> Vec<(String, String)> {
+    let catalog = catalog();
+    let presets = catalog.presets.iter().map(|preset| (preset.id.clone(), preset.filter.as_str()));
+    let choices = catalog.effects.iter().chain(&catalog.compressors);
+    let choices = choices.map(|choice| (choice.id.clone(), choice.filter.as_str()));
+    let all = presets.chain(choices).chain([("normalization".to_owned(), catalog.normalization.as_str())]);
+    all.filter(|(_, filter)| !filter.is_empty()).map(|(id, filter)| (id, unwrap(filter))).collect()
+}
+
 fn custom_preset(value: &Value) -> Preset {
     let text = |key: &str| value[key].as_str().unwrap_or_default().to_owned();
     let mut gains: Vec<f64> =

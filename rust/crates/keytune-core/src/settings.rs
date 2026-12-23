@@ -399,6 +399,10 @@ pub fn clamp_gain_db(value: Option<&Value>) -> f64 {
     round1(value.and_then(float).unwrap_or(0.0)).clamp(-12.0, 12.0)
 }
 
+pub fn custom_preset_id() -> String {
+    format!("custom:{}", uuid::Uuid::new_v4())
+}
+
 fn equalizer_presets(value: Option<&Value>, _: &Map<String, Value>) -> Value {
     let Some(Value::Array(items)) = value else {
         return json!([]);
@@ -410,7 +414,7 @@ fn equalizer_presets(value: Option<&Value>, _: &Map<String, Value>) -> Value {
         }
         let mut id = string_or_empty(preset.get("id")).trim().to_owned();
         if !id.starts_with("custom:") {
-            id = format!("custom:{}", uuid::Uuid::new_v4());
+            id = custom_preset_id();
         }
         let bands: Vec<f64> = match preset.get("band_gains_db") {
             Some(Value::Array(bands)) if !bands.is_empty() => bands.iter().map(|b| clamp_gain_db(Some(b))).collect(),

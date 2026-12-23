@@ -53,7 +53,7 @@ impl Ffmpeg {
         self.0.join(FFMPEG)
     }
 
-    fn ffprobe(&self) -> PathBuf {
+    pub(crate) fn ffprobe(&self) -> PathBuf {
         self.0.join(FFPROBE)
     }
 }
@@ -143,16 +143,24 @@ fn extract(archive: &Path, target: &Path) -> std::io::Result<()> {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Stream {
     pub index: i64,
-    /// `audio`, `video` ou `subtitle`.
+    /// `audio`, `video`, `subtitle` ou `attachment`.
     pub kind: String,
     pub codec: String,
     /// Uma capa presa ao áudio, que não é vídeo de verdade.
     pub is_cover: bool,
+    /// Em Hz e em bits por segundo. 0 quando o arquivo não diz.
+    pub sample_rate: i64,
+    pub bit_rate: i64,
+    pub sample_format: String,
+    pub bits: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Info {
     pub seconds: f64,
+    pub bit_rate: i64,
+    /// As tags do arquivo e depois as das faixas de áudio.
+    pub tags: Vec<(String, String)>,
     pub streams: Vec<Stream>,
 }
 
@@ -160,7 +168,12 @@ impl Info {
     fn parse(answer: &Value) -> Self {
         let read = |stream: &Value| {
             let text = |key: &str| stream.get(key).and_then(Value::as_str).unwrap_or_default().to_owned();
+            let number = |key: &str| text(key).parse().unwrap_or(0);
             Some(Stream {
+                sample_rate: number("sample_rate"),
+                bit_rate: number("bit_rate"),
+                sample_format: text("sample_fmt"),
+                bits: number("bits_per_raw_sample"),
                 index: stream.get("index")?.as_i64()?,
                 kind: text("codec_type"),
                 codec: text("codec_name"),
@@ -168,14 +181,27 @@ impl Info {
             })
         };
         let seconds = answer.pointer("/format/duration").and_then(Value::as_str).and_then(|text| text.parse().ok());
+        let streams: Vec<&Value> = answer.get("streams").and_then(Value::as_array).into_iter().flatten().collect();
+        let audio = streams.iter().filter(|stream| stream.get("codec_type").and_then(Value::as_str) == Some("audio"));
+        let tags = audio.map(|stream| stream.get("tags")).collect::<Vec<_>>();
+        let tags = std::iter::once(answer.pointer("/format/tags")).chain(tags).flatten().filter_map(Value::as_object);
+        let tags = tags.flatten().map(|(name, value)| (name.clone(), value.as_str().unwrap_or_default().to_owned()));
+        let bit_rate = answer.pointer("/format/bit_rate").and_then(Value::as_str).and_then(|text| text.parse().ok());
         Self {
+            bit_rate: bit_rate.unwrap_or(0),
+            tags: tags.collect(),
             seconds: seconds.unwrap_or(0.0),
-            streams: answer.get("streams").and_then(Value::as_array).into_iter().flatten().filter_map(read).collect(),
+            streams: streams.into_iter().filter_map(read).collect(),
         }
     }
 
     pub fn of(&self, kind: &str) -> impl Iterator<Item = &Stream> {
         self.streams.iter().filter(move |stream| stream.kind == kind && !stream.is_cover)
+    }
+
+    /// Uma tag, sem ligar para maiúsculas.
+    pub fn tag(&self, name: &str) -> Option<&str> {
+        self.tags.iter().find(|(known, _)| known.eq_ignore_ascii_case(name)).map(|(_, value)| value.as_str())
     }
 
     pub fn cover(&self) -> Option<&Stream> {

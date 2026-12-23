@@ -144,7 +144,11 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
     progress_sizer.add(&time_label, 0, SizerFlag::All | SizerFlag::Expand, 10);
     progress_sizer.add(&gauge, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom | SizerFlag::Expand, 10);
     progress.set_sizer(progress_sizer, true);
-    sizer.add(&notebook, 1, SizerFlag::Expand, 0);
+    let lyrics = crate::lyrics::build(&root);
+    let middle = BoxSizer::builder(Orientation::Horizontal).build();
+    middle.add(&notebook, 2, SizerFlag::Expand, 0);
+    middle.add(&lyrics.panel(), 1, SizerFlag::Expand | SizerFlag::All, 4);
+    sizer.add_sizer(&middle, 1, SizerFlag::Expand, 0);
     sizer.add(&progress, 0, SizerFlag::Expand | SizerFlag::All, 4);
     root.set_sizer(sizer, true);
     frame.create_status_bar(1, 0, ID_ANY as i32, "statusbar");
@@ -179,7 +183,12 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
         resolving: None,
         ready: false,
     };
-    let app = App::install(Ui { frame, root, progress, notebook, time_label, gauge }, state, Speaker::start(), storage);
+    let app = App::install(
+        Ui { frame, root, progress, lyrics, notebook, time_label, gauge },
+        state,
+        Speaker::start(),
+        storage,
+    );
     app.rebuild_menu();
 
     // As demais abas são preenchidas quando a pessoa entra nelas.
@@ -205,10 +214,12 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
 }
 
 fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool) {
+    app.play_sound(crate::sounds::Sound::AppOpened);
     app.start_audio();
     app.start_library();
     app.state.borrow_mut().ready = true;
     app.every(500, App::tick);
+    app.every(250, App::tick_lyrics);
     app.every(1000, App::tick_sleep_timer);
     app.every(1000, App::answer_requests);
     app.apply_global_hotkeys();

@@ -29,7 +29,7 @@ fn apple_podcasts_and_a_feed_answer() {
 #[ignore = "usa a internet"]
 fn lrclib_answers() {
     let found = lyrics::find("Queen", "Bohemian Rhapsody", 0).unwrap();
-    assert!(matches!(found, Some(lyrics::Lyrics::Text(_))));
+    assert!(matches!(found, Some(lyrics::Lyrics::Text(..))));
 }
 
 #[test]

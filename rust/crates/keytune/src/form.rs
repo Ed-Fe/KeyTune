@@ -4,60 +4,87 @@
 use std::rc::Rc;
 
 use keytune_core::i18n::tr;
-use serde_json::Value;
+use serde_json::{Value, json};
 use wxdragon::prelude::*;
 
+use crate::app::{App, current};
 use crate::dialogs;
 
-pub enum Field {
+pub enum Field<'a> {
     Check {
         key: &'static str,
-        label: &'static str,
-        help: &'static str,
+        label: &'a str,
+        help: &'a str,
     },
     Number {
         key: &'static str,
-        label: &'static str,
-        help: &'static str,
+        label: &'a str,
+        help: &'a str,
         range: (i32, i32),
     },
     Text {
         key: &'static str,
-        label: &'static str,
-        help: &'static str,
+        label: &'a str,
+        help: &'a str,
     },
     /// Um caminho, com um botão para escolher a pasta.
     Folder {
         key: &'static str,
-        label: &'static str,
-        help: &'static str,
+        label: &'a str,
+        help: &'a str,
         /// O título da janela de escolha.
         choose: &'static str,
     },
     /// O valor gravado e o texto de cada opção.
     Choice {
         key: &'static str,
-        label: &'static str,
-        help: &'static str,
+        label: &'a str,
+        help: &'a str,
         options: fn() -> Vec<(Value, String)>,
     },
-    /// Um aviso da lista de avisos que falam. Marcado quer dizer ligado.
-    Notice {
+    /// Um ganho em decibéis.
+    Gain {
+        key: &'static str,
+        label: &'a str,
+        help: &'a str,
+    },
+    /// Um item que se desliga guardando o nome dele na lista `list`.
+    Switch {
+        list: &'static str,
         id: &'static str,
-        label: &'static str,
+        label: &'a str,
+    },
+    /// Um botão que faz algo na hora, sem fechar a janela.
+    Action {
+        label: &'a str,
+        help: &'a str,
+        run: fn(&Rc<App>, &dyn WxWidget),
     },
 }
-pub struct Group {
+
+pub struct Group<'a> {
     pub title: &'static str,
-    pub fields: &'static [Field],
+    pub fields: &'a [Field<'a>],
 }
 
-pub const fn check(key: &'static str, label: &'static str, help: &'static str) -> Field {
+pub const fn check<'a>(key: &'static str, label: &'a str, help: &'a str) -> Field<'a> {
     Field::Check { key, label, help }
 }
 
-pub const fn number(key: &'static str, label: &'static str, help: &'static str, range: (i32, i32)) -> Field {
+pub const fn number<'a>(key: &'static str, label: &'a str, help: &'a str, range: (i32, i32)) -> Field<'a> {
     Field::Number { key, label, help, range }
+}
+
+/// De -12 a 12 dB, de meio em meio. As setas nativas da lista dizem cada valor,
+/// o que o campo decimal do Windows não faz. Um valor fora da grade entra nela.
+fn gains(current: f64) -> Vec<(Value, String)> {
+    let mut values: Vec<f64> = (-24..=24).rev().map(|half| f64::from(half) / 2.0).collect();
+    if !values.contains(&current) {
+        values.push(current);
+        values.sort_by(|a, b| b.total_cmp(a));
+    }
+    let text = |gain: f64| if gain == 0.0 { "0 dB".to_owned() } else { format!("{gain:+.1} dB") };
+    values.into_iter().map(|gain| (json!(gain), text(gain))).collect()
 }
 
 /// Um controle na tela e como ler o valor dele.
@@ -67,7 +94,7 @@ enum Control {
     Number(SpinCtrl),
     Text(TextCtrl, Option<Button>),
     Choice(Choice, Vec<Value>),
-    Notice(CheckBox),
+    Switch(&'static str, CheckBox),
 }
 
 /// Os controles de um formulário, cada um com a chave do que guarda.
@@ -90,20 +117,20 @@ impl Form {
             let Some(inside) = section.get_static_box() else { continue };
             for field in group.fields {
                 let control = add_field(field, &inside, &section, read);
-                self.0.push(control);
+                self.0.extend(control);
             }
             sizer.add_sizer(&section, 0, SizerFlag::All | SizerFlag::Expand, 8);
         }
     }
 
-    /// O que está em cada campo. Os avisos saem em [`Self::silenced`].
+    /// O que está em cada campo. Os itens de lista saem em [`Self::switched_off`].
     pub fn values(&self) -> Vec<(&'static str, Value)> {
         let read = |control: &Control| match control {
             Control::Check(control) => Some(control.get_value().into()),
             Control::Number(control) => Some(control.value().into()),
             Control::Text(control, _) => Some(control.get_value().trim().into()),
             Control::Choice(control, values) => values.get(control.get_selection().unwrap_or(0) as usize).cloned(),
-            Control::Notice(_) => None,
+            Control::Switch(..) => None,
         };
         self.0.iter().filter_map(|(key, control)| Some((*key, read(control)?))).collect()
     }
@@ -112,9 +139,9 @@ impl Form {
         self.values().into_iter().find(|(name, _)| *name == key).map(|(_, value)| value).unwrap_or_default()
     }
 
-    /// Os avisos desligados.
-    pub fn silenced(&self) -> Vec<String> {
-        let off = |control: &Control| matches!(control, Control::Notice(control) if !control.get_value());
+    /// Os itens desligados da lista `list`.
+    pub fn switched_off(&self, list: &str) -> Vec<String> {
+        let off = |control: &Control| matches!(control, Control::Switch(name, control) if *name == list && !control.get_value());
         self.0.iter().filter(|(_, control)| off(control)).map(|(id, _)| (*id).to_owned()).collect()
     }
 
@@ -122,7 +149,7 @@ impl Form {
     pub fn enable(&self, key: &str, enabled: bool) {
         for (_, control) in self.0.iter().filter(|(name, _)| *name == key) {
             match control {
-                Control::Check(control) | Control::Notice(control) => control.enable(enabled),
+                Control::Check(control) | Control::Switch(_, control) => control.enable(enabled),
                 Control::Number(control) => control.enable(enabled),
                 Control::Choice(control, _) => control.enable(enabled),
                 Control::Text(control, button) => {
@@ -156,7 +183,7 @@ fn add_field(
     parent: &StaticBox,
     sizer: &StaticBoxSizer,
     read: &dyn Fn(&str) -> Value,
-) -> (&'static str, Control) {
+) -> Option<(&'static str, Control)> {
     let side = SizerFlag::All | SizerFlag::Expand;
     let describe = |widget: &dyn WxWidget, label: &str, help: &str| {
         if !help.is_empty() {
@@ -170,7 +197,7 @@ fn add_field(
         let caption = StaticText::builder(parent).with_label(&tr(label)).build();
         sizer.add(&caption, 0, side, 6);
     };
-    match field {
+    Some(match field {
         Field::Check { key, label, help } => {
             let control = CheckBox::builder(parent).with_label(&tr(label)).build();
             control.set_value(read(key).as_bool().unwrap_or(false));
@@ -178,13 +205,13 @@ fn add_field(
             sizer.add(&control, 0, side, 6);
             (key, Control::Check(control))
         }
-        Field::Notice { id, label } => {
+        Field::Switch { list, id, label } => {
             let control = CheckBox::builder(parent).with_label(&tr(label)).build();
-            let off = read("announcements_disabled");
+            let off = read(list);
             control.set_value(!off.as_array().is_some_and(|names| names.iter().any(|name| name == id)));
             describe(&control, label, "");
             sizer.add(&control, 0, side, 4);
-            (id, Control::Notice(control))
+            (id, Control::Switch(list, control))
         }
         Field::Number { key, label, help, range } => {
             caption(label);
@@ -206,6 +233,28 @@ fn add_field(
             describe(&control, label, help);
             sizer.add(&control, 0, side, 6);
             (key, Control::Choice(control, values))
+        }
+        Field::Gain { key, label, help } => {
+            let current = read(key).as_f64().unwrap_or(0.0);
+            let (values, labels): (Vec<Value>, Vec<String>) = gains(current).into_iter().unzip();
+            caption(label);
+            let control = Choice::builder(parent).with_choices(labels).build();
+            control.set_selection(values.iter().position(|value| value.as_f64() == Some(current)).unwrap_or(0) as u32);
+            describe(&control, label, help);
+            sizer.add(&control, 0, side, 6);
+            (key, Control::Choice(control, values))
+        }
+        Field::Action { label, help, run } => {
+            let button = Button::builder(parent).with_label(&tr(label)).build();
+            describe(&button, label, help);
+            let (run, parent) = (*run, *parent);
+            button.on_click(move |_| {
+                if let Some(app) = current() {
+                    run(&app, &parent);
+                }
+            });
+            sizer.add(&button, 0, SizerFlag::All, 6);
+            return None;
         }
         Field::Text { key, label, help } => {
             caption(label);
@@ -229,14 +278,14 @@ fn add_field(
             sizer.add(&button, 0, SizerFlag::All, 6);
             (key, Control::Text(control, Some(button)))
         }
-    }
+    })
 }
 
 /// Uma janela com um formulário só.
 pub struct Question<'a> {
     pub title: String,
     pub intro: String,
-    pub groups: &'a [Group],
+    pub groups: &'a [Group<'a>],
     pub confirm: String,
     /// Liga e desliga campos conforme a escolha dos outros.
     pub refresh: fn(&Form),
@@ -273,4 +322,16 @@ pub fn ask(
     let values = (dialog.show_modal() == ID_OK).then(|| form.values());
     dialog.destroy();
     values
+}
+
+#[cfg(test)]
+mod tests {
+    use super::gains;
+
+    #[test]
+    fn gains_keep_a_value_outside_the_steps() {
+        assert_eq!((gains(0.0).len(), gains(0.0)[0].1.as_str(), gains(0.0)[24].1.as_str()), (49, "+12.0 dB", "0 dB"));
+        let found = gains(1.3);
+        assert_eq!((found.len(), found.iter().filter(|(_, text)| text == "+1.3 dB").count()), (50, 1));
+    }
 }

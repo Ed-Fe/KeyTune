@@ -17,6 +17,7 @@ use crate::files::OpenMode;
 use crate::keys::Key;
 use crate::online::Kind;
 use crate::playback::chapter_name;
+use crate::sounds::Sound;
 
 /// Se a letra seguinte demorar mais que isso, a busca recomeça.
 const TYPE_AHEAD_RESET: Duration = Duration::from_millis(1000);
@@ -58,7 +59,8 @@ impl App {
     pub fn on_key(self: &Rc<Self>, key: Key) -> bool {
         let tab = self.visible_tab();
         let Some(page) = self.page(tab) else { return false };
-        if let Some(handled) = self.on_screen_key(tab, key) {
+        let own = key.shortcut().and_then(|shortcut| self.on_lyrics_key(&shortcut));
+        if let Some(handled) = own.or_else(|| self.on_screen_key(tab, key)) {
             return handled;
         }
         let in_list = page.list.has_focus();
@@ -119,6 +121,10 @@ impl App {
             "Shift+F10" | "Menu" => {
                 self.show_item_menu(tab);
                 true
+            }
+            "Up" | "Down" => {
+                self.play_edge_sound(&page.list, shortcut == "Down");
+                false
             }
             _ if key.modifiers.control || key.modifiers.alt => false,
             _ => match u32::try_from(key.code).ok().and_then(char::from_u32) {
@@ -233,7 +239,7 @@ impl App {
             "cycle_replaygain" => self.cycle_replaygain(),
             "next_equalizer_preset" => self.step_preset(true),
             "previous_equalizer_preset" => self.step_preset(false),
-            "open_equalizer" => self.choose_preset(),
+            "open_equalizer" => self.show_equalizer(),
             "sleep_timer" => self.configure_sleep_timer(),
             "sleep_timer_end_of_track" => self.set_sleep_timer(SleepTimer::EndOfTrack),
             "sleep_timer_status" => self.announce_sleep_timer(),
@@ -252,6 +258,7 @@ impl App {
             "save_playlist" => self.save_playlist(),
             "new_playlist" => {
                 let tab = self.add_tab();
+                self.play_sound(Sound::TabOpened);
                 self.show_tab(tab, true);
             }
             "next_tab" => self.cycle_tabs(true),
@@ -305,7 +312,7 @@ impl App {
             "like_media" => self.rate_on_youtube(Rating::Like),
             "dislike_media" => self.rate_on_youtube(Rating::Dislike),
             "add_to_youtube_playlist" => self.add_current_to_youtube_playlist(),
-            "toggle_lyrics" => self.show_lyrics(),
+            "toggle_lyrics" => self.toggle_lyrics(),
             "preferences" => self.show_preferences(),
             "customize_keyboard" => self.customize_keyboard(),
             "toggle_video_output" => self.toggle_video_output(),
@@ -320,6 +327,7 @@ impl App {
             "convert_current" => self.convert_current(),
             "convert_selection" => self.convert_selection(),
             "edit_tags" => self.edit_tags(),
+            "save_copy_with_effects" => self.save_copy(),
             "smart_playlists" => self.show_smart_playlists(),
             "keyboard_help" => self.show_shortcuts(),
             "about" => self.show_about(),
@@ -403,6 +411,7 @@ impl App {
             }
         }
         self.ui.notebook.remove_page(tab);
+        self.play_sound(Sound::TabClosed);
         let next = tab.min(self.state.borrow().tabs.len() - 1);
         self.show_tab(next, false);
         self.refresh_title();
@@ -580,6 +589,7 @@ impl App {
                 removed = removed.len()
             ),
         };
+        self.play_sound(if added.is_empty() { Sound::QueueRemoved } else { Sound::QueueAdded });
         self.announce(text, Notice::Confirmations);
     }
 
@@ -619,6 +629,9 @@ impl App {
             }
             selected = row;
             let name = &names[row];
+            if action == 0 {
+                self.play_sound(Sound::QueueRemoved);
+            }
             let text = {
                 let mut state = self.state.borrow_mut();
                 let playlist = &mut state.tabs[tab].playlist;
@@ -939,7 +952,12 @@ impl App {
     }
 
     /// Troca o preset da aba, se ela tem o dela, ou o geral.
-    fn use_preset(&self, id: &str, name: &str) {
+    pub fn use_preset(&self, id: &str, name: &str) {
+        self.select_preset(id);
+        self.announce(tr!("Equalizador: {name}.", name = name), Notice::State);
+    }
+
+    pub fn select_preset(&self, id: &str) {
         {
             let mut state = self.state.borrow_mut();
             if state.playing().equalizer_custom {
@@ -953,7 +971,6 @@ impl App {
         }
         self.save_settings();
         self.apply_filters();
-        self.announce(tr!("Equalizador: {name}.", name = name), Notice::State);
     }
 
     fn presets(&self) -> (Vec<(String, String)>, Option<usize>) {
@@ -986,25 +1003,7 @@ impl App {
         self.use_preset(&presets[index].0, &presets[index].1);
     }
 
-    fn choose_preset(&self) {
-        let (presets, current) = self.presets();
-        let names: Vec<String> = presets.iter().map(|(_, name)| name.clone()).collect();
-        let actions = [tr("Ativar &equalizador"), tr("Efeito es&pecial"), tr("&Compressor")];
-        let title = tr("Equalizador");
-        match dialogs::list(&self.ui.frame, &title, &tr("Prese&t:"), &names, current.unwrap_or(0), &actions) {
-            ListAnswer::Chosen(index) => self.use_preset(&presets[index].0, &presets[index].1),
-            ListAnswer::Action(0, row) if current.is_none() => {
-                let (id, name) = &presets[row.unwrap_or(0)];
-                self.use_preset(id, name);
-            }
-            ListAnswer::Action(0, _) => self.disable_equalizer(),
-            ListAnswer::Action(1, _) => self.choose_effect(),
-            ListAnswer::Action(..) => self.choose_compressor(),
-            ListAnswer::Cancelled => {}
-        }
-    }
-
-    fn disable_equalizer(&self) {
+    pub fn disable_equalizer(&self) {
         let own_tab = {
             let mut state = self.state.borrow_mut();
             let own = state.playing().equalizer_custom;
@@ -1024,7 +1023,7 @@ impl App {
         self.announce(text, Notice::State);
     }
 
-    fn choose_effect(&self) {
+    pub fn choose_effect(&self) {
         if let Some((name, description)) =
             self.choose_sound("audio_effect", &keytune_core::sound::catalog().effects, "Efeito es&pecial")
         {
@@ -1033,7 +1032,7 @@ impl App {
         }
     }
 
-    fn choose_compressor(&self) {
+    pub fn choose_compressor(&self) {
         if let Some((name, description)) =
             self.choose_sound("audio_compressor_mode", &keytune_core::sound::catalog().compressors, "&Compressor")
         {
@@ -1223,6 +1222,7 @@ impl App {
         let minutes = (left + 59) / 60;
         if SLEEP_TIMER_WARNING_MINUTES.contains(&minutes) && self.state.borrow().sleep_warned != minutes {
             self.state.borrow_mut().sleep_warned = minutes;
+            self.play_sound(Sound::TimerWarning);
             let text = trn("Temporizador: falta {minutes} minuto.", "Temporizador: faltam {minutes} minutos.", minutes);
             self.announce(text.replace("{minutes}", &minutes.to_string()), Notice::Timer);
         }

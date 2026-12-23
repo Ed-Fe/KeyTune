@@ -1,5 +1,6 @@
 //! Letras pelo LRCLIB (<https://lrclib.net>).
 
+use keytune_core::lrc::{self, Line};
 use serde_json::Value;
 
 use crate::http::{self, Error, Result};
@@ -10,7 +11,8 @@ const TOLERANCE_SECONDS: f64 = 2.0;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Lyrics {
-    Text(String),
+    /// Os versos vêm vazios quando a letra não acompanha a música.
+    Text(String, Vec<Line>),
     Instrumental,
 }
 
@@ -57,20 +59,15 @@ fn clean_title(title: &str) -> String {
     result.split_whitespace().collect::<Vec<_>>().join(" ").trim_matches([' ', '-']).to_owned()
 }
 
-/// O texto da letra, sem os tempos.
-fn text_of(record: &Value) -> Option<String> {
+fn read(record: &Value) -> Option<Lyrics> {
     let field = |key: &str| record.get(key).and_then(Value::as_str).map(str::trim).filter(|text| !text.is_empty());
-    if let Some(text) = field("plainLyrics") {
-        return Some(text.to_owned());
+    let lines = field("syncedLyrics").map(lrc::parse).unwrap_or_default();
+    // Com tempos, uma linha do texto é um verso: assim o cursor pode acompanhar.
+    if lines.iter().any(|line| !line.text.is_empty()) {
+        let text = lines.iter().map(|line| line.text.as_str()).collect::<Vec<_>>().join("\n");
+        return Some(Lyrics::Text(text, lines));
     }
-    let without_time = |line: &str| {
-        let mut line = line.trim();
-        while let Some(end) = line.strip_prefix('[').and_then(|rest| rest.find(']')) {
-            line = line[end + 2..].trim_start();
-        }
-        line.to_owned()
-    };
-    Some(field("syncedLyrics")?.lines().map(without_time).collect::<Vec<_>>().join("\n").trim().to_owned())
+    Some(Lyrics::Text(field("plainLyrics")?.to_owned(), Vec::new()))
 }
 
 fn best(records: &Value, seconds: f64) -> Option<Lyrics> {
@@ -79,8 +76,8 @@ fn best(records: &Value, seconds: f64) -> Option<Lyrics> {
         let duration = record.get("duration").and_then(Value::as_f64).unwrap_or(0.0);
         seconds <= 0.0 || duration <= 0.0 || (duration - seconds).abs() > TOLERANCE_SECONDS
     };
-    let found = records.as_array()?.iter().filter(|record| !instrumental(record) && text_of(record).is_some());
-    found.min_by_key(|record| far(record)).and_then(text_of).map(Lyrics::Text)
+    let found = records.as_array()?.iter().filter(|record| !instrumental(record) && read(record).is_some());
+    found.min_by_key(|record| far(record)).and_then(read)
 }
 
 fn search(query: &[(&str, &str)], seconds: f64) -> Result<Option<Lyrics>> {
@@ -111,8 +108,8 @@ pub fn find(artist: &str, title: &str, duration_ms: i64) -> Result<Option<Lyrics
                 return Ok(Some(Lyrics::Instrumental));
             }
             Ok(record) => {
-                if let Some(text) = text_of(&record) {
-                    return Ok(Some(Lyrics::Text(text)));
+                if let Some(lyrics) = read(&record) {
+                    return Ok(Some(lyrics));
                 }
             }
             Err(error) => {
@@ -148,8 +145,9 @@ mod tests {
             {"duration": 201.0, "syncedLyrics": "[00:01.00] linha um\n[00:02.00][00:09.00]linha dois"},
             {"duration": 200.0, "instrumental": true}
         ]);
-        assert_eq!(best(&records, 200.0), Some(Lyrics::Text("linha um\nlinha dois".into())));
-        assert_eq!(best(&records, 0.0), Some(Lyrics::Text("errada".into())));
+        let lines = lrc::parse("[00:01]linha um\n[00:02][00:09]linha dois");
+        assert_eq!(best(&records, 200.0), Some(Lyrics::Text("linha um\nlinha dois\nlinha dois".into(), lines)));
+        assert_eq!(best(&records, 0.0), Some(Lyrics::Text("errada".into(), Vec::new())));
         assert_eq!(best(&json!({"erro": 1}), 0.0), None);
     }
 }

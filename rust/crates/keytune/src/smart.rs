@@ -224,9 +224,11 @@ mod tests {
                 Field::Check { key, .. }
                 | Field::Number { key, .. }
                 | Field::Text { key, .. }
+                | Field::Gain { key, .. }
                 | Field::Folder { key, .. }
                 | Field::Choice { key, .. } => *key,
-                Field::Notice { id, .. } => id,
+                Field::Switch { id, .. } => id,
+                Field::Action { .. } => "",
             })
             .collect();
         for key in json!(SmartRule::default()).as_object().unwrap().keys() {

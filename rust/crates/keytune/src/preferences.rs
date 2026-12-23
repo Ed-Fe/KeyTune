@@ -13,7 +13,12 @@ use wxdragon::prelude::*;
 use crate::app::{App, Notice};
 use crate::dialogs;
 use crate::form::{Field, Form, Group, check, number};
-use Field::{Choice as Pick, Notice as Speaks};
+use Field::Choice as Pick;
+
+/// Um aviso que fala.
+const fn speaks(id: &'static str, label: &'static str) -> Field<'static> {
+    Field::Switch { list: "announcements_disabled", id, label }
+}
 
 const PAGES: &[(&str, &[Group])] = &[
     (
@@ -165,28 +170,46 @@ const PAGES: &[(&str, &[Group])] = &[
             Group {
                 title: "&Avisos que falam:",
                 fields: &[
-                    Speaks {
-                        id: "playback",
-                        label: "Reprodução: pausa, retomada, início e fim do arquivo, dispositivo de áudio",
-                    },
-                    Speaks {
-                        id: "track_change",
-                        label: "Troca de faixa e SponsorBlock: faixa que começou e trechos pulados",
-                    },
-                    Speaks { id: "speed_pitch", label: "Velocidade e tom ao mudar" },
-                    Speaks {
-                        id: "state",
-                        label: "Modos ligados ou desligados: aleatório, repetição, equalizador, AutoDJ",
-                    },
-                    Speaks { id: "navigation", label: "Navegação: abas, início e fim de listas, abertura de itens" },
-                    Speaks { id: "progress", label: "Progresso: carregando, pesquisando, iniciando" },
-                    Speaks { id: "confirmations", label: "Confirmações: copiado, salvo, adicionado, removido" },
-                    Speaks { id: "errors", label: "Erros e ações indisponíveis" },
-                    Speaks { id: "chapters", label: "Capítulo que começou durante a reprodução" },
-                    Speaks { id: "downloads", label: "Download concluído" },
-                    Speaks { id: "timer", label: "Avisos do temporizador" },
+                    speaks("playback", "Reprodução: pausa, retomada, início e fim do arquivo, dispositivo de áudio"),
+                    speaks("track_change", "Troca de faixa e SponsorBlock: faixa que começou e trechos pulados"),
+                    speaks("speed_pitch", "Velocidade e tom ao mudar"),
+                    speaks("state", "Modos ligados ou desligados: aleatório, repetição, equalizador, AutoDJ"),
+                    speaks("navigation", "Navegação: abas, início e fim de listas, abertura de itens"),
+                    speaks("progress", "Progresso: carregando, pesquisando, iniciando"),
+                    speaks("confirmations", "Confirmações: copiado, salvo, adicionado, removido"),
+                    speaks("errors", "Erros e ações indisponíveis"),
+                    speaks("chapters", "Capítulo que começou durante a reprodução"),
+                    speaks("downloads", "Download concluído"),
+                    speaks("timer", "Avisos do temporizador"),
                 ],
             },
+        ],
+    ),
+    (
+        "Sons de aviso",
+        &[
+            Group {
+                title: "Sons de aviso",
+                fields: &[
+                    check(
+                        "interface_sounds_enabled",
+                        "T&ocar sons de aviso",
+                        "Sons curtos para o chat, as notificações, as listas, a fila e os avisos do player.",
+                    ),
+                    number(
+                        "interface_sounds_volume",
+                        "Vo&lume dos sons de aviso",
+                        "De 1 a 100, sem depender do volume da mídia.",
+                        (1, 100),
+                    ),
+                    Field::Action {
+                        label: "Escolher um a&rquivo para o som...",
+                        help: "Um áudio do computador toca no lugar do som do item selecionado.",
+                        run: |app, parent| app.customize_sounds(parent),
+                    },
+                ],
+            },
+            Group { title: "Sons que &tocam:", fields: crate::sounds::FIELDS },
         ],
     ),
     (
@@ -265,6 +288,9 @@ const PAGES: &[(&str, &[Group])] = &[
     ),
 ];
 
+/// As listas que guardam o que está desligado.
+const SWITCH_LISTS: [&str; 2] = ["announcements_disabled", "interface_sounds_disabled"];
+
 pub fn options(pairs: &[(&str, &str)]) -> Vec<(Value, String)> {
     pairs.iter().map(|(value, label)| (Value::from(*value), tr(label))).collect()
 }
@@ -312,25 +338,18 @@ impl App {
         notebook.set_focus();
         dialog.centre();
         let saved = dialog.show_modal() == ID_OK;
-        let (changes, silenced) = if saved { (form.values(), form.silenced()) } else { Default::default() };
+        let changes = if saved { form.values() } else { Vec::new() };
+        let lists = SWITCH_LISTS.map(|list| (list, form.switched_off(list)));
         dialog.destroy();
         if saved {
-            self.apply_preferences(changes, silenced);
+            self.apply_preferences(changes, lists);
         }
     }
 
-    fn apply_preferences(self: &Rc<Self>, changes: Vec<(&str, Value)>, mut silenced: Vec<String>) {
+    fn apply_preferences(self: &Rc<Self>, changes: Vec<(&str, Value)>, lists: [(&'static str, Vec<String>); 2]) {
         let (had_library, had_video, language) = {
             let state = self.state.borrow();
             let settings = &state.settings;
-            // Avisos que esta janela não mostra ficam como estavam.
-            let shown: Vec<&str> = PAGES
-                .iter()
-                .flat_map(|(_, groups)| groups.iter().flat_map(|group| group.fields))
-                .filter_map(|field| if let Speaks { id, .. } = field { Some(*id) } else { None })
-                .collect();
-            let hidden = settings.list("announcements_disabled").into_iter().filter(|id| !shown.contains(&id.as_str()));
-            silenced.extend(hidden);
             (
                 settings.bool("smart_library_enabled"),
                 !settings.bool("disable_video_output"),
@@ -342,7 +361,19 @@ impl App {
             for (key, value) in changes {
                 state.settings.set(key, value);
             }
-            state.settings.set("announcements_disabled", silenced);
+            for (list, mut off) in lists {
+                // O que esta janela não mostra fica como estava.
+                let shown: Vec<&str> = PAGES
+                    .iter()
+                    .flat_map(|(_, groups)| groups.iter().flat_map(|group| group.fields))
+                    .filter_map(|field| match field {
+                        Field::Switch { list: name, id, .. } if *name == list => Some(*id),
+                        _ => None,
+                    })
+                    .collect();
+                off.extend(state.settings.list(list).into_iter().filter(|id| !shown.contains(&id.as_str())));
+                state.settings.set(list, off);
+            }
         }
         self.save_settings();
         self.rebuild_menu();
@@ -396,6 +427,8 @@ impl App {
         }
         self.ui.frame.show_full_screen(false);
         self.ui.progress.show(true);
+        let docked = self.docked.take();
+        self.ui.lyrics.panel().show(docked);
         let sides: Vec<Panel> = self.state.borrow().tabs.iter().filter_map(|tab| tab.page.side).collect();
         for side in sides {
             side.show(true);
@@ -416,6 +449,8 @@ impl App {
         };
         side.show(false);
         self.ui.progress.show(false);
+        self.docked.set(self.ui.lyrics.panel().is_shown());
+        self.ui.lyrics.panel().show(false);
         self.ui.frame.show_full_screen(true);
         self.relayout(tab);
         page.surface.set_focus();
@@ -560,7 +595,8 @@ mod tests {
                 Field::Text { key, .. } | Field::Folder { key, .. } => {
                     assert!(settings.value(key).is_string(), "{key}");
                 }
-                Speaks { .. } => {}
+                Field::Switch { list, .. } => assert!(settings.value(list).is_array(), "{list}"),
+                Field::Gain { .. } | Field::Action { .. } => {}
             }
         }
     }

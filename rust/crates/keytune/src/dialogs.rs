@@ -241,13 +241,21 @@ pub fn read_text(parent: &dyn WxWidget, title: &str, label: &str, text: &str) {
     run(&dialog);
 }
 
+fn play_question() {
+    if let Some(app) = crate::app::current() {
+        app.play_sound(crate::sounds::Sound::Question);
+    }
+}
+
 pub fn confirm(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
+    play_question();
     let style = MessageDialogStyle::YesNo | MessageDialogStyle::IconQuestion;
     MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() == ID_YES
 }
 
 /// Sim, não ou desistir (`None`).
 pub fn confirm_or_cancel(parent: &dyn WxWidget, title: &str, message: &str) -> Option<bool> {
+    play_question();
     let style = MessageDialogStyle::YesNo | MessageDialogStyle::Cancel | MessageDialogStyle::IconQuestion;
     match MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() {
         ID_YES => Some(true),

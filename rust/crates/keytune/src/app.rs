@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use keytune_audio::{Deck, State as PlayerState};
 use keytune_core::bookmarks::Bookmarks;
@@ -139,6 +139,7 @@ pub struct Ui {
     pub frame: Frame,
     pub root: Panel,
     pub progress: Panel,
+    pub lyrics: crate::lyrics::Panels,
     pub notebook: Notebook,
     pub time_label: StaticText,
     pub gauge: Gauge,
@@ -224,6 +225,10 @@ pub struct App {
     pub hotkeys: HotkeySlot,
     pub downloading: RefCell<Option<Stop>>,
     pub converting: RefCell<Option<Stop>>,
+    pub saving_copy: RefCell<Option<Stop>>,
+    pub lyrics: RefCell<crate::lyrics::Shown>,
+    /// Se a letra estava à vista antes da tela cheia.
+    pub docked: Cell<bool>,
     /// Se há tags sendo lidas ou gravadas.
     pub editing_tags: Cell<bool>,
     /// A conta do YouTube. `None` por fora: o arquivo ainda não foi lido.
@@ -269,6 +274,9 @@ impl App {
             hotkeys: HotkeySlot::default(),
             downloading: RefCell::default(),
             converting: RefCell::default(),
+            saving_copy: RefCell::default(),
+            lyrics: RefCell::default(),
+            docked: Cell::default(),
             editing_tags: Cell::new(false),
             account: RefCell::default(),
             signing_in: RefCell::default(),
@@ -479,9 +487,13 @@ impl App {
         self.save_session();
         self.save_settings();
         self.timers.borrow_mut().clear();
+        let goodbye = Instant::now() + self.play_sound(crate::sounds::Sound::AppClosed);
         // Fechar o MPV pode demorar; a janela some antes.
         self.ui.frame.show(false);
         if let Some(stop) = self.downloading.take() {
+            stop.cancel();
+        }
+        if let Some(stop) = self.saving_copy.take() {
             stop.cancel();
         }
         if let Some(stop) = self.converting.take() {
@@ -494,6 +506,8 @@ impl App {
         self.close_library();
         let deck = self.state.borrow_mut().deck.take();
         drop(deck);
+        // O programa que sai corta o som.
+        std::thread::sleep(goodbye.saturating_duration_since(Instant::now()).min(Duration::from_secs(4)));
     }
 }
 

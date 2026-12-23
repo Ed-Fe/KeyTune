@@ -18,6 +18,7 @@ use wxdragon::prelude::WxWidget;
 
 use crate::app::{App, Notice};
 use crate::dialogs::{self, ListAnswer, LongText};
+use crate::sounds::Sound;
 
 const TITLE: &str = "KeyTube";
 
@@ -244,6 +245,7 @@ impl App {
         let work = move || music::rate(&id, rating, &account);
         self.in_background("avaliar", work, move |app, done| {
             if let Err(error) = done {
+                app.play_sound(Sound::Failure);
                 let text = with_details("Não foi possível avaliar a mídia atual no YouTube.", &error);
                 return dialogs::warn(&app.ui.frame, TITLE, &text);
             }
@@ -253,6 +255,7 @@ impl App {
                 (Rating::Dislike, true) => "Mídia atual marcada como não gostei no YouTube Music.",
                 (Rating::Dislike, false) => "Mídia atual marcada como não gostei no YouTube.",
             };
+            app.play_sound(if rating == Rating::Like { Sound::Like } else { Sound::Unlike });
             app.announce(tr(text), Notice::Confirmations);
             let still_playing = app.state.borrow().player().path.as_deref() == Some(path.as_str());
             if rating == Rating::Dislike && still_playing {

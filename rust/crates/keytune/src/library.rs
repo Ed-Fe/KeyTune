@@ -14,6 +14,7 @@ use keytune_library::{Library, Media, Moment, Played, Scope, View, path_key, sho
 use crate::app::{App, Attempt, Notice, clock, selected_rows};
 use crate::background::Worker;
 use crate::dialogs::{self, Finder, FinderAnswer, Found};
+use crate::sounds::Sound;
 
 const HISTORY_MINIMUM_MS: i64 = 20_000;
 const RESUME_SAVE_INTERVAL_MS: i64 = 5_000;
@@ -538,6 +539,7 @@ impl App {
         if added {
             let tab = self.state.borrow().playing_tab;
             self.refresh_list(tab);
+            self.play_sound(Sound::QueueAdded);
             self.announce(tr!("{item} adicionado à fila de reprodução.", item = label), Notice::Confirmations);
         } else {
             self.announce(tr("Este item já está na fila de reprodução."), Notice::Errors);
