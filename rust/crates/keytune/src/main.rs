@@ -5,7 +5,10 @@ mod app;
 mod background;
 mod commands;
 mod dialogs;
+mod downloads;
 mod files;
+mod instance;
+mod keyboard;
 mod keys;
 mod library;
 mod lyrics;
@@ -13,6 +16,7 @@ mod marks;
 mod menu;
 mod online;
 mod playback;
+mod preferences;
 mod retrospective;
 mod speech;
 mod window;
@@ -63,6 +67,7 @@ fn main() {
     let (flags, paths): (Vec<String>, Vec<String>) =
         std::env::args().skip(1).partition(|argument| argument.starts_with("--"));
     let folder = paths::storage_dir();
+    let Some(_instance) = instance::claim(&folder, &paths) else { return };
     // Antes da primeira gravação: é o caminho de volta para a versão em Python.
     if let Err(error) = storage::backup_once(&folder) {
         eprintln!("cópia de segurança: {error}");

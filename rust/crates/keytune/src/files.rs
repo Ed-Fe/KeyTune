@@ -144,7 +144,10 @@ impl App {
                 state.settings.push_recent("recent_media_files", path);
             }
             let first = opened.source.as_ref().or(opened.items.first().map(|(path, _)| path));
-            if let Some(folder) = first.filter(|path| !is_remote(path)).and_then(|path| Path::new(path).parent()) {
+            let remember = state.settings.bool("remember_last_folder");
+            if let Some(folder) =
+                first.filter(|_| remember).filter(|path| !is_remote(path)).and_then(|path| Path::new(path).parent())
+            {
                 state.settings.set("last_open_dir", folder.to_string_lossy().into_owned());
             }
         }

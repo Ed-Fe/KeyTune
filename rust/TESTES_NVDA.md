@@ -36,3 +36,27 @@ e o nome de cada controle. Só uma pessoa com o NVDA confere se a leitura é boa
 
 1. Alt abre os menus. Cada item é lido com o atalho dele?
 2. As opções de ligar e desligar são lidas como marcadas ou não marcadas?
+
+## Biblioteca e marcadores
+
+1. Ctrl+D favorita e Ctrl+0 a Ctrl+5 avaliam; a lista passa a dizer "favorito" e as estrelas.
+2. Ctrl+G busca: Enter leva o foco aos resultados e o primeiro é lido.
+3. Ctrl+Shift+H abre o histórico; mudar "Ver" troca a lista sem tirar o foco.
+4. Ctrl+M cria um marcador e Ctrl+Alt+M abre a lista deles.
+5. Um áudio com mais de cinco minutos volta de onde parou.
+
+## Rádios, podcasts e YouTube
+
+1. Ctrl+Shift+N, Ctrl+Shift+P e Ctrl+Shift+Y abrem cada aba com o foco no lugar certo.
+2. Enter ou seta para a direita entra na pasta; Backspace volta para o mesmo item.
+3. Descer além do último item carrega mais e o leitor lê o primeiro item novo.
+4. Ctrl+D favorita a rádio ou assina o podcast; Shift+F10 abre as ações.
+5. No KeyTube, uma busca mostra vídeos e Enter toca. Nesta versão não há conta.
+6. Ctrl+Shift+B baixa os itens selecionados.
+
+## Preferências e teclado
+
+1. Ctrl+vírgula: cada opção é lida com o nome, o grupo e o estado.
+2. Personalizar teclado: trocar um atalho funciona na hora e aparece no menu.
+3. Os atalhos globais funcionam com outro programa na frente.
+4. Abrir o KeyTune de novo traz a janela que já estava aberta.

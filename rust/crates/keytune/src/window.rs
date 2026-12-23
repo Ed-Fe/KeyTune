@@ -59,7 +59,7 @@ fn build_page(notebook: &Notebook, rows: &Rc<RefCell<Rows>>) -> Page {
     columns.add(&side, 0, SizerFlag::Expand | SizerFlag::All, 4);
     columns.add(&surface, 1, SizerFlag::Expand | SizerFlag::All, 4);
     panel.set_sizer(columns, true);
-    Page { panel, header, list, surface }
+    Page { panel, header, list, surface, side: Some(side) }
 }
 
 fn new_tab(notebook: &Notebook, playlist: Playlist) -> Tab {
@@ -176,7 +176,7 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
         resolving: None,
         ready: false,
     };
-    let app = App::install(Ui { frame, notebook, time_label, gauge }, state, Speaker::start(), storage);
+    let app = App::install(Ui { frame, root, progress, notebook, time_label, gauge }, state, Speaker::start(), storage);
     app.rebuild_menu();
 
     // As demais abas são preenchidas quando a pessoa entra nelas.
@@ -207,6 +207,11 @@ fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool) {
     app.state.borrow_mut().ready = true;
     app.every(500, App::tick);
     app.every(1000, App::tick_sleep_timer);
+    app.every(1000, App::answer_requests);
+    app.apply_global_hotkeys();
+    if app.state.borrow().settings.bool("open_keytube_on_startup") {
+        app.open_screen(crate::online::Kind::Youtube);
+    }
     // Uma queda não pode levar a sessão inteira.
     app.every(60_000, |app| app.save_session());
     if !paths.is_empty() {

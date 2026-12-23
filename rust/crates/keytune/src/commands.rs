@@ -65,6 +65,7 @@ impl App {
         let Some(shortcut) = key.shortcut() else { return false };
 
         match shortcut.as_str() {
+            "Escape" if self.leave_fullscreen() => return true,
             "Ctrl+Tab" => {
                 self.cycle_tabs(true);
                 return true;
@@ -298,6 +299,14 @@ impl App {
             "open_podcasts" => self.open_screen(Kind::Podcasts),
             "open_youtube_music" => self.open_screen(Kind::Youtube),
             "toggle_lyrics" => self.show_lyrics(),
+            "preferences" => self.show_preferences(),
+            "customize_keyboard" => self.customize_keyboard(),
+            "toggle_video_output" => self.toggle_video_output(),
+            "toggle_video_fullscreen" => self.toggle_fullscreen(),
+            "open_manual" => self.show_manual(),
+            "download_current" => self.download_current(),
+            "download" | "download_selection" => self.download_items(true),
+            "download_playlist" => self.download_items(false),
             "keyboard_help" => self.show_shortcuts(),
             "about" => self.show_about(),
             "exit" => {

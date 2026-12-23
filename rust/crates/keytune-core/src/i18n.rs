@@ -9,6 +9,8 @@ use std::sync::RwLock;
 pub const SOURCE_LANGUAGE: &str = "pt_BR";
 pub const LANGUAGES: [(&str, &str); 3] = [("pt_BR", "Português (Brasil)"), ("en", "English"), ("es", "Español")];
 
+/// O idioma em uso, como em `normalize_language`.
+static LANGUAGE: RwLock<&str> = RwLock::new(SOURCE_LANGUAGE);
 static CATALOG: RwLock<Option<HashMap<String, String>>> = RwLock::new(None);
 
 /// O idioma conhecido mais próximo de um código como `en_US`; português se nenhum.
@@ -55,7 +57,13 @@ pub fn activate(locale_dir: &Path, language: &str) -> &'static str {
         .and_then(|data| parse_mo(&data));
     let active = if catalog.is_some() { language } else { SOURCE_LANGUAGE };
     *CATALOG.write().unwrap_or_else(|e| e.into_inner()) = catalog;
+    *LANGUAGE.write().unwrap_or_else(|e| e.into_inner()) = active;
     active
+}
+
+/// O idioma em uso.
+pub fn language() -> &'static str {
+    *LANGUAGE.read().unwrap_or_else(|e| e.into_inner())
 }
 
 fn lookup(key: &str) -> Option<String> {

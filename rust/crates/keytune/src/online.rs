@@ -588,7 +588,7 @@ impl App {
         let (app, this) = (self.clone(), screen.clone());
         list.on_item_activated(move |_| app.activate(&this, true));
         self.ui.notebook.add_page(&panel, &kind.title(), false, None);
-        let page = TabPage { panel, header, list, surface: panel };
+        let page = TabPage { panel, header, list, surface: panel, side: None };
         let playlist = keytune_core::playlist::Playlist::new(kind.title());
         let tab = Tab { screen: Some(screen.clone()), ..Tab::new(playlist, page, rows) };
         (screen, tab)

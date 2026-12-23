@@ -17,9 +17,11 @@ use keytune_core::settings::Settings;
 use keytune_core::shortcuts::{Keymap, Scope};
 use keytune_core::text::TypeAhead;
 use keytune_core::tr;
+use keytune_net::youtube::Stop;
 use wxdragon::prelude::*;
 
 use crate::background::Waiting;
+use crate::keyboard::HotkeySlot;
 use crate::library::LibraryState;
 use crate::online::Screen;
 use crate::speech::Speaker;
@@ -39,6 +41,7 @@ pub enum Notice {
     Errors,
     Chapters,
     Timer,
+    Downloads,
 }
 
 impl Notice {
@@ -55,12 +58,13 @@ impl Notice {
             Self::Errors => "errors",
             Self::Chapters => "chapters",
             Self::Timer => "timer",
+            Self::Downloads => "downloads",
         })
     }
 
     /// Acontece sem a pessoa pedir.
     fn is_event(self) -> bool {
-        matches!(self, Self::Chapters | Self::Timer)
+        matches!(self, Self::Chapters | Self::Timer | Self::Downloads)
     }
 }
 
@@ -97,6 +101,8 @@ pub struct Page {
     pub header: StaticText,
     pub list: ListCtrl,
     pub surface: Panel,
+    /// A coluna da lista, que some na tela cheia. Só as playlists têm.
+    pub side: Option<Panel>,
 }
 
 pub struct Tab {
@@ -128,6 +134,8 @@ impl Tab {
 #[derive(Clone, Copy)]
 pub struct Ui {
     pub frame: Frame,
+    pub root: Panel,
+    pub progress: Panel,
     pub notebook: Notebook,
     pub time_label: StaticText,
     pub gauge: Gauge,
@@ -210,6 +218,8 @@ pub struct App {
     pub waiting: Waiting,
     pub library: RefCell<LibraryState>,
     pub bookmarks: RefCell<Bookmarks>,
+    pub hotkeys: HotkeySlot,
+    pub downloading: RefCell<Option<Stop>>,
     timers: RefCell<Vec<Timer<Frame>>>,
     last_status: RefCell<String>,
     closing: Cell<bool>,
@@ -244,6 +254,8 @@ impl App {
             speaker,
             waiting: Waiting::default(),
             library: RefCell::default(),
+            hotkeys: HotkeySlot::default(),
+            downloading: RefCell::default(),
             bookmarks: RefCell::new(Bookmarks::load(&storage)),
             storage,
             timers: RefCell::default(),
@@ -449,6 +461,10 @@ impl App {
         self.timers.borrow_mut().clear();
         // Fechar o MPV pode demorar; a janela some antes.
         self.ui.frame.show(false);
+        if let Some(stop) = self.downloading.take() {
+            stop.cancel();
+        }
+        self.hotkeys.release();
         self.close_library();
         let deck = self.state.borrow_mut().deck.take();
         drop(deck);

@@ -82,7 +82,13 @@ def main():
         check(expected in said()[before:], f"{keys} deveria falar {expected!r}; falou {said()[before:]!r}")
 
     window = auto.WindowControl(searchDepth=1, RegexName="^KeyTune")
-    check(window.Exists(20, 0.2), "a janela abriu")
+    if not window.Exists(30, 0.5):
+        shown = [(item.ControlTypeName, item.ClassName, item.Name) for item in auto.GetRootControl().GetChildren()]
+        code = process.poll()
+        process.kill()
+        details = f"a janela não abriu; código {code}; janelas {shown}; saída {said()[-1500:]!r}"
+        print("::error title=Teste da janela::" + details.replace("%", "%25").replace("\n", " "))
+        return 1
     time.sleep(3)
     try:
         window.SetActive()

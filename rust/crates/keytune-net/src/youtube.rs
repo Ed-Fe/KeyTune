@@ -1,8 +1,11 @@
 //! O YouTube pelo yt-dlp, um programa à parte: busca, playlists e o endereço
 //! de reprodução. Sem conta: o que depende de login ainda não está aqui.
 
+use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
@@ -104,6 +107,84 @@ fn run(arguments: &[&str]) -> Result<Value> {
         return Err(Error::Network(reason.trim_start_matches("ERROR:").trim().to_owned()));
     }
     serde_json::from_slice(&output.stdout).map_err(|error| Error::Unreadable(error.to_string()))
+}
+
+/// Por onde um download é cancelado.
+#[derive(Debug, Clone, Default)]
+pub struct Stop(Arc<AtomicU32>);
+
+impl Stop {
+    const CANCELLED: u32 = u32::MAX;
+
+    pub fn cancel(&self) {
+        let running = self.0.swap(Self::CANCELLED, Ordering::SeqCst);
+        if running != 0 && running != Self::CANCELLED {
+            kill(running);
+        }
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.0.load(Ordering::SeqCst) == Self::CANCELLED
+    }
+
+    /// Anota o processo em curso. `false` se já foi cancelado.
+    fn watch(&self, id: u32) -> bool {
+        self.0.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |now| (now != Self::CANCELLED).then_some(id)).is_ok()
+    }
+}
+
+/// Baixa um link para `folder`, no formato original, e devolve o nome do arquivo.
+pub fn download(link: &str, folder: &str, video: bool, stop: &Stop, mut progress: impl FnMut(i64)) -> Result<String> {
+    let failed = |detail: &str| Error::Network(detail.to_owned());
+    if stop.is_cancelled() {
+        return Err(failed(""));
+    }
+    let format = if video { "b/bv*+ba" } else { "ba/b" };
+    let mut child = command(&executable())
+        .args(["--ignore-config", "--encoding", "utf-8", "--no-playlist", "--newline", "--progress", "-f", format])
+        .args(["--progress-template", "download:PROGRESSO %(progress._percent_str)s"])
+        .args(["--print", "after_move:ARQUIVO %(filepath)s", "--match-filter", "!is_live"])
+        .args(["--windows-filenames", "--paths", folder, "--output", "%(title).150B.%(ext)s", "--", link])
+        .spawn()
+        .map_err(|error| failed(&format!("yt-dlp: {error}")))?;
+    if !stop.watch(child.id()) {
+        let _ = child.kill();
+    }
+    // Os erros são lidos à parte: um cano cheio travaria o programa.
+    let errors = child.stderr.take().map(|mut errors| {
+        std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            let _ = errors.read_to_end(&mut bytes);
+            String::from_utf8_lossy(&bytes).into_owned()
+        })
+    });
+    let mut file = None;
+    if let Some(output) = child.stdout.take() {
+        let mut lines = BufReader::new(output);
+        let mut line = Vec::new();
+        while lines.read_until(b'\n', &mut line).is_ok_and(|length| length > 0) {
+            let text = String::from_utf8_lossy(&line).trim().to_owned();
+            if let Some(percent) = text.strip_prefix("PROGRESSO ") {
+                if let Ok(percent) = percent.trim().trim_end_matches('%').parse::<f64>() {
+                    progress(percent as i64);
+                }
+            } else if let Some(path) = text.strip_prefix("ARQUIVO ") {
+                file = Some(keytune_core::paths::basename(path).to_owned());
+            }
+            line.clear();
+        }
+    }
+    let success = child.wait().is_ok_and(|status| status.success());
+    // O processo acabou: o número dele pode ser de outro programa daqui em diante.
+    stop.watch(0);
+    let errors = errors.and_then(|errors| errors.join().ok()).unwrap_or_default();
+    match file {
+        Some(file) if success => Ok(file),
+        _ => {
+            let reason = errors.lines().rev().find(|line| line.starts_with("ERROR:")).unwrap_or("yt-dlp");
+            Err(failed(reason.trim_start_matches("ERROR:").trim()))
+        }
+    }
 }
 
 /// Encerra só o processo que este módulo abriu.

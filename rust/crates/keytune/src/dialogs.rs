@@ -73,7 +73,7 @@ pub fn choose_folder(parent: &dyn WxWidget, message: &str, folder: &str) -> Opti
     (dialog.show_modal() == ID_OK).then(|| dialog.get_path()).flatten()
 }
 
-fn new_dialog(parent: &dyn WxWidget, title: &str, width: i32, height: i32) -> Dialog {
+pub fn new_dialog(parent: &dyn WxWidget, title: &str, width: i32, height: i32) -> Dialog {
     Dialog::builder(parent, title)
         .with_style(DialogStyle::DefaultDialogStyle | DialogStyle::ResizeBorder)
         .with_size(width, height)
@@ -81,7 +81,7 @@ fn new_dialog(parent: &dyn WxWidget, title: &str, width: i32, height: i32) -> Di
 }
 
 /// Os botões do rodapé. O primeiro é o do Enter; Esc fecha.
-fn add_buttons(dialog: &Dialog, sizer: &BoxSizer, buttons: &[(i32, &str)]) {
+pub fn add_buttons(dialog: &Dialog, sizer: &BoxSizer, buttons: &[(i32, &str)]) {
     let row = BoxSizer::builder(Orientation::Horizontal).build();
     row.add_stretch_spacer(1);
     for (id, label) in buttons {
