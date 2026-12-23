@@ -3,6 +3,7 @@
 //! Só mostra o que já vale nesta versão. O que ainda não foi migrado continua
 //! no `settings.json` como estava e volta a valer no programa em Python.
 
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use keytune_core::i18n::tr;
@@ -544,6 +545,19 @@ impl App {
         self.ui.root.layout();
     }
 
+    /// As notas de cada versão.
+    pub fn show_changelog(&self) {
+        let title = tr("&Histórico de mudanças").replace('&', "");
+        let versions = versions();
+        let mut selected = 0;
+        while let Some(index) = dialogs::choose(&self.ui.frame, &title, &tr("&Conteúdo:"), &versions, selected) {
+            selected = index;
+            let sections = load_document(&format!("changelog/{}", versions[index])).unwrap_or_default();
+            let text: Vec<String> = sections.iter().map(|(name, text)| format!("{name}\n{text}")).collect();
+            dialogs::read_text(&self.ui.frame, &versions[index], &title, &text.join("\n\n"));
+        }
+    }
+
     /// O manual, uma seção de cada vez, numa janela de leitura.
     pub fn show_manual(&self) {
         let Some(sections) = load_document("manual") else {
@@ -562,10 +576,31 @@ impl App {
     }
 }
 
+/// Onde os documentos podem estar: ao lado do programa ou no repositório.
+fn document_folders() -> Vec<PathBuf> {
+    let beside = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("docs")));
+    beside.into_iter().chain([PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../docs"))]).collect()
+}
+
+/// As versões com notas, da mais nova para a mais antiga.
+fn versions() -> Vec<String> {
+    let folder = document_folders().into_iter().map(|folder| folder.join("changelog")).find(|folder| folder.is_dir());
+    let files = folder.and_then(|folder| std::fs::read_dir(folder).ok()).into_iter().flatten().flatten();
+    let mut found: Vec<(Vec<u32>, String)> = files
+        .filter_map(|file| {
+            let name = file.file_name().to_string_lossy().strip_suffix(".md")?.to_owned();
+            // "2.1.0.en" é uma tradução; ela é escolhida na leitura.
+            let numbers: Vec<u32> = name.split('.').map(str::parse).collect::<Result<_, _>>().ok()?;
+            Some((numbers, name))
+        })
+        .collect();
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found.into_iter().map(|(_, name)| name).collect()
+}
+
 /// As seções de um documento de `docs`, no idioma da interface.
 fn load_document(name: &str) -> Option<Vec<(String, String)>> {
-    let beside = std::env::current_exe().ok()?.parent()?.join("docs");
-    let folders = [beside, std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../docs"))];
+    let folders = document_folders();
     let suffix = match keytune_core::i18n::language().get(..2) {
         Some(code @ ("en" | "es")) => format!(".{code}"),
         _ => String::new(),
@@ -649,6 +684,7 @@ mod tests {
             sections,
             [("Título".to_owned(), "Um Ctrl+F e a busca, b.".to_owned()), ("Outra".to_owned(), "- item".to_owned())]
         );
+        assert!(load_document(&format!("changelog/{}", versions()[0])).is_some());
         assert!(load_document("manual").unwrap().len() > 10);
     }
 }

@@ -88,6 +88,7 @@ jobs:
           }
           New-Item -ItemType Directory "$package\docs" | Out-Null
           Copy-Item ..\docs\manual*.md "$package\docs"
+          Copy-Item ..\docs\changelog "$package\docs\changelog" -Recurse
           Copy-Item LEIA-ME.txt, TESTES_NVDA.md $package
           # Os dados do teste ficam nesta pasta; o KeyTune instalado não é tocado.
           New-Item -ItemType File "$package\portable.ini" | Out-Null
