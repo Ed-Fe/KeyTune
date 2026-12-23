@@ -150,7 +150,7 @@ pub fn command(program: &Path) -> Command {
 
 fn run(arguments: &[&str]) -> Result<Value> {
     let child = command(&executable())
-        .args(["--ignore-config", "--no-warnings", "--encoding", "utf-8", "-J"])
+        .args(["--ignore-config", "--encoding", "utf-8", "-J"])
         .args(arguments)
         .spawn()
         .map_err(|error| Error::Network(format!("yt-dlp: {error}")))?;
@@ -166,6 +166,9 @@ fn run(arguments: &[&str]) -> Result<Value> {
     };
     if !output.status.success() {
         let errors = String::from_utf8_lossy(&output.stderr);
+        if cookies_expired(&errors) {
+            return Err(Error::SignedOut);
+        }
         let reason = errors.lines().rev().find(|line| line.starts_with("ERROR:")).unwrap_or("yt-dlp");
         return Err(Error::Network(reason.trim_start_matches("ERROR:").trim().to_owned()));
     }
@@ -277,6 +280,7 @@ fn download_with(wanted: &Download, options: &[&str], stop: &Stop, progress: &mu
     let errors = errors.and_then(|errors| errors.join().ok()).unwrap_or_default();
     match file {
         Some(file) if success => Ok(file),
+        _ if cookies_expired(&errors) => Err(Error::SignedOut),
         _ => {
             let reason = errors.lines().rev().find(|line| line.starts_with("ERROR:")).unwrap_or("yt-dlp");
             Err(failed(&explain(reason.trim_start_matches("ERROR:"), !options.is_empty())))
@@ -330,6 +334,27 @@ pub fn stream(link: &str, youtubejs: bool, account: Option<&Account>) -> Result<
         Error::Network(detail) => Error::Refused(explain(&detail, account.is_some())),
         other => other,
     })
+}
+
+/// O yt-dlp avisa, à parte do erro, que o YouTube não reconhece mais os cookies.
+fn cookies_expired(errors: &str) -> bool {
+    errors.contains("cookies are no longer valid")
+}
+
+/// O YouTube quer uma conta: prova de que não é um robô, ou de idade.
+fn wants_account(reason: &str) -> bool {
+    let lower = reason.to_lowercase();
+    ["not a bot", "sign in to confirm", "confirm your age", "age-restricted", "age restricted"].iter().any(|text| lower.contains(text))
+}
+
+/// O erro a mostrar quando nem a conta abriu o vídeo: o da primeira tentativa, sem
+/// a conta, a não ser que ela fosse a saída e os cookies já não valham.
+fn account_failure(refused: Option<Error>, error: Error) -> Error {
+    match (refused, error) {
+        (Some(Error::Network(reason)), Error::SignedOut) if wants_account(&reason) => Error::SignedOut,
+        (Some(refused), _) => refused,
+        (None, error) => error,
+    }
 }
 
 /// O motivo do yt-dlp em palavras que a pessoa entende: ele responde em inglês,
@@ -390,12 +415,12 @@ fn stream_with_yt_dlp(link: &str, needs_account: bool, account: Option<&Account>
         },
     };
     let Some(account) = account else { return Err(refused.unwrap_or(Error::SignedOut)) };
-    // Com cookies o yt-dlp não usa o visionos. Se a conta também falhar, vale o primeiro motivo.
+    // Com cookies o yt-dlp não usa o visionos.
     let answer = match account.cookie_copy() {
         Ok(cookies) => open("web_safari", &["--cookies", &cookies.0.to_string_lossy()]),
         Err(error) => Err(Error::Network(error.to_string())),
     };
-    answer.map_err(|error| refused.unwrap_or(error))
+    answer.map_err(|error| account_failure(refused, error))
 }
 
 /// Os navegadores de que o yt-dlp lê os cookies, com o nome de cada um.
@@ -478,6 +503,18 @@ mod tests {
         assert_eq!(reason("[youtube] abc: Video unavailable. See https://x.y"), "Video unavailable");
         assert_eq!(reason("[generic] Unable to download webpage: https://x.y"), "https://x.y");
         assert_eq!(reason("yt-dlp: tempo esgotado"), "yt-dlp: tempo esgotado");
+    }
+
+    #[test]
+    fn tells_when_the_account_has_expired() {
+        assert!(cookies_expired("WARNING: [youtube] The provided YouTube account cookies are no longer valid. They have"));
+        assert!(!cookies_expired("ERROR: [youtube] abc: Video unavailable"));
+        let network = |text: &str| Error::Network(text.into());
+        let robot = "[youtube] abc: Sign in to confirm you’re not a bot";
+        assert_eq!(account_failure(None, Error::SignedOut), Error::SignedOut);
+        assert_eq!(account_failure(Some(network(robot)), Error::SignedOut), Error::SignedOut);
+        assert_eq!(account_failure(Some(network("Video unavailable")), Error::SignedOut), network("Video unavailable"));
+        assert_eq!(account_failure(Some(network(robot)), network("outro")), network(robot));
     }
 
     #[test]
