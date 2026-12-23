@@ -634,7 +634,7 @@ mod tests {
                 Check { key, .. } => assert!(settings.value(key).is_boolean(), "{key}"),
                 Number { key, .. } => assert!(settings.value(key).is_number(), "{key}"),
                 Pick { key, options, .. } => {
-                    assert!(options().iter().any(|(value, _)| *value == settings.value(key)), "{key}");
+                    assert!(options().iter().any(|(value, _)| value == settings.value(key)), "{key}");
                 }
                 Speaks { .. } => {}
             }

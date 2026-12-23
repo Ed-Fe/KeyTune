@@ -1,6 +1,6 @@
 //! A personalização do teclado e os atalhos globais.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use keytune_core::i18n::tr;
@@ -188,7 +188,8 @@ impl App {
                 Vec::new()
             }
         };
-        self.hotkeys.replace(None);
+        // Os antigos saem antes: as teclas deles precisam estar livres.
+        self.hotkeys.release();
         if !wanted.is_empty() {
             self.hotkeys.replace(platform::Hotkeys::register(wanted));
         }
@@ -217,15 +218,12 @@ impl App {
     }
 }
 
-/// Uma ação de cada vez: segurar a tecla não pode encher a fila da tela.
+/// Os atalhos globais registrados agora.
 #[derive(Default)]
-pub struct HotkeySlot(RefCell<Option<platform::Hotkeys>>, Cell<bool>);
+pub struct HotkeySlot(RefCell<Option<platform::Hotkeys>>);
 
 impl HotkeySlot {
     fn replace(&self, hotkeys: Option<platform::Hotkeys>) {
-        // O antigo sai antes: os atalhos dele precisam estar livres.
-        drop(self.0.take());
-        self.1.set(hotkeys.is_some());
         *self.0.borrow_mut() = hotkeys;
     }
 
