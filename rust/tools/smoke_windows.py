@@ -106,7 +106,7 @@ def main():
         press("{Space}", "Reprodução retomada.")
         press("{Ctrl}{PageDown}", "Faixa 2.wav. Item 2 de 3.")
         press("{Right}")
-        for code, words in ((auto.Keys.VK_V, "80%."), (auto.Keys.VK_T, " de 0:20."), (auto.Keys.VK_I, "Faixa 2.wav, tocando.")):
+        for code, words in ((auto.Keys.VK_V, "80%."), (auto.Keys.VK_T, " de 0:20."), (auto.Keys.VK_S, "Faixa 2.wav, tocando.")):
             before = len(said())
             auto.SendKey(code)
             time.sleep(1)

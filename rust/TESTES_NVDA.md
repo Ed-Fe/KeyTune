@@ -14,8 +14,8 @@ e o nome de cada controle. Só uma pessoa com o NVDA confere se a leitura é boa
 1. Espaço pausa e retoma, e o NVDA fala uma vez só.
 2. Setas para os lados voltam e avançam; para cima e para baixo mudam o volume sem fala.
 3. Ctrl+Page Down e Ctrl+Page Up trocam de faixa e falam o nome e a posição.
-4. T fala o tempo, V fala o volume e I fala o status.
-5. S liga o aleatório e R muda a repetição.
+4. T fala o tempo, V fala o volume e S fala o status.
+5. E liga o aleatório e R muda a repetição.
 6. A passagem entre as faixas é suave, sem estalo e sem buraco.
 
 ## Lista

@@ -7,12 +7,12 @@ em `TESTES_NVDA.md`.
 | Etapa | Estado | Como foi conferido |
 | --- | --- | --- |
 | 1. Medir e listar | Feita, menos a medida em computador real | Lista em `FUNCOES.md`; tempos do Python medidos no Windows do GitHub |
-| 2. Provar a base | Feita, falta o NVDA | Janela, lista virtual, teclas e fala |
+| 2. Provar a base | Feita, falta o NVDA | Janela aberta em menos de 0,1 s no Windows do GitHub; teclas, fala pedida e nome dos controles |
 | 3. Dados | Feita | Configurações, atalhos, playlists e sessão comparados com o Python; banco da biblioteca lido e gravado pelos dois |
 | 4. Player | Quase toda | Uso pelo teclado em teste automático e teclas ao acaso |
 | 5. Biblioteca | Quase toda | Testes do banco e uso pelo teclado |
 | 6. Rádio, podcasts e letras | Quase toda | Leitura das respostas testada; consulta de verdade no GitHub |
-| 7. YouTube | Só busca, link e reprodução, sem conta | Leitura das respostas testada; consulta de verdade no GitHub |
+| 7. YouTube | Só busca, link e reprodução, sem conta | Busca conferida de verdade; a reprodução não, porque o YouTube bloqueia os servidores do GitHub |
 | 8. Downloads, conversão e AutoDJ | Só o download simples | Sem teste com download de verdade |
 | 9. Plugins | Não começou | |
 | 10. Instalador e atualização | Não começou; há um pacote portátil de teste | |

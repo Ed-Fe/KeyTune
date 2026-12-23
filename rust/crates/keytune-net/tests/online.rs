@@ -37,6 +37,12 @@ fn lrclib_answers() {
 fn youtube_search_answers() {
     let page = youtube::list(&youtube::Source::Search("música brasileira".into()), 0).unwrap();
     assert!(page.items.len() > 10, "{page:?}");
-    let stream = youtube::stream(&page.items[0].url(), false).unwrap();
+}
+
+/// Falha nos servidores do GitHub: ali o YouTube pede login para tocar.
+#[test]
+#[ignore = "usa a internet"]
+fn youtube_gives_a_stream() {
+    let stream = youtube::stream("https://www.youtube.com/watch?v=dQw4w9WgXcQ", false).unwrap();
     assert!(stream.url.starts_with("https://"));
 }
