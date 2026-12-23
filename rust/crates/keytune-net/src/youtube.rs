@@ -1,5 +1,5 @@
 //! O YouTube pelo yt-dlp, um programa à parte: busca, playlists e o endereço
-//! de reprodução. Sem conta: o que depende de login ainda não está aqui.
+//! de reprodução. A biblioteca da conta está em `music`.
 
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
@@ -9,8 +9,10 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
+use keytune_core::tr;
 use serde_json::Value;
 
+use crate::account::{Account, TemporaryFile};
 use crate::http::{Error, Result};
 use crate::{PAGE_SIZE, Page};
 
@@ -22,11 +24,14 @@ pub struct Video {
     pub title: String,
     pub channel: String,
     pub duration_ms: i64,
+    /// Do YouTube Music: toca só o som.
+    pub music: bool,
 }
 
 impl Video {
     pub fn url(&self) -> String {
-        format!("https://www.youtube.com/watch?v={}", self.id)
+        let site = if self.music { "music" } else { "www" };
+        format!("https://{site}.youtube.com/watch?v={}", self.id)
     }
 
     pub fn label(&self) -> String {
@@ -219,17 +224,79 @@ fn parse_list(answer: &Value) -> Page<Video> {
             title: text(entry, "title"),
             channel: channel.unwrap_or_default(),
             duration_ms: (entry.get("duration").and_then(Value::as_f64).unwrap_or(0.0) * 1000.0) as i64,
+            music: false,
             id,
         })
     };
-    Page { has_more: entries.len() >= PAGE_SIZE, items: entries.iter().filter_map(read).collect() }
+    Page { has_more: entries.len() >= PAGE_SIZE, items: entries.iter().filter_map(read).collect(), next: None }
 }
 
 /// Descobre o endereço de reprodução. `video`: traz a imagem junto, se houver.
-pub fn stream(link: &str, video: bool) -> Result<Stream> {
+///
+/// Primeiro sem a conta; ela só entra quando o YouTube recusa ou pede login.
+pub fn stream(link: &str, video: bool, account: Option<&Account>) -> Result<Stream> {
     // Um arquivo só: imagem e som separados pediriam juntar dois endereços.
     let format = if video { "b/ba" } else { "ba/b" };
-    parse_stream(&run(&["--no-playlist", "-f", format, "--", link])?)
+    let open =
+        |options: &[&str]| parse_stream(&run(&[options, &["--no-playlist", "-f", format, "--", link]].concat())?);
+    let refused = match (open(&[]), account) {
+        (Err(error), Some(account)) => (error, account),
+        (result, _) => return result,
+    };
+    let Ok(cookies) = refused.1.cookie_copy() else { return Err(refused.0) };
+    open(&["--cookies", &cookies.0.to_string_lossy()])
+}
+
+/// Os navegadores de que o yt-dlp lê os cookies, com o nome de cada um.
+pub const BROWSERS: [(&str, &str); 5] = [
+    ("firefox", "Firefox (recomendado)"),
+    ("edge", "Microsoft Edge (pode falhar no Windows)"),
+    ("chrome", "Google Chrome (pode falhar no Windows)"),
+    ("brave", "Brave (pode falhar no Windows)"),
+    ("opera", "Opera"),
+];
+
+/// Copia a sessão do YouTube de um navegador instalado.
+pub fn account_from_browser(browser: &str) -> Result<Account> {
+    // O yt-dlp exporta os cookies de todos os sites; o arquivo some logo depois.
+    let file = TemporaryFile::new("export.txt");
+    let path = file.0.to_string_lossy();
+    let done = run(&[
+        "--cookies-from-browser",
+        browser,
+        "--cookies",
+        &path,
+        "--skip-download",
+        "--flat-playlist",
+        "--playlist-end",
+        "1",
+        "https://music.youtube.com",
+    ]);
+    // A página em si pode falhar: o que importa é o arquivo dos cookies.
+    let text = std::fs::read_to_string(&file.0).unwrap_or_default();
+    if !text.is_empty() {
+        return Account::parse(&text).map_err(|_| {
+            Error::Refused(tr!("Nenhum cookie válido do YouTube foi encontrado no {browser}. Verifique se você está logado em music.youtube.com.", browser = browser))
+        });
+    }
+    let detail = done.err().map(|error| error.to_string()).unwrap_or_default();
+    Err(Error::Refused(browser_failure(browser, &detail)))
+}
+
+fn browser_failure(browser: &str, detail: &str) -> String {
+    let lower = detail.to_lowercase();
+    let mentions = |marks: &[&str]| marks.iter().any(|mark| lower.contains(mark));
+    if mentions(&["database is locked", "permission denied", "could not copy"]) {
+        tr!("Feche o {browser} completamente e tente exportar novamente.", browser = browser)
+    } else if mentions(&["decrypt", "dpapi", "app-bound"]) {
+        tr!(
+            "O Windows não permitiu descriptografar os cookies do {browser}. Tente usar o Firefox ou a importação manual.",
+            browser = browser
+        )
+    } else {
+        let text = tr!("Não foi possível exportar cookies do {browser}.", browser = browser);
+        if detail.is_empty() { text } else { format!("{text}\n\n{}", detail.chars().take(300).collect::<String>()) }
+    }
 }
 
 fn parse_stream(answer: &Value) -> Result<Stream> {
@@ -265,5 +332,8 @@ mod tests {
         let stream = parse_stream(&json!({"url": "https://x", "title": "T", "http_headers": {"A": "b"}})).unwrap();
         assert_eq!(stream.headers, [("A".to_owned(), "b".to_owned())]);
         assert!(parse_stream(&json!({"title": "sem endereço"})).is_err());
+        let video = Video { music: true, ..page.items[0].clone() };
+        assert_eq!(video.url(), "https://music.youtube.com/watch?v=dQw4w9WgXcQ");
+        assert!(browser_failure("chrome", "ERROR: Failed to decrypt with DPAPI").contains("Firefox"));
     }
 }

@@ -1,6 +1,7 @@
 //! O KeyTune para Windows.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod account;
 mod app;
 mod background;
 mod commands;

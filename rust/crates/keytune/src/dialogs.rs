@@ -187,6 +187,37 @@ pub fn ask_text(parent: &dyn WxWidget, title: &str, label: &str, value: &str) ->
     (result == ID_OK).then_some(text)
 }
 
+pub enum LongText {
+    Cancelled,
+    Typed(String),
+    /// O botão extra.
+    Extra,
+}
+
+/// Um campo de várias linhas para colar um texto, com um botão para outro caminho.
+pub fn ask_long_text(parent: &dyn WxWidget, title: &str, label: &str, confirm: &str, extra: &str) -> LongText {
+    const EXTRA: i32 = 7000;
+    let dialog = new_dialog(parent, title, 640, 420);
+    let sizer = BoxSizer::builder(Orientation::Vertical).build();
+    let caption = StaticText::builder(&dialog).with_label(label).build();
+    let field = TextCtrl::builder(&dialog).with_style(TextCtrlStyle::MultiLine).build();
+    sizer.add(&caption, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Top, MARGIN);
+    sizer.add(&field, 1, SizerFlag::Expand | SizerFlag::All, MARGIN);
+    add_buttons(&dialog, &sizer, &[(ID_OK, confirm), (EXTRA, extra), (ID_CANCEL, &tr("Cancelar"))]);
+    dialog.set_sizer(sizer, true);
+    dialog.set_escape_id(ID_CANCEL);
+    field.set_focus();
+    dialog.centre();
+    let result = dialog.show_modal();
+    let text = field.get_value();
+    dialog.destroy();
+    match result {
+        ID_OK => LongText::Typed(text),
+        EXTRA => LongText::Extra,
+        _ => LongText::Cancelled,
+    }
+}
+
 /// Um texto para ler com as setas, sem quebra de linha artificial.
 pub fn read_text(parent: &dyn WxWidget, title: &str, label: &str, text: &str) {
     let dialog = new_dialog(parent, title, 640, 520);

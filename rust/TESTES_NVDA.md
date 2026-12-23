@@ -51,8 +51,19 @@ e o nome de cada controle. Só uma pessoa com o NVDA confere se a leitura é boa
 2. Enter ou seta para a direita entra na pasta; Backspace volta para o mesmo item.
 3. Descer além do último item carrega mais e o leitor lê o primeiro item novo.
 4. Ctrl+D favorita a rádio ou assina o podcast; Shift+F10 abre as ações.
-5. No KeyTube, uma busca mostra vídeos e Enter toca. Nesta versão não há conta.
+5. No KeyTube, uma busca mostra vídeos e Enter toca.
 6. Ctrl+Shift+B baixa os itens selecionados.
+
+## Conta do YouTube
+
+1. No KeyTube, Enter em "Conectar conta do YouTube..." abre a escolha do modo.
+2. "Entrar pelo navegador do KeyTune" abre o navegador. Depois de entrar na conta e
+   fechar a janela, o KeyTune volta para a frente e fala o nome da conta?
+3. Fechar o navegador sem entrar fala que a conexão foi cancelada.
+4. "Playlists do YouTube Music", "Curtidas" e "Histórico do YouTube Music" abrem, e
+   uma playlist com mais de cem faixas carrega o resto ao chegar no fim.
+5. Gostei, Não gostei e Ctrl+Shift+A funcionam com uma faixa tocando.
+6. Shift+F10 na lista tem "Desconectar conta do YouTube".
 
 ## Preferências e teclado
 

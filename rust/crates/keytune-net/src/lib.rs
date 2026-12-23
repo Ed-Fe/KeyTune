@@ -1,8 +1,11 @@
 //! As consultas do KeyTune à internet. Todas esperam pela rede: quem usa roda
 //! isto fora da tela.
 
+pub mod account;
+pub mod browser_login;
 pub mod http;
 pub mod lyrics;
+pub mod music;
 pub mod podcasts;
 pub mod radio;
 pub mod youtube;
@@ -15,12 +18,14 @@ pub const PAGE_SIZE: usize = 50;
 pub struct Page<T> {
     pub items: Vec<T>,
     pub has_more: bool,
+    /// Por onde continuar, nas listas em que a posição não basta.
+    pub next: Option<music::Token>,
 }
 
 impl<T> Page<T> {
     /// Uma lista que chega inteira.
     pub fn whole(items: Vec<T>) -> Self {
-        Self { items, has_more: false }
+        Self { items, has_more: false, next: None }
     }
 }
 

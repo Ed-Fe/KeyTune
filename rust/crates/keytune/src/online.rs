@@ -7,11 +7,15 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::thread;
 
 use keytune_core::i18n::{fill, tr, trn};
 use keytune_core::tr;
 use keytune_library::Library;
+use keytune_net::account::Account;
+use keytune_net::browser_login;
+use keytune_net::music::{self, List, Token};
 use keytune_net::podcasts::{self, Episode, Show};
 use keytune_net::radio::{self, Group, Station};
 use keytune_net::youtube::{self, Source, Video};
@@ -54,15 +58,23 @@ enum Folder {
     SearchShows { text: String, country: String },
     SearchEpisodes { text: String, country: String },
     Videos(Source),
+    AccountPlaylists,
+    Tracks(List),
 }
 
 #[derive(Debug, Clone, PartialEq)]
 enum Item {
-    Folder { folder: Folder, title: String, detail: String },
+    Folder {
+        folder: Folder,
+        title: String,
+        detail: String,
+    },
     Station(Box<Station>),
     Show(Box<Show>),
     Episode(Box<Episode>),
     Video(Box<Video>),
+    /// Sem a conta, toma o lugar das pastas dela.
+    Connect,
 }
 
 impl Item {
@@ -77,13 +89,14 @@ impl Item {
             Self::Show(show) => show.key(),
             Self::Episode(episode) => episode.key(),
             Self::Video(video) => video.id.clone(),
+            Self::Connect => "connect".to_owned(),
         }
     }
 
     /// O caminho e o nome numa playlist. `None` para o que não toca.
     fn media(&self) -> Option<(String, String)> {
         match self {
-            Self::Folder { .. } | Self::Show(_) => None,
+            Self::Folder { .. } | Self::Show(_) | Self::Connect => None,
             Self::Station(station) => Some((station.media_path(), station.name.clone())),
             Self::Episode(episode) => Some((episode.media_path(), episode.playlist_label())),
             Self::Video(video) => Some((video.url(), video.title.clone())),
@@ -148,22 +161,14 @@ impl Item {
                 }
             }
             Self::Video(video) => video.label(),
+            Self::Connect => tr("Conectar conta do YouTube..."),
         }
     }
 }
 
 /// dia/mês/ano. O feed traz a hora em UTC, e um dia de diferença não importa aqui.
 fn date_text(epoch: i64) -> String {
-    // O inverso do calendário gregoriano (algoritmo de Howard Hinnant).
-    let days = epoch.div_euclid(86_400) + 719_468;
-    let era = days.div_euclid(146_097);
-    let day_of_era = days.rem_euclid(146_097);
-    let year_of_era = (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
-    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let month = (5 * day_of_year + 2) / 153;
-    let day = day_of_year - (153 * month + 2) / 5 + 1;
-    let month = if month < 10 { month + 3 } else { month - 9 };
-    let year = year_of_era + era * 400 + i64::from(month <= 2);
+    let (year, month, day) = keytune_core::text::civil_date(epoch.div_euclid(86_400));
     format!("{day:02}/{month:02}/{year}")
 }
 
@@ -179,6 +184,7 @@ struct Local {
     subscribed_keys: HashSet<String>,
     /// Onde cada episódio parou; 0 para o que já foi ouvido.
     episodes: HashMap<String, i64>,
+    account: Option<Arc<Account>>,
 }
 
 impl Local {
@@ -205,6 +211,7 @@ impl Local {
             subscriptions,
             recent_episodes,
             episodes,
+            account: None,
         })
     }
 }
@@ -254,14 +261,15 @@ fn new_episodes(shows: Vec<Show>) -> Result<Vec<Item>, String> {
 }
 
 /// Busca o conteúdo de uma pasta. Roda fora da tela.
-fn load(folder: &Folder, start: usize, local: &Local) -> Result<Page<Item>, String> {
+fn load(folder: &Folder, start: usize, token: Option<&Token>, local: &Local) -> Result<Page<Item>, String> {
     let failed = |error: keytune_net::http::Error| error.to_string();
     let station = |station: Station| Item::Station(Box::new(station));
     let show = |show: Show| Item::Show(Box::new(show));
     let episode = |episode: Episode| Item::Episode(Box::new(episode));
     fn map<T>(page: Page<T>, item: impl Fn(T) -> Item) -> Page<Item> {
-        Page { has_more: page.has_more, items: page.items.into_iter().map(item).collect() }
+        Page { has_more: page.has_more, items: page.items.into_iter().map(item).collect(), next: page.next }
     }
+    let account = || local.account.as_deref().ok_or_else(|| tr("Conecte a conta do YouTube para fazer isto."));
     Ok(match folder {
         Folder::FavoriteStations => Page::whole(local.favorites.iter().cloned().map(station).collect()),
         Folder::RecentStations => Page::whole(local.recent_stations.iter().cloned().map(station).collect()),
@@ -297,7 +305,7 @@ fn load(folder: &Folder, start: usize, local: &Local) -> Result<Page<Item>, Stri
         Folder::Tags => {
             let page = radio::tags(start).map_err(failed)?;
             let tag = |group: &Group| Folder::Stations(radio::Query::Tag(group.name.clone()));
-            Page { has_more: page.has_more, items: group_items(page.items, tag) }
+            Page { has_more: page.has_more, items: group_items(page.items, tag), next: None }
         }
         Folder::Languages => {
             let language = |group: &Group| Folder::Stations(radio::Query::Language(group.name.clone()));
@@ -320,6 +328,12 @@ fn load(folder: &Folder, start: usize, local: &Local) -> Result<Page<Item>, Stri
         Folder::Videos(source) => {
             map(youtube::list(source, start).map_err(failed)?, |video| Item::Video(Box::new(video)))
         }
+        Folder::AccountPlaylists => map(music::playlists(token, account()?).map_err(failed)?, |playlist| {
+            Item::folder(Folder::Tracks(List::Playlist(playlist.id)), playlist.title, playlist.detail)
+        }),
+        Folder::Tracks(list) => {
+            map(music::list(list, token, Some(account()?)).map_err(failed)?, |video| Item::Video(Box::new(video)))
+        }
     })
 }
 
@@ -331,6 +345,7 @@ struct Level {
     items: Vec<Item>,
     has_more: bool,
     next_start: usize,
+    next: Option<Token>,
     selected: usize,
 }
 
@@ -476,8 +491,12 @@ impl App {
                     item(Folder::PodcastCountries, "Países"),
                 ]
             }
-            // Sem conta, o começo é a busca.
-            Kind::Youtube => Vec::new(),
+            Kind::Youtube if self.account().is_none() => vec![Item::Connect],
+            Kind::Youtube => vec![
+                item(Folder::AccountPlaylists, "Playlists do YouTube Music"),
+                item(Folder::Tracks(List::Liked), "Curtidas"),
+                item(Folder::Tracks(List::History), "Histórico do YouTube Music"),
+            ],
         }
     }
 
@@ -505,14 +524,14 @@ impl App {
         });
         self.show_level(&screen);
         self.show_tab(index, false);
-        // Com a lista vazia (YouTube), o foco começa na busca.
-        if screen.levels.borrow()[0].items.is_empty() {
-            screen.search.set_focus();
-        }
         self.announce(kind.welcome(), Notice::Navigation);
         self.refresh_local(&screen);
         if kind == Kind::Youtube {
-            self.in_background("youtube", youtube::is_available, |app, found| {
+            let check = || {
+                browser_login::clean_leftovers();
+                youtube::is_available()
+            };
+            self.in_background("youtube", check, |app, found| {
                 if !found {
                     app.announce(tr("O executável yt-dlp não está disponível."), Notice::Errors);
                 }
@@ -610,7 +629,7 @@ impl App {
                             | Folder::UnfinishedEpisodes
                             | Folder::RecentEpisodes),
                         ) => {
-                            if let Ok(page) = load(folder, 0, &local) {
+                            if let Ok(page) = load(folder, 0, None, &local) {
                                 level.items = page.items;
                             }
                         }
@@ -624,8 +643,27 @@ impl App {
         });
     }
 
+    /// A conta mudou: a aba do YouTube volta ao início, com as pastas certas.
+    pub fn refresh_youtube(self: &Rc<Self>) {
+        let screens: Vec<Rc<Screen>> = self.state.borrow().tabs.iter().filter_map(|tab| tab.screen.clone()).collect();
+        for screen in screens.into_iter().filter(|screen| screen.kind == Kind::Youtube) {
+            // O pedido em curso era da conta anterior.
+            screen.ticket.set(screen.ticket.get() + 1);
+            screen.loading.set(false);
+            screen.levels.borrow_mut().truncate(1);
+            self.refresh_local(&screen);
+        }
+    }
+
     fn read_local(&self, done: impl FnOnce(&Rc<Self>, Local) + 'static) {
-        self.ask_library_or(|library| Local::read(library), Local::default, done);
+        self.ask_library_or(
+            |library| Local::read(library),
+            Local::default,
+            |app, mut local| {
+                local.account = app.account();
+                done(app, local);
+            },
+        );
     }
 
     fn keep_selection(&self, screen: &Screen) {
@@ -696,7 +734,8 @@ impl App {
             screen.local.replace(local.clone());
             let Some(folder) = level.folder.clone() else { return };
             let start = level.next_start;
-            let work = move || load(&folder, start, &local);
+            let token = level.next.clone();
+            let work = move || load(&folder, start, token.as_ref(), &local);
             app.in_background("online", work, move |app, found| {
                 if screen.ticket.get() != ticket {
                     return;
@@ -711,6 +750,7 @@ impl App {
                         // Uma página sem nada de novo encerra a lista.
                         level.has_more = page.has_more && !new.is_empty();
                         level.next_start = start + PAGE_SIZE;
+                        level.next = page.next;
                         level.items.extend(new);
                         // Um feed colado só ganha nome depois de lido.
                         if let (Some(Folder::Show(_)), Some(Item::Episode(episode))) =
@@ -749,6 +789,7 @@ impl App {
                 items: level.items.clone(),
                 has_more: true,
                 next_start: level.next_start,
+                next: level.next.clone(),
                 selected: level.items.len(),
             }
         };
@@ -856,8 +897,13 @@ impl App {
                 if let Some(id) = keytune_core::bookmarks::youtube_video_id(&text)
                     && !text.contains("list=")
                 {
-                    let video =
-                        Video { id: id.to_owned(), title: text.clone(), channel: String::new(), duration_ms: 0 };
+                    let video = Video {
+                        id: id.to_owned(),
+                        title: text.clone(),
+                        channel: String::new(),
+                        duration_ms: 0,
+                        music: text.contains("music.youtube.com"),
+                    };
                     self.play_items(screen, vec![Item::Video(Box::new(video))], true);
                     return;
                 }
@@ -879,6 +925,12 @@ impl App {
     /// Enter: entra na pasta ou toca. `play` falso só adiciona.
     fn activate(self: &Rc<Self>, screen: &Rc<Screen>, play: bool) {
         let items = self.selected_items(screen);
+        if items == [Item::Connect] {
+            if play {
+                self.connect_account();
+            }
+            return;
+        }
         if let [item] = items.as_slice()
             && let Some((folder, title)) = item.opens()
         {
@@ -1226,7 +1278,20 @@ impl App {
                 let export: Command = Box::new(|app, screen| app.export_opml(screen));
                 commands.push((tr("Exportar assinaturas (OPML)..."), true, export));
             }
-            Kind::Youtube => {}
+            Kind::Youtube => {
+                let paths: Vec<String> = items.iter().filter_map(Item::media).map(|(path, _)| path).collect();
+                let add: Command = {
+                    let paths = paths.clone();
+                    Box::new(move |app, _| app.add_to_youtube_playlist(&paths))
+                };
+                commands.push((tr("Adicionar à playlist do YouTube Music..."), !paths.is_empty(), add));
+                let connected = local.account.is_some();
+                let text =
+                    if connected { "Conectar ou atualizar acesso do YouTube" } else { "Conectar conta do YouTube..." };
+                commands.push((tr(text), true, Box::new(|app, _| app.connect_account())));
+                let leave: Command = Box::new(|app, _| app.disconnect_account());
+                commands.push((tr("Desconectar conta do YouTube"), connected, leave));
+            }
         }
         drop(local);
 

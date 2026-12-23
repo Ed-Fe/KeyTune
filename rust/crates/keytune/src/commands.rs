@@ -8,6 +8,7 @@ use keytune_core::i18n::{tr, trn};
 use keytune_core::playlist::Direction;
 use keytune_core::text::normalize_search_text;
 use keytune_core::tr;
+use keytune_net::music::Rating;
 use wxdragon::prelude::*;
 
 use crate::app::{AbStart, App, Notice, SleepTimer, State, clock, focused_row, select_row, selected_rows};
@@ -298,6 +299,9 @@ impl App {
             "open_radio" => self.open_screen(Kind::Radio),
             "open_podcasts" => self.open_screen(Kind::Podcasts),
             "open_youtube_music" => self.open_screen(Kind::Youtube),
+            "like_media" => self.rate_on_youtube(Rating::Like),
+            "dislike_media" => self.rate_on_youtube(Rating::Dislike),
+            "add_to_youtube_playlist" => self.add_current_to_youtube_playlist(),
             "toggle_lyrics" => self.show_lyrics(),
             "preferences" => self.show_preferences(),
             "customize_keyboard" => self.customize_keyboard(),

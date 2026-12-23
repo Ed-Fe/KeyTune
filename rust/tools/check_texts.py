@@ -30,7 +30,8 @@ def catalog():
 def main():
     known = catalog() | ONLY_HERE
     failures = 0
-    for path in sorted((ROOT / "rust" / "crates" / "keytune" / "src").rglob("*.rs")):
+    crates = ROOT / "rust" / "crates"
+    for path in sorted([*(crates / "keytune" / "src").rglob("*.rs"), *(crates / "keytune-net" / "src").rglob("*.rs")]):
         source = path.read_text(encoding="utf-8")
         for match in CALL.finditer(source):
             for text in (match[1], match[2] if "trn" in match[0][:4] else None):

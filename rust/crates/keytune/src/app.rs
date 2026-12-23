@@ -7,6 +7,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Instant;
 
 use keytune_audio::{Deck, State as PlayerState};
@@ -17,6 +18,8 @@ use keytune_core::settings::Settings;
 use keytune_core::shortcuts::{Keymap, Scope};
 use keytune_core::text::TypeAhead;
 use keytune_core::tr;
+use keytune_net::account::Account;
+use keytune_net::browser_login::Cancel;
 use keytune_net::youtube::Stop;
 use wxdragon::prelude::*;
 
@@ -220,6 +223,10 @@ pub struct App {
     pub bookmarks: RefCell<Bookmarks>,
     pub hotkeys: HotkeySlot,
     pub downloading: RefCell<Option<Stop>>,
+    /// A conta do YouTube. `None` por fora: o arquivo ainda não foi lido.
+    pub account: RefCell<Option<Option<Arc<Account>>>>,
+    /// O navegador aberto para a pessoa entrar na conta.
+    pub signing_in: RefCell<Option<Cancel>>,
     timers: RefCell<Vec<Timer<Frame>>>,
     last_status: RefCell<String>,
     /// Se o KeyTune é o programa em uso.
@@ -258,6 +265,8 @@ impl App {
             library: RefCell::default(),
             hotkeys: HotkeySlot::default(),
             downloading: RefCell::default(),
+            account: RefCell::default(),
+            signing_in: RefCell::default(),
             bookmarks: RefCell::new(Bookmarks::load(&storage)),
             storage,
             timers: RefCell::default(),
@@ -469,6 +478,9 @@ impl App {
         self.ui.frame.show(false);
         if let Some(stop) = self.downloading.take() {
             stop.cancel();
+        }
+        if let Some(cancel) = self.signing_in.take() {
+            cancel.cancel();
         }
         self.hotkeys.release();
         self.close_library();

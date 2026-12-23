@@ -12,7 +12,7 @@ em `TESTES_NVDA.md`.
 | 4. Player | Quase toda | Uso pelo teclado em teste automático e teclas ao acaso |
 | 5. Biblioteca | Quase toda | Testes do banco e uso pelo teclado |
 | 6. Rádio, podcasts e letras | Quase toda | Leitura das respostas testada; consulta de verdade no GitHub |
-| 7. YouTube | Só busca, link e reprodução, sem conta | Busca conferida de verdade; a reprodução não, porque o YouTube bloqueia os servidores do GitHub |
+| 7. YouTube | Busca, link, reprodução e a parte principal da conta | Busca conferida de verdade; a reprodução não, porque o YouTube bloqueia os servidores do GitHub. A conta foi testada só com respostas de exemplo: falta uma conta de verdade |
 | 8. Downloads, conversão e AutoDJ | Só o download simples | Sem teste com download de verdade |
 | 9. Plugins | Não começou | |
 | 10. Instalador e atualização | Não começou; há um pacote portátil de teste | |
@@ -25,7 +25,8 @@ em `TESTES_NVDA.md`.
   do equalizador e salvar cópia com efeitos.
 - **Biblioteca**: playlists inteligentes e editor de tags.
 - **Rádio**: cadastrar no diretório e juntar as grafias de um mesmo idioma.
-- **YouTube**: conta, biblioteca, curtir, comentários, detalhes, chat ao vivo,
+- **YouTube**: tirar faixas de uma playlist, excluir playlist, gravar no histórico
+  da conta, álbuns e artistas, inscrições, comentários, detalhes, chat ao vivo,
   transcrição, notificações, rádio da faixa, SponsorBlock e a integração com o
   YouTube.js.
 - **Tarefas**: escolher formato e qualidade do download, FFmpeg, conversão e

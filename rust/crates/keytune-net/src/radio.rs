@@ -217,7 +217,7 @@ pub fn stations(query: &Query, start: usize) -> Result<Page<Station>> {
 fn parse_stations(answer: &Value) -> Page<Station> {
     let raw = answer.as_array().map(Vec::as_slice).unwrap_or_default();
     let items = unique(raw.iter().filter_map(Station::from_api), Station::key);
-    Page { items, has_more: raw.len() >= PAGE_SIZE }
+    Page { items, has_more: raw.len() >= PAGE_SIZE, next: None }
 }
 
 fn groups(path: &str, order: &str, reverse: &str, start: usize, limit: usize) -> Result<Vec<Group>> {
@@ -247,7 +247,7 @@ pub fn states(country_code: &str) -> Result<Vec<Group>> {
 
 pub fn tags(start: usize) -> Result<Page<Group>> {
     let items = groups("tags", "stationcount", "true", start, PAGE_SIZE)?;
-    Ok(Page { has_more: items.len() >= PAGE_SIZE, items })
+    Ok(Page { has_more: items.len() >= PAGE_SIZE, items, next: None })
 }
 
 pub fn languages() -> Result<Vec<Group>> {

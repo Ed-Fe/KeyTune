@@ -20,13 +20,20 @@ pub enum Error {
     Network(String),
     /// A resposta chegou, mas não é o que se esperava.
     Unreadable(String),
+    /// O pedido não foi aceito. O texto já está pronto para a pessoa.
+    Refused(String),
+    /// O YouTube responde como se ninguém estivesse conectado.
+    SignedOut,
 }
 
 impl std::fmt::Display for Error {
     fn fmt(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
             Self::Status(code) => write!(formatter, "HTTP {code}"),
-            Self::Network(detail) | Self::Unreadable(detail) => formatter.write_str(detail),
+            Self::Network(detail) | Self::Unreadable(detail) | Self::Refused(detail) => formatter.write_str(detail),
+            Self::SignedOut => formatter.write_str(&keytune_core::i18n::tr(
+                "O YouTube não aceita mais os cookies salvos: eles venceram ou o navegador os trocou. Conecte a conta de novo. O manual explica como exportar cookies que duram.",
+            )),
         }
     }
 }
@@ -82,5 +89,18 @@ pub fn get_bytes(url: &str, accept: &str, max_bytes: u64) -> Result<Vec<u8>> {
 
 pub fn get_json(url: &str, query: &[(&str, &str)]) -> Result<Value> {
     let bytes = get_bytes(&with_query(url, query), "application/json", MAX_JSON_BYTES)?;
+    serde_json::from_slice(&bytes).map_err(|error| Error::Unreadable(error.to_string()))
+}
+
+/// Envia JSON e lê JSON, com os cabeçalhos dados. Não segue para outro endereço:
+/// os cabeçalhos podem levar a sessão da pessoa.
+pub(crate) fn post_json(url: &str, headers: &[(&str, String)], body: &Value) -> Result<Value> {
+    let mut request = agent().post(url).config().max_redirects(0).build().header("Accept", "application/json");
+    for (name, value) in headers {
+        request = request.header(*name, value);
+    }
+    let body = serde_json::to_vec(body).map_err(|error| Error::Unreadable(error.to_string()))?;
+    let mut response = request.header("Content-Type", "application/json").send(&body[..])?;
+    let bytes = response.body_mut().with_config().limit(MAX_JSON_BYTES).read_to_vec()?;
     serde_json::from_slice(&bytes).map_err(|error| Error::Unreadable(error.to_string()))
 }

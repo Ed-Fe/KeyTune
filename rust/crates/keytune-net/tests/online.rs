@@ -1,7 +1,7 @@
 //! Consultas de verdade aos serviços. Fora do teste comum, porque um serviço
 //! fora do ar não é um erro do KeyTune: `cargo test -p keytune-net -- --ignored`.
 
-use keytune_net::{lyrics, podcasts, radio, youtube};
+use keytune_net::{lyrics, music, podcasts, radio, youtube};
 
 #[test]
 #[ignore = "usa a internet"]
@@ -39,10 +39,18 @@ fn youtube_search_answers() {
     assert!(page.items.len() > 10, "{page:?}");
 }
 
+/// Uma playlist pública do YouTube Music, com mais de uma página e sem conta.
+#[test]
+#[ignore = "usa a internet"]
+fn youtube_music_playlist_answers() {
+    let page = music::list(&music::List::Playlist("PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i".into()), None, None).unwrap();
+    assert!(page.items.len() > 10 && page.items.iter().all(|video| !video.channel.is_empty()), "{page:?}");
+}
+
 /// Falha nos servidores do GitHub: ali o YouTube pede login para tocar.
 #[test]
 #[ignore = "usa a internet"]
 fn youtube_gives_a_stream() {
-    let stream = youtube::stream("https://www.youtube.com/watch?v=dQw4w9WgXcQ", false).unwrap();
+    let stream = youtube::stream("https://www.youtube.com/watch?v=dQw4w9WgXcQ", false, None).unwrap();
     assert!(stream.url.starts_with("https://"));
 }

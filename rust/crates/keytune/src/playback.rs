@@ -262,10 +262,10 @@ impl App {
     /// Localiza um vídeo do YouTube e só então toca.
     fn resolve(self: &Rc<Self>, path: String, start_ms: i64, paused: bool) {
         let video = !self.state.borrow().settings.bool("disable_video_output") && !path.contains("music.youtube.com");
-        let link = path.clone();
+        let (link, account) = (path.clone(), self.account());
         self.in_background(
             "youtube",
-            move || youtube::stream(&link, video),
+            move || youtube::stream(&link, video, account.as_deref()),
             move |app, found| {
                 // A pessoa já foi para outra mídia.
                 if app.state.borrow().resolving.as_deref() != Some(path.as_str()) {

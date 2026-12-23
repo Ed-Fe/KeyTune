@@ -244,7 +244,7 @@ fn search(term: &str, entity: &str, country_code: &str, start: usize) -> Result<
 
 fn page<T>(items: Vec<T>, start: usize, has_more: bool) -> Page<T> {
     let items: Vec<T> = items.into_iter().skip(start).take(PAGE_SIZE).collect();
-    Page { has_more: has_more && !items.is_empty(), items }
+    Page { has_more: has_more && !items.is_empty(), items, next: None }
 }
 
 pub fn search_shows(term: &str, country_code: &str, start: usize) -> Result<Page<Show>> {
