@@ -15,6 +15,7 @@ STRING = r'"((?:[^"\\]|\\.)*)"'
 CALL = re.compile(r"\b(?:tr|trn|tr!)\(\s*" + STRING + r"(?:\s*,\s*" + STRING + ")?")
 # Frases que só existem na versão em Rust.
 ONLY_HERE = {
+    "Aberto em nova aba.",
     "Esta função ainda não está na versão em Rust.",
     "Versão em Rust, em teste.",
     "Não foi possível salvar as preferências.",

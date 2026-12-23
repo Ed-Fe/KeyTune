@@ -9,6 +9,7 @@ use keytune_core::playlist::Direction;
 use keytune_core::text::normalize_search_text;
 use keytune_core::tr;
 use keytune_net::music::Rating;
+use wxdragon::event::WindowEventData;
 use wxdragon::prelude::*;
 
 use crate::app::{AbStart, App, Notice, SleepTimer, State, clock, focused_row, select_row, selected_rows};
@@ -101,6 +102,26 @@ impl App {
     fn run_true(self: &Rc<Self>, command: &str) -> bool {
         self.run(command);
         true
+    }
+
+    /// O som de quando a seta bate no começo ou no fim da lista. Com a tecla segurada, uma vez só.
+    pub fn list_edge_sound(&self, key: Key, event: &WindowEventData) {
+        const ALREADY_DOWN: u32 = 1 << 30;
+        let WindowEventData::Keyboard(raw) = event else { return };
+        if !key.is_plain() || raw.get_raw_key_flags().is_some_and(|flags| flags & ALREADY_DOWN != 0) {
+            return;
+        }
+        let shortcut = key.shortcut().unwrap_or_default();
+        let Some(page) = self.page(self.visible_tab()).filter(|page| page.list.has_focus()) else { return };
+        let count = usize::try_from(page.list.get_item_count()).unwrap_or(0);
+        let edge = match shortcut.as_str() {
+            "Up" => 0,
+            "Down" => count.saturating_sub(1),
+            _ => return,
+        };
+        if count <= 1 || focused_row(&page.list) == Some(edge) {
+            self.sound("list_edge");
+        }
     }
 
     fn on_list_key(self: &Rc<Self>, tab: usize, key: Key, shortcut: &str) -> bool {
@@ -389,7 +410,7 @@ impl App {
             !state.tabs.iter().enumerate().any(|(index, other)| index != tab && other.screen.is_none())
         };
         if is_last {
-            self.add_tab();
+            self.add_silent_tab();
         }
         {
             let mut state = self.state.borrow_mut();
@@ -403,6 +424,7 @@ impl App {
             }
         }
         self.ui.notebook.remove_page(tab);
+        self.sound("tab_closed");
         let next = tab.min(self.state.borrow().tabs.len() - 1);
         self.show_tab(next, false);
         self.refresh_title();
@@ -580,6 +602,7 @@ impl App {
                 removed = removed.len()
             ),
         };
+        self.sound(if added.is_empty() { "queue_removed" } else { "queue_added" });
         self.announce(text, Notice::Confirmations);
     }
 
@@ -1224,6 +1247,7 @@ impl App {
         if SLEEP_TIMER_WARNING_MINUTES.contains(&minutes) && self.state.borrow().sleep_warned != minutes {
             self.state.borrow_mut().sleep_warned = minutes;
             let text = trn("Temporizador: falta {minutes} minuto.", "Temporizador: faltam {minutes} minutos.", minutes);
+            self.sound("timer_warning");
             self.announce(text.replace("{minutes}", &minutes.to_string()), Notice::Timer);
         }
     }

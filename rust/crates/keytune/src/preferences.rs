@@ -11,9 +11,9 @@ use serde_json::Value;
 use wxdragon::prelude::*;
 
 use crate::app::{App, Notice};
-use crate::dialogs;
+use crate::{dialogs, sounds};
 use crate::form::{Field, Form, Group, check, number};
-use Field::{Choice as Pick, Notice as Speaks};
+use Field::{Choice as Pick, Notice as Speaks, Sound as Plays};
 
 const PAGES: &[(&str, &[Group])] = &[
     (
@@ -187,6 +187,43 @@ const PAGES: &[(&str, &[Group])] = &[
                     Speaks { id: "timer", label: "Avisos do temporizador" },
                 ],
             },
+            Group {
+                title: "Sons de aviso",
+                fields: &[
+                    check(
+                        "interface_sounds_enabled",
+                        "T&ocar sons de aviso",
+                        "Sons curtos para o chat, as notificações, as listas, a fila e os avisos do player.",
+                    ),
+                    number(
+                        "interface_sounds_volume",
+                        "Vo&lume dos sons de aviso",
+                        "De 1 a 100, sem depender do volume da mídia.",
+                        (1, 100),
+                    ),
+                ],
+            },
+            Group {
+                title: "Sons que &tocam:",
+                fields: &[
+                    Plays { id: "app_opened", label: "KeyTune aberto" },
+                    Plays { id: "app_closed", label: "KeyTune fechado" },
+                    Plays { id: "like", label: "Curtir" },
+                    Plays { id: "unlike", label: "Remover a curtida ou não gostei" },
+                    Plays { id: "failure", label: "Ação que falhou" },
+                    Plays { id: "list_edge", label: "Fim ou começo da lista" },
+                    Plays { id: "open", label: "Pasta ou lista aberta" },
+                    Plays { id: "back", label: "Volta à pasta ou lista anterior" },
+                    Plays { id: "loading", label: "Mais itens sendo carregados" },
+                    Plays { id: "tab_opened", label: "Aba aberta" },
+                    Plays { id: "tab_closed", label: "Aba fechada" },
+                    Plays { id: "queue_added", label: "Item posto na fila" },
+                    Plays { id: "queue_removed", label: "Item tirado da fila" },
+                    Plays { id: "download_done", label: "Download concluído" },
+                    Plays { id: "timer_warning", label: "Aviso do temporizador" },
+                    Plays { id: "question", label: "Pergunta de confirmação" },
+                ],
+            },
         ],
     ),
     (
@@ -312,14 +349,20 @@ impl App {
         notebook.set_focus();
         dialog.centre();
         let saved = dialog.show_modal() == ID_OK;
-        let (changes, silenced) = if saved { (form.values(), form.silenced()) } else { Default::default() };
+        let (changes, silenced, muted) =
+            if saved { (form.values(), form.silenced(), form.muted()) } else { Default::default() };
         dialog.destroy();
         if saved {
-            self.apply_preferences(changes, silenced);
+            self.apply_preferences(changes, silenced, muted);
         }
     }
 
-    fn apply_preferences(self: &Rc<Self>, changes: Vec<(&str, Value)>, mut silenced: Vec<String>) {
+    fn apply_preferences(
+        self: &Rc<Self>,
+        changes: Vec<(&str, Value)>,
+        mut silenced: Vec<String>,
+        mut muted: Vec<String>,
+    ) {
         let (had_library, had_video, language) = {
             let state = self.state.borrow();
             let settings = &state.settings;
@@ -331,6 +374,9 @@ impl App {
                 .collect();
             let hidden = settings.list("announcements_disabled").into_iter().filter(|id| !shown.contains(&id.as_str()));
             silenced.extend(hidden);
+            // O mesmo com os sons que esta versão ainda não toca.
+            let hidden = settings.list("interface_sounds_disabled").into_iter().filter(|name| !sounds::exists(name));
+            muted.extend(hidden);
             (
                 settings.bool("smart_library_enabled"),
                 !settings.bool("disable_video_output"),
@@ -343,6 +389,7 @@ impl App {
                 state.settings.set(key, value);
             }
             state.settings.set("announcements_disabled", silenced);
+            state.settings.set("interface_sounds_disabled", muted);
         }
         self.save_settings();
         self.rebuild_menu();
@@ -560,6 +607,7 @@ mod tests {
                 Field::Text { key, .. } | Field::Folder { key, .. } => {
                     assert!(settings.value(key).is_string(), "{key}");
                 }
+                Plays { id, .. } => assert!(sounds::exists(id), "{id}"),
                 Speaks { .. } => {}
             }
         }

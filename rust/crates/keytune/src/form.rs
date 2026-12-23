@@ -7,7 +7,7 @@ use keytune_core::i18n::tr;
 use serde_json::Value;
 use wxdragon::prelude::*;
 
-use crate::dialogs;
+use crate::{dialogs, sounds};
 
 pub enum Field {
     Check {
@@ -46,6 +46,11 @@ pub enum Field {
         id: &'static str,
         label: &'static str,
     },
+    /// Um som da lista de sons que tocam. Ao ser marcado, ele toca.
+    Sound {
+        id: &'static str,
+        label: &'static str,
+    },
 }
 pub struct Group {
     pub title: &'static str,
@@ -68,6 +73,7 @@ enum Control {
     Text(TextCtrl, Option<Button>),
     Choice(Choice, Vec<Value>),
     Notice(CheckBox),
+    Sound(CheckBox),
 }
 
 /// Os controles de um formulário, cada um com a chave do que guarda.
@@ -103,7 +109,7 @@ impl Form {
             Control::Number(control) => Some(control.value().into()),
             Control::Text(control, _) => Some(control.get_value().trim().into()),
             Control::Choice(control, values) => values.get(control.get_selection().unwrap_or(0) as usize).cloned(),
-            Control::Notice(_) => None,
+            Control::Notice(_) | Control::Sound(_) => None,
         };
         self.0.iter().filter_map(|(key, control)| Some((*key, read(control)?))).collect()
     }
@@ -118,11 +124,19 @@ impl Form {
         self.0.iter().filter(|(_, control)| off(control)).map(|(id, _)| (*id).to_owned()).collect()
     }
 
+    /// Os sons desligados.
+    pub fn muted(&self) -> Vec<String> {
+        let off = |control: &Control| matches!(control, Control::Sound(control) if !control.get_value());
+        self.0.iter().filter(|(_, control)| off(control)).map(|(id, _)| (*id).to_owned()).collect()
+    }
+
     /// Um campo que não se aplica fica desligado, nunca some.
     pub fn enable(&self, key: &str, enabled: bool) {
         for (_, control) in self.0.iter().filter(|(name, _)| *name == key) {
             match control {
-                Control::Check(control) | Control::Notice(control) => control.enable(enabled),
+                Control::Check(control) | Control::Notice(control) | Control::Sound(control) => {
+                    control.enable(enabled);
+                }
                 Control::Number(control) => control.enable(enabled),
                 Control::Choice(control, _) => control.enable(enabled),
                 Control::Text(control, button) => {
@@ -185,6 +199,22 @@ fn add_field(
             describe(&control, label, "");
             sizer.add(&control, 0, side, 4);
             (id, Control::Notice(control))
+        }
+        Field::Sound { id, label } => {
+            let control = CheckBox::builder(parent).with_label(&tr(label)).build();
+            let off = read("interface_sounds_disabled");
+            control.set_value(!off.as_array().is_some_and(|names| names.iter().any(|name| name == id)));
+            describe(&control, label, "");
+            sizer.add(&control, 0, side, 4);
+            let custom = read("interface_sounds_custom");
+            let custom = custom.get(*id).and_then(Value::as_str).unwrap_or_default().to_owned();
+            let (id, volume) = (*id, read("interface_sounds_volume").as_i64().unwrap_or(0));
+            control.on_toggled(move |_| {
+                if control.get_value() {
+                    sounds::play(id, volume, &custom);
+                }
+            });
+            (id, Control::Sound(control))
         }
         Field::Number { key, label, help, range } => {
             caption(label);

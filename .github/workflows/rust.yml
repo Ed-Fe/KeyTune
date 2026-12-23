@@ -36,6 +36,9 @@ jobs:
         working-directory: rust
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
       - uses: actions/cache/restore@v4
         with:
           path: |
@@ -86,6 +89,16 @@ jobs:
             if ($LASTEXITCODE -eq 0) { break }
             Start-Sleep -Seconds (20 * $attempt)
           }
+          # O YouTube.js: os mesmos scripts da versão em Python, com os pacotes e o Node.
+          $resolver = "$package\youtubejs"
+          New-Item -ItemType Directory $resolver | Out-Null
+          $source = "..\src\player\youtube_music\youtubejs"
+          foreach ($name in "resolve.mjs", "actions.mjs", "lib", "handlers", "playback", "package.json", "package-lock.json") {
+            Copy-Item "$source\$name" $resolver -Recurse
+          }
+          npm ci --prefix $resolver --omit=dev --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Copy-Item (Get-Command node).Source "$package\node.exe"
           New-Item -ItemType Directory "$package\docs" | Out-Null
           Copy-Item ..\docs\manual*.md "$package\docs"
           Copy-Item ..\docs\changelog "$package\docs\changelog" -Recurse

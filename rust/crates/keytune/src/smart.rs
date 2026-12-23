@@ -226,7 +226,7 @@ mod tests {
                 | Field::Text { key, .. }
                 | Field::Folder { key, .. }
                 | Field::Choice { key, .. } => *key,
-                Field::Notice { id, .. } => id,
+                Field::Notice { id, .. } | Field::Sound { id, .. } => id,
             })
             .collect();
         for key in json!(SmartRule::default()).as_object().unwrap().keys() {

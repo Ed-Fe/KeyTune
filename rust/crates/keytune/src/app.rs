@@ -20,6 +20,7 @@ use keytune_core::text::TypeAhead;
 use keytune_core::tr;
 use keytune_net::account::Account;
 use keytune_net::browser_login::Cancel;
+use keytune_net::music::Rating;
 use keytune_net::youtube::Stop;
 use wxdragon::prelude::*;
 
@@ -230,6 +231,10 @@ pub struct App {
     pub account: RefCell<Option<Option<Arc<Account>>>>,
     /// O navegador aberto para a pessoa entrar na conta.
     pub signing_in: RefCell<Option<Cancel>>,
+    /// O que foi curtido ou não desde a abertura, e quando.
+    pub ratings: RefCell<HashMap<String, (Rating, Instant)>>,
+    /// Uma avaliação por vez: apertar de novo não envia outra.
+    pub is_rating: Cell<bool>,
     timers: RefCell<Vec<Timer<Frame>>>,
     last_status: RefCell<String>,
     /// Se o KeyTune é o programa em uso.
@@ -272,6 +277,8 @@ impl App {
             editing_tags: Cell::new(false),
             account: RefCell::default(),
             signing_in: RefCell::default(),
+            ratings: RefCell::default(),
+            is_rating: Cell::new(false),
             bookmarks: RefCell::new(Bookmarks::load(&storage)),
             storage,
             timers: RefCell::default(),
@@ -481,6 +488,7 @@ impl App {
         self.timers.borrow_mut().clear();
         // Fechar o MPV pode demorar; a janela some antes.
         self.ui.frame.show(false);
+        self.sound("app_closed");
         if let Some(stop) = self.downloading.take() {
             stop.cancel();
         }
@@ -494,6 +502,9 @@ impl App {
         self.close_library();
         let deck = self.state.borrow_mut().deck.take();
         drop(deck);
+        // Só depois do MPV: é por ele que a música chega.
+        keytune_net::youtubejs::stop();
+        crate::sounds::wait_until_played();
     }
 }
 

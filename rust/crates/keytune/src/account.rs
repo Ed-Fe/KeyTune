@@ -4,6 +4,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use keytune_core::bookmarks::youtube_video_id;
 use keytune_core::i18n::{fill, tr, trn};
@@ -20,6 +21,8 @@ use crate::app::{App, Notice};
 use crate::dialogs::{self, ListAnswer, LongText};
 
 const TITLE: &str = "KeyTube";
+/// Por quanto tempo vale a avaliação lembrada, mesmo que o YouTube ainda não a mostre.
+const JUST_RATED: Duration = Duration::from_secs(60);
 
 /// Uma sessão conferida: o nome da conta e as outras contas Google dela.
 struct Connected {
@@ -231,7 +234,8 @@ impl App {
 
     /// Gostei ou não gostei, para o que está tocando.
     pub fn rate_on_youtube(self: &Rc<Self>, rating: Rating) {
-        let path = self.state.borrow().player().path;
+        // A da playlist, e não a do player: ela já vale enquanto a faixa ainda carrega.
+        let path = self.state.borrow().playing().current_path().map(str::to_owned);
         let Some(path) = path else {
             self.announce(tr("Nenhuma mídia está carregada para avaliar."), Notice::Errors);
             return;
@@ -241,20 +245,39 @@ impl App {
             return;
         };
         let Some(account) = self.account() else { return self.connect_account() };
-        let work = move || music::rate(&id, rating, &account);
+        if self.is_rating.replace(true) {
+            return;
+        }
+        let known = self.ratings.borrow().get(&id).map(|(known, when)| (*known, when.elapsed() < JUST_RATED));
+        let rated = id.clone();
+        let work = move || music::change_rating(&id, rating, known, &account);
         self.in_background("avaliar", work, move |app, done| {
-            if let Err(error) = done {
-                let text = with_details("Não foi possível avaliar a mídia atual no YouTube.", &error);
-                return dialogs::warn(&app.ui.frame, TITLE, &text);
-            }
-            let text = match (rating, path.contains("music.youtube.com")) {
-                (Rating::Like, true) => "Mídia atual curtida no YouTube Music.",
-                (Rating::Like, false) => "Mídia atual curtida no YouTube.",
-                (Rating::Dislike, true) => "Mídia atual marcada como não gostei no YouTube Music.",
-                (Rating::Dislike, false) => "Mídia atual marcada como não gostei no YouTube.",
+            app.is_rating.set(false);
+            let changed = match done {
+                Ok(changed) => changed,
+                Err(error) => {
+                    app.sound("failure");
+                    let text = with_details("Não foi possível avaliar a mídia atual no YouTube.", &error);
+                    return dialogs::warn(&app.ui.frame, TITLE, &text);
+                }
             };
+            let text = match (rating, changed, path.contains("music.youtube.com")) {
+                (Rating::Like, true, true) => "Mídia atual curtida no YouTube Music.",
+                (Rating::Like, true, false) => "Mídia atual curtida no YouTube.",
+                (Rating::Like, false, true) => "A mídia atual já está curtida no YouTube Music.",
+                (Rating::Like, false, false) => "A mídia atual já está curtida no YouTube.",
+                (Rating::Dislike, true, true) => "Mídia atual marcada como não gostei no YouTube Music.",
+                (Rating::Dislike, true, false) => "Mídia atual marcada como não gostei no YouTube.",
+                (Rating::Dislike, false, true) => "A mídia atual já está marcada como não gostei no YouTube Music.",
+                (Rating::Dislike, false, false) => "A mídia atual já está marcada como não gostei no YouTube.",
+            };
+            if changed {
+                app.ratings.borrow_mut().insert(rated, (rating, Instant::now()));
+                app.sound(if rating == Rating::Like { "like" } else { "unlike" });
+                app.refresh_liked();
+            }
             app.announce(tr(text), Notice::Confirmations);
-            let still_playing = app.state.borrow().player().path.as_deref() == Some(path.as_str());
+            let still_playing = app.state.borrow().playing().current_path() == Some(path.as_str());
             if rating == Rating::Dislike && still_playing {
                 app.play_adjacent(Direction::Next);
             }

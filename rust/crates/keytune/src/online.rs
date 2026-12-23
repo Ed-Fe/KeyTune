@@ -15,11 +15,11 @@ use keytune_core::tr;
 use keytune_library::Library;
 use keytune_net::account::Account;
 use keytune_net::browser_login;
-use keytune_net::music::{self, List, Token};
+use keytune_net::music::{self, Found, List, SearchKind, Target, Token};
 use keytune_net::podcasts::{self, Episode, Show};
 use keytune_net::radio::{self, Group, Station};
 use keytune_net::youtube::{self, Source, Video};
-use keytune_net::{PAGE_SIZE, Page};
+use keytune_net::{PAGE_SIZE, Page, youtubejs};
 use wxdragon::prelude::*;
 
 use crate::app::{App, Attempt, Notice, Page as TabPage, Rows, Tab, clock, focused_row, select_row, selected_rows};
@@ -60,6 +60,24 @@ enum Folder {
     Videos(Source),
     AccountPlaylists,
     Tracks(List),
+    SearchMusic { text: String, kind: SearchKind },
+    Artist(String),
+    More { id: String, params: String },
+    Found(Vec<Found>),
+}
+
+/// O que dá para buscar no YouTube Music, na ordem da caixa "Tipo".
+const MUSIC_KINDS: [(SearchKind, &str); 5] = [
+    (SearchKind::Songs, "Músicas"),
+    (SearchKind::Videos, "Vídeos"),
+    (SearchKind::Albums, "Álbuns"),
+    (SearchKind::Artists, "Artistas"),
+    (SearchKind::Playlists, "Playlists"),
+];
+
+/// Os tipos de resultado de cada opção de "Onde buscar".
+fn result_kinds(youtube: bool) -> Vec<String> {
+    if youtube { vec![tr("Vídeos")] } else { MUSIC_KINDS.iter().map(|(_, name)| tr(name)).collect() }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -80,6 +98,21 @@ enum Item {
 impl Item {
     fn folder(folder: Folder, title: impl Into<String>, detail: impl Into<String>) -> Self {
         Self::Folder { folder, title: title.into(), detail: detail.into() }
+    }
+
+    fn found(found: Found) -> Self {
+        match found {
+            Found::Track(video) => Self::Video(Box::new(video)),
+            Found::Page { target, title, detail } => {
+                let folder = match target {
+                    Target::List(list) => Folder::Tracks(list),
+                    Target::Artist(id) => Folder::Artist(id),
+                    Target::More { id, params } => Folder::More { id, params },
+                    Target::Items(items) => Folder::Found(items),
+                };
+                Self::Folder { folder, title, detail }
+            }
+        }
     }
 
     fn id(&self) -> String {
@@ -332,8 +365,23 @@ fn load(folder: &Folder, start: usize, token: Option<&Token>, local: &Local) -> 
             Item::folder(Folder::Tracks(List::Playlist(playlist.id)), playlist.title, playlist.detail)
         }),
         Folder::Tracks(list) => {
-            map(music::list(list, token, Some(account()?)).map_err(failed)?, |video| Item::Video(Box::new(video)))
+            let account = match list {
+                List::Liked | List::History => Some(account()?),
+                List::Playlist(_) | List::Album(_) => local.account.as_deref(),
+            };
+            map(music::list(list, token, account).map_err(failed)?, |video| Item::Video(Box::new(video)))
         }
+        Folder::SearchMusic { text, kind } => {
+            map(music::search(text, *kind, token, local.account.as_deref()).map_err(failed)?, Item::found)
+        }
+        Folder::Artist(id) => {
+            let sections = music::artist(id, local.account.as_deref()).map_err(failed)?;
+            Page::whole(sections.into_iter().map(Item::found).collect())
+        }
+        Folder::More { id, params } => {
+            map(music::more(id, params, token, local.account.as_deref()).map_err(failed)?, Item::found)
+        }
+        Folder::Found(items) => Page::whole(items.iter().cloned().map(Item::found).collect()),
     })
 }
 
@@ -353,8 +401,11 @@ pub struct Screen {
     pub kind: Kind,
     search: TextCtrl,
     scope: Option<Choice>,
+    /// O tipo de resultado; só no KeyTube.
+    result_kind: Option<Choice>,
     header: StaticText,
     list: ListCtrl,
+    actions: Button,
     rows: Rc<RefCell<Rows>>,
     levels: RefCell<Vec<Level>>,
     local: RefCell<Local>,
@@ -518,6 +569,7 @@ impl App {
             return;
         }
         let (screen, tab) = self.build_screen(kind);
+        self.sound("tab_opened");
         let index = {
             let mut state = self.state.borrow_mut();
             state.tabs.push(tab);
@@ -530,11 +582,13 @@ impl App {
         });
         self.show_level(&screen);
         self.show_tab(index, false);
+        screen.search.set_focus();
         self.announce(kind.welcome(), Notice::Navigation);
         self.refresh_local(&screen);
         if kind == Kind::Youtube {
             let check = || {
                 browser_login::clean_leftovers();
+                youtubejs::warm_up();
                 youtube::is_available()
             };
             self.in_background("youtube", check, |app, found| {
@@ -563,7 +617,10 @@ impl App {
                 let scopes = vec![tr("Podcasts"), tr("Episódios")];
                 ("B&uscar podcast ou colar endereço do feed:", "Buscar &por:", scopes, tr("Podcasts"))
             }
-            Kind::Youtube => ("B&uscar ou colar link:", "", Vec::new(), "KeyTube".to_owned()),
+            Kind::Youtube => {
+                let scopes = vec!["YouTube Music".to_owned(), "YouTube".to_owned()];
+                ("B&uscar ou colar link:", "&Onde buscar:", scopes, "KeyTube".to_owned())
+            }
         };
         let caption = label(search_label);
         let search = TextCtrl::builder(&panel).with_style(TextCtrlStyle::ProcessEnter).build();
@@ -575,6 +632,23 @@ impl App {
             choice.set_selection(0);
             sizer.add(&caption, 0, side, 10);
             sizer.add(&choice, 0, side, 10);
+            choice
+        });
+        let result_kind = scope.filter(|_| kind == Kind::Youtube).map(|scope| {
+            let caption = label("&Tipo:");
+            let choice = Choice::builder(&panel).with_choices(result_kinds(false)).build();
+            choice.set_selection(0);
+            sizer.add(&caption, 0, side, 10);
+            sizer.add(&choice, 0, side, 10);
+            scope.on_selection_changed(move |_| {
+                // O tipo escolhido continua, quando o outro lugar também o tem.
+                let before = choice.get_string_selection();
+                let kinds = result_kinds(scope.get_selection() == Some(1));
+                let selected = kinds.iter().position(|name| Some(name) == before.as_ref()).unwrap_or(0);
+                choice.clear();
+                kinds.iter().for_each(|name| choice.append(name));
+                choice.set_selection(selected as u32);
+            });
             choice
         });
         let header = StaticText::builder(&panel).build();
@@ -600,8 +674,10 @@ impl App {
             kind,
             search,
             scope,
+            result_kind,
             header,
             list,
+            actions,
             rows: rows.clone(),
             levels: RefCell::default(),
             local: RefCell::default(),
@@ -661,6 +737,29 @@ impl App {
         }
     }
 
+    /// Uma faixa mudou de avaliação: se "Curtidas" está à vista, a lista é lida de novo, sem falar.
+    pub fn refresh_liked(self: &Rc<Self>) {
+        let screens: Vec<Rc<Screen>> = self.state.borrow().tabs.iter().filter_map(|tab| tab.screen.clone()).collect();
+        for screen in screens.into_iter().filter(|screen| !screen.loading.get()) {
+            self.keep_selection(&screen);
+            let level = screen.levels.borrow().last().filter(|level| level.folder == Some(Folder::Tracks(List::Liked))).map(
+                |level| Level {
+                    title: level.title.clone(),
+                    folder: level.folder.clone(),
+                    selected: level.selected,
+                    ..Level::default()
+                },
+            );
+            let Some(level) = level else { continue };
+            self.fetch(&screen, level, |app, screen, level| {
+                if let Some(top) = screen.levels.borrow_mut().last_mut() {
+                    *top = level;
+                }
+                app.show_level(screen);
+            });
+        }
+    }
+
     fn read_local(&self, done: impl FnOnce(&Rc<Self>, Local) + 'static) {
         self.ask_library_or(
             |library| Local::read(library),
@@ -711,6 +810,7 @@ impl App {
                 }
                 levels.push(level);
             }
+            app.sound("open");
             app.show_level(screen);
             let (text, has_items) = {
                 let levels = screen.levels.borrow();
@@ -799,6 +899,7 @@ impl App {
                 selected: level.items.len(),
             }
         };
+        self.sound("loading");
         self.announce(tr("Carregando mais itens."), Notice::Progress);
         let before = level.items.len();
         self.fetch(screen, level, move |app, screen, level| {
@@ -829,6 +930,7 @@ impl App {
         screen.ticket.set(screen.ticket.get() + 1);
         screen.loading.set(false);
         screen.levels.borrow_mut().pop();
+        self.sound("back");
         self.show_level(screen);
         let text = screen.levels.borrow().last().map(|level| summary(level, false));
         self.announce(text.unwrap_or_default(), Notice::Navigation);
@@ -869,7 +971,7 @@ impl App {
             let message = match screen.kind {
                 Kind::Radio => "Digite o nome de uma rádio para pesquisar.",
                 Kind::Podcasts => "Digite o nome de um podcast para pesquisar.",
-                Kind::Youtube => "Digite um texto para localizar.",
+                Kind::Youtube => "Digite algo para pesquisar no YouTube Music ou no YouTube.",
             };
             self.announce(tr(message), Notice::Errors);
             return;
@@ -915,7 +1017,12 @@ impl App {
                 }
                 Folder::Videos(Source::List(text.clone()))
             }
-            Kind::Youtube => Folder::Videos(Source::Search(text.clone())),
+            Kind::Youtube if scope == 1 => Folder::Videos(Source::Search(text.clone())),
+            Kind::Youtube => {
+                let selected = screen.result_kind.and_then(|choice| choice.get_selection()).unwrap_or(0);
+                let (kind, _) = MUSIC_KINDS.get(selected as usize).unwrap_or(&MUSIC_KINDS[0]);
+                Folder::SearchMusic { text: text.clone(), kind: *kind }
+            }
         };
         self.announce(tr!("Pesquisando {query}.", query = text), Notice::Progress);
         self.open_level(screen, folder, tr!("Busca por {query}", query = text), true);
@@ -1008,6 +1115,28 @@ impl App {
             }
         };
         self.announce(text, Notice::Confirmations);
+    }
+
+    /// Espaço no KeyTube: o que está selecionado toca numa aba só dele, e o foco fica nos resultados.
+    fn open_in_new_tab(self: &Rc<Self>, screen: &Rc<Screen>) {
+        let media: Vec<(String, String)> = self.selected_items(screen).iter().filter_map(Item::media).collect();
+        let Some((_, name)) = media.first().cloned() else {
+            // Uma pasta, um álbum ou um artista não tocam direto: Espaço entra neles.
+            return self.activate(screen, true);
+        };
+        let tab = self.add_tab();
+        {
+            let playlist = &mut self.state.borrow_mut().tabs[tab].playlist;
+            playlist.append(media.into_iter().map(|(path, label)| (path, Some(label))));
+            playlist.title = keytune_core::playlist::build_title(playlist.labels());
+            playlist.select(0);
+        }
+        self.refresh_tab_title(tab);
+        self.refresh_list(tab);
+        self.announce(tr("Aberto em nova aba."), Notice::Confirmations);
+        let start_ms = self.resume_position(tab);
+        let announcement = Some(tr!("Tocando {name}.", name = name));
+        self.play_current(tab, start_ms, false, Attempt { announcement, ..Attempt::default() });
     }
 
     /// Com os dados na biblioteca, a rádio e o episódio são reconhecidos depois.
@@ -1405,12 +1534,29 @@ impl App {
         });
     }
 
+    /// Tab e Shift+Tab: a busca, as caixas, a lista e as ações, e depois o nome da aba.
+    fn move_focus(&self, screen: &Screen, backward: bool) {
+        let mut controls: Vec<&dyn WxWidget> = vec![&screen.search];
+        controls.extend(screen.scope.iter().map(|choice| choice as &dyn WxWidget));
+        controls.extend(screen.result_kind.iter().map(|choice| choice as &dyn WxWidget));
+        controls.extend([&screen.list as &dyn WxWidget, &screen.actions]);
+        let focused = controls.iter().position(|control| control.has_focus());
+        match next_stop(focused, controls.len(), backward) {
+            Some(index) => controls[index].set_focus(),
+            None => self.ui.notebook.set_focus(),
+        }
+    }
+
     /// As teclas de uma aba destas. `false` deixa o controle em foco ficar com ela.
     pub fn on_screen_key(self: &Rc<Self>, tab: usize, key: Key) -> Option<bool> {
         let screen = self.screen(tab)?;
         let shortcut = key.shortcut()?;
         if shortcut == "Escape" {
             self.run("close_tab");
+            return Some(true);
+        }
+        if shortcut == "Tab" || shortcut == "Shift+Tab" {
+            self.move_focus(&screen, shortcut != "Tab");
             return Some(true);
         }
         if screen.search.has_focus() {
@@ -1430,6 +1576,7 @@ impl App {
         match shortcut.as_str() {
             "Enter" => self.activate(&screen, true),
             "Shift+Enter" => self.activate(&screen, false),
+            "Space" if screen.kind == Kind::Youtube => self.open_in_new_tab(&screen),
             "Right" if matches!(self.selected_items(&screen).as_slice(), [item] if item.opens().is_some()) => {
                 self.activate(&screen, true);
             }
@@ -1443,6 +1590,16 @@ impl App {
             _ => return None,
         }
         Some(true)
+    }
+}
+
+/// O próximo controle, entre `count`. `None` é o nome da aba, que fecha a volta.
+fn next_stop(focused: Option<usize>, count: usize, backward: bool) -> Option<usize> {
+    match (focused, backward) {
+        (None, false) => Some(0),
+        (None, true) => count.checked_sub(1),
+        (Some(index), false) => Some(index + 1).filter(|next| *next < count),
+        (Some(index), true) => index.checked_sub(1),
     }
 }
 
@@ -1467,6 +1624,17 @@ fn summary(level: &Level, with_hint: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tab_goes_around_every_control() {
+        let around = |backward| {
+            let mut stop = None;
+            let stops: Vec<_> = (0..4).map(|_| { stop = next_stop(stop, 3, backward); stop }).collect();
+            stops
+        };
+        assert_eq!(around(false), [Some(0), Some(1), Some(2), None]);
+        assert_eq!(around(true), [Some(2), Some(1), Some(0), None]);
+    }
 
     #[test]
     fn dates_and_labels() {

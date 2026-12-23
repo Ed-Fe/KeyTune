@@ -47,6 +47,41 @@ fn youtube_music_playlist_answers() {
     assert!(page.items.len() > 10 && page.items.iter().all(|video| !video.channel.is_empty()), "{page:?}");
 }
 
+/// A busca de cada tipo, a página seguinte e o que há dentro dos resultados, sem conta.
+#[test]
+#[ignore = "usa a internet"]
+fn youtube_music_search_answers() {
+    use music::{Found, List, SearchKind, Target};
+    let search = |kind, token: Option<&music::Token>| music::search("Legião Urbana", kind, token, None).unwrap();
+    for kind in [SearchKind::Songs, SearchKind::Videos] {
+        let page = search(kind, None);
+        let complete =
+            |item: &Found| matches!(item, Found::Track(video) if !video.channel.is_empty() && video.duration_ms > 0);
+        assert!(page.items.len() > 10 && page.items.iter().all(complete), "{page:?}");
+        assert!(!search(kind, page.next.as_ref()).items.is_empty());
+    }
+    let is_playlist = |target: &Target| matches!(target, Target::List(List::Playlist(_)));
+    let playlists = search(SearchKind::Playlists, None);
+    assert!(playlists.items.iter().any(|item| matches!(item, Found::Page { target, .. } if is_playlist(target))));
+
+    let albums = search(SearchKind::Albums, None);
+    let Some(Found::Page { target: Target::List(album @ List::Album(_)), .. }) = albums.items.first() else {
+        panic!("{albums:?}")
+    };
+    let tracks = music::list(album, None, None).unwrap();
+    assert!(!tracks.items.is_empty() && tracks.items.iter().all(|video| !video.channel.is_empty()), "{tracks:?}");
+
+    let artists = search(SearchKind::Artists, None);
+    let Some(Found::Page { target: Target::Artist(id), .. }) = artists.items.first() else { panic!("{artists:?}") };
+    let sections = music::artist(id, None).unwrap();
+    let more = sections.iter().find_map(|section| match section {
+        Found::Page { target: Target::More { id, params }, .. } => Some((id, params)),
+        _ => None,
+    });
+    let (id, params) = more.expect("uma lista completa");
+    assert!(sections.len() > 2 && !music::more(id, params, None, None).unwrap().items.is_empty(), "{sections:?}");
+}
+
 /// Falha nos servidores do GitHub: ali o YouTube pede login para tocar.
 #[test]
 #[ignore = "usa a internet"]

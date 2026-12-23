@@ -234,6 +234,10 @@ impl Account {
         Ok(Self { headers, cookies })
     }
 
+    pub(crate) fn cookie_header(&self) -> &str {
+        self.headers.get("cookie").map_or("", String::as_str)
+    }
+
     fn sapisid(&self) -> &str {
         self.cookies.iter().find(|cookie| cookie.name == SAPISID[0]).map_or("", |cookie| &cookie.value)
     }

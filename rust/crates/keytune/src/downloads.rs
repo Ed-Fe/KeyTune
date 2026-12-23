@@ -314,6 +314,9 @@ impl App {
                 text = format!("{text} {note}");
             }
             app.status(&text);
+            if !cancelled {
+                app.sound(if count > 0 { "download_done" } else { "failure" });
+            }
             app.announce(text, notice);
             if total > 1 {
                 tasks::offer_failures(app, &tr("Falhas no download"), &failures);

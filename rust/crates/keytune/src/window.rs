@@ -83,6 +83,11 @@ fn bind_page(tab: &Tab) {
 impl App {
     /// Cria uma playlist vazia no fim das abas.
     pub fn add_tab(&self) -> usize {
+        self.sound("tab_opened");
+        self.add_silent_tab()
+    }
+
+    pub fn add_silent_tab(&self) -> usize {
         let state = self.state.borrow();
         let mut playlist = Playlist::new(tr!(
             "Playlist {number}",
@@ -192,6 +197,7 @@ pub fn open(settings: Settings, storage: std::path::PathBuf, paths: Vec<String>,
     if let Some(page) = app.page(selected) {
         page.surface.set_focus();
     }
+    app.sound("app_opened");
     startup.mark("janela visível");
 
     let mut later = Some((paths, startup, restored));
@@ -238,7 +244,10 @@ fn bind_window(app: &Rc<App>) {
     let frame = app.ui.frame;
     frame.on_char_hook(|event| {
         let handled = match (current(), Key::from_event(&event)) {
-            (Some(app), Some(key)) => app.on_key(key),
+            (Some(app), Some(key)) => {
+                app.list_edge_sound(key, &event);
+                app.on_key(key)
+            }
             _ => false,
         };
         event.skip(!handled);

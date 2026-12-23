@@ -538,6 +538,7 @@ impl App {
         if added {
             let tab = self.state.borrow().playing_tab;
             self.refresh_list(tab);
+            self.sound("queue_added");
             self.announce(tr!("{item} adicionado à fila de reprodução.", item = label), Notice::Confirmations);
         } else {
             self.announce(tr("Este item já está na fila de reprodução."), Notice::Errors);

@@ -9,6 +9,7 @@ pub mod music;
 pub mod podcasts;
 pub mod radio;
 pub mod youtube;
+pub mod youtubejs;
 
 /// Quantos itens cada página de uma lista pede.
 pub const PAGE_SIZE: usize = 50;

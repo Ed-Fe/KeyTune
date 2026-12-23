@@ -4,7 +4,7 @@
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::channel;
 use std::time::Duration;
@@ -14,6 +14,7 @@ use serde_json::Value;
 
 use crate::account::{Account, TemporaryFile};
 use crate::http::{Error, Result};
+use crate::youtubejs::{self, Failure};
 use crate::{PAGE_SIZE, Page};
 
 const TIMEOUT: Duration = Duration::from_secs(60);
@@ -66,11 +67,66 @@ pub struct Stream {
     pub live: bool,
 }
 
-/// O yt-dlp ao lado do programa ou o instalado no sistema.
+/// O que o KeyTune em Python baixa e mantém em dia para o YouTube.
+fn resources() -> PathBuf {
+    keytune_core::paths::storage_dir().join("resources").join("youtube_music")
+}
+
+pub(crate) fn beside_program(name: &str) -> Option<PathBuf> {
+    Some(std::env::current_exe().ok()?.parent()?.join(name))
+}
+
+/// O yt-dlp atualizado pelo KeyTune, o ao lado do programa ou o do sistema.
 fn executable() -> PathBuf {
     let name = if cfg!(windows) { "yt-dlp.exe" } else { "yt-dlp" };
-    let beside = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join(name)));
-    beside.filter(|path| path.is_file()).unwrap_or_else(|| Path::new(name).to_owned())
+    let known = [Some(resources().join("bin").join(name)), beside_program(name)];
+    known.into_iter().flatten().find(|path| path.is_file()).unwrap_or_else(|| Path::new(name).to_owned())
+}
+
+/// Os programas que resolvem o JavaScript do YouTube, com a versão mínima que o yt-dlp aceita.
+const RUNTIMES: [(&str, (u32, u32)); 2] = [("deno", (2, 3)), ("node", (22, 0))];
+
+/// "v22.1.0" ou "deno 2.3.1 (stable...)": os dois primeiros números.
+fn version(text: &str) -> Option<(u32, u32)> {
+    let number = text.trim_start_matches("deno ").trim_start_matches('v');
+    let mut parts = number.split(['.', ' ', '\n', '\r']).map(|part| part.parse().ok());
+    Some((parts.next()??, parts.next()??))
+}
+
+/// O primeiro motor de JavaScript que serve ao yt-dlp: o nome e o caminho.
+fn runtime() -> Option<&'static (&'static str, PathBuf)> {
+    static FOUND: OnceLock<Option<(&str, PathBuf)>> = OnceLock::new();
+    FOUND.get_or_init(|| RUNTIMES.iter().find_map(|(name, minimum)| Some((*name, find_runtime(name, *minimum)?)))).as_ref()
+}
+
+/// O Node que roda o YouTube.js.
+pub(crate) fn node() -> Option<PathBuf> {
+    static FOUND: OnceLock<Option<PathBuf>> = OnceLock::new();
+    let find = || match runtime() {
+        Some((name, path)) if *name == "node" => Some(path.clone()),
+        _ => RUNTIMES.iter().find(|(name, _)| *name == "node").and_then(|(name, minimum)| find_runtime(name, *minimum)),
+    };
+    FOUND.get_or_init(find).clone()
+}
+
+fn find_runtime(name: &str, minimum: (u32, u32)) -> Option<PathBuf> {
+    let file = if cfg!(windows) { format!("{name}.exe") } else { name.to_owned() };
+    let mut known: Vec<PathBuf> = [resources().join(name).join(&file)].into_iter().chain(beside_program(&file)).collect();
+    if let Some(path) = std::env::var_os("PATH") {
+        known.extend(std::env::split_paths(&path).map(|folder| folder.join(&file)));
+    }
+    known.into_iter().filter(|path| path.is_file()).find(|path| {
+        let output = command(path).arg("--version").output();
+        let text = output.map(|output| String::from_utf8_lossy(&output.stdout).into_owned()).unwrap_or_default();
+        version(&text).is_some_and(|version| version >= minimum)
+    })
+}
+
+/// A opção que entrega ao yt-dlp um motor de JavaScript, ou nada se não há nenhum.
+/// Sem ele a conta não recebe nenhum formato que toque.
+fn javascript() -> Vec<String> {
+    let option = |(name, path): &(&str, PathBuf)| vec!["--js-runtimes".to_owned(), format!("{name}:{}", path.to_string_lossy())];
+    runtime().map(option).unwrap_or_default()
 }
 
 pub fn is_available() -> bool {
@@ -182,6 +238,7 @@ fn download_with(wanted: &Download, options: &[&str], stop: &Stop, progress: &mu
         .args(["--print", "after_move:ARQUIVO %(filepath)s", "--match-filter", "!is_live"])
         .args(["--windows-filenames", "--paths", wanted.folder, "--output", &name])
         .args(options)
+        .args(javascript())
         .args(wanted.arguments)
         .args(["--", wanted.link])
         .spawn()
@@ -263,20 +320,48 @@ fn parse_list(answer: &Value) -> Page<Video> {
     Page { has_more: entries.len() >= PAGE_SIZE, items: entries.iter().filter_map(read).collect(), next: None }
 }
 
-/// Descobre o endereço de reprodução. `video`: traz a imagem junto, se houver.
+/// Descobre o endereço de reprodução. `youtubejs`: tenta primeiro por ele, que é
+/// bem mais rápido e, como na versão em Python, entrega só o som.
 ///
 /// Primeiro sem a conta; ela só entra quando o YouTube recusa ou pede login.
-pub fn stream(link: &str, video: bool, account: Option<&Account>) -> Result<Stream> {
-    // Um arquivo só: imagem e som separados pediriam juntar dois endereços.
-    let format = if video { "b/ba" } else { "ba/b" };
-    let open =
-        |options: &[&str]| parse_stream(&run(&[options, &["--no-playlist", "-f", format, "--", link]].concat())?);
-    let refused = match (open(&[]), account) {
-        (Err(error), Some(account)) => (error, account),
-        (result, _) => return result,
+pub fn stream(link: &str, youtubejs: bool, account: Option<&Account>) -> Result<Stream> {
+    if !youtubejs {
+        return stream_with_yt_dlp(link, false, account);
+    }
+    match youtubejs::stream(link, account) {
+        Ok(stream) => Ok(stream),
+        Err(Failure::Video(detail)) => Err(Error::Refused(detail)),
+        // Sem a conta o yt-dlp ouviria a mesma recusa: com ela, vai direto.
+        Err(Failure::Blocked(_)) => stream_with_yt_dlp(link, account.is_some(), account),
+        Err(Failure::Other(detail)) => {
+            eprintln!("YouTube.js: {detail}");
+            stream_with_yt_dlp(link, false, account)
+        }
+    }
+}
+
+fn stream_with_yt_dlp(link: &str, needs_account: bool, account: Option<&Account>) -> Result<Stream> {
+    let javascript = javascript();
+    let javascript: Vec<&str> = javascript.iter().map(String::as_str).collect();
+    let open = |client: &str, options: &[&str]| {
+        let client = format!("youtube:player_client={client}");
+        let common = ["--extractor-args", &client, "--no-playlist", "-f", "ba/b", "--", link];
+        parse_stream(&run(&[options, &javascript, &common].concat())?)
     };
-    let Ok(cookies) = refused.1.cookie_copy() else { return Err(refused.0) };
-    open(&["--cookies", &cookies.0.to_string_lossy()])
+    let refused = match account {
+        Some(_) if needs_account => None,
+        _ => match open("visionos", &[]) {
+            Ok(stream) => return Ok(stream),
+            Err(error) => Some(error),
+        },
+    };
+    let Some(account) = account else { return Err(refused.unwrap_or(Error::SignedOut)) };
+    // Com cookies o yt-dlp não usa o visionos. Se a conta também falhar, vale o primeiro motivo.
+    let answer = match account.cookie_copy() {
+        Ok(cookies) => open("web_safari", &["--cookies", &cookies.0.to_string_lossy()]),
+        Err(error) => Err(Error::Network(error.to_string())),
+    };
+    answer.map_err(|error| refused.unwrap_or(error))
 }
 
 /// Os navegadores de que o yt-dlp lê os cookies, com o nome de cada um.
@@ -350,6 +435,13 @@ fn parse_stream(answer: &Value) -> Result<Stream> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn reads_the_version_of_a_runtime() {
+        assert_eq!(version("v25.8.1\r\n"), Some((25, 8)));
+        assert_eq!(version("deno 2.3.1 (stable, release)\nv8 13"), Some((2, 3)));
+        assert_eq!(version("erro"), None);
+    }
 
     #[test]
     fn reads_results_and_streams() {

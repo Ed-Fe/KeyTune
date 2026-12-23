@@ -177,6 +177,18 @@ def main():
         press("{Ctrl}{Shift}y", "Central do KeyTube")
         found, unnamed = names(window)
         check(not unnamed, f"controles sem nome no KeyTube: {unnamed}")
+        # O foco começa na busca, e Tab passa por todos os controles.
+        stops = []
+        for _ in range(5):
+            stops.append(auto.GetFocusedControl().ControlTypeName)
+            press("{Tab}")
+        expected = ["EditControl", "ComboBoxControl", "ComboBoxControl", "ListItemControl", "ButtonControl"]
+        check(stops == expected, f"Tab no KeyTube passou por {stops}")
+        # A busca escolhe onde procurar e, no YouTube Music, o tipo.
+        for label, first in (("Onde buscar:", "YouTube Music"), ("Tipo:", "Músicas")):
+            box = window.ComboBoxControl(Name=label)
+            shown = box.GetValuePattern().Value if box.Exists(2, 0.3) else None
+            check(shown == first, f"{label} começa em {shown!r}, esperado {first!r}")
         # Sem conta, a lista oferece a conexão. O teste só confere as janelas.
         check(any("Conectar conta do YouTube" in name for _, name in found), "o KeyTube oferece conectar a conta")
         connect = window.ListItemControl(RegexName="^Conectar conta do YouTube")

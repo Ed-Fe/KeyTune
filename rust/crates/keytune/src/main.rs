@@ -21,6 +21,7 @@ mod playback;
 mod preferences;
 mod retrospective;
 mod smart;
+mod sounds;
 mod speech;
 mod tags;
 mod tasks;

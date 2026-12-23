@@ -19,3 +19,5 @@ clientFor();
 visitorData().catch(() => {});
 
 await serve({ handlers: { resolve }, defaultAction: "resolve" });
+// A entrada fechou: o KeyTune saiu, e o proxy local sozinho seguraria o processo.
+process.exit(0);

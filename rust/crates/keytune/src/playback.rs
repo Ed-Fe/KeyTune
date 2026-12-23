@@ -261,11 +261,11 @@ impl App {
 
     /// Localiza um vídeo do YouTube e só então toca.
     fn resolve(self: &Rc<Self>, path: String, start_ms: i64, paused: bool) {
-        let video = !self.state.borrow().settings.bool("disable_video_output") && !path.contains("music.youtube.com");
+        let youtubejs = self.state.borrow().settings.bool("youtube_music_use_youtubejs");
         let (link, account) = (path.clone(), self.account());
         self.in_background(
             "youtube",
-            move || youtube::stream(&link, video, account.as_deref()),
+            move || youtube::stream(&link, youtubejs, account.as_deref()),
             move |app, found| {
                 // A pessoa já foi para outra mídia.
                 if app.state.borrow().resolving.as_deref() != Some(path.as_str()) {

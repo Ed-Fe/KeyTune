@@ -1,4 +1,5 @@
-//! A conta no YouTube Music: playlists, curtidas, histórico e avaliações.
+//! O YouTube Music: a busca, os artistas e álbuns, e a conta, com playlists,
+//! curtidas, histórico e avaliações.
 //!
 //! São os mesmos pedidos que a página music.youtube.com faz. As respostas são
 //! fundas e mudam de lugar: aqui se procura cada peça pelo nome dela.
@@ -40,12 +41,54 @@ impl Playlist {
     }
 }
 
-/// Uma lista de faixas da conta.
+/// Uma lista de faixas. Só as da conta pedem login.
 #[derive(Debug, Clone, PartialEq)]
 pub enum List {
     Liked,
     History,
     Playlist(String),
+    Album(String),
+}
+
+/// O que se busca no YouTube Music.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SearchKind {
+    Songs,
+    Videos,
+    Albums,
+    Artists,
+    Playlists,
+}
+
+impl SearchKind {
+    /// O filtro da busca, no código que a página usa.
+    fn params(self) -> &'static str {
+        match self {
+            Self::Songs => "EgWKAQIIAWoMEA4QChADEAQQCRAF",
+            Self::Videos => "EgWKAQIQAWoMEA4QChADEAQQCRAF",
+            Self::Albums => "EgWKAQIYAWoMEA4QChADEAQQCRAF",
+            Self::Artists => "EgWKAQIgAWoMEA4QChADEAQQCRAF",
+            Self::Playlists => "Eg-KAQwIABAAGAAgACgBMABqChAEEAMQCRAFEAo%3D",
+        }
+    }
+}
+
+/// Aonde um resultado leva.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Target {
+    List(List),
+    Artist(String),
+    /// A lista completa de uma parte da página do artista.
+    More { id: String, params: String },
+    /// Uma parte que já veio inteira na página do artista.
+    Items(Vec<Found>),
+}
+
+/// Um item da busca ou da página de um artista.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Found {
+    Track(Video),
+    Page { target: Target, title: String, detail: String },
 }
 
 impl List {
@@ -54,6 +97,7 @@ impl List {
             Self::Liked => "VLLM".into(),
             Self::History => "FEmusic_history".into(),
             Self::Playlist(id) => format!("VL{}", id.trim_start_matches("VL")),
+            Self::Album(id) => id.clone(),
         }
     }
 }
@@ -86,6 +130,19 @@ fn request(endpoint: &str, mut body: Value, query: &[(&str, &str)], account: Opt
         // Com os cookies vencidos a resposta vem inteira, mas como a de um visitante.
         (Ok(answer), Some(_)) if logged_in(&answer) == Some(false) => Err(Error::SignedOut),
         (answer, _) => answer,
+    }
+}
+
+/// Um pedido que também funciona sem conta: um login vencido não o impede.
+fn public_request(
+    endpoint: &str,
+    body: Value,
+    query: &[(&str, &str)],
+    account: Option<&Account>,
+) -> Result<Value> {
+    match request(endpoint, body.clone(), query, account) {
+        Err(Error::SignedOut) => request(endpoint, body, query, None),
+        answer => answer,
     }
 }
 
@@ -157,7 +214,7 @@ fn track(row: &Value) -> Option<Video> {
         row.get("flexColumns")?.as_array()?.iter().filter_map(|column| first(column, "text")).collect();
     let texts: Vec<String> = columns.iter().map(|label| text(Some(label))).collect();
     let fixed = row.get("fixedColumns").and_then(|columns| first(columns, "text"));
-    let duration_ms = duration(&text(fixed)).or_else(|| texts.iter().skip(1).find_map(|text| duration(text)));
+    let duration_ms = duration(&text(fixed)).or_else(|| texts.iter().skip(1).find_map(|text| text.split(" • ").find_map(duration)));
     // O artista é a coluna que leva a uma página de artista ou canal; sem link, a segunda.
     let leads_to_artist = |label: &&Value| {
         let page = first(label, "pageType").and_then(Value::as_str).unwrap_or_default();
@@ -207,7 +264,142 @@ pub fn list(list: &List, token: Option<&Token>, account: Option<&Account>) -> Re
         Some(Token::Body(token) | Token::Query(token)) => json!({ "continuation": token }),
         None => json!({ "browseId": list.browse_id() }),
     };
-    Ok(parse_tracks(&request("browse", body, &[], account)?))
+    match list {
+        List::Liked | List::History => Ok(parse_tracks(&request("browse", body, &[], account)?)),
+        List::Playlist(_) => match request("browse", body.clone(), &[], account) {
+            // Uma playlist pública abre mesmo com o login vencido; uma particular volta vazia.
+            Err(Error::SignedOut) => match request("browse", body, &[], None).map(|answer| parse_tracks(&answer)) {
+                Ok(page) if !page.items.is_empty() => Ok(page),
+                _ => Err(Error::SignedOut),
+            },
+            answer => Ok(parse_tracks(&answer?)),
+        },
+        List::Album(_) => Ok(parse_album(&public_request("browse", body, &[], account)?)),
+    }
+}
+
+/// As faixas de um álbum só trazem o artista quando ele muda de uma para outra.
+fn parse_album(answer: &Value) -> Page<Video> {
+    let artist = text(first(answer, "straplineTextOne"));
+    let mut page = parse_tracks(answer);
+    for video in page.items.iter_mut().filter(|video| video.channel.is_empty()) {
+        video.channel.clone_from(&artist);
+    }
+    page
+}
+
+fn target(id: &str) -> Option<Target> {
+    if let Some(id) = id.strip_prefix("VL") {
+        return Some(Target::List(List::Playlist(id.to_owned())));
+    }
+    if id.starts_with("MPRE") {
+        return Some(Target::List(List::Album(id.to_owned())));
+    }
+    id.starts_with("UC").then(|| Target::Artist(id.to_owned()))
+}
+
+/// Uma linha ou um quadro. `None` para o que o KeyTune não abre, como podcasts.
+fn found(entry: &Value) -> Option<Found> {
+    let page_id = |item: &Value| {
+        let id = item.pointer("/navigationEndpoint/browseEndpoint/browseId")?;
+        id.as_str().map(str::to_owned)
+    };
+    if let Some(row) = entry.get("musicResponsiveListItemRenderer") {
+        let Some(id) = page_id(row) else { return track(row).map(Found::Track) };
+        let columns = row.get("flexColumns")?;
+        let column = |index: usize| text(columns.get(index).and_then(|column| first(column, "text")));
+        let title = column(0);
+        return if title.is_empty() { None } else { Some(Found::Page { target: target(&id)?, title, detail: column(1) }) };
+    }
+    let tile = entry.get("musicTwoRowItemRenderer")?;
+    let (title, detail) = (text(tile.get("title")), text(tile.get("subtitle")));
+    if title.is_empty() {
+        return None;
+    }
+    if let Some(id) = page_id(tile) {
+        return Some(Found::Page { target: target(&id)?, title, detail });
+    }
+    let id = tile.pointer("/navigationEndpoint/watchEndpoint/videoId")?.as_str()?.to_owned();
+    let channel = detail.split(" • ").next().unwrap_or_default().to_owned();
+    Some(Found::Track(Video { id, title, channel, duration_ms: 0, music: true }))
+}
+
+fn found_in(contents: Option<&Value>) -> Vec<Found> {
+    contents.and_then(Value::as_array).into_iter().flatten().filter_map(found).collect()
+}
+
+/// A continuação das listas que a pedem pelo endereço.
+fn query_token(shelf: &Value) -> Option<Token> {
+    let token = shelf.pointer("/continuations/0/nextContinuationData/continuation")?.as_str()?;
+    Some(Token::Query(token.to_owned()))
+}
+
+fn parse_search(answer: &Value) -> Page<Found> {
+    let mut shelves = every(answer, "musicShelfRenderer");
+    shelves.extend(every(answer, "musicShelfContinuation"));
+    let items = shelves.iter().flat_map(|shelf| found_in(shelf.get("contents"))).collect();
+    let next = shelves.iter().find_map(|shelf| query_token(shelf));
+    Page { items, has_more: next.is_some(), next }
+}
+
+/// Busca no YouTube Music, uma página por vez. Não precisa de conta.
+pub fn search(query: &str, kind: SearchKind, token: Option<&Token>, account: Option<&Account>) -> Result<Page<Found>> {
+    let body = json!({ "query": query, "params": kind.params() });
+    let answer = match token {
+        Some(Token::Body(token) | Token::Query(token)) => {
+            public_request("search", body, &[("ctoken", token), ("continuation", token)], account)
+        }
+        None => public_request("search", body, &[], account),
+    };
+    Ok(parse_search(&answer?))
+}
+
+/// As partes da página de um artista: músicas, álbuns, vídeos e o que mais houver.
+fn parse_artist(answer: &Value) -> Vec<Found> {
+    let sections = first(answer, "sectionListRenderer").and_then(|list| list.get("contents")?.as_array());
+    let read = |section: &Value| {
+        let shelf = section.get("musicShelfRenderer").or_else(|| section.get("musicCarouselShelfRenderer"))?;
+        let title = shelf.get("title").or_else(|| first(shelf.get("header")?, "title"));
+        let name = text(title);
+        let items = found_in(shelf.get("contents"));
+        if name.is_empty() || items.is_empty() {
+            return None;
+        }
+        let more = title.and_then(|title| first(title, "browseEndpoint")).and_then(|endpoint| {
+            let id = endpoint.get("browseId")?.as_str()?;
+            if id.starts_with("VL") {
+                return target(id);
+            }
+            let params = endpoint.get("params")?.as_str()?;
+            Some(Target::More { id: id.to_owned(), params: params.to_owned() })
+        });
+        Some(Found::Page { target: more.unwrap_or(Target::Items(items)), title: name, detail: String::new() })
+    };
+    sections.into_iter().flatten().filter_map(read).collect()
+}
+
+pub fn artist(id: &str, account: Option<&Account>) -> Result<Vec<Found>> {
+    Ok(parse_artist(&public_request("browse", json!({ "browseId": id }), &[], account)?))
+}
+
+fn parse_grid(answer: &Value) -> Page<Found> {
+    let mut grids = every(answer, "gridRenderer");
+    grids.extend(every(answer, "gridContinuation"));
+    let items = grids.iter().flat_map(|grid| found_in(grid.get("items"))).collect();
+    let next = grids.iter().find_map(|grid| query_token(grid));
+    Page { items, has_more: next.is_some(), next }
+}
+
+/// A lista completa de uma parte da página do artista.
+pub fn more(id: &str, params: &str, token: Option<&Token>, account: Option<&Account>) -> Result<Page<Found>> {
+    let body = json!({ "browseId": id, "params": params });
+    let answer = match token {
+        Some(Token::Body(token) | Token::Query(token)) => {
+            public_request("browse", body, &[("ctoken", token), ("continuation", token)], account)
+        }
+        None => public_request("browse", body, &[], account),
+    };
+    Ok(parse_grid(&answer?))
 }
 
 fn parse_playlists(answer: &Value) -> Page<Playlist> {
@@ -222,9 +414,7 @@ fn parse_playlists(answer: &Value) -> Page<Playlist> {
     };
     let items = every(answer, "musicTwoRowItemRenderer").into_iter().filter_map(read).collect();
     let grid = first(answer, "gridRenderer").or_else(|| first(answer, "gridContinuation"));
-    let next = grid
-        .and_then(|grid| grid.pointer("/continuations/0/nextContinuationData/continuation")?.as_str())
-        .map(|token| Token::Query(token.to_owned()));
+    let next = grid.and_then(query_token);
     Page { items, has_more: next.is_some(), next }
 }
 
@@ -283,7 +473,42 @@ pub fn session_accounts(account: &Account) -> Vec<(u32, String)> {
     (0..MAX_ACCOUNTS).map_while(|index| Some((index, account_name(&account.with_index(index)).ok()?))).collect()
 }
 
-pub fn rate(id: &str, rating: Rating, account: &Account) -> Result<()> {
+/// Como a conta avaliou um vídeo: `Some(None)` é sem avaliação, e `None`, que a
+/// página não diz.
+fn parse_rating(answer: &Value, id: &str) -> Option<Option<Rating>> {
+    let same = |target: Option<&Value>| target.and_then(Value::as_str) == Some(id);
+    let buttons = every(answer.get("playerOverlays").unwrap_or(&Value::Null), "likeButtonRenderer");
+    if let Some(button) = buttons.into_iter().find(|button| same(button.pointer("/target/videoId"))) {
+        return Some(match button.get("likeStatus")?.as_str()? {
+            "LIKE" => Some(Rating::Like),
+            "DISLIKE" => Some(Rating::Dislike),
+            _ => None,
+        });
+    }
+    // Sem o botão, o menu da faixa diz o que "Gostei" faria: tirar a curtida é já ter curtido.
+    let rows = every(answer, "playlistPanelVideoRenderer");
+    let row = rows.into_iter().find(|row| same(row.get("videoId")))?;
+    let next = every(row, "defaultServiceEndpoint").into_iter().find_map(|next| next.pointer("/likeEndpoint/status"))?;
+    Some((next.as_str()? == "INDIFFERENT").then_some(Rating::Like))
+}
+
+/// Avalia um vídeo. `false` quando a conta já o tinha avaliado assim. `known` é a
+/// avaliação que esta sessão já fez, e se foi agora há pouco.
+pub fn change_rating(id: &str, rating: Rating, known: Option<(Rating, bool)>, account: &Account) -> Result<bool> {
+    // O YouTube leva um instante para mostrar o que acabou de receber.
+    if known == Some((rating, true)) {
+        return Ok(false);
+    }
+    let body = json!({ "videoId": id, "playlistId": format!("RDAMVM{id}"), "isAudioOnly": true });
+    let current = request("next", body, &[], Some(account)).ok().and_then(|answer| parse_rating(&answer, id));
+    // Sem resposta, vale o que a sessão lembra.
+    if current.unwrap_or(known.map(|(known, _)| known)) == Some(rating) {
+        return Ok(false);
+    }
+    rate(id, rating, account).map(|()| true)
+}
+
+fn rate(id: &str, rating: Rating, account: &Account) -> Result<()> {
     let endpoint = match rating {
         Rating::Like => "like/like",
         Rating::Dislike => "like/dislike",
@@ -394,6 +619,131 @@ mod tests {
             &json!({ "continuationContents": { "gridContinuation": { "items": [tile("Jazz", Some("VLPL2"))] } } }),
         );
         assert_eq!((page.items.len(), page.has_more), (1, false));
+    }
+
+    fn link(id: &str) -> Value {
+        json!({ "browseEndpoint": { "browseId": id, "params": "p" } })
+    }
+
+    fn page_row(id: &str, title: &str, detail: &str) -> Value {
+        let column = |text: &str| {
+            json!({ "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": text }] } } })
+        };
+        json!({ "musicResponsiveListItemRenderer": {
+            "navigationEndpoint": link(id), "flexColumns": [column(title), column(detail)] } })
+    }
+
+    #[test]
+    fn reads_every_kind_of_search_result() {
+        let mut song = row("aaaaaaaaaaa", "Canção", "Ana", "");
+        let renderer = &mut song["musicResponsiveListItemRenderer"];
+        renderer.as_object_mut().unwrap().remove("fixedColumns");
+        // Na busca, artista, álbum e duração vêm na mesma coluna.
+        let runs = &mut renderer["flexColumns"][1]["musicResponsiveListItemFlexColumnRenderer"]["text"]["runs"];
+        runs[1]["text"] = json!(" • Disco • 5:03");
+        let shelf = json!({
+            "contents": [
+                song,
+                page_row("MPREb_1", "Dois", "Álbum • Ana • 1986"),
+                page_row("UC1", "Ana", "Artista"),
+                page_row("VLPL1", "Mistura", "Bia"),
+                page_row("MPSP1", "Podcast", "Bia"),
+            ],
+            "continuations": [{ "nextContinuationData": { "continuation": "mais" } }],
+        });
+        let page = parse_search(&json!({ "contents": { "musicShelfRenderer": shelf } }));
+        let place = |target, title: &str, detail: &str| Found::Page { target, title: title.into(), detail: detail.into() };
+        let Found::Track(video) = &page.items[0] else { panic!("{page:?}") };
+        assert_eq!(video.label(), "Canção — Ana — 5:03");
+        assert_eq!(
+            page.items[1..],
+            [
+                place(Target::List(List::Album("MPREb_1".into())), "Dois", "Álbum • Ana • 1986"),
+                place(Target::Artist("UC1".into()), "Ana", "Artista"),
+                place(Target::List(List::Playlist("PL1".into())), "Mistura", "Bia"),
+            ]
+        );
+        assert_eq!(page.next, Some(Token::Query("mais".into())));
+        let last = json!({ "continuationContents": { "musicShelfContinuation": { "contents": [page_row("UC2", "Bia", "")] } } });
+        let page = parse_search(&last);
+        assert_eq!((page.items.len(), page.has_more), (1, false));
+        assert!(parse_search(&json!({ "contents": {} })).items.is_empty());
+    }
+
+    #[test]
+    fn reads_the_page_of_an_artist() {
+        let title = |text: &str, id: Option<&str>| {
+            let mut run = json!({ "text": text });
+            if let Some(id) = id {
+                run["navigationEndpoint"] = link(id);
+            }
+            json!({ "runs": [run] })
+        };
+        let tile = json!({ "musicTwoRowItemRenderer": {
+            "title": title("Clipe", None), "subtitle": { "runs": [{ "text": "Ana" }, { "text": " • 2 mi" }] },
+            "navigationEndpoint": { "watchEndpoint": { "videoId": "bbbbbbbbbbb" } } } });
+        let carousel = |name: &str, id: Option<&str>| {
+            json!({ "musicCarouselShelfRenderer": {
+                "header": { "musicCarouselShelfBasicHeaderRenderer": { "title": title(name, id) } }, "contents": [tile] } })
+        };
+        let answer = json!({ "contents": { "sectionListRenderer": { "contents": [
+            { "musicShelfRenderer": { "title": title("Músicas", Some("VLPL1")), "contents": [row("aaaaaaaaaaa", "T", "Ana", "1:00")] } },
+            carousel("Álbuns", Some("MPADUC1")),
+            carousel("Vídeos", None),
+            { "musicDescriptionShelfRenderer": {} },
+        ] } } });
+        let sections = parse_artist(&answer);
+        let targets: Vec<_> = sections
+            .iter()
+            .map(|section| match section {
+                Found::Page { target, title, .. } => (title.as_str(), target.clone()),
+                Found::Track(_) => panic!("{section:?}"),
+            })
+            .collect();
+        let video =
+            Video { id: "bbbbbbbbbbb".into(), title: "Clipe".into(), channel: "Ana".into(), duration_ms: 0, music: true };
+        assert_eq!(
+            targets,
+            [
+                ("Músicas", Target::List(List::Playlist("PL1".into()))),
+                ("Álbuns", Target::More { id: "MPADUC1".into(), params: "p".into() }),
+                ("Vídeos", Target::Items(vec![Found::Track(video)])),
+            ]
+        );
+        assert_eq!(parse_grid(&json!({ "gridRenderer": { "items": [tile] } })).items.len(), 1);
+    }
+
+    #[test]
+    fn tracks_of_an_album_get_its_artist() {
+        let mut track = row("aaaaaaaaaaa", "Canção", "", "1:00");
+        track["musicResponsiveListItemRenderer"]["flexColumns"][1] =
+            json!({ "musicResponsiveListItemFlexColumnRenderer": { "text": {} } });
+        let answer = json!({
+            "header": { "straplineTextOne": { "runs": [{ "text": "Ana" }] } },
+            "contents": { "musicShelfRenderer": { "contents": [track] } },
+        });
+        assert_eq!(parse_album(&answer).items[0].channel, "Ana");
+    }
+
+    #[test]
+    fn reads_the_rating_of_the_right_video() {
+        let button = |id: &str, status: &str| {
+            json!({ "likeButtonRenderer": { "target": { "videoId": id }, "likeStatus": status } })
+        };
+        let answer = json!({ "playerOverlays": { "playerOverlayRenderer": { "actions": [
+            button("aaaaaaaaaaa", "LIKE"), button("bbbbbbbbbbb", "INDIFFERENT"), button("ccccccccccc", "DISLIKE"),
+        ] } } });
+        let rating = |id: &str| parse_rating(&answer, id);
+        assert_eq!((rating("aaaaaaaaaaa"), rating("ccccccccccc")), (Some(Some(Rating::Like)), Some(Some(Rating::Dislike))));
+        assert_eq!((rating("bbbbbbbbbbb"), rating("ddddddddddd")), (Some(None), None));
+        let row = |id: &str, status: &str| {
+            json!({ "playlistPanelVideoRenderer": { "videoId": id, "menu": { "toggleMenuServiceItemRenderer": {
+                "defaultServiceEndpoint": { "likeEndpoint": { "status": status } } } } } })
+        };
+        let answer = json!({ "contents": [row("aaaaaaaaaaa", "INDIFFERENT"), row("bbbbbbbbbbb", "LIKE")] });
+        assert_eq!(parse_rating(&answer, "aaaaaaaaaaa"), Some(Some(Rating::Like)));
+        assert_eq!(parse_rating(&answer, "bbbbbbbbbbb"), Some(None));
+        assert_eq!(parse_rating(&json!({}), "aaaaaaaaaaa"), None);
     }
 
     #[test]
