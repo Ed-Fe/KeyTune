@@ -262,6 +262,7 @@ fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool, adopted: Op
     app.start_media_keys();
     app.every(1000, |app| app.refresh_media_keys());
     app.refresh_monitor();
+    app.start_extras();
     if app.state.borrow().settings.bool("open_keytube_on_startup") {
         app.open_screen(crate::online::Kind::Youtube);
     }

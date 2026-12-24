@@ -340,7 +340,11 @@ impl App {
             "broadcast_volume_up" => self.change_broadcast_volume(step),
             "broadcast_volume_down" => self.change_broadcast_volume(-step),
             // Os que ainda não foram migrados dizem isso, em vez de não fazer nada.
-            _ => self.announce(tr("Esta função ainda não está na versão em Rust."), Notice::Errors),
+            _ => {
+                if !self.run_extra(command) {
+                    self.announce(tr("Esta função ainda não está na versão em Rust."), Notice::Errors);
+                }
+            }
         }
     }
 

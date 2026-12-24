@@ -602,6 +602,7 @@ impl App {
         self.stop_media_keys();
         self.close_tray();
         self.hotkeys.release();
+        self.stop_extras();
         self.close_library();
         let deck = self.state.borrow_mut().deck.take();
         drop(deck);
