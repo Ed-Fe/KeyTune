@@ -326,6 +326,13 @@ pub fn confirm(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
     MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() == ID_YES
 }
 
+/// Como [`confirm`], com o Não como resposta do Enter: para o que descarta algo.
+pub fn confirm_no(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
+    play_question();
+    let style = MessageDialogStyle::YesNo | MessageDialogStyle::NoDefault | MessageDialogStyle::IconQuestion;
+    MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() == ID_YES
+}
+
 /// Sim, não ou desistir (`None`).
 pub fn confirm_or_cancel(parent: &dyn WxWidget, title: &str, message: &str) -> Option<bool> {
     play_question();
