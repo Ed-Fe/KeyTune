@@ -166,6 +166,23 @@ pub fn related(link: &str, account: Option<&Account>) -> Result<Vec<Video>, Stri
     }
 }
 
+/// Uma ação qualquer do `actions.mjs` (comentários, chat, notificações, canais...).
+/// A resposta volta como veio; o `error` do script vira `Err`.
+pub fn action(name: &str, fields: Value, account: Option<&Account>) -> Result<Value, String> {
+    let mut request = fields;
+    if !request.is_object() {
+        request = json!({});
+    }
+    request["action"] = json!(name);
+    sign(&mut request, account);
+    let receiver = send(&ACTIONS, ACTIONS_SCRIPT, &mut request)?;
+    let answer = receiver.recv_timeout(ACTION_TIMEOUT).map_err(|_| "YouTube.js".to_owned())?;
+    match answer.get("error").and_then(Value::as_str) {
+        Some(error) => Err(error.to_owned()),
+        None => Ok(answer),
+    }
+}
+
 fn parse_videos(answer: &Value) -> Vec<Video> {
     let read = |entry: &Value| {
         let text = |key: &str| entry.get(key).and_then(Value::as_str).unwrap_or_default().to_owned();
