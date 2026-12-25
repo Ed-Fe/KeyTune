@@ -246,6 +246,8 @@ impl Viewer {
         let Some(view) = view else { return self.show_failure() };
         let scroll = ScrolledWindow::builder(&self.dialog).build();
         scroll.set_scroll_rate(0, 12);
+        // O Tab passa pelos controles do plugin antes do botão Fechar, como na tela.
+        scroll.move_before_in_tab_order(&self.close);
         let column = BoxSizer::builder(Orientation::Vertical).build();
         let built = self.build_controls(&scroll, &column, &view);
         scroll.set_sizer(column, true);
