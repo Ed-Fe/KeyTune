@@ -161,9 +161,31 @@ fn the_setup_options_the_python_installer_has_are_the_same() {
 #[test]
 fn the_registry_section_is_the_same_as_the_python_installer() {
     // As associações, o Capabilities, os verbos e o registro de aplicativo: iguais, para atualizar por cima sem perder nada.
+    // Só o "Abrir com" difere: o Python escreve `ValueType: none`, que cria a chave e não o valor.
     let (script, python) = (script(), fs::read_to_string(PYTHON_SCRIPT).expect("installer/keytune.iss"));
-    assert_eq!(section(&script, "Registry"), section(&python, "Registry"));
+    let python_registry: Vec<String> = section(&python, "Registry")
+        .into_iter()
+        .map(|line| {
+            line.replace(
+                r#"OpenWithProgids"; ValueType: none; ValueName: "{#ProgId}";"#,
+                r#"OpenWithProgids"; ValueType: string; ValueName: "{#ProgId}"; ValueData: "";"#,
+            )
+        })
+        .collect();
+    assert_eq!(section(&script, "Registry"), python_registry.iter().map(String::as_str).collect::<Vec<_>>());
     assert_eq!(section(&script, "Icons"), section(&python, "Icons"));
+}
+
+#[test]
+fn open_with_gets_a_real_value_because_none_only_creates_the_key() {
+    let script = script();
+    let registry = section(&script, "Registry");
+    let open_with: Vec<&&str> = registry.iter().filter(|line| line.contains(r#"\OpenWithProgids""#)).collect();
+    assert!(!open_with.is_empty());
+    for line in open_with {
+        assert!(line.contains(r#"ValueType: string; ValueName: "{#ProgId}"; ValueData: "";"#), "{line}");
+    }
+    assert!(registry.iter().all(|line| !line.contains("ValueType: none")));
 }
 
 #[test]
