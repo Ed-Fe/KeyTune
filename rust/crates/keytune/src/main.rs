@@ -23,6 +23,7 @@ mod instance;
 mod keyboard;
 mod keys;
 mod library;
+mod local_time;
 mod lyrics;
 mod marks;
 mod marks_dialog;

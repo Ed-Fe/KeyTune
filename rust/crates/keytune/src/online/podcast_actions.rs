@@ -19,6 +19,22 @@ use crate::radio_dialogs;
 /// Um item do menu de ações da lista: o texto, se vale agora e o que faz.
 type Command = super::radio_actions::Command;
 
+/// O que se diz depois de importar um OPML: quantas assinaturas entraram, quantas já
+/// existiam e quantas não deu para gravar.
+pub(super) fn import_message(added: i64, already: i64, failed: i64) -> String {
+    let count = |text: String, number: i64| text.replace("{count}", &number.to_string());
+    let mut text = count(trn("{count} podcast assinado.", "{count} podcasts assinados.", added), added);
+    if already > 0 {
+        let known = count(trn("{count} já era assinado.", "{count} já eram assinados.", already), already);
+        text = format!("{text} {known}");
+    }
+    if failed > 0 {
+        let lost = count(trn("{count} não pôde ser gravado.", "{count} não puderam ser gravados.", failed), failed);
+        text = format!("{text} {lost}");
+    }
+    text
+}
+
 /// Os botões de importar e exportar as assinaturas, logo depois dos campos de busca.
 pub(super) fn add_buttons(panel: &Panel, sizer: &BoxSizer) -> (Button, Button) {
     let button = |label: &str, name: &str, help: &str| {
@@ -300,6 +316,14 @@ fn open_playing_show(app: &Rc<App>) {
 mod tests {
     use super::*;
 
+    #[test]
+    fn the_import_says_what_was_saved_known_and_lost() {
+        assert_eq!(import_message(1, 0, 0), "1 podcast assinado.");
+        assert_eq!(import_message(3, 2, 0), "3 podcasts assinados. 2 já eram assinados.");
+        assert_eq!(import_message(2, 1, 1), "2 podcasts assinados. 1 já era assinado. 1 não pôde ser gravado.");
+        assert_eq!(import_message(0, 4, 3), "0 podcasts assinados. 4 já eram assinados. 3 não puderam ser gravados.");
+    }
+
     fn episode(feed: &str, title: &str) -> Episode {
         Episode {
             title: "Capítulo 1".into(),
@@ -344,7 +368,8 @@ mod tests {
     #[test]
     fn the_episode_details_show_size_with_a_comma_and_the_page_of_the_episode() {
         let episode = Episode {
-            published_epoch: 86_400 * 365,
+            // Meio-dia em UTC: o dia é o mesmo em quase todos os fusos.
+            published_epoch: 86_400 * 365 + 43_200,
             duration_ms: 3_723_000,
             size_bytes: 5 * 1024 * 1024 + 512 * 1024,
             link: "https://exemplo.com/1".into(),
