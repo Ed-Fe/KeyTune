@@ -74,6 +74,79 @@ pub fn string_or_empty(value: Option<&Value>) -> String {
     }
 }
 
+/// `str(value)` de um valor do JSON, com o texto que o Python mostraria: `True`, `None`, `1.5`,
+/// `[1, 'a']`.
+pub fn py_str(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        other => py_repr(other),
+    }
+}
+
+/// `str(value or "")`: o texto de um valor, ou vazio se o Python o tomaria por falso.
+///
+/// Diferente de [`string_or_empty`], uma lista ou um objeto viram a representação do Python: é o que
+/// o programa em Python gravaria no lugar do texto, e quem lê o arquivo depois tem de achar a mesma coisa.
+pub fn py_string(value: Option<&Value>) -> String {
+    match value {
+        Some(value) if truthy(value) => py_str(value),
+        _ => String::new(),
+    }
+}
+
+fn py_repr(value: &Value) -> String {
+    match value {
+        Value::Null => "None".to_owned(),
+        Value::Bool(true) => "True".to_owned(),
+        Value::Bool(false) => "False".to_owned(),
+        Value::Number(number) if number.is_i64() || number.is_u64() => number.to_string(),
+        Value::Number(number) => float_repr(number.as_f64().unwrap_or_default()),
+        Value::String(text) => string_repr(text),
+        Value::Array(items) => format!("[{}]", items.iter().map(py_repr).collect::<Vec<_>>().join(", ")),
+        Value::Object(map) => {
+            let pairs: Vec<String> = map.iter().map(|(key, item)| format!("{}: {}", string_repr(key), py_repr(item))).collect();
+            format!("{{{}}}", pairs.join(", "))
+        }
+    }
+}
+
+/// `repr(float)`: os dígitos mais curtos, com expoente abaixo de 1e-4 e a partir de 1e16.
+fn float_repr(number: f64) -> String {
+    let scientific = format!("{number:e}");
+    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
+    let exponent: i32 = exponent.parse().unwrap_or(0);
+    if (-4..16).contains(&exponent) {
+        let fixed = number.to_string();
+        if fixed.contains('.') { fixed } else { format!("{fixed}.0") }
+    } else {
+        format!("{mantissa}e{}{:02}", if exponent < 0 { '-' } else { '+' }, exponent.abs())
+    }
+}
+
+/// `repr(str)`: aspas simples, ou duplas se o texto tem só aspas simples.
+fn string_repr(text: &str) -> String {
+    let quote = if text.contains('\'') && !text.contains('"') { '"' } else { '\'' };
+    let mut shown = String::from(quote);
+    for character in text.chars() {
+        match character {
+            '\\' => shown.push_str("\\\\"),
+            '\n' => shown.push_str("\\n"),
+            '\r' => shown.push_str("\\r"),
+            '\t' => shown.push_str("\\t"),
+            other if other == quote => {
+                shown.push('\\');
+                shown.push(other);
+            }
+            other if (other as u32) < 0x20 || (0x7f..0xa0).contains(&(other as u32)) => {
+                shown.push_str(&format!("\\x{:02x}", other as u32));
+            }
+            other => shown.push(other),
+        }
+    }
+    shown.push(quote);
+    shown
+}
+
 /// Lista de textos sem espaços nas pontas e sem vazios.
 pub fn string_list(value: Option<&Value>) -> Vec<String> {
     let Some(Value::Array(items)) = value else {
@@ -108,6 +181,41 @@ mod tests {
         ] {
             assert_eq!(int(&value), expected, "{value}");
         }
+    }
+
+    /// Os valores abaixo vêm de `str()` no Python 3.13.
+    #[test]
+    fn py_str_follows_python() {
+        for (value, expected) in [
+            (json!("texto"), "texto"),
+            (json!(5), "5"),
+            (json!(1.5), "1.5"),
+            (json!(3.0), "3.0"),
+            (json!(1e16), "1e+16"),
+            (json!(1.5e-5), "1.5e-05"),
+            (json!(0.0001), "0.0001"),
+            (json!(100000.0), "100000.0"),
+            (json!(1e15), "1000000000000000.0"),
+            (json!(-2.5), "-2.5"),
+            (json!(12345678901234567890.0), "1.2345678901234567e+19"),
+            (json!(true), "True"),
+            (json!(null), "None"),
+            (json!([1, 2]), "[1, 2]"),
+            (json!(["a", "it's", "say \"x\"", "a\nb", null, true, 1.0]), "['a', \"it's\", 'say \"x\"', 'a\\nb', None, True, 1.0]"),
+            (json!({"k": [1]}), "{'k': [1]}"),
+        ] {
+            assert_eq!(py_str(&value), expected, "{value}");
+        }
+    }
+
+    #[test]
+    fn py_string_is_empty_for_what_python_takes_as_false() {
+        for value in [json!(null), json!(0), json!(0.0), json!(false), json!(""), json!([]), json!({})] {
+            assert_eq!(py_string(Some(&value)), "", "{value}");
+        }
+        assert_eq!(py_string(None), "");
+        assert_eq!(py_string(Some(&json!(7))), "7");
+        assert_eq!(py_string(Some(&json!([1]))), "[1]");
     }
 
     #[test]
