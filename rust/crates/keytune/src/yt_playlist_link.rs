@@ -150,13 +150,13 @@ pub fn listed_videos(source: &Source) -> Result<Vec<Video>, String> {
 }
 
 /// A playlist `id` com o nome que o YouTube dá a ela: pelo YouTube Music e, se ele não souber ou ela
-/// vier vazia, pelo yt-dlp. Sem nome, vale o próprio id, como no Python.
-pub fn content_of(id: &str, account: Option<&Account>) -> Result<Content, String> {
-    let read = yt_mixes::playlist_content(id, id, account, MAX_TRACKS);
+/// vier vazia, pelo yt-dlp. Sem nome, vale `fallback_title`, como no Python.
+pub fn content_of(id: &str, fallback_title: &str, account: Option<&Account>) -> Result<Content, String> {
+    let read = yt_mixes::playlist_content(id, fallback_title, account, MAX_TRACKS);
     match read {
         Ok(content) if !content.tracks.is_empty() => Ok(content),
         other => {
-            let title = other.map_or_else(|_| id.to_owned(), |content| content.title);
+            let title = other.map_or_else(|_| fallback_title.to_owned(), |content| content.title);
             listed_videos(&Source::List(playlist_url(id))).map(|tracks| Content { title, tracks })
         }
     }
@@ -175,11 +175,12 @@ fn loaded_text(title: &str, count: usize) -> String {
 impl App {
     /// Abre a playlist `id` numa aba nova e a toca, lendo as faixas fora da tela.
     pub fn open_youtube_playlist(self: &Rc<Self>, id: String) {
-        // Como no Python, até a playlist chegar o nome que se fala é o próprio id.
-        self.announce(tr!("Carregando playlist do YouTube Music: {title}.", title = id), Notice::Progress);
+        // Até a playlist chegar não se sabe o nome dela; depois vale o que o YouTube diz.
+        let fallback = tr("Playlist do YouTube Music");
+        self.announce(tr!("Carregando playlist do YouTube Music: {title}.", title = fallback), Notice::Progress);
         let account = self.account();
         let wanted = id.clone();
-        let work = move || content_of(&wanted, account.as_deref());
+        let work = move || content_of(&wanted, &fallback, account.as_deref());
         self.in_background("playlist-link", work, move |app, found| match found {
             Ok(content) if content.tracks.is_empty() => {
                 let text = tr("A playlist selecionada não tem faixas reproduzíveis no momento.");
