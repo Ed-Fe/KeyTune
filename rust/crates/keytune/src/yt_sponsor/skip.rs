@@ -202,15 +202,15 @@ fn report(app: &App, segment: &Segment, contribute: bool) {
 
 // Trechos de silenciar: o som volta ao sair do trecho, ao trocar de mídia ou ao desligar.
 
-fn set_gain(app: &App, gain: f64) {
+fn set_muted(app: &App, muted: bool) {
     if let Some(deck) = &mut app.state.borrow_mut().deck {
-        deck.set_gain(gain);
+        deck.set_muted(muted);
     }
 }
 
 fn start_mute(app: &Rc<App>, segment: Segment, category: &str, contribute: bool) {
     end_mute(app);
-    set_gain(app, 0.0);
+    set_muted(app, true);
     app.announce(tr!("Trecho silenciado: {category}.", category = category), Notice::TrackChange);
     report(app, &segment, contribute);
     with_session(|session| session.muted = Some(segment));
@@ -218,8 +218,7 @@ fn start_mute(app: &Rc<App>, segment: Segment, category: &str, contribute: bool)
 
 fn update_mute(app: &App, position: Option<f64>) {
     match with_session(|session| session.muted.clone()) {
-        // Repetido a cada conferida: se o locutor mexeu no volume, o silêncio volta.
-        Some(segment) if machine::still_inside(&segment, position) => set_gain(app, 0.0),
+        Some(segment) if machine::still_inside(&segment, position) => set_muted(app, true),
         Some(_) => end_mute(app),
         None => {}
     }
@@ -227,7 +226,7 @@ fn update_mute(app: &App, position: Option<f64>) {
 
 fn end_mute(app: &App) {
     if with_session(|session| session.muted.take()).is_some() {
-        set_gain(app, 1.0);
+        set_muted(app, false);
     }
 }
 

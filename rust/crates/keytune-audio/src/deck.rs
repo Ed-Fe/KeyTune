@@ -4,7 +4,7 @@
 //! por ele. O volume sobe e desce numa thread própria, então uma tela ocupada
 //! não deixa a passagem aos degraus.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -74,11 +74,18 @@ struct Levels {
     volume: AtomicU64,
     /// Quanto do volume sai agora: menos de 1 enquanto o locutor fala.
     gain: AtomicU64,
+    /// Um trecho silenciado (SponsorBlock): vale por cima do volume e do locutor,
+    /// que não o desfazem.
+    muted: AtomicBool,
 }
 
 impl Levels {
     fn new() -> Self {
-        Self { volume: AtomicU64::new(100.0_f64.to_bits()), gain: AtomicU64::new(1.0_f64.to_bits()) }
+        Self {
+            volume: AtomicU64::new(100.0_f64.to_bits()),
+            gain: AtomicU64::new(1.0_f64.to_bits()),
+            muted: AtomicBool::new(false),
+        }
     }
 
     fn volume(&self) -> f64 {
@@ -91,7 +98,7 @@ impl Levels {
 
     /// O volume do player que toca.
     fn level(&self) -> f64 {
-        self.volume() * self.gain()
+        if self.muted.load(Ordering::SeqCst) { 0.0 } else { self.volume() * self.gain() }
     }
 }
 
@@ -389,6 +396,18 @@ impl Deck {
         }
     }
 
+    /// Silencia a música sem mexer no volume nem no locutor: sai do mudo no que estava.
+    /// Não desfaz uma pausa em curso.
+    pub fn set_muted(&mut self, muted: bool) {
+        if self.levels.muted.swap(muted, Ordering::SeqCst) == muted {
+            return;
+        }
+        let pausing = self.after_fade.lock().unwrap_or_else(PoisonError::into_inner).is_some();
+        if !pausing {
+            self.refresh_level();
+        }
+    }
+
     /// Uma rampa de passagem corre e vai ler o volume no próximo passo.
     fn ramp_follows_levels(&self) -> bool {
         let _guard = self.volume_lock.lock().unwrap_or_else(PoisonError::into_inner);
@@ -661,6 +680,32 @@ mod tests {
         assert_eq!(deck.levels.level(), 40.0);
         deck.set_gain(1.0);
         assert_eq!(deck.levels.level(), 80.0);
+    }
+
+    #[test]
+    fn a_muted_stretch_survives_the_announcer_and_the_volume_keys() {
+        let mut deck = deck();
+        deck.set_volume(60.0);
+        deck.set_muted(true);
+        // O locutor abaixa e solta a música no meio do trecho silenciado.
+        deck.set_gain(0.65);
+        deck.set_gain(1.0);
+        deck.set_volume(70.0);
+        assert_eq!(deck.levels.level(), 0.0);
+        deck.set_gain(0.65);
+        deck.set_muted(false);
+        // O fim do trecho não passa por cima do locutor que ainda fala.
+        assert_eq!(deck.levels.level(), 70.0 * 0.65);
+    }
+
+    #[test]
+    fn muting_during_a_crossfade_keeps_it_going() {
+        let mut deck = crossfading_deck();
+        deck.set_muted(true);
+        assert!(deck.fading && deck.ramp_follows_levels());
+        deck.set_muted(false);
+        assert!(deck.fading && deck.ramp_follows_levels());
+        deck.settle();
     }
 
     #[test]
