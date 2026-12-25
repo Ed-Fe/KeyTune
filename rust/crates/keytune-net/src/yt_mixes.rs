@@ -127,7 +127,8 @@ fn section_continuation(list: &Value) -> Option<String> {
 /// As fileiras do início do YouTube Music, seguindo as continuações até juntar as que o Python junta.
 fn home_rows(account: &Account) -> Result<Vec<Row>, String> {
     let body = json!({ "browseId": "FEmusic_home" });
-    let answer = music::public_request("browse", body.clone(), &[], Some(account)).map_err(|error| error.to_string())?;
+    let answer =
+        music::public_request("browse", body.clone(), &[], Some(account)).map_err(|error| error.to_string())?;
     let list = music::first(&answer, "sectionListRenderer");
     let sections = list.and_then(|list| list.get("contents")?.as_array());
     let mut rows = read_rows(sections.map_or(&[], Vec::as_slice));
@@ -187,7 +188,8 @@ pub fn watch_tracks(id: &str, account: Option<&Account>) -> Result<Vec<Video>, S
         let answer = watch_request(id, next.as_deref(), account).map_err(|error| error.to_string())?;
         let (page, token) = music::parse_radio(&answer);
         let before = tracks.len();
-        let fresh: Vec<Video> = page.into_iter().filter(|video| !tracks.iter().any(|known| known.id == video.id)).collect();
+        let fresh: Vec<Video> =
+            page.into_iter().filter(|video| !tracks.iter().any(|known| known.id == video.id)).collect();
         tracks.extend(fresh);
         next = token;
         if next.is_none() || tracks.len() >= WATCH_LIMIT || tracks.len() == before {
@@ -221,10 +223,11 @@ fn header_title(answer: &Value) -> String {
 
 /// O nome que vale: o do YouTube, senão o já conhecido, senão o texto de sempre.
 fn shown_title(found: &str, fallback: &str) -> String {
-    [found, fallback].iter().map(|title| title.trim()).find(|title| !title.is_empty()).map_or_else(
-        || tr("Playlist do YouTube Music"),
-        str::to_owned,
-    )
+    [found, fallback]
+        .iter()
+        .map(|title| title.trim())
+        .find(|title| !title.is_empty())
+        .map_or_else(|| tr("Playlist do YouTube Music"), str::to_owned)
 }
 
 /// O primeiro pedido de uma playlist, que já traz o nome. Uma playlist pública abre mesmo com o login vencido.
@@ -306,7 +309,10 @@ mod tests {
     #[test]
     fn a_tile_names_the_list_it_opens() {
         let mix = read_tile(&two_row_tile("Meu Supermix", &[], watch("RDTMAK5uy_x"))).unwrap();
-        assert_eq!((mix.playlist_id.as_str(), mix.title.as_str(), mix.description.as_str()), ("RDTMAK5uy_x", "Meu Supermix", ""));
+        assert_eq!(
+            (mix.playlist_id.as_str(), mix.title.as_str(), mix.description.as_str()),
+            ("RDTMAK5uy_x", "Meu Supermix", "")
+        );
         let playlist = read_tile(&two_row_tile("Rock", &["Playlist", "Ana"], browse("VLPLabc123"))).unwrap();
         assert_eq!(playlist.playlist_id, "PLabc123");
         assert_eq!(playlist.description, "PlaylistAna");
@@ -343,7 +349,10 @@ mod tests {
                     two_row_tile("Rock", &["Playlist", "Ana"], browse("VLPLabc123")),
                 ],
             ),
-            shelf("Ouvir de novo", vec![two_row_tile("Faixas", &[], watch("RDq")), two_row_tile("Meu Mix", &[], watch("RDm"))]),
+            shelf(
+                "Ouvir de novo",
+                vec![two_row_tile("Faixas", &[], watch("RDq")), two_row_tile("Meu Mix", &[], watch("RDm"))],
+            ),
         ];
         let mixes = mixes_in(&read_rows(&sections));
         let ids: Vec<&str> = mixes.iter().map(|mix| mix.id.as_str()).collect();
@@ -373,7 +382,8 @@ mod tests {
     fn the_header_gives_the_name_of_a_playlist() {
         let answer = json!({ "header": { "musicDetailHeaderRenderer": { "title": { "runs": [{ "text": "Rock dos anos 80" }] } } } });
         assert_eq!(header_title(&answer), "Rock dos anos 80");
-        let new_layout = json!({ "contents": [{ "musicResponsiveHeaderRenderer": { "title": { "runs": [{ "text": "Jazz" }] } } }] });
+        let new_layout =
+            json!({ "contents": [{ "musicResponsiveHeaderRenderer": { "title": { "runs": [{ "text": "Jazz" }] } } }] });
         assert_eq!(header_title(&new_layout), "Jazz");
         assert_eq!(header_title(&json!({})), "");
     }

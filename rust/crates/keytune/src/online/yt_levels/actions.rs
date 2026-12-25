@@ -6,10 +6,10 @@ use std::rc::Rc;
 
 use keytune_core::i18n::tr;
 use keytune_core::tr;
+use keytune_net::Page;
 use keytune_net::yt_comments::{self, Comment, Rating, Source};
 use keytune_net::yt_posts::{self, Post};
 use keytune_net::yt_request::Access;
-use keytune_net::Page;
 
 use super::{Browse, Command, Entry, Folder, Item, Level, Screen, load_page, yt_live_tab};
 use crate::app::{App, Notice};
@@ -98,7 +98,8 @@ pub(super) fn read_post(app: &Rc<App>, screen: &Rc<Screen>, post: &Post) {
 /// Os comentários de um post, por cima da lista.
 pub(super) fn open_post_comments(app: &Rc<App>, screen: &Rc<Screen>, post: &Post) {
     let source = Source::Post { post_id: post.id.clone(), channel_id: post.channel_id.clone() };
-    let folder = Folder::Comments { source, title: yt_posts::comments_title(post), newest: false, linked: String::new() };
+    let folder =
+        Folder::Comments { source, title: yt_posts::comments_title(post), newest: false, linked: String::new() };
     super::open(app, screen, folder);
 }
 
@@ -148,17 +149,21 @@ fn reply(app: &Rc<App>, screen: &Rc<Screen>, comment: Comment) {
     let label = tr("Resposta, publicada com a sua conta do YouTube:");
     let Some(text) = ask(app, &title, &label, "") else { return };
     let (screen, parent) = (screen.clone(), comment.id.clone());
-    background(app, move |access| yt_comments::reply(&comment, &text, access), move |app, done| match done {
-        Ok(()) => {
-            app.play_sound(Sound::Success);
-            app.announce(tr("Resposta publicada."), Notice::Confirmations);
-            // Se a lista à vista são as respostas deste comentário, ela ganha a nova.
-            if matches!(top_folder(&screen), Some(Folder::Replies(shown)) if shown.id == parent) {
-                app.reload(&screen);
+    background(
+        app,
+        move |access| yt_comments::reply(&comment, &text, access),
+        move |app, done| match done {
+            Ok(()) => {
+                app.play_sound(Sound::Success);
+                app.announce(tr("Resposta publicada."), Notice::Confirmations);
+                // Se a lista à vista são as respostas deste comentário, ela ganha a nova.
+                if matches!(top_folder(&screen), Some(Folder::Replies(shown)) if shown.id == parent) {
+                    app.reload(&screen);
+                }
             }
-        }
-        Err(detail) => failed(app, &tr("Não foi possível publicar a resposta."), &detail),
-    });
+            Err(detail) => failed(app, &tr("Não foi possível publicar a resposta."), &detail),
+        },
+    );
 }
 
 /// O som de uma avaliação: curtir é um, o resto é o outro.
@@ -171,14 +176,18 @@ fn rate(app: &Rc<App>, screen: &Rc<Screen>, comment: Comment, rating: Rating) {
         return;
     }
     let screen = screen.clone();
-    background(app, move |access| yt_comments::rate(&comment, rating, access), move |app, done| match done {
-        Ok(updated) => {
-            app.play_sound(sound_for(rating));
-            replace_comment(app, &screen, &updated);
-            app.announce(rating.done_message(), Notice::Confirmations);
-        }
-        Err(detail) => failed(app, &tr("Não foi possível avaliar o comentário."), &detail),
-    });
+    background(
+        app,
+        move |access| yt_comments::rate(&comment, rating, access),
+        move |app, done| match done {
+            Ok(updated) => {
+                app.play_sound(sound_for(rating));
+                replace_comment(app, &screen, &updated);
+                app.announce(rating.done_message(), Notice::Confirmations);
+            }
+            Err(detail) => failed(app, &tr("Não foi possível avaliar o comentário."), &detail),
+        },
+    );
 }
 
 fn edit(app: &Rc<App>, screen: &Rc<Screen>, comment: Comment) {
@@ -192,14 +201,18 @@ fn edit(app: &Rc<App>, screen: &Rc<Screen>, comment: Comment) {
         return;
     }
     let screen = screen.clone();
-    background(app, move |access| yt_comments::edit(&comment, &text, access), move |app, done| match done {
-        Ok(updated) => {
-            app.play_sound(Sound::Success);
-            replace_comment(app, &screen, &updated);
-            app.announce(tr("Comentário editado."), Notice::Confirmations);
-        }
-        Err(detail) => failed(app, &tr("Não foi possível editar o comentário."), &detail),
-    });
+    background(
+        app,
+        move |access| yt_comments::edit(&comment, &text, access),
+        move |app, done| match done {
+            Ok(updated) => {
+                app.play_sound(Sound::Success);
+                replace_comment(app, &screen, &updated);
+                app.announce(tr("Comentário editado."), Notice::Confirmations);
+            }
+            Err(detail) => failed(app, &tr("Não foi possível editar o comentário."), &detail),
+        },
+    );
 }
 
 fn delete(app: &Rc<App>, screen: &Rc<Screen>, comment: Comment) {
@@ -211,14 +224,18 @@ fn delete(app: &Rc<App>, screen: &Rc<Screen>, comment: Comment) {
         return;
     }
     let (screen, id) = (screen.clone(), comment.id.clone());
-    background(app, move |access| yt_comments::delete(&comment, access), move |app, done| match done {
-        Ok(()) => {
-            app.play_sound(Sound::Success);
-            remove_comment(app, &screen, &id);
-            app.announce(tr("Comentário apagado."), Notice::Confirmations);
-        }
-        Err(detail) => failed(app, &tr("Não foi possível apagar o comentário."), &detail),
-    });
+    background(
+        app,
+        move |access| yt_comments::delete(&comment, access),
+        move |app, done| match done {
+            Ok(()) => {
+                app.play_sound(Sound::Success);
+                remove_comment(app, &screen, &id);
+                app.announce(tr("Comentário apagado."), Notice::Confirmations);
+            }
+            Err(detail) => failed(app, &tr("Não foi possível apagar o comentário."), &detail),
+        },
+    );
 }
 
 /// Escolhe uma opção da enquete de um post e registra o voto.
@@ -232,13 +249,17 @@ fn vote(app: &Rc<App>, post: &Post) {
     };
     let Some(chosen) = post.poll_choices.get(choice).cloned() else { return };
     let post = post.clone();
-    background(app, move |access| yt_posts::vote(&post, choice, access), move |app, done| match done {
-        Ok(()) => {
-            app.play_sound(Sound::Success);
-            app.announce(tr!("Voto registrado: {choice}.", choice = chosen), Notice::Confirmations);
-        }
-        Err(detail) => failed(app, &tr("O YouTube não registrou o voto."), &detail),
-    });
+    background(
+        app,
+        move |access| yt_posts::vote(&post, choice, access),
+        move |app, done| match done {
+            Ok(()) => {
+                app.play_sound(Sound::Success);
+                app.announce(tr!("Voto registrado: {choice}.", choice = chosen), Notice::Confirmations);
+            }
+            Err(detail) => failed(app, &tr("O YouTube não registrou o voto."), &detail),
+        },
+    );
 }
 
 /// Troca o comentário que o YouTube devolveu mudado em todas as listas da aba, com o foco onde estava.
@@ -308,11 +329,8 @@ fn gather(
 
 /// "Carregar a lista inteira": páginas de cem até a lista acabar ou chegar a mil.
 pub(super) fn load_whole(app: &Rc<App>, screen: &Rc<Screen>) {
-    let Some((folder, start, has_more)) = screen
-        .levels
-        .borrow()
-        .last()
-        .and_then(|level| match level.folder.as_ref()? {
+    let Some((folder, start, has_more)) =
+        screen.levels.borrow().last().and_then(|level| match level.folder.as_ref()? {
             Browse::Levels(folder) => Some((folder.clone(), level.next_start, level.has_more)),
             _ => None,
         })
@@ -477,12 +495,7 @@ mod tests {
             labels(&Entry::Post(post.clone())),
             ["Ler o post inteiro (Enter)", "Ver comentários (Seta para a direita)"]
         );
-        let poll = Post {
-            has_poll: true,
-            can_vote: true,
-            poll_choices: vec!["Sim".into(), "Não".into()],
-            ..post
-        };
+        let poll = Post { has_poll: true, can_vote: true, poll_choices: vec!["Sim".into(), "Não".into()], ..post };
         assert!(labels(&Entry::Post(poll.clone())).contains(&"Votar na enquete...".to_owned()));
         let kinds: Vec<PostAction> = post_actions(&poll).into_iter().map(|(_, action)| action).collect();
         assert_eq!(kinds, [PostAction::Comments, PostAction::Vote]);

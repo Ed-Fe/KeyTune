@@ -74,7 +74,11 @@ pub enum Entry {
     /// A primeira linha da lista de comentários, quando a conta pode comentar: escreve um novo.
     WriteComment,
     /// Um capítulo: tocar o vídeo começa nele.
-    Chapter { url: String, video_id: String, chapter: Chapter },
+    Chapter {
+        url: String,
+        video_id: String,
+        chapter: Chapter,
+    },
 }
 
 impl Entry {
@@ -153,7 +157,8 @@ fn load_page(folder: &Folder, start: usize, count: usize, access: &Access) -> Re
                 return Err(tr("Este vídeo não tem capítulos."));
             }
             let video_id = keytune_core::bookmarks::youtube_video_id(url).unwrap_or_default().to_owned();
-            let entry = |chapter| Item::Levels(Entry::Chapter { url: url.clone(), video_id: video_id.clone(), chapter });
+            let entry =
+                |chapter| Item::Levels(Entry::Chapter { url: url.clone(), video_id: video_id.clone(), chapter });
             Ok(Page::whole(chapters.into_iter().map(entry).collect()))
         }
     }
@@ -331,7 +336,8 @@ mod tests {
     fn the_titles_follow_the_order_and_the_kind_of_list() {
         let source = Source::Video(URL.into());
         let title = yt_comments::view_title("Clipe");
-        let main = Folder::Comments { source: source.clone(), title: title.clone(), newest: false, linked: String::new() };
+        let main =
+            Folder::Comments { source: source.clone(), title: title.clone(), newest: false, linked: String::new() };
         assert_eq!(main.level_title(), "Comentários de Clipe");
         let newest = Folder::Comments { source, title, newest: true, linked: String::new() };
         assert_eq!(newest.level_title(), "Comentários de Clipe, mais recentes primeiro");
