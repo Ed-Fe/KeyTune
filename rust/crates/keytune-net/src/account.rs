@@ -293,7 +293,7 @@ impl Account {
 
     /// A conta guardada por esta versão ou pela em Python.
     pub fn load(folder: &Path) -> Option<Self> {
-        let saved: Value = serde_json::from_slice(&fs::read(folder.join(AUTH_FILE)).ok()?).ok()?;
+        let saved = keytune_core::storage::read_json(&folder.join(AUTH_FILE))?;
         let headers = headers_from_json(&saved);
         let from_header = cookies_from_header(headers.get("cookie")?);
         // O arquivo do yt-dlp diz de que endereço é cada cookie; o cabeçalho, não.

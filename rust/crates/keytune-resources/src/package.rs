@@ -132,7 +132,7 @@ pub fn check_manifest(manifest: &Value, package: Package) -> Result<Vec<String>>
 }
 
 fn read_manifest(folder: &Path) -> Option<Value> {
-    serde_json::from_slice(&fs::read(folder.join(MANIFEST)).ok()?).ok()
+    keytune_core::storage::read_json(&folder.join(MANIFEST))
 }
 
 /// Se a pasta tem um pacote deste recurso, na revisão que o KeyTune espera, e inteiro.

@@ -38,7 +38,7 @@ pub fn clear(storage: &Path) {
 
 /// Lê e apaga a anotação; devolve os dados só se a atualização não se completou.
 pub fn take_failed_update(storage: &Path, current_version: &str) -> Option<PendingUpdate> {
-    let data: Value = serde_json::from_slice(&std::fs::read(path(storage)).ok()?).ok()?;
+    let data = keytune_core::storage::read_json(&path(storage))?;
     clear(storage);
     let target = data.get("target_version").and_then(Value::as_str).map(normalize_version).unwrap_or_default();
     let current = normalize_version(current_version);
