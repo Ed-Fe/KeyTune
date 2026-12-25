@@ -45,15 +45,27 @@ YouTube, MPV real, instalador, NVDA) está na terceira.
   gravar `youtube_music_radio_recent_video_ids` e omitir `window_size` na sessão quando o
   tamanho não é lembrado.
 
+## Já visto funcionando (24/12/2026)
+
+O programa foi aberto neste PC, com o MPV de verdade, uma pasta de dados isolada e o
+NVDA 2026.3: boas-vindas, manual, histórico de mudanças, Sobre, menus (ordem, teclas e
+itens desligados como no Python), tocar, pausar, buscar e volume, F1, temporizador,
+equalizador, preferências, fila, marcadores, explorador, plugins, aba KeyTube sem conta
+e rádios (busca e reprodução pela internet). Duas coisas saíram erradas e foram
+corrigidas: o foco ficava no título da janela depois de fechar o histórico, o manual ou
+as boas-vindas, e na barra de abas depois das boas-vindas. O teste de teclado do GitHub
+(Windows) também passa, com o MPV de verdade.
+
 ## O que nunca foi visto funcionando
 
 - Nenhuma conta de verdade do YouTube foi usada.
-- A passagem entre faixas foi provada por testes sem MPV; com o MPV de verdade ela
-  ainda não foi ouvida.
+- Podcasts, AutoDJ, conversão, tags, letras, bandeja e o player rápido não foram
+  percorridos com o NVDA; só os testes automáticos passaram por eles.
 - O instalador não foi compilado, e a atualização de ponta a ponta (inclusive do Python
   para o Rust e a volta) não foi feita.
 - As associações de arquivo e de link, e o que mexe no registro do Windows, só passaram
   por um registro de mentira.
-- O NVDA: a lista do que conferir está em `TESTES_NVDA.md`.
+- Uma leitura completa com o NVDA, tela por tela: a lista do que conferir está em
+  `TESTES_NVDA.md`.
 
 Um comando que ainda não existe diz isso quando é usado, em vez de não fazer nada.
