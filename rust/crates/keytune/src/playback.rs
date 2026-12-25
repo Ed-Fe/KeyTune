@@ -77,12 +77,23 @@ fn repeat_label(mode: &str) -> String {
 /// Os filtros para um preset, sem e com o ganho gravado no arquivo, e o modo do
 /// ReplayGain no MPV.
 pub fn chains(settings: &Settings, preset: Option<&str>, pitch: i64) -> (String, String, String) {
+    chains_with(settings, preset, pitch, &[])
+}
+
+/// Como [`chains`], com o grupo de filtros do equalizador da mistura do AutoDJ na cadeia.
+pub fn chains_with(
+    settings: &Settings,
+    preset: Option<&str>,
+    pitch: i64,
+    mix_filters: &[String],
+) -> (String, String, String) {
     let replaygain = match settings.text("audio_replaygain_mode") {
         mode @ ("track" | "album") => mode,
         _ => "no",
     };
     let chain = |skip_normalization| {
-        filter_chain(settings, &ChainOptions { preset, pitch_semitones: pitch, skip_normalization })
+        let options = ChainOptions { preset, pitch_semitones: pitch, skip_normalization, mix_filters };
+        filter_chain(settings, &options)
     };
     (chain(false), chain(replaygain != "no"), replaygain.to_owned())
 }
@@ -174,7 +185,8 @@ impl App {
             } else {
                 (settings.bool("equalizer_enabled"), settings.text("equalizer_preset_id"))
             };
-            chains(settings, enabled.then_some(preset), state.pitch)
+            let mix_filters = crate::autodj::mix_filters(&state);
+            chains_with(settings, enabled.then_some(preset), state.pitch, &mix_filters)
         };
         if let Some(deck) = &mut state.deck {
             deck.set_filters(chain, with_replaygain, &replaygain);

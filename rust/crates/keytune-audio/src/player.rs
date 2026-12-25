@@ -148,6 +148,7 @@ enum Request {
     AbLoop(Option<(i64, i64)>),
     HoldSilence(bool),
     SuspendSilence(bool),
+    FilterCommand { label: String, command: String, argument: String, target: String },
     Quit,
 }
 
@@ -308,6 +309,18 @@ impl Player {
     /// contrário do `hold_silence_skip`, a mídia que abre depois não o solta.
     pub fn suspend_silence_skip(&self, suspended: bool) {
         self.send(Request::SuspendSilence(suspended));
+    }
+
+    /// Manda um comando a um filtro com nome da cadeia (`af-command`), como mover o
+    /// ganho de um equalizador no meio da faixa. Sem o filtro na cadeia o MPV recusa e
+    /// nada muda.
+    pub fn command_audio_filter(&self, label: &str, command: &str, argument: &str, target: &str) {
+        self.send(Request::FilterCommand {
+            label: label.to_owned(),
+            command: command.to_owned(),
+            argument: argument.to_owned(),
+            target: target.to_owned(),
+        });
     }
 }
 
@@ -489,6 +502,11 @@ impl Worker {
             Request::SuspendSilence(suspended) => {
                 self.silence.suspend(suspended);
                 self.apply_rate();
+                Ok(())
+            }
+            // Quem pede não sabe se a entrada já está na cadeia: a recusa não é erro da mídia.
+            Request::FilterCommand { label, command, argument, target } => {
+                let _ = self.mpv.command(&["af-command", &label, &command, &argument, &target]);
                 Ok(())
             }
             Request::Quit => Ok(()),

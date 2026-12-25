@@ -32,7 +32,7 @@ mod text;
 mod view;
 
 pub use failed::{is_failed as next_failed, remember as remember_failed_next};
-pub use mix::Prepared;
+pub use mix::{Prepared, mix_filters};
 /// Para a ponte dos plugins (`media.analyze`): a mesma análise do AutoDJ, com o mesmo cache.
 pub use prepare::{Youtube, analyze_media};
 pub use state::service as analysis_service;

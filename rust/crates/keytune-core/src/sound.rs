@@ -14,6 +14,10 @@ use crate::settings::{Settings, clamp_gain_db};
 /// Rótulo do detector de silêncio na cadeia; é também o nome dos metadados lidos.
 pub const SILENCE_LABEL: &str = "keytune_silence";
 
+/// Rótulo do grupo de filtros do equalizador da mistura do AutoDJ: é por ele que o
+/// player move o ganho de cada filtro durante a passagem.
+pub const MIX_LABEL: &str = "autodj_mix";
+
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Preset {
     pub id: String,
@@ -185,11 +189,13 @@ pub struct ChainOptions<'a> {
     pub pitch_semitones: i64,
     /// O arquivo já tem ReplayGain: a normalização sai, para não somar os dois.
     pub skip_normalization: bool,
+    /// Os filtros nomeados do equalizador da mistura do AutoDJ; vazio fora dele.
+    pub mix_filters: &'a [String],
 }
 
 /// A cadeia `af` do MPV, na ordem em que o som passa pelos filtros:
-/// equalizador, efeito, normalização, compressor, tom e, por último, o
-/// detector de silêncio.
+/// equalizador, efeito, normalização, compressor, equalizador da mistura do
+/// AutoDJ, tom e, por último, o detector de silêncio.
 pub fn filter_chain(settings: &Settings, options: &ChainOptions) -> String {
     let chosen = |choices: &'static [Choice], key: &str| {
         let id = settings.text(key);
@@ -203,6 +209,9 @@ pub fn filter_chain(settings: &Settings, options: &ChainOptions) -> String {
         if normalize { catalog().normalization.clone() } else { String::new() },
         chosen(&catalog().compressors, "audio_compressor_mode"),
     ];
+    if !options.mix_filters.is_empty() {
+        parts.push(format!("@{MIX_LABEL}:lavfi=[{}]", options.mix_filters.join(",")));
+    }
     if options.pitch_semitones != 0 {
         parts.push(format!("rubberband=pitch-scale={:.6}", 2f64.powf(options.pitch_semitones as f64 / 12.0)));
     }
