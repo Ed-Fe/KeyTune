@@ -884,6 +884,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "keytune-help"
+version = "3.0.0"
+dependencies = [
+ "keytune-audio",
+ "keytune-core",
+ "keytune-net",
+ "keytune-tasks",
+ "log",
+ "regex",
+ "serde_json",
+ "tempfile",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "keytune-library"
 version = "3.0.0"
 dependencies = [
