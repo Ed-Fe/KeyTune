@@ -70,6 +70,7 @@ sounds! {
     DownloadDone, "download_done", "Download concluído";
     TimerWarning, "timer_warning", "Aviso do temporizador";
     Question, "question", "Pergunta de confirmação";
+    Welcome, "welcome", "Tela de boas-vindas";
 }
 
 /// Acima disto os sons seguintes são esquecidos: segurar uma tecla não os empilha.
