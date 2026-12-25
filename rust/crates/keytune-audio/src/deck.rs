@@ -303,6 +303,11 @@ impl Deck {
         self.pending.as_ref().is_some_and(|pending| pending.mix.is_some())
     }
 
+    /// Se há uma passagem pedida ou em curso: ela manda na velocidade das faixas.
+    pub fn is_transitioning(&self) -> bool {
+        self.pending.is_some() || self.ramp_follows_levels()
+    }
+
     /// Se uma passagem do AutoDJ está correndo agora, entre as duas faixas.
     pub fn is_mixing(&self) -> bool {
         self.live_mix.load(Ordering::SeqCst) != 0

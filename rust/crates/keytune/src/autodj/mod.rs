@@ -18,6 +18,7 @@ use crate::app::{App, Attempt, Rows, focused_row, select_row};
 
 mod actions;
 mod dialog;
+mod hold;
 mod jobs;
 mod menu;
 mod mix;
@@ -88,6 +89,7 @@ fn tick(app: &Rc<App>) {
         return;
     }
     mix::forget_stale(app);
+    hold::update(app);
     forget_closed_tabs(app);
     remember_played(app);
     jobs::maybe_prepare(app);

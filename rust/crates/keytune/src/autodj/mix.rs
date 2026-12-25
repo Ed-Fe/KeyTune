@@ -23,7 +23,7 @@ use super::state::{self, Mixing, Ready};
 use crate::app::{App, Attempt, SleepTimer, State, current};
 
 /// Quanto antes do ponto marcado a faixa seguinte começa a abrir.
-const LEAD_MS: i64 = 1200;
+pub(super) const LEAD_MS: i64 = 1200;
 /// De quanto em quanto tempo se confere se a passagem já pode começar.
 const WATCH_MS: i32 = 20;
 /// O efeito de DJ não passa disto.
