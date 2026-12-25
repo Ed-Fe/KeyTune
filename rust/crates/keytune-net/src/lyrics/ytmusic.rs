@@ -7,6 +7,7 @@
 use serde_json::{Value, json};
 
 use crate::music::{self, SearchKind};
+use crate::song_runs;
 
 /// A letra e o nome que o YouTube Music dá à música, para o cabeçalho.
 #[derive(Debug, Clone, PartialEq)]
@@ -77,84 +78,11 @@ fn column(row: &Value, index: usize) -> &[Value] {
     runs.and_then(Value::as_array).map_or(&[], Vec::as_slice)
 }
 
-/// O que um pedaço da linha de detalhes diz ser (`parse_song_run`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Part {
-    Album,
-    Artist,
-    Duration,
-    Year,
-    Views,
-}
-
-fn is_number(text: &str) -> bool {
-    !text.is_empty() && text.chars().all(char::is_numeric)
-}
-
-/// "3:45" ou "1:02:03".
-fn is_duration(text: &str) -> bool {
-    text.split(':').count() >= 2 && text.split(':').all(is_number)
-}
-
-/// Um número de reproduções escrito como o YouTube Music escreve ("1,7 mi de", "조회수 17억회").
-fn is_views(text: &str) -> bool {
-    let mut text = text;
-    let mut prefixed = false;
-    // Sem nenhuma letra latina, uma palavra antes do número ("播放次數：4505") pode ser o rótulo.
-    if !text.chars().any(|letter| letter.is_ascii_alphabetic()) {
-        let separator = |letter: char| {
-            letter.is_whitespace()
-                || letter == ':'
-                || letter == '\u{ff1a}'
-                || matches!(letter, '\u{200e}'..='\u{200f}' | '\u{202a}'..='\u{202e}')
-        };
-        let end =
-            text.char_indices().take_while(|(_, letter)| !letter.is_numeric()).find(|(_, letter)| separator(*letter));
-        if let Some((start, letter)) = end {
-            text = &text[start + letter.len_utf8()..];
-            prefixed = true;
-        }
-    }
-    if !text.starts_with(char::is_numeric) {
-        return false;
-    }
-    // "2Pac" é um artista, não uma contagem a que tiraram a palavra.
-    prefixed || !text.is_ascii() || text.contains(' ')
-}
-
-fn part_of(run: &Value) -> Part {
-    let text = run.get("text").and_then(Value::as_str).unwrap_or_default();
-    if run.get("navigationEndpoint").is_some() {
-        let id = run.pointer("/navigationEndpoint/browseEndpoint/browseId").and_then(Value::as_str).unwrap_or_default();
-        return if id.starts_with("MPRE") || id.contains("release_detail") { Part::Album } else { Part::Artist };
-    }
-    if is_duration(text) {
-        Part::Duration
-    } else if text.chars().count() == 4 && is_number(text) {
-        Part::Year
-    } else if is_views(text) {
-        Part::Views
-    } else {
-        Part::Artist
-    }
-}
-
-/// Os nomes dos artistas na linha "Artista • Álbum • 3:45" (`parse_song_runs`). Um rótulo de tipo
-/// sem link antes dos artistas ("Música • Artista") não é um deles.
+/// Os nomes dos artistas na linha "Artista • Álbum • 3:45". Um rótulo de tipo sem link antes dos
+/// artistas ("Música • Artista") não é um deles.
 fn artists(runs: &[Value]) -> Vec<String> {
-    let separator = json!({ "text": " • " });
-    let mut runs = runs;
-    if runs.len() > 2
-        && runs[0].get("navigationEndpoint").is_none()
-        && part_of(&runs[0]) == Part::Artist
-        && runs[1] == separator
-        && part_of(&runs[2]) != Part::Album
-    {
-        runs = &runs[2..];
-    }
-    // Os pedaços de índice ímpar são os separadores.
-    let names = runs.iter().step_by(2).filter(|run| part_of(run) == Part::Artist);
-    names.filter_map(|run| run.get("text")?.as_str()).filter(|name| !name.is_empty()).map(str::to_owned).collect()
+    let names = song_runs::parse(runs, true).artists.into_iter().map(|artist| artist.name);
+    names.filter(|name| !name.is_empty()).collect()
 }
 
 /// O endereço da aba de letra da fila "A seguir". Uma música sem letra tem a aba desligada.
@@ -270,22 +198,6 @@ mod tests {
         let item = json!({ "musicResponsiveListItemRenderer": { "playlistItemData": { "videoId": "abc" }, "flexColumns": [] } });
         let top = top_song(&search(vec![item])).unwrap();
         assert_eq!((top.video_id.as_str(), top.title.as_str(), top.artist.as_str()), ("abc", "", ""));
-    }
-
-    #[test]
-    fn the_kind_of_each_piece_follows_ytmusicapi() {
-        assert_eq!(part_of(&linked("Álbum", "MPREb_x")), Part::Album);
-        assert_eq!(part_of(&linked("Álbum", "x-release_detail-y")), Part::Album);
-        assert_eq!(part_of(&linked("Ana", "UC1")), Part::Artist);
-        assert_eq!(part_of(&run("3:05")), Part::Duration);
-        assert_eq!(part_of(&run("1:02:03")), Part::Duration);
-        assert_eq!(part_of(&run("2019")), Part::Year);
-        assert_eq!(part_of(&run("1,7 mi de")), Part::Views);
-        assert_eq!(part_of(&run("386M views")), Part::Views);
-        assert_eq!(part_of(&run("2Pac")), Part::Artist);
-        assert_eq!(part_of(&run("21 Savage")), Part::Views);
-        assert_eq!(part_of(&run("Ana")), Part::Artist);
-        assert_eq!(part_of(&run("조회수 17억회")), Part::Views);
     }
 
     fn watch(tabs: Vec<Value>) -> Value {

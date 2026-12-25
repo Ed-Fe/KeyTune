@@ -10,9 +10,10 @@ use std::time::{Duration, Instant};
 
 use keytune_core::bookmarks::youtube_video_id;
 use keytune_core::i18n::tr;
-use keytune_net::music::{self, Found, List, SearchKind, Target, Token};
+use keytune_net::music::{self, SearchKind};
 use keytune_net::plugin_music::{self, Opinion};
-use keytune_net::youtube::{self, Source, Video};
+use keytune_net::plugin_search;
+use keytune_net::youtube::Video;
 use keytune_plugins::contract::HostError;
 use keytune_plugins::host_api::{clamped, text_argument};
 use serde_json::{Value, json};
@@ -119,7 +120,12 @@ struct Hit {
     browse_id: String,
     playback_url: String,
     source_badge: &'static str,
+    feedback_add_token: String,
+    feedback_remove_token: String,
+    in_library: bool,
+    owner_browse_id: String,
     owner_title: String,
+    is_live: bool,
     duration_seconds: i64,
 }
 
@@ -136,14 +142,15 @@ impl Hit {
             "browse_id": self.browse_id,
             "playback_url": self.playback_url,
             "source_badge": self.source_badge,
-            "feedback_add_token": "",
-            "feedback_remove_token": "",
+            "feedback_add_token": self.feedback_add_token,
+            "feedback_remove_token": self.feedback_remove_token,
+            // A busca não traz a avaliação da conta.
             "like_status": "",
-            "in_library": false,
+            "in_library": self.in_library,
             "library_playlist": false,
-            "owner_browse_id": "",
+            "owner_browse_id": self.owner_browse_id,
             "owner_title": self.owner_title,
-            "is_live": false,
+            "is_live": self.is_live,
             "resume_seconds": 0,
             "duration_seconds": self.duration_seconds,
             "chapter_start_seconds": Value::Null,
@@ -151,78 +158,32 @@ impl Hit {
     }
 }
 
-/// "3:05" ou "1:02:03", como `_format_duration` do Python; vazio sem duração.
-fn duration_text(duration_ms: i64) -> String {
-    let total = duration_ms / 1000;
-    if total <= 0 {
-        return String::new();
-    }
-    let (hours, minutes, seconds) = (total / 3600, total % 3600 / 60, total % 60);
-    if hours > 0 { format!("{hours}:{minutes:02}:{seconds:02}") } else { format!("{minutes}:{seconds:02}") }
-}
-
-/// Uma faixa do YouTube Music (`song`) ou um vídeo dele (`video`).
-fn music_track(video: &Video, kind: &'static str) -> Hit {
+/// Um resultado da busca, com todos os campos que a versão em Python entrega.
+fn hit(item: &plugin_search::Item) -> Hit {
+    let is_youtube = item.source == "youtube";
+    let playback_url = match (item.video_id.is_empty(), is_youtube) {
+        (true, _) => String::new(),
+        (false, true) => format!("https://www.youtube.com/watch?v={}", item.video_id),
+        (false, false) => plugin_music::watch_url(&item.video_id, ""),
+    };
     Hit {
-        source: "youtube_music",
-        result_type: kind,
-        title: video.title.clone(),
-        subtitle: video.channel.clone(),
-        detail_text: duration_text(video.duration_ms),
-        video_id: video.id.clone(),
-        playback_url: plugin_music::watch_url(&video.id, ""),
-        source_badge: "YouTube Music",
-        owner_title: video.channel.clone(),
-        ..Hit::default()
-    }
-}
-
-/// Um vídeo do YouTube comum.
-fn youtube_video(video: &Video) -> Hit {
-    Hit {
-        source: "youtube",
-        result_type: "video",
-        title: video.title.clone(),
-        subtitle: video.channel.clone(),
-        detail_text: duration_text(video.duration_ms),
-        video_id: video.id.clone(),
-        playback_url: format!("https://www.youtube.com/watch?v={}", video.id),
-        source_badge: "YouTube",
-        owner_title: video.channel.clone(),
-        duration_seconds: video.duration_ms / 1000,
-        ..Hit::default()
-    }
-}
-
-/// Um item da busca do YouTube Music. `None` para o que o plugin não recebe.
-fn found_hit(found: &Found, kind: SearchKind) -> Option<Hit> {
-    match found {
-        Found::Track(video) => Some(music_track(video, if kind == SearchKind::Videos { "video" } else { "song" })),
-        Found::Page { target, title, detail } => {
-            let mut hit = Hit {
-                source: "youtube_music",
-                title: title.clone(),
-                detail_text: detail.clone(),
-                source_badge: "YouTube Music",
-                ..Hit::default()
-            };
-            match target {
-                Target::List(List::Playlist(id)) => {
-                    hit.result_type = "playlist";
-                    hit.playlist_id = id.clone();
-                }
-                Target::List(List::Album(id)) => {
-                    hit.result_type = "album";
-                    hit.browse_id = id.clone();
-                }
-                Target::Artist(id) => {
-                    hit.result_type = "artist";
-                    hit.browse_id = id.clone();
-                }
-                _ => return None,
-            }
-            Some(hit)
-        }
+        source: item.source,
+        result_type: item.result_type,
+        title: item.title.clone(),
+        subtitle: item.subtitle.clone(),
+        detail_text: item.detail_text.clone(),
+        video_id: item.video_id.clone(),
+        playlist_id: item.playlist_id.clone(),
+        browse_id: item.browse_id.clone(),
+        playback_url,
+        source_badge: if is_youtube { "YouTube" } else { "YouTube Music" },
+        feedback_add_token: item.feedback_add_token.clone(),
+        feedback_remove_token: item.feedback_remove_token.clone(),
+        in_library: item.in_library,
+        owner_browse_id: item.owner_browse_id.clone(),
+        owner_title: item.owner_title.clone(),
+        is_live: item.is_live,
+        duration_seconds: item.duration_seconds,
     }
 }
 
@@ -235,15 +196,15 @@ fn search(arguments: &Value, storage: &Path) -> Result<Value, HostError> {
     let hits: Vec<Hit> = match scope_of(&text_argument(arguments, "scope", "music_songs")) {
         Scope::Music(kind) => {
             let account = saved_account(storage);
-            let page = music::search(query, kind, None::<&Token>, account.as_ref()).map_err(net_error)?;
-            page.items.iter().filter_map(|found| found_hit(found, kind)).collect()
+            let found = plugin_search::search(query, kind, SEARCH_LIMIT, account.as_ref()).map_err(net_error)?;
+            found.iter().map(hit).collect()
         }
         Scope::Youtube => {
-            let page = youtube::list(&Source::Search(query.to_owned()), 0).map_err(net_error)?;
-            page.items.iter().map(youtube_video).collect()
+            let found = plugin_search::youtube(query, SEARCH_LIMIT).map_err(net_error)?;
+            found.iter().take(SEARCH_LIMIT).map(hit).collect()
         }
     };
-    Ok(Value::Array(hits.iter().take(SEARCH_LIMIT).map(Hit::value).collect()))
+    Ok(Value::Array(hits.iter().map(Hit::value).collect()))
 }
 
 // -- Playlists ----------------------------------------------------------------------
@@ -414,9 +375,26 @@ mod tests {
         assert_eq!(scope_of("qualquer"), Scope::Music(SearchKind::Songs));
     }
 
+    fn song(id: &str, title: &str) -> plugin_search::Item {
+        plugin_search::Item {
+            source: "youtube_music",
+            result_type: "song",
+            title: title.into(),
+            subtitle: "Ana, Bia".into(),
+            detail_text: "3:05 · Disco · 1,1 mi de reproduções".into(),
+            video_id: id.into(),
+            feedback_add_token: "ADD".into(),
+            feedback_remove_token: "REMOVE".into(),
+            in_library: true,
+            owner_browse_id: "UCana".into(),
+            owner_title: "Ana".into(),
+            ..plugin_search::Item::default()
+        }
+    }
+
     #[test]
     fn a_search_result_has_all_the_keys_of_the_python_model() {
-        let hit = music_track(&video("abcdefghijk", "Canção", "Ana", 185_000), "song").value();
+        let hit = hit(&song("abcdefghijk", "Canção")).value();
         let keys: Vec<&str> = hit.as_object().unwrap().keys().map(String::as_str).collect();
         let mut expected = [
             "source",
@@ -447,48 +425,71 @@ mod tests {
         assert_eq!(found, expected);
         assert_eq!(hit["source"], "youtube_music");
         assert_eq!(hit["result_type"], "song");
-        assert_eq!(hit["subtitle"], "Ana");
-        assert_eq!(hit["detail_text"], "3:05");
+        assert_eq!(hit["subtitle"], "Ana, Bia");
+        assert_eq!(hit["detail_text"], "3:05 · Disco · 1,1 mi de reproduções");
         assert_eq!(hit["playback_url"], "https://music.youtube.com/watch?v=abcdefghijk");
         assert_eq!(hit["source_badge"], "YouTube Music");
         assert!(hit["chapter_start_seconds"].is_null());
+        // Tudo o que a busca descobre chega ao plugin: os códigos da biblioteca e o artista da faixa.
+        assert_eq!(
+            (hit["feedback_add_token"].as_str(), hit["feedback_remove_token"].as_str()),
+            (Some("ADD"), Some("REMOVE"))
+        );
+        assert_eq!(hit["in_library"], true);
+        assert_eq!((hit["owner_browse_id"].as_str(), hit["owner_title"].as_str()), (Some("UCana"), Some("Ana")));
+        assert_eq!(hit["like_status"], "");
     }
 
     #[test]
-    fn a_youtube_video_points_to_the_youtube_site_with_its_length() {
-        let hit = youtube_video(&video("abcdefghijk", "Aula", "Canal", 3_725_000)).value();
+    fn a_youtube_video_points_to_the_youtube_site_with_its_length_owner_and_live_flag() {
+        let video = plugin_search::Item {
+            source: "youtube",
+            result_type: "video",
+            title: "Aula".into(),
+            subtitle: "Canal".into(),
+            detail_text: "ao vivo · 1:02:05 · 1.234 visualizações".into(),
+            video_id: "abcdefghijk".into(),
+            owner_browse_id: "UCcanal".into(),
+            owner_title: "Canal".into(),
+            is_live: true,
+            duration_seconds: 3725,
+            ..plugin_search::Item::default()
+        };
+        let hit = hit(&video).value();
         assert_eq!(hit["source"], "youtube");
         assert_eq!(hit["result_type"], "video");
         assert_eq!(hit["playback_url"], "https://www.youtube.com/watch?v=abcdefghijk");
-        assert_eq!(hit["detail_text"], "1:02:05");
+        assert_eq!(hit["detail_text"], "ao vivo · 1:02:05 · 1.234 visualizações");
         assert_eq!(hit["duration_seconds"], 3725);
         assert_eq!(hit["source_badge"], "YouTube");
+        assert_eq!(hit["is_live"], true);
+        assert_eq!((hit["owner_browse_id"].as_str(), hit["owner_title"].as_str()), (Some("UCcanal"), Some("Canal")));
+        // Os campos que só a conta ou o histórico preenchem ficam como o Python os deixa.
+        assert_eq!((hit["resume_seconds"].as_i64(), hit["in_library"].as_bool()), (Some(0), Some(false)));
     }
 
     #[test]
-    fn pages_of_the_music_search_become_playlists_albums_and_artists() {
-        let page = |target| Found::Page { target, title: "Nome".into(), detail: "Detalhe".into() };
-        let playlist = found_hit(&page(Target::List(List::Playlist("PL1".into()))), SearchKind::Playlists).unwrap();
-        assert_eq!((playlist.result_type, playlist.playlist_id.as_str()), ("playlist", "PL1"));
-        let album = found_hit(&page(Target::List(List::Album("MPRE1".into()))), SearchKind::Albums).unwrap();
-        assert_eq!((album.result_type, album.browse_id.as_str()), ("album", "MPRE1"));
-        let artist = found_hit(&page(Target::Artist("UC1".into())), SearchKind::Artists).unwrap();
-        assert_eq!(
-            (artist.result_type, artist.browse_id.as_str(), artist.detail_text.as_str()),
-            ("artist", "UC1", "Detalhe")
-        );
-        assert!(found_hit(&page(Target::List(List::Liked)), SearchKind::Songs).is_none());
-        let track = Found::Track(video("abcdefghijk", "T", "A", 0));
-        assert_eq!(found_hit(&track, SearchKind::Videos).unwrap().result_type, "video");
-        assert_eq!(found_hit(&track, SearchKind::Songs).unwrap().result_type, "song");
-    }
-
-    #[test]
-    fn durations_are_written_like_python_does() {
-        assert_eq!(duration_text(0), "");
-        assert_eq!(duration_text(59_999), "0:59");
-        assert_eq!(duration_text(61_000), "1:01");
-        assert_eq!(duration_text(3_600_000), "1:00:00");
+    fn albums_artists_and_playlists_have_no_video_and_no_play_link() {
+        let item = |result_type, playlist_id: &str, browse_id: &str| plugin_search::Item {
+            source: "youtube_music",
+            result_type,
+            title: "Nome".into(),
+            subtitle: "Oasis".into(),
+            detail_text: "Album · 1995".into(),
+            playlist_id: playlist_id.into(),
+            browse_id: browse_id.into(),
+            ..plugin_search::Item::default()
+        };
+        let album = hit(&item("album", "OLAK5uy_x", "MPREb_1")).value();
+        assert_eq!((album["result_type"].as_str(), album["playlist_id"].as_str()), (Some("album"), Some("OLAK5uy_x")));
+        assert_eq!((album["browse_id"].as_str(), album["video_id"].as_str()), (Some("MPREb_1"), Some("")));
+        assert_eq!((album["playback_url"].as_str(), album["subtitle"].as_str()), (Some(""), Some("Oasis")));
+        assert_eq!(album["detail_text"], "Album · 1995");
+        let playlist = hit(&item("playlist", "PL1", "VLPL1")).value();
+        assert_eq!((playlist["playlist_id"].as_str(), playlist["browse_id"].as_str()), (Some("PL1"), Some("VLPL1")));
+        let artist = hit(&item("artist", "", "UC1")).value();
+        assert_eq!((artist["result_type"].as_str(), artist["browse_id"].as_str()), (Some("artist"), Some("UC1")));
+        assert_eq!(artist["in_library"], false);
     }
 
     #[test]
