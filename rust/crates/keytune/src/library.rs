@@ -10,7 +10,7 @@ use keytune_core::media::is_remote;
 use keytune_core::playlist::Playlist;
 use keytune_core::tr;
 use keytune_library::{Library, Media, Moment, Played, Scope, View, path_key, should_remember};
-use wxdragon::prelude::Dialog;
+use wxdragon::prelude::{Dialog, MessageDialogStyle};
 
 use crate::app::{App, Attempt, Notice, clock, selected_rows};
 use crate::background::Worker;
@@ -657,11 +657,14 @@ impl App {
         let title =
             if query.is_empty() { tr("Resultados da biblioteca") } else { tr!("Busca: {query}", query = query) };
         let text = tr!("{count} resultados abertos em uma nova lista.", count = results.len());
-        let items = results.into_iter().map(|media| (media.path, media.label)).collect();
-        self.open_items(&title, items, row.unwrap_or(0), text);
+        let items: Vec<(String, String)> = results.into_iter().map(|media| (media.path, media.label)).collect();
+        // Quem começa a tocar é o item escolhido, não o primeiro.
+        let start = items.iter().position(|(path, _)| *path == media.path).unwrap_or(0);
+        self.open_items(&title, items, start, text);
     }
 
     fn enqueue_from_library(&self, path: &str, label: &str) {
+        let label = if label.is_empty() { path } else { label };
         let added = self.state.borrow_mut().playing_mut().enqueue(path, Some(label.to_owned()));
         if added {
             let tab = self.state.borrow().playing_tab;
@@ -822,7 +825,9 @@ impl App {
         }
         let question =
             tr("Isso apaga o índice, os favoritos, as avaliações, o histórico e as posições de retomada. Continuar?");
-        if !dialogs::confirm(&self.ui.frame, &tr("Limpar biblioteca"), &question) {
+        // Apaga tudo e não tem volta: o Enter vale "Não", com o ícone de aviso, como no Python.
+        let icon = MessageDialogStyle::IconWarning;
+        if !dialogs::confirm_no_with_icon(&self.ui.frame, &tr("Limpar biblioteca"), &question, icon) {
             return;
         }
         self.ask_library(
@@ -902,6 +907,11 @@ impl App {
         if !self.has_library() {
             return;
         }
+        let path = path.trim().to_owned();
+        if path.is_empty() || !Path::new(&path).is_dir() {
+            self.announce(tr("Pasta indisponível para indexar."), Notice::Errors);
+            return;
+        }
         let name = keytune_core::paths::display_name(&path);
         let text = tr!("Indexando {name} na biblioteca. Isso continua em segundo plano.", name = name);
         self.announce(text, Notice::Progress);
@@ -919,6 +929,16 @@ impl App {
             app.status(&text);
             app.announce(text, Notice::Confirmations);
         });
+    }
+
+    /// Uma pasta aberta pelos recentes entra na biblioteca sem avisos, se a preferência permite.
+    pub fn index_opened_folder(&self, path: &str) {
+        let enabled = self.state.borrow().settings.bool("smart_library_index_opened_folders");
+        if !enabled || self.library.borrow().worker.is_none() || !Path::new(path).is_dir() {
+            return;
+        }
+        self.remember_indexed_folder(path);
+        self.index(vec![path.to_owned()], |_, _| {});
     }
 
     pub fn remember_indexed_folder(&self, path: &str) {
