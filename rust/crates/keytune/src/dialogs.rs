@@ -373,6 +373,8 @@ pub struct Finder {
     pub search_button: Option<String>,
     /// A primeira é a do Enter na lista.
     pub actions: Vec<String>,
+    /// O botão que fecha. Seu atalho não pode ser o de outro texto da janela.
+    pub close: String,
 }
 
 pub struct Found {
@@ -437,7 +439,7 @@ pub fn find(
     }
     buttons
         .extend(finder.actions.iter().enumerate().map(|(index, label)| (FIRST_ACTION + index as i32, label.clone())));
-    buttons.push((ID_CANCEL, tr("&Fechar")));
+    buttons.push((ID_CANCEL, finder.close.clone()));
 
     // Só vale a resposta do último pedido.
     let ticket = Rc::new(Cell::new(0u32));

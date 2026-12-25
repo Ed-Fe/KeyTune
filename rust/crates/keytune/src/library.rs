@@ -154,6 +154,42 @@ fn media_row(media: &Media) -> String {
     format!("{}; {rating}; {folder}", media.label)
 }
 
+/// A janela de busca na biblioteca, com o último texto procurado.
+pub(crate) fn search_finder(query: String) -> Finder {
+    Finder {
+        title: tr("Buscar na biblioteca"),
+        query_label: tr("&Procurar por"),
+        query,
+        choice_label: tr("&Filtrar"),
+        choices: ["Tudo na biblioteca", "Somente favoritos", "Somente avaliados", "Somente já reproduzidos"]
+            .map(tr)
+            .to_vec(),
+        list_label: tr("Resultados da busca"),
+        status: tr("Digite um texto e pressione Enter para procurar."),
+        search_button: Some(tr("&Procurar")),
+        actions: vec![tr("&Reproduzir"), tr("Adicionar à &fila")],
+        close: tr("&Fechar"),
+    }
+}
+
+/// A janela do histórico de reprodução. O Fechar fica com o E: o F já é do Filtrar por texto.
+pub(crate) fn history_finder() -> Finder {
+    Finder {
+        title: tr("Histórico de reprodução"),
+        query_label: tr("&Filtrar por texto"),
+        query: String::new(),
+        choice_label: tr("&Ver"),
+        choices: ["Recentes", "Todas as reproduções", "Mais tocadas"].map(tr).to_vec(),
+        list_label: tr("Histórico de reprodução"),
+        status: String::new(),
+        search_button: None,
+        actions: ["&Reproduzir", "&Adicionar à fila", "Re&mover do histórico", "&Limpar histórico"]
+            .map(tr)
+            .to_vec(),
+        close: tr("F&echar"),
+    }
+}
+
 impl App {
     /// Prepara a biblioteca. O banco só é aberto na thread dele.
     pub fn start_library(self: &Rc<Self>) {
@@ -489,19 +525,7 @@ impl App {
         let app = self.clone();
         let scopes = [Scope::All, Scope::Favorites, Scope::Rated, Scope::Played];
         let query = self.library.borrow().last_query.clone();
-        let finder = Finder {
-            title: tr("Buscar na biblioteca"),
-            query_label: tr("&Procurar por"),
-            query,
-            choice_label: tr("&Filtrar"),
-            choices: ["Tudo na biblioteca", "Somente favoritos", "Somente avaliados", "Somente já reproduzidos"]
-                .map(tr)
-                .to_vec(),
-            list_label: tr("Resultados da busca"),
-            status: tr("Digite um texto e pressione Enter para procurar."),
-            search_button: Some(tr("&Procurar")),
-            actions: vec![tr("&Reproduzir"), tr("Adicionar à &fila")],
-        };
+        let finder = search_finder(query);
         let search = move |query: String, choice: usize, show: Rc<dyn Fn(Found)>| {
             app.library.borrow_mut().last_query = query.clone();
             if query.trim().is_empty() && choice == 0 {
@@ -568,19 +592,7 @@ impl App {
         let views = [View::Recent, View::All, View::MostPlayed];
         let limit = self.state.borrow().settings.int("smart_library_history_limit");
         let entries: Rc<RefCell<(usize, Vec<Played>)>> = Rc::default();
-        let finder = Finder {
-            title: tr("Histórico de reprodução"),
-            query_label: tr("&Filtrar por texto"),
-            query: String::new(),
-            choice_label: tr("&Ver"),
-            choices: ["Recentes", "Todas as reproduções", "Mais tocadas"].map(tr).to_vec(),
-            list_label: tr("Histórico de reprodução"),
-            status: String::new(),
-            search_button: None,
-            actions: ["&Reproduzir", "&Adicionar à fila", "Re&mover do histórico", "&Limpar histórico"]
-                .map(tr)
-                .to_vec(),
-        };
+        let finder = history_finder();
         let app = self.clone();
         let shown = entries.clone();
         let search = move |query: String, choice: usize, show: Rc<dyn Fn(Found)>| {
