@@ -32,6 +32,8 @@ use crate::sounds::Sound;
 pub(crate) mod yt_live_tab;
 mod podcast_actions;
 mod radio_actions;
+mod yt_download_lists;
+pub(crate) use yt_download_lists::{Pick as DownloadPick, expand as expand_download_picks, list_count as download_list_count};
 
 /// Quantos episódios a lista de novidades mostra.
 const NEW_EPISODES: usize = 200;
@@ -596,6 +598,14 @@ impl App {
         };
         let media = |item: Item| item.media().map(|(path, label)| (path, label, folder(&item)));
         Some((screen.kind, self.selected_items(&screen).into_iter().filter_map(media).collect()))
+    }
+
+    /// O que a seleção de uma aba KeyTube leva a baixar, se ela tem playlists ou álbuns: cada um vai
+    /// inteiro para uma subpasta. Vazio quando não tem, e então a seleção se baixa como mídias soltas.
+    pub fn screen_download_lists(&self, tab: usize) -> Vec<DownloadPick> {
+        let Some(screen) = self.screen(tab).filter(|screen| screen.kind == Kind::Youtube) else { return Vec::new() };
+        let picks = yt_download_lists::picks(&self.selected_items(&screen));
+        if yt_download_lists::has_lists(&picks) { picks } else { Vec::new() }
     }
 
     fn region(&self) -> (String, String) {
