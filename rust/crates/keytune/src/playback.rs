@@ -15,6 +15,9 @@ use keytune_net::{podcasts, radio};
 use wxdragon::prelude::*;
 
 use crate::app::{App, Attempt, Notice, Resolving, SleepTimer, State, clock};
+use failure::{load_failure_detail, spoken_audio_failure};
+
+mod failure;
 
 /// Faixas seguidas que podem falhar antes de parar e avisar.
 const MAX_AUTO_SKIPS: usize = 5;
@@ -181,10 +184,18 @@ impl App {
         match event {
             DeckEvent::Ready(Ok(())) => {}
             DeckEvent::Ready(Err(error)) => {
-                let detail = error.to_string();
-                self.state.borrow_mut().audio_error = Some(detail.clone());
-                self.explain_missing_audio();
-                self.status(&detail);
+                let error = error.to_string();
+                // Ler a DLL para saber o que falta pode demorar: fora da tela.
+                self.in_background(
+                    "mpv-diagnosis",
+                    || keytune_help::mpv_library::describe_mpv_load_failure(find_library(&search_folders())),
+                    move |app, hint| {
+                        let detail = load_failure_detail(&hint, &error);
+                        app.state.borrow_mut().audio_error = Some(detail.clone());
+                        app.explain_missing_audio();
+                        app.status(&spoken_audio_failure(&detail));
+                    },
+                );
             }
             DeckEvent::Player(slot, event) => {
                 let (is_active, pending) = {
@@ -247,7 +258,8 @@ impl App {
     }
 
     pub fn explain_missing_audio(&self) {
-        self.announce(tr("A biblioteca do MPV não foi encontrada na instalação."), Notice::Errors);
+        let detail = self.state.borrow().audio_error.clone().unwrap_or_default();
+        self.announce(spoken_audio_failure(&detail), Notice::Errors);
     }
 
     /// Toca a faixa atual de uma aba, que passa a ser a dona do som.
