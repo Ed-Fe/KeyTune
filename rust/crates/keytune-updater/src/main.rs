@@ -47,32 +47,8 @@ fn main() -> ExitCode {
 /// O idioma da pessoa, com o catálogo que está na pasta do programa (a que vai ser trocada).
 fn activate_language(app_dir: &Path) {
     let chosen = args::read_language(app_dir);
-    let language = if chosen.is_empty() { system_language() } else { chosen };
+    let language = if chosen.is_empty() { i18n::system_language() } else { chosen };
     i18n::activate(&app_dir.join("locale"), &language);
-}
-
-fn system_language() -> String {
-    ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"]
-        .iter()
-        .find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
-        .or_else(platform_language)
-        .unwrap_or_default()
-}
-
-#[cfg(windows)]
-fn platform_language() -> Option<String> {
-    unsafe extern "system" {
-        fn GetUserDefaultLocaleName(name: *mut u16, size: i32) -> i32;
-    }
-    let mut name = [0u16; 85];
-    // SAFETY: o tamanho passado é o do vetor; a função escreve no máximo isso.
-    let length = unsafe { GetUserDefaultLocaleName(name.as_mut_ptr(), name.len() as i32) };
-    (length > 1).then(|| String::from_utf16_lossy(&name[..length as usize - 1]))
-}
-
-#[cfg(not(windows))]
-fn platform_language() -> Option<String> {
-    None
 }
 
 /// A troca sem janela. `true` se falhou.

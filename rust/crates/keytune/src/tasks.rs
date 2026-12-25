@@ -197,7 +197,7 @@ fn refresh_convert(form: &Form) {
     let format = form.value("convert_audio_format");
     form.enable("convert_audio_bitrate", format != "flac" && format != "wav");
     form.enable("convert_sample_rate", format != "opus");
-    form.enable("convert_directory", form.value("convert_same_folder") == Value::from(false));
+    form.enable("convert_directory", form.value("convert_same_folder").as_bool() == Some(false));
 }
 
 /// Mostra o que falhou num lote, se a pessoa quiser.

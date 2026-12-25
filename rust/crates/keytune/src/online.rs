@@ -32,12 +32,9 @@ use crate::sounds::Sound;
 pub(crate) mod yt_live_tab;
 mod podcast_actions;
 mod radio_actions;
-<<<<<<< HEAD
 mod yt_download_lists;
 pub(crate) use yt_download_lists::{Pick as DownloadPick, expand as expand_download_picks, list_count as download_list_count};
-=======
 mod regions;
->>>>>>> ft/rust2-parity
 
 /// Quantos episódios a lista de novidades mostra.
 const NEW_EPISODES: usize = 200;

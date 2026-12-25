@@ -3,16 +3,16 @@
 //! em Python, que usa as mesmas pastas.
 
 use std::fs;
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 
 use keytune_core::constants::APP_VERSION;
+use keytune_core::hash::sha256_file;
 use keytune_core::i18n::tr;
 use keytune_core::tr;
 use keytune_net::http;
 use keytune_net::youtube::Stop;
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 
 use crate::Result;
 
@@ -66,19 +66,6 @@ pub fn checksum(sums: &str, name: &str) -> Option<String> {
     })
 }
 
-pub fn sha256(path: &Path) -> std::io::Result<String> {
-    let mut file = fs::File::open(path)?;
-    let mut digest = Sha256::new();
-    let mut buffer = vec![0; 256 * 1024];
-    loop {
-        match file.read(&mut buffer)? {
-            0 => break,
-            length => digest.update(&buffer[..length]),
-        }
-    }
-    Ok(digest.finalize().iter().map(|byte| format!("{byte:02x}")).collect())
-}
-
 /// Onde um item do pacote vai dentro da pasta, ou `None` se ele sairia dela.
 pub fn safe_entry(name: &str) -> Option<PathBuf> {
     let normalized = name.replace('\\', "/");
@@ -96,7 +83,7 @@ pub fn extract(archive: &Path, target: &Path) -> Result<()> {
     let mut zip = zip::ZipArchive::new(file).map_err(|_| corrupted())?;
     for index in 0..zip.len() {
         let entry = zip.by_index(index).map_err(|_| corrupted())?;
-        let name = entry.name().map_err(|_| corrupted())?.to_owned();
+        let name = entry.name().map_err(|_| corrupted())?.into_owned();
         if safe_entry(&name).is_none() {
             return Err(tr("O pacote do recurso adicional contém caminhos inválidos."));
         }
@@ -104,7 +91,7 @@ pub fn extract(archive: &Path, target: &Path) -> Result<()> {
     fs::create_dir_all(target).map_err(|error| error.to_string())?;
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index).map_err(|_| corrupted())?;
-        let name = entry.name().map_err(|_| corrupted())?.to_owned();
+        let name = entry.name().map_err(|_| corrupted())?.into_owned();
         let Some(relative) = safe_entry(&name) else { continue };
         let path = target.join(relative);
         if entry.is_dir() {
@@ -145,7 +132,7 @@ pub fn check_manifest(manifest: &Value, package: Package) -> Result<Vec<String>>
 }
 
 fn read_manifest(folder: &Path) -> Option<Value> {
-    serde_json::from_slice(&fs::read(folder.join(MANIFEST)).ok()?).ok()
+    keytune_core::storage::read_json(&folder.join(MANIFEST))
 }
 
 /// Se a pasta tem um pacote deste recurso, na revisão que o KeyTune espera, e inteiro.
@@ -240,7 +227,7 @@ fn install_in(
         .map_err(|_| tr("Não foi possível ler o checksum do recurso adicional."))?;
     let expected = checksum(&String::from_utf8_lossy(&sums), asset)
         .ok_or_else(|| tr("O checksum do recurso adicional é inválido."))?;
-    let actual = sha256(&archive).map_err(|error| error.to_string())?;
+    let actual = sha256_file(&archive).map_err(|error| error.to_string())?;
     if !actual.eq_ignore_ascii_case(&expected) {
         return Err(tr!("O pacote {name} não passou na validação de integridade.", name = asset));
     }

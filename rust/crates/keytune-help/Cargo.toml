@@ -10,6 +10,7 @@ keytune-audio = { path = "../keytune-audio" }
 keytune-core = { path = "../keytune-core" }
 keytune-net = { path = "../keytune-net" }
 keytune-tasks = { path = "../keytune-tasks" }
+keytune-update = { path = "../keytune-update" }
 log = "0.4"
 regex = "1"
 serde_json = { workspace = true }

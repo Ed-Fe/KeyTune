@@ -672,7 +672,5 @@ pub fn should_speak(settings: &Settings, notice: Notice, window_active: bool) ->
 }
 
 pub fn clock(milliseconds: i64) -> String {
-    let seconds = milliseconds.max(0) / 1000;
-    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
-    if hours > 0 { format!("{hours}:{minutes:02}:{seconds:02}") } else { format!("{minutes}:{seconds:02}") }
+    keytune_core::text::clock(milliseconds / 1000)
 }

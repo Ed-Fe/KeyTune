@@ -1,82 +1,17 @@
-//! Pedaços do Python que o `regex` do Rust não tem: quebra de linhas e os
-//! trechos entre asteriscos ou sublinhados, que usam lookaround.
+//! Pedaços do Python que o `regex` do Rust não tem: os trechos entre asteriscos ou
+//! sublinhados, que usam lookaround, e a quebra de linhas (`splitlines`).
 //!
 //! Cada função faz a mesma conta do trecho em Python que ela substitui, para o
 //! texto do manual e do histórico de mudanças sair igual nas duas versões.
 
 use std::sync::OnceLock;
 
+pub use keytune_update::notes::splitlines;
 use regex::Regex;
 
 /// Se o caractere é de palavra no `\w` do Python (letra, dígito ou sublinhado).
 pub fn is_word(character: char) -> bool {
     character.is_alphanumeric() || character == '_'
-}
-
-/// O que `str.splitlines()` do Python considera quebra de linha.
-fn is_line_break(character: char) -> bool {
-    matches!(character, '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\u{85}' | '\u{2028}' | '\u{2029}')
-}
-
-/// Igual a `str.splitlines()`: sem a quebra no fim das linhas e sem linha vazia sobrando no final.
-pub fn splitlines(text: &str) -> Vec<&str> {
-    let mut lines = Vec::new();
-    let mut start = 0;
-    let mut characters = text.char_indices().peekable();
-    while let Some((index, character)) = characters.next() {
-        if !is_line_break(character) {
-            continue;
-        }
-        lines.push(&text[start..index]);
-        let mut end = index + character.len_utf8();
-        // "\r\n" é uma quebra só.
-        if character == '\r' && characters.peek().is_some_and(|(_, next)| *next == '\n') {
-            characters.next();
-            end += 1;
-        }
-        start = end;
-    }
-    if start < text.len() {
-        lines.push(&text[start..]);
-    }
-    lines
-}
-
-/// A próxima marca de fechar, sem passar da quebra de linha (o `.` do Python não passa dela).
-fn first_close(characters: &[char], from: usize, mark: char) -> Option<usize> {
-    let mut index = from;
-    while index < characters.len() && characters[index] != '\n' {
-        if characters[index] == mark {
-            return Some(index);
-        }
-        index += 1;
-    }
-    None
-}
-
-/// `re.sub(r"(?<!\w)([*_])(.+?)\1", r"\2", text)`: tira o par de marcas que não começa no meio de uma palavra.
-pub fn strip_marks_after_non_word(text: &str) -> String {
-    let characters: Vec<char> = text.chars().collect();
-    let mut result = String::with_capacity(text.len());
-    let mut index = 0;
-    while index < characters.len() {
-        let character = characters[index];
-        let allowed = index == 0 || !is_word(characters[index - 1]);
-        if allowed && (character == '*' || character == '_') {
-            // O conteúdo tem pelo menos um caractere, que não é a quebra de linha.
-            let content_start = index + 1;
-            if content_start < characters.len() && characters[content_start] != '\n' {
-                if let Some(close) = first_close(&characters, content_start + 1, character) {
-                    result.extend(&characters[content_start..close]);
-                    index = close + 1;
-                    continue;
-                }
-            }
-        }
-        result.push(character);
-        index += 1;
-    }
-    result
 }
 
 /// As regras de um trecho em itálico do Markdown: `*texto*` ou `_texto_`.
@@ -158,16 +93,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn splits_like_python() {
-        assert_eq!(splitlines("a\nb\r\nc\rd"), ["a", "b", "c", "d"]);
-        assert_eq!(splitlines("a\n"), ["a"]);
-        assert_eq!(splitlines("a\n\n"), ["a", ""]);
-        assert_eq!(splitlines(""), Vec::<&str>::new());
-        assert_eq!(splitlines("a\u{2028}b\u{85}c\x0cd"), ["a", "b", "c", "d"]);
-        assert_eq!(splitlines("\n"), [""]);
-    }
-
-    #[test]
     fn bold_is_stripped_with_either_mark() {
         assert_eq!(strip_bold("um **dois** e __três__ fim"), "um dois e três fim");
         assert_eq!(strip_bold("**a** **b**"), "a b");
@@ -196,14 +121,5 @@ mod tests {
         assert_eq!(strip_underscore_emphasis("nome_do_arquivo"), "nome_do_arquivo");
         assert_eq!(strip_underscore_emphasis("_a_b"), "_a_b");
         assert_eq!(strip_underscore_emphasis("_ a _"), "_ a _");
-    }
-
-    #[test]
-    fn marks_after_non_word_are_removed() {
-        assert_eq!(strip_marks_after_non_word("um *dois* e _três_"), "um dois e três");
-        assert_eq!(strip_marks_after_non_word("snake_case_name"), "snake_case_name");
-        assert_eq!(strip_marks_after_non_word("*a*"), "a");
-        assert_eq!(strip_marks_after_non_word("* a *"), " a ");
-        assert_eq!(strip_marks_after_non_word("*sem fim"), "*sem fim");
     }
 }

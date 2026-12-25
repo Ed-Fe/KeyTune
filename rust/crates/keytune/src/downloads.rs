@@ -203,7 +203,7 @@ fn summarize(choice: &Choice, outcome: &Outcome, total: usize) -> Summary {
         }
         let differences = [
             download::describe_quality_difference(choice, file.height),
-            download::describe_format_difference(choice, &[file.path.clone()]),
+            download::describe_format_difference(choice, std::slice::from_ref(&file.path)),
         ];
         parts.extend(differences.into_iter().filter(|text| !text.is_empty()));
         return say(parts.join(" "), Notice::Downloads, Some(Sound::DownloadDone));

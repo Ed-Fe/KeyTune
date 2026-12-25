@@ -5,6 +5,7 @@
 
 pub mod bookmarks;
 pub mod constants;
+pub mod hash;
 pub mod i18n;
 pub mod lrc;
 pub mod media;
@@ -17,3 +18,4 @@ pub mod shortcuts;
 pub mod sound;
 pub mod storage;
 pub mod text;
+pub mod url;

@@ -57,6 +57,13 @@ impl TypeAhead {
     }
 }
 
+/// O tempo como o player fala: "m:ss", ou "h:mm:ss" a partir de uma hora. Negativo vale zero.
+pub fn clock(seconds: i64) -> String {
+    let seconds = seconds.max(0);
+    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    if hours > 0 { format!("{hours}:{minutes:02}:{seconds:02}") } else { format!("{minutes}:{seconds:02}") }
+}
+
 /// Ano, mês e dia de uma contagem de dias desde 1970 (algoritmo de Howard Hinnant).
 pub fn civil_date(days: i64) -> (i64, i64, i64) {
     let days = days + 719_468;
@@ -73,6 +80,16 @@ pub fn civil_date(days: i64) -> (i64, i64, i64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_clock_reads_minutes_and_hours() {
+        assert_eq!(clock(0), "0:00");
+        assert_eq!(clock(59), "0:59");
+        assert_eq!(clock(65), "1:05");
+        assert_eq!(clock(3599), "59:59");
+        assert_eq!(clock(3723), "1:02:03");
+        assert_eq!(clock(-4), "0:00");
+    }
 
     #[test]
     fn folds_accents_and_case() {

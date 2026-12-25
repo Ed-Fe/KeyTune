@@ -95,9 +95,7 @@ fn track_label(count: usize) -> String {
 }
 
 fn confirm_destructive(app: &App, title: &str, message: &str) -> bool {
-    app.play_sound(Sound::Question);
-    let style = MessageDialogStyle::YesNo | MessageDialogStyle::IconWarning | MessageDialogStyle::NoDefault;
-    MessageDialog::builder(&app.ui.frame, message, title).with_style(style).build().show_modal() == ID_YES
+    dialogs::confirm_no_with_icon(&app.ui.frame, title, message, MessageDialogStyle::IconWarning)
 }
 
 // Criar

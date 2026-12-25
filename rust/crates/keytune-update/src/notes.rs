@@ -206,28 +206,28 @@ fn bracketed_version(chars: &[char], index: usize) -> Option<Found> {
     (chars.get(end) == Some(&']')).then(|| (end + 1, chars[index + 1..end].to_vec()))
 }
 
-/// As linhas como o Python as separa: `\n`, `\r\n` ou `\r`.
-fn split_lines(text: &str) -> Vec<&str> {
+/// O que `str.splitlines()` do Python considera quebra de linha.
+fn is_line_break(character: char) -> bool {
+    matches!(character, '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\u{85}' | '\u{2028}' | '\u{2029}')
+}
+
+/// Igual a `str.splitlines()`: sem a quebra no fim das linhas e sem linha vazia sobrando no final.
+pub fn splitlines(text: &str) -> Vec<&str> {
     let mut lines = Vec::new();
     let mut start = 0;
-    let bytes = text.as_bytes();
-    let mut index = 0;
-    while index < bytes.len() {
-        match bytes[index] {
-            b'\n' => {
-                lines.push(&text[start..index]);
-                start = index + 1;
-            }
-            b'\r' => {
-                lines.push(&text[start..index]);
-                if bytes.get(index + 1) == Some(&b'\n') {
-                    index += 1;
-                }
-                start = index + 1;
-            }
-            _ => {}
+    let mut characters = text.char_indices().peekable();
+    while let Some((index, character)) = characters.next() {
+        if !is_line_break(character) {
+            continue;
         }
-        index += 1;
+        lines.push(&text[start..index]);
+        let mut end = index + character.len_utf8();
+        // "\r\n" é uma quebra só.
+        if character == '\r' && characters.peek().is_some_and(|(_, next)| *next == '\n') {
+            characters.next();
+            end += 1;
+        }
+        start = end;
     }
     if start < text.len() {
         lines.push(&text[start..]);
@@ -249,7 +249,7 @@ pub fn release_notes_to_plain_text(release_notes: &str) -> String {
     let text = replace_matches(&text, bold);
     let text = replace_matches(&text, italic);
     let text = replace_matches(&text, bracketed_version);
-    let lines: Vec<&str> = split_lines(&text).into_iter().map(str::trim_end).collect();
+    let lines: Vec<&str> = splitlines(&text).into_iter().map(str::trim_end).collect();
     lines.join("\n").trim().to_owned()
 }
 
@@ -332,7 +332,7 @@ pub fn parse_topics(markdown: &str) -> Topic {
     let mut nodes = vec![Node { title: String::new(), lines: Vec::new(), children: Vec::new() }];
     let mut stack: Vec<(usize, usize)> = vec![(0, 0)];
     let mut fence = String::new();
-    for line in split_lines(markdown) {
+    for line in splitlines(markdown) {
         let current = stack.last().map_or(0, |(_, node)| *node);
         if let Some((run, rest)) = code_fence(line) {
             if fence.is_empty() {
@@ -403,6 +403,16 @@ mod tests {
     #[test]
     fn trailing_spaces_and_line_endings_are_cleaned() {
         assert_eq!(release_notes_to_plain_text("um   \r\ndois\t\rtrês"), "um\ndois\ntrês");
+    }
+
+    #[test]
+    fn lines_split_like_python() {
+        assert_eq!(splitlines("a\nb\r\nc\rd"), ["a", "b", "c", "d"]);
+        assert_eq!(splitlines("a\n"), ["a"]);
+        assert_eq!(splitlines("a\n\n"), ["a", ""]);
+        assert_eq!(splitlines(""), Vec::<&str>::new());
+        assert_eq!(splitlines("a\u{2028}b\u{85}c\x0cd"), ["a", "b", "c", "d"]);
+        assert_eq!(splitlines("\n"), [""]);
     }
 
     #[test]

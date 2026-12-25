@@ -7,7 +7,7 @@ use keytune_core::i18n::SOURCE_LANGUAGE;
 
 /// As pastas `docs` onde procurar: ao lado do programa, no repositório e na pasta atual.
 pub fn directories() -> Vec<PathBuf> {
-    let beside = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("docs")));
+    let beside = keytune_core::paths::program_dir().map(|folder| folder.join("docs"));
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs");
     let current = std::env::current_dir().ok().map(|folder| folder.join("docs"));
     let mut unique: Vec<PathBuf> = Vec::new();
@@ -69,20 +69,8 @@ pub fn file_uri(path: &Path) -> String {
         _ => (String::new(), text.trim_start_matches('/').to_owned()),
     };
     address.push_str(&drive);
-    address.push_str(&percent_encode(&rest));
+    address.push_str(&keytune_core::url::quote(&rest, "/"));
     address
-}
-
-fn percent_encode(text: &str) -> String {
-    let mut encoded = String::with_capacity(text.len());
-    for byte in text.bytes() {
-        if byte.is_ascii_alphanumeric() || b"/_.-~".contains(&byte) {
-            encoded.push(char::from(byte));
-        } else {
-            encoded.push_str(&format!("%{byte:02X}"));
-        }
-    }
-    encoded
 }
 
 /// Parte de `target` antes de `?` ou `#`.

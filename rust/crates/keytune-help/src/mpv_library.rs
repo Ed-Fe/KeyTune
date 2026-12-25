@@ -47,17 +47,6 @@ impl MpvLibraryDiagnosis {
     }
 }
 
-/// Onde a biblioteca do MPV pode estar, como em `playback::mpv_folders`.
-pub fn search_folders() -> Vec<PathBuf> {
-    let mut folders: Vec<PathBuf> =
-        ["KEYTUNE_MPV_DIR", "MPV_HOME", "MPV_DLL_DIR"].iter().filter_map(std::env::var_os).map(PathBuf::from).collect();
-    if let Some(folder) = std::env::current_exe().ok().as_deref().and_then(Path::parent) {
-        folders.push(folder.join("mpv"));
-        folders.push(folder.to_owned());
-    }
-    folders
-}
-
 /// Os imports de um PE: (DLL importada, funções importadas por nome), na ordem do arquivo.
 pub type Imports = Vec<(String, Vec<String>)>;
 

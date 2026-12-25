@@ -64,7 +64,12 @@ fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
 /// A pasta dos scripts com os pacotes deles: a do programa ou a que o KeyTune em
 /// Python instala. Uma instalação antiga, sem algum pacote, não serve.
 fn scripts() -> Option<PathBuf> {
-    let installed = keytune_core::paths::storage_dir().join("resources").join("youtubejs");
+    scripts_in(&keytune_core::paths::storage_dir())
+}
+
+/// A mesma pasta, com os dados guardados em `storage`.
+pub fn scripts_in(storage: &Path) -> Option<PathBuf> {
+    let installed = storage.join("resources").join("youtubejs");
     let complete = |folder: &PathBuf| {
         let needed = ["resolve.mjs", "playback/account_stream.mjs", "node_modules/youtubei.js", "node_modules/googlevideo"];
         needed.iter().all(|name| folder.join(name).exists())

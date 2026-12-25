@@ -1,17 +1,16 @@
 //! Procurar a atualização no GitHub e baixar o arquivo, conferindo o SHA-256
 //! (`update/service.py`).
 
-use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 
 use crate::channels::{self, ALPHA};
 use crate::http::{self, Failure};
 use crate::portable;
 use crate::release::{self, Context, UpdateInfo};
 use crate::{Cancel, Result, UpdateError};
+use keytune_core::hash::sha256_file;
 use keytune_core::i18n::tr;
 
 pub const REPOSITORY_OWNER_ENV: &str = "MEDIA_PLAYER_UPDATE_REPOSITORY_OWNER";
@@ -115,19 +114,6 @@ pub struct Progress {
     pub message: String,
 }
 
-pub fn sha256_of(path: &Path) -> std::io::Result<String> {
-    let mut file = std::fs::File::open(path)?;
-    let mut digest = Sha256::new();
-    let mut buffer = vec![0; 256 * 1024];
-    loop {
-        match file.read(&mut buffer)? {
-            0 => break,
-            length => digest.update(&buffer[..length]),
-        }
-    }
-    Ok(digest.finalize().iter().map(|byte| format!("{byte:02x}")).collect())
-}
-
 fn download_failed() -> UpdateError {
     UpdateError::failed(tr("Não foi possível baixar a atualização."))
 }
@@ -193,7 +179,7 @@ fn download_into(
     let expected = release::parse_checksum(&text.chars().take(MAX_CHECKSUM_BYTES).collect::<String>())
         .ok_or_else(integrity_unavailable)?;
     cancel.check()?;
-    let actual = sha256_of(&target).map_err(|_| UpdateError::failed(tr("O arquivo baixado não pôde ser validado.")))?;
+    let actual = sha256_file(&target).map_err(|_| UpdateError::failed(tr("O arquivo baixado não pôde ser validado.")))?;
     if !actual.eq_ignore_ascii_case(&expected) {
         return Err(UpdateError::failed(tr("O arquivo baixado não pôde ser validado.")));
     }
@@ -352,7 +338,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let file = folder.path().join("a.bin");
         std::fs::write(&file, b"abc").unwrap();
-        assert_eq!(sha256_of(&file).unwrap(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        assert_eq!(sha256_file(&file).unwrap(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     }
 
     #[test]

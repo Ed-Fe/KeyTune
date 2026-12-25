@@ -218,7 +218,7 @@ impl PortableRuntime {
     /// Ao lado do programa instalado; numa compilação de desenvolvimento, na pasta `build/`
     /// do repositório (`scripts/build_portable_plugin_runtime.py develop`).
     pub fn discover() -> Self {
-        let installed = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf));
+        let installed = keytune_core::paths::program_dir();
         if let Some(folder) = installed.filter(|folder| folder.join("portable_plugins").is_dir()) {
             return Self {
                 directory: Some(folder.join("portable_plugins")),

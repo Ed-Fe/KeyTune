@@ -64,15 +64,7 @@ fn agent() -> &'static Agent {
 
 /// Só letras, números e `-_.~` passam sem mudar.
 pub fn encode(text: &str) -> String {
-    let mut result = String::with_capacity(text.len());
-    for byte in text.bytes() {
-        if byte.is_ascii_alphanumeric() || b"-_.~".contains(&byte) {
-            result.push(byte as char);
-        } else {
-            result.push_str(&format!("%{byte:02X}"));
-        }
-    }
-    result
+    keytune_core::url::quote(text, "")
 }
 
 /// O endereço com os parâmetros preenchidos; os vazios ficam de fora.

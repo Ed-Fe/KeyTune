@@ -524,11 +524,6 @@ impl Playlist {
         self.select_with(index, true, true)
     }
 
-    pub fn select_path(&mut self, path: &str) -> Option<&str> {
-        let index = self.index_of(path)?;
-        self.select(index)
-    }
-
     fn select_with(&mut self, index: usize, reset_order: bool, record: bool) -> Option<&str> {
         if self.items.is_empty() {
             self.clear();

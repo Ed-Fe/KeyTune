@@ -72,37 +72,10 @@ use keytune_core::{i18n, paths, storage};
 
 /// A pasta das traduções: ao lado do programa ou, no desenvolvimento, no repositório.
 fn locale_dir() -> PathBuf {
-    let beside = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("locale")));
+    let beside = paths::program_dir().map(|folder| folder.join("locale"));
     beside
         .filter(|folder| folder.is_dir())
         .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../locale")))
-}
-
-fn system_language() -> String {
-    ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"]
-        .iter()
-        .find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
-        .or_else(platform_language)
-        .unwrap_or_default()
-}
-
-#[cfg(windows)]
-fn platform_language() -> Option<String> {
-    unsafe extern "system" {
-        fn GetUserDefaultLocaleName(name: *mut u16, size: i32) -> i32;
-    }
-    let mut name = [0u16; 85];
-    // SAFETY: o tamanho passado é o do vetor; a função escreve no máximo isso.
-    let length = unsafe { GetUserDefaultLocaleName(name.as_mut_ptr(), name.len() as i32) };
-    usize::try_from(length - 1)
-        .ok()
-        .filter(|length| *length > 0)
-        .map(|length| String::from_utf16_lossy(&name[..length]))
-}
-
-#[cfg(not(windows))]
-fn platform_language() -> Option<String> {
-    None
 }
 
 fn main() {
@@ -113,7 +86,7 @@ fn main() {
     let settings = Settings::load(&folder);
     help::prepare(&folder, &settings);
     let language = match settings.text("language") {
-        "" => system_language(),
+        "" => i18n::system_language(),
         chosen => chosen.to_owned(),
     };
     i18n::activate(&locale_dir(), &language);

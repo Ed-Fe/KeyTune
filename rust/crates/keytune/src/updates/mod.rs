@@ -6,7 +6,7 @@
 
 mod available;
 mod download;
-mod reader;
+pub(crate) mod reader;
 mod texts;
 
 use std::path::Path;
@@ -86,10 +86,7 @@ fn warn_about_portable_storage() {
             portable_path = portable_path.display(),
             local_path = local_path.display()
         );
-        MessageDialog::builder(&app.ui.frame, &text, &tr("Versão portátil"))
-            .with_style(MessageDialogStyle::OK | MessageDialogStyle::IconWarning)
-            .build()
-            .show_modal();
+        dialogs::warn(&app.ui.frame, &tr("Versão portátil"), &text);
     });
 }
 
@@ -113,7 +110,7 @@ pub fn route_link(paths: &[String], folder: &Path) -> bool {
 fn warn_without_browser(folder: &Path) {
     let settings = keytune_core::settings::Settings::load(folder);
     let chosen = settings.text("language");
-    let language = if chosen.is_empty() { crate::system_language() } else { chosen.to_owned() };
+    let language = if chosen.is_empty() { keytune_core::i18n::system_language() } else { chosen.to_owned() };
     keytune_core::i18n::activate(&crate::locale_dir(), &language);
     show_error_box(&links::no_browser_message());
 }
@@ -149,10 +146,7 @@ fn warn_about_failed_update(app: &Rc<App>, failed: &pending::PendingUpdate) {
 
 /// Uma caixa de mensagem com o título "Atualizações".
 fn notify(app: &App, text: &str, icon: MessageDialogStyle) {
-    MessageDialog::builder(&app.ui.frame, text, &tr("Atualizações"))
-        .with_style(MessageDialogStyle::OK | icon)
-        .build()
-        .show_modal();
+    dialogs::message(&app.ui.frame, &tr("Atualizações"), text, icon);
 }
 
 /// Vê se há versão nova. `manual` é o pedido do menu; o automático só fala se houver.
