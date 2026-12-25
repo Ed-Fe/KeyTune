@@ -47,7 +47,7 @@ fn item(entry: Entry, text: String, enabled: bool) -> Item {
 /// "Reproduzir playlist com AutoDJ" e "AutoDJ desta playlist...", para a lista de `tab`.
 pub fn start_items(app: &App, tab: usize) -> Vec<Item> {
     let state = app.state.borrow();
-    let Some(found) = state.tabs.get(tab).filter(|found| found.screen.is_none()) else { return Vec::new() };
+    let Some(found) = state.tabs.get(tab).filter(|found| found.is_playlist()) else { return Vec::new() };
     let playlist = &found.playlist;
     let effective = settings::resolve(&state.settings, &playlist.autodj);
     vec![

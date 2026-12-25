@@ -34,7 +34,7 @@ mod view;
 pub use failed::{is_failed as next_failed, remember as remember_failed_next};
 /// Um item do AutoDJ no menu de ações da lista.
 pub use menu::Item as MenuEntry;
-pub use mix::Prepared;
+pub use mix::{Prepared, mix_filters};
 /// Para a ponte dos plugins (`media.analyze`): a mesma análise do AutoDJ, com o mesmo cache.
 pub use prepare::{Youtube, analyze_media};
 pub use state::service as analysis_service;
@@ -123,7 +123,7 @@ fn forget_closed_tabs(app: &App) {
 fn remember_played(app: &App) {
     let mut state = app.state.borrow_mut();
     for tab in &mut state.tabs {
-        if tab.screen.is_some() || !session::is_session(&tab.playlist) {
+        if tab.is_screen() || !session::is_session(&tab.playlist) {
             continue;
         }
         let key = panel::key(&tab.rows);
@@ -140,7 +140,7 @@ pub fn update_menu(app: &App) {
     let visible = app.visible_tab();
     let is_session = {
         let state = app.state.borrow();
-        state.tabs.get(visible).is_some_and(|tab| tab.screen.is_none() && session::is_session(&tab.playlist))
+        state.tabs.get(visible).is_some_and(|tab| tab.is_playlist() && session::is_session(&tab.playlist))
     };
     if let (Some(bar), Some(id)) = (app.ui.frame.get_menu_bar(), crate::menu::id_for("stop_autodj")) {
         bar.enable_item(id, is_session);
@@ -155,8 +155,7 @@ pub fn on_key(app: &Rc<App>, tab: usize, shortcut: &str) -> Option<bool> {
     let backward = shortcut == "Shift+Tab";
     let (page, panel) = {
         let state = app.state.borrow();
-        let found =
-            state.tabs.get(tab).filter(|found| found.screen.is_none() && session::is_session(&found.playlist))?;
+        let found = state.tabs.get(tab).filter(|found| found.is_playlist() && session::is_session(&found.playlist))?;
         (found.page, panel::of(&found.rows).filter(|panel| panel.is_shown())?)
     };
     if panel.contains_focus() {

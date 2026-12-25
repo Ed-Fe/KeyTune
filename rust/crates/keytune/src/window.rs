@@ -95,7 +95,7 @@ impl App {
         let state = self.state.borrow();
         let mut playlist = Playlist::new(tr!(
             "Playlist {number}",
-            number = state.tabs.iter().filter(|tab| tab.screen.is_none()).count() + 1
+            number = state.tabs.iter().filter(|tab| tab.is_playlist()).count() + 1
         ));
         playlist.set_shuffle(state.settings.bool("shuffle_new_playlists"));
         playlist.set_repeat_mode(state.settings.text("repeat_mode_new_playlists"));
@@ -353,8 +353,10 @@ impl App {
     /// Põe o foco no que a aba à vista tem para usar: a lista, nas telas, ou a área do player.
     pub(crate) fn focus_visible_tab(&self) {
         let tab = self.visible_tab();
-        let is_screen = self.state.borrow().tabs.get(tab).is_some_and(|tab| tab.screen.is_some());
-        if let Some(page) = self.page(tab) {
+        let is_screen = self.state.borrow().tabs.get(tab).is_some_and(Tab::is_screen);
+        if !self.focus_equalizer(tab)
+            && let Some(page) = self.page(tab)
+        {
             if is_screen { page.list.set_focus() } else { page.surface.set_focus() }
         }
     }

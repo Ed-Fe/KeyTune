@@ -222,7 +222,7 @@ pub fn maybe_fill(app: &Rc<App>, tab: usize) {
     }
     let step = {
         let state = app.state.borrow();
-        let Some(found) = state.tabs.get(tab).filter(|found| found.screen.is_none()) else { return };
+        let Some(found) = state.tabs.get(tab).filter(|found| found.is_playlist()) else { return };
         let playlist = &found.playlist;
         let key = panel::key(&found.rows);
         let needed = session::needed(playlist);

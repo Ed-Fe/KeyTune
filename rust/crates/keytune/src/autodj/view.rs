@@ -104,7 +104,7 @@ pub fn refresh(app: &App, tab: usize) {
     let service = state::service();
     let (rows, list, summary) = {
         let state = app.state.borrow();
-        let Some(found) = state.tabs.get(tab).filter(|found| found.screen.is_none()) else { return };
+        let Some(found) = state.tabs.get(tab).filter(|found| found.is_playlist()) else { return };
         let fetching = state::with(|shared| shared.fills.contains_key(&panel::key(&found.rows)));
         (found.rows.clone(), found.page.list, summarize(&found.playlist, &state, service.as_ref(), fetching))
     };

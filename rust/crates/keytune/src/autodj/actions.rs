@@ -26,7 +26,7 @@ fn session_tab(app: &App) -> Option<usize> {
     let tab = app.visible_tab();
     let is_session = {
         let state = app.state.borrow();
-        state.tabs.get(tab).is_some_and(|found| found.screen.is_none() && session::is_session(&found.playlist))
+        state.tabs.get(tab).is_some_and(|found| found.is_playlist() && session::is_session(&found.playlist))
     };
     if !is_session {
         no_session(app);
@@ -127,7 +127,7 @@ fn set_enabled(app: &Rc<App>, enabled: bool) {
         state
             .tabs
             .get(app.visible_tab())
-            .filter(|found| found.screen.is_none())
+            .filter(|found| found.is_playlist())
             .and_then(|found| found.playlist.autodj.enabled.map(|own| (own, found.playlist.title.clone())))
     };
     if let Some((own, title)) = own.filter(|(own, _)| *own != enabled) {
@@ -153,7 +153,7 @@ fn start_error(app: &App) -> Option<String> {
         loading: crate::files::adding_to_playlist(),
     };
     let state = app.state.borrow();
-    let found = state.tabs.get(app.visible_tab()).filter(|found| found.screen.is_none());
+    let found = state.tabs.get(app.visible_tab()).filter(|found| found.is_playlist());
     match found {
         Some(found) => {
             let effective = settings::resolve(&state.settings, &found.playlist.autodj);
@@ -333,7 +333,7 @@ pub fn open_dialog(app: &Rc<App>) {
         state
             .tabs
             .get(tab)
-            .filter(|found| found.screen.is_none() && !found.playlist.is_folder_tab())
+            .filter(|found| found.is_playlist() && !found.playlist.is_folder_tab())
             .map(|found| (found.playlist.title.clone(), found.playlist.autodj.clone(), state.settings.clone()))
     };
     let Some((title, current, preferences)) = found else {

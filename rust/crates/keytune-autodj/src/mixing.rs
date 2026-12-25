@@ -2,9 +2,13 @@
 //!
 //! As curvas somam potência constante: a que entra sobe com o seno e a que
 //! sai desce com o cosseno. Os cortes de graves e médios do Python valem 0 dB
-//! em todos os perfis, então o equalizador da mistura não muda o som.
+//! em todos os perfis, então o equalizador da mistura não muda o som. O código
+//! que os move durante a passagem existe e vale no dia em que um perfil cortar.
 
 use crate::planner::Profile;
+
+/// Abaixo disto o ganho vale zero: não há o que filtrar.
+const GAIN_THRESHOLD: f64 = 0.01;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MixValues {
@@ -42,9 +46,18 @@ pub fn smoothstep(value: f64, start: f64, end: f64) -> f64 {
     normalized * normalized * (3.0 - 2.0 * normalized)
 }
 
+/// O perfil corta graves ou médios durante a mistura. Hoje nenhum corta.
+pub fn uses_mix_equalizer(profile: Profile) -> bool {
+    let settings = settings(profile);
+    settings.bass_cut_db.abs() >= GAIN_THRESHOLD || settings.mid_cut_db.abs() >= GAIN_THRESHOLD
+}
+
 /// O volume de cada faixa quando a mistura andou `progress` (0 a 1).
 pub fn mix_values(progress: f64, profile: Profile) -> MixValues {
-    let settings = settings(profile);
+    values_for(progress, &settings(profile))
+}
+
+fn values_for(progress: f64, settings: &MixProfile) -> MixValues {
     let progress = if progress.is_nan() { 0.0 } else { progress.clamp(0.0, 1.0) };
     let volume_progress = smoothstep(progress, settings.volume_fade_start, settings.volume_fade_end);
     let angle = std::f64::consts::FRAC_PI_2 * volume_progress;
@@ -64,13 +77,37 @@ pub fn mix_values(progress: f64, profile: Profile) -> MixValues {
 
 /// Os filtros do equalizador da mistura; vazio quando os ganhos são nulos.
 pub fn build_mix_filters(bass_gain_db: f64, mid_gain_db: f64) -> Vec<String> {
-    if bass_gain_db.abs() < 0.01 && mid_gain_db.abs() < 0.01 {
+    if bass_gain_db.abs() < GAIN_THRESHOLD && mid_gain_db.abs() < GAIN_THRESHOLD {
         return Vec::new();
     }
-    vec![
-        format!("equalizer@autodj_bass_80=f=80:t=q:w=1:g={bass_gain_db:.2}"),
-        format!("equalizer@autodj_bass_180=f=180:t=q:w=1:g={:.2}", bass_gain_db * 0.7),
-        format!("equalizer@autodj_mid=f=1200:t=q:w=0.8:g={mid_gain_db:.2}"),
+    named_mix_filters(bass_gain_db, mid_gain_db)
+}
+
+/// Os mesmos filtros todos em 0 dB, que ficam na cadeia durante a mistura para o player
+/// mover o ganho deles. Sem isto não há para onde mandar os comandos: no Python, o
+/// filtro de ganhos nulos sai vazio e os comandos nunca chegam a ninguém.
+pub fn neutral_mix_filters() -> Vec<String> {
+    named_mix_filters(0.0, 0.0)
+}
+
+/// Como cada filtro é aberto, na ordem de [`mix_filter_gains`].
+const MIX_FILTER_SHAPES: [&str; 3] = ["f=80:t=q:w=1", "f=180:t=q:w=1", "f=1200:t=q:w=0.8"];
+
+fn named_mix_filters(bass_gain_db: f64, mid_gain_db: f64) -> Vec<String> {
+    mix_filter_gains(bass_gain_db, mid_gain_db)
+        .iter()
+        .zip(MIX_FILTER_SHAPES)
+        .map(|((target, gain), shape)| format!("{target}={shape}:g={gain:.2}"))
+        .collect()
+}
+
+/// O ganho de cada filtro do grupo `autodj_mix` para os graves e médios dados:
+/// (nome da entrada na cadeia, ganho em dB). Os graves mexem em duas bandas.
+pub fn mix_filter_gains(bass_gain_db: f64, mid_gain_db: f64) -> [(&'static str, f64); 3] {
+    [
+        ("equalizer@autodj_bass_80", bass_gain_db),
+        ("equalizer@autodj_bass_180", bass_gain_db * 0.7),
+        ("equalizer@autodj_mid", mid_gain_db),
     ]
 }
 
@@ -133,6 +170,62 @@ mod tests {
     #[test]
     fn a_neutral_mix_adds_no_filters() {
         assert!(build_mix_filters(0.0, 0.0).is_empty());
+    }
+
+    #[test]
+    fn the_neutral_group_has_the_three_named_entries_at_zero() {
+        assert_eq!(
+            neutral_mix_filters(),
+            [
+                "equalizer@autodj_bass_80=f=80:t=q:w=1:g=0.00",
+                "equalizer@autodj_bass_180=f=180:t=q:w=1:g=0.00",
+                "equalizer@autodj_mid=f=1200:t=q:w=0.8:g=0.00",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_gains_go_to_the_entries_of_the_filters() {
+        let gains = mix_filter_gains(-10.0, -3.0);
+        assert_eq!(gains[0], ("equalizer@autodj_bass_80", -10.0));
+        assert_eq!(gains[1], ("equalizer@autodj_bass_180", -7.0));
+        assert_eq!(gains[2], ("equalizer@autodj_mid", -3.0));
+        // Os nomes são os mesmos dos filtros da cadeia.
+        for (filter, (target, _)) in neutral_mix_filters().iter().zip(mix_filter_gains(0.0, 0.0)) {
+            assert!(filter.starts_with(&format!("{target}=")), "{filter}");
+        }
+    }
+
+    #[test]
+    fn no_profile_cuts_the_mix_today() {
+        for profile in Profile::ALL {
+            assert!(!uses_mix_equalizer(profile));
+        }
+    }
+
+    #[test]
+    fn the_cuts_swap_between_the_tracks_as_the_mix_goes() {
+        let cutting = MixProfile { bass_cut_db: -12.0, mid_cut_db: -3.0, ..settings(Profile::Smooth) };
+        // No começo a faixa que entra está cortada e a que sai, inteira.
+        let start = values_for(0.0, &cutting);
+        assert_eq!((start.incoming_bass_db, start.outgoing_bass_db), (-12.0, 0.0));
+        assert_eq!((start.incoming_mid_db, start.outgoing_mid_db), (-3.0, 0.0));
+        // No fim é o contrário nos graves; os médios da que sai ficam cortados também.
+        let end = values_for(1.0, &cutting);
+        assert_eq!((end.incoming_bass_db, end.outgoing_bass_db), (0.0, -12.0));
+        assert_eq!((end.incoming_mid_db, end.outgoing_mid_db), (0.0, -3.0));
+        // Na troca dos graves (meio da faixa, no perfil suave) os cortes se cruzam.
+        let middle = values_for(0.5, &cutting);
+        assert!((middle.incoming_bass_db + 6.0).abs() < 1e-9, "{}", middle.incoming_bass_db);
+        assert!((middle.outgoing_bass_db + 6.0).abs() < 1e-9, "{}", middle.outgoing_bass_db);
+        // O corte da que entra só diminui; o da que sai só aumenta.
+        let mut previous = values_for(0.0, &cutting);
+        for step in 1..=20 {
+            let now = values_for(f64::from(step) / 20.0, &cutting);
+            assert!(now.incoming_bass_db >= previous.incoming_bass_db);
+            assert!(now.outgoing_bass_db <= previous.outgoing_bass_db);
+            previous = now;
+        }
     }
 
     #[test]

@@ -11,7 +11,7 @@ use keytune_core::tr;
 use keytune_net::music::Rating;
 use wxdragon::prelude::*;
 
-use crate::app::{AbStart, App, Notice, SleepTimer, State, clock, focused_row, select_row, selected_rows};
+use crate::app::{AbStart, App, Notice, SleepTimer, State, Tab, clock, focused_row, select_row, selected_rows};
 use crate::dialogs::{self, ListAnswer};
 use crate::files::OpenMode;
 use crate::keys::Key;
@@ -89,6 +89,7 @@ impl App {
                 .or_else(|| self.on_explorer_key(key, &shortcut))
                 .or_else(|| crate::autodj::on_key(self, tab, &shortcut))
         });
+        let own = own.or_else(|| self.on_equalizer_key(tab, key));
         if let Some(handled) = own.or_else(|| self.on_screen_key(tab, key)) {
             return handled;
         }
@@ -232,11 +233,7 @@ impl App {
             "choose_subtitle" => self.choose_subtitle(),
             "load_subtitle" => self.load_subtitle(),
             "toggle_read_subtitles" => self.toggle_read_subtitles(),
-            "toggle_volume_normalization" => self.toggle_sound(
-                "audio_normalization_enabled",
-                "Normalização de volume ligada.",
-                "Normalização de volume desligada.",
-            ),
+            "toggle_volume_normalization" => self.toggle_normalization(),
             "toggle_skip_silence" => {
                 self.toggle_sound(
                     "audio_skip_silence_enabled",
@@ -367,11 +364,15 @@ impl App {
         // `change_selection` não avisa a troca: quem fala é esta função.
         self.ui.notebook.change_selection(tab);
         self.refresh_list(tab);
-        let is_screen = self.state.borrow().tabs.get(tab).is_some_and(|tab| tab.screen.is_some());
-        if let Some(page) = self.page(tab) {
+        let is_screen = self.state.borrow().tabs.get(tab).is_some_and(Tab::is_screen);
+        if !self.focus_equalizer(tab)
+            && let Some(page) = self.page(tab)
+        {
             if is_screen { page.list.set_focus() } else { page.surface.set_focus() }
         }
-        if announce && is_screen {
+        if announce && self.equalizer_tab(tab).is_some() {
+            self.announce(tr("Aba Equalizador."), Notice::Navigation);
+        } else if announce && is_screen {
             let title = self.state.borrow().tabs[tab].playlist.title.clone();
             self.announce(tr!("Aba {num}: {title}.", num = tab + 1, title = title), Notice::Navigation);
         } else if announce {
@@ -393,6 +394,7 @@ impl App {
         let tab = self.visible_tab();
         let title = self.state.borrow().tabs[tab].playlist.title.clone();
         let is_playing = self.state.borrow().playing_tab == tab;
+        let (back, equalizer_panel) = self.equalizer_closing(tab);
         if is_playing {
             let mut state = self.state.borrow_mut();
             state.resolving = None;
@@ -404,7 +406,7 @@ impl App {
         // Sem nenhuma playlist não há onde tocar.
         let is_last = {
             let state = self.state.borrow();
-            !state.tabs.iter().enumerate().any(|(index, other)| index != tab && other.screen.is_none())
+            !state.tabs.iter().enumerate().any(|(index, other)| index != tab && other.is_playlist())
         };
         if is_last {
             self.add_silent_tab();
@@ -416,14 +418,18 @@ impl App {
                 state.playing_tab -= 1;
             }
             state.playing_tab = state.playing_tab.min(state.tabs.len() - 1);
-            if state.tabs[state.playing_tab].screen.is_some() {
-                state.playing_tab = state.tabs.iter().position(|tab| tab.screen.is_none()).unwrap_or(0);
+            if state.tabs[state.playing_tab].is_screen() {
+                state.playing_tab = state.tabs.iter().position(Tab::is_playlist).unwrap_or(0);
             }
         }
         self.ui.notebook.remove_page(tab);
+        if let Some(panel) = equalizer_panel {
+            panel.destroy();
+        }
         self.play_sound(Sound::TabClosed);
-        let next = tab.min(self.state.borrow().tabs.len() - 1);
+        let next = back.target(tab, self.state.borrow().tabs.len());
         self.show_tab(next, false);
+        self.restore_focus_after(back, next);
         self.refresh_title();
         self.refresh_time();
         let text = if is_last {
@@ -476,7 +482,7 @@ impl App {
     fn toggle_navigation(&self) {
         let tab = self.visible_tab();
         // Nas abas de rádios e podcasts o Tab comum já anda entre os campos.
-        let is_screen = self.state.borrow().tabs[tab].screen.is_some();
+        let is_screen = self.state.borrow().tabs[tab].is_screen();
         let Some(page) = self.page(tab).filter(|_| !is_screen) else { return };
         if page.list.has_focus() {
             page.surface.set_focus();
@@ -786,7 +792,7 @@ impl App {
         } else {
             let state = self.state.borrow();
             let tab = &state.tabs[self.visible_tab()];
-            tab.screen.is_none() && !tab.playlist.is_empty()
+            tab.is_playlist() && !tab.playlist.is_empty()
         };
         if !has_items {
             self.announce(tr("Não há itens para localizar nesta aba."), Notice::Errors);
@@ -980,12 +986,6 @@ impl App {
         self.announce(text, Notice::State);
     }
 
-    /// Troca o preset da aba, se ela tem o dela, ou o geral.
-    pub fn use_preset(&self, id: &str, name: &str) {
-        self.select_preset(id);
-        self.announce(tr!("Equalizador: {name}.", name = name), Notice::State);
-    }
-
     pub fn select_preset(&self, id: &str) {
         {
             let mut state = self.state.borrow_mut();
@@ -1000,36 +1000,6 @@ impl App {
         }
         self.save_settings();
         self.apply_filters();
-    }
-
-    fn presets(&self) -> (Vec<(String, String)>, Option<usize>) {
-        let state = self.state.borrow();
-        let presets: Vec<(String, String)> = keytune_core::sound::presets(&state.settings)
-            .into_iter()
-            .map(|preset| {
-                let name = if preset.id.starts_with("builtin:") { tr(&preset.name) } else { preset.name };
-                (preset.id, name)
-            })
-            .collect();
-        let playlist = state.playing();
-        let (enabled, id) = if playlist.equalizer_custom {
-            (playlist.equalizer_enabled, playlist.equalizer_preset_id.as_str())
-        } else {
-            (state.settings.bool("equalizer_enabled"), state.settings.text("equalizer_preset_id"))
-        };
-        let current = presets.iter().position(|(preset, _)| preset == id).filter(|_| enabled);
-        (presets, current)
-    }
-
-    fn step_preset(&self, forward: bool) {
-        let (presets, current) = self.presets();
-        let count = presets.len();
-        let index = match current {
-            None => 0,
-            Some(index) if forward => (index + 1) % count,
-            Some(index) => (index + count - 1) % count,
-        };
-        self.use_preset(&presets[index].0, &presets[index].1);
     }
 
     pub fn disable_equalizer(&self) {

@@ -202,7 +202,7 @@ fn playback_control(app: &Rc<App>, arguments: &Value) -> Result<Value, HostError
 
 fn playlists(app: &Rc<App>) -> Value {
     let state = app.state.borrow();
-    let all = state.tabs.iter().enumerate().filter(|(_, tab)| tab.screen.is_none());
+    let all = state.tabs.iter().enumerate().filter(|(_, tab)| tab.is_playlist());
     Value::Array(all.map(|(index, tab)| playlist_value(index, &tab.playlist)).collect())
 }
 
@@ -226,7 +226,7 @@ fn add_to_playlist(app: &Rc<App>, arguments: &Value) -> Result<Value, HostError>
     };
     let missing = || HostError::value("Playlist de destino inexistente.");
     let tab = tab
-        .filter(|tab| app.state.borrow().tabs.get(*tab).is_some_and(|entry| entry.screen.is_none()))
+        .filter(|tab| app.state.borrow().tabs.get(*tab).is_some_and(|entry| entry.is_playlist()))
         .ok_or_else(missing)?;
     let added = app.state.borrow_mut().tabs[tab].playlist.append(paths.into_iter().map(|path| (path, None))).len();
     app.refresh_list(tab);

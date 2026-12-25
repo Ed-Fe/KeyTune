@@ -8,9 +8,10 @@ mod chapters;
 mod deck;
 mod ffi;
 mod player;
+mod preload;
 mod silence;
 
 pub use chapters::Chapter;
-pub use deck::{Deck, DeckEvent, DeviceChange, Mix, MixLevels, Slot};
+pub use deck::{Deck, DeckEvent, DeviceChange, FilterGains, Mix, MixFilters, MixLevels, Slot};
 pub use ffi::{LoadError, Mpv, find_library, search_folders};
 pub use player::{Event, Media, OutputDevice, Player, PlayerOptions, State, Track};

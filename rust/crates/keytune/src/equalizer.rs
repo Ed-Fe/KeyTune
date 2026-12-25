@@ -1,8 +1,8 @@
-//! O equalizador: escolher, criar, editar e excluir presets. A janela está em `window`.
+//! O equalizador: escolher, criar, editar e excluir presets. A aba está em `tab`.
 
-mod window;
+mod tab;
 
-use std::rc::Rc;
+pub use tab::EqualizerTab;
 
 use keytune_core::i18n::tr;
 use keytune_core::settings::custom_preset_id;
@@ -50,37 +50,94 @@ fn free_name(base: &str, presets: &[Preset]) -> String {
     names.into_iter().find(|name| !taken(name)).unwrap_or_default()
 }
 
+/// O preset a que o próximo giro do dial leva. `current` é a linha do preset que está escolhido,
+/// com o equalizador ligado ou não; `step` é 1 ou -1. Desligado, o primeiro giro só liga no preset
+/// que já estava escolhido.
+fn dial_index(count: usize, current: Option<usize>, enabled: bool, step: isize) -> Option<usize> {
+    if count == 0 {
+        return None;
+    }
+    Some(match current {
+        Some(index) if !enabled => index,
+        Some(index) => (index as isize + step).rem_euclid(count as isize) as usize,
+        None => 0,
+    })
+}
+
+/// "Rock, 3 de 12."
+fn dial_text(name: &str, index: usize, total: usize) -> String {
+    tr!("{name}, {position} de {total}.", name = name, position = index + 1, total = total)
+}
+
+/// O texto que diz o que a normalização de volume faz, ligada ou desligada.
+fn normalization_text(on: bool) -> String {
+    tr(if on {
+        "Mídias gravadas baixo e alto tocam com volume parecido."
+    } else {
+        "Cada mídia toca com o volume original."
+    })
+}
+
 impl App {
-    pub fn show_equalizer(self: &Rc<Self>) {
-        window::open(self);
+    /// Passa ao preset vizinho, como quem gira o dial de um rádio; liga o equalizador se preciso.
+    pub(crate) fn step_preset(&self, forward: bool) {
+        if !tab::is_available() {
+            self.announce(tr("O equalizador não está disponível nesta instalação."), Notice::Errors);
+            return;
+        }
+        let (presets, current, enabled) = {
+            let state = self.state.borrow();
+            let presets = keytune_core::sound::presets(&state.settings);
+            let playlist = state.playing();
+            let (enabled, id) = if playlist.equalizer_custom {
+                (playlist.equalizer_enabled, playlist.equalizer_preset_id.as_str())
+            } else {
+                (state.settings.bool("equalizer_enabled"), state.settings.text("equalizer_preset_id"))
+            };
+            let current = presets.iter().position(|preset| preset.id == id);
+            (presets, current, enabled)
+        };
+        let Some(index) = dial_index(presets.len(), current, enabled, if forward { 1 } else { -1 }) else { return };
+        self.select_preset(&presets[index].id);
+        self.announce(dial_text(&shown_name(&presets[index]), index, presets.len()), Notice::State);
     }
 
     /// Liga ou desliga a normalização de volume ou o pular silêncio, e diz como ficou.
-    fn set_sound_flag(&self, key: &str, on: bool) {
+    pub(crate) fn set_sound_flag(&self, key: &str, on: bool) {
         if self.state.borrow().settings.bool(key) == on {
             return;
         }
         if key == "audio_normalization_enabled" {
-            self.toggle_sound(key, "Normalização de volume ligada.", "Normalização de volume desligada.");
+            self.set_setting(key, on);
+            self.apply_filters();
+            let message =
+                tr(if on { "Normalização de volume ligada." } else { "Normalização de volume desligada." });
+            self.announce(format!("{message} {}", normalization_text(on)), Notice::State);
         } else {
             let enabled = "Pular silêncio ligado. As pausas longas passam rápido; rádios ao vivo tocam normal.";
             self.toggle_sound(key, enabled, "Pular silêncio desligado.");
         }
     }
 
+    /// A normalização de volume vira o contrário do que está.
+    pub(crate) fn toggle_normalization(&self) {
+        let on = !self.state.borrow().settings.bool("audio_normalization_enabled");
+        self.set_sound_flag("audio_normalization_enabled", on);
+    }
+
     /// A aba que toca ganha um equalizador só dela, igual ao geral, ou volta a seguir o geral.
-    fn toggle_own_equalizer(&self) {
-        let (own, title) = {
+    fn set_own_equalizer(&self, own: bool) {
+        let title = {
             let mut state = self.state.borrow_mut();
             let enabled = state.settings.bool("equalizer_enabled");
             let preset = state.settings.text("equalizer_preset_id").to_owned();
             let playlist = state.playing_mut();
-            playlist.equalizer_custom = !playlist.equalizer_custom;
-            if playlist.equalizer_custom {
+            playlist.equalizer_custom = own;
+            if own {
                 playlist.equalizer_enabled = enabled;
                 playlist.equalizer_preset_id = preset;
             }
-            (playlist.equalizer_custom, playlist.title.clone())
+            playlist.title.clone()
         };
         self.apply_filters();
         let text = if own {
@@ -224,6 +281,38 @@ mod tests {
         assert_eq!(BANDS.len(), catalog().frequencies_hz.len());
         let presets = keytune_core::sound::presets(&keytune_core::settings::Settings::default());
         assert_eq!((free_name("Meu", &presets), free_name("padrão", &presets)), ("Meu".into(), "padrão 2".into()));
+    }
+
+    #[test]
+    fn the_dial_turns_from_the_chosen_preset_and_wraps_around() {
+        assert_eq!(dial_index(5, Some(2), true, 1), Some(3));
+        assert_eq!(dial_index(5, Some(4), true, 1), Some(0));
+        assert_eq!(dial_index(5, Some(0), true, -1), Some(4));
+        assert_eq!(dial_index(1, Some(0), true, 1), Some(0));
+    }
+
+    #[test]
+    fn the_first_turn_of_a_switched_off_equalizer_only_switches_it_on() {
+        assert_eq!(dial_index(5, Some(3), false, 1), Some(3));
+        assert_eq!(dial_index(5, Some(3), false, -1), Some(3));
+    }
+
+    #[test]
+    fn an_unknown_preset_or_no_presets_start_the_dial_at_the_top() {
+        assert_eq!(dial_index(5, None, true, 1), Some(0));
+        assert_eq!(dial_index(5, None, false, -1), Some(0));
+        assert_eq!(dial_index(0, None, true, 1), None);
+    }
+
+    #[test]
+    fn the_dial_says_the_name_and_the_position() {
+        assert_eq!(dial_text("Rock", 2, 12), "Rock, 3 de 12.");
+    }
+
+    #[test]
+    fn normalization_says_what_it_does() {
+        assert_eq!(normalization_text(true), "Mídias gravadas baixo e alto tocam com volume parecido.");
+        assert_eq!(normalization_text(false), "Cada mídia toca com o volume original.");
     }
 
     #[test]

@@ -10,11 +10,14 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use keytune_audio::{Event, Media, Mix, MixLevels, Player, PlayerOptions};
-use keytune_autodj::mixing::{incoming_gain_at, mix_duration_ms, mix_values};
+use keytune_audio::{Event, Media, Mix, MixFilters, MixLevels, Player, PlayerOptions};
+use keytune_autodj::mixing::{
+    incoming_gain_at, mix_duration_ms, mix_filter_gains, mix_values, neutral_mix_filters, uses_mix_equalizer,
+};
 use keytune_autodj::{AudioAnalysis, Profile, TransitionPlan, effects};
 use keytune_core::constants::{REPEAT_ALL, REPEAT_ONE, REPEAT_STOP};
 use keytune_core::playlist::Direction;
+use keytune_core::sound::MIX_LABEL;
 use wxdragon::prelude::*;
 
 use super::jobs;
@@ -94,6 +97,8 @@ pub fn manual_span(
 /// faixas); `replaygain` o desliga só nas faixas que têm ReplayGain gravado.
 pub fn build_mix(span: &Span, plan: &TransitionPlan, profile: Profile, neutral: bool, replaygain: bool) -> Mix {
     let gain_db = if neutral { 0.0 } else { plan.incoming_gain_db };
+    // Só o perfil que corta graves ou médios move filtros durante a mistura.
+    let equalizer = uses_mix_equalizer(profile);
     Mix {
         outgoing_start_ms: span.start,
         outgoing_end_ms: span.end,
@@ -107,9 +112,26 @@ pub fn build_mix(span: &Span, plan: &TransitionPlan, profile: Profile, neutral: 
                 incoming: values.incoming_volume,
                 outgoing: values.outgoing_volume,
                 incoming_gain_db: incoming_gain_at(gain_db, progress),
+                filters: equalizer.then(|| MixFilters {
+                    label: MIX_LABEL,
+                    incoming: mix_filter_gains(values.incoming_bass_db, values.incoming_mid_db),
+                    outgoing: mix_filter_gains(values.outgoing_bass_db, values.outgoing_mid_db),
+                }),
             }
         }),
     }
+}
+
+/// Os filtros do equalizador da mistura que a cadeia do player leva enquanto o AutoDJ está
+/// ligado para a playlist que toca e o perfil corta graves ou médios: ficam em 0 dB e a
+/// passagem os move. Trocar a cadeia no meio da faixa que sai a interromperia, por isso eles
+/// não entram só na hora da mistura. Vazio com os perfis de hoje, que não cortam nada.
+pub fn mix_filters(state: &State) -> Vec<String> {
+    filters_for(&settings::resolve(&state.settings, &state.playing().autodj))
+}
+
+fn filters_for(effective: &Effective) -> Vec<String> {
+    if effective.enabled && uses_mix_equalizer(effective.profile) { neutral_mix_filters() } else { Vec::new() }
 }
 
 /// Uma passagem pronta para pedir ao player.
@@ -391,6 +413,32 @@ mod tests {
         assert!(is_due(58_800, &span));
         let early = Span { start: 500, ..span };
         assert!(is_due(0, &early));
+    }
+
+    #[test]
+    fn a_mix_with_todays_profiles_moves_no_filters() {
+        let (span, _) = span_for(&plan(false), 120.0, 200_000).unwrap();
+        for profile in Profile::ALL {
+            let mix = build_mix(&span, &plan(false), profile, false, false);
+            for progress in [0.0, 0.3, 0.7, 1.0] {
+                assert_eq!((mix.curve)(progress).filters, None, "{profile:?} em {progress}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_mix_group_stays_out_of_the_chain_while_no_profile_cuts() {
+        for profile in Profile::ALL {
+            let effective = Effective {
+                enabled: true,
+                profile,
+                beats: 16,
+                transition_sounds: false,
+                crossfade_seconds: 4,
+                own: false,
+            };
+            assert!(filters_for(&effective).is_empty(), "{profile:?}");
+        }
     }
 
     #[test]
