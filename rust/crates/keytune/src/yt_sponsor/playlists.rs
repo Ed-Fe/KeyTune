@@ -35,6 +35,8 @@ pub struct Selection {
     pub watch_later_open: bool,
     /// O canal selecionado, ou o da lista aberta: código e nome.
     pub channel: Option<(String, String)>,
+    /// O canal do vídeo selecionado, quando a lista o informou: código e nome.
+    pub owner: Option<(String, String)>,
 }
 
 /// O que um item do menu faz.

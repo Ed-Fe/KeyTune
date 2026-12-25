@@ -6,6 +6,9 @@
 //! páginas de um canal, do yt-dlp; as do YouTube Music, da API dele. Quem usa
 //! roda isto fora da tela.
 
+use std::collections::HashMap;
+use std::sync::Mutex;
+
 use keytune_core::i18n::tr;
 use keytune_core::tr;
 use serde_json::{Value, json};
@@ -57,9 +60,10 @@ impl Locale {
     }
 }
 
-/// O que se busca além dos vídeos.
+/// O que se busca no YouTube.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SearchKind {
+    Videos,
     Channels,
     Playlists,
 }
@@ -67,10 +71,35 @@ pub enum SearchKind {
 impl SearchKind {
     fn api(self) -> &'static str {
         match self {
+            Self::Videos => "videos",
             Self::Channels => "channels",
             Self::Playlists => "playlists",
         }
     }
+}
+
+/// O canal de cada vídeo que as listas já mostraram, para "Ir para o canal".
+static OWNERS: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
+
+/// Mais do que isto e a lista recomeça: o que ficou para trás já saiu da tela.
+const MAX_OWNERS: usize = 4000;
+
+fn remember_owner(video: &str, channel: &str) {
+    let valid = channel.len() == 24 && channel.starts_with("UC");
+    if !valid {
+        return;
+    }
+    let mut owners = OWNERS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let owners = owners.get_or_insert_with(HashMap::new);
+    if owners.len() >= MAX_OWNERS {
+        owners.clear();
+    }
+    owners.insert(video.to_owned(), channel.to_owned());
+}
+
+/// O código do canal que publicou o vídeo, se alguma lista já o trouxe.
+pub fn owner_of(video: &str) -> Option<String> {
+    OWNERS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref()?.get(video).cloned()
 }
 
 /// As partes da página de um canal.
@@ -273,6 +302,7 @@ pub fn parse_entry(entry: &Value) -> Option<Entry> {
     } else {
         music::duration(&text(entry, "duration_text")).unwrap_or(0)
     };
+    remember_owner(&id, &text(entry, "channel_id"));
     Some(Entry::Video(Video { id, title, channel: owner, duration_ms, music: false }))
 }
 
@@ -332,6 +362,16 @@ fn ask(
         fields.extend(extra.clone());
     }
     youtubejs::action(action, fields, account).map(|answer| parse_page(&answer))
+}
+
+/// A busca de vídeos: pelo YouTube.js e, se ele falhar, pelo yt-dlp, como na versão em Python.
+fn search_videos(text: &str, start: usize, account: Option<&Account>, locale: &Locale) -> Result<Page<Entry>, String> {
+    let fields = json!({ "query": text, "kind": SearchKind::Videos.api() });
+    ask("search", fields, start, account, locale).or_else(|_| {
+        let page =
+            youtube::list(&youtube::Source::Search(text.to_owned()), start).map_err(|error| error.to_string())?;
+        Ok(Page { items: page.items.into_iter().map(Entry::Video).collect(), has_more: page.has_more, next: None })
+    })
 }
 
 /// Uma página do YouTube Music, que não pede conta.
@@ -412,6 +452,7 @@ pub fn load(node: &Node, start: usize, account: Option<&Account>, locale: &Local
         Node::LikedVideos => ask("account_playlist", json!({ "playlist_id": "LL" }), start, account, locale),
         Node::WatchHistory => ask("watch_history", json!({}), start, account, locale),
         Node::Shorts => ask("shorts", json!({}), start, account, locale),
+        Node::Search { kind: SearchKind::Videos, text } => search_videos(text, start, account, locale),
         Node::Search { kind, text } => {
             ask("search", json!({ "query": text, "kind": kind.api() }), start, account, locale)
         }
@@ -490,6 +531,18 @@ mod tests {
         let entry = json!({ "id": "UCabcdefghijklmnopqrstuv", "title": "Canal", "channel_follower_count": 1500 });
         let Some(Entry::Folder { detail, .. }) = parse_entry(&entry) else { panic!("não é canal") };
         assert_eq!(detail, "1500 inscritos");
+    }
+
+    #[test]
+    fn the_channel_of_a_listed_video_is_remembered() {
+        let channel = "UCabcdefghijklmnopqrstuv";
+        let entry = json!({ "id": "owner000001", "title": "Clipe", "channel": "Canal", "channel_id": channel });
+        assert_eq!(owner_of("owner000001"), None);
+        video_of(&entry);
+        assert_eq!(owner_of("owner000001").as_deref(), Some(channel));
+        // Um código que não é de canal não vale.
+        video_of(&json!({ "id": "owner000002", "title": "Clipe", "channel_id": "xyz" }));
+        assert_eq!(owner_of("owner000002"), None);
     }
 
     #[test]

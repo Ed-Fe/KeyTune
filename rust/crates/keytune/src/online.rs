@@ -869,6 +869,12 @@ impl App {
             Some(Folder::Yt(node)) => Some(node),
             _ => None,
         });
+        let owner = match items {
+            [Item::Video(video)] if !video.channel.is_empty() => {
+                yt_discover::owner_of(&video.id).map(|id| (id, video.channel.clone()))
+            }
+            _ => None,
+        };
         let channel = selected_channel.or_else(|| {
             open_node.and_then(Node::channel).map(|(id, title)| (id.to_owned(), title.to_owned()))
         });
@@ -879,6 +885,7 @@ impl App {
             open_playlist,
             watch_later_open: open_node == Some(&Node::WatchLater),
             channel,
+            owner,
         }
     }
 
@@ -1145,7 +1152,7 @@ impl App {
                 match selected {
                     1 => Folder::Yt(Node::Search { kind: YtSearch::Channels, text: text.clone() }),
                     2 => Folder::Yt(Node::Search { kind: YtSearch::Playlists, text: text.clone() }),
-                    _ => Folder::Videos(Source::Search(text.clone())),
+                    _ => Folder::Yt(Node::Search { kind: YtSearch::Videos, text: text.clone() }),
                 }
             }
             Kind::Youtube => {
@@ -1560,11 +1567,7 @@ impl App {
                 for (text, enabled, run) in crate::yt_sponsor::playlists::menu_entries(&selection) {
                     commands.push((text, enabled, Box::new(move |app, _| run(app))));
                 }
-                if let Some((id, title)) = selection.channel {
-                    let search: Command =
-                        Box::new(move |app, screen| crate::yt_sponsor::channel::search(app, screen, &id, &title));
-                    commands.push((tr("Buscar neste canal..."), true, search));
-                }
+                commands.extend(crate::yt_sponsor::channel::menu_entries(&selection));
             }
         }
         drop(local);
