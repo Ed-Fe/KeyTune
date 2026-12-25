@@ -96,7 +96,7 @@ fn the_portable_zip_updates_an_old_python_portable_folder_and_keeps_the_data() {
     old("KeyTuneUpdater.exe", b"python updater");
     old("portable.ini", b"");
     old("_internal/base_library.zip", b"python runtime");
-    old("docs/manual.html", b"old html manual");
+    old("docs/manual-antigo.html", b"old html manual");
     old("portable_plugins/python-runner.exe", b"old runner");
     old("data/settings.json", b"{\"language\": \"pt_BR\"}");
     old("data/playlists/lista.m3u8", b"#EXTM3U");
@@ -114,7 +114,7 @@ fn the_portable_zip_updates_an_old_python_portable_folder_and_keeps_the_data() {
         let installed = std::fs::read(app.join(name)).unwrap_or_else(|_| panic!("{name} não chegou à pasta"));
         assert!(installed == *bytes, "{name} está diferente do zip");
     }
-    assert!(!app.join("docs/manual.html").exists(), "a pasta docs é trocada inteira");
+    assert!(!app.join("docs/manual-antigo.html").exists(), "a pasta docs é trocada inteira");
     assert!(!app.join("portable_plugins/python-runner.exe").exists(), "a pasta portable_plugins é trocada inteira");
     assert_eq!(std::fs::read(app.join("data/settings.json")).unwrap(), b"{\"language\": \"pt_BR\"}");
     assert_eq!(std::fs::read(app.join("data/playlists/lista.m3u8")).unwrap(), b"#EXTM3U");
