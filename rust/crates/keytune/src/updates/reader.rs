@@ -72,11 +72,13 @@ impl TopicReader {
         body.add_sizer(&index, 1, SizerFlag::Expand, 0);
 
         let reading = BoxSizer::builder(Orientation::Vertical).build();
-        let caption = StaticText::builder(parent).with_label(&format!("{}:", tr("&Texto"))).build();
+        let label = tr("&Texto");
+        let caption = StaticText::builder(parent).with_label(&format!("{label}:")).build();
         let style = TextCtrlStyle::MultiLine | TextCtrlStyle::ReadOnly | TextCtrlStyle::DontWrap;
         let text =
             TextCtrl::builder(parent).with_value(empty_text).with_style(style).with_size(Size::new(380, 230)).build();
-        text.set_accessibility_label(&tr("Texto"));
+        // O nome do campo é o do rótulo, sem o atalho.
+        text.set_accessibility_label(&label.replace('&', ""));
         text.set_insertion_point(0);
         reading.add(&caption, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Top | SizerFlag::Expand, MARGIN);
         reading.add(&text, 1, SizerFlag::All | SizerFlag::Expand, MARGIN);
