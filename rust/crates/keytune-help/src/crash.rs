@@ -95,10 +95,7 @@ pub fn install(notify: fn(&str), notify_other: fn(&str)) {
             }
             return;
         }
-        let allowed = LAST_NOTICE
-            .lock()
-            .map(|mut last| may_notify(&mut last, Instant::now()))
-            .unwrap_or(false);
+        let allowed = LAST_NOTICE.lock().map(|mut last| may_notify(&mut last, Instant::now())).unwrap_or(false);
         if allowed {
             notify_other(&text);
         }

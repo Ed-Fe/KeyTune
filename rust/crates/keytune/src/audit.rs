@@ -82,16 +82,14 @@ fn a_mnemonic_is_the_letter_after_a_single_ampersand() {
 
 #[test]
 fn preferences_pages_repeat_only_what_the_python_version_repeats() {
-    let python: &[(&str, &[(char, &[&str])])] = &[
-        (
-            "Reprodução",
-            &[
-                ('l', &["Passo de vo&lume", "Ler &legendas"]),
-                ('s', &["Passar &sozinho para a próxima faixa ou vídeo", "&Salvar"]),
-                ('i', &["Uma fala nova &interrompe a anterior", "Dispositivo da mon&itoração"]),
-            ],
-        ),
-    ];
+    let python: &[(&str, &[(char, &[&str])])] = &[(
+        "Reprodução",
+        &[
+            ('l', &["Passo de vo&lume", "Ler &legendas"]),
+            ('s', &["Passar &sozinho para a próxima faixa ou vídeo", "&Salvar"]),
+            ('i', &["Uma fala nova &interrompe a anterior", "Dispositivo da mon&itoração"]),
+        ],
+    )];
     for page in crate::preferences::pages::PAGES {
         let fields = page.shown().flat_map(fields_of);
         let texts = dialog_texts(fields, &["&Salvar", "&Cancelar"]);

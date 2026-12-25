@@ -35,10 +35,9 @@ fn parse(link: &str) -> Option<Link<'_>> {
     let (address, query) = rest.split_once('?').unwrap_or((rest, ""));
     let (host, path) = address.split_once('/').unwrap_or((address, ""));
     let host = host.rsplit('@').next()?.split(':').next()?.trim_end_matches('.').to_lowercase();
-    HOSTS.contains(&host.as_str()).then(|| Link {
-        segments: path.split('/').filter(|segment| !segment.is_empty()).collect(),
-        query,
-    })
+    HOSTS
+        .contains(&host.as_str())
+        .then(|| Link { segments: path.split('/').filter(|segment| !segment.is_empty()).collect(), query })
 }
 
 /// Os valores de um campo do endereço, na ordem em que aparecem.

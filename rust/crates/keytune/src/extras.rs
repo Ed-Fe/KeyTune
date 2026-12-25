@@ -10,7 +10,13 @@ use crate::app::App;
 impl App {
     /// Passa o comando a cada parte, até uma tratar. `false` se nenhuma o conhece.
     pub fn run_extra(self: &Rc<Self>, command: &str) -> bool {
-        crate::autodj::run(self, command) || crate::plugins::run(self, command) || crate::yt_details::run(self, command) || crate::yt_live::run(self, command) || crate::yt_sponsor::run(self, command) || crate::help::run(self, command) || crate::updates::run(self, command)
+        crate::autodj::run(self, command)
+            || crate::plugins::run(self, command)
+            || crate::yt_details::run(self, command)
+            || crate::yt_live::run(self, command)
+            || crate::yt_sponsor::run(self, command)
+            || crate::help::run(self, command)
+            || crate::updates::run(self, command)
     }
 
     /// Liga cada parte. Roda depois que a janela já responde às teclas.

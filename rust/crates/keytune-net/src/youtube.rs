@@ -4,9 +4,9 @@
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::{Arc, Mutex, OnceLock};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use keytune_core::i18n::tr;
@@ -37,7 +37,8 @@ impl Video {
     }
 
     pub fn label(&self) -> String {
-        let duration = if self.duration_ms == 0 { String::new() } else { keytune_core::text::clock(self.duration_ms / 1000) };
+        let duration =
+            if self.duration_ms == 0 { String::new() } else { keytune_core::text::clock(self.duration_ms / 1000) };
         [self.title.as_str(), &self.channel, &duration]
             .into_iter()
             .filter(|part| !part.is_empty())
@@ -116,7 +117,9 @@ pub fn parse_version(text: &str) -> Option<(u32, u32)> {
 /// O primeiro motor de JavaScript que serve ao yt-dlp: o nome e o caminho.
 fn runtime() -> Option<&'static (&'static str, PathBuf)> {
     static FOUND: OnceLock<Option<(&str, PathBuf)>> = OnceLock::new();
-    FOUND.get_or_init(|| RUNTIMES.iter().find_map(|(name, minimum)| Some((*name, find_runtime(name, *minimum)?)))).as_ref()
+    FOUND
+        .get_or_init(|| RUNTIMES.iter().find_map(|(name, minimum)| Some((*name, find_runtime(name, *minimum)?))))
+        .as_ref()
 }
 
 /// O Node que roda o YouTube.js.
@@ -148,7 +151,8 @@ fn find_runtime(name: &str, minimum: (u32, u32)) -> Option<PathBuf> {
 /// A opção que entrega ao yt-dlp um motor de JavaScript, ou nada se não há nenhum.
 /// Sem ele a conta não recebe nenhum formato que toque.
 pub(crate) fn javascript() -> Vec<String> {
-    let option = |(name, path): &(&str, PathBuf)| vec!["--js-runtimes".to_owned(), format!("{name}:{}", path.to_string_lossy())];
+    let option =
+        |(name, path): &(&str, PathBuf)| vec!["--js-runtimes".to_owned(), format!("{name}:{}", path.to_string_lossy())];
     runtime().map(option).unwrap_or_default()
 }
 
@@ -345,12 +349,21 @@ enum Attempt {
     Failed(Error),
 }
 
-fn download_guarded(wanted: &Download, options: &[&str], stop: &Stop, progress: &mut impl FnMut(Progress)) -> Result<Downloaded> {
+fn download_guarded(
+    wanted: &Download,
+    options: &[&str],
+    stop: &Stop,
+    progress: &mut impl FnMut(Progress),
+) -> Result<Downloaded> {
     let youtube = is_youtube_link(wanted.link);
     let guard = if youtube { Guard::Live } else { Guard::Endless };
     let mut result = download_with(wanted, options, guard, stop, progress);
     // Num link direto o yt-dlp não distingue um arquivo de uma rádio: o servidor decide.
-    if matches!(result, Err(Attempt::Filtered)) && !youtube && !stop.is_cancelled() && crate::http::is_finite_file(wanted.link) {
+    if matches!(result, Err(Attempt::Filtered))
+        && !youtube
+        && !stop.is_cancelled()
+        && crate::http::is_finite_file(wanted.link)
+    {
         result = download_with(wanted, options, Guard::Direct, stop, progress);
     }
     result.map_err(|attempt| match attempt {
@@ -536,7 +549,9 @@ fn cookies_expired(errors: &str) -> bool {
 /// O YouTube quer uma conta: prova de que não é um robô, ou de idade.
 fn wants_account(reason: &str) -> bool {
     let lower = reason.to_lowercase();
-    ["not a bot", "sign in to confirm", "confirm your age", "age-restricted", "age restricted"].iter().any(|text| lower.contains(text))
+    ["not a bot", "sign in to confirm", "confirm your age", "age-restricted", "age restricted"]
+        .iter()
+        .any(|text| lower.contains(text))
 }
 
 /// O erro a mostrar quando nem a conta abriu o vídeo: o da primeira tentativa, sem
@@ -555,13 +570,17 @@ pub fn explain(reason: &str, has_account: bool) -> String {
     let lower = reason.to_lowercase();
     let says = |texts: &[&str]| texts.iter().any(|text| lower.contains(text));
     if says(&["confirm your age", "age-restricted", "age restricted"]) {
-        return tr("Este vídeo tem restrição de idade. Para tocá-lo, conecte a sua conta do YouTube na aba KeyTube (Ctrl+Shift+Y), em Conta e biblioteca > Conectar conta..., usando uma conta com a idade confirmada, e tente de novo.");
+        return tr(
+            "Este vídeo tem restrição de idade. Para tocá-lo, conecte a sua conta do YouTube na aba KeyTube (Ctrl+Shift+Y), em Conta e biblioteca > Conectar conta..., usando uma conta com a idade confirmada, e tente de novo.",
+        );
     }
     if says(&["not a bot", "sign in to confirm", "http error 429", "captcha"]) {
         return if has_account {
             tr("o YouTube recusou o acesso, mesmo com a sua conta. Espere alguns minutos e tente de novo")
         } else {
-            tr("o YouTube não aceitou tocar sem uma conta. Conecte a sua conta na aba KeyTube (Ctrl+Shift+Y) e tente de novo")
+            tr(
+                "o YouTube não aceitou tocar sem uma conta. Conecte a sua conta na aba KeyTube (Ctrl+Shift+Y) e tente de novo",
+            )
         };
     }
     // "[youtube] abc123: motivo. See https://..." fica só com o motivo.
@@ -704,7 +723,9 @@ mod tests {
     #[test]
     fn explains_refusals_without_links() {
         let blocked = "[youtube] 8QoRJcs9iWM: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/x  for how";
-        assert!(explain(blocked, false).contains("Conecte a sua conta") && explain(blocked, true).contains("mesmo com"));
+        assert!(
+            explain(blocked, false).contains("Conecte a sua conta") && explain(blocked, true).contains("mesmo com")
+        );
         let reason = |text| explain(text, false);
         assert_eq!(reason("[youtube] abc: Video unavailable. See https://x.y"), "Video unavailable");
         assert_eq!(reason("[generic] Unable to download webpage: https://x.y"), "https://x.y");
@@ -713,7 +734,9 @@ mod tests {
 
     #[test]
     fn tells_when_the_account_has_expired() {
-        assert!(cookies_expired("WARNING: [youtube] The provided YouTube account cookies are no longer valid. They have"));
+        assert!(cookies_expired(
+            "WARNING: [youtube] The provided YouTube account cookies are no longer valid. They have"
+        ));
         assert!(!cookies_expired("ERROR: [youtube] abc: Video unavailable"));
         let network = |text: &str| Error::Network(text.into());
         let robot = "[youtube] abc: Sign in to confirm you’re not a bot";
@@ -766,7 +789,9 @@ mod tests {
         assert_eq!(output_name("100% Hits"), "100%% Hits.%(ext)s");
         assert_eq!(output_name(""), "%(title).200B [%(id)s].%(ext)s");
         assert!(is_youtube_link("https://www.youtube.com/watch?v=abc") && is_youtube_link("https://youtu.be/abc"));
-        assert!(!is_youtube_link("https://exemplo.com/youtube.com/a.mp3") && !is_youtube_link("https://soundcloud.com/x"));
+        assert!(
+            !is_youtube_link("https://exemplo.com/youtube.com/a.mp3") && !is_youtube_link("https://soundcloud.com/x")
+        );
     }
 
     #[test]

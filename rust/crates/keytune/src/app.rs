@@ -76,7 +76,12 @@ impl Notice {
     fn is_event(self) -> bool {
         matches!(
             self,
-            Self::Chapters | Self::Timer | Self::Downloads | Self::ChatMessages | Self::ChatStatus | Self::Notifications
+            Self::Chapters
+                | Self::Timer
+                | Self::Downloads
+                | Self::ChatMessages
+                | Self::ChatStatus
+                | Self::Notifications
         )
     }
 }

@@ -54,22 +54,23 @@ fn needs_more(remaining: usize, forced: bool) -> bool {
 
 /// Os shorts da leva que ainda não estão na fila, sem repetir nenhum.
 fn fresh(known: &[String], found: Vec<Video>) -> Vec<Video> {
-    let mut seen: HashSet<String> =
-        known.iter().filter_map(|path| youtube_video_id(path)).map(str::to_owned).collect();
+    let mut seen: HashSet<String> = known.iter().filter_map(|path| youtube_video_id(path)).map(str::to_owned).collect();
     found.into_iter().filter(|video| seen.insert(video.id.clone())).collect()
 }
 
 /// Os vídeos de uma página de shorts.
 fn videos_of(entries: Vec<Entry>) -> Vec<Video> {
-    entries.into_iter().filter_map(|entry| if let Entry::Video(video, _) = entry { Some(video) } else { None }).collect()
+    entries
+        .into_iter()
+        .filter_map(|entry| if let Entry::Video(video, _) = entry { Some(video) } else { None })
+        .collect()
 }
 
 /// A aba de Shorts: a que toca, se for ela, ou a primeira que houver.
 fn session_tab(app: &App) -> Option<usize> {
     let state = app.state.borrow();
-    let is_session = |tab: usize| {
-        state.tabs.get(tab).is_some_and(|entry| entry.playlist.source_path.as_deref() == Some(SOURCE))
-    };
+    let is_session =
+        |tab: usize| state.tabs.get(tab).is_some_and(|entry| entry.playlist.source_path.as_deref() == Some(SOURCE));
     if is_session(state.playing_tab) {
         return Some(state.playing_tab);
     }

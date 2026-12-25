@@ -38,7 +38,8 @@ impl Ffmpeg {
         let chosen = std::env::var_os("KEYTUNE_FFMPEG_PATH").map(PathBuf::from);
         let chosen = chosen.and_then(|path| if path.is_dir() { Some(path) } else { path.parent().map(Path::to_owned) });
         let beside = keytune_core::paths::program_dir();
-        let folders = chosen.into_iter().chain([managed(storage)]).chain(beside).chain(keytune_core::paths::path_folders());
+        let folders =
+            chosen.into_iter().chain([managed(storage)]).chain(beside).chain(keytune_core::paths::path_folders());
         folders.filter(|folder| folder.is_absolute()).find_map(Self::at)
     }
 

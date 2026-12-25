@@ -71,7 +71,8 @@ fn scripts() -> Option<PathBuf> {
 pub fn scripts_in(storage: &Path) -> Option<PathBuf> {
     let installed = storage.join("resources").join("youtubejs");
     let complete = |folder: &PathBuf| {
-        let needed = ["resolve.mjs", "playback/account_stream.mjs", "node_modules/youtubei.js", "node_modules/googlevideo"];
+        let needed =
+            ["resolve.mjs", "playback/account_stream.mjs", "node_modules/youtubei.js", "node_modules/googlevideo"];
         needed.iter().all(|name| folder.join(name).exists())
     };
     [beside_program("youtubejs"), Some(installed)].into_iter().flatten().find(complete)
@@ -192,9 +193,16 @@ fn parse_videos(answer: &Value) -> Vec<Video> {
     let read = |entry: &Value| {
         let text = |key: &str| entry.get(key).and_then(Value::as_str).unwrap_or_default().to_owned();
         let seconds = entry.get("duration").and_then(Value::as_f64).unwrap_or(0.0);
-        let duration_ms = if seconds > 0.0 { (seconds * 1000.0) as i64 } else { duration(&text("duration_text")).unwrap_or(0) };
+        let duration_ms =
+            if seconds > 0.0 { (seconds * 1000.0) as i64 } else { duration(&text("duration_text")).unwrap_or(0) };
         let (id, title) = (text("id"), text("title"));
-        (id.len() == 11 && !title.is_empty()).then(|| Video { id, title, channel: text("channel"), duration_ms, music: false })
+        (id.len() == 11 && !title.is_empty()).then(|| Video {
+            id,
+            title,
+            channel: text("channel"),
+            duration_ms,
+            music: false,
+        })
     };
     answer.get("entries").and_then(Value::as_array).into_iter().flatten().filter_map(read).collect()
 }
@@ -246,13 +254,17 @@ mod tests {
             { "id": "bbbbbbbbbbb", "title": "" },
             { "id": "UCcanal", "title": "Canal" },
         ] });
-        assert_eq!(parse_videos(&answer).iter().map(Video::label).collect::<Vec<_>>(), ["Um — Ana — 1:05", "Dois — 1:02:03"]);
+        assert_eq!(
+            parse_videos(&answer).iter().map(Video::label).collect::<Vec<_>>(),
+            ["Um — Ana — 1:05", "Dois — 1:02:03"]
+        );
     }
 
     #[test]
     fn reads_the_answers() {
         assert_eq!(parse("[youtubejs] um aviso"), None);
-        let (id, answer) = parse(r#"KEYTUNE_YOUTUBEJS_RESULT={"id":7,"stream_url":"http://127.0.0.1/a","title":"T"}"#).unwrap();
+        let (id, answer) =
+            parse(r#"KEYTUNE_YOUTUBEJS_RESULT={"id":7,"stream_url":"http://127.0.0.1/a","title":"T"}"#).unwrap();
         assert_eq!((id, read(&answer).unwrap().url.as_str()), (7, "http://127.0.0.1/a"));
         let failure = |answer: Value| read(&answer).unwrap_err();
         assert_eq!(failure(json!({ "error": "privado" })), Failure::Video("privado".into()));

@@ -163,7 +163,10 @@ impl App {
     pub fn follow_subtitle_preferences(&self, previous: &Settings) {
         let (was, reads) = {
             let state = self.state.borrow();
-            (previous.bool("read_subtitles"), state.settings.bool("read_subtitles") && state.settings.bool("announcements_enabled"))
+            (
+                previous.bool("read_subtitles"),
+                state.settings.bool("read_subtitles") && state.settings.bool("announcements_enabled"),
+            )
         };
         if reads && !was {
             self.note_subtitle_seek();

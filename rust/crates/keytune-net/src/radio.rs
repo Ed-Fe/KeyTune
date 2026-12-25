@@ -266,7 +266,8 @@ const LANGUAGE_LIST_LIMIT: usize = 5000;
 /// Os idiomas do diretório, cada um com todas as grafias que o nomeiam.
 pub fn language_groups() -> Result<Vec<crate::radio_languages::LanguageGroup>> {
     let limit = LANGUAGE_LIST_LIMIT.to_string();
-    let answer = get("languages", &[("order", "stationcount"), ("reverse", "true"), ("limit", &limit), ("hidebroken", "true")])?;
+    let answer =
+        get("languages", &[("order", "stationcount"), ("reverse", "true"), ("limit", &limit), ("hidebroken", "true")])?;
     Ok(crate::radio_languages::group_languages(answer.as_array().map(Vec::as_slice).unwrap_or_default()))
 }
 

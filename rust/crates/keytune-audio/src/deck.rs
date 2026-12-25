@@ -46,7 +46,7 @@ pub enum DeviceChange {
     Restored,
 }
 
-type Then =Box<dyn FnOnce(&Player) + Send>;
+type Then = Box<dyn FnOnce(&Player) + Send>;
 type AfterFade = Arc<Mutex<Option<Then>>>;
 type Notify = Arc<dyn Fn(DeckEvent) + Send + Sync>;
 
@@ -122,8 +122,7 @@ fn mix_progress(mix: &Mix, position_ms: Option<i64>, ended: bool, by_clock: f64)
 /// A velocidade da faixa que entra, de leve acima ou abaixo da combinada, para
 /// alcançar o compasso da que sai. `heard` e `position` são as posições das duas.
 fn phase_rate(mix: &Mix, user_rate: f64, heard_ms: i64, position_ms: i64) -> f64 {
-    let expected =
-        mix.incoming_start_ms as f64 + (position_ms - mix.outgoing_start_ms).max(0) as f64 * mix.tempo_ratio;
+    let expected = mix.incoming_start_ms as f64 + (position_ms - mix.outgoing_start_ms).max(0) as f64 * mix.tempo_ratio;
     let error = expected - heard_ms as f64;
     let correction = (error / mix.beat_ms * 0.04).clamp(-PHASE_LIMIT, PHASE_LIMIT);
     let base = (user_rate * mix.tempo_ratio).clamp(0.25, 4.0);

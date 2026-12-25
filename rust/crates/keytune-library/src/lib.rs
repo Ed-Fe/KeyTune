@@ -867,9 +867,22 @@ mod tests {
             .collect::<Result<_>>()
             .unwrap();
         let python = [
-            "id", "path_key", "media_path", "folder_key", "folder_path", "label", "search_text", "is_remote",
-            "duration_ms", "favorite", "rating", "play_count", "last_played_epoch", "resume_position_ms",
-            "resume_updated_epoch", "indexed_epoch",
+            "id",
+            "path_key",
+            "media_path",
+            "folder_key",
+            "folder_path",
+            "label",
+            "search_text",
+            "is_remote",
+            "duration_ms",
+            "favorite",
+            "rating",
+            "play_count",
+            "last_played_epoch",
+            "resume_position_ms",
+            "resume_updated_epoch",
+            "indexed_epoch",
         ];
         assert_eq!(columns, python);
     }

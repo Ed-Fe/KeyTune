@@ -121,7 +121,8 @@ mod tests {
     fn keypad_keys_are_shortcuts_only_where_the_python_player_has_them() {
         assert_eq!(shortcut(WXK_NUMPAD_ENTER, false, false, false).as_deref(), Some("Enter"));
         assert_eq!(shortcut(WXK_NUMPAD_PAGEDOWN, false, false, true).as_deref(), Some("Shift+PageDown"));
-        for code in [WXK_NUMPAD_LEFT, WXK_NUMPAD_RIGHT, WXK_NUMPAD_UP, WXK_NUMPAD_DOWN, WXK_NUMPAD_HOME, WXK_NUMPAD_END] {
+        for code in [WXK_NUMPAD_LEFT, WXK_NUMPAD_RIGHT, WXK_NUMPAD_UP, WXK_NUMPAD_DOWN, WXK_NUMPAD_HOME, WXK_NUMPAD_END]
+        {
             assert_eq!(shortcut(code, false, false, false), None, "{code}");
         }
         assert_eq!(shortcut(WXK_NUMPAD_DELETE, false, false, false), None);
@@ -132,7 +133,8 @@ mod tests {
 
     #[test]
     fn keypad_keys_are_told_apart_from_the_normal_row() {
-        for code in [WXK_NUMPAD0, WXK_NUMPAD9, WXK_ADD, WXK_DIVIDE, WXK_NUMPAD_ADD, WXK_NUMPAD_DIVIDE, WXK_NUMPAD_ENTER] {
+        for code in [WXK_NUMPAD0, WXK_NUMPAD9, WXK_ADD, WXK_DIVIDE, WXK_NUMPAD_ADD, WXK_NUMPAD_DIVIDE, WXK_NUMPAD_ENTER]
+        {
             assert!(is_keypad(code), "{code}");
         }
         for code in [WXK_NUMPAD_LEFT, WXK_NUMPAD_PAGEDOWN, WXK_NUMPAD_DELETE] {

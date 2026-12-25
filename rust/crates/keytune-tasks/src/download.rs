@@ -215,7 +215,8 @@ pub fn source_url(media_path: &str) -> Option<String> {
         return None;
     }
     if youtube::is_youtube_link(path) {
-        return keytune_core::bookmarks::youtube_video_id(path).map(|id| format!("https://www.youtube.com/watch?v={id}"));
+        return keytune_core::bookmarks::youtube_video_id(path)
+            .map(|id| format!("https://www.youtube.com/watch?v={id}"));
     }
     (!keytune_core::media::is_playlist(path)).then(|| path.to_owned())
 }
@@ -352,7 +353,8 @@ mod tests {
         let entry = |title: &str, folder: &str| Item { folder: folder.into(), ..item(title, 0) };
         let items = [entry("Faixa", "Rock"), entry("Faixa", "Pop"), entry("Faixa", "Rock"), entry("Faixa", "")];
         let jobs = plan(&items, Path::new("base"), &Rules::default(), |_| HashSet::new()).unwrap();
-        let shown: Vec<_> = jobs.iter().map(|job| (job.directory.to_string_lossy().replace('\\', "/"), job.stem.clone())).collect();
+        let shown: Vec<_> =
+            jobs.iter().map(|job| (job.directory.to_string_lossy().replace('\\', "/"), job.stem.clone())).collect();
         assert_eq!(
             shown,
             [
@@ -414,10 +416,12 @@ mod tests {
     #[test]
     fn folders_are_unique_and_the_common_one_is_found() {
         let mut used = HashSet::new();
-        let names: Vec<_> = ["Mix", "mix", "Mix", "Outra"].iter().map(|name| names::unique_stem(name, &mut used)).collect();
+        let names: Vec<_> =
+            ["Mix", "mix", "Mix", "Outra"].iter().map(|name| names::unique_stem(name, &mut used)).collect();
         assert_eq!(names, ["Mix", "mix (2)", "Mix (3)", "Outra"]);
         let files = |paths: &[&str]| paths.iter().map(|path| path.to_string()).collect::<Vec<_>>();
-        let found = common_folder(&files(&["D:\\Musicas\\Rock\\a.webm", "D:\\Musicas\\Pop\\b.webm", "D:\\Musicas\\c.webm"]));
+        let found =
+            common_folder(&files(&["D:\\Musicas\\Rock\\a.webm", "D:\\Musicas\\Pop\\b.webm", "D:\\Musicas\\c.webm"]));
         assert_eq!(found, "D:\\Musicas");
         assert_eq!(common_folder(&files(&["D:\\Musicas\\a.webm"])), "D:\\Musicas");
         assert_eq!(common_folder(&[]), "");
@@ -426,7 +430,12 @@ mod tests {
     #[test]
     fn previews_the_name_with_the_final_extension() {
         let song = Item { artist: "Artista".into(), name_title: "Canção".into(), ..item("Artista — Canção", 0) };
-        let audio = |quality: &str| Choice { video: false, audio_quality: quality.into(), video_quality: "best".into(), sample_rate: 0 };
+        let audio = |quality: &str| Choice {
+            video: false,
+            audio_quality: quality.into(),
+            video_quality: "best".into(),
+            sample_rate: 0,
+        };
         let rules = Rules { number: false, pattern: "{artista} - {título}".into() };
         assert_eq!(preview(&song, &audio("mp3_320"), &rules), "Artista - Canção.mp3");
         assert_eq!(preview(&song, &audio("original"), &Rules::default()), "Artista — Canção (extensão do original)");
@@ -438,7 +447,8 @@ mod tests {
 
     #[test]
     fn says_when_the_quality_or_format_was_not_the_one_asked() {
-        let video = Choice { video: true, audio_quality: "original".into(), video_quality: "1080".into(), sample_rate: 0 };
+        let video =
+            Choice { video: true, audio_quality: "original".into(), video_quality: "1080".into(), sample_rate: 0 };
         assert_eq!(describe_quality_difference(&video, Some(1080)), "");
         assert_eq!(describe_quality_difference(&video, None), "");
         assert_eq!(

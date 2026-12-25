@@ -234,7 +234,9 @@ mod tests {
         let in_process = manifest(json!({"isolation": "in_process", "permissions": ["ui.tab"]}));
         let text = permission_view_in_rust(&in_process);
         assert!(text.starts_with(&permission_view(&in_process)));
-        assert!(text.ends_with("O plugin Teste roda dentro do processo do player e só funciona na versão em Python do KeyTune."));
+        assert!(text.ends_with(
+            "O plugin Teste roda dentro do processo do player e só funciona na versão em Python do KeyTune."
+        ));
         let separate = manifest(json!({"isolation": "process"}));
         assert_eq!(permission_view_in_rust(&separate), permission_view(&separate));
     }

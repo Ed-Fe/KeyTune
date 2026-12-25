@@ -70,12 +70,7 @@ pub struct Busy {
 }
 
 /// Por que a sessão não pode começar, ou `None` se pode.
-pub fn start_error(
-    enabled: bool,
-    own_enabled: Option<bool>,
-    source: Option<&Playlist>,
-    busy: Busy,
-) -> Option<String> {
+pub fn start_error(enabled: bool, own_enabled: Option<bool>, source: Option<&Playlist>, busy: Busy) -> Option<String> {
     if !enabled {
         return Some(if own_enabled == Some(false) {
             tr("O AutoDJ está desligado nesta playlist. Mude em Reprodução, AutoDJ desta playlist.")
@@ -345,9 +340,7 @@ mod tests {
         assert!(
             start_error(true, None, Some(&playlist(&[])), idle).unwrap().starts_with("A playlist atual está vazia.")
         );
-        assert!(
-            start_error(true, None, Some(&playlist(&["a"])), idle).unwrap().starts_with("A playlist precisa ter")
-        );
+        assert!(start_error(true, None, Some(&playlist(&["a"])), idle).unwrap().starts_with("A playlist precisa ter"));
         let running = started(&["a", "b"], 0);
         assert!(start_error(true, None, Some(&running), idle).unwrap().starts_with("Esta playlist já é uma sessão"));
     }

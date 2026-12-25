@@ -51,7 +51,9 @@ fn read_sources(paths: Vec<String>) -> Result<Opened, String> {
     let remote_playlists = paths.iter().filter(|path| is_playlist(path) && is_remote(path)).count();
     if remote_playlists > 0 {
         let [source] = paths.as_slice() else {
-            return Err(tr("A área de transferência contém playlists misturadas com múltiplos itens. Use apenas mídias ou links."));
+            return Err(tr(
+                "A área de transferência contém playlists misturadas com múltiplos itens. Use apenas mídias ou links.",
+            ));
         };
         let M3u { items, autodj } = crate::remote_playlist::read(source)?;
         return Ok(Opened {
@@ -91,14 +93,7 @@ fn read_sources(paths: Vec<String>) -> Result<Opened, String> {
             items.extend(found.into_iter().map(|path| (path, None)));
         }
     }
-    Ok(Opened {
-        items,
-        title: None,
-        source: None,
-        autodj: AutoDjOverrides::default(),
-        from_folder,
-        announcement: None,
-    })
+    Ok(Opened { items, title: None, source: None, autodj: AutoDjOverrides::default(), from_folder, announcement: None })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -216,7 +211,8 @@ impl App {
                 }
                 self.refresh_tab_title(tab);
                 self.show_tab(tab, false);
-                let announcement = opened.announcement.or_else(|| Some(crate::commands::describe_tab(&self.state.borrow(), tab)));
+                let announcement =
+                    opened.announcement.or_else(|| Some(crate::commands::describe_tab(&self.state.borrow(), tab)));
                 let start_ms = self.resume_position(tab);
                 self.play_current(tab, start_ms, false, Attempt { announcement, ..Attempt::default() });
             }

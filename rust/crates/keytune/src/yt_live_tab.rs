@@ -213,11 +213,8 @@ fn listed_items(page: Page<Listed>) -> Page<Item> {
         .filter_map(|entry| match entry {
             // Só o que o player abre: o identificador de um vídeo tem 11 letras.
             Listed::Video(video) if video.id.len() == 11 => {
-                let note = yt_discover::Note {
-                    label: video.label(),
-                    live: video.live,
-                    resume_seconds: video.resume_seconds,
-                };
+                let note =
+                    yt_discover::Note { label: video.label(), live: video.live, resume_seconds: video.resume_seconds };
                 seen.push((video.id.clone(), note));
                 // Uma transmissão no ar não tem duração.
                 let duration_ms =
@@ -526,7 +523,8 @@ fn entry_commands(entry: &Entry, commands: &mut Vec<(String, bool, Command)>) {
                 commands.push((text, true, Box::new(move |app, _| open_conversation_of(app, &browse))));
             }
             if notification.can_open() {
-                for (text, open) in yt_details::video_actions(&notification.url(), &notification.title).into_iter().take(2)
+                for (text, open) in
+                    yt_details::video_actions(&notification.url(), &notification.title).into_iter().take(2)
                 {
                     commands.push((text, true, Box::new(move |app, _| open(app))));
                 }
@@ -1001,10 +999,7 @@ mod tests {
                 "Ocultar esta notificação",
             ]
         );
-        assert_eq!(
-            labels(notification(2, true)),
-            ["Ver comentários", "Ver detalhes", "Ocultar esta notificação"]
-        );
+        assert_eq!(labels(notification(2, true)), ["Ver comentários", "Ver detalhes", "Ocultar esta notificação"]);
         let without_video = Notification { video_id: String::new(), ..notification(3, true) };
         assert_eq!(labels(without_video), ["Ocultar esta notificação"]);
     }
@@ -1133,7 +1128,8 @@ mod tests {
         assert!(may_be_live(&video("zzzzzzzzzz1", 0, false)));
         assert!(!may_be_live(&video("zzzzzzzzzz2", 61_000, false)));
         assert!(!may_be_live(&video("zzzzzzzzzz3", 0, true)));
-        let note = |label: &str, live, resume_seconds| yt_discover::Note { label: label.to_owned(), live, resume_seconds };
+        let note =
+            |label: &str, live, resume_seconds| yt_discover::Note { label: label.to_owned(), live, resume_seconds };
         remember_note("zzzzzzzzzz4", &note("Gravado", false, 0));
         assert!(!may_be_live(&video("zzzzzzzzzz4", 0, false)));
         remember_note("zzzzzzzzzz5", &note("No ar", true, 0));

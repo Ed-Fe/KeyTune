@@ -146,9 +146,12 @@ fn ask(parent: &dyn WxWidget, batch: &[Tags]) -> Option<Request> {
     let scope_choice = (batch.len() > 1).then(|| {
         let caption = StaticText::builder(&dialog).with_label(&tr("&Aplicar a:")).build();
         let mut names = vec![tr("Todas as faixas selecionadas")];
-        names.extend(batch.iter().enumerate().map(|(index, file)| {
-            tr!("{position}. {name}", position = index + 1, name = display_name(&file.path))
-        }));
+        names.extend(
+            batch
+                .iter()
+                .enumerate()
+                .map(|(index, file)| tr!("{position}. {name}", position = index + 1, name = display_name(&file.path))),
+        );
         let choice = Choice::builder(&dialog).with_choices(names).build();
         choice.set_selection(0);
         let help = tr("Edite todas as faixas ou escolha uma faixa específica.");
@@ -479,7 +482,11 @@ mod tests {
     use super::*;
 
     fn file(name: &str, title: &str) -> Tags {
-        Tags { path: name.to_owned(), fields: [title.to_owned(), String::new(), String::new(), String::new()], cover: None }
+        Tags {
+            path: name.to_owned(),
+            fields: [title.to_owned(), String::new(), String::new(), String::new()],
+            cover: None,
+        }
     }
 
     #[test]
@@ -496,7 +503,8 @@ mod tests {
         let batch = [file("a.mp3", "Um"), file("b.mp3", "Dois")];
         assert_eq!(tags::common(&batch, TITLE), None);
         assert_eq!(tags::common(&scope_files(&batch, 1), TITLE).as_deref(), Some("Um"));
-        let edited = Edited { fields: ["Novo".into(), String::new(), String::new(), String::new()], ..Edited::default() };
+        let edited =
+            Edited { fields: ["Novo".into(), String::new(), String::new(), String::new()], ..Edited::default() };
         let plan = tags::plan(&scope_files(&batch, 2), &edited);
         assert_eq!(plan.len(), 1);
         assert_eq!(plan[0].0, "b.mp3");

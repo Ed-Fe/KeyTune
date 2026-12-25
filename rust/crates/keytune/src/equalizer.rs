@@ -150,14 +150,7 @@ impl App {
     }
 
     /// Cria e já aplica o preset novo.
-    fn create_preset(
-        &self,
-        parent: &dyn WxWidget,
-        title: String,
-        intro: String,
-        base: Preset,
-        presets: &[Preset],
-    ) {
+    fn create_preset(&self, parent: &dyn WxWidget, title: String, intro: String, base: Preset, presets: &[Preset]) {
         let Some((name, preamp, gains)) = self.ask_preset(parent, title, intro, &base, presets, None) else { return };
         let id = custom_preset_id();
         self.change_presets(|list| {

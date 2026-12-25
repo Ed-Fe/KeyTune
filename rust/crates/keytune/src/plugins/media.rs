@@ -162,8 +162,8 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         // Sem yt-dlp nesta máquina a frase é a do programa; com ele, a da pasta. Nos dois casos
         // o pedido falha sem baixar nada.
-        let error = call("media.download", &json!({"media_path": "https://youtu.be/abcdefghijk"}), folder.path())
-            .unwrap_err();
+        let error =
+            call("media.download", &json!({"media_path": "https://youtu.be/abcdefghijk"}), folder.path()).unwrap_err();
         assert!(
             error.message == "Escolha uma pasta de destino para o download."
                 || error.message == "O executável yt-dlp não está disponível.",

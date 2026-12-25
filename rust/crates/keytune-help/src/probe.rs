@@ -45,7 +45,8 @@ pub struct Context {
 pub fn run_diagnostics(context: &Context, include_optional: bool) -> Vec<CheckResult> {
     let mut found = vec![results::system_result(&system(&context.app_version))];
     let library = guarded(&tr("Biblioteca do MPV"), || {
-        let diagnosis = mpv_library::diagnose_mpv_library(keytune_audio::find_library(&keytune_audio::search_folders()));
+        let diagnosis =
+            mpv_library::diagnose_mpv_library(keytune_audio::find_library(&keytune_audio::search_folders()));
         let mut found = vec![results::mpv_library_result(&diagnosis)];
         found.extend(results::vulkan_results(&diagnosis, cfg!(windows)));
         (found, diagnosis)

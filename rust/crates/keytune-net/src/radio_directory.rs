@@ -270,7 +270,9 @@ mod tests {
     #[test]
     fn only_a_web_address_with_a_server_is_opened() {
         assert_eq!(web_address(" https://rio.example/a ").as_deref(), Some("https://rio.example/a"));
-        for refused in ["", "  ", "ftp://x.example", "mailto:a@b.c", "javascript:alert(1)", "http://", "file:///C:/x.html"] {
+        for refused in
+            ["", "  ", "ftp://x.example", "mailto:a@b.c", "javascript:alert(1)", "http://", "file:///C:/x.html"]
+        {
             assert_eq!(web_address(refused), None, "{refused}");
         }
     }

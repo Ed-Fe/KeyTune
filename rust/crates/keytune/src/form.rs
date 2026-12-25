@@ -159,7 +159,9 @@ impl Form {
             Control::Check(control) => Some(control.get_value().into()),
             Control::Number(control) => Some(control.value().into()),
             Control::Text(control, _) => Some(control.get_value().trim().into()),
-            Control::Choice(control, values) => values.borrow().get(control.get_selection().unwrap_or(0) as usize).cloned(),
+            Control::Choice(control, values) => {
+                values.borrow().get(control.get_selection().unwrap_or(0) as usize).cloned()
+            }
             Control::Switch(..) | Control::Member(..) | Control::Button(_) | Control::Note(_) => None,
         };
         self.0.iter().filter_map(|(key, control)| Some((*key, read(control)?))).collect()
@@ -220,7 +222,9 @@ impl Form {
     pub fn enable(&self, key: &str, enabled: bool) {
         for (_, control) in self.0.iter().filter(|(name, _)| *name == key) {
             match control {
-                Control::Check(control) | Control::Switch(_, control) | Control::Member(_, control) => control.enable(enabled),
+                Control::Check(control) | Control::Switch(_, control) | Control::Member(_, control) => {
+                    control.enable(enabled)
+                }
                 Control::Number(control) => control.enable(enabled),
                 Control::Choice(control, _) => control.enable(enabled),
                 Control::Button(control) => control.enable(enabled),

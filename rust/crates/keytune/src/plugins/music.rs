@@ -316,7 +316,8 @@ fn video_id_of(media: &str) -> Option<String> {
     if let Some(id) = youtube_video_id(media) {
         return Some(id.to_owned());
     }
-    let bare = media.len() == 11 && media.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_');
+    let bare =
+        media.len() == 11 && media.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_');
     bare.then(|| media.to_owned())
 }
 
@@ -418,10 +419,27 @@ mod tests {
         let hit = music_track(&video("abcdefghijk", "Canção", "Ana", 185_000), "song").value();
         let keys: Vec<&str> = hit.as_object().unwrap().keys().map(String::as_str).collect();
         let mut expected = [
-            "source", "result_type", "title", "subtitle", "detail_text", "video_id", "playlist_id", "browse_id",
-            "playback_url", "source_badge", "feedback_add_token", "feedback_remove_token", "like_status",
-            "in_library", "library_playlist", "owner_browse_id", "owner_title", "is_live", "resume_seconds",
-            "duration_seconds", "chapter_start_seconds",
+            "source",
+            "result_type",
+            "title",
+            "subtitle",
+            "detail_text",
+            "video_id",
+            "playlist_id",
+            "browse_id",
+            "playback_url",
+            "source_badge",
+            "feedback_add_token",
+            "feedback_remove_token",
+            "like_status",
+            "in_library",
+            "library_playlist",
+            "owner_browse_id",
+            "owner_title",
+            "is_live",
+            "resume_seconds",
+            "duration_seconds",
+            "chapter_start_seconds",
         ];
         expected.sort_unstable();
         let mut found = keys.clone();
@@ -455,7 +473,10 @@ mod tests {
         let album = found_hit(&page(Target::List(List::Album("MPRE1".into()))), SearchKind::Albums).unwrap();
         assert_eq!((album.result_type, album.browse_id.as_str()), ("album", "MPRE1"));
         let artist = found_hit(&page(Target::Artist("UC1".into())), SearchKind::Artists).unwrap();
-        assert_eq!((artist.result_type, artist.browse_id.as_str(), artist.detail_text.as_str()), ("artist", "UC1", "Detalhe"));
+        assert_eq!(
+            (artist.result_type, artist.browse_id.as_str(), artist.detail_text.as_str()),
+            ("artist", "UC1", "Detalhe")
+        );
         assert!(found_hit(&page(Target::List(List::Liked)), SearchKind::Songs).is_none());
         let track = Found::Track(video("abcdefghijk", "T", "A", 0));
         assert_eq!(found_hit(&track, SearchKind::Videos).unwrap().result_type, "video");
@@ -500,21 +521,31 @@ mod tests {
         let content = plugin_music::Content {
             id: "PL1".into(),
             title: "Minha".into(),
-            videos: vec![video("aaaaaaaaaaa", "Um", "Ana", 0), video(" ", "Sem id", "X", 0), video("bbbbbbbbbbb", "Dois", "", 0)],
+            videos: vec![
+                video("aaaaaaaaaaa", "Um", "Ana", 0),
+                video(" ", "Sem id", "X", 0),
+                video("bbbbbbbbbbb", "Dois", "", 0),
+            ],
         };
         let value = content_value(&content);
         assert_eq!(value["playlist_id"], "PL1");
         assert_eq!(value["title"], "Minha");
         assert_eq!(
             value["item_urls"],
-            json!(["https://music.youtube.com/watch?v=aaaaaaaaaaa&list=PL1", "https://music.youtube.com/watch?v=bbbbbbbbbbb&list=PL1"])
+            json!([
+                "https://music.youtube.com/watch?v=aaaaaaaaaaa&list=PL1",
+                "https://music.youtube.com/watch?v=bbbbbbbbbbb&list=PL1"
+            ])
         );
         assert_eq!(value["item_labels"], json!(["Ana — Um", "Dois"]));
     }
 
     #[test]
     fn the_video_of_a_media_comes_from_the_link_or_is_the_bare_id() {
-        assert_eq!(video_id_of("https://music.youtube.com/watch?v=abcdefghijk&list=PL1").as_deref(), Some("abcdefghijk"));
+        assert_eq!(
+            video_id_of("https://music.youtube.com/watch?v=abcdefghijk&list=PL1").as_deref(),
+            Some("abcdefghijk")
+        );
         assert_eq!(video_id_of("https://youtu.be/abcdefghijk").as_deref(), Some("abcdefghijk"));
         assert_eq!(video_id_of(" abcdefghijk ").as_deref(), Some("abcdefghijk"));
         assert_eq!(video_id_of("C:\\musicas\\a.mp3"), None);
@@ -536,18 +567,43 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let storage = folder.path();
         let error = |method: &str, arguments: Value| call(method, &arguments, storage).unwrap_err();
-        assert_eq!(error("youtube_music.rate", json!({"rating": "meh"})).message, "rating deve ser LIKE, DISLIKE ou INDIFFERENT.");
-        assert!(error("youtube_music.rate", json!({"rating": "like", "media_path": "a.mp3"})).message.contains("vídeo compatível"));
-        assert!(error("youtube_music.rate", json!({"rating": "like", "media_path": "abcdefghijk"})).message.contains("autenticação"));
+        assert_eq!(
+            error("youtube_music.rate", json!({"rating": "meh"})).message,
+            "rating deve ser LIKE, DISLIKE ou INDIFFERENT."
+        );
+        assert!(
+            error("youtube_music.rate", json!({"rating": "like", "media_path": "a.mp3"}))
+                .message
+                .contains("vídeo compatível")
+        );
+        assert!(
+            error("youtube_music.rate", json!({"rating": "like", "media_path": "abcdefghijk"}))
+                .message
+                .contains("autenticação")
+        );
         assert_eq!(error("youtube_music.playlist", json!({"playlist_id": "  "})).message, "playlist_id é obrigatório.");
-        assert_eq!(error("youtube_music.create_playlist", json!({"title": " "})).message, "O título da playlist é obrigatório.");
+        assert_eq!(
+            error("youtube_music.create_playlist", json!({"title": " "})).message,
+            "O título da playlist é obrigatório."
+        );
         assert!(error("youtube_music.create_playlist", json!({"title": "x"})).message.contains("autenticação"));
         assert_eq!(error("youtube_music.add_tracks", json!({})).message, "A playlist selecionada é inválida.");
-        assert!(error("youtube_music.add_tracks", json!({"playlist_id": "PL", "video_ids": [" ", ""]})).message.contains("Nenhuma faixa válida"));
-        assert!(error("youtube_music.add_tracks", json!({"playlist_id": "PL", "video_ids": ["a"]})).message.contains("autenticação"));
+        assert!(
+            error("youtube_music.add_tracks", json!({"playlist_id": "PL", "video_ids": [" ", ""]}))
+                .message
+                .contains("Nenhuma faixa válida")
+        );
+        assert!(
+            error("youtube_music.add_tracks", json!({"playlist_id": "PL", "video_ids": ["a"]}))
+                .message
+                .contains("autenticação")
+        );
         assert!(error("youtube_music.playlists", json!({"limit": 5})).message.contains("autenticação"));
         assert_eq!(call("youtube_music.search", &json!({"query": "  "}), storage).unwrap(), json!([]));
-        assert_eq!(call("youtube_music.account", &json!({}), storage).unwrap(), json!({"connected": false, "name": ""}));
+        assert_eq!(
+            call("youtube_music.account", &json!({}), storage).unwrap(),
+            json!({"connected": false, "name": ""})
+        );
     }
 
     #[test]

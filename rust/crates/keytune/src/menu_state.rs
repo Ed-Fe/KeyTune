@@ -123,7 +123,9 @@ impl App {
             current_is_taggable: is_taggable(&path),
             current_has_source_url: source_url(&path).is_some(),
             current_is_youtube: keytune_core::bookmarks::youtube_video_id(&path).is_some(),
-            selection_convertible: chosen_in_list.iter().any(|item| !is_remote(&item.path) && kind_of(&item.path).is_some()),
+            selection_convertible: chosen_in_list
+                .iter()
+                .any(|item| !is_remote(&item.path) && kind_of(&item.path).is_some()),
             selection_downloadable: chosen_in_list.iter().any(|item| source_url(&item.path).is_some()),
             playlist_downloadable: chosen_in_playlist,
             audio_tracks: tracks("audio"),

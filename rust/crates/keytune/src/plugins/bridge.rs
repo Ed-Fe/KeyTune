@@ -30,9 +30,9 @@ pub fn ask_ui<R: Send + 'static>(work: impl FnOnce(&Rc<App>) -> R + Send + 'stat
     post(move |app| {
         let _ = sender.send(work(app));
     });
-    receiver.recv_timeout(UI_TIMEOUT).map_err(|_| {
-        HostError::new(ErrorKind::Timeout, tr("O player não respondeu ao plugin em 30 segundos."))
-    })
+    receiver
+        .recv_timeout(UI_TIMEOUT)
+        .map_err(|_| HostError::new(ErrorKind::Timeout, tr("O player não respondeu ao plugin em 30 segundos.")))
 }
 
 // -- O que roda fora da tela e precisa parar ao fechar -------------------------------

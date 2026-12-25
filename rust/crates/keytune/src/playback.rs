@@ -482,8 +482,7 @@ impl App {
             return;
         }
         let announcement = Some(describe_position(self.state.borrow().playing()));
-        let attempt =
-            Attempt { direction: Some(direction), before: Some(before), announcement, ..Attempt::default() };
+        let attempt = Attempt { direction: Some(direction), before: Some(before), announcement, ..Attempt::default() };
         crate::yt_shorts::refill_if_low(self);
         let crossfade = self.state.borrow().settings.bool("crossfade_on_manual_track_change");
         let mixed = match manual_mix {
@@ -750,8 +749,7 @@ impl App {
                 let mut state = self.state.borrow_mut();
                 (Some(describe_position(state.playing())), state.attempt.before.take())
             };
-            let attempt =
-                Attempt { direction: Some(direction), before, announcement, failures, ..Attempt::default() };
+            let attempt = Attempt { direction: Some(direction), before, announcement, failures, ..Attempt::default() };
             self.play_current(tab, 0, paused, attempt);
             return;
         }
@@ -940,7 +938,8 @@ impl App {
                         let playing = tr(if player.path.is_some() && !player.paused { "tocando" } else { "pausado" });
                         parts.push(tr!("{name}, {state}.", name = name, state = playing));
                         // O que a rádio diz vem logo depois do nome, antes do tempo.
-                        let is_radio = player.path.as_deref().is_some_and(|path| path.contains(keytune_net::radio::MARK));
+                        let is_radio =
+                            player.path.as_deref().is_some_and(|path| path.contains(keytune_net::radio::MARK));
                         if is_radio && !player.stream_title.is_empty() {
                             parts.push(tr!("Tocando na rádio: {title}.", title = player.stream_title));
                         }
@@ -951,7 +950,9 @@ impl App {
                     }
                     if let Some((start, end)) = player.ab_loop {
                         parts.push(tr!("Repetindo de {start} a {end}.", start = clock(start), end = clock(end)));
-                    } else if let Some(start) = state.ab_start.as_ref().filter(|start| player.path.as_ref() == Some(&start.path)) {
+                    } else if let Some(start) =
+                        state.ab_start.as_ref().filter(|start| player.path.as_ref() == Some(&start.path))
+                    {
                         parts.push(tr!("Início da repetição em {position}.", position = clock(start.position_ms)));
                     }
                 }

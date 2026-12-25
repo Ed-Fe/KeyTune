@@ -74,7 +74,8 @@ pub fn go_to_video(app: &Rc<App>, video: &Video, known: Option<&str>) {
             if !is_latest(request) {
                 return;
             }
-            let owner = found.ok().and_then(|details| Owner::from_details(&shown, &details.channel_id, &details.channel));
+            let owner =
+                found.ok().and_then(|details| Owner::from_details(&shown, &details.channel_id, &details.channel));
             match owner {
                 Some(owner) => open(app, &owner),
                 None => {

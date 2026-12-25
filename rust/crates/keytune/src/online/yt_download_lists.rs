@@ -130,7 +130,9 @@ mod tests {
         ];
         let found = picks(&items);
         assert_eq!(found.len(), 4);
-        assert!(matches!(&found[0], Pick::List { origin: Origin::Music(List::Playlist(id)), title } if id == "PL1" && title == "Treino"));
+        assert!(
+            matches!(&found[0], Pick::List { origin: Origin::Music(List::Playlist(id)), title } if id == "PL1" && title == "Treino")
+        );
         assert!(matches!(&found[1], Pick::Single { url, .. } if url.ends_with("abcdefghijk")));
         assert!(matches!(&found[2], Pick::List { origin: Origin::Music(List::Album(_)), .. }));
         assert!(matches!(&found[3], Pick::List { origin: Origin::Videos(_), .. }));

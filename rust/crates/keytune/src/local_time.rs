@@ -45,7 +45,11 @@ mod platform {
     }
 
     unsafe extern "system" {
-        fn SystemTimeToTzSpecificLocalTime(zone: *const u8, universal: *const SystemTime, local: *mut SystemTime) -> i32;
+        fn SystemTimeToTzSpecificLocalTime(
+            zone: *const u8,
+            universal: *const SystemTime,
+            local: *mut SystemTime,
+        ) -> i32;
     }
 
     /// Quantos segundos o relógio do computador anda à frente do UTC naquele instante.

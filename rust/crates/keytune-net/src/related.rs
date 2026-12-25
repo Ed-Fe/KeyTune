@@ -26,7 +26,12 @@ pub fn is_music(link: &str) -> bool {
 
 /// Faixas novas a partir de `seeds`, na ordem: se a rádio da primeira só tem o que
 /// já se conhece, a seguinte é tentada. `next` continua uma rádio anterior.
-pub fn find(seeds: &[String], next: Option<String>, known: HashSet<String>, account: Option<&Account>) -> Result<Related> {
+pub fn find(
+    seeds: &[String],
+    next: Option<String>,
+    known: HashSet<String>,
+    account: Option<&Account>,
+) -> Result<Related> {
     collect(seeds, next, known, |link, next| {
         if is_music(link) {
             let id = youtube_video_id(link).unwrap_or_default();
@@ -83,7 +88,8 @@ mod tests {
     fn only_new_tracks_come_back() {
         let (seed, old, new) = ("aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc");
         let known = HashSet::from([old.to_owned()]);
-        let answer = |_: &str, _: Option<&str>| Ok((vec![video(seed), video(old), video(new), video(new)], Some("2".into())));
+        let answer =
+            |_: &str, _: Option<&str>| Ok((vec![video(seed), video(old), video(new), video(new)], Some("2".into())));
         let found = collect(&[link(seed)], None, known, answer).unwrap();
         assert_eq!(found, Related { items: vec![video(new)], next: Some("2".into()) });
     }

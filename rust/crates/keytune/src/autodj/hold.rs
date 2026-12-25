@@ -22,9 +22,13 @@ const CROSSFADE_HEADROOM_MS: i64 = 1500;
 pub enum Upcoming {
     Nothing,
     /// Crossfade comum, ou AutoDJ sem plano: vale a janela contada do fim da faixa.
-    Tail { window_ms: i64 },
+    Tail {
+        window_ms: i64,
+    },
     /// AutoDJ com plano: a passagem começa nesta posição da faixa que sai.
-    Planned { start_ms: i64 },
+    Planned {
+        start_ms: i64,
+    },
 }
 
 /// O que vem depois, pelas escolhas da playlist. `planned_start_ms` é o início da

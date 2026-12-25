@@ -179,7 +179,8 @@ fn download_into(
     let expected = release::parse_checksum(&text.chars().take(MAX_CHECKSUM_BYTES).collect::<String>())
         .ok_or_else(integrity_unavailable)?;
     cancel.check()?;
-    let actual = sha256_file(&target).map_err(|_| UpdateError::failed(tr("O arquivo baixado não pôde ser validado.")))?;
+    let actual =
+        sha256_file(&target).map_err(|_| UpdateError::failed(tr("O arquivo baixado não pôde ser validado.")))?;
     if !actual.eq_ignore_ascii_case(&expected) {
         return Err(UpdateError::failed(tr("O arquivo baixado não pôde ser validado.")));
     }

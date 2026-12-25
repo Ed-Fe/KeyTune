@@ -89,7 +89,8 @@ pub fn get_json(url: &str, query: &[(&str, &str)]) -> Result<Value> {
 
 /// Como `get_json`, apresentando-se como um navegador: o endereço das legendas do YouTube só atende assim.
 pub(crate) fn get_json_as_browser(url: &str) -> Result<Value> {
-    let mut response = agent().get(url).header("User-Agent", "Mozilla/5.0").header("Accept", "application/json").call()?;
+    let mut response =
+        agent().get(url).header("User-Agent", "Mozilla/5.0").header("Accept", "application/json").call()?;
     let bytes = response.body_mut().with_config().limit(MAX_JSON_BYTES).read_to_vec()?;
     serde_json::from_slice(&bytes).map_err(|error| Error::Unreadable(error.to_string()))
 }
@@ -107,7 +108,8 @@ pub fn is_finite_file(url: &str) -> bool {
         if headers.keys().any(|name| name.as_str().to_lowercase().starts_with("icy-")) {
             return false;
         }
-        let text = |name: &str| headers.get(name).and_then(|value| value.to_str().ok()).unwrap_or_default().to_lowercase();
+        let text =
+            |name: &str| headers.get(name).and_then(|value| value.to_str().ok()).unwrap_or_default().to_lowercase();
         if text("content-type").starts_with("text/") {
             return false;
         }

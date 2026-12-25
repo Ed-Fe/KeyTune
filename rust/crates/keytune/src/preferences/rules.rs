@@ -136,9 +136,8 @@ pub fn monitor_problem(
 
 /// Ao desligar a monitoração nas preferências: o aviso de que o volume da saída voltou ao normal.
 pub fn monitor_off_message(was_on: bool, is_on: bool, volume: i64) -> Option<String> {
-    (was_on && !is_on).then(|| {
-        tr!("Monitoração desativada. A saída de áudio voltou ao volume de {volume}%.", volume = volume)
-    })
+    (was_on && !is_on)
+        .then(|| tr!("Monitoração desativada. A saída de áudio voltou ao volume de {volume}%.", volume = volume))
 }
 
 /// O que será instalado ao salvar, para a pessoa confirmar.

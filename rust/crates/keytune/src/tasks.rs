@@ -472,7 +472,8 @@ struct ConversionSummary {
 
 fn summarize_conversion(result: &Converted, total: usize, skipped: usize) -> ConversionSummary {
     let count = result.done.len();
-    let reason = result.fatal.clone().or_else(|| result.failures.first().map(|(_, reason)| reason.clone())).unwrap_or_default();
+    let reason =
+        result.fatal.clone().or_else(|| result.failures.first().map(|(_, reason)| reason.clone())).unwrap_or_default();
     let say = |text: String, notice| ConversionSummary { text, notice, offer_failures: false };
     if let Some(reason) = &result.fatal {
         return say(tr!("Não foi possível converter a mídia: {reason}", reason = reason), Notice::Errors);
@@ -592,7 +593,10 @@ mod tests {
     #[test]
     fn cancelling_says_how_many_were_already_converted() {
         let some = Converted { cancelled: true, ..converted(1, 0) };
-        assert_eq!(summarize_conversion(&some, 3, 0).text, "Conversão cancelada. 1 de 3 arquivos já foram convertidos.");
+        assert_eq!(
+            summarize_conversion(&some, 3, 0).text,
+            "Conversão cancelada. 1 de 3 arquivos já foram convertidos."
+        );
         let none = Converted { cancelled: true, ..Converted::default() };
         assert_eq!(summarize_conversion(&none, 3, 0).text, "Conversão cancelada.");
         assert_eq!(summarize_conversion(&some, 1, 0).text, "Conversão cancelada.");

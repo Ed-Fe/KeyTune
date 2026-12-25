@@ -79,7 +79,10 @@ pub enum Target {
     List(List),
     Artist(String),
     /// A lista completa de uma parte da página do artista.
-    More { id: String, params: String },
+    More {
+        id: String,
+        params: String,
+    },
     /// Uma parte que já veio inteira na página do artista.
     Items(Vec<Found>),
 }
@@ -108,7 +111,12 @@ pub enum Rating {
     Dislike,
 }
 
-pub(crate) fn request(endpoint: &str, mut body: Value, query: &[(&str, &str)], account: Option<&Account>) -> Result<Value> {
+pub(crate) fn request(
+    endpoint: &str,
+    mut body: Value,
+    query: &[(&str, &str)],
+    account: Option<&Account>,
+) -> Result<Value> {
     let (year, month, day) = civil_date((now() / 86_400) as i64);
     let language = if language() == "pt_BR" { "pt" } else { language() };
     body["context"] = json!({
@@ -214,7 +222,8 @@ fn track(row: &Value) -> Option<Video> {
         row.get("flexColumns")?.as_array()?.iter().filter_map(|column| first(column, "text")).collect();
     let texts: Vec<String> = columns.iter().map(|label| text(Some(label))).collect();
     let fixed = row.get("fixedColumns").and_then(|columns| first(columns, "text"));
-    let duration_ms = duration(&text(fixed)).or_else(|| texts.iter().skip(1).find_map(|text| text.split(" • ").find_map(duration)));
+    let duration_ms =
+        duration(&text(fixed)).or_else(|| texts.iter().skip(1).find_map(|text| text.split(" • ").find_map(duration)));
     // O artista é a coluna que leva a uma página de artista ou canal; sem link, a segunda.
     let leads_to_artist = |label: &&Value| {
         let page = first(label, "pageType").and_then(Value::as_str).unwrap_or_default();
@@ -309,7 +318,11 @@ fn found(entry: &Value) -> Option<Found> {
         let columns = row.get("flexColumns")?;
         let column = |index: usize| text(columns.get(index).and_then(|column| first(column, "text")));
         let title = column(0);
-        return if title.is_empty() { None } else { Some(Found::Page { target: target(&id)?, title, detail: column(1) }) };
+        return if title.is_empty() {
+            None
+        } else {
+            Some(Found::Page { target: target(&id)?, title, detail: column(1) })
+        };
     }
     let tile = entry.get("musicTwoRowItemRenderer")?;
     let (title, detail) = (text(tile.get("title")), text(tile.get("subtitle")));
@@ -493,7 +506,8 @@ fn parse_rating(answer: &Value, id: &str) -> Option<Option<Rating>> {
     // Sem o botão, o menu da faixa diz o que "Gostei" faria: tirar a curtida é já ter curtido.
     let rows = every(answer, "playlistPanelVideoRenderer");
     let row = rows.into_iter().find(|row| same(row.get("videoId")))?;
-    let next = every(row, "defaultServiceEndpoint").into_iter().find_map(|next| next.pointer("/likeEndpoint/status"))?;
+    let next =
+        every(row, "defaultServiceEndpoint").into_iter().find_map(|next| next.pointer("/likeEndpoint/status"))?;
     Some((next.as_str()? == "INDIFFERENT").then_some(Rating::Like))
 }
 
@@ -700,9 +714,7 @@ mod tests {
     }
 
     fn page_row(id: &str, title: &str, detail: &str) -> Value {
-        let column = |text: &str| {
-            json!({ "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": text }] } } })
-        };
+        let column = |text: &str| json!({ "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": text }] } } });
         json!({ "musicResponsiveListItemRenderer": {
             "navigationEndpoint": link(id), "flexColumns": [column(title), column(detail)] } })
     }
@@ -726,7 +738,8 @@ mod tests {
             "continuations": [{ "nextContinuationData": { "continuation": "mais" } }],
         });
         let page = parse_search(&json!({ "contents": { "musicShelfRenderer": shelf } }));
-        let place = |target, title: &str, detail: &str| Found::Page { target, title: title.into(), detail: detail.into() };
+        let place =
+            |target, title: &str, detail: &str| Found::Page { target, title: title.into(), detail: detail.into() };
         let Found::Track(video) = &page.items[0] else { panic!("{page:?}") };
         assert_eq!(video.label(), "Canção — Ana — 5:03");
         assert_eq!(
@@ -774,8 +787,13 @@ mod tests {
                 Found::Track(_) => panic!("{section:?}"),
             })
             .collect();
-        let video =
-            Video { id: "bbbbbbbbbbb".into(), title: "Clipe".into(), channel: "Ana".into(), duration_ms: 0, music: true };
+        let video = Video {
+            id: "bbbbbbbbbbb".into(),
+            title: "Clipe".into(),
+            channel: "Ana".into(),
+            duration_ms: 0,
+            music: true,
+        };
         assert_eq!(
             targets,
             [
@@ -801,14 +819,15 @@ mod tests {
 
     #[test]
     fn reads_the_rating_of_the_right_video() {
-        let button = |id: &str, status: &str| {
-            json!({ "likeButtonRenderer": { "target": { "videoId": id }, "likeStatus": status } })
-        };
+        let button = |id: &str, status: &str| json!({ "likeButtonRenderer": { "target": { "videoId": id }, "likeStatus": status } });
         let answer = json!({ "playerOverlays": { "playerOverlayRenderer": { "actions": [
             button("aaaaaaaaaaa", "LIKE"), button("bbbbbbbbbbb", "INDIFFERENT"), button("ccccccccccc", "DISLIKE"),
         ] } } });
         let rating = |id: &str| parse_rating(&answer, id);
-        assert_eq!((rating("aaaaaaaaaaa"), rating("ccccccccccc")), (Some(Some(Rating::Like)), Some(Some(Rating::Dislike))));
+        assert_eq!(
+            (rating("aaaaaaaaaaa"), rating("ccccccccccc")),
+            (Some(Some(Rating::Like)), Some(Some(Rating::Dislike)))
+        );
         assert_eq!((rating("bbbbbbbbbbb"), rating("ddddddddddd")), (Some(None), None));
         let row = |id: &str, status: &str| {
             json!({ "playlistPanelVideoRenderer": { "videoId": id, "menu": { "toggleMenuServiceItemRenderer": {

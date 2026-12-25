@@ -33,9 +33,8 @@ fn on_disk(path: &str) -> Found {
 /// O que impede de abrir o que foi colado, dito para a pessoa; `None` se está tudo certo.
 /// Os itens são conferidos na ordem, e o primeiro que não serve decide a mensagem.
 fn problem(sources: &[String], found: impl Fn(&str) -> Found) -> Option<String> {
-    let mixed = || {
-        tr("A área de transferência contém playlists misturadas com múltiplos itens. Use apenas mídias ou links.")
-    };
+    let mixed =
+        || tr("A área de transferência contém playlists misturadas com múltiplos itens. Use apenas mídias ou links.");
     for source in sources {
         if is_remote(source) {
             // Uma playlist de link sozinha abre como playlist: o `read_sources` cuida dela.
@@ -110,15 +109,13 @@ mod tests {
     #[test]
     fn several_items_with_a_missing_one_are_not_supported_for_batch() {
         let text = problem(&sources(&["C:/a.mp3", "C:/ausente.mp3", "C:/b.mp3"]), disk);
-        assert_eq!(
-            text.as_deref(),
-            Some("A área de transferência contém itens não suportados para colagem em lote.")
-        );
+        assert_eq!(text.as_deref(), Some("A área de transferência contém itens não suportados para colagem em lote."));
     }
 
     #[test]
     fn playlists_do_not_mix_with_other_items() {
-        let mixed = "A área de transferência contém playlists misturadas com múltiplos itens. Use apenas mídias ou links.";
+        let mixed =
+            "A área de transferência contém playlists misturadas com múltiplos itens. Use apenas mídias ou links.";
         assert_eq!(problem(&sources(&["C:/a.mp3", "C:/lista.m3u"]), disk).as_deref(), Some(mixed));
         assert_eq!(problem(&sources(&["https://x.com/lista.m3u", "C:/a.mp3"]), disk).as_deref(), Some(mixed));
         // O primeiro item que não serve é o que decide a mensagem.

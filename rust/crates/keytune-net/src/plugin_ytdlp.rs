@@ -129,7 +129,8 @@ fn download_arguments(
     javascript: &[String],
 ) -> Vec<String> {
     let format = Some(request.format_selector.trim()).filter(|format| !format.is_empty()).unwrap_or(DEFAULT_FORMAT);
-    let mut arguments: Vec<String> = ["--ignore-config", "--encoding", "utf-8", "--newline"].map(str::to_owned).to_vec();
+    let mut arguments: Vec<String> =
+        ["--ignore-config", "--encoding", "utf-8", "--newline"].map(str::to_owned).to_vec();
     arguments.extend(["--print".to_owned(), "after_move:filepath".to_owned()]);
     arguments.extend(["--paths".to_owned(), folder.to_string_lossy().into_owned()]);
     arguments.extend(["--output".to_owned(), template.to_owned()]);
@@ -148,7 +149,8 @@ fn download_arguments(
 fn checked_template(template: &str) -> Result<String, String> {
     let template = template.trim();
     let template = if template.is_empty() { DEFAULT_TEMPLATE } else { template };
-    let has_folder = template.contains(['/', '\\']) || template.contains("..") || Path::new(template).file_name().is_none();
+    let has_folder =
+        template.contains(['/', '\\']) || template.contains("..") || Path::new(template).file_name().is_none();
     if has_folder {
         return Err(tr("O modelo do nome do arquivo não pode conter pastas."));
     }
@@ -213,9 +215,12 @@ fn parse_json(stdout: &str) -> Option<Value> {
     {
         return Some(value);
     }
-    stdout.lines().rev().map(str::trim).filter(|line| !line.is_empty()).find_map(|line| {
-        serde_json::from_str::<Value>(line).ok().filter(is_data)
-    })
+    stdout
+        .lines()
+        .rev()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .find_map(|line| serde_json::from_str::<Value>(line).ok().filter(is_data))
 }
 
 struct Output {
@@ -287,7 +292,8 @@ mod tests {
         assert!(single.contains(&"--no-playlist".to_owned()) && !single.contains(&"--flat-playlist".to_owned()));
         let at = single.iter().position(|argument| argument == "--playlist-end").unwrap();
         assert_eq!(single[at + 1], "1");
-        let flat = info_arguments(&info_request(true, 9_999), Some("c.txt"), &["--js-runtimes".into(), "node:n".into()]);
+        let flat =
+            info_arguments(&info_request(true, 9_999), Some("c.txt"), &["--js-runtimes".into(), "node:n".into()]);
         assert!(flat.contains(&"--flat-playlist".to_owned()));
         let at = flat.iter().position(|argument| argument == "--playlist-end").unwrap();
         assert_eq!(flat[at + 1], "500");

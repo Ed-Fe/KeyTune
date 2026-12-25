@@ -70,7 +70,8 @@ fn constant_and_extreme_levels_stay_finite() {
 fn broken_samples_do_not_panic() {
     let length = seconds(2.0);
     let nan: Vec<f32> = vec![f32::NAN; length];
-    let infinite: Vec<f32> = (0..length).map(|index| if index % 2 == 0 { f32::INFINITY } else { f32::NEG_INFINITY }).collect();
+    let infinite: Vec<f32> =
+        (0..length).map(|index| if index % 2 == 0 { f32::INFINITY } else { f32::NEG_INFINITY }).collect();
     let mixed: Vec<f32> = (0..length).map(|index| if index % 1000 == 0 { f32::NAN } else { 0.25 }).collect();
     for (label, samples) in [("NaN", nan), ("infinito", infinite), ("NaN esparso", mixed)] {
         // O que importa aqui é não cair: os números de um áudio quebrado não têm valor.
@@ -84,7 +85,8 @@ fn a_degenerate_analysis_plans_a_fallback_instead_of_panicking() {
     let empty = AudioAnalysis::default();
     let odd = AudioAnalysis::new(120.0, vec![], 0.9, 0.5);
     let one = AudioAnalysis::new(120.0, vec![0], 0.9, 0.5);
-    let negative = AudioAnalysis { entry_ms: Some(-500), exit_ms: Some(-1), ..AudioAnalysis::new(120.0, vec![-500, 0], 0.9, 0.5) };
+    let negative =
+        AudioAnalysis { entry_ms: Some(-500), exit_ms: Some(-1), ..AudioAnalysis::new(120.0, vec![-500, 0], 0.9, 0.5) };
     let silent = AudioAnalysis::new(0.0, vec![], 0.0, 0.0);
     for outgoing in [&empty, &odd, &one, &negative, &silent] {
         for incoming in [&empty, &odd, &one, &negative, &silent] {

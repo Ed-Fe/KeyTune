@@ -286,8 +286,7 @@ pub fn music_home_folder() -> Entry {
 }
 
 /// Os continentes do "Em alta", na ordem em que aparecem.
-const CONTINENTS: [&str; 6] =
-    ["América do Sul", "América do Norte e Central", "Europa", "Ásia", "África", "Oceania"];
+const CONTINENTS: [&str; 6] = ["América do Sul", "América do Norte e Central", "Europa", "Ásia", "África", "Oceania"];
 
 /// Os países do "Em alta": o código, o nome e o continente. O "Brasil" vem logo depois do
 /// mundo e os demais em ordem alfabética, como na versão em Python.
@@ -364,7 +363,9 @@ pub fn chart_groups() -> Vec<Entry> {
 /// Os países de um continente do "Em alta".
 pub fn chart_countries(continent: usize) -> Vec<Entry> {
     let of_continent = CHART_COUNTRIES.iter().filter(|(_, _, of)| *of == continent);
-    of_continent.map(|(code, name, _)| Entry::folder(Node::ChartCountry { code: (*code).to_owned() }, tr(name))).collect()
+    of_continent
+        .map(|(code, name, _)| Entry::folder(Node::ChartCountry { code: (*code).to_owned() }, tr(name)))
+        .collect()
 }
 
 /// As partes de um canal.
@@ -488,7 +489,11 @@ fn search_videos(text: &str, start: usize, account: Option<&Account>, locale: &L
     ask("search", fields, start, account, locale).or_else(|_| {
         let page =
             youtube::list(&youtube::Source::Search(text.to_owned()), start).map_err(|error| error.to_string())?;
-        Ok(Page { items: page.items.into_iter().map(|video| Entry::Video(video, Note::default())).collect(), has_more: page.has_more, next: None })
+        Ok(Page {
+            items: page.items.into_iter().map(|video| Entry::Video(video, Note::default())).collect(),
+            has_more: page.has_more,
+            next: None,
+        })
     })
 }
 
@@ -500,7 +505,11 @@ fn browse(body: Value, account: Option<&Account>) -> Result<Value, String> {
 /// Os shorts que vêm depois de `media_url`, o último que a conta viu: a sequência continua de onde parou.
 pub fn shorts_after(media_url: &str, account: &Account, locale: &Locale) -> Result<Vec<Video>, String> {
     let page = ask("shorts_after", json!({ "media_url": media_url }), 0, Some(account), locale)?;
-    Ok(page.items.into_iter().filter_map(|entry| if let Entry::Video(video, _) = entry { Some(video) } else { None }).collect())
+    Ok(page
+        .items
+        .into_iter()
+        .filter_map(|entry| if let Entry::Video(video, _) = entry { Some(video) } else { None })
+        .collect())
 }
 
 /// Uma lista que o YouTube Music entrega inteira.
@@ -824,7 +833,10 @@ mod tests {
     }
 
     fn folder_titles(entries: Vec<Entry>) -> Vec<String> {
-        entries.into_iter().filter_map(|entry| if let Entry::Folder { title, .. } = entry { Some(title) } else { None }).collect()
+        entries
+            .into_iter()
+            .filter_map(|entry| if let Entry::Folder { title, .. } = entry { Some(title) } else { None })
+            .collect()
     }
 
     #[test]

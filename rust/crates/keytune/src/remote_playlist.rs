@@ -19,7 +19,9 @@ pub fn read(source: &str) -> Result<M3u, String> {
         http::get_bytes(source, ACCEPT, MAX_BYTES).map_err(|error| error.to_string())
     };
     let bytes = bytes.map_err(|error| tr!("Não foi possível abrir a playlist remota: {error}.", error = error))?;
-    Ok(parse_m3u(&decode(&bytes), |entry| Some(if is_remote(entry) { entry.to_owned() } else { url::join(source, entry.trim()) })))
+    Ok(parse_m3u(&decode(&bytes), |entry| {
+        Some(if is_remote(entry) { entry.to_owned() } else { url::join(source, entry.trim()) })
+    }))
 }
 
 /// O nome da playlist: o do arquivo no endereço, sem a extensão, ou o do servidor.

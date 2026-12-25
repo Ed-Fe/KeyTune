@@ -555,11 +555,7 @@ pub fn find(
     dialog.centre();
     dialog.show_modal();
     open.set(false);
-    let answer = FinderAnswer {
-        action: chosen.get(),
-        row: row(),
-        query: field.get_value(),
-    };
+    let answer = FinderAnswer { action: chosen.get(), row: row(), query: field.get_value() };
     dialog.destroy();
     answer
 }

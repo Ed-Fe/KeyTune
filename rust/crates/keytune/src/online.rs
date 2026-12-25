@@ -18,8 +18,8 @@ use keytune_net::browser_login;
 use keytune_net::music::{self, Found, List, SearchKind, Target, Token};
 use keytune_net::podcasts::{self, Episode, Show};
 use keytune_net::radio::{self, Group, Station};
-use keytune_net::yt_discover::{self, Entry, Node, SearchKind as YtSearch};
 use keytune_net::youtube::{self, Source, Video};
+use keytune_net::yt_discover::{self, Entry, Node, SearchKind as YtSearch};
 use keytune_net::{PAGE_SIZE, Page, youtubejs};
 use wxdragon::prelude::*;
 
@@ -28,12 +28,14 @@ use crate::dialogs;
 use crate::keys::Key;
 use crate::sounds::Sound;
 
-#[path = "yt_live_tab.rs"]
-pub(crate) mod yt_live_tab;
 mod podcast_actions;
 mod radio_actions;
 mod yt_download_lists;
-pub(crate) use yt_download_lists::{Pick as DownloadPick, expand as expand_download_picks, list_count as download_list_count};
+#[path = "yt_live_tab.rs"]
+pub(crate) mod yt_live_tab;
+pub(crate) use yt_download_lists::{
+    Pick as DownloadPick, expand as expand_download_picks, list_count as download_list_count,
+};
 mod regions;
 
 /// Quantos episódios a lista de novidades mostra.
@@ -53,8 +55,14 @@ enum Folder {
     FavoriteStations,
     RecentStations,
     Countries,
-    Country { code: String, name: String },
-    States { code: String, name: String },
+    Country {
+        code: String,
+        name: String,
+    },
+    States {
+        code: String,
+        name: String,
+    },
     Tags,
     Languages,
     Language(crate::radio_language::Merged),
@@ -66,14 +74,26 @@ enum Folder {
     TopShows(String),
     PodcastCountries,
     Show(Box<Show>),
-    SearchShows { text: String, country: String },
-    SearchEpisodes { text: String, country: String },
+    SearchShows {
+        text: String,
+        country: String,
+    },
+    SearchEpisodes {
+        text: String,
+        country: String,
+    },
     Videos(Source),
     AccountPlaylists,
     Tracks(List),
-    SearchMusic { text: String, kind: SearchKind },
+    SearchMusic {
+        text: String,
+        kind: SearchKind,
+    },
     Artist(String),
-    More { id: String, params: String },
+    More {
+        id: String,
+        params: String,
+    },
     Found(Vec<Found>),
     /// O chat ao vivo, as notificações, as inscrições e os canais.
     Live(yt_live_tab::Folder),
@@ -899,7 +919,8 @@ impl App {
             screen.ticket.set(screen.ticket.get() + 1);
             screen.loading.set(false);
             // Uma pasta "YouTube" ou "YouTube Music" à vista fica, com as linhas da conta nova.
-            let keep = if screen.levels.borrow().get(1).is_some_and(|level| is_group(level.folder.as_ref())) { 2 } else { 1 };
+            let keep =
+                if screen.levels.borrow().get(1).is_some_and(|level| is_group(level.folder.as_ref())) { 2 } else { 1 };
             screen.levels.borrow_mut().truncate(keep);
             self.refresh_local(&screen);
         }
@@ -910,14 +931,15 @@ impl App {
         let screens: Vec<Rc<Screen>> = self.state.borrow().tabs.iter().filter_map(|tab| tab.screen.clone()).collect();
         for screen in screens.into_iter().filter(|screen| !screen.loading.get()) {
             self.keep_selection(&screen);
-            let level = screen.levels.borrow().last().filter(|level| level.folder == Some(Folder::Tracks(List::Liked))).map(
-                |level| Level {
-                    title: level.title.clone(),
-                    folder: level.folder.clone(),
-                    selected: level.selected,
-                    ..Level::default()
-                },
-            );
+            let level =
+                screen.levels.borrow().last().filter(|level| level.folder == Some(Folder::Tracks(List::Liked))).map(
+                    |level| Level {
+                        title: level.title.clone(),
+                        folder: level.folder.clone(),
+                        selected: level.selected,
+                        ..Level::default()
+                    },
+                );
             let Some(level) = level else { continue };
             self.fetch(&screen, level, |app, screen, level| {
                 if let Some(top) = screen.levels.borrow_mut().last_mut() {
@@ -1021,9 +1043,8 @@ impl App {
             }
             _ => None,
         };
-        let channel = selected_channel.or_else(|| {
-            open_node.and_then(Node::channel).map(|(id, title)| (id.to_owned(), title.to_owned()))
-        });
+        let channel = selected_channel
+            .or_else(|| open_node.and_then(Node::channel).map(|(id, title)| (id.to_owned(), title.to_owned())));
         crate::yt_sponsor::playlists::Selection {
             connected,
             videos: items.iter().filter_map(video).collect(),
@@ -1624,7 +1645,11 @@ impl App {
                 let text = if favorite { "Remover das favoritas (Ctrl+D)" } else { "Adicionar às favoritas (Ctrl+D)" };
                 commands.push((tr(text), true, saved));
                 let shown = station.clone();
-                commands.push((tr("Ver detalhes da rádio"), true, Box::new(move |app, _| app.show_station_details(&shown))));
+                commands.push((
+                    tr("Ver detalhes da rádio"),
+                    true,
+                    Box::new(move |app, _| app.show_station_details(&shown)),
+                ));
                 let site = station.clone();
                 let text = tr("Abrir o site da rádio no navegador");
                 let open: Command = Box::new(move |app, _| app.open_station_homepage(&site));
@@ -1656,7 +1681,11 @@ impl App {
         if screen.kind == Kind::Podcasts {
             commands.push(podcast_actions::details_entry(&items, screen));
         }
-        let copy = if screen.kind == Kind::Radio { "Copiar o endereço do stream (Ctrl+C)" } else { "Copiar o endereço (Ctrl+C)" };
+        let copy = if screen.kind == Kind::Radio {
+            "Copiar o endereço do stream (Ctrl+C)"
+        } else {
+            "Copiar o endereço (Ctrl+C)"
+        };
         commands.push((tr(copy), items.len() == 1, Box::new(|app, screen| app.copy_address(screen))));
         match screen.kind {
             Kind::Radio => radio_actions::extend_menu(self, &mut commands, &local),
@@ -1910,7 +1939,12 @@ mod tests {
     fn tab_goes_around_every_control() {
         let around = |backward| {
             let mut stop = None;
-            let stops: Vec<_> = (0..4).map(|_| { stop = next_stop(stop, 3, backward); stop }).collect();
+            let stops: Vec<_> = (0..4)
+                .map(|_| {
+                    stop = next_stop(stop, 3, backward);
+                    stop
+                })
+                .collect();
             stops
         };
         assert_eq!(around(false), [Some(0), Some(1), Some(2), None]);

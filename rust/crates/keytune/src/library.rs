@@ -183,9 +183,7 @@ pub(crate) fn history_finder() -> Finder {
         list_label: tr("Histórico de reprodução"),
         status: String::new(),
         search_button: None,
-        actions: ["&Reproduzir", "&Adicionar à fila", "Re&mover do histórico", "&Limpar histórico"]
-            .map(tr)
-            .to_vec(),
+        actions: ["&Reproduzir", "&Adicionar à fila", "Re&mover do histórico", "&Limpar histórico"].map(tr).to_vec(),
         close: tr("F&echar"),
     }
 }

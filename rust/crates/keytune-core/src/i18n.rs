@@ -79,7 +79,10 @@ fn platform_language() -> Option<String> {
     let mut name = [0u16; 85];
     // SAFETY: o tamanho passado é o do vetor; a função escreve no máximo isso.
     let length = unsafe { GetUserDefaultLocaleName(name.as_mut_ptr(), name.len() as i32) };
-    usize::try_from(length - 1).ok().filter(|length| *length > 0).map(|length| String::from_utf16_lossy(&name[..length]))
+    usize::try_from(length - 1)
+        .ok()
+        .filter(|length| *length > 0)
+        .map(|length| String::from_utf16_lossy(&name[..length]))
 }
 
 #[cfg(not(windows))]

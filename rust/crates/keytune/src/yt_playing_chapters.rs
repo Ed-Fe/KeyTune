@@ -142,9 +142,11 @@ pub fn request(app: &Rc<App>, direction: Direction) -> bool {
 fn start(app: &Rc<App>, id: String, path: String, pending: Option<Direction>) {
     with_known(|known| *known = Some(Known { id: id.clone(), fetch: Fetch::Loading { pending } }));
     let access = yt_details::access(app);
-    app.in_background("yt-play-chapters", move || yt_chapters::fetch(&path, &access), move |app, found| {
-        delivered(app, &id, found)
-    });
+    app.in_background(
+        "yt-play-chapters",
+        move || yt_chapters::fetch(&path, &access),
+        move |app, found| delivered(app, &id, found),
+    );
 }
 
 /// A busca terminou. O que a pessoa pediu enquanto esperava acontece agora, se ela ainda está no vídeo.

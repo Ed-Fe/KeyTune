@@ -72,7 +72,16 @@ pub fn show(parent: &dyn WxWidget, title: &str, selected: usize, callbacks: Call
     let remove = Button::builder(&dialog).with_label(&tr("&Apagar")).build();
     let close = Button::builder(&dialog).with_id(ID_CANCEL).with_label(&tr("&Fechar")).build();
     go.set_default();
-    place_buttons(&sizer, &[(go, "&Ir para o marcador"), (add, "&Novo marcador aqui"), (rename, "&Renomear..."), (remove, "&Apagar"), (close, "&Fechar")]);
+    place_buttons(
+        &sizer,
+        &[
+            (go, "&Ir para o marcador"),
+            (add, "&Novo marcador aqui"),
+            (rename, "&Renomear..."),
+            (remove, "&Apagar"),
+            (close, "&Fechar"),
+        ],
+    );
     dialog.set_sizer(sizer, true);
     dialog.set_affirmative_id(ID_OK);
     dialog.set_escape_id(ID_CANCEL);

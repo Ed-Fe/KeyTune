@@ -13,7 +13,7 @@ use keytune_core::sound::{self, Choice as Sound, Preset, catalog};
 use keytune_core::tr;
 use wxdragon::prelude::*;
 
-use super::{REPLAYGAIN, frequency, free_name, is_builtin, renamed, shown_name};
+use super::{REPLAYGAIN, free_name, frequency, is_builtin, renamed, shown_name};
 use crate::app::{App, Notice};
 use crate::dialogs;
 
@@ -212,13 +212,7 @@ fn group(page: &ScrolledWindow, sizer: &BoxSizer, title: &str) -> Option<(Static
     Some((inside, section))
 }
 
-fn choice_row(
-    inside: &StaticBox,
-    section: &StaticBoxSizer,
-    label: &str,
-    help: &str,
-    names: Vec<String>,
-) -> Choice {
+fn choice_row(inside: &StaticBox, section: &StaticBoxSizer, label: &str, help: &str, names: Vec<String>) -> Choice {
     let side = SizerFlag::All | SizerFlag::Expand;
     let caption = StaticText::builder(inside).with_label(&format!("{}:", tr(label))).build();
     section.add(&caption, 0, side, 6);
@@ -529,7 +523,8 @@ impl Screen {
         let preset = id.and_then(|id| self.presets().into_iter().find(|preset| preset.id == id));
         if let Some(preset) = preset {
             self.app.select_preset(&preset.id);
-            let text = enabled_message(self.own_tab().as_deref(), &shown_name(&preset), Some(&spoken_description(&preset)));
+            let text =
+                enabled_message(self.own_tab().as_deref(), &shown_name(&preset), Some(&spoken_description(&preset)));
             self.app.announce(text, Notice::State);
             self.app.status(&tr!("Equalizador: {name}.", name = shown_name(&preset)));
         }
@@ -689,7 +684,10 @@ mod tests {
     #[test]
     fn a_custom_preset_can_be_edited_duplicated_and_deleted() {
         let found = buttons(Some(&custom(&presets())));
-        assert_eq!((found.edit_label.as_str(), found.edit_name.as_str()), ("&Editar...", "Editar preset do equalizador"));
+        assert_eq!(
+            (found.edit_label.as_str(), found.edit_name.as_str()),
+            ("&Editar...", "Editar preset do equalizador")
+        );
         assert_eq!((found.edit, found.duplicate, found.delete), (true, true, true));
     }
 
