@@ -27,6 +27,7 @@ mod lyrics;
 mod marks;
 mod media_keys;
 mod menu;
+mod menu_state;
 mod monitor;
 mod online;
 mod playback;

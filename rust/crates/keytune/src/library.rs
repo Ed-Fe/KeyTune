@@ -214,6 +214,11 @@ impl App {
     }
 
     /// Avisa e devolve `false` quando a biblioteca está desligada.
+    /// Se a biblioteca está aberta, sem avisar nada.
+    pub fn library_ready(&self) -> bool {
+        self.library.borrow().worker.is_some()
+    }
+
     pub fn has_library(&self) -> bool {
         if self.library.borrow().worker.is_some() {
             return true;
@@ -285,7 +290,7 @@ impl App {
     }
 
     /// A seleção da lista ou, sem ela, a mídia atual.
-    fn library_targets(&self) -> Vec<(String, String)> {
+    pub(crate) fn library_targets(&self) -> Vec<(String, String)> {
         let tab = self.playlist_tab();
         let Some(page) = self.page(tab) else { return Vec::new() };
         let rows = selected_rows(&page.list);

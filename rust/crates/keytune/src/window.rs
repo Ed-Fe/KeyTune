@@ -317,6 +317,7 @@ fn bind_window(app: &Rc<App>) {
         }
         event.skip(true);
     });
+    crate::menu_state::bind(&frame);
     frame.on_menu(|event| {
         if let (Some(app), Some(command)) = (current(), crate::menu::command_for(event.get_id())) {
             app.run(command);
