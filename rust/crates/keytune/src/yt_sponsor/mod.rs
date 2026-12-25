@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use crate::app::App;
 
+mod history;
 mod machine;
 mod skip;
 
@@ -15,9 +16,11 @@ pub fn run(app: &Rc<App>, command: &str) -> bool {
 /// Chamada uma vez, depois que a janela já responde às teclas.
 pub fn start(app: &Rc<App>) {
     skip::start(app);
+    history::start(app);
 }
 
 /// Chamada ao fechar o programa, antes de o som ser solto.
 pub fn stop(app: &App) {
     skip::stop(app);
+    history::stop(app);
 }
