@@ -100,7 +100,9 @@ fn the_save_copy_window_has_no_repeated_mnemonic() {
 
 #[test]
 fn the_smart_playlist_window_repeats_only_the_name_like_python() {
+    // O nome vem antes dos grupos e fora deles.
     let texts = dialog_texts(fields_of(crate::smart::RULE), &["&Salvar", "&Cancelar"]);
+    let texts: Vec<&str> = std::iter::once(crate::smart::NAME_LABEL).chain(texts).collect();
     assert_repeated(
         "Regra da playlist inteligente",
         texts,
@@ -196,10 +198,8 @@ fn the_list_windows_repeat_only_what_the_python_version_repeats() {
     assert_eq!(queue.last().map(String::as_str), Some("&Fechar"));
     assert!(!queue.iter().any(|text| text.contains("OK")));
     // As playlists inteligentes: o Editar e o Fechar repetem o `e`, como no Python.
-    let smart =
-        list_texts("Playlists inteligentes salvas", &crate::smart::MANAGER_ACTIONS, &crate::smart::manager_extras());
-    assert_list_repeated("Playlists inteligentes", &smart, &[('e', &["&Editar...", "F&echar"])]);
-    assert_eq!(smart.first().map(String::as_str), Some("Playlists inteligentes salvas"));
+    let smart = crate::smart::MANAGER_BUTTONS.to_vec();
+    assert_repeated("Playlists inteligentes", smart, &[('e', &["&Editar...", "F&echar"])]);
     // Uma lista de escolha tem OK e Cancelar, e cede o atalho quando o rótulo já o tem.
     for label in ["&Navegador:", "&Capítulos:", "&Opções:", "Escolha:"] {
         assert_list_repeated(label, &list_texts(label, &[], &Extras::default()), &[]);

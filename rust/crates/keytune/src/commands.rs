@@ -329,7 +329,6 @@ impl App {
             "convert_selection" => self.convert_selection(),
             "edit_tags" => self.edit_tags(),
             "save_copy_with_effects" => self.save_copy(),
-            "smart_playlists" => self.show_smart_playlists(),
             "exit" => self.exit(),
             "hide_to_tray" => self.hide_to_tray(),
             "toggle_tray" => self.toggle_tray(),

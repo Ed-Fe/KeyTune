@@ -50,6 +50,7 @@ mod remote_playlist;
 mod retrospective;
 mod sleep_timer_dialog;
 mod smart;
+mod smart_dialogs;
 mod sounds;
 mod speech;
 mod status;
