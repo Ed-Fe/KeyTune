@@ -140,7 +140,12 @@ fn size_of(asset: &Value) -> u64 {
 ///
 /// O corpo da release está em português; sem o arquivo do idioma, ou se ele não
 /// puder ser baixado, vale o corpo.
-fn localized_notes(assets: &[Value], default_notes: &str, language: &str, fetch_text: &dyn Fn(&str) -> Result<String>) -> String {
+fn localized_notes(
+    assets: &[Value],
+    default_notes: &str,
+    language: &str,
+    fetch_text: &dyn Fn(&str) -> Result<String>,
+) -> String {
     if language.is_empty() || language == i18n::SOURCE_LANGUAGE {
         return default_notes.to_owned();
     }
@@ -274,7 +279,8 @@ mod tests {
 
     #[test]
     fn any_setup_executable_is_accepted_for_an_installed_copy() {
-        let payload = release("v3.1.0", false, &["KeyTune-x64-Setup.exe", "KeyTune-x64-Setup.exe.sha256", RUST_MARKER_NAME]);
+        let payload =
+            release("v3.1.0", false, &["KeyTune-x64-Setup.exe", "KeyTune-x64-Setup.exe.sha256", RUST_MARKER_NAME]);
         assert!(has_archive(&payload, false));
         let info = update_info_from_payload(&payload, &context(false, "pt_BR"), &no_fetch).unwrap();
         assert_eq!(info.archive_name, "KeyTune-x64-Setup.exe");
@@ -300,23 +306,45 @@ mod tests {
             assert_eq!(url, "https://example.invalid/v3.1.0/release-notes.en.md");
             Ok("  English notes \n".to_owned())
         };
-        assert_eq!(update_info_from_payload(&payload, &context(false, "en"), &english).unwrap().release_notes, "English notes");
+        assert_eq!(
+            update_info_from_payload(&payload, &context(false, "en"), &english).unwrap().release_notes,
+            "English notes"
+        );
         // O idioma do código usa o corpo e não baixa nada.
         let never = |_: &str| -> Result<String> { panic!("não devia baixar") };
-        assert_eq!(update_info_from_payload(&payload, &context(false, "pt_BR"), &never).unwrap().release_notes, "Notas v3.1.0");
+        assert_eq!(
+            update_info_from_payload(&payload, &context(false, "pt_BR"), &never).unwrap().release_notes,
+            "Notas v3.1.0"
+        );
         // Sem rede, ou sem o arquivo do idioma, vale o corpo.
-        assert_eq!(update_info_from_payload(&payload, &context(false, "en"), &no_fetch).unwrap().release_notes, "Notas v3.1.0");
-        assert_eq!(update_info_from_payload(&payload, &context(false, "es"), &never).unwrap().release_notes, "Notas v3.1.0");
+        assert_eq!(
+            update_info_from_payload(&payload, &context(false, "en"), &no_fetch).unwrap().release_notes,
+            "Notas v3.1.0"
+        );
+        assert_eq!(
+            update_info_from_payload(&payload, &context(false, "es"), &never).unwrap().release_notes,
+            "Notas v3.1.0"
+        );
         let empty = |_: &str| -> Result<String> { Ok("  ".to_owned()) };
-        assert_eq!(update_info_from_payload(&payload, &context(false, "en"), &empty).unwrap().release_notes, "Notas v3.1.0");
+        assert_eq!(
+            update_info_from_payload(&payload, &context(false, "en"), &empty).unwrap().release_notes,
+            "Notas v3.1.0"
+        );
     }
 
     #[test]
     fn bad_releases_say_what_is_missing() {
-        let fail = |payload: Value| update_info_from_payload(&payload, &context(false, "pt_BR"), &no_fetch).unwrap_err();
+        let fail =
+            |payload: Value| update_info_from_payload(&payload, &context(false, "pt_BR"), &no_fetch).unwrap_err();
         assert_eq!(fail(json!({"assets": []})), UpdateError::failed("Não foi possível ler a versão mais recente."));
-        assert_eq!(fail(json!({"tag_name": "v3.1.0"})), UpdateError::failed("Não foi possível ler os arquivos da atualização."));
-        assert_eq!(fail(json!({"tag_name": "v3.1.0", "assets": []})), UpdateError::failed("Não foi encontrado o arquivo da atualização."));
+        assert_eq!(
+            fail(json!({"tag_name": "v3.1.0"})),
+            UpdateError::failed("Não foi possível ler os arquivos da atualização.")
+        );
+        assert_eq!(
+            fail(json!({"tag_name": "v3.1.0", "assets": []})),
+            UpdateError::failed("Não foi encontrado o arquivo da atualização.")
+        );
         let no_url = json!({"tag_name": "v3.1.0", "assets": [{"name": SETUP_NAME, "browser_download_url": ""}]});
         assert_eq!(fail(no_url), UpdateError::failed("Não foi possível abrir o arquivo da atualização."));
     }

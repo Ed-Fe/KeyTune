@@ -409,8 +409,14 @@ fn with_retries(attempts: u32, pause: Duration, mut action: impl FnMut() -> io::
     Ok(())
 }
 
-fn replace_entry(steps: &dyn Steps, source: &Path, replacement: &Replacement, options: &ApplyOptions) -> io::Result<()> {
-    let retry = |action: &mut dyn FnMut() -> io::Result<()>| with_retries(options.copy_attempts, options.retry_pause, action);
+fn replace_entry(
+    steps: &dyn Steps,
+    source: &Path,
+    replacement: &Replacement,
+    options: &ApplyOptions,
+) -> io::Result<()> {
+    let retry =
+        |action: &mut dyn FnMut() -> io::Result<()>| with_retries(options.copy_attempts, options.retry_pause, action);
     if replacement.had_original {
         retry(&mut || steps.move_aside(&replacement.destination, &replacement.backup))?;
     }
@@ -499,10 +505,8 @@ pub fn apply_portable_update(
         backup_dir = Some(backup.clone());
         report(&tr("Aplicando a atualização."), "");
 
-        let mut entries: Vec<fs::DirEntry> = fs::read_dir(&extract_dir)
-            .map_err(PortableError::io)?
-            .filter_map(Result::ok)
-            .collect();
+        let mut entries: Vec<fs::DirEntry> =
+            fs::read_dir(&extract_dir).map_err(PortableError::io)?.filter_map(Result::ok).collect();
         entries.sort_by_key(|entry| entry.file_name().to_string_lossy().to_lowercase());
         for entry in entries {
             let file_name = entry.file_name();
@@ -591,7 +595,9 @@ fn handle_failure(
             *preserve_backup = true;
             let path = backup_dir.map(|path| path.display().to_string()).unwrap_or_default();
             message = fill(
-                &tr("Não foi possível restaurar todos os arquivos anteriores. Os arquivos de backup foram preservados em {path}."),
+                &tr(
+                    "Não foi possível restaurar todos os arquivos anteriores. Os arquivos de backup foram preservados em {path}.",
+                ),
                 &[("path", &path)],
             );
             log.write(&message);
@@ -685,7 +691,8 @@ pub fn launch_portable_update(archive: &Path, storage: &Path, target_version: &s
 
 /// Se dá para criar um arquivo na pasta (criando a pasta, se faltar).
 fn is_writable(folder: &Path) -> bool {
-    fs::create_dir_all(folder).is_ok() && tempfile::Builder::new().prefix("keytune-update-probe-").tempfile_in(folder).is_ok()
+    fs::create_dir_all(folder).is_ok()
+        && tempfile::Builder::new().prefix("keytune-update-probe-").tempfile_in(folder).is_ok()
 }
 
 #[cfg(test)]
@@ -739,7 +746,10 @@ mod tests {
 
     fn backups(setup: &Setup) -> Vec<PathBuf> {
         let entries = fs::read_dir(&setup.data).unwrap().filter_map(Result::ok);
-        entries.map(|entry| entry.path()).filter(|path| path.file_name().unwrap().to_string_lossy().starts_with("portable-update-backup-")).collect()
+        entries
+            .map(|entry| entry.path())
+            .filter(|path| path.file_name().unwrap().to_string_lossy().starts_with("portable-update-backup-"))
+            .collect()
     }
 
     fn message(error: PortableError) -> String {
@@ -835,7 +845,12 @@ mod tests {
         fs::write(internal.join("old.dll"), b"original dll").unwrap();
         write_package(
             &setup,
-            &[("00-earlier.txt", b"new"), ("01-added.txt", b"added"), ("_internal/new.dll", b"new dll"), ("KeyTune.exe", b"new program")],
+            &[
+                ("00-earlier.txt", b"new"),
+                ("01-added.txt", b"added"),
+                ("_internal/new.dll", b"new dll"),
+                ("KeyTune.exe", b"new program"),
+            ],
         );
         let steps = PartialCopy { internal: internal.clone(), relaunched: RefCell::default() };
         let error = apply(&setup, &options(true), &steps).unwrap_err();
@@ -972,7 +987,8 @@ mod tests {
         let setup = setup();
         write_package(&setup, &[("KeyTune.exe", b"new")]);
         validate_portable_archive(&setup.package, "KeyTune.exe", &|| Ok(())).unwrap();
-        let error = validate_portable_archive(&setup.package, "KeyTune.exe", &|| Err(PortableError::Cancelled)).unwrap_err();
+        let error =
+            validate_portable_archive(&setup.package, "KeyTune.exe", &|| Err(PortableError::Cancelled)).unwrap_err();
         assert_eq!(error, PortableError::Cancelled);
     }
 

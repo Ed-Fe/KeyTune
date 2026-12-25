@@ -91,7 +91,8 @@ pub fn check_with(source: &dyn Source, channel: &str, context: &Context, base_ur
     let mut found = None;
     for page in 1..=MAX_PAGES {
         let releases = source.releases(&format!("{base_url}?per_page={PAGE_SIZE}&page={page}"))?;
-        let picked = channels::pick_release(&releases, channel, |payload| release::has_archive(payload, context.portable));
+        let picked =
+            channels::pick_release(&releases, channel, |payload| release::has_archive(payload, context.portable));
         if let Some(payload) = picked {
             found = Some(payload.clone());
             break;
@@ -148,11 +149,7 @@ pub fn download_release_archive(
     let Some(checksum_url) = info.checksum_url.as_deref() else {
         return Err(integrity_unavailable());
     };
-    let folder = tempfile::Builder::new()
-        .prefix("keytune-update-")
-        .tempdir()
-        .map_err(|_| download_failed())?
-        .keep();
+    let folder = tempfile::Builder::new().prefix("keytune-update-").tempdir().map_err(|_| download_failed())?.keep();
     let result = download_into(&folder, info, context, source, checksum_url, cancel, progress);
     if result.is_err() {
         let _ = std::fs::remove_dir_all(&folder);
@@ -170,7 +167,8 @@ fn download_into(
     progress: &mut dyn FnMut(Progress),
 ) -> Result<PathBuf> {
     // O nome vem da release: só o último pedaço vale, para não sair da pasta.
-    let name = Path::new(&info.archive_name).file_name().map_or_else(|| release::SETUP_NAME.into(), |name| name.to_owned());
+    let name =
+        Path::new(&info.archive_name).file_name().map_or_else(|| release::SETUP_NAME.into(), |name| name.to_owned());
     let target = folder.join(&name);
     let mut partial_name = name.clone();
     partial_name.push(".part");
@@ -205,11 +203,13 @@ fn download_into(
             .ok()
             .and_then(|exe| exe.file_name().map(|name| name.to_string_lossy().into_owned()))
             .unwrap_or_else(|| "KeyTune.exe".to_owned());
-        portable::validate_portable_archive(&target, &executable, &|| cancel.check().map_err(|_| portable::PortableError::Cancelled))
-            .map_err(|error| match error {
-                portable::PortableError::Cancelled => UpdateError::Cancelled,
-                other => UpdateError::failed(other.to_string()),
-            })?;
+        portable::validate_portable_archive(&target, &executable, &|| {
+            cancel.check().map_err(|_| portable::PortableError::Cancelled)
+        })
+        .map_err(|error| match error {
+            portable::PortableError::Cancelled => UpdateError::Cancelled,
+            other => UpdateError::failed(other.to_string()),
+        })?;
         cancel.check()?;
     }
     Ok(target)

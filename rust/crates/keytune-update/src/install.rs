@@ -57,7 +57,11 @@ fn ensure_it_did_not_fail_at_once(child: &mut Child) -> std::io::Result<()> {
     let started = Instant::now();
     while started.elapsed() < STARTUP_CHECK {
         if let Some(status) = child.try_wait()? {
-            return if status.success() { Ok(()) } else { Err(std::io::Error::other(format!("o instalador saiu com {status}"))) };
+            return if status.success() {
+                Ok(())
+            } else {
+                Err(std::io::Error::other(format!("o instalador saiu com {status}")))
+            };
         }
         std::thread::sleep(Duration::from_millis(50));
     }
@@ -70,7 +74,14 @@ fn launch_elevated(installer: &Path) -> std::io::Result<()> {
     use std::ffi::c_void;
     #[link(name = "shell32")]
     unsafe extern "system" {
-        fn ShellExecuteW(window: *mut c_void, operation: *const u16, file: *const u16, parameters: *const u16, directory: *const u16, show: i32) -> isize;
+        fn ShellExecuteW(
+            window: *mut c_void,
+            operation: *const u16,
+            file: *const u16,
+            parameters: *const u16,
+            directory: *const u16,
+            show: i32,
+        ) -> isize;
     }
     let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain(std::iter::once(0)).collect() };
     let folder = installer.parent().map(|folder| folder.to_string_lossy().into_owned()).unwrap_or_default();
@@ -78,7 +89,14 @@ fn launch_elevated(installer: &Path) -> std::io::Result<()> {
     let (parameters, directory) = (wide(&SILENT_FLAGS.join(" ")), wide(&folder));
     // SAFETY: todos os textos terminam em zero e valem durante a chamada.
     let result = unsafe {
-        ShellExecuteW(std::ptr::null_mut(), operation.as_ptr(), file.as_ptr(), parameters.as_ptr(), directory.as_ptr(), 1)
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            operation.as_ptr(),
+            file.as_ptr(),
+            parameters.as_ptr(),
+            directory.as_ptr(),
+            1,
+        )
     };
     if result <= 32 { Err(std::io::Error::other(format!("ShellExecuteW falhou com {result}"))) } else { Ok(()) }
 }
@@ -93,7 +111,12 @@ fn launch_elevated(_: &Path) -> std::io::Result<()> {
 /// O instalador fecha o KeyTune que está aberto, troca os arquivos e o abre de
 /// novo. Uma instalação para todos os usuários precisa de administrador, então
 /// nesse caso o instalador é aberto com `runas`.
-pub fn launch_installer_update(installer: &Path, storage: &Path, target_version: &str, needs_elevation: bool) -> Result<(), UpdateError> {
+pub fn launch_installer_update(
+    installer: &Path,
+    storage: &Path,
+    target_version: &str,
+    needs_elevation: bool,
+) -> Result<(), UpdateError> {
     if !can_self_update() {
         return Err(UpdateError::failed(unsupported_install_message()));
     }

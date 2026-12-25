@@ -219,18 +219,23 @@ mod windows {
             let name = wide(name);
             let (mut kind, mut size) = (0u32, 0u32);
             // SAFETY: primeiro só pergunta o tamanho; os ponteiros valem durante a chamada.
-            let status = unsafe { RegQueryValueExW(key.0, name.as_ptr(), std::ptr::null(), &mut kind, std::ptr::null_mut(), &mut size) };
+            let status = unsafe {
+                RegQueryValueExW(key.0, name.as_ptr(), std::ptr::null(), &mut kind, std::ptr::null_mut(), &mut size)
+            };
             if status != ERROR_SUCCESS || ![REG_SZ, REG_EXPAND_SZ].contains(&kind) {
                 return None;
             }
             let mut data = vec![0u8; size as usize + 2];
             let mut capacity = data.len() as u32;
             // SAFETY: `data` tem `capacity` bytes.
-            let status = unsafe { RegQueryValueExW(key.0, name.as_ptr(), std::ptr::null(), &mut kind, data.as_mut_ptr(), &mut capacity) };
+            let status = unsafe {
+                RegQueryValueExW(key.0, name.as_ptr(), std::ptr::null(), &mut kind, data.as_mut_ptr(), &mut capacity)
+            };
             if status != ERROR_SUCCESS {
                 return None;
             }
-            let units: Vec<u16> = data[..capacity as usize].chunks_exact(2).map(|pair| u16::from_le_bytes([pair[0], pair[1]])).collect();
+            let units: Vec<u16> =
+                data[..capacity as usize].chunks_exact(2).map(|pair| u16::from_le_bytes([pair[0], pair[1]])).collect();
             let end = units.iter().position(|unit| *unit == 0).unwrap_or(units.len());
             Some(String::from_utf16_lossy(&units[..end]))
         }
@@ -260,7 +265,16 @@ mod windows {
                 let mut length = name.len() as u32;
                 // SAFETY: `name` tem `length` unidades.
                 let status = unsafe {
-                    RegEnumKeyExW(key.0, index, name.as_mut_ptr(), &mut length, std::ptr::null(), std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut())
+                    RegEnumKeyExW(
+                        key.0,
+                        index,
+                        name.as_mut_ptr(),
+                        &mut length,
+                        std::ptr::null(),
+                        std::ptr::null_mut(),
+                        std::ptr::null_mut(),
+                        std::ptr::null_mut(),
+                    )
                 };
                 if status == ERROR_NO_MORE_ITEMS || status != ERROR_SUCCESS {
                     break;
@@ -315,7 +329,11 @@ pub(crate) mod fake {
     impl Registry for Memory {
         fn set_string(&self, key: &str, name: &str, value: &str) -> io::Result<()> {
             self.create(key);
-            self.keys.borrow_mut().get_mut(&key.to_lowercase()).unwrap().insert(name.to_lowercase(), Some(value.to_owned()));
+            self.keys
+                .borrow_mut()
+                .get_mut(&key.to_lowercase())
+                .unwrap()
+                .insert(name.to_lowercase(), Some(value.to_owned()));
             Ok(())
         }
 

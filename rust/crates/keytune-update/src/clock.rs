@@ -21,10 +21,7 @@ impl Moment {
 
     /// `20260727-210509`, para o nome da pasta de backup.
     pub fn folder_stamp(&self) -> String {
-        format!(
-            "{:04}{:02}{:02}-{:02}{:02}{:02}",
-            self.year, self.month, self.day, self.hour, self.minute, self.second
-        )
+        format!("{:04}{:02}{:02}-{:02}{:02}{:02}", self.year, self.month, self.day, self.hour, self.minute, self.second)
     }
 }
 
@@ -48,7 +45,14 @@ pub fn now() -> Moment {
     let mut time = SystemTime::default();
     // SAFETY: `time` tem o formato de SYSTEMTIME e vale durante a chamada.
     unsafe { GetLocalTime(&mut time) };
-    Moment { year: time.year, month: time.month, day: time.day, hour: time.hour, minute: time.minute, second: time.second }
+    Moment {
+        year: time.year,
+        month: time.month,
+        day: time.day,
+        hour: time.hour,
+        minute: time.minute,
+        second: time.second,
+    }
 }
 
 /// Fora do Windows, a hora de Greenwich: o que importa é o nome ser único e ordenável.

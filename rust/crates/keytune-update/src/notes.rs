@@ -385,12 +385,18 @@ mod tests {
     #[test]
     fn quotes_and_code_blocks_lose_their_marks() {
         let notes = "> Aviso importante\n```\ncomando --x\n```\n*Itálico* e _outro_ sem snake_case_aqui";
-        assert_eq!(release_notes_to_plain_text(notes), "Aviso importante\n\ncomando --x\n\nItálico e outro sem snake_case_aqui");
+        assert_eq!(
+            release_notes_to_plain_text(notes),
+            "Aviso importante\n\ncomando --x\n\nItálico e outro sem snake_case_aqui"
+        );
     }
 
     #[test]
     fn unfinished_marks_stay_as_they_are() {
-        assert_eq!(release_notes_to_plain_text("Um [link](sem fim e `código aberto"), "Um [link](sem fim e `código aberto");
+        assert_eq!(
+            release_notes_to_plain_text("Um [link](sem fim e `código aberto"),
+            "Um [link](sem fim e `código aberto"
+        );
         assert_eq!(release_notes_to_plain_text("**sem fim"), "**sem fim");
     }
 
