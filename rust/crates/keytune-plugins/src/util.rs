@@ -37,11 +37,7 @@ pub fn is_sha256_hex(text: &str) -> bool {
     text.len() == 64 && text.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
-/// O SHA-256 em hexadecimal.
-pub fn sha256_hex(data: &[u8]) -> String {
-    use sha2::{Digest, Sha256};
-    Sha256::digest(data).iter().map(|byte| format!("{byte:02x}")).collect()
-}
+pub use keytune_core::hash::sha256_hex;
 
 /// Impede que um programa de console abra uma janela própria (só no Windows).
 #[cfg(windows)]

@@ -3,12 +3,13 @@
 use std::fs;
 use std::path::Path;
 
+use keytune_core::hash::sha256_file;
 use keytune_core::i18n::tr;
 use keytune_net::http;
 use keytune_net::youtube::{Stop, command};
 
 use crate::Result;
-use crate::package::{checksum, sha256};
+use crate::package::checksum;
 
 pub const FILE: &str = if cfg!(windows) { "yt-dlp.exe" } else { "yt-dlp" };
 const STABLE: &str = "https://github.com/yt-dlp/yt-dlp/releases/latest/download";
@@ -39,7 +40,7 @@ fn download(partial: &Path, nightly: bool, stop: &Stop, progress: &mut dyn FnMut
     let sums = http::get_bytes(&format!("{base}/SHA2-256SUMS"), "*/*", 1024 * 1024).map_err(|_| failed())?;
     let expected = checksum(&String::from_utf8_lossy(&sums), FILE)
         .ok_or_else(|| tr("Não foi possível localizar o checksum oficial do yt-dlp baixado."))?;
-    let actual = sha256(partial).map_err(|error| error.to_string())?;
+    let actual = sha256_file(partial).map_err(|error| error.to_string())?;
     if actual.eq_ignore_ascii_case(&expected) {
         Ok(())
     } else {

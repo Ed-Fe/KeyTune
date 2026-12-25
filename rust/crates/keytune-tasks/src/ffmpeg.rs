@@ -1,15 +1,14 @@
 //! Onde está o FFmpeg, como instalá-lo e o que ele diz de um arquivo.
 
 use std::fs;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 
+use keytune_core::hash::sha256_file;
 use keytune_core::i18n::tr;
 use keytune_core::tr;
 use keytune_net::http;
 use keytune_net::youtube::{Stop, command};
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 
 use crate::Result;
 
@@ -85,7 +84,7 @@ fn install_in(work: &Path, target: &Path, stop: &Stop, progress: impl FnMut(i64)
     let sums = http::get_bytes(&format!("{BUILDS}/checksums.sha256"), "*/*", 1024 * 1024).map_err(|_| failed())?;
     let expected = checksum(&String::from_utf8_lossy(&sums), &name)
         .ok_or_else(|| tr("Não foi possível localizar o checksum oficial do FFmpeg baixado."))?;
-    if !sha256(&archive).map_err(|error| error.to_string())?.eq_ignore_ascii_case(&expected) {
+    if !sha256_file(&archive).map_err(|error| error.to_string())?.eq_ignore_ascii_case(&expected) {
         return Err(tr("O FFmpeg baixado não passou na validação de integridade."));
     }
     let staging = work.join("bin");
@@ -104,19 +103,6 @@ fn checksum(sums: &str, name: &str) -> Option<String> {
         let (sum, file) = line.trim().split_once(char::is_whitespace)?;
         (file.trim().trim_start_matches('*') == name && sum.len() == 64).then(|| sum.to_owned())
     })
-}
-
-fn sha256(path: &Path) -> std::io::Result<String> {
-    let mut file = fs::File::open(path)?;
-    let mut digest = Sha256::new();
-    let mut buffer = vec![0; 256 * 1024];
-    loop {
-        match file.read(&mut buffer)? {
-            0 => break,
-            length => digest.update(&buffer[..length]),
-        }
-    }
-    Ok(digest.finalize().iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
 /// Tira só os dois programas e as bibliotecas da pasta `bin`. Vale apenas o nome

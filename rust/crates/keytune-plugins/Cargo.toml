@@ -9,7 +9,6 @@ license.workspace = true
 keytune-core = { path = "../keytune-core" }
 serde = { workspace = true }
 serde_json = { workspace = true }
-sha2 = "0.11.3"
 ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "platform-verifier"] }
 tempfile = "3"
 zip = { version = "9.10.1", default-features = false, features = ["deflate"] }

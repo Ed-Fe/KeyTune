@@ -896,6 +896,7 @@ dependencies = [
  "fastrand",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
  "unicode-normalization",
  "uuid",
@@ -949,7 +950,6 @@ dependencies = [
  "keytune-core",
  "serde",
  "serde_json",
- "sha2",
  "tempfile",
  "ureq",
  "zip",
@@ -963,7 +963,6 @@ dependencies = [
  "keytune-net",
  "keytune-tasks",
  "serde_json",
- "sha2",
  "tempfile",
  "zip",
 ]
@@ -976,7 +975,6 @@ dependencies = [
  "keytune-net",
  "lofty",
  "serde_json",
- "sha2",
  "tempfile",
  "zip",
 ]
@@ -987,7 +985,6 @@ version = "3.0.0"
 dependencies = [
  "keytune-core",
  "serde_json",
- "sha2",
  "tempfile",
  "ureq",
  "zip",
