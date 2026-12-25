@@ -30,7 +30,8 @@ jobs:
   rust:
     name: Compilar e testar
     runs-on: windows-latest
-    timeout-minutes: 60
+    # Os passos do instalador (instalar, atualizar, desinstalar e o zip portátil) somam alguns minutos.
+    timeout-minutes: 80
     defaults:
       run:
         working-directory: rust
