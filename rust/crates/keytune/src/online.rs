@@ -307,6 +307,8 @@ struct Local {
     /// O YouTube.js está ligado, e o idioma do conteúdo como os pedidos a ele o querem (comentários e posts).
     youtubejs: bool,
     request_locale: keytune_net::yt_request::Locale,
+    /// Quanto pedir ao YouTube para a lista "Suas playlists e mixes" (as preferências da aba).
+    library: crate::yt_library_lists::Limits,
 }
 
 impl Local {
@@ -337,6 +339,7 @@ impl Local {
             locale: yt_discover::Locale::default(),
             youtubejs: false,
             request_locale: keytune_net::yt_request::Locale::default(),
+            library: crate::yt_library_lists::Limits::default(),
         })
     }
 }
@@ -460,7 +463,7 @@ fn load(folder: &Folder, start: usize, token: Option<&Token>, local: &Local) -> 
         Folder::Videos(source) => {
             map(youtube::list(source, start).map_err(failed)?, |video| Item::Video(Box::new(video)))
         }
-        Folder::AccountPlaylists => map(crate::yt_library_lists::page(token, account()?)?, |playlist| {
+        Folder::AccountPlaylists => map(crate::yt_library_lists::page(token, account()?, local.library)?, |playlist| {
             Item::folder(Folder::Tracks(List::Playlist(playlist.id)), playlist.title, playlist.detail)
         }),
         // Uma mix é montada pelo YouTube e vem como a lista "Watch Next", não como uma playlist comum.
@@ -1120,6 +1123,7 @@ impl App {
                 local.locale = app.youtube_locale();
                 local.youtubejs = yt_live_tab::youtubejs_enabled(app);
                 local.request_locale = crate::yt_details::locale(&app.state.borrow().settings);
+                local.library = crate::yt_library_lists::Limits::from_settings(&app.state.borrow().settings);
                 done(app, local);
             },
         );
@@ -1214,6 +1218,9 @@ impl App {
                         level.next_start = start + PAGE_SIZE;
                         level.next = page.next;
                         level.items.extend(new);
+                        if level.folder == Some(Folder::AccountPlaylists) {
+                            sort_library(&mut level.items);
+                        }
                         // Um feed colado só ganha nome depois de lido.
                         if let (Some(Folder::Show(_)), Some(Item::Episode(episode))) =
                             (&level.folder, level.items.first())
@@ -1258,15 +1265,31 @@ impl App {
                 selected: level.items.len(),
             }
         };
-        self.play_sound(Sound::Loading);
-        self.announce(tr("Carregando mais itens."), Notice::Progress);
+        // A biblioteca da conta tem as próprias palavras e fica em ordem alfabética inteira, como na versão
+        // em Python: o foco continua no item em que estava, e o que veio de novo entra entre os outros.
+        let library = level.folder == Some(Folder::AccountPlaylists);
+        let focused = if library { level.items.last().map(Item::id) } else { None };
+        if library {
+            self.announce(tr("Carregando mais playlists do YouTube Music."), Notice::Progress);
+        } else {
+            self.play_sound(Sound::Loading);
+            self.announce(tr("Carregando mais itens."), Notice::Progress);
+        }
         let before = level.items.len();
-        self.fetch(screen, level, move |app, screen, level| {
+        self.fetch(screen, level, move |app, screen, mut level| {
             let total = level.items.len();
+            let (playlists, _) = library_counts(&level);
+            if let Some(row) = focused.and_then(|id| level.items.iter().position(|item| item.id() == id)) {
+                level.selected = row;
+            }
             if let Some(top) = screen.levels.borrow_mut().last_mut() {
                 *top = level;
             }
             app.show_level(screen);
+            if library {
+                let text = crate::yt_library_lists::more_text(playlists);
+                return app.announce(text, Notice::Confirmations);
+            }
             let text = match total - before {
                 0 => tr("Fim da lista: não há mais itens."),
                 new => {
@@ -1318,9 +1341,14 @@ impl App {
             Some(Folder::NewEpisodes) => podcasts::forget_cached_feeds(None),
             _ => {}
         }
-        self.announce(tr!("Atualizando {title}.", title = level.title), Notice::Progress);
+        let progress = if level.folder == Some(Folder::AccountPlaylists) {
+            tr("Atualizando playlists e mixes do YouTube Music.")
+        } else {
+            tr!("Atualizando {title}.", title = level.title)
+        };
+        self.announce(progress, Notice::Progress);
         self.fetch(screen, level, |app, screen, level| {
-            let text = summary(&level, false);
+            let text = reloaded_summary(&level);
             if let Some(top) = screen.levels.borrow_mut().last_mut() {
                 *top = level;
             }
@@ -1991,12 +2019,44 @@ fn summary(level: &Level, with_hint: bool) -> String {
     if count == 0 {
         return tr!("{title}: nenhum item.", title = level.title);
     }
+    // A biblioteca da conta conta as playlists e as mixes à parte, como a versão em Python.
+    if level.folder == Some(Folder::AccountPlaylists) {
+        let (playlists, mixes) = library_counts(level);
+        return crate::yt_library_lists::loaded_text(playlists, mixes, with_hint && level.has_more);
+    }
     let text = trn("{title}: {count} item.", "{title}: {count} itens.", count as i64);
     let text = fill(&text, &[("title", &level.title), ("count", &count.to_string())]);
     if with_hint && level.has_more {
         return format!("{text} {}", tr("Desça até o fim da lista para carregar mais."));
     }
     text
+}
+
+/// Quantas playlists e quantas mixes tem uma lista "Suas playlists e mixes".
+fn library_counts(level: &Level) -> (usize, usize) {
+    crate::yt_library_lists::counts(level.items.iter().filter_map(|item| match item {
+        Item::Folder { folder: Folder::Tracks(List::Playlist(id)), .. } => Some(id.as_str()),
+        _ => None,
+    }))
+}
+
+/// O que se fala depois de F5: na biblioteca da conta, o texto de "atualizada" da versão em Python;
+/// nas outras listas, o resumo de sempre.
+fn reloaded_summary(level: &Level) -> String {
+    if level.folder == Some(Folder::AccountPlaylists) && !level.items.is_empty() {
+        let (playlists, mixes) = library_counts(level);
+        return crate::yt_library_lists::refreshed_text(playlists, mixes);
+    }
+    summary(level, false)
+}
+
+/// A biblioteca fica em ordem alfabética inteira, também depois de carregar mais páginas (como na
+/// versão em Python, que ordena tudo o que juntou).
+fn sort_library(items: &mut [Item]) {
+    items.sort_by_cached_key(|item| match item {
+        Item::Folder { title, .. } => title.to_lowercase(),
+        _ => String::new(),
+    });
 }
 
 #[cfg(test)]
@@ -2095,6 +2155,85 @@ mod tests {
             "YouTube: conecte a conta do YouTube para ver as suas playlists, as curtidas e o histórico."
         );
         assert_eq!(summary(&level(Node::GroupYoutube, youtube_group(true)), false), "YouTube: 8 itens.");
+    }
+
+    fn playlist_row(id: &str, title: &str) -> Item {
+        Item::folder(Folder::Tracks(List::Playlist(id.to_owned())), title, "")
+    }
+
+    fn library(items: Vec<Item>, has_more: bool) -> Level {
+        Level {
+            title: "Suas playlists e mixes".to_owned(),
+            folder: Some(Folder::AccountPlaylists),
+            items,
+            has_more,
+            ..Level::default()
+        }
+    }
+
+    #[test]
+    fn the_library_counts_playlists_and_mixes_apart_like_the_python_summary() {
+        let items = vec![playlist_row("PLa", "Rock"), playlist_row("RDx", "Meu Mix"), playlist_row("PLb", "Jazz")];
+        assert_eq!(
+            summary(&library(items.clone(), false), false),
+            "Biblioteca do YouTube Music: 2 playlists carregadas. 1 mix personalizada."
+        );
+        // O aviso de descer só vai para o texto da tela, e só havendo mais páginas.
+        assert_eq!(
+            summary(&library(items.clone(), true), false),
+            "Biblioteca do YouTube Music: 2 playlists carregadas. 1 mix personalizada."
+        );
+        assert_eq!(
+            summary(&library(items.clone(), true), true),
+            "Biblioteca do YouTube Music: 2 playlists carregadas. 1 mix personalizada. \
+             Desça até o fim da lista para carregar mais."
+        );
+        assert_eq!(
+            reloaded_summary(&library(items, false)),
+            "Biblioteca do YouTube Music atualizada: 2 playlists. 1 mix."
+        );
+        assert_eq!(library_counts(&library(vec![playlist_row("PLa", "Rock")], false)), (1, 0));
+    }
+
+    #[test]
+    fn an_empty_library_still_says_there_are_no_items() {
+        assert_eq!(summary(&library(Vec::new(), false), false), "Suas playlists e mixes: nenhum item.");
+        assert_eq!(reloaded_summary(&library(Vec::new(), true)), "Suas playlists e mixes: nenhum item.");
+    }
+
+    #[test]
+    fn the_other_lists_keep_the_generic_summary_and_reload_text() {
+        let level = Level {
+            title: "Curtidas".to_owned(),
+            folder: Some(Folder::Tracks(List::Liked)),
+            items: vec![playlist_row("RDx", "Meu Mix")],
+            ..Level::default()
+        };
+        assert_eq!(summary(&level, false), "Curtidas: 1 item.");
+        assert_eq!(reloaded_summary(&level), "Curtidas: 1 item.");
+    }
+
+    #[test]
+    fn the_library_is_alphabetical_as_a_whole() {
+        let mut items =
+            vec![playlist_row("PLb", "bossa"), playlist_row("RDa", "Alegria Mix"), playlist_row("PLc", "Zen")];
+        // Uma página que chega depois entra entre as que já estavam.
+        items.push(playlist_row("PLd", "Axé"));
+        items.push(playlist_row("PLe", "choro"));
+        sort_library(&mut items);
+        let titles: Vec<String> = items.iter().map(|item| item.label(&Local::default(), false)).collect();
+        assert_eq!(titles, ["Alegria Mix", "Axé", "bossa", "choro", "Zen"]);
+    }
+
+    #[test]
+    fn a_channel_page_counts_its_lists_and_not_its_action_rows() {
+        let rows = yt_live_tab::channel_rows("UCaaaaaaaaaaaaaaaaaaaaaa", "Ana");
+        // Vídeos, Shorts, Ao vivo, Playlists e Posts; depois buscar, inscrição e sobre, que não contam.
+        assert_eq!(rows.len(), 8);
+        let node = Node::Channel { id: "UCaaaaaaaaaaaaaaaaaaaaaa".to_owned(), title: "Ana".to_owned() };
+        let level =
+            Level { title: "Canal Ana".to_owned(), folder: Some(Folder::Yt(node)), items: rows, ..Level::default() };
+        assert_eq!(summary(&level, false), "Canal Ana: 5 itens.");
     }
 
     #[test]

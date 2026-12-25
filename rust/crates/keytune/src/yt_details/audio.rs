@@ -59,6 +59,10 @@ fn current_index(tracks: &[AudioTrack], choice: &str) -> usize {
 }
 
 fn present(app: &Rc<App>, found: Found) {
+    // A mídia mudou enquanto a lista chegava: a escolha já não seria desta mídia.
+    if current_media(app).is_none_or(|media| media.url != found.url) {
+        return;
+    }
     if found.tracks.len() < 2 {
         app.announce(tr("Esta mídia tem só uma faixa de áudio."), Notice::Errors);
         return;
@@ -71,7 +75,8 @@ fn present(app: &Rc<App>, found: Found) {
         &labels,
         found.current,
     );
-    let Some(index) = chosen else { return };
+    // Escolher a faixa que já vale não muda nada: a mídia segue como está, sem recomeçar.
+    let Some(index) = changed_choice(chosen, found.current) else { return };
     // Enquanto a caixa estava aberta, a pessoa pode ter trocado de mídia.
     if current_media(app).is_none_or(|media| media.url != found.url) {
         return;
@@ -79,6 +84,11 @@ fn present(app: &Rc<App>, found: Found) {
     let track = &found.tracks[index];
     yt_audio::set_media_choice(&found.url, &track.id);
     restart(app, &track.label());
+}
+
+/// A faixa escolhida, se é outra além da que já valia.
+fn changed_choice(chosen: Option<usize>, current: usize) -> Option<usize> {
+    chosen.filter(|index| *index != current)
 }
 
 /// Toca de novo a mídia atual, do mesmo ponto, agora na faixa escolhida.
@@ -113,6 +123,13 @@ mod tests {
             track("en.4", "en", false, true),
             track("es.4", "es", false, false),
         ]
+    }
+
+    #[test]
+    fn choosing_the_track_already_playing_changes_nothing() {
+        assert_eq!(changed_choice(Some(1), 0), Some(1));
+        assert_eq!(changed_choice(Some(0), 0), None);
+        assert_eq!(changed_choice(None, 0), None);
     }
 
     #[test]

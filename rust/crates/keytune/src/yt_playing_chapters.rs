@@ -7,6 +7,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use keytune_core::bookmarks::youtube_video_id;
 use keytune_core::i18n::tr;
@@ -21,10 +22,23 @@ use crate::yt_details;
 type Chapter = (i64, String);
 type Player = keytune_audio::State;
 
+/// Uma lista pedida antes de os capítulos chegarem só abre se eles chegarem logo; depois disso, abrir uma
+/// janela sozinha tiraria o foco de onde a pessoa está (`_PENDING_LIST_MAX_SECONDS` do Python).
+const PENDING_LIST_MAX: Duration = Duration::from_secs(10);
+
+/// O que a pessoa pediu enquanto os capítulos vinham a caminho.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Pending {
+    /// O capítulo anterior ou o próximo.
+    Go(Direction),
+    /// A lista de capítulos (Ctrl+Alt+P), pedida neste instante.
+    List(Instant),
+}
+
 #[derive(Debug, Clone, PartialEq)]
 enum Fetch {
-    /// A busca está em andamento. Com `pending`, a pessoa já pediu o capítulo anterior ou o próximo.
-    Loading { pending: Option<Direction> },
+    /// A busca está em andamento. Com `pending`, a pessoa já pediu algo que espera por ela.
+    Loading { pending: Option<Pending> },
     /// A busca terminou; vazia, o vídeo não tem capítulos.
     Done(Vec<Chapter>),
     /// A busca falhou. Só um pedido da pessoa tenta de novo.
@@ -104,12 +118,12 @@ enum Step {
 }
 
 /// Anota o pedido da pessoa junto do que se sabe do vídeo `id`.
-fn plan(known: &mut Option<Known>, id: &str, direction: Direction) -> Step {
+fn plan(known: &mut Option<Known>, id: &str, request: Pending) -> Step {
     match known {
         Some(Known { id: known_id, fetch }) if known_id == id => match fetch {
             Fetch::Done(_) => Step::Known,
             Fetch::Loading { pending } => {
-                *pending = Some(direction);
+                *pending = Some(request);
                 Step::Waiting
             }
             Fetch::Failed => Step::Fetch,
@@ -121,12 +135,22 @@ fn plan(known: &mut Option<Known>, id: &str, direction: Direction) -> Step {
 /// Capítulo anterior ou próximo num vídeo do YouTube cujos capítulos ainda não vieram. `true` se o
 /// pedido ficou esperando por eles; `false` quando já se sabe o que dizer (os capítulos, ou que não há).
 pub fn request(app: &Rc<App>, direction: Direction) -> bool {
+    ask(app, Pending::Go(direction))
+}
+
+/// Ctrl+Alt+P num vídeo do YouTube cujos capítulos ainda não vieram: a lista abre quando eles chegarem,
+/// se for logo. Devolve o mesmo que `request`.
+pub fn request_list(app: &Rc<App>) -> bool {
+    ask(app, Pending::List(Instant::now()))
+}
+
+fn ask(app: &Rc<App>, request: Pending) -> bool {
     let player = app.state.borrow().player();
     if !player.chapters.is_empty() {
         return false;
     }
     let Some((id, path)) = video_of(&player) else { return false };
-    match with_known(|known| plan(known, &id, direction)) {
+    match with_known(|known| plan(known, &id, request)) {
         Step::Known => false,
         Step::Waiting => {
             app.announce(tr("Carregando os capítulos."), Notice::Progress);
@@ -134,13 +158,13 @@ pub fn request(app: &Rc<App>, direction: Direction) -> bool {
         }
         Step::Fetch => {
             app.announce(tr("Carregando os capítulos."), Notice::Progress);
-            start(app, id, path, Some(direction));
+            start(app, id, path, Some(request));
             true
         }
     }
 }
 
-fn start(app: &Rc<App>, id: String, path: String, pending: Option<Direction>) {
+fn start(app: &Rc<App>, id: String, path: String, pending: Option<Pending>) {
     with_known(|known| *known = Some(Known { id: id.clone(), fetch: Fetch::Loading { pending } }));
     let access = yt_details::access(app);
     // Se a busca quebrar, ela conta como falha: sem isto o vídeo ficaria "carregando os capítulos" para sempre.
@@ -162,6 +186,11 @@ fn start(app: &Rc<App>, id: String, path: String, pending: Option<Direction>) {
     );
 }
 
+/// Se a lista pedida há `waited` já não deve abrir sozinha: chegou tarde e há capítulos para mostrar.
+fn list_arrived_too_late(waited: Duration, has_chapters: bool) -> bool {
+    has_chapters && waited > PENDING_LIST_MAX
+}
+
 /// A busca terminou. O que a pessoa pediu enquanto esperava acontece agora, se ela ainda está no vídeo.
 fn delivered(app: &Rc<App>, id: &str, found: Result<Vec<yt_chapters::Chapter>, String>) {
     let fetch = match &found {
@@ -177,12 +206,19 @@ fn delivered(app: &Rc<App>, id: &str, found: Result<Vec<yt_chapters::Chapter>, S
     });
     // Outro vídeo tomou o lugar: o que chegou já não interessa.
     let Some(pending) = pending else { return };
-    let Some(direction) = pending else { return };
+    let Some(pending) = pending else { return };
     let still_playing = youtube_video_id(app.state.borrow().player().path.as_deref().unwrap_or_default()) == Some(id);
-    match found {
-        Err(_) => app.announce(tr("Não foi possível carregar os capítulos agora."), Notice::Errors),
-        Ok(_) if still_playing => app.go_to_chapter(direction),
-        Ok(_) => {}
+    match (found, pending) {
+        (Err(_), _) => app.announce(tr("Não foi possível carregar os capítulos agora."), Notice::Errors),
+        (Ok(_), _) if !still_playing => {}
+        (Ok(_), Pending::Go(direction)) => app.go_to_chapter(direction),
+        (Ok(chapters), Pending::List(asked_at)) => {
+            if list_arrived_too_late(asked_at.elapsed(), !chapters.is_empty()) {
+                app.announce(tr("Capítulos carregados. Ctrl+Alt+P abre a lista."), Notice::Progress);
+            } else {
+                app.choose_chapter();
+            }
+        }
     }
 }
 
@@ -238,15 +274,39 @@ mod tests {
     #[test]
     fn a_request_waits_for_the_search_that_is_coming_and_asks_again_after_a_failure() {
         let known = |fetch| Some(Known { id: "dQw4w9WgXcQ".to_owned(), fetch });
+        let next = Pending::Go(Direction::Next);
         let mut loading = known(Fetch::Loading { pending: None });
-        assert_eq!(plan(&mut loading, "dQw4w9WgXcQ", Direction::Next), Step::Waiting);
+        assert_eq!(plan(&mut loading, "dQw4w9WgXcQ", next), Step::Waiting);
         // O último pedido é o que vale.
-        assert_eq!(plan(&mut loading, "dQw4w9WgXcQ", Direction::Previous), Step::Waiting);
-        assert_eq!(loading, known(Fetch::Loading { pending: Some(Direction::Previous) }));
-        assert_eq!(plan(&mut known(Fetch::Done(Vec::new())), "dQw4w9WgXcQ", Direction::Next), Step::Known);
-        assert_eq!(plan(&mut known(Fetch::Failed), "dQw4w9WgXcQ", Direction::Next), Step::Fetch);
-        assert_eq!(plan(&mut known(Fetch::Done(Vec::new())), "outroVideo__", Direction::Next), Step::Fetch);
-        assert_eq!(plan(&mut None, "dQw4w9WgXcQ", Direction::Next), Step::Fetch);
+        let previous = Pending::Go(Direction::Previous);
+        assert_eq!(plan(&mut loading, "dQw4w9WgXcQ", previous), Step::Waiting);
+        assert_eq!(loading, known(Fetch::Loading { pending: Some(previous) }));
+        assert_eq!(plan(&mut known(Fetch::Done(Vec::new())), "dQw4w9WgXcQ", next), Step::Known);
+        assert_eq!(plan(&mut known(Fetch::Failed), "dQw4w9WgXcQ", next), Step::Fetch);
+        assert_eq!(plan(&mut known(Fetch::Done(Vec::new())), "outroVideo__", next), Step::Fetch);
+        assert_eq!(plan(&mut None, "dQw4w9WgXcQ", next), Step::Fetch);
+    }
+
+    #[test]
+    fn a_list_asked_for_waits_too_and_replaces_an_earlier_request() {
+        let known = |fetch| Some(Known { id: "dQw4w9WgXcQ".to_owned(), fetch });
+        let list = Pending::List(Instant::now());
+        let mut loading = known(Fetch::Loading { pending: Some(Pending::Go(Direction::Next)) });
+        assert_eq!(plan(&mut loading, "dQw4w9WgXcQ", list), Step::Waiting);
+        assert_eq!(loading, known(Fetch::Loading { pending: Some(list) }));
+        // Capítulos já conhecidos: a lista abre na hora, sem nada a esperar.
+        assert_eq!(plan(&mut known(Fetch::Done(Vec::new())), "dQw4w9WgXcQ", list), Step::Known);
+        assert_eq!(plan(&mut known(Fetch::Failed), "dQw4w9WgXcQ", list), Step::Fetch);
+    }
+
+    #[test]
+    fn a_list_that_arrives_after_ten_seconds_does_not_open_by_itself() {
+        let ten = Duration::from_secs(10);
+        assert!(!list_arrived_too_late(Duration::from_secs(2), true));
+        assert!(!list_arrived_too_late(ten, true));
+        assert!(list_arrived_too_late(ten + Duration::from_millis(1), true));
+        // Sem capítulos não há lista a abrir: a mensagem de "não tem capítulos" vale a qualquer hora.
+        assert!(!list_arrived_too_late(Duration::from_secs(60), false));
     }
 
     #[test]

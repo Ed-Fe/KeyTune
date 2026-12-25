@@ -218,7 +218,8 @@ impl App {
             "previous_chapter" => self.go_to_chapter(Direction::Previous),
             "next_chapter" => self.go_to_chapter(Direction::Next),
             "media_chapters" => {
-                if !crate::yt_details::choose_chapter(self) {
+                // Num vídeo do YouTube cujos capítulos ainda vêm a caminho, a lista abre quando eles chegarem.
+                if !crate::yt_playing_chapters::request_list(self) {
                     self.choose_chapter()
                 }
             }
