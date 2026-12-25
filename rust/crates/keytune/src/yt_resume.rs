@@ -7,7 +7,7 @@
 //! onde ele parou é a biblioteca.
 
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use keytune_core::bookmarks::youtube_video_id;
 use keytune_library::should_remember;
@@ -21,9 +21,10 @@ struct Hints {
     positions: HashMap<String, i64>,
     /// Os vídeos que já começaram a tocar nesta sessão.
     played: HashSet<String>,
-    /// O começo, em ms, do capítulo que a pessoa escolheu para cada vídeo. A playlist não repete um
-    /// endereço, então vale o último escolhido, e ele é gasto quando o vídeo começa a tocar.
-    chapters: HashMap<String, i64>,
+    /// Os começos, em ms, dos capítulos que a pessoa escolheu para cada vídeo, na ordem em que os escolheu.
+    /// Vários capítulos do mesmo vídeo têm o mesmo endereço, então formam uma fila: cada começo do vídeo
+    /// gasta o mais antigo, como o `_youtube_chapter_starts` do Python.
+    chapters: HashMap<String, VecDeque<i64>>,
 }
 
 thread_local! {
@@ -69,20 +70,28 @@ pub fn remember(app: &App, video: &Video, resume_seconds: u64) {
 /// que já tocou, porque escolher um capítulo é um pedido explícito.
 pub fn remember_chapter(video_id: &str, start_seconds: i64) {
     let start_ms = start_seconds.max(0).saturating_mul(1000);
-    HINTS.with(|hints| hints.borrow_mut().chapters.insert(video_id.to_owned(), start_ms));
+    HINTS.with(|hints| hints.borrow_mut().chapters.entry(video_id.to_owned()).or_default().push_back(start_ms));
 }
 
 /// Se o vídeo `path` vai começar num capítulo escolhido: então nada de passagem (crossfade) do começo.
 pub fn chapter_pending(path: &str) -> bool {
     let Some(id) = youtube_video_id(path) else { return false };
-    HINTS.with(|hints| hints.borrow().chapters.contains_key(id))
+    HINTS.with(|hints| hints.borrow().chapters.get(id).is_some_and(|queue| !queue.is_empty()))
 }
 
-/// O começo do capítulo escolhido para `path`, em ms, que é gasto. O capítulo manda sobre qualquer outra
-/// posição, e a dica da barra da lista é gasta junto.
+/// O começo do capítulo escolhido para `path`, em ms, que é gasto: o mais antigo da fila do vídeo. O
+/// capítulo manda sobre qualquer outra posição, e a dica da barra da lista é gasta junto.
 pub fn take_chapter(path: &str) -> Option<i64> {
     let id = youtube_video_id(path)?;
-    let start = HINTS.with(|hints| hints.borrow_mut().chapters.remove(id))?;
+    let start = HINTS.with(|hints| {
+        let mut hints = hints.borrow_mut();
+        let queue = hints.chapters.get_mut(id)?;
+        let start = queue.pop_front();
+        if queue.is_empty() {
+            hints.chapters.remove(id);
+        }
+        start
+    })?;
     take(path);
     Some(start)
 }
@@ -139,14 +148,17 @@ mod tests {
     }
 
     #[test]
-    fn the_last_chapter_chosen_is_spent_once_by_any_address_of_the_video() {
+    fn the_chapters_chosen_are_spent_in_the_order_they_were_chosen() {
         let path = "https://www.youtube.com/watch?v=chapvideo01";
         assert!(!chapter_pending(path));
         remember_chapter("chapvideo01", 65);
         remember_chapter("chapvideo01", 125);
         assert!(chapter_pending(path));
         assert!(chapter_pending("https://music.youtube.com/watch?v=chapvideo01"));
-        assert_eq!(take_chapter("https://music.youtube.com/watch?v=chapvideo01"), Some(125_000));
+        // Cada começo do vídeo gasta um, do mais antigo ao mais novo, por qualquer endereço do vídeo.
+        assert_eq!(take_chapter("https://music.youtube.com/watch?v=chapvideo01"), Some(65_000));
+        assert!(chapter_pending(path));
+        assert_eq!(take_chapter(path), Some(125_000));
         assert!(!chapter_pending(path));
         assert_eq!(take_chapter(path), None);
         // O começo do vídeo também é um capítulo escolhido.
