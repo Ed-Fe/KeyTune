@@ -148,7 +148,7 @@ pub fn command(program: &Path) -> Command {
     command
 }
 
-fn run(arguments: &[&str]) -> Result<Value> {
+pub(crate) fn run(arguments: &[&str]) -> Result<Value> {
     let child = command(&executable())
         .args(["--ignore-config", "--encoding", "utf-8", "-J"])
         .args(arguments)

@@ -40,3 +40,4 @@ fn unique<T>(items: impl IntoIterator<Item = T>, key: impl Fn(&T) -> String) -> 
 pub mod yt_sponsorblock;
 pub mod yt_history;
 pub mod yt_playlists;
+pub mod yt_discover;
