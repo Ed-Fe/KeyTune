@@ -69,9 +69,11 @@ jobs:
         run: python tools/check_texts.py
         env:
           PYTHONUTF8: "1"
+      # O KeyTuneUpdater também: ele entra no zip portátil, como na release.
       - name: Compilar para uso
-        run: python tools/run_reported.py cargo build --release -p keytune --locked
+        run: python tools/run_reported.py cargo build --release -p keytune -p keytune-updater --locked
       - name: Montar o pacote de teste
+        id: package
         run: |
           $package = "$env:RUNNER_TEMP\KeyTune-Rust"
           New-Item -ItemType Directory "$package\locale" | Out-Null
@@ -99,15 +101,18 @@ jobs:
           npm ci --prefix $resolver --omit=dev --ignore-scripts --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Copy-Item (Get-Command node).Source "$package\node.exe"
-          New-Item -ItemType Directory "$package\docs" | Out-Null
-          Copy-Item ..\docs\manual*.md "$package\docs"
-          Copy-Item ..\docs\changelog "$package\docs\changelog" -Recurse
+          # O manual, os créditos, os guias de plugins e o histórico: o mesmo script da release, que
+          # também gera o HTML (o pacote "markdown" que o uv.lock fixa).
+          python -m pip install --quiet markdown==3.11
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ..\scripts\stage_rust_docs.ps1 -DocsDir "$package\docs" -RequireHtml
           Copy-Item LEIA-ME.txt, TESTES_NVDA.md $package
           # Os dados do teste ficam nesta pasta; o KeyTune instalado não é tocado.
           New-Item -ItemType File "$package\portable.ini" | Out-Null
       # O runtime das telas dos plugins portáteis: compilado aqui (CMake e MSVC do runner) e posto
       # ao lado do KeyTune.exe, como no pacote em Python. O manifesto de confiança vai junto.
       - name: Montar o runtime dos plugins portáteis
+        id: runtime
         run: ..\scripts\stage_rust_plugin_runtime.ps1 -PackageDir "$env:RUNNER_TEMP\KeyTune-Rust"
       - name: Conferir o runtime dos plugins portáteis no pacote
         env:
@@ -125,6 +130,69 @@ jobs:
         run: |
           python -m pip install --quiet uiautomation==2.0.29
           python tools/smoke_windows.py "$env:RUNNER_TEMP\KeyTune-Rust\KeyTune.exe"
+      # O instalador e o zip portátil, do pacote que acabou de ser montado. Nada é publicado: os
+      # arquivos ficam só nesta execução. O instalador de verdade roda aqui, num Windows descartável
+      # do GitHub; scripts\check_rust_installer.ps1 se recusa a rodar fora dele.
+      - name: Instalador - instalar o Inno Setup
+        id: inno
+        if: ${{ !cancelled() && steps.runtime.outcome == 'success' }}
+        working-directory: .
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          if ($LASTEXITCODE -ne 0) { throw "O choco não instalou o Inno Setup (código $LASTEXITCODE)." }
+          $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") |
+            Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "O Inno Setup foi instalado, mas o ISCC.exe não está em nenhuma das pastas conhecidas." }
+          Write-Host "ISCC: $iscc"
+      - name: Instalador - compilar o setup com o pacote de teste
+        id: setup
+        if: ${{ !cancelled() && steps.inno.outcome == 'success' }}
+        working-directory: .
+        shell: pwsh
+        run: |
+          & scripts\check_rust_installer.ps1 -Action Compile -Package "$env:RUNNER_TEMP\KeyTune-Rust" -OutputDir "$env:RUNNER_TEMP\KeyTune-Rust-setup"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        with:
+          name: KeyTune-Rust-instalador-teste
+          path: |
+            ${{ runner.temp }}/KeyTune-Rust-setup/KeyTune-Setup.exe
+            ${{ runner.temp }}/KeyTune-Rust-setup/KeyTune-Setup.exe.sha256
+          if-no-files-found: error
+          retention-days: 14
+      - name: Instalador - instalar em silêncio e conferir
+        id: install
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        working-directory: .
+        shell: pwsh
+        run: |
+          & scripts\check_rust_installer.ps1 -Action Install -Package "$env:RUNNER_TEMP\KeyTune-Rust" -Setup "$env:RUNNER_TEMP\KeyTune-Rust-setup\KeyTune-Setup.exe"
+      - name: Instalador - atualizar por cima, com o programa aberto
+        id: update
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: .
+        shell: pwsh
+        run: |
+          & scripts\check_rust_installer.ps1 -Action Update -Package "$env:RUNNER_TEMP\KeyTune-Rust"
+      - name: Instalador - desinstalar e conferir a limpeza
+        if: ${{ !cancelled() && steps.install.outcome != 'skipped' }}
+        working-directory: .
+        shell: pwsh
+        run: |
+          & scripts\check_rust_installer.ps1 -Action Uninstall -Package "$env:RUNNER_TEMP\KeyTune-Rust"
+      - name: Zip portátil - montar como a release e conferir o conteúdo
+        id: portable
+        if: ${{ !cancelled() && steps.runtime.outcome == 'success' }}
+        working-directory: .
+        shell: pwsh
+        run: |
+          & scripts\check_rust_installer.ps1 -Action Portable -Package "$env:RUNNER_TEMP\KeyTune-Rust" -OutputDir "$env:RUNNER_TEMP\KeyTune-Rust-portatil" -Updater "rust\target\release\KeyTuneUpdater.exe"
+      - name: Zip portátil - o atualizador troca os arquivos de uma pasta antiga
+        if: ${{ !cancelled() && steps.portable.outcome == 'success' }}
+        env:
+          KEYTUNE_PORTABLE_ZIP: ${{ runner.temp }}\KeyTune-Rust-portatil\KeyTune-Portable.zip
+        run: python tools/run_reported.py cargo test -p keytune-update --locked --test packaged_zip -- --ignored
       # Um serviço fora do ar não reprova o programa; o resultado sai como aviso.
       - name: Consultar os serviços da internet
         if: always()

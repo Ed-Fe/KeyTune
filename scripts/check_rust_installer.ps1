@@ -232,6 +232,11 @@ function Assert-RegistryOfTheInstall {
         $actual = Get-UserValue $key $name
         $label = if ($name) { "$key ($name)" } else { "$key (valor padrão)" }
         Assert-Check ($null -ne $actual) "Registro" "Falta no registro do usuário: $label"
+        # O Inno grava InstallLocation com uma barra no fim; o resto é igual ao esperado.
+        if ($name -eq "InstallLocation") {
+            $actual = "$actual".TrimEnd("\")
+            $expected = "$expected".TrimEnd("\")
+        }
         Assert-Check ($actual -eq $expected) "Registro" "$label está com '$actual'; devia estar com '$expected'."
     }
     # O texto do tipo de arquivo muda com o idioma do Windows; só precisa existir.
@@ -339,8 +344,31 @@ function Stop-InstalledProcesses {
 # não depender do perfil do runner nem abrir a tela de boas-vindas.
 function Start-Installed {
     param([string]$InstallDir, [string]$Data)
+    # As mesmas variáveis do teste com o teclado (tools\smoke_windows.py): dados numa pasta de teste,
+    # a fala e as teclas escritas na saída, idioma em português. O instalador herda estas variáveis
+    # e o programa que ele reabre na atualização também.
     $env:KEYTUNE_PORTABLE_DIR = $Data
-    return Start-Process -FilePath (Join-Path $InstallDir "KeyTune.exe") -WorkingDirectory $InstallDir -PassThru
+    $env:KEYTUNE_PRINT_SPEECH = "1"
+    $env:KEYTUNE_PRINT_KEYS = "1"
+    $env:LANGUAGE = "pt_BR"
+    $log = Join-Path (Get-WorkDirectory) ("programa-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
+    $process = Start-Process -FilePath (Join-Path $InstallDir "KeyTune.exe") -WorkingDirectory $InstallDir -PassThru `
+        -RedirectStandardOutput "$log.txt" -RedirectStandardError "$log.erro.txt"
+    # Sem tocar no Handle, o ExitCode pode vir vazio.
+    $null = $process.Handle
+    return $process
+}
+
+# O que o programa disse na saída (a fala que o leitor de tela leria), para o registro do GitHub.
+function Show-ProgramOutput {
+    param([string]$Title)
+    foreach ($file in Get-ChildItem -LiteralPath (Get-WorkDirectory) -Filter "programa-*.txt" -ErrorAction SilentlyContinue) {
+        $lines = @(Get-Content -LiteralPath $file.FullName -Tail 8 -ErrorAction SilentlyContinue)
+        if ($lines.Count -gt 0) {
+            Write-Host "---- $Title ($($file.Name)) ----"
+            $lines | ForEach-Object { Write-Host $_ }
+        }
+    }
 }
 
 function Assert-StaysAlive {
@@ -471,6 +499,7 @@ function Invoke-Install {
     $process = Start-Installed $installDir $smoke
     try {
         Assert-StaysAlive $process 10 "O KeyTune instalado"
+        Show-ProgramOutput "o KeyTune instalado"
     } finally {
         Stop-InstalledProcesses $installDir
     }
@@ -493,9 +522,11 @@ function Invoke-Update {
         $oldIds = @($running.Id)
 
         Write-Step "Simulando as sobras de uma versão em Python e um arquivo perdido"
+        # Nomes que o pacote de verdade não tem, para a conferência não confundir com arquivo legítimo
+        # (o manual em HTML, por exemplo, vai no pacote).
         $stale = @(
             "_internal\base_library.zip", "_internal\python314.dll", "portable_plugins\python.exe",
-            "docs\manual.html", "docs\plugins.html", "locale\keytune.pot", "locale\en\LC_MESSAGES\keytune.po"
+            "docs\sobra-da-versao-em-python.html", "locale\keytune.pot", "locale\en\LC_MESSAGES\keytune.po"
         )
         foreach ($name in $stale) {
             Write-Utf8File (Join-Path $installDir $name) "sobra da versão em Python"
@@ -520,13 +551,12 @@ function Invoke-Update {
             Stop-Check "Atualização" "O instalador não abriu o KeyTune de novo ao terminar (a linha [Run] com skipifnotsilent)."
         }
         Assert-StaysAlive $new 6 "O KeyTune aberto pelo instalador"
+        Show-ProgramOutput "o KeyTune reaberto pela atualização"
         Assert-Check (Test-Path -LiteralPath (Join-Path $installDir "youtubejs\resolve.mjs")) "Atualização" "A atualização não repôs youtubejs\resolve.mjs."
         foreach ($name in $stale) {
             Assert-Check (-not (Test-Path -LiteralPath (Join-Path $installDir $name))) "Atualização" "A sobra da versão em Python continua na instalação: $name"
         }
-        foreach ($name in "_internal", "docs\manual.html", "locale\keytune.pot") {
-            Assert-Check (-not (Test-Path -LiteralPath (Join-Path $installDir $name))) "Atualização" "Continua na instalação: $name"
-        }
+        Assert-Check (-not (Test-Path -LiteralPath (Join-Path $installDir "_internal"))) "Atualização" "A pasta _internal do Python continua na instalação."
         Assert-InstalledFiles $Package $installDir
         Assert-PluginRuntime $installDir
         Assert-RegistryOfTheInstall $installDir $state.version
