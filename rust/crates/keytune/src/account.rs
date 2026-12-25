@@ -365,30 +365,7 @@ impl App {
 
     /// Cria uma playlist privada com as faixas.
     fn create_youtube_playlist(self: &Rc<Self>, account: Arc<Account>, ids: Vec<String>) {
-        let title = tr("Criar playlist do YouTube Music");
-        let Some(name) = dialogs::ask_text(&self.ui.frame, &title, &tr("&Nome da playlist:"), "") else { return };
-        let name = name.trim().to_owned();
-        if name.is_empty() {
-            self.announce(tr("Informe um nome para a nova playlist."), Notice::Errors);
-            return;
-        }
-        self.announce(tr!("Criando a playlist \"{name}\" no YouTube Music...", name = name), Notice::Progress);
-        let (count, wanted) = (ids.len(), name.clone());
-        let work = move || music::create_playlist(&wanted, &ids, &account);
-        self.in_background("playlists", work, move |app, created| match created {
-            Ok(()) => {
-                let text = trn(
-                    "Playlist \"{name}\" ({privacy}) criada no YouTube Music com {count} faixa.",
-                    "Playlist \"{name}\" ({privacy}) criada no YouTube Music com {count} faixas.",
-                    count as i64,
-                );
-                let fields = [("name", name.as_str()), ("privacy", &tr("privada")), ("count", &count.to_string())];
-                app.announce(fill(&text, &fields), Notice::Confirmations);
-            }
-            Err(error) => {
-                let text = with_details("Não foi possível criar a playlist no YouTube Music.", &error);
-                dialogs::warn(&app.ui.frame, "YouTube Music", &text);
-            }
-        });
+        // O nome e a privacidade são pedidos pelo módulo das playlists da conta.
+        crate::yt_sponsor::playlists::create(self, account, ids);
     }
 }
