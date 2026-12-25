@@ -122,6 +122,12 @@ pub fn hash_prefix(video_id: &str) -> String {
 
 // -- Respostas ------------------------------------------------------------------
 
+/// Um tempo do trecho: um número, ou um texto que o `float()` do Python leria.
+fn seconds(value: &Value) -> Option<f64> {
+    let number = value.as_f64().or_else(|| value.as_str()?.trim().parse().ok())?;
+    number.is_finite().then_some(number)
+}
+
 /// Os trechos de `video_id` na resposta da busca por prefixo, em ordem de início.
 pub fn parse_segments(payload: &Value, video_id: &str, categories: &[String]) -> Vec<Segment> {
     let mut segments = Vec::new();
@@ -131,14 +137,16 @@ pub fn parse_segments(payload: &Value, video_id: &str, categories: &[String]) ->
         }
         for entry in video.get("segments").and_then(Value::as_array).into_iter().flatten() {
             let category = entry.get("category").and_then(Value::as_str).unwrap_or_default();
-            let action = entry.get("actionType").and_then(Value::as_str).unwrap_or("skip");
+            // Um tipo de ação vazio vale por "skip", como no Python.
+            let action = entry.get("actionType").and_then(Value::as_str).filter(|name| !name.is_empty());
+            let action = action.unwrap_or("skip");
             let (Some(action), true) = (Action::from_name(action), categories.iter().any(|name| name == category))
             else {
                 continue;
             };
             let bounds = entry.get("segment").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
             let [start, end] = bounds else { continue };
-            let (Some(start), Some(end)) = (start.as_f64(), end.as_f64()) else { continue };
+            let (Some(start), Some(end)) = (seconds(start), seconds(end)) else { continue };
             if end <= start {
                 continue;
             }
@@ -242,8 +250,9 @@ type Answer = Result<(u16, String), String>;
 
 fn answer(mut response: ureq::http::Response<ureq::Body>) -> Answer {
     let status = response.status().as_u16();
-    let body = response.body_mut().with_config().limit(MAX_BODY_BYTES).read_to_string().unwrap_or_default();
-    Ok((status, body))
+    // Um corpo com bytes que não são UTF-8 vale pelo que dá para ler (`errors="replace"` do Python).
+    let bytes = response.body_mut().with_config().limit(MAX_BODY_BYTES).read_to_vec().unwrap_or_default();
+    Ok((status, String::from_utf8_lossy(&bytes).into_owned()))
 }
 
 fn get(url: &str) -> Answer {
@@ -377,6 +386,25 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!((found[0].start, found[0].end, found[0].uuid.as_str()), (2.0, 6.0, ""));
         assert_eq!(found[0].action, Action::Skip);
+    }
+
+    #[test]
+    fn parse_reads_the_values_the_python_float_would_read() {
+        let categories = names(&["sponsor"]);
+        let odd = json!([{ "videoID": VIDEO, "segments": [
+            { "segment": ["1.5", " 4 "], "category": "sponsor", "UUID": "text" },
+            { "segment": [10, 12], "category": "sponsor", "UUID": "empty-action", "actionType": "" },
+            { "segment": [20, 22], "category": "sponsor", "UUID": "null-action", "actionType": null },
+            { "segment": ["nan", 30], "category": "sponsor", "UUID": "nan" },
+            { "segment": [true, 3], "category": "sponsor", "UUID": "bool" },
+        ] }]);
+        let found = parse_segments(&odd, VIDEO, &categories);
+        assert_eq!(
+            found.iter().map(|segment| segment.uuid.as_str()).collect::<Vec<_>>(),
+            ["text", "empty-action", "null-action"]
+        );
+        assert_eq!((found[0].start, found[0].end), (1.5, 4.0));
+        assert!(found.iter().all(|segment| segment.action == Action::Skip));
     }
 
     #[test]

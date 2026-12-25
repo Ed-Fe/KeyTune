@@ -8,6 +8,7 @@ use keytune_core::bookmarks::youtube_video_id;
 use keytune_core::constants::REPEAT_OFF;
 use keytune_core::i18n::tr;
 use keytune_core::playlist::{Direction, Playlist};
+use keytune_core::session::Session;
 use keytune_core::tr;
 use keytune_net::music::Rating;
 use keytune_net::related::{self, Related};
@@ -58,6 +59,25 @@ fn seed(state: &State) -> Option<String> {
 fn seeds(playlist: &Playlist, current: &str) -> Vec<String> {
     let others = playlist.items().iter().rev().filter(|path| *path != current && youtube_video_id(path).is_some());
     std::iter::once(current.to_owned()).chain(others.cloned()).take(MAX_SEEDS).collect()
+}
+
+/// Lembra a faixa que começou a tocar para que as rádios não a repitam
+/// (`_remember_youtube_music_radio_playback`): só entram os links do YouTube e do YouTube Music.
+/// Devolve se entrou.
+fn remember_playback(session: &mut Session, path: &str) -> bool {
+    let Some(id) = youtube_video_id(path) else { return false };
+    session.remember_radio_video(id);
+    true
+}
+
+impl App {
+    /// A faixa que acabou de passar a tocar, pelo início ou pela passagem, entra nas rádios recentes:
+    /// não só aquela de onde uma rádio partiu.
+    pub(crate) fn remember_radio_playback(&self) {
+        let mut state = self.state.borrow_mut();
+        let path = state.player().path.unwrap_or_default();
+        remember_playback(&mut state.session, &path);
+    }
 }
 
 fn ids<'a>(paths: impl IntoIterator<Item = &'a String>) -> HashSet<String> {
@@ -515,5 +535,38 @@ mod tests {
         playlist.set_items([&["a.mp3".to_owned()], &items[..]].concat(), None, Some(4));
         assert_eq!(seeds(&playlist, &items[3]), [items[3].clone(), items[2].clone(), items[1].clone()]);
         assert_eq!(ids(playlist.items()).len(), 4);
+    }
+
+    #[test]
+    fn every_youtube_track_that_plays_becomes_the_newest_of_the_recents() {
+        let mut session = Session::default();
+        let link = |id: &str| format!("https://music.youtube.com/watch?v={id}&list=RDAMVM{id}");
+        for id in ["aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"] {
+            assert!(remember_playback(&mut session, &link(id)));
+        }
+        assert_eq!(session.radio_recent(), ["aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"]);
+        // Tocar de novo uma já lembrada só a põe de volta como a mais nova, sem repetir.
+        assert!(remember_playback(&mut session, "https://youtu.be/aaaaaaaaaaa"));
+        assert_eq!(session.radio_recent(), ["bbbbbbbbbbb", "ccccccccccc", "aaaaaaaaaaa"]);
+        // O que não é link do YouTube não conta.
+        for path in [
+            "C:\\Música\\a.mp3",
+            "https://exemplo.com/a.mp3#keytune-podcast=abc",
+            "https://example.com/watch?v=ddddddddddd",
+            "",
+        ] {
+            assert!(!remember_playback(&mut session, path), "{path}");
+        }
+        assert_eq!(session.radio_recent().len(), 3);
+    }
+
+    #[test]
+    fn the_recents_keep_only_the_last_two_hundred_tracks() {
+        let mut session = Session::default();
+        for number in 0..250 {
+            assert!(remember_playback(&mut session, &format!("https://music.youtube.com/watch?v=track{number:06}")));
+        }
+        let recent = session.radio_recent();
+        assert_eq!((recent.len(), recent[0].as_str(), recent[199].as_str()), (200, "track000050", "track000249"));
     }
 }

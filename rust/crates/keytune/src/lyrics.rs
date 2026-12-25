@@ -9,7 +9,7 @@ use keytune_core::tr;
 use keytune_net::lyrics::{self, HEADER_LINES, Lyrics};
 use wxdragon::prelude::*;
 
-use crate::app::{App, Notice};
+use crate::app::{App, Notice, post};
 
 /// O artista e a música de um nome como "Ana - Canção.mp3".
 fn split_name(name: &str) -> (String, String) {
@@ -206,7 +206,16 @@ impl App {
         self.put_lyrics(&tr("Buscando letra..."), Vec::new());
         let duration = player.duration_ms.unwrap_or(0);
         let query = format!("{artist} {title}").trim().to_owned();
-        let work = move || lyrics::find(&artist, &title, duration);
+        // A busca passa para o YouTube Music quando o LRCLIB não tem a letra: a tela mostra a espera.
+        let work = move || {
+            lyrics::find_with_progress(&artist, &title, duration, || {
+                post(move |app| {
+                    if app.lyrics.borrow().ticket == ticket {
+                        app.put_lyrics(&tr("Buscando letra no YouTube Music..."), Vec::new());
+                    }
+                });
+            })
+        };
         self.in_background("letra", work, move |app, found| {
             // Outra mídia começou: a letra não é mais a dela.
             if app.lyrics.borrow().ticket != ticket {

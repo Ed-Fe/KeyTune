@@ -244,6 +244,36 @@ mod tests {
         assert!(!tracker.retry_due(now + RETRY_AFTER * 2));
     }
 
+    /// O que `_start_sponsorblock_fetch` e `_maybe_retry_sponsorblock_fetch` do Python fazem, passo a passo:
+    /// a primeira busca e duas novas, cada uma meio minuto depois da falha anterior, e mais nenhuma.
+    #[test]
+    fn the_retry_loop_asks_three_times_thirty_seconds_apart_like_python() {
+        let start = Instant::now();
+        let mut tracker = Tracker::new(1, "dQw4w9WgXcQ", &["sponsor".to_owned()]);
+        let mut asked = Vec::new();
+        // Um minuto e meio de relógio, de segundo em segundo; o servidor está fora do ar o tempo todo.
+        for second in 0..=90 {
+            let now = start + Duration::from_secs(second);
+            if asked.is_empty() || tracker.retry_due(now) {
+                tracker.start_fetch();
+                asked.push(second);
+                tracker.fetched(None, now);
+            }
+        }
+        assert_eq!(asked, [0, 30, 60]);
+    }
+
+    #[test]
+    fn a_failed_retry_keeps_what_an_earlier_answer_found() {
+        let now = Instant::now();
+        let mut tracker = tracker_with(vec![segment(1.0, 5.0, "u", Action::Skip)]);
+        tracker.start_fetch();
+        tracker.fetched(None, now);
+        // Como no Python: `state["segments"] = state["segments"] or []`.
+        assert!(matches!(tracker.step(2.0, false), Some(Step::Skip(_))));
+        assert!(tracker.retry_due(now + RETRY_AFTER));
+    }
+
     #[test]
     fn a_good_answer_replaces_the_segments_and_stops_the_retries() {
         let now = Instant::now();

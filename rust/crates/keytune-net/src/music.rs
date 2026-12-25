@@ -62,7 +62,7 @@ pub enum SearchKind {
 
 impl SearchKind {
     /// O filtro da busca, no código que a página usa.
-    fn params(self) -> &'static str {
+    pub(crate) fn params(self) -> &'static str {
         match self {
             Self::Songs => "EgWKAQIIAWoMEA4QChADEAQQCRAF",
             Self::Videos => "EgWKAQIQAWoMEA4QChADEAQQCRAF",
@@ -111,14 +111,19 @@ pub enum Rating {
     Dislike,
 }
 
-pub(crate) fn request(
+pub(crate) fn request(endpoint: &str, body: Value, query: &[(&str, &str)], account: Option<&Account>) -> Result<Value> {
+    request_in(if language() == "pt_BR" { "pt" } else { language() }, endpoint, body, query, account)
+}
+
+/// Como `request`, pedindo as frases da resposta num idioma escolhido (`hl`).
+pub(crate) fn request_in(
+    language: &str,
     endpoint: &str,
     mut body: Value,
     query: &[(&str, &str)],
     account: Option<&Account>,
 ) -> Result<Value> {
     let (year, month, day) = civil_date((now() / 86_400) as i64);
-    let language = if language() == "pt_BR" { "pt" } else { language() };
     body["context"] = json!({
         "client": {
             "clientName": "WEB_REMIX",
