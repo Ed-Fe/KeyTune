@@ -49,7 +49,9 @@ impl Blocked {
     }
 
     pub fn contains(&self, current: &str, next: &str) -> bool {
-        self.0.as_ref().is_some_and(|(blocked_current, blocked_next)| blocked_current == current && blocked_next == next)
+        self.0
+            .as_ref()
+            .is_some_and(|(blocked_current, blocked_next)| blocked_current == current && blocked_next == next)
     }
 }
 

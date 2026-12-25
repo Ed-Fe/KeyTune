@@ -198,11 +198,11 @@ impl Return {
 
     /// A aba que fica à vista quando `closing` fecha e sobram `left` abas.
     pub fn target(self, closing: usize, left: usize) -> usize {
-        let last = left.saturating_sub(1);
-        match self.tab {
-            Some(tab) if tab != closing => (if tab > closing { tab - 1 } else { tab }).min(last),
-            _ => closing.min(last),
-        }
+        // Sem de onde voltar, vale a aba que ocupa o lugar da fechada, ou a última.
+        let fallback = closing.min(left.saturating_sub(1));
+        let Some(tab) = self.tab.filter(|tab| *tab != closing) else { return fallback };
+        let adjusted = if tab > closing { tab - 1 } else { tab };
+        if adjusted < left { adjusted } else { fallback }
     }
 }
 
@@ -426,10 +426,7 @@ fn build(notebook: &Notebook) -> (Rc<EqualizerTab>, Page) {
 }
 
 /// Chama `action` quando a pessoa mexe no controle, e não quando a tela se atualiza.
-fn on<Event: 'static>(
-    screen: &Rc<EqualizerTab>,
-    action: fn(&EqualizerTab, &Rc<App>),
-) -> impl FnMut(Event) + 'static {
+fn on<Event: 'static>(screen: &Rc<EqualizerTab>, action: fn(&EqualizerTab, &Rc<App>)) -> impl FnMut(Event) + 'static {
     let screen = screen.clone();
     move |_| {
         if !screen.updating.get()
@@ -624,7 +621,8 @@ impl EqualizerTab {
         let preset = id.and_then(|id| presets_of(app).into_iter().find(|preset| preset.id == id));
         if let Some(preset) = preset {
             app.select_preset(&preset.id);
-            let text = enabled_message(own_tab(app).as_deref(), &shown_name(&preset), Some(&spoken_description(&preset)));
+            let text =
+                enabled_message(own_tab(app).as_deref(), &shown_name(&preset), Some(&spoken_description(&preset)));
             app.announce(text, Notice::State);
             app.status(&tr!("Equalizador: {name}.", name = shown_name(&preset)));
         }
@@ -987,8 +985,9 @@ mod tests {
     }
 
     #[test]
-    fn a_return_to_the_closing_tab_falls_back_to_the_neighbour() {
+    fn a_return_that_no_longer_exists_falls_back_to_the_neighbour() {
         assert_eq!(Return { tab: Some(2), in_list: false }.target(2, 2), 1);
+        assert_eq!(Return { tab: Some(7), in_list: false }.target(1, 3), 1);
     }
 
     #[test]

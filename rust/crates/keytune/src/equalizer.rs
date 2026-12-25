@@ -110,7 +110,8 @@ impl App {
         if key == "audio_normalization_enabled" {
             self.set_setting(key, on);
             self.apply_filters();
-            let message = tr(if on { "Normalização de volume ligada." } else { "Normalização de volume desligada." });
+            let message =
+                tr(if on { "Normalização de volume ligada." } else { "Normalização de volume desligada." });
             self.announce(format!("{message} {}", normalization_text(on)), Notice::State);
         } else {
             let enabled = "Pular silêncio ligado. As pausas longas passam rápido; rádios ao vivo tocam normal.";

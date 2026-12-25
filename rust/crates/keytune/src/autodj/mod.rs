@@ -153,8 +153,7 @@ pub fn on_key(app: &Rc<App>, tab: usize, shortcut: &str) -> Option<bool> {
     let backward = shortcut == "Shift+Tab";
     let (page, panel) = {
         let state = app.state.borrow();
-        let found =
-            state.tabs.get(tab).filter(|found| found.is_playlist() && session::is_session(&found.playlist))?;
+        let found = state.tabs.get(tab).filter(|found| found.is_playlist() && session::is_session(&found.playlist))?;
         (found.page, panel::of(&found.rows).filter(|panel| panel.is_shown())?)
     };
     if panel.contains_focus() {

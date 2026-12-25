@@ -35,9 +35,6 @@ mod tests {
 
     #[test]
     fn without_a_hint_the_usual_sentence_is_spoken() {
-        assert_eq!(
-            spoken_audio_failure("MPV não encontrado"),
-            "A biblioteca do MPV não foi encontrada na instalação."
-        );
+        assert_eq!(spoken_audio_failure("MPV não encontrado"), "A biblioteca do MPV não foi encontrada na instalação.");
     }
 }

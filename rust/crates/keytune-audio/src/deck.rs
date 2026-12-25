@@ -176,7 +176,12 @@ fn gain_text(gain_db: f64) -> String {
 }
 
 fn commands_for(side: Side, label: &'static str, gains: &FilterGains, commands: &mut Vec<FilterCommand>) {
-    commands.extend(gains.iter().map(|(target, gain_db)| FilterCommand { side, label, target, gain: gain_text(*gain_db) }));
+    commands.extend(gains.iter().map(|(target, gain_db)| FilterCommand {
+        side,
+        label,
+        target,
+        gain: gain_text(*gain_db),
+    }));
 }
 
 /// Decide quando e o que mandar aos filtros da mistura, sem falar com o MPV.

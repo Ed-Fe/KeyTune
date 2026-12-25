@@ -10,7 +10,10 @@ fn settings() -> Settings {
 
 #[test]
 fn the_mix_group_sits_between_the_compressor_and_the_pitch() {
-    let filters = vec!["equalizer@autodj_bass_80=f=80:t=q:w=1:g=0.00".to_owned(), "equalizer@autodj_mid=f=1200:t=q:w=0.8:g=0.00".to_owned()];
+    let filters = vec![
+        "equalizer@autodj_bass_80=f=80:t=q:w=1:g=0.00".to_owned(),
+        "equalizer@autodj_mid=f=1200:t=q:w=0.8:g=0.00".to_owned(),
+    ];
     let options = ChainOptions { pitch_semitones: 2, mix_filters: &filters, ..Default::default() };
     let chain = filter_chain(&settings(), &options);
     let group = format!("@{MIX_LABEL}:lavfi=[{}]", filters.join(","));
