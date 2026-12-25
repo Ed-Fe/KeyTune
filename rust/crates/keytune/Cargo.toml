@@ -17,6 +17,7 @@ keytune-help = { path = "../keytune-help" }
 keytune-library = { path = "../keytune-library" }
 keytune-net = { path = "../keytune-net" }
 keytune-plugins = { path = "../keytune-plugins" }
+keytune-resources = { path = "../keytune-resources" }
 keytune-tasks = { path = "../keytune-tasks" }
 keytune-update = { path = "../keytune-update" }
 log = "0.4"
@@ -39,6 +40,8 @@ windows = { version = "0.62", features = [
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Media_Audio",
+    "Win32_Security",
+    "Win32_System_Registry",
     "Win32_System_Threading",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",

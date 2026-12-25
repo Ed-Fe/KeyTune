@@ -75,6 +75,7 @@ sounds! {
     TabClosed, "tab_closed", "Aba fechada";
     QueueAdded, "queue_added", "Item posto na fila";
     QueueRemoved, "queue_removed", "Item tirado da fila";
+    SegmentSkipped, "segment_skipped", "Trecho do SponsorBlock pulado";
     DownloadDone, "download_done", "Download concluído";
     TimerWarning, "timer_warning", "Aviso do temporizador";
     Question, "question", "Pergunta de confirmação";
@@ -173,6 +174,15 @@ impl App {
             (settings.int("interface_sounds_volume"), custom)
         };
         play(sound, volume, custom)
+    }
+
+    /// Toca o som `id` no volume dado, sem olhar se os sons estão ligados: é o exemplo
+    /// que as preferências dão ao ligar um deles.
+    pub fn preview_sound(&self, id: &str, volume: i64) {
+        let Some(sound) = ALL.iter().copied().find(|sound| sound.id() == id) else { return };
+        let custom = self.state.borrow().settings.object("interface_sounds_custom");
+        let custom = custom.get(id).and_then(|path| path.as_str()).unwrap_or_default().to_owned();
+        play(sound, volume, custom);
     }
 
     /// Avisa que a seta bateu no começo ou no fim. A tecla segue o caminho dela.

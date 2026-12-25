@@ -1,6 +1,7 @@
 //! Formulários: os campos descritos numa lista viram controles nativos, com nome,
 //! descrição e grupo que o leitor de tela fala.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use keytune_core::i18n::tr;
@@ -54,11 +55,29 @@ pub enum Field<'a> {
         id: &'static str,
         label: &'a str,
     },
+    /// Um item que se liga guardando o nome dele na lista `list`.
+    Member {
+        list: &'static str,
+        id: &'static str,
+        label: &'a str,
+    },
     /// Um botão que faz algo na hora, sem fechar a janela.
     Action {
         label: &'a str,
         help: &'a str,
         run: fn(&Rc<App>, &dyn WxWidget),
+    },
+    /// Como [`Field::Action`], mas com uma chave, para ligar e desligar o botão.
+    Button {
+        key: &'static str,
+        label: &'a str,
+        help: &'a str,
+        run: fn(&Rc<App>, &dyn WxWidget),
+    },
+    /// Um texto solto, que pode ser mostrado ou escondido pela chave.
+    Note {
+        key: &'static str,
+        text: &'a str,
     },
 }
 
@@ -93,8 +112,11 @@ enum Control {
     Check(CheckBox),
     Number(SpinCtrl),
     Text(TextCtrl, Option<Button>),
-    Choice(Choice, Vec<Value>),
+    Choice(Choice, Rc<RefCell<Vec<Value>>>),
     Switch(&'static str, CheckBox),
+    Member(&'static str, CheckBox),
+    Button(Button),
+    Note(StaticText),
 }
 
 /// Os controles de um formulário, cada um com a chave do que guarda.
@@ -129,8 +151,8 @@ impl Form {
             Control::Check(control) => Some(control.get_value().into()),
             Control::Number(control) => Some(control.value().into()),
             Control::Text(control, _) => Some(control.get_value().trim().into()),
-            Control::Choice(control, values) => values.get(control.get_selection().unwrap_or(0) as usize).cloned(),
-            Control::Switch(..) => None,
+            Control::Choice(control, values) => values.borrow().get(control.get_selection().unwrap_or(0) as usize).cloned(),
+            Control::Switch(..) | Control::Member(..) | Control::Button(_) | Control::Note(_) => None,
         };
         self.0.iter().filter_map(|(key, control)| Some((*key, read(control)?))).collect()
     }
@@ -145,6 +167,27 @@ impl Form {
         self.0.iter().filter(|(_, control)| off(control)).map(|(id, _)| (*id).to_owned()).collect()
     }
 
+    /// Se uma caixa de marcar, ou um item de lista, está ligada. `None` para outros campos.
+    pub fn is_checked(&self, key: &str) -> Option<bool> {
+        self.0.iter().find(|(name, _)| *name == key).and_then(|(_, control)| match control {
+            Control::Check(control) | Control::Switch(_, control) | Control::Member(_, control) => {
+                Some(control.get_value())
+            }
+            _ => None,
+        })
+    }
+
+    /// Os itens ligados da lista `list`, na ordem da tela.
+    pub fn members(&self, list: &str) -> Vec<String> {
+        let on = |control: &Control| matches!(control, Control::Member(name, control) if *name == list && control.get_value());
+        self.0.iter().filter(|(_, control)| on(control)).map(|(id, _)| (*id).to_owned()).collect()
+    }
+
+    /// Se o formulário tem os itens da lista `list`, para as que guardam o que está ligado.
+    pub fn has_members(&self, list: &str) -> bool {
+        self.0.iter().any(|(_, control)| matches!(control, Control::Member(name, _) if *name == list))
+    }
+
     /// Se o formulário tem os itens da lista `list`.
     pub fn has_switches(&self, list: &str) -> bool {
         self.0.iter().any(|(_, control)| matches!(control, Control::Switch(name, _) if *name == list))
@@ -154,9 +197,11 @@ impl Form {
     pub fn enable(&self, key: &str, enabled: bool) {
         for (_, control) in self.0.iter().filter(|(name, _)| *name == key) {
             match control {
-                Control::Check(control) | Control::Switch(_, control) => control.enable(enabled),
+                Control::Check(control) | Control::Switch(_, control) | Control::Member(_, control) => control.enable(enabled),
                 Control::Number(control) => control.enable(enabled),
                 Control::Choice(control, _) => control.enable(enabled),
+                Control::Button(control) => control.enable(enabled),
+                Control::Note(control) => control.enable(enabled),
                 Control::Text(control, button) => {
                     control.enable(enabled);
                     if let Some(button) = button {
@@ -168,14 +213,49 @@ impl Form {
     }
 
     fn on_change(&self, action: Rc<dyn Fn()>) {
-        for (_, control) in &self.0 {
-            let action = action.clone();
+        self.on_changed(Rc::new(move |_| action()));
+    }
+
+    /// Chama `action` com a chave do campo que a pessoa mudou.
+    pub fn on_changed(&self, action: Rc<dyn Fn(&str)>) {
+        for (key, control) in &self.0 {
+            let (action, key) = (action.clone(), *key);
             match control {
-                Control::Check(control) => {
-                    control.on_toggled(move |_| action());
+                Control::Check(control) | Control::Switch(_, control) | Control::Member(_, control) => {
+                    control.on_toggled(move |_| action(key));
                 }
                 Control::Choice(control, _) => {
-                    control.on_selection_changed(move |_| action());
+                    control.on_selection_changed(move |_| action(key));
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// Troca as opções de uma lista de escolha, ficando em `selected` se ele existir.
+    pub fn set_choices(&self, key: &str, options: Vec<(Value, String)>, selected: &Value) {
+        for (_, control) in self.0.iter().filter(|(name, _)| *name == key) {
+            let Control::Choice(control, values) = control else { continue };
+            let (new_values, labels): (Vec<Value>, Vec<String>) = options.iter().cloned().unzip();
+            let position = new_values.iter().position(|value| value == selected).unwrap_or(0);
+            control.clear();
+            for label in &labels {
+                control.append(label);
+            }
+            control.set_selection(position as u32);
+            *values.borrow_mut() = new_values;
+        }
+    }
+
+    /// Mostra ou esconde um campo. Só vale antes de a janela ser medida.
+    pub fn show(&self, key: &str, shown: bool) {
+        for (_, control) in self.0.iter().filter(|(name, _)| *name == key) {
+            match control {
+                Control::Note(control) => {
+                    control.show(shown);
+                }
+                Control::Button(control) => {
+                    control.show(shown);
                 }
                 _ => {}
             }
@@ -218,6 +298,14 @@ fn add_field(
             sizer.add(&control, 0, side, 4);
             (id, Control::Switch(list, control))
         }
+        Field::Member { list, id, label } => {
+            let control = CheckBox::builder(parent).with_label(&tr(label)).build();
+            let on = read(list);
+            control.set_value(on.as_array().is_some_and(|names| names.iter().any(|name| name == id)));
+            describe(&control, label, "");
+            sizer.add(&control, 0, side, 4);
+            (id, Control::Member(list, control))
+        }
         Field::Number { key, label, help, range } => {
             caption(label);
             let control = SpinCtrl::builder(parent)
@@ -237,7 +325,7 @@ fn add_field(
             control.set_selection(values.iter().position(|value| *value == current).unwrap_or(0) as u32);
             describe(&control, label, help);
             sizer.add(&control, 0, side, 6);
-            (key, Control::Choice(control, values))
+            (key, Control::Choice(control, Rc::new(RefCell::new(values))))
         }
         Field::Gain { key, label, help } => {
             let current = read(key).as_f64().unwrap_or(0.0);
@@ -247,19 +335,21 @@ fn add_field(
             control.set_selection(values.iter().position(|value| value.as_f64() == Some(current)).unwrap_or(0) as u32);
             describe(&control, label, help);
             sizer.add(&control, 0, side, 6);
-            (key, Control::Choice(control, values))
+            (key, Control::Choice(control, Rc::new(RefCell::new(values))))
         }
         Field::Action { label, help, run } => {
-            let button = Button::builder(parent).with_label(&tr(label)).build();
-            describe(&button, label, help);
-            let (run, parent) = (*run, *parent);
-            button.on_click(move |_| {
-                if let Some(app) = current() {
-                    run(&app, &parent);
-                }
-            });
-            sizer.add(&button, 0, SizerFlag::All, 6);
+            add_button(label, help, *run, parent, sizer, &describe);
             return None;
+        }
+        Field::Button { key, label, help, run } => {
+            let button = add_button(label, help, *run, parent, sizer, &describe);
+            (key, Control::Button(button))
+        }
+        Field::Note { key, text } => {
+            let note = StaticText::builder(parent).with_label(&tr(text)).build();
+            note.wrap(520);
+            sizer.add(&note, 0, side, 6);
+            (key, Control::Note(note))
         }
         Field::Text { key, label, help } => {
             caption(label);
@@ -284,6 +374,26 @@ fn add_field(
             (key, Control::Text(control, Some(button)))
         }
     })
+}
+
+fn add_button(
+    label: &str,
+    help: &str,
+    run: fn(&Rc<App>, &dyn WxWidget),
+    parent: &StaticBox,
+    sizer: &StaticBoxSizer,
+    describe: &dyn Fn(&dyn WxWidget, &str, &str),
+) -> Button {
+    let button = Button::builder(parent).with_label(&tr(label)).build();
+    describe(&button, label, help);
+    let parent = *parent;
+    button.on_click(move |_| {
+        if let Some(app) = current() {
+            run(&app, &parent);
+        }
+    });
+    sizer.add(&button, 0, SizerFlag::All, 6);
+    button
 }
 
 /// Uma janela com um formulário só.

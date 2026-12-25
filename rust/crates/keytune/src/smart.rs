@@ -235,7 +235,8 @@ mod tests {
                 | Field::Gain { key, .. }
                 | Field::Folder { key, .. }
                 | Field::Choice { key, .. } => *key,
-                Field::Switch { id, .. } => id,
+                Field::Switch { id, .. } | Field::Member { id, .. } => id,
+                Field::Button { key, .. } | Field::Note { key, .. } => key,
                 Field::Action { .. } => "",
             })
             .collect();

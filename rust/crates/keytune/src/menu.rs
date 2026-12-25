@@ -324,6 +324,11 @@ fn build_menu(items: &'static [Item], next_id: &mut i32, shortcut: &impl Fn(&str
     menu
 }
 
+/// Os títulos dos menus da barra, no idioma em uso, com o `&` da letra de acesso.
+pub fn titles() -> Vec<String> {
+    BAR.iter().map(|(title, _)| tr(title)).collect()
+}
+
 /// `shortcut` devolve o atalho personalizado de um comando, se houver.
 pub fn build(shortcut: impl Fn(&str) -> Option<String>) -> MenuBar {
     let mut next_id = FIRST_ID;

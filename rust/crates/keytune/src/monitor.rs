@@ -32,7 +32,7 @@ impl Drop for Copying {
 }
 
 /// O id do dispositivo sem o que cada programa põe em volta.
-fn endpoint(id: &str) -> Option<String> {
+pub(crate) fn endpoint(id: &str) -> Option<String> {
     let id = id.trim().to_lowercase();
     let endpoint = id.strip_prefix("wasapi/")?;
     let endpoint = endpoint.strip_prefix("{0.0.0.00000000}.").unwrap_or(endpoint);

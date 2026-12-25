@@ -1,0 +1,17 @@
+[package]
+name = "keytune-resources"
+description = "Os componentes opcionais do KeyTune: baixar, conferir, atualizar e remover."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+keytune-core = { path = "../keytune-core" }
+keytune-net = { path = "../keytune-net" }
+keytune-tasks = { path = "../keytune-tasks" }
+serde_json = { workspace = true }
+sha2 = "0.11.3"
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3"

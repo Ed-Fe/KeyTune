@@ -20,6 +20,7 @@ mod instance;
 mod keyboard;
 mod keys;
 mod library;
+mod links;
 mod lyrics;
 mod marks;
 mod media_keys;
@@ -92,7 +93,14 @@ fn main() {
     let (flags, paths): (Vec<String>, Vec<String>) =
         std::env::args().skip(1).partition(|argument| argument.starts_with("--"));
     let folder = paths::storage_dir();
-    // Um link que não é do YouTube vai para o navegador de verdade, sem abrir o KeyTune.
+    let settings = Settings::load(&folder);
+    help::prepare(&folder, &settings);
+    let language = match settings.text("language") {
+        "" => system_language(),
+        chosen => chosen.to_owned(),
+    };
+    i18n::activate(&locale_dir(), &language);
+    // Com o KeyTune de navegador padrão, o link que não é do YouTube vai direto para um navegador de verdade.
     if updates::route_link(&paths, &folder) {
         return;
     }
@@ -102,13 +110,8 @@ fn main() {
     if let Err(error) = storage::backup_once(&folder) {
         eprintln!("cópia de segurança: {error}");
     }
+    // De novo: quem estava aberto antes pode ter gravado mais alguma coisa ao sair.
     let settings = Settings::load(&folder);
-    help::prepare(&folder, &settings);
-    let language = match settings.text("language") {
-        "" => system_language(),
-        chosen => chosen.to_owned(),
-    };
-    i18n::activate(&locale_dir(), &language);
     let startup = window::Startup::new(start, flags.iter().any(|flag| flag == "--startup-times"));
     if let Err(error) = wxdragon::main(move |_| {
         // Um arquivo solto aberto pelo Windows não precisa das playlists.

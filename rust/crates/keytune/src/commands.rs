@@ -244,7 +244,7 @@ impl App {
             }
             "toggle_ab_repeat" => self.toggle_ab_repeat(),
             "clear_ab_repeat" => self.clear_ab_repeat(),
-            "cycle_audio_output" => self.choose_output(),
+            "cycle_audio_output" => self.choose_audio_output(),
             "choose_audio_track" => {
                 if !crate::yt_details::choose_audio(self) {
                     self.choose_track("audio")
@@ -1158,33 +1158,6 @@ impl App {
         self.set_setting(key, choices[index].id.clone());
         self.apply_filters();
         Some((names[index].clone(), tr(&choices[index].description)))
-    }
-
-    fn choose_output(&self) {
-        let (devices, current) = {
-            let state = self.state.borrow();
-            (state.player().devices, state.settings.text("audio_output_device_id").to_owned())
-        };
-        let mut names = vec![tr("Padrão do sistema")];
-        names.extend(devices.iter().map(|device| device.name.clone()));
-        let selected = devices.iter().position(|device| device.id == current).map_or(0, |index| index + 1);
-        let title = tr("Selecionar dispositivo de áudio");
-        let Some(index) = dialogs::choose(&self.ui.frame, &title, &tr("&Dispositivo de áudio:"), &names, selected)
-        else {
-            return;
-        };
-        let id = index.checked_sub(1).map_or(String::new(), |index| devices[index].id.clone());
-        if let Some(deck) = &mut self.state.borrow_mut().deck {
-            deck.set_output_device(&id);
-        }
-        self.set_setting("audio_output_device_id", id);
-        self.refresh_monitor();
-        let text = if index == 0 {
-            tr("Dispositivo de áudio alterado para o padrão do sistema.")
-        } else {
-            tr!("Dispositivo de áudio alterado para {label}.", label = names[index])
-        };
-        self.announce(text, Notice::Playback);
     }
 
     fn choose_track(&self, kind: &str) {
