@@ -195,7 +195,7 @@ Name: "linkhandler"; Description: "{cm:LinkHandler}"; GroupDescription: "{cm:Lin
 ; The payload folder as scripts\build_rust_release.ps1 assembles it. Two things never go into
 ; an installation: a "data" folder (only a portable copy keeps its data beside the program) and
 ; portable.ini (it would turn the installed copy into a portable one).
-Source: "{#SourceDir}\*"; Excludes: "\data\*,\portable.ini,\KeyTuneUpdater.exe,\KeyTune.exe,\yt-dlp.exe,\node.exe,\youtubejs\resolve.mjs,\mpv\*,\locale\en\LC_MESSAGES\keytune.mo,\locale\es\LC_MESSAGES\keytune.mo"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#SourceDir}\*"; Excludes: "\data\*,\portable.ini,\KeyTuneUpdater.exe,\KeyTune.exe,\yt-dlp.exe,\node.exe,\youtubejs\resolve.mjs,\mpv\*,\locale\en\LC_MESSAGES\keytune.mo,\locale\es\LC_MESSAGES\keytune.mo,\runtime-sha256.json,\portable_plugins\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 ; Explicit mandatory entries make compilation fail when a piece of the runtime is missing
 ; (they are left out of the wildcard above, so no file is copied twice).
 Source: "{#SourceDir}\KeyTune.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -205,6 +205,13 @@ Source: "{#SourceDir}\youtubejs\resolve.mjs"; DestDir: "{app}\youtubejs"; Flags:
 Source: "{#SourceDir}\mpv\*"; DestDir: "{app}\mpv"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#SourceDir}\locale\en\LC_MESSAGES\keytune.mo"; DestDir: "{app}\locale\en\LC_MESSAGES"; Flags: ignoreversion
 Source: "{#SourceDir}\locale\es\LC_MESSAGES\keytune.mo"; DestDir: "{app}\locale\es\LC_MESSAGES"; Flags: ignoreversion
+; The runtime that draws the screens of portable plugins, as in the Python installer. The manifest
+; beside KeyTune.exe is the one KeyTune trusts; the copy inside portable_plugins must be identical.
+Source: "{#SourceDir}\runtime-sha256.json"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\portable_plugins\keytune-portable-view-launcher.exe"; DestDir: "{app}\portable_plugins"; Flags: ignoreversion
+Source: "{#SourceDir}\portable_plugins\keytune-portable-view-worker.exe"; DestDir: "{app}\portable_plugins"; Flags: ignoreversion
+Source: "{#SourceDir}\portable_plugins\runtime-sha256.json"; DestDir: "{app}\portable_plugins"; Flags: ignoreversion
+Source: "{#SourceDir}\portable_plugins\QUICKJS-NG-LICENSE.txt"; DestDir: "{app}\portable_plugins"; Flags: ignoreversion
 
 [InstallDelete]
 ; Installing over the Python version: its PyInstaller runtime and the plugin runner it bundled are

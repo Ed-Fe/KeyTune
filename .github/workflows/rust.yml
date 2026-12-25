@@ -105,6 +105,20 @@ jobs:
           Copy-Item LEIA-ME.txt, TESTES_NVDA.md $package
           # Os dados do teste ficam nesta pasta; o KeyTune instalado não é tocado.
           New-Item -ItemType File "$package\portable.ini" | Out-Null
+      # O runtime das telas dos plugins portáteis: compilado aqui (CMake e MSVC do runner) e posto
+      # ao lado do KeyTune.exe, como no pacote em Python. O manifesto de confiança vai junto.
+      - name: Montar o runtime dos plugins portáteis
+        run: ..\scripts\stage_rust_plugin_runtime.ps1 -PackageDir "$env:RUNNER_TEMP\KeyTune-Rust"
+      - name: Conferir o runtime dos plugins portáteis no pacote
+        env:
+          KEYTUNE_PACKAGE_DIR: ${{ runner.temp }}\KeyTune-Rust
+        run: python tools/run_reported.py cargo test -p keytune-plugins --locked --test package_runtime -- --ignored the_packaged_runtime_is_in_place
+      # Lança o runtime isolado de verdade; se o runner não deixar, o resultado sai como aviso.
+      - name: Renderizar uma tela com o runtime do pacote
+        continue-on-error: true
+        env:
+          KEYTUNE_PACKAGE_DIR: ${{ runner.temp }}\KeyTune-Rust
+        run: python tools/run_reported.py cargo test -p keytune-plugins --locked --test package_runtime -- --ignored the_packaged_runtime_renders
       - name: Usar o programa com o teclado
         env:
           PYTHONUTF8: "1"

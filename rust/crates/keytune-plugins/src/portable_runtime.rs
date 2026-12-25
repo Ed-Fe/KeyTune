@@ -281,6 +281,12 @@ impl PortableRuntime {
         self.paths(false).is_ok()
     }
 
+    /// Confere os arquivos e os SHA-256 dos dois executáveis contra os dois manifestos, sem
+    /// lançar nada. Serve à verificação do pacote montado.
+    pub fn verify(&self) -> std::result::Result<(), PortableRuntimeError> {
+        self.paths(true).map(|_| ())
+    }
+
     /// Roda o código do plugin e devolve a tela que ele descreveu, já validada.
     pub fn render(&self, source: &[u8], input: &Value) -> Result<Value> {
         let failed = || PortableRuntimeError("The isolated plugin could not render a view.".to_owned());

@@ -89,7 +89,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $repoRoot
 
 Write-Step "Validando pré-requisitos"
-foreach ($tool in "cargo", "python", "node", "npm") {
+foreach ($tool in "cargo", "python", "node", "npm", "cmake") {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
         throw "$tool não encontrado no PATH."
     }
@@ -185,8 +185,13 @@ Copy-Item -Path "docs\manual.md", "docs\manual.*.md" -Exclude "manual.preview*" 
 Copy-Item -Path "docs\credits.md", "docs\credits.*.md" -Destination $docs -Force -ErrorAction SilentlyContinue
 Copy-Item -Path "docs\changelog\*.md" -Exclude "unreleased*" -Destination (Join-Path $docs "changelog") -Force
 
+# O runtime que roda as telas dos plugins portáteis: compilado aqui, como o da versão em Python, e
+# posto ao lado do KeyTune.exe junto com o manifesto de confiança (a âncora que o programa lê).
+Write-Step "Montando o runtime dos plugins portáteis"
+& (Join-Path $PSScriptRoot "stage_rust_plugin_runtime.ps1") -PackageDir $package
+
 Write-Step "Conferindo a pasta do programa"
-foreach ($required in "KeyTune.exe", "yt-dlp.exe", "node.exe", "youtubejs\resolve.mjs", "youtubejs\node_modules", "locale\en\LC_MESSAGES\keytune.mo", "locale\es\LC_MESSAGES\keytune.mo", "docs\manual.md", "mpv") {
+foreach ($required in "KeyTune.exe", "yt-dlp.exe", "node.exe", "youtubejs\resolve.mjs", "youtubejs\node_modules", "locale\en\LC_MESSAGES\keytune.mo", "locale\es\LC_MESSAGES\keytune.mo", "docs\manual.md", "mpv", "runtime-sha256.json", "portable_plugins\keytune-portable-view-launcher.exe", "portable_plugins\keytune-portable-view-worker.exe", "portable_plugins\runtime-sha256.json", "portable_plugins\QUICKJS-NG-LICENSE.txt") {
     Require-Path -Path (Join-Path $package $required) -Description "Arquivo obrigatório da release"
 }
 if (-not (Get-ChildItem -LiteralPath $mpvTarget -Filter "*mpv*.dll" -File)) {
