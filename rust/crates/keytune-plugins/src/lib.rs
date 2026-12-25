@@ -13,13 +13,17 @@ mod net;
 pub mod portable_archive;
 pub mod portable_marketplace;
 pub mod portable_runtime;
+pub mod portable_session;
 pub mod portable_views;
 pub mod python;
 pub mod registry;
 pub mod service;
+pub mod summary;
 mod strict_json;
 mod url;
 mod util;
+
+pub use util::sha256_hex;
 
 #[cfg(test)]
 mod texts_check;
