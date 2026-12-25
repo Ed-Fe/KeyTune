@@ -120,7 +120,8 @@ fn add_naming_group(parent: &impl WxWidget, sizer: &BoxSizer, request: &Request)
     let preview_label = tr("Prévia");
     let caption = StaticText::builder(&inside).with_label(&format!("{preview_label}:")).build();
     section.add(&caption, 0, side, 6);
-    let style = TextCtrlStyle::MultiLine | TextCtrlStyle::ReadOnly;
+    // Sem quebra de linha, como todo campo de leitura: a seta lê o nome inteiro, não um pedaço.
+    let style = TextCtrlStyle::MultiLine | TextCtrlStyle::ReadOnly | TextCtrlStyle::DontWrap;
     let preview = TextCtrl::builder(&inside).with_style(style).build();
     preview.set_accessibility_label(&preview_label);
     preview.set_min_size(Size::new(320, 60));

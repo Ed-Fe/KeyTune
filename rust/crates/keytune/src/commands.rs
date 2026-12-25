@@ -173,9 +173,9 @@ impl App {
             ("paste", "Colar\tCtrl+V"),
             ("paste_without_playing", "Colar sem tocar\tCtrl+Shift+V"),
             ("enqueue_item", "Adicionar à &Fila\tCtrl+Shift+F"),
-            ("edit_tags", "Editar ta&gs... (Ctrl+I)"),
-            ("convert_selection", "Converter &seleção... (Ctrl+Shift+K na lista)"),
-            ("download_selection", "Baixar &seleção... (Ctrl+Shift+B na lista)"),
+            ("edit_tags", "Editar tags...\tCtrl+I"),
+            ("convert_selection", "Converter seleção...\tCtrl+Shift+K"),
+            ("download_selection", "Baixar seleção...\tCtrl+Shift+B"),
             ("remove_selected", "Remover seleção"),
         ];
         const FIRST: i32 = 7500;
@@ -665,9 +665,16 @@ impl App {
                 self.announce(tr(text), Notice::Errors);
                 return;
             }
-            let actions = [tr("&Remover"), tr("&Subir"), tr("&Descer"), tr("&Limpar tudo")];
+            // A ordem dos botões é a do Python; Delete e Alt+setas valem por eles, como lá.
+            let actions = [tr("&Subir"), tr("&Descer"), tr("&Remover"), tr("&Limpar tudo")];
             let title = tr("Gerenciar fila de reprodução");
-            let answer = dialogs::list(&self.ui.frame, &title, &tr("&Itens na fila:"), &names, selected, &actions);
+            let extras = dialogs::Extras {
+                keys: vec![(WXK_DELETE, 2)],
+                alt_keys: vec![(WXK_UP, 0), (WXK_DOWN, 1)],
+                ..dialogs::Extras::default()
+            };
+            let label = tr("&Itens na fila:");
+            let answer = dialogs::list_with(&self.ui.frame, &title, &label, &names, selected, &actions, extras);
             let (action, row) = match answer {
                 ListAnswer::Action(3, _) => (3, 0),
                 ListAnswer::Action(action, Some(row)) => (action, row),
@@ -684,13 +691,13 @@ impl App {
             }
             selected = row;
             let name = &names[row];
-            if action == 0 {
+            if action == 2 {
                 self.play_sound(Sound::QueueRemoved);
             }
             let text = {
                 let mut state = self.state.borrow_mut();
                 let playlist = &mut state.tabs[tab].playlist;
-                if action == 0 {
+                if action == 2 {
                     playlist.dequeue(&paths[row]);
                     if names.len() > 1 {
                         tr!("{item} removido da fila.", item = name)
@@ -698,7 +705,7 @@ impl App {
                         tr!("{item} removido. A fila está vazia.", item = name)
                     }
                 } else {
-                    let up = action == 1;
+                    let up = action == 0;
                     match playlist.move_queued(row, if up { Direction::Previous } else { Direction::Next }) {
                         Some(target) => {
                             selected = target;
@@ -711,7 +718,7 @@ impl App {
                 }
             };
             self.announce(text, Notice::Confirmations);
-            if names.len() == 1 && action == 0 {
+            if names.len() == 1 && action == 2 {
                 return;
             }
         }

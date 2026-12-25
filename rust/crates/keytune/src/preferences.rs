@@ -6,7 +6,7 @@
 pub(crate) mod associations;
 mod audio_output;
 mod components;
-mod pages;
+pub(crate) mod pages;
 mod restart;
 mod rules;
 mod window;

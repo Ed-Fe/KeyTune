@@ -35,6 +35,8 @@ pub enum Field<'a> {
         help: &'a str,
         /// O título da janela de escolha.
         choose: &'static str,
+        /// O texto do botão. Como no Python, o atalho dele não pode ser o de outro controle da janela.
+        browse: &'static str,
     },
     /// O valor gravado e o texto de cada opção.
     Choice {
@@ -79,6 +81,12 @@ pub enum Field<'a> {
         key: &'static str,
         text: &'a str,
     },
+}
+
+/// O texto de um rótulo sem o atalho: `&Texto` vira `Texto`, e `&&` volta a ser `&`.
+/// É o nome que o leitor de tela fala, como `strip_mnemonic` do Python.
+pub fn plain_label(label: &str) -> String {
+    label.replace("&&", "\u{0}").replace('&', "").replace('\u{0}', "&")
 }
 
 pub struct Group<'a> {
@@ -133,7 +141,7 @@ impl Form {
         read: &dyn Fn(&str) -> Value,
     ) {
         for group in groups {
-            let title = tr(group.title).replace('&', "");
+            let title = plain_label(&tr(group.title));
             let section = StaticBoxSizerBuilder::new_with_label(Orientation::Vertical, parent, &title).build();
             // Os controles são filhos do grupo: é assim que o leitor de tela fala o nome dele.
             let Some(inside) = section.get_static_box() else { continue };
@@ -290,7 +298,7 @@ fn add_field(
             widget.set_tooltip(&tr(help));
             widget.set_accessibility_description(&tr(help));
         }
-        widget.set_accessibility_label(&tr(label).replace('&', ""));
+        widget.set_accessibility_label(&plain_label(&tr(label)));
     };
     // O rótulo é criado logo antes do controle: é essa ordem que dá o nome a ele.
     let caption = |label: &str| {
@@ -373,12 +381,12 @@ fn add_field(
             sizer.add(&control, 0, side, 6);
             (key, Control::Text(control, None))
         }
-        Field::Folder { key, label, help, choose } => {
+        Field::Folder { key, label, help, choose, browse } => {
             caption(label);
             let control = TextCtrl::builder(parent).with_value(read(key).as_str().unwrap_or_default()).build();
             describe(&control, label, help);
             sizer.add(&control, 0, side, 6);
-            let button = Button::builder(parent).with_label(&tr("&Escolher pasta...")).build();
+            let button = Button::builder(parent).with_label(&tr(browse)).build();
             let (parent, choose) = (*parent, tr(choose));
             button.on_click(move |_| {
                 if let Some(folder) = dialogs::choose_folder(&parent, &choose, &control.get_value()) {
@@ -468,7 +476,15 @@ pub fn ask_focused(
 
 #[cfg(test)]
 mod tests {
-    use super::gains;
+    use super::{gains, plain_label};
+
+    #[test]
+    fn the_spoken_name_drops_the_shortcut_but_keeps_a_real_ampersand() {
+        assert_eq!(plain_label("&Salvar"), "Salvar");
+        assert_eq!(plain_label("Con&verter"), "Converter");
+        // O "&&" é um "&" de verdade: o nome de um preset como "Rock & Roll" chega inteiro.
+        assert_eq!(plain_label("Equalizador: Rock && Roll"), "Equalizador: Rock & Roll");
+    }
 
     #[test]
     fn gains_keep_a_value_outside_the_steps() {

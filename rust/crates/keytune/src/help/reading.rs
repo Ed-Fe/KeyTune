@@ -12,7 +12,7 @@ pub const MARGIN: i32 = 10;
 
 /// O nome de um rótulo sem o atalho: "&Texto" vira "Texto".
 pub fn plain_label(label: &str) -> String {
-    label.replace("&&", "\u{0}").replace('&', "").replace('\u{0}', "&")
+    crate::form::plain_label(label)
 }
 
 /// Cria o campo, sem o pôr em nenhum sizer. Crie o rótulo logo antes.

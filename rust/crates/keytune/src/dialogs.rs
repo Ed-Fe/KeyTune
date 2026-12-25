@@ -186,6 +186,20 @@ pub struct Extras {
     pub confirm: String,
     /// Teclas da lista que valem por um botão extra: o código da tecla e o número do botão.
     pub keys: Vec<(i32, usize)>,
+    /// Como `keys`, para as teclas apertadas com o Alt.
+    pub alt_keys: Vec<(i32, usize)>,
+}
+
+/// O botão extra que uma tecla da lista aperta: `keys` sozinhas e `alt_keys` com o Alt.
+fn key_action(key: crate::keys::Key, keys: &[(i32, usize)], alt_keys: &[(i32, usize)]) -> Option<usize> {
+    let table = if key.is_plain() {
+        keys
+    } else if key.modifiers == (crate::keys::Modifiers { control: false, alt: true, shift: false }) {
+        alt_keys
+    } else {
+        return None;
+    };
+    table.iter().find(|(code, _)| *code == key.code).map(|(_, action)| *action)
 }
 
 pub fn list_with(
@@ -230,7 +244,7 @@ pub fn list_with(
     }
 
     let confirm = if extras.confirm.is_empty() { tr("&OK") } else { extras.confirm };
-    let keys = extras.keys;
+    let (keys, alt_keys) = (extras.keys, extras.alt_keys);
     let mut buttons = vec![(ID_OK, confirm)];
     buttons.extend(actions.iter().enumerate().map(|(index, label)| (FIRST_ACTION + index as i32, label.clone())));
     buttons.push((ID_CANCEL, tr("&Fechar")));
@@ -244,11 +258,10 @@ pub fn list_with(
         // Num botão, Enter é do botão.
         if is_enter && choices.has_focus() {
             dialog.end_modal(ID_OK)
-        } else if let Some((_, action)) = key
-            .filter(|key| key.is_plain() && choices.has_focus())
-            .and_then(|key| keys.iter().find(|(code, _)| *code == key.code))
+        } else if let Some(action) =
+            key.filter(|_| choices.has_focus()).and_then(|key| key_action(key, &keys, &alt_keys))
         {
-            dialog.end_modal(FIRST_ACTION + *action as i32)
+            dialog.end_modal(FIRST_ACTION + action as i32)
         } else {
             event.skip(true)
         }
@@ -385,6 +398,8 @@ pub struct Finder {
     pub search_button: Option<String>,
     /// A primeira é a do Enter na lista.
     pub actions: Vec<String>,
+    /// O botão que fecha. Seu atalho não pode ser o de outro texto da janela.
+    pub close: String,
 }
 
 pub struct Found {
@@ -449,7 +464,7 @@ pub fn find(
     }
     buttons
         .extend(finder.actions.iter().enumerate().map(|(index, label)| (FIRST_ACTION + index as i32, label.clone())));
-    buttons.push((ID_CANCEL, tr("&Fechar")));
+    buttons.push((ID_CANCEL, finder.close.clone()));
 
     // Só vale a resposta do último pedido.
     let ticket = Rc::new(Cell::new(0u32));
@@ -547,4 +562,26 @@ pub fn find(
     };
     dialog.destroy();
     answer
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::keys::{Key, Modifiers};
+
+    fn key(code: i32, alt: bool, control: bool) -> Key {
+        Key { code, modifiers: Modifiers { control, alt, shift: false } }
+    }
+
+    #[test]
+    fn list_keys_press_the_extra_buttons() {
+        let (keys, alt_keys) = ([(WXK_DELETE, 2)], [(WXK_UP, 0), (WXK_DOWN, 1)]);
+        assert_eq!(key_action(key(WXK_DELETE, false, false), &keys, &alt_keys), Some(2));
+        assert_eq!(key_action(key(WXK_UP, true, false), &keys, &alt_keys), Some(0));
+        assert_eq!(key_action(key(WXK_DOWN, true, false), &keys, &alt_keys), Some(1));
+        // A seta sozinha anda pela lista, e com Ctrl ou com o Alt trocado não aperta nada.
+        assert_eq!(key_action(key(WXK_UP, false, false), &keys, &alt_keys), None);
+        assert_eq!(key_action(key(WXK_DELETE, true, false), &keys, &alt_keys), None);
+        assert_eq!(key_action(key(WXK_UP, true, true), &keys, &alt_keys), None);
+    }
 }

@@ -52,6 +52,7 @@ pub const DOWNLOAD_FOLDER: Field<'static> = Field::Folder {
     label: "Pasta de &download",
     help: "Pasta onde os arquivos baixados serão salvos.",
     choose: "Escolha a pasta de download",
+    browse: "Escolher &pasta...",
 };
 
 const SAVE_IN: Field<'static> = choice(
@@ -65,6 +66,7 @@ const OTHER_FOLDER: Field<'static> = Field::Folder {
     label: "&Outra pasta",
     help: "Pasta onde o arquivo convertido será salvo. Só vale com a opção Outra pasta.",
     choose: "Escolha a pasta de destino",
+    browse: "Escolher &pasta...",
 };
 
 const TO_AUDIO: &[Group] = &[Group {

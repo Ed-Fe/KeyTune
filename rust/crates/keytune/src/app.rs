@@ -552,7 +552,13 @@ impl App {
     pub fn save_settings(&self) {
         let settings = self.state.borrow().settings.clone();
         if settings.save(&self.storage).is_err() {
-            self.status(&tr!("Não foi possível salvar as preferências."));
+            let text = tr!("Não foi possível salvar as preferências.");
+            // Só na barra de status ninguém ouviria o erro; falado uma vez, não a cada tentativa.
+            let repeated = *self.last_status.borrow() == text;
+            self.status(&text);
+            if !repeated {
+                self.announce(text, Notice::Errors);
+            }
         }
     }
 
