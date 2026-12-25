@@ -28,10 +28,7 @@ const FILE: &[Item] = &[
     Action("paste", "Co&lar (Ctrl+V)"),
     Action("paste_without_playing", "Colar se&m tocar (Ctrl+Shift+V)"),
     Separator,
-    Sub(
-        "&Recentes",
-        &[Sub("Arquivos recentes", &[]), Sub("Pastas recentes", &[]), Sub("Playlists recentes", &[])],
-    ),
+    Sub("&Recentes", &[Sub("Arquivos recentes", &[]), Sub("Pastas recentes", &[]), Sub("Playlists recentes", &[])]),
     Separator,
     Sub(
         "Con&verter",
@@ -482,7 +479,10 @@ mod tests {
     #[test]
     fn a_custom_shortcut_reaches_the_label() {
         let custom = |command: &str| (command == "customize_keyboard").then(|| "Ctrl+Alt+K".to_owned());
-        assert_eq!(label("customize_keyboard", "Personalizar &teclado...", &custom), "Personalizar &teclado...\tCtrl+Alt+K");
+        assert_eq!(
+            label("customize_keyboard", "Personalizar &teclado...", &custom),
+            "Personalizar &teclado...\tCtrl+Alt+K"
+        );
         let removed = |command: &str| (command == "toggle_shuffle").then(String::new);
         assert_eq!(label("toggle_shuffle", "Em&baralhar (E)", &removed), "Em&baralhar");
         // Um comando que não é ação do teclado não muda.

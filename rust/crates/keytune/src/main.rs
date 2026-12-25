@@ -99,8 +99,7 @@ fn platform_language() -> Option<String> {
 
 fn main() {
     let start = Instant::now();
-    let (flags, paths): (Vec<String>, Vec<String>) =
-        std::env::args().skip(1).partition(|argument| argument.starts_with("--"));
+    let (flags, paths) = instance::split_arguments(std::env::args().skip(1));
     let folder = paths::storage_dir();
     let settings = Settings::load(&folder);
     help::prepare(&folder, &settings);

@@ -566,12 +566,9 @@ impl App {
         }
         let text = match (names.as_slice(), left) {
             ([name], 0) => tr!("{prefix}: {name}. Playlist vazia.", prefix = single, name = name),
-            ([name], _) => tr!(
-                "{prefix}: {name}. {count} itens na playlist.",
-                prefix = single,
-                name = name,
-                count = left
-            ),
+            ([name], _) => {
+                tr!("{prefix}: {name}. {count} itens na playlist.", prefix = single, name = name, count = left)
+            }
             (names, 0) => {
                 tr!("{prefix}: {count} itens. Playlist vazia.", prefix = tr("Itens removidos"), count = names.len())
             }
