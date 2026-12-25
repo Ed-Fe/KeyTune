@@ -13,7 +13,8 @@ use crate::dialogs;
 
 /// Ctrl+Alt+P num vídeo do YouTube cujo player não traz capítulos. `false` se não é o caso.
 pub fn choose_chapter(app: &Rc<App>) -> bool {
-    if !app.state.borrow().player().chapters.is_empty() {
+    // Com capítulos do arquivo, ou já trazidos do YouTube, a lista de sempre os mostra.
+    if !crate::yt_playing_chapters::chapters_for(&app.state.borrow().player()).is_empty() {
         return false;
     }
     match super::current_media(app) {

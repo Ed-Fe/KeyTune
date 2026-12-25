@@ -226,7 +226,8 @@ impl App {
                     let mut state = self.state.borrow_mut();
                     state.attempt.failures = 0;
                     state.last_chapter = None;
-                    state.attempt.announcement.take()
+                    // Sem pedido da pessoa, uma transmissão ao vivo diz que é uma.
+                    crate::yt_live_stream::start_announcement(state.attempt.announcement.take(), &state.player())
                 };
                 if let Some(text) = text {
                     self.announce(text, Notice::TrackChange);
@@ -492,7 +493,12 @@ impl App {
             (tab, moved, before)
         };
         if !moved {
-            if direction == Direction::Next && (crate::autodj::defer_advance(self) || self.continue_with_related()) {
+            // Nos Shorts o fim da fila busca mais, e o novo toca quando chegar.
+            if direction == Direction::Next
+                && (crate::autodj::defer_advance(self)
+                    || crate::yt_shorts::next_at_the_end(self)
+                    || self.continue_with_related())
+            {
                 return;
             }
             let text = match direction {
@@ -505,6 +511,7 @@ impl App {
         let announcement = Some(describe_position(self.state.borrow().playing()));
         let attempt =
             Attempt { direction: Some(direction), before: Some(before), announcement, ..Attempt::default() };
+        crate::yt_shorts::refill_if_low(self);
         let crossfade = self.state.borrow().settings.bool("crossfade_on_manual_track_change");
         let mixed = match manual_mix {
             Some(prepared) => {
@@ -590,7 +597,8 @@ impl App {
             state.playing_mut().remember_position(0, true);
             state.last_chapter = None;
             state.attempt.automatic = false;
-            (state.playing_tab, state.attempt.announcement.take())
+            let requested = state.attempt.announcement.take();
+            (state.playing_tab, crate::yt_live_stream::start_announcement(requested, &state.player()))
         };
         if let Some(text) = text {
             self.announce(text, Notice::TrackChange);
@@ -995,11 +1003,16 @@ impl App {
     }
 
     pub fn show_playing_status(&self) {
-        let (name, paused) = {
+        let (name, player) = {
             let state = self.state.borrow();
-            (label(state.playing()), state.player().paused)
+            (label(state.playing()), state.player())
         };
-        self.status(&if paused { tr!("Pausado: {name}", name = name) } else { tr!("Tocando: {name}", name = name) });
+        let text = if player.paused {
+            tr!("Pausado: {name}", name = name)
+        } else {
+            crate::yt_live_stream::playing_status(&player, &name)
+        };
+        self.status(&text);
     }
 
     /// Duas vezes por segundo: a barra de tempo e o que depende da posição.
@@ -1008,6 +1021,7 @@ impl App {
         self.track_playback();
         self.maybe_crossfade();
         self.prepare_related();
+        crate::yt_playing_chapters::watch(self);
         self.announce_chapter();
     }
 
@@ -1021,14 +1035,16 @@ impl App {
             let mut state = self.state.borrow_mut();
             let player = state.player();
             let Some(position) = player.position_ms else { return };
-            let index = player.chapters.iter().rposition(|(start, _)| *start <= position);
+            // Os do arquivo e, sem eles, os que o YouTube trouxe para o vídeo.
+            let chapters = crate::yt_playing_chapters::chapters_for(&player);
+            let index = chapters.iter().rposition(|(start, _)| *start <= position);
             let first_look = state.last_chapter.is_none();
             if index.is_none() || state.last_chapter == index {
                 return;
             }
             state.last_chapter = index;
             // Ao abrir a mídia o capítulo em curso não é novidade.
-            if first_look { None } else { index.map(|index| crate::chapters::announcement(&player.chapters, index)) }
+            if first_look { None } else { index.map(|index| crate::chapters::announcement(&chapters, index)) }
         };
         if let Some(name) = name {
             self.announce(name, Notice::Chapters);

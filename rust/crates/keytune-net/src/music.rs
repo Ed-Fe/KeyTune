@@ -357,6 +357,11 @@ pub fn search(query: &str, kind: SearchKind, token: Option<&Token>, account: Opt
 /// As partes da página de um artista: músicas, álbuns, vídeos e o que mais houver.
 pub(crate) fn parse_artist(answer: &Value) -> Vec<Found> {
     let sections = first(answer, "sectionListRenderer").and_then(|list| list.get("contents")?.as_array());
+    parse_section_rows(sections.map_or(&[], Vec::as_slice))
+}
+
+/// As fileiras de uma lista de seções: cada uma vira uma pasta que abre as faixas e playlists dela.
+pub(crate) fn parse_section_rows(sections: &[Value]) -> Vec<Found> {
     let read = |section: &Value| {
         let shelf = section.get("musicShelfRenderer").or_else(|| section.get("musicCarouselShelfRenderer"))?;
         let title = shelf.get("title").or_else(|| first(shelf.get("header")?, "title"));
@@ -375,7 +380,7 @@ pub(crate) fn parse_artist(answer: &Value) -> Vec<Found> {
         });
         Some(Found::Page { target: more.unwrap_or(Target::Items(items)), title: name, detail: String::new() })
     };
-    sections.into_iter().flatten().filter_map(read).collect()
+    sections.iter().filter_map(read).collect()
 }
 
 pub fn artist(id: &str, account: Option<&Account>) -> Result<Vec<Found>> {

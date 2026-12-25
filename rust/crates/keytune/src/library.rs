@@ -867,6 +867,10 @@ impl App {
             (path.to_owned(), playlist.current_label().unwrap_or_default().to_owned())
         };
         let position = self.library.borrow().positions.get(&path_key(&resume_path(&path))).copied().unwrap_or(0);
+        // Um vídeo do YouTube que a conta assistiu em parte retoma de onde ela parou, se a biblioteca não
+        // sabe de uma posição mais nova. A dica é gasta de todo jeito.
+        let hint = crate::yt_resume::take(&path);
+        let position = if position > 0 { position } else { hint };
         if position > 0 {
             self.status(&tr!("Retomando {item} em {position}.", item = name, position = clock(position)));
         }

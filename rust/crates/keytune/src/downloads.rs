@@ -291,6 +291,11 @@ impl App {
     pub fn download_selection(self: &Rc<Self>) {
         let tab = self.visible_tab();
         // Nas abas de rádios, podcasts e YouTube os itens não têm lugar numa playlist.
+        let lists = self.screen_download_lists(tab);
+        if !lists.is_empty() {
+            self.download_lists(lists);
+            return;
+        }
         if let Some((kind, entries)) = self.screen_downloads(tab) {
             if entries.is_empty() && self.downloading.borrow().is_none() {
                 let podcasts = kind == Kind::Podcasts;
@@ -330,6 +335,35 @@ impl App {
     ) {
         let item = |(url, title, folder): (String, String, String)| Item { url, title, folder, ..Item::default() };
         self.begin_download(entries.into_iter().map(item).collect(), folder_name, number_by_default);
+    }
+
+    /// A seleção do KeyTube com playlists ou álbuns: cada um vai inteiro para uma subpasta com o nome
+    /// dele e as mídias soltas vão direto para a pasta de destino. As faixas são lidas fora da tela.
+    fn download_lists(self: &Rc<Self>, picks: Vec<crate::online::DownloadPick>) {
+        if self.offer_to_cancel_download() {
+            return;
+        }
+        let (count, first) = crate::online::download_list_count(&picks);
+        let text = if count == 1 {
+            tr!("Carregando as faixas de {title} para baixar.", title = first)
+        } else {
+            tr("Carregando as faixas das listas selecionadas para baixar.")
+        };
+        self.announce(text, Notice::Progress);
+        let account = self.account();
+        let work = move || crate::online::expand_download_picks(picks, account.as_deref());
+        self.in_background("download-lists", work, |app, found| match found {
+            // Numerar na ordem da lista é o que se espera de uma playlist inteira.
+            Ok(items) => app.begin_download(items, String::new(), true),
+            Err(detail) => {
+                let text = format!(
+                    "{}\n\n{}",
+                    tr("Não foi possível carregar as faixas para baixar."),
+                    tr!("Detalhes: {detail}", detail = detail)
+                );
+                dialogs::warn(&app.ui.frame, "KeyTube", &text);
+            }
+        });
     }
 
     /// A playlist inteira, numa pasta com o nome dela.

@@ -222,6 +222,7 @@ pub(super) fn write(win: &Rc<Window>) {
         move |access| yt_comments::write(&source, &text, access),
         |win, done| match done {
             Ok(()) => {
+                win.app.play_sound(Sound::Success);
                 win.app.announce(tr("Comentário publicado."), Notice::Confirmations);
                 win.reload();
             }
@@ -240,6 +241,7 @@ fn reply(win: &Rc<Window>, comment: Comment) {
     let parent = comment.id.clone();
     win.background(move |access| yt_comments::reply(&comment, &text, access), move |win, done| match done {
         Ok(()) => {
+            win.app.play_sound(Sound::Success);
             win.app.announce(tr("Resposta publicada."), Notice::Confirmations);
             // Se a lista à vista são as respostas deste comentário, ela ganha a nova.
             let here = matches!(win.levels.borrow().last().map(|level| &level.request), Some(Request::Replies(c)) if c.id == parent);
@@ -282,6 +284,7 @@ fn edit(win: &Rc<Window>, comment: Comment) {
         move |access| yt_comments::edit(&comment, &text, access),
         |win, done| match done {
             Ok(updated) => {
+                win.app.play_sound(Sound::Success);
                 win.update_comment(&updated);
                 win.app.announce(tr("Comentário editado."), Notice::Confirmations);
             }
@@ -303,6 +306,7 @@ fn delete(win: &Rc<Window>, comment: Comment) {
         move |access| yt_comments::delete(&comment, access),
         move |win, done| match done {
             Ok(()) => {
+                win.app.play_sound(Sound::Success);
                 win.remove_comment(&id);
                 win.app.announce(tr("Comentário apagado."), Notice::Confirmations);
             }
@@ -325,7 +329,10 @@ fn vote(win: &Rc<Window>, post: &Post) {
     win.background(
         move |access| yt_posts::vote(&post, choice, access),
         move |win, done| match done {
-            Ok(()) => win.app.announce(tr!("Voto registrado: {choice}.", choice = chosen), Notice::Confirmations),
+            Ok(()) => {
+                win.app.play_sound(Sound::Success);
+                win.app.announce(tr!("Voto registrado: {choice}.", choice = chosen), Notice::Confirmations);
+            }
             Err(detail) => failed(win, &tr("O YouTube não registrou o voto."), &detail),
         },
     );

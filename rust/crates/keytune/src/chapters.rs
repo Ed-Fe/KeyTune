@@ -4,6 +4,8 @@
 //! que o leitor de tela fala) repetem `src/player/chapters/models.py`. Os
 //! capítulos do YouTube que o arquivo não traz são da janela de detalhes.
 
+use std::rc::Rc;
+
 use keytune_core::i18n::tr;
 use keytune_core::playlist::Direction;
 use keytune_core::tr;
@@ -56,30 +58,36 @@ pub fn list_label(chapters: &[Chapter], index: usize) -> String {
 }
 
 impl App {
-    /// A mídia atual que pode ter capítulos, ou o motivo dito em voz alta.
-    fn media_with_chapters(&self) -> Option<keytune_audio::State> {
+    /// A mídia atual que pode ter capítulos, com eles, ou o motivo dito em voz alta. Os capítulos são os
+    /// do arquivo e, num vídeo do YouTube que não os traz, os do YouTube.
+    fn media_with_chapters(&self) -> Option<(keytune_audio::State, Vec<Chapter>)> {
         let player = self.state.borrow().player();
+        let chapters = crate::yt_playing_chapters::chapters_for(&player);
         if player.path.is_none() {
             self.announce(tr("Nenhuma mídia carregada."), Notice::Errors);
         } else if player.live {
             self.announce(tr("Transmissões ao vivo não têm capítulos."), Notice::Errors);
-        } else if player.chapters.is_empty() {
+        } else if chapters.is_empty() {
             self.announce(tr("Esta mídia não tem capítulos."), Notice::Errors);
         } else {
-            return Some(player);
+            return Some((player, chapters));
         }
         None
     }
 
-    pub fn go_to_chapter(&self, direction: Direction) {
-        let Some(player) = self.media_with_chapters() else { return };
+    pub fn go_to_chapter(self: &Rc<Self>, direction: Direction) {
+        // Um vídeo do YouTube cujos capítulos ainda vêm a caminho espera por eles.
+        if crate::yt_playing_chapters::request(self, direction) {
+            return;
+        }
+        let Some((player, chapters)) = self.media_with_chapters() else { return };
         let position = player.position_ms.unwrap_or(0);
         let target = match direction {
-            Direction::Next => next_index(&player.chapters, position),
-            Direction::Previous => previous_index(&player.chapters, position),
+            Direction::Next => next_index(&chapters, position),
+            Direction::Previous => previous_index(&chapters, position),
         };
         match target {
-            Some(index) => self.jump_to_chapter(&player.chapters, index),
+            Some(index) => self.jump_to_chapter(&chapters, index),
             None => {
                 let text = if direction == Direction::Next {
                     "Este é o último capítulo."
@@ -104,7 +112,7 @@ impl App {
     /// não repete por cima do que acabou de ser dito.
     pub fn mark_chapter_announced_at(&self, position_ms: i64) {
         let mut state = self.state.borrow_mut();
-        let chapters = state.player().chapters;
+        let chapters = crate::yt_playing_chapters::chapters_for(&state.player());
         if !chapters.is_empty() {
             state.last_chapter = index_at(&chapters, position_ms);
         }
@@ -120,16 +128,16 @@ impl App {
 
     /// Ctrl+Alt+P: a lista de capítulos, já no que está tocando.
     pub fn choose_chapter(&self) {
-        let Some(player) = self.media_with_chapters() else { return };
-        let rows: Vec<String> = (0..player.chapters.len()).map(|index| list_label(&player.chapters, index)).collect();
-        let current = index_at(&player.chapters, player.position_ms.unwrap_or(0)).unwrap_or(0);
+        let Some((player, chapters)) = self.media_with_chapters() else { return };
+        let rows: Vec<String> = (0..chapters.len()).map(|index| list_label(&chapters, index)).collect();
+        let current = index_at(&chapters, player.position_ms.unwrap_or(0)).unwrap_or(0);
         let name = self.state.borrow().playing().current_label().map(str::to_owned).unwrap_or_default();
         let title =
             if name.is_empty() { tr("Capítulos da mídia atual") } else { tr!("Capítulos de {title}", title = name) };
         if let Some(index) = ask_chapter(&self.ui.frame, &title, &rows, current) {
             // A mídia pode ter mudado com a lista aberta.
             if self.state.borrow().player().path == player.path {
-                self.jump_to_chapter(&player.chapters, index);
+                self.jump_to_chapter(&chapters, index);
             }
         }
     }

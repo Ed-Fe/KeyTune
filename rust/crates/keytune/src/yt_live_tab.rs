@@ -14,8 +14,9 @@ use keytune_core::bookmarks::youtube_video_id;
 use keytune_core::i18n::tr;
 use keytune_core::tr;
 use keytune_net::account::Account;
-use keytune_net::youtube::{Source, Video};
+use keytune_net::youtube::Video;
 use keytune_net::yt_chat::{self, ChatMessage, ChatSound, ChatUpdate};
+use keytune_net::yt_discover::{self, Node};
 use keytune_net::yt_live::Locale;
 use keytune_net::yt_notifications::{self as notifications, Notification, Store};
 use keytune_net::yt_subscriptions::{self as subscriptions, Bell, Change, ChannelEntry, Entry as Listed};
@@ -26,6 +27,7 @@ use super::{Folder as Browse, Item, Kind, Level, Screen};
 use crate::app::{App, Notice, focused_row};
 use crate::dialogs;
 use crate::sounds::Sound;
+use crate::{yt_details, yt_sponsor};
 
 /// O que cada lista destas mostra quando aberta.
 #[derive(Debug, Clone, PartialEq)]
@@ -38,16 +40,13 @@ pub enum Folder {
         url: String,
         title: String,
     },
-    /// Um canal inscrito: as listas dele e o que a conta faz com ele.
-    Channel {
-        id: String,
-        title: String,
-    },
 }
 
-/// As duas linhas de ação de dentro de um canal.
+/// As linhas de ação de dentro de um canal, depois das listas dele.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChannelRow {
+    Posts,
+    Search,
     Subscription,
     About,
 }
@@ -90,12 +89,13 @@ impl Entry {
         }
     }
 
-    /// O que abre por cima, e o título da lista nova.
-    pub fn opens(&self) -> Option<(Folder, String)> {
+    /// O que abre por cima, e o título da lista nova: a página do canal, a mesma de qualquer outra lista.
+    pub(super) fn opens(&self) -> Option<(Browse, String)> {
         match self {
             Self::Channel(channel) => {
-                let folder = Folder::Channel { id: channel.channel_id.clone(), title: channel.title.clone() };
-                Some((folder, channel.title.clone()))
+                let node = Node::Channel { id: channel.channel_id.clone(), title: channel.title.clone() };
+                let title = yt_discover::level_title(&node, &channel.title);
+                Some((Browse::Yt(node), title))
             }
             _ => None,
         }
@@ -108,6 +108,8 @@ impl Entry {
             Self::Chat(message) => message.label(),
             Self::SendChat { restriction } if restriction.is_empty() => tr("Enviar uma mensagem..."),
             Self::SendChat { restriction } => tr!("Você não pode escrever neste chat: {reason}", reason = restriction),
+            Self::ChannelAction { row: ChannelRow::Posts, .. } => tr("Posts"),
+            Self::ChannelAction { row: ChannelRow::Search, .. } => tr("Buscar neste canal..."),
             Self::ChannelAction { row: ChannelRow::Subscription, .. } => tr("Inscrição e notificações do canal..."),
             Self::ChannelAction { row: ChannelRow::About, .. } => tr("Sobre o canal"),
         }
@@ -133,6 +135,8 @@ const MAX_NOTES: usize = 2000;
 struct Note {
     label: String,
     live: bool,
+    /// Onde a conta parou o vídeo, em segundos.
+    resume_seconds: u64,
 }
 
 pub(crate) fn locale() -> Locale {
@@ -163,15 +167,23 @@ pub(crate) fn store() -> &'static Store {
     STORE.get_or_init(Store::open_default)
 }
 
-fn remember_videos(videos: &[(&str, String, bool)]) {
+/// O que uma lista do KeyTube sabe de um vídeo: a linha com detalhes, se está no ar e onde a conta parou.
+pub(super) fn remember_note(id: &str, note: &yt_discover::Note) {
+    if note.is_empty() {
+        return;
+    }
     let mut table = lock(&VIDEOS);
     let table = table.get_or_insert_with(HashMap::new);
     if table.len() > MAX_NOTES {
         table.clear();
     }
-    for (id, label, live) in videos {
-        table.insert((*id).to_owned(), Note { label: label.clone(), live: *live });
-    }
+    let note = Note { label: note.label.clone(), live: note.live, resume_seconds: note.resume_seconds };
+    table.insert(id.to_owned(), note);
+}
+
+/// Onde a conta parou o vídeo, segundo a lista de onde ele veio: 0 quando não há o que retomar.
+pub(crate) fn resume_seconds(video: &Video) -> u64 {
+    lock(&VIDEOS).as_ref().and_then(|table| table.get(&video.id)).map_or(0, |note| note.resume_seconds)
 }
 
 /// A linha de um vídeo que veio das inscrições, com data, visualizações e se está no ar.
@@ -201,7 +213,12 @@ fn listed_items(page: Page<Listed>) -> Page<Item> {
         .filter_map(|entry| match entry {
             // Só o que o player abre: o identificador de um vídeo tem 11 letras.
             Listed::Video(video) if video.id.len() == 11 => {
-                seen.push((video.id.clone(), video.label(), video.live));
+                let note = yt_discover::Note {
+                    label: video.label(),
+                    live: video.live,
+                    resume_seconds: video.resume_seconds,
+                };
+                seen.push((video.id.clone(), note));
                 // Uma transmissão no ar não tem duração.
                 let duration_ms =
                     if video.live { 0 } else { i64::try_from(video.duration_seconds * 1000).unwrap_or(0) };
@@ -217,9 +234,9 @@ fn listed_items(page: Page<Listed>) -> Page<Item> {
             Listed::Channel(channel) => Some(Item::Live(Entry::Channel(channel))),
         })
         .collect();
-    let notes: Vec<(&str, String, bool)> =
-        seen.iter().map(|(id, label, live)| (id.as_str(), label.clone(), *live)).collect();
-    remember_videos(&notes);
+    for (id, note) in &seen {
+        remember_note(id, note);
+    }
     Page { items, has_more: page.has_more, next: page.next }
 }
 
@@ -233,20 +250,13 @@ pub(super) fn home_items() -> Vec<Item> {
     ]
 }
 
-/// As listas de um canal e o que a conta faz com ele.
-fn channel_rows(id: &str, title: &str) -> Vec<Item> {
-    let base = format!("https://www.youtube.com/channel/{id}");
-    let list = |section: &str, name: &str| {
-        Item::folder(Browse::Videos(Source::List(format!("{base}/{section}"))), tr(name), "")
-    };
+/// A página de um canal, a mesma de onde quer que se chegue a ela: as listas dele e, depois, o que
+/// a conta faz com ele, na ordem da versão em Python.
+pub(super) fn channel_rows(id: &str, title: &str) -> Vec<Item> {
+    let lists = yt_discover::channel_folders(id, title).into_iter().map(Item::yt);
     let row = |row| Item::Live(Entry::ChannelAction { row, id: id.to_owned(), title: title.to_owned() });
-    vec![
-        list("videos", "Vídeos"),
-        list("shorts", "Shorts"),
-        list("streams", "Ao vivo"),
-        row(ChannelRow::Subscription),
-        row(ChannelRow::About),
-    ]
+    let actions = [ChannelRow::Posts, ChannelRow::Search, ChannelRow::Subscription, ChannelRow::About].map(row);
+    lists.chain(actions).collect()
 }
 
 /// O chat de uma transmissão: as mensagens e, no fim, a linha de escrever.
@@ -291,7 +301,6 @@ pub(super) fn load(folder: &Folder, start: usize, account: Option<&Account>) -> 
             })
         }
         Folder::Chat { url, .. } => chat_page(url, account, &locale),
-        Folder::Channel { id, title } => Ok(Page::whole(channel_rows(id, title))),
     }
 }
 
@@ -421,6 +430,8 @@ pub(super) fn activate(app: &Rc<App>, screen: &Rc<Screen>, items: &[Item], play:
         Entry::ChannelAction { row, id, title } => {
             if play {
                 match row {
+                    ChannelRow::Posts => yt_details::open_channel_posts(app, id, title),
+                    ChannelRow::Search => yt_sponsor::channel::search(app, screen, id, title),
                     ChannelRow::Subscription => manage_subscription(app, id.clone(), title.clone()),
                     ChannelRow::About => show_about(app, id.clone(), title.clone()),
                 }
@@ -439,6 +450,26 @@ pub(super) fn activate(app: &Rc<App>, screen: &Rc<Screen>, items: &[Item], play:
     }
 }
 
+/// A notificação de um comentário ou de uma resposta que a linha selecionada mostra, se é só ela.
+fn conversation_of(items: &[Item]) -> Option<&Notification> {
+    match items {
+        [Item::Live(Entry::Notification(notification))] if notification.can_browse() => Some(notification),
+        _ => None,
+    }
+}
+
+/// Os comentários do vídeo da notificação, com a conversa de que ela fala na frente.
+fn open_conversation_of(app: &Rc<App>, notification: &Notification) {
+    yt_details::open_comments_linked(app, &notification.url(), &notification.title, &notification.comment_id);
+}
+
+/// A seta para a direita numa notificação de comentário ou de resposta abre a conversa. `true` se tratou.
+pub(super) fn open_conversation(app: &Rc<App>, items: &[Item]) -> bool {
+    let Some(notification) = conversation_of(items) else { return false };
+    open_conversation_of(app, notification);
+    true
+}
+
 type Command = Box<dyn Fn(&Rc<App>, &Rc<Screen>)>;
 
 /// As ações destas linhas no menu Ações.
@@ -454,6 +485,10 @@ pub(super) fn menu(items: &[Item], screen: &Rc<Screen>, commands: &mut Vec<(Stri
             commands.push((tr("Ver o chat ao vivo"), true, open));
         }
         Some(Item::Live(entry)) => entry_commands(entry, commands),
+        // Um canal achado numa busca ou numa lista tem o mesmo menu que um canal inscrito.
+        Some(Item::Folder { folder: Browse::Yt(Node::Channel { id, title }), .. }) => {
+            channel_commands(id, title, commands);
+        }
         _ => {}
     }
     if top_chat(screen).is_some() {
@@ -485,6 +520,17 @@ fn entry_commands(entry: &Entry, commands: &mut Vec<(String, bool, Command)>) {
             commands.push((label, true, Box::new(move |app, screen| send_message(app, screen, &restriction))));
         }
         Entry::Notification(notification) => {
+            if notification.can_browse() {
+                let browse = notification.clone();
+                let text = tr("Ver a conversa (Seta para a direita)");
+                commands.push((text, true, Box::new(move |app, _| open_conversation_of(app, &browse))));
+            }
+            if notification.can_open() {
+                for (text, open) in yt_details::video_actions(&notification.url(), &notification.title).into_iter().take(2)
+                {
+                    commands.push((text, true, Box::new(move |app, _| open(app))));
+                }
+            }
             if !notification.read {
                 let unread = notification.clone();
                 let read: Command = Box::new(move |app, screen| mark_read(app, screen, vec![unread.clone()], true));
@@ -894,25 +940,9 @@ fn apply_change(app: &Rc<App>, account: &Arc<Account>, channel_id: &str, title: 
     });
 }
 
-/// A página "Sobre" do canal, numa caixa de leitura.
+/// A página "Sobre" do canal, numa caixa de leitura: a mesma de onde quer que se chegue a ela.
 pub(crate) fn show_about(app: &Rc<App>, channel_id: String, title: String) {
-    if !youtubejs_enabled(app) {
-        let text = tr("Os dados do canal precisam do YouTube.js, ativado em Preferências > Recursos adicionais.");
-        app.announce(text, Notice::Errors);
-        return;
-    }
-    sync_locale(app);
-    app.announce(tr("Carregando os dados do canal."), Notice::Progress);
-    let locale = locale();
-    let work = move || subscriptions::channel_about(&channel_id, &locale);
-    app.in_background("canal", work, move |app, found| match found {
-        Ok(about) => {
-            let name = if about.title.is_empty() { title.clone() } else { about.title.clone() };
-            let text = subscriptions::about_reading_text(&about);
-            dialogs::read_text(&app.ui.frame, &tr!("Sobre {channel}", channel = name), &tr("Sobre o canal"), &text);
-        }
-        Err(detail) => failed(app, tr("Não foi possível carregar os dados do canal agora."), &detail),
-    });
+    yt_details::open_channel_about(app, &channel_id, &title);
 }
 
 #[cfg(test)]
@@ -937,6 +967,46 @@ mod tests {
             video_id: "dQw4w9WgXcQ".into(),
             comment_id: String::new(),
         }
+    }
+
+    fn commented(index: usize) -> Notification {
+        Notification { comment_id: "Ugx1".into(), ..notification(index, false) }
+    }
+
+    #[test]
+    fn only_a_comment_notification_opens_its_conversation() {
+        let plain = vec![Item::Live(Entry::Notification(notification(1, false)))];
+        assert!(conversation_of(&plain).is_none());
+        let comment = vec![Item::Live(Entry::Notification(commented(2)))];
+        assert_eq!(conversation_of(&comment).map(|found| found.comment_id.as_str()), Some("Ugx1"));
+        let two = vec![comment[0].clone(), comment[0].clone()];
+        assert!(conversation_of(&two).is_none());
+        assert!(conversation_of(&[]).is_none());
+    }
+
+    #[test]
+    fn a_notification_menu_offers_the_conversation_the_comments_and_the_details() {
+        let labels = |notification: Notification| {
+            let mut commands: Vec<(String, bool, Command)> = Vec::new();
+            entry_commands(&Entry::Notification(notification), &mut commands);
+            commands.into_iter().map(|(text, _, _)| text).collect::<Vec<_>>()
+        };
+        assert_eq!(
+            labels(commented(1)),
+            [
+                "Ver a conversa (Seta para a direita)",
+                "Ver comentários",
+                "Ver detalhes",
+                "Marcar como lida",
+                "Ocultar esta notificação",
+            ]
+        );
+        assert_eq!(
+            labels(notification(2, true)),
+            ["Ver comentários", "Ver detalhes", "Ocultar esta notificação"]
+        );
+        let without_video = Notification { video_id: String::new(), ..notification(3, true) };
+        assert_eq!(labels(without_video), ["Ocultar esta notificação"]);
     }
 
     fn chat_items(count: usize) -> Vec<Item> {
@@ -977,14 +1047,14 @@ mod tests {
     }
 
     #[test]
-    fn a_subscribed_channel_opens_its_lists() {
+    fn a_subscribed_channel_opens_the_one_channel_page() {
         let channel =
-            ChannelEntry { channel_id: "UCabc".into(), title: "Canal".into(), detail: "433 mil inscritos".into() };
+            ChannelEntry { channel_id: "UCabc".into(), title: "Mundo".into(), detail: "433 mil inscritos".into() };
         let entry = Entry::Channel(channel);
         let (folder, title) = entry.opens().unwrap();
-        assert_eq!(title, "Canal");
-        assert_eq!(folder, Folder::Channel { id: "UCabc".into(), title: "Canal".into() });
-        let rows = channel_rows("UCabc", "Canal");
+        assert_eq!(title, "Canal Mundo");
+        assert_eq!(folder, Browse::Yt(Node::Channel { id: "UCabc".into(), title: "Mundo".into() }));
+        let rows = channel_rows("UCabc", "Mundo");
         let labels: Vec<String> = rows
             .iter()
             .map(|item| match item {
@@ -993,9 +1063,25 @@ mod tests {
                 _ => String::new(),
             })
             .collect();
-        assert_eq!(labels, ["Vídeos", "Shorts", "Ao vivo", "Inscrição e notificações do canal...", "Sobre o canal"]);
-        let Item::Folder { folder: Browse::Videos(Source::List(link)), .. } = &rows[2] else { panic!() };
-        assert_eq!(link, "https://www.youtube.com/channel/UCabc/streams");
+        assert_eq!(
+            labels,
+            [
+                "Vídeos",
+                "Shorts",
+                "Ao vivo",
+                "Playlists",
+                "Posts",
+                "Buscar neste canal...",
+                "Inscrição e notificações do canal...",
+                "Sobre o canal",
+            ]
+        );
+        let Item::Folder { folder: Browse::Yt(Node::Section { channel, section, .. }), .. } = &rows[2] else {
+            panic!("a terceira linha é a das transmissões")
+        };
+        assert_eq!((channel.as_str(), *section), ("UCabc", yt_discover::Section::Streams));
+        // As linhas de ação não têm mídia nem abrem uma lista: o Enter delas faz a ação.
+        assert!(rows[4..].iter().all(|item| item.media().is_none() && item.opens().is_none()));
     }
 
     #[test]
@@ -1047,10 +1133,18 @@ mod tests {
         assert!(may_be_live(&video("zzzzzzzzzz1", 0, false)));
         assert!(!may_be_live(&video("zzzzzzzzzz2", 61_000, false)));
         assert!(!may_be_live(&video("zzzzzzzzzz3", 0, true)));
-        remember_videos(&[("zzzzzzzzzz4", "Gravado".to_owned(), false)]);
+        let note = |label: &str, live, resume_seconds| yt_discover::Note { label: label.to_owned(), live, resume_seconds };
+        remember_note("zzzzzzzzzz4", &note("Gravado", false, 0));
         assert!(!may_be_live(&video("zzzzzzzzzz4", 0, false)));
-        remember_videos(&[("zzzzzzzzzz5", "No ar".to_owned(), true)]);
+        remember_note("zzzzzzzzzz5", &note("No ar", true, 0));
         assert!(may_be_live(&video("zzzzzzzzzz5", 90_000, false)));
+        // O ponto em que a conta parou vem junto da linha; sem anotação, não há o que retomar.
+        remember_note("zzzzzzzzzz6", &note("Palestra", false, 754));
+        assert_eq!(resume_seconds(&video("zzzzzzzzzz6", 3_600_000, false)), 754);
+        assert_eq!(resume_seconds(&video("zzzzzzzzzz7", 3_600_000, false)), 0);
+        // Uma anotação vazia (a do yt-dlp) não apaga o que a lista já disse.
+        remember_note("zzzzzzzzzz6", &yt_discover::Note::default());
+        assert_eq!(resume_seconds(&video("zzzzzzzzzz6", 3_600_000, false)), 754);
     }
 
     #[test]

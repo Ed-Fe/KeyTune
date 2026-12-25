@@ -9,6 +9,7 @@ mod actions;
 mod audio;
 mod chapters;
 mod details;
+mod owner;
 mod playing;
 mod reading;
 mod transcript;
@@ -30,6 +31,7 @@ use crate::sounds::Sound;
 
 pub use audio::choose_audio;
 pub use chapters::choose_chapter;
+pub use owner::{go_to_video, menu_text};
 
 const TITLE: &str = "KeyTube";
 
@@ -68,19 +70,16 @@ pub fn video_actions(url: &str, title: &str) -> Vec<VideoAction> {
 }
 
 /// Para quem mostra canais no KeyTube: a página "Sobre" do canal `channel_id`.
-#[allow(dead_code)]
 pub fn open_channel_about(app: &Rc<App>, channel_id: &str, channel: &str) {
     about::open(app, channel_id, channel);
 }
 
 /// Para quem mostra canais no KeyTube: os posts do canal `channel_id`, com votação nas enquetes.
-#[allow(dead_code)]
 pub fn open_channel_posts(app: &Rc<App>, channel_id: &str, channel: &str) {
     window::open_posts(app, channel_id, channel);
 }
 
 /// Para quem mostra notificações: os comentários do vídeo, com a conversa de `linked` na frente.
-#[allow(dead_code)]
 pub fn open_comments_linked(app: &Rc<App>, url: &str, title: &str, linked: &str) {
     window::open_comments_linked(app, url, title, linked);
 }
