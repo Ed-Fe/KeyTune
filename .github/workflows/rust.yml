@@ -45,8 +45,8 @@ jobs:
           path: |
             ~/.cargo/registry
             rust/target
-          key: rust-${{ github.run_id }}
-          restore-keys: rust-
+          key: rust2-${{ github.run_id }}
+          restore-keys: rust2-
       - name: Baixar o MPV
         working-directory: .
         env:
@@ -201,14 +201,16 @@ jobs:
         run: |
           $env:PATH = "$env:RUNNER_TEMP\KeyTune-Rust;$env:PATH"
           python tools/run_reported.py cargo test -p keytune-net --locked --test online -- --ignored
-      # Guardado também quando algo falha: compilar o wxWidgets leva muito tempo.
+      # Guardado também quando algo falha: compilar o wxWidgets leva muito tempo. Numa execução
+      # cancelada não: ela pode parar no meio de uma extração e deixar um registro pela metade, que
+      # as execuções seguintes herdariam ("couldn't find file ... lib.rs").
       - uses: actions/cache/save@v4
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           path: |
             ~/.cargo/registry
             rust/target
-          key: rust-${{ github.run_id }}
+          key: rust2-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
