@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use crate::ffi::{LoadError, Mpv};
 use crate::player::{Event, Media, Player, PlayerOptions};
+use crate::preload::{Blocked, Preload};
 
 const FADE_STEP: Duration = Duration::from_millis(15);
 /// O esmaecer curto antes de pausar ou parar, para o som não estalar.
@@ -165,6 +166,10 @@ struct Pending {
     load: u64,
     duration: Duration,
     mix: Option<Mix>,
+    /// Quando a passagem foi pedida.
+    created: Instant,
+    /// A faixa já estava aberta (era a pré-carregada): não há abertura a esperar.
+    ready: bool,
 }
 
 /// Marca o fim da passagem do AutoDJ, seja qual for o jeito de a thread terminar.
@@ -208,6 +213,10 @@ pub struct Deck {
     after_fade: AfterFade,
     options: PlayerOptions,
     tuning: Tuning,
+    /// A faixa seguinte já aberta no player livre, à espera da passagem.
+    preload: Option<Preload>,
+    /// O par de faixas cujo pré-carregamento falhou.
+    blocked: Blocked,
     open: Arc<dyn Fn() -> Result<Mpv, LoadError> + Send + Sync>,
     notify: Notify,
 }
@@ -239,6 +248,8 @@ impl Deck {
             after_fade: Arc::default(),
             options,
             tuning: Tuning::default(),
+            preload: None,
+            blocked: Blocked::default(),
             open,
             notify,
         }
@@ -270,6 +281,8 @@ impl Deck {
     /// Abre uma mídia sem passagem, encerrando qualquer uma em curso.
     pub fn load(&mut self, media: Media, start_ms: i64, paused: bool) -> u64 {
         self.settle();
+        // A faixa seguinte guardada era a da música que acaba de ser trocada.
+        self.discard_preload();
         // A mídia nova dispensa a pausa que ainda ia acontecer na antiga.
         self.take_after_fade();
         self.apply_volume();
@@ -291,6 +304,35 @@ impl Deck {
 
     fn prepare(&mut self, media: Media, start_ms: i64, duration: Duration, mix: Option<Mix>) -> u64 {
         self.settle();
+        self.ensure_second();
+        self.active().hold_silence_skip(true);
+        // A mistura do AutoDJ começa no meio da faixa: não serve a que já está aberta do início.
+        let reuse = self
+            .preload
+            .as_ref()
+            .filter(|preload| mix.is_none() && preload.serves(&media.path, start_ms))
+            .map(|preload| preload.load);
+        let Some(incoming) = self.player(self.active.other()).cloned() else { return 0 };
+        let (load, ready) = match reuse {
+            // Aberta, parada e muda: só falta dar o play.
+            Some(load) => (load, true),
+            None => {
+                incoming.set_volume(0.0);
+                // Pausada até a hora: abrir pode demorar, e o começo não pode se perder.
+                let load = incoming.load(media, start_ms, true);
+                // Da espera ao fim da passagem ela manda na velocidade: um silêncio no
+                // começo da faixa que entra não pode acelerá-la, nem desfazer o andamento da mistura.
+                incoming.suspend_silence_skip(true);
+                (load, false)
+            }
+        };
+        self.preload = None;
+        self.pending = Some(Pending { load, duration, mix, created: Instant::now(), ready });
+        load
+    }
+
+    /// O segundo player só nasce quando a primeira passagem o pede.
+    fn ensure_second(&mut self) {
         if self.second.is_none() {
             let second = spawn(Slot::Second, &self.open, &self.options, &self.notify, |_| {});
             if let Some((chain, with_replaygain, replaygain)) = &self.tuning.filters {
@@ -301,16 +343,99 @@ impl Deck {
             }
             self.second = Some(second);
         }
-        self.active().hold_silence_skip(true);
-        let Some(incoming) = self.player(self.active.other()) else { return 0 };
+    }
+
+    /// Abre a faixa seguinte, parada e muda, no player livre: na hora da passagem só falta
+    /// dar o play. `owner` é a aba dela. `false` se o player livre está ocupado.
+    pub fn preload(&mut self, media: Media, owner: usize) -> bool {
+        if self.pending.is_some() || self.ramp_follows_levels() || self.is_mixing() {
+            return false;
+        }
+        // Uma passagem que já acabou ainda deixa o player livre por limpar.
+        self.end_crossfade();
+        self.ensure_second();
+        let Some(incoming) = self.player(self.active.other()).cloned() else { return false };
+        let path = media.path.clone();
         incoming.set_volume(0.0);
-        // Pausada até a hora: abrir pode demorar, e o começo não pode se perder.
-        let load = incoming.load(media, start_ms, true);
-        // Da espera ao fim da passagem ela manda na velocidade: um silêncio no
-        // começo da faixa que entra não pode acelerá-la, nem desfazer o andamento da mistura.
+        let load = incoming.load(media, 0, true);
         incoming.suspend_silence_skip(true);
-        self.pending = Some(Pending { load, duration, mix });
-        load
+        self.preload = Some(Preload::new(load, path, owner));
+        true
+    }
+
+    /// A faixa e a aba da pré-carregada, se há uma.
+    pub fn preload_target(&self) -> Option<(&str, usize)> {
+        self.preload.as_ref().map(|preload| (preload.path.as_str(), preload.owner))
+    }
+
+    /// A carga da pré-carregada, para reconhecer os eventos dela.
+    pub fn preload_load(&self) -> Option<u64> {
+        self.preload.as_ref().map(|preload| preload.load)
+    }
+
+    /// A pré-carregada abriu.
+    pub fn note_preload_loaded(&mut self, load: u64) -> bool {
+        match &mut self.preload {
+            Some(preload) if preload.load == load => {
+                preload.ready = true;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// O MPV não abriu a pré-carregada: ela é descartada e o par de faixas não é tentado de novo.
+    pub fn note_preload_failed(&mut self, load: u64, current: &str) -> bool {
+        let Some(preload) = self.preload.as_ref().filter(|preload| preload.load == load) else { return false };
+        self.blocked.set(current, &preload.path);
+        self.discard_preload();
+        true
+    }
+
+    /// Abandona a pré-carregada que não abriu a tempo.
+    pub fn expire_preload(&mut self, current: &str) -> bool {
+        let Some(preload) = self.preload.as_ref().filter(|preload| preload.is_late(Instant::now())) else {
+            return false;
+        };
+        self.blocked.set(current, &preload.path);
+        self.discard_preload();
+        true
+    }
+
+    /// O pré-carregamento deste par de faixas já falhou.
+    pub fn preload_is_blocked(&self, current: &str, next: &str) -> bool {
+        self.blocked.contains(current, next)
+    }
+
+    /// Solta a pré-carregada e esvazia o player livre. A que a passagem já usa não é tocada.
+    pub fn discard_preload(&mut self) {
+        if self.preload.take().is_none() || self.pending.is_some() || self.fading {
+            return;
+        }
+        if let Some(other) = self.player(self.active.other()) {
+            other.stop();
+            other.suspend_silence_skip(false);
+        }
+    }
+
+    /// Há quanto tempo a passagem pedida espera, se há uma.
+    pub fn pending_age(&self) -> Option<Duration> {
+        self.pending.as_ref().map(|pending| pending.created.elapsed())
+    }
+
+    /// O MPV ainda está abrindo a faixa da passagem pedida.
+    pub fn pending_is_opening(&self) -> bool {
+        let Some(pending) = &self.pending else { return false };
+        !pending.ready
+            && self.player(self.active.other()).is_some_and(|player| {
+                let state = player.state();
+                state.load == pending.load && state.loading
+            })
+    }
+
+    /// A faixa da passagem pedida já estava aberta: nenhum aviso de "abriu" vai chegar.
+    pub fn pending_is_ready(&self) -> bool {
+        self.pending.as_ref().is_some_and(|pending| pending.ready)
     }
 
     /// A carga preparada, se houver uma.
@@ -590,6 +715,7 @@ impl Deck {
 
     pub fn stop(&mut self) {
         self.settle();
+        self.discard_preload();
         self.take_after_fade();
         self.apply_volume();
         self.active().stop();
@@ -812,6 +938,96 @@ mod tests {
         // Depois do fim, o volume novo vai direto ao player e a passagem se encerra.
         deck.set_volume(30.0);
         assert!(!deck.fading);
+    }
+
+    #[test]
+    fn a_pending_transition_knows_its_age_and_that_it_is_still_opening() {
+        let mut deck = deck();
+        assert_eq!(deck.pending_age(), None);
+        assert!(!deck.pending_is_opening());
+        deck.prepare_crossfade(Media::new("b.mp3"), 0, Duration::from_secs(5));
+        assert!(deck.pending_age().is_some());
+        assert!(deck.pending_is_opening(), "o MPV ainda não avisou que abriu");
+        assert!(!deck.pending_is_ready());
+        deck.cancel_pending();
+        assert_eq!(deck.pending_age(), None);
+        assert!(!deck.pending_is_opening());
+    }
+
+    #[test]
+    fn a_ready_preload_is_what_the_crossfade_uses() {
+        let mut deck = deck();
+        assert!(deck.preload(Media::new("b.mp3"), 2));
+        assert_eq!(deck.preload_target(), Some(("b.mp3", 2)));
+        let load = deck.preload_load().expect("pedida");
+        assert!(deck.note_preload_loaded(load));
+        let pending = deck.prepare_crossfade(Media::new("b.mp3"), 0, Duration::from_secs(5));
+        assert_eq!(pending, load, "a mesma carga, sem abrir de novo");
+        assert!(deck.pending_is_ready());
+        assert!(!deck.pending_is_opening());
+        assert_eq!(deck.preload_target(), None, "a passagem a levou");
+    }
+
+    #[test]
+    fn a_preload_that_is_still_opening_or_is_another_track_is_not_used() {
+        let mut deck = deck();
+        assert!(deck.preload(Media::new("b.mp3"), 0));
+        let load = deck.preload_load().expect("pedida");
+        // Ainda abrindo: a passagem pede a faixa de novo.
+        let pending = deck.prepare_crossfade(Media::new("b.mp3"), 0, Duration::from_secs(5));
+        assert_ne!(pending, load);
+        assert!(!deck.pending_is_ready());
+        assert_eq!(deck.preload_target(), None);
+        deck.cancel_pending();
+        // Aberta, mas a seguinte virou outra.
+        assert!(deck.preload(Media::new("b.mp3"), 0));
+        let load = deck.preload_load().expect("pedida");
+        deck.note_preload_loaded(load);
+        let pending = deck.prepare_crossfade(Media::new("c.mp3"), 0, Duration::from_secs(5));
+        assert_ne!(pending, load);
+        assert!(!deck.pending_is_ready());
+    }
+
+    #[test]
+    fn the_autodj_mix_does_not_take_the_preload() {
+        let mut deck = deck();
+        assert!(deck.preload(Media::new("b.mp3"), 0));
+        let load = deck.preload_load().expect("pedida");
+        deck.note_preload_loaded(load);
+        let pending = deck.prepare_mix(Media::new("b.mp3"), grid_mix());
+        assert_ne!(pending, load, "a mistura entra no meio da faixa");
+        assert!(!deck.pending_is_ready());
+    }
+
+    #[test]
+    fn nothing_is_preloaded_while_a_transition_is_pending_and_a_new_load_drops_it() {
+        let mut deck = deck();
+        deck.prepare_crossfade(Media::new("b.mp3"), 0, Duration::from_secs(5));
+        assert!(!deck.preload(Media::new("c.mp3"), 0));
+        deck.cancel_pending();
+        assert!(deck.preload(Media::new("c.mp3"), 0));
+        deck.load(Media::new("z.mp3"), 0, false);
+        assert_eq!(deck.preload_target(), None, "a faixa seguinte era a da música trocada");
+    }
+
+    #[test]
+    fn a_failed_preload_is_dropped_and_its_pair_is_not_tried_again() {
+        let mut deck = deck();
+        assert!(deck.preload(Media::new("b.mp3"), 0));
+        let load = deck.preload_load().expect("pedida");
+        assert!(!deck.note_preload_failed(load + 1, "a.mp3"), "outra carga não é com ela");
+        assert!(deck.note_preload_failed(load, "a.mp3"));
+        assert_eq!(deck.preload_target(), None);
+        assert!(deck.preload_is_blocked("a.mp3", "b.mp3"));
+        assert!(!deck.preload_is_blocked("a.mp3", "c.mp3"));
+    }
+
+    #[test]
+    fn a_preload_that_just_started_has_not_expired() {
+        let mut deck = deck();
+        assert!(deck.preload(Media::new("b.mp3"), 0));
+        assert!(!deck.expire_preload("a.mp3"));
+        assert!(deck.preload_target().is_some());
     }
 
     #[test]

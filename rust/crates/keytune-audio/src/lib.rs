@@ -8,6 +8,7 @@ mod chapters;
 mod deck;
 mod ffi;
 mod player;
+mod preload;
 mod silence;
 
 pub use chapters::Chapter;
