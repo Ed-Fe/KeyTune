@@ -168,7 +168,7 @@ pub fn maybe_mix(app: &App) -> bool {
             || mode == REPEAT_STOP
             || !state.settings.bool("autoplay_next")
             || state.sleep_timer == Some(SleepTimer::EndOfTrack);
-        let busy = state.deck.as_ref().is_none_or(|deck| deck.pending_load().is_some());
+        let busy = state.deck.as_ref().is_none_or(|deck| deck.pending_load().is_some() || deck.is_mixing());
         let (Some(position), Some(total)) = (player.position_ms, player.duration_ms) else { return true };
         if busy || stops_here || !player.playing || player.live || player.ab_loop.is_some() {
             return true;
@@ -215,7 +215,7 @@ pub fn manual_mix(app: &App) -> Option<Prepared> {
     let state = app.state.borrow();
     let playlist = state.playing();
     let ready = jobs::ready_for(playlist, &state.settings)?;
-    if state.deck.as_ref().is_none_or(|deck| deck.pending_load().is_some()) {
+    if state.deck.as_ref().is_none_or(|deck| deck.pending_load().is_some() || deck.is_mixing()) {
         return None;
     }
     let player = state.player();

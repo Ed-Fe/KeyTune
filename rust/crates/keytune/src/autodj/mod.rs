@@ -130,7 +130,8 @@ pub fn on_key(app: &Rc<App>, tab: usize, shortcut: &str) -> Option<bool> {
     let backward = shortcut == "Shift+Tab";
     let (page, panel) = {
         let state = app.state.borrow();
-        let found = state.tabs.get(tab).filter(|found| found.screen.is_none() && session::is_session(&found.playlist))?;
+        let found =
+            state.tabs.get(tab).filter(|found| found.screen.is_none() && session::is_session(&found.playlist))?;
         (found.page, panel::of(&found.rows).filter(|panel| panel.is_shown())?)
     };
     if panel.contains_focus() {
@@ -149,6 +150,13 @@ pub fn on_key(app: &Rc<App>, tab: usize, shortcut: &str) -> Option<bool> {
     // Da lista o Tab entra no painel; do player, o Shift+Tab chega ao último controle dele.
     let wanted = (page.list.has_focus() && !backward) || (page.surface.has_focus() && backward);
     (wanted && if backward { panel.focus_last() } else { panel.focus_first() }).then_some(true)
+}
+
+/// A frase do anúncio da aba, só quando a playlist tem AutoDJ próprio.
+pub fn tab_note(state: &crate::app::State, tab: usize) -> Option<String> {
+    let found = state.tabs.get(tab).filter(|found| !found.playlist.is_folder_tab())?;
+    let effective = settings::resolve(&state.settings, &found.playlist.autodj);
+    effective.own.then(|| settings::describe(&effective))
 }
 
 // Passagem entre faixas: onde o player consulta o AutoDJ.

@@ -336,6 +336,7 @@ pub fn open_dialog(app: &Rc<App>) {
     if chosen == current {
         return;
     }
+    let turned_on = chosen.enabled == Some(true);
     let message = {
         let mut state = app.state.borrow_mut();
         state.tabs[tab].playlist.autodj = chosen;
@@ -354,4 +355,8 @@ pub fn open_dialog(app: &Rc<App>) {
     app.status(&message);
     view::refresh_all(app);
     super::update_menu(app);
+    // Ligar o AutoDJ da playlist sem o FFmpeg: oferece instalar, em vez de falhar na análise.
+    if turned_on {
+        ensure_ffmpeg(app, |_| {});
+    }
 }

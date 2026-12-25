@@ -104,6 +104,18 @@ struct Pending {
     mix: Option<Mix>,
 }
 
+/// Marca o fim da passagem do AutoDJ, seja qual for o jeito de a thread terminar.
+struct LiveMix {
+    live: Arc<AtomicU64>,
+    ticket: u64,
+}
+
+impl Drop for LiveMix {
+    fn drop(&mut self) {
+        let _ = self.live.compare_exchange(self.ticket, 0, Ordering::SeqCst, Ordering::SeqCst);
+    }
+}
+
 /// Quanto a faixa que entra pode acelerar ou frear para alcançar o compasso.
 const PHASE_LIMIT: f64 = 0.012;
 const PHASE_STEP: Duration = Duration::from_millis(100);
@@ -124,6 +136,8 @@ pub struct Deck {
     gain: f64,
     /// Cada mudança de volume invalida a thread de passagem anterior.
     fade: Arc<AtomicU64>,
+    /// A senha da passagem do AutoDJ que ainda corre, ou 0.
+    live_mix: Arc<AtomicU64>,
     /// Quem mexe no volume segura isto: um passo atrasado não desfaz o último.
     volume_lock: Arc<Mutex<()>>,
     /// O que fazer quando o esmaecer curto acabar (pausar ou parar).
@@ -156,6 +170,7 @@ impl Deck {
             volume: 100.0,
             gain: 1.0,
             fade: Arc::default(),
+            live_mix: Arc::default(),
             volume_lock: Arc::default(),
             after_fade: Arc::default(),
             options,
@@ -239,6 +254,11 @@ impl Deck {
     /// Se a passagem preparada é a do AutoDJ.
     pub fn has_pending_mix(&self) -> bool {
         self.pending.as_ref().is_some_and(|pending| pending.mix.is_some())
+    }
+
+    /// Se uma passagem do AutoDJ está correndo agora, entre as duas faixas.
+    pub fn is_mixing(&self) -> bool {
+        self.live_mix.load(Ordering::SeqCst) != 0
     }
 
     /// Se já chegou a hora de a passagem do AutoDJ começar: a faixa que sai está
@@ -405,7 +425,10 @@ impl Deck {
     ) {
         let ticket = self.fade.fetch_add(1, Ordering::SeqCst) + 1;
         let (fade, lock) = (self.fade.clone(), self.volume_lock.clone());
+        self.live_mix.store(ticket, Ordering::SeqCst);
+        let live = LiveMix { live: self.live_mix.clone(), ticket };
         let ramp = move || {
+            let _live = live;
             let start = Instant::now();
             let mut last_phase: Option<Instant> = None;
             let mut last_rate: Option<f64> = None;

@@ -26,17 +26,23 @@ const TYPE_AHEAD_RESET: Duration = Duration::from_millis(1000);
 pub fn describe_tab(state: &State, tab: usize) -> String {
     let playlist = &state.tabs[tab].playlist;
     let head = tr!("Aba {num}: {title}.", num = tab + 1, title = playlist.title);
+    let note = crate::autodj::tab_note(state, tab);
+    let with_note = |message: String| match &note {
+        Some(note) => format!("{message} {note}"),
+        None => message,
+    };
     let Some(index) = playlist.current_index() else {
-        return format!("{head} {}", tr("Nenhuma mídia tocando agora."));
+        return with_note(format!("{head} {}", tr("Nenhuma mídia tocando agora.")));
     };
     let name = playlist.current_label().unwrap_or_default();
-    if playlist.len() > 1 {
+    // Só a playlist com AutoDJ próprio fala dele: as outras seguem as preferências.
+    with_note(if playlist.len() > 1 {
         let position =
             tr!("{name}. Item {current} de {total}.", name = name, current = index + 1, total = playlist.len());
         format!("{head} {position}")
     } else {
         format!("{head} {name}")
-    }
+    })
 }
 
 fn seconds_left(end: Instant) -> i64 {
