@@ -93,10 +93,13 @@ pub fn choose_folder(parent: &dyn WxWidget, message: &str, folder: &str) -> Opti
 }
 
 pub fn new_dialog(parent: &dyn WxWidget, title: &str, width: i32, height: i32) -> Dialog {
-    Dialog::builder(parent, title)
+    let dialog = Dialog::builder(parent, title)
         .with_style(DialogStyle::DefaultDialogStyle | DialogStyle::ResizeBorder)
         .with_size(width, height)
-        .build()
+        .build();
+    // Quando algo por cima dele fecha, o leitor de tela precisa saber onde o foco voltou.
+    crate::window::tell_reader_on_return(&dialog);
+    dialog
 }
 
 /// Os botões do rodapé. O primeiro é o do Enter; Esc fecha.

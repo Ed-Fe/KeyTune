@@ -334,11 +334,33 @@ fn nothing_holds_focus() -> bool {
 #[cfg(not(windows))]
 fn tell_reader_where_focus_is() {}
 
+/// Para toda janela que pode ter outra por cima (um diálogo dentro de um diálogo, uma caixa de
+/// mensagem, a escolha de um arquivo): quando ela volta a ser a ativa, avisa o leitor de tela de onde
+/// o foco está. É o mesmo aviso que a janela principal recebe em `restore_lost_focus`; sem ele o
+/// leitor fica no título da janela até a pessoa apertar uma tecla. Na primeira ativação não avisa:
+/// o leitor já lê a janela que se abre.
+pub(crate) fn tell_reader_on_return(window: &impl WindowEvents) {
+    let was_left = std::cell::Cell::new(false);
+    window.on_activate(move |event| {
+        if let WindowEventData::Activate(change) = &event {
+            if !change.is_active() {
+                was_left.set(true);
+            } else if was_left.replace(false) {
+                call_after(Box::new(tell_reader_where_focus_is));
+            }
+        }
+        // O wx também precisa dele, para devolver o foco ao controle de antes.
+        event.skip(true);
+    });
+}
+
 impl App {
     /// Devolve o foco ao que a pessoa estava usando na aba à vista, se ele se perdeu; se não se
     /// perdeu, só garante que o leitor de tela sabe onde ele está.
     pub(crate) fn restore_lost_focus(&self) {
-        if !self.state.borrow().ready {
+        if !self.state.borrow().ready || !self.ui.frame.is_enabled() {
+            // Com um diálogo aberto por cima a janela principal está desabilitada: o Windows não deixa pôr
+            // o foco nela (erro 0x57, "SetFocus failed"), e o foco volta sozinho quando o diálogo fechar.
             return;
         }
         let on_a_container = self.ui.frame.has_focus()
@@ -352,6 +374,9 @@ impl App {
 
     /// Põe o foco no que a aba à vista tem para usar: a lista, nas telas, ou a área do player.
     pub(crate) fn focus_visible_tab(&self) {
+        if !self.ui.frame.is_enabled() {
+            return;
+        }
         let tab = self.visible_tab();
         let is_screen = self.state.borrow().tabs.get(tab).is_some_and(|tab| tab.screen.is_some());
         if let Some(page) = self.page(tab) {

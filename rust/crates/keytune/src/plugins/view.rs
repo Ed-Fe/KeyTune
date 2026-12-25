@@ -156,6 +156,7 @@ pub fn open(
         .with_style(DialogStyle::DefaultDialogStyle | DialogStyle::ResizeBorder)
         .with_size(630, 450)
         .build();
+    crate::window::tell_reader_on_return(&dialog);
     let status = StaticText::builder(&dialog).with_label(&tr("Abrindo plugin…")).build();
     let close = Button::builder(&dialog).with_id(ID_CANCEL).with_label(&tr("&Fechar")).build();
     close.set_default();
