@@ -15,10 +15,13 @@ use crate::youtube::Video;
 
 /// Quantas faixas se juntam, no máximo, de uma mix (`WATCH_PLAYLIST_LIMIT` do Python).
 const WATCH_LIMIT: usize = 200;
-/// Quantas fileiras do início se juntam para achar as mixes.
-const HOME_ROWS: usize = 30;
-/// Quantas páginas de continuação se pedem, no máximo, para juntá-las.
-const HOME_CONTINUATIONS: usize = 6;
+/// Quantas fileiras do início se juntam, por padrão, para achar as mixes (o `home_limit` do Python).
+pub const DEFAULT_HOME_ROWS: usize = 30;
+/// Quantas páginas de continuação se pedem, no máximo, para juntá-las: só uma trava contra um laço sem fim,
+/// já que quem manda é o número de fileiras pedido.
+const MAX_HOME_CONTINUATIONS: usize = 40;
+/// Quantas vezes se pede cada página do início: um tropeço da rede não deve levar embora as mixes.
+const ATTEMPTS: usize = 2;
 /// Quantas páginas de continuação de uma mix se pedem, no máximo.
 const WATCH_CONTINUATIONS: usize = 12;
 
@@ -124,29 +127,50 @@ fn section_continuation(list: &Value) -> Option<String> {
     Some(token.to_owned())
 }
 
-/// As fileiras do início do YouTube Music, seguindo as continuações até juntar as que o Python junta.
-fn home_rows(account: &Account) -> Result<Vec<Row>, String> {
-    let body = json!({ "browseId": "FEmusic_home" });
-    let answer =
-        music::public_request("browse", body.clone(), &[], Some(account)).map_err(|error| error.to_string())?;
-    let list = music::first(&answer, "sectionListRenderer");
+/// Uma página do início, com uma segunda tentativa se a primeira falhar.
+fn home_request(body: &Value, query: &[(&str, &str)], account: &Account) -> Result<Value, Error> {
+    let mut last = Error::Network(String::new());
+    for _ in 0..ATTEMPTS {
+        match music::public_request("browse", body.clone(), query, Some(account)) {
+            Ok(answer) => return Ok(answer),
+            Err(error) => last = error,
+        }
+    }
+    Err(last)
+}
+
+/// Junta as fileiras do início, uma página por vez, até haver `limit` delas ou o YouTube não ter mais.
+/// `more` pede a página que um código de continuação leva e devolve `None` se ela não veio.
+fn collect_rows(first: &Value, limit: usize, mut more: impl FnMut(&str) -> Option<Value>) -> Vec<Row> {
+    let list = music::first(first, "sectionListRenderer");
     let sections = list.and_then(|list| list.get("contents")?.as_array());
     let mut rows = read_rows(sections.map_or(&[], Vec::as_slice));
     let mut next = list.and_then(section_continuation);
-    for _ in 0..HOME_CONTINUATIONS {
-        let Some(token) = next.take().filter(|_| rows.len() < HOME_ROWS) else { break };
-        let query = [("ctoken", token.as_str()), ("continuation", token.as_str())];
-        let Ok(answer) = music::public_request("browse", body.clone(), &query, Some(account)) else { break };
+    for _ in 0..MAX_HOME_CONTINUATIONS {
+        let Some(token) = next.take().filter(|_| rows.len() < limit) else { break };
+        let Some(answer) = more(&token) else { break };
         let Some(list) = answer.pointer("/continuationContents/sectionListContinuation") else { break };
         rows.extend(read_rows(list.get("contents").and_then(Value::as_array).map_or(&[][..], Vec::as_slice)));
         next = section_continuation(list);
     }
-    Ok(rows)
+    rows
 }
 
-/// As mixes personalizadas que o início do YouTube Music mostra à conta, em ordem alfabética.
-pub fn personalized_mixes(account: &Account) -> Result<Vec<Playlist>, String> {
-    Ok(mixes_in(&home_rows(account)?))
+/// As fileiras do início do YouTube Music, seguindo as continuações até juntar `limit` (o `get_home(limit)`
+/// do Python, que traz ao menos tantas fileiras quantas se pedem).
+fn home_rows(account: &Account, limit: usize) -> Result<Vec<Row>, String> {
+    let body = json!({ "browseId": "FEmusic_home" });
+    let first = home_request(&body, &[], account).map_err(|error| error.to_string())?;
+    Ok(collect_rows(&first, limit.max(1), |token| {
+        let query = [("ctoken", token), ("continuation", token)];
+        home_request(&body, &query, account).ok()
+    }))
+}
+
+/// As mixes personalizadas que o início do YouTube Music mostra à conta, em ordem alfabética. `rows` é
+/// quantas fileiras do início se varrem em busca delas.
+pub fn personalized_mixes(account: &Account, rows: usize) -> Result<Vec<Playlist>, String> {
+    Ok(mixes_in(&home_rows(account, rows)?))
 }
 
 /// As playlists da biblioteca com as mixes que ainda não estão nelas, em ordem alfabética.
@@ -359,6 +383,81 @@ mod tests {
         assert_eq!(ids, ["RDa", "RDm", "RDz"]);
         assert_eq!(mixes[0].detail, "mix personalizada");
         assert_eq!(mixes[0].title, "Alegria Mix");
+    }
+
+    /// A primeira resposta do início: `rows` fileiras e a continuação `next`, se houver.
+    fn home_page(rows: Vec<Value>, next: Option<&str>) -> Value {
+        let mut list = json!({ "contents": rows });
+        if let Some(token) = next {
+            list["continuations"] = json!([{ "nextContinuationData": { "continuation": token } }]);
+        }
+        json!({ "contents": { "singleColumnBrowseResultsRenderer": { "tabs": [
+            { "tabRenderer": { "content": { "sectionListRenderer": list } } }
+        ] } } })
+    }
+
+    /// Uma página de continuação do início.
+    fn home_continuation(rows: Vec<Value>, next: Option<&str>) -> Value {
+        let mut list = json!({ "contents": rows });
+        if let Some(token) = next {
+            list["continuations"] = json!([{ "nextContinuationData": { "continuation": token } }]);
+        }
+        json!({ "continuationContents": { "sectionListContinuation": list } })
+    }
+
+    fn two_rows(page: usize) -> Vec<Value> {
+        (0..2).map(|row| shelf(&format!("Fileira {page}.{row}"), vec![])).collect()
+    }
+
+    /// Uma cadeia de `pages` continuações de duas fileiras cada, que o pedido `more` percorre.
+    fn chain(pages: usize) -> impl Fn(&str) -> Option<Value> {
+        move |token: &str| {
+            let page: usize = token.trim_start_matches('T').parse().ok()?;
+            let next = format!("T{}", page + 1);
+            Some(home_continuation(two_rows(page), (page < pages).then_some(next.as_str())))
+        }
+    }
+
+    #[test]
+    fn the_home_is_followed_until_the_rows_asked_for_are_there() {
+        let first = home_page(two_rows(0), Some("T1"));
+        let asked = std::cell::Cell::new(0);
+        let more = |token: &str| {
+            asked.set(asked.get() + 1);
+            chain(10)(token)
+        };
+        // Com 30 fileiras pedidas, passa das 6 continuações de antes: só pára quando o YouTube não tem mais.
+        let rows = collect_rows(&first, 30, more);
+        assert_eq!((rows.len(), asked.get()), (22, 10));
+        // Com poucas pedidas, pára assim que há o bastante.
+        asked.set(0);
+        let more = |token: &str| {
+            asked.set(asked.get() + 1);
+            chain(10)(token)
+        };
+        let rows = collect_rows(&first, 5, more);
+        assert_eq!((rows.len(), asked.get()), (6, 2));
+    }
+
+    #[test]
+    fn a_home_page_that_does_not_come_ends_the_search_with_what_there_is() {
+        let first = home_page(two_rows(0), Some("T1"));
+        assert_eq!(collect_rows(&first, 30, |_| None).len(), 2);
+        // Uma resposta que não é de continuação também encerra.
+        assert_eq!(collect_rows(&first, 30, |_| Some(json!({}))).len(), 2);
+        // Sem continuação, as fileiras da primeira página bastam.
+        assert_eq!(collect_rows(&home_page(two_rows(0), None), 30, |_| unreachable!()).len(), 2);
+    }
+
+    #[test]
+    fn the_mixes_of_every_page_of_the_home_are_found() {
+        let mix = |title: &str, id: &str| two_row_tile(title, &[], watch(id));
+        let first = home_page(vec![shelf("Mixes para você", vec![mix("Zen Mix", "RDz")])], Some("T1"));
+        let more =
+            |_: &str| Some(home_continuation(vec![shelf("Feitas para você", vec![mix("Alegria Mix", "RDa")])], None));
+        let rows = collect_rows(&first, 30, more);
+        let ids: Vec<String> = mixes_in(&rows).into_iter().map(|mix| mix.id).collect();
+        assert_eq!(ids, ["RDa", "RDz"]);
     }
 
     #[test]
