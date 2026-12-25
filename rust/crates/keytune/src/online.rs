@@ -1395,6 +1395,11 @@ impl App {
             }
             _ => {}
         }
+        if let Some(Item::Video(video)) = &single {
+            for (text, open) in crate::yt_details::video_actions(&video.url(), &video.title) {
+                commands.push((text, true, Box::new(move |app, _| open(app))));
+            }
+        }
         if let Some(item @ (Item::Station(_) | Item::Show(_) | Item::Episode(_))) = single {
             commands.push((tr("Ver detalhes"), true, Box::new(move |app, _| app.show_details(&item))));
         }

@@ -179,9 +179,22 @@ impl App {
             menu.append(FIRST + index as i32, &tr(label), "", ItemKind::Normal);
         }
         crate::autodj::extend_item_menu(self, tab, &menu);
+        // Um vídeo do YouTube sozinho ganha os detalhes e os comentários.
+        const YOUTUBE: i32 = 7600;
+        let youtube = match self.selected_paths().as_slice() {
+            [path] => crate::yt_details::playlist_actions(self, path),
+            _ => Vec::new(),
+        };
+        for (index, (text, _)) in youtube.iter().enumerate() {
+            menu.append(YOUTUBE + index as i32, text, "", ItemKind::Normal);
+        }
         let app = self.clone();
         menu.on_selected(move |event| {
-            if let Some((command, _)) = usize::try_from(event.get_id() - FIRST).ok().and_then(|i| commands.get(i)) {
+            if let Some((_, open)) = usize::try_from(event.get_id() - YOUTUBE).ok().and_then(|i| youtube.get(i)) {
+                open(&app);
+            } else if let Some((command, _)) =
+                usize::try_from(event.get_id() - FIRST).ok().and_then(|i| commands.get(i))
+            {
                 app.run(command);
             } else {
                 crate::autodj::on_item_menu(&app, event.get_id());
@@ -224,11 +237,19 @@ impl App {
             "last_item" => self.play_boundary(true),
             "previous_chapter" => self.go_to_chapter(Direction::Previous),
             "next_chapter" => self.go_to_chapter(Direction::Next),
-            "media_chapters" => self.choose_chapter(),
+            "media_chapters" => {
+                if !crate::yt_details::choose_chapter(self) {
+                    self.choose_chapter()
+                }
+            }
             "toggle_ab_repeat" => self.toggle_ab_repeat(),
             "clear_ab_repeat" => self.clear_ab_repeat(),
             "cycle_audio_output" => self.choose_output(),
-            "choose_audio_track" => self.choose_track("audio"),
+            "choose_audio_track" => {
+                if !crate::yt_details::choose_audio(self) {
+                    self.choose_track("audio")
+                }
+            }
             "choose_subtitle" => self.choose_track("sub"),
             "load_subtitle" => self.load_subtitle(),
             "toggle_read_subtitles" => self.toggle_setting(

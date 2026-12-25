@@ -125,7 +125,7 @@ fn find_runtime(name: &str, minimum: (u32, u32)) -> Option<PathBuf> {
 
 /// A opção que entrega ao yt-dlp um motor de JavaScript, ou nada se não há nenhum.
 /// Sem ele a conta não recebe nenhum formato que toque.
-fn javascript() -> Vec<String> {
+pub(crate) fn javascript() -> Vec<String> {
     let option = |(name, path): &(&str, PathBuf)| vec!["--js-runtimes".to_owned(), format!("{name}:{}", path.to_string_lossy())];
     runtime().map(option).unwrap_or_default()
 }
@@ -148,7 +148,7 @@ pub fn command(program: &Path) -> Command {
     command
 }
 
-fn run(arguments: &[&str]) -> Result<Value> {
+pub(crate) fn run(arguments: &[&str]) -> Result<Value> {
     let child = command(&executable())
         .args(["--ignore-config", "--encoding", "utf-8", "-J"])
         .args(arguments)
@@ -330,7 +330,13 @@ fn parse_list(answer: &Value) -> Page<Video> {
 ///
 /// Primeiro sem a conta; ela só entra quando o YouTube recusa ou pede login.
 pub fn stream(link: &str, youtubejs: bool, account: Option<&Account>) -> Result<Stream> {
-    find_stream(link, youtubejs, account).map_err(|error| match error {
+    stream_with_audio(link, youtubejs, account, "")
+}
+
+/// Como `stream`, com a faixa de áudio pedida ("original" ou um idioma). Uma faixa que não é
+/// a padrão só o yt-dlp consegue inteira, então com ela o YouTube.js não é usado.
+pub fn stream_with_audio(link: &str, youtubejs: bool, account: Option<&Account>, audio: &str) -> Result<Stream> {
+    find_stream(link, youtubejs, account, audio).map_err(|error| match error {
         Error::Network(detail) => Error::Refused(explain(&detail, account.is_some())),
         other => other,
     })
@@ -383,28 +389,42 @@ pub fn explain(reason: &str, has_account: bool) -> String {
     reason[..end].trim().trim_end_matches(['.', ';', ',']).to_owned()
 }
 
-fn find_stream(link: &str, youtubejs: bool, account: Option<&Account>) -> Result<Stream> {
-    if !youtubejs {
-        return stream_with_yt_dlp(link, false, account);
+fn find_stream(link: &str, youtubejs: bool, account: Option<&Account>, audio: &str) -> Result<Stream> {
+    if !youtubejs || !audio.is_empty() {
+        return stream_with_yt_dlp(link, false, account, audio);
     }
     match youtubejs::stream(link, account) {
         Ok(stream) => Ok(stream),
         Err(Failure::Video(detail)) => Err(Error::Refused(detail)),
         // Sem a conta o yt-dlp ouviria a mesma recusa: com ela, vai direto.
-        Err(Failure::Blocked(_)) => stream_with_yt_dlp(link, account.is_some(), account),
+        Err(Failure::Blocked(_)) => stream_with_yt_dlp(link, account.is_some(), account, audio),
         Err(Failure::Other(detail)) => {
             eprintln!("YouTube.js: {detail}");
-            stream_with_yt_dlp(link, false, account)
+            stream_with_yt_dlp(link, false, account, audio)
         }
     }
 }
 
-fn stream_with_yt_dlp(link: &str, needs_account: bool, account: Option<&Account>) -> Result<Stream> {
+/// O filtro de formatos do yt-dlp que pega a faixa de áudio pedida, ou a melhor se ela não existe.
+pub(crate) fn audio_format(audio: &str) -> String {
+    let audio: String = audio.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect();
+    match audio.as_str() {
+        "" => "ba/b".to_owned(),
+        "original" => "ba[language_preference=10]/ba[format_note*=original]/ba/b".to_owned(),
+        language => {
+            let prefix = language.split('-').next().unwrap_or(language);
+            format!("ba[language={language}]/ba[language^={prefix}]/ba/b")
+        }
+    }
+}
+
+fn stream_with_yt_dlp(link: &str, needs_account: bool, account: Option<&Account>, audio: &str) -> Result<Stream> {
     let javascript = javascript();
     let javascript: Vec<&str> = javascript.iter().map(String::as_str).collect();
+    let format = audio_format(audio);
     let open = |client: &str, options: &[&str]| {
         let client = format!("youtube:player_client={client}");
-        let common = ["--extractor-args", &client, "--no-playlist", "-f", "ba/b", "--", link];
+        let common = ["--extractor-args", &client, "--no-playlist", "-f", &format, "--", link];
         parse_stream(&run(&[options, &javascript, &common].concat())?)
     };
     let refused = match account {
