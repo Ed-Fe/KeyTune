@@ -13,6 +13,7 @@ use keytune_core::tr;
 
 use crate::app::{App, Attempt, Notice, post};
 use crate::dialogs;
+use crate::recents::{self, Kind};
 
 thread_local! {
     /// Quantas leituras em andamento vão pôr itens na playlist que já está aberta.
@@ -292,9 +293,11 @@ impl App {
         {
             let mut state = self.state.borrow_mut();
             if let Some(source) = &opened.source {
-                state.settings.push_recent("recent_playlists", source);
-            } else if let [(path, _)] = opened.items.as_slice() {
-                state.settings.push_recent("recent_media_files", path);
+                recents::remember(&mut state.settings, Kind::Playlists, std::slice::from_ref(source));
+            } else if !opened.from_folder {
+                // Todos os arquivos abertos, o primeiro no topo da lista.
+                let paths: Vec<String> = opened.items.iter().map(|(path, _)| path.clone()).collect();
+                recents::remember(&mut state.settings, Kind::Files, &paths);
             }
             let first = opened.source.as_ref().or(opened.items.first().map(|(path, _)| path));
             let remember = state.settings.bool("remember_last_folder");
@@ -305,6 +308,7 @@ impl App {
             }
         }
         self.save_settings();
+        recents::refresh(self);
     }
 
     pub fn choose_files(self: &Rc<Self>, mode: OpenMode) {
@@ -344,9 +348,10 @@ impl App {
                             tab.playlist.title = title.clone();
                             tab.playlist.source_path = Some(path.clone());
                         }
-                        state.settings.push_recent("recent_playlists", &path);
+                        recents::remember(&mut state.settings, Kind::Playlists, std::slice::from_ref(&path));
                     }
                     app.save_settings();
+                    recents::refresh(app);
                     app.refresh_tab_title(tab);
                     app.announce(tr!("Playlist salva: {title}.", title = title), Notice::Confirmations);
                     app.status(&tr!("Playlist salva em {path}", path = path));
@@ -356,33 +361,6 @@ impl App {
                 }
             });
         });
-    }
-
-    /// Escolhe um item recente e abre.
-    pub fn open_recent(self: &Rc<Self>, key: &'static str, title: &str) {
-        let paths = self.state.borrow().settings.list(key);
-        if paths.is_empty() {
-            let text = match key {
-                "recent_folders" => "Nenhuma pasta recente.",
-                "recent_playlists" => "Nenhuma playlist recente.",
-                _ => "Nenhum arquivo recente.",
-            };
-            self.announce(tr(text), Notice::Errors);
-            return;
-        }
-        let names: Vec<String> = paths.iter().map(|path| basename(path).to_owned()).collect();
-        let Some(index) = dialogs::choose(&self.ui.frame, &tr(title), &format!("{}:", tr(title)), &names, 0) else {
-            return;
-        };
-        let path = paths[index].clone();
-        if !is_remote(&path) && !Path::new(&path).exists() {
-            self.announce(tr("O item recente selecionado não está mais disponível."), Notice::Errors);
-            return;
-        }
-        if key == "recent_folders" {
-            return self.show_explorer(Some(path), true);
-        }
-        self.open_paths(vec![path], OpenMode::Here);
     }
 }
 

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "media": {
+    "https://example.com/live/radio": {
+      "path": "https://example.com/live/radio",
+      "label": "Rádio ao vivo",
+      "bookmarks": [
+        {
+          "id": "eda9a2d7c495",
+          "position_ms": 45000,
+          "name": "Início",
+          "created_epoch": 1798165192
+        }
+      ]
+    },
+    "https://example.com/podcast/ep1.mp3": {
+      "path": "https://example.com/podcast/ep1.mp3",
+      "label": "Episódio 1",
+      "bookmarks": [
+        {
+          "id": "955acee99d8e",
+          "position_ms": 1000,
+          "name": "",
+          "created_epoch": 1798165192
+        },
+        {
+          "id": "ec2787a5004c",
+          "position_ms": 90000,
+          "name": "Refrão bom",
+          "created_epoch": 1798165192
+        }
+      ]
+    }
+  }
+}

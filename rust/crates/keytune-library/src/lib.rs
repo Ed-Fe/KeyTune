@@ -7,7 +7,6 @@ use std::collections::HashMap;
 use std::path::{MAIN_SEPARATOR, Path};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use keytune_core::media::is_remote;
 use keytune_core::paths::{absolute, basename, file_key};
 use keytune_core::text::normalize_search_text;
 use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
@@ -25,6 +24,11 @@ const COLUMNS: &str = "media_path, label, folder_path, duration_ms, favorite, ra
 
 fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs() as i64)
+}
+
+/// Se o caminho é um endereço e não um arquivo: qualquer coisa com `://`, como na versão em Python.
+fn is_remote(path: &str) -> bool {
+    path.contains("://")
 }
 
 /// A chave de uma mídia no banco. Vazia quando não há mídia.
@@ -711,6 +715,17 @@ mod tests {
 
     fn library() -> Library {
         Library::prepare(Connection::open_in_memory().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn any_address_is_a_remote_media_like_in_python() {
+        // `media_path_key` do Python: o que tem "://" só perde os espaços e a caixa.
+        assert_eq!(path_key("  ICY://Host/Stream "), "icy://host/stream");
+        assert_eq!(path_key("YTDL://Video/ABC"), "ytdl://video/abc");
+        assert_eq!(path_key("HTTPS://Exemplo.com/A.mp3"), "https://exemplo.com/a.mp3");
+        assert_eq!(path_key(""), "");
+        assert_eq!(folder_of("icy://host/stream"), "");
+        assert!(!is_remote("musica/a.mp3"));
     }
 
     #[test]

@@ -73,6 +73,21 @@ impl Request {
     }
 }
 
+/// Separa o que o KeyTune recebeu na linha de comando: as opções (`--enqueue`) e os arquivos ou links.
+///
+/// Um link que chega entre aspas, como alguns navegadores entregam, perde as aspas; o resto fica
+/// como veio (`_collect_initial_paths` do `main.py`).
+pub fn split_arguments(arguments: impl IntoIterator<Item = String>) -> (Vec<String>, Vec<String>) {
+    let (flags, paths): (Vec<String>, Vec<String>) =
+        arguments.into_iter().partition(|argument| argument.starts_with("--"));
+    let unquoted = |argument: String| {
+        let bare = argument.trim().trim_matches('"');
+        let lower = bare.to_lowercase();
+        if lower.starts_with("http://") || lower.starts_with("https://") { bare.to_owned() } else { argument }
+    };
+    (flags, paths.into_iter().map(unquoted).collect())
+}
+
 /// A trava vale enquanto isto existir.
 pub struct Instance {
     _lock: Option<File>,
@@ -222,6 +237,17 @@ mod tests {
         // Adicionar sem arquivo nenhum é só abrir de novo.
         assert_eq!(Request::new(&[], true), Request::Focus);
         assert_eq!(Request::new(&["  ".to_owned()], true), Request::Focus);
+    }
+
+    #[test]
+    fn the_command_line_splits_into_options_and_paths() {
+        let arguments =
+            ["--enqueue", "C:\\Música\\a.mp3", "\"https://youtu.be/abc\"", "  HTTP://x/y ", "\"C:\\com aspas.mp3\""];
+        let (flags, paths) = split_arguments(arguments.map(str::to_owned));
+        assert_eq!(flags, ["--enqueue"]);
+        // Só o link perde as aspas e os espaços; um arquivo fica como veio.
+        assert_eq!(paths, ["C:\\Música\\a.mp3", "https://youtu.be/abc", "HTTP://x/y", "\"C:\\com aspas.mp3\""]);
+        assert_eq!(split_arguments(Vec::new()), (Vec::new(), Vec::new()));
     }
 
     #[test]

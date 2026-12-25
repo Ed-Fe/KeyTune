@@ -41,6 +41,7 @@ mod preferences;
 mod quick;
 mod radio_dialogs;
 mod radio_language;
+mod recents;
 mod related;
 mod remote_playlist;
 mod retrospective;
@@ -82,8 +83,7 @@ fn locale_dir() -> PathBuf {
 
 fn main() {
     let start = Instant::now();
-    let (flags, paths): (Vec<String>, Vec<String>) =
-        std::env::args().skip(1).partition(|argument| argument.starts_with("--"));
+    let (flags, paths) = instance::split_arguments(std::env::args().skip(1));
     let folder = paths::storage_dir();
     let settings = Settings::load(&folder);
     help::prepare(&folder, &settings);
