@@ -11,6 +11,7 @@ pub mod manifest;
 pub mod marketplace;
 mod net;
 pub mod portable_archive;
+pub mod portable_capabilities;
 pub mod portable_marketplace;
 pub mod portable_runtime;
 pub mod portable_session;
