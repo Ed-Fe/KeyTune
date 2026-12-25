@@ -252,15 +252,18 @@ pub fn find(
                     list.ensure_visible(target);
                 }
                 status.set_label(&found.status);
-                if let Some(text) = &found.description {
-                    description.set_label(text);
-                    description.wrap(520);
-                    dialog.layout();
-                }
                 if let Some(labels) = &found.action_labels {
                     for ((button, _), label) in actions.iter().zip(labels) {
                         button.set_label(label);
                     }
+                }
+                if let Some(text) = &found.description {
+                    description.set_label(text);
+                    description.wrap(520);
+                }
+                // O texto novo pode pedir mais (ou menos) espaço, no começo e nos botões.
+                if found.description.is_some() || found.action_labels.is_some() {
+                    dialog.layout();
                 }
                 update_buttons();
                 if found.focus_list || wanted.get().is_some() {
