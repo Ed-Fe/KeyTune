@@ -248,23 +248,36 @@ fn install_and_restart(app: &Rc<App>, info: &UpdateInfo, context: &Context, arch
     // O que a pessoa mudou até aqui precisa estar no disco antes de o programa fechar.
     app.save_settings();
     app.save_session();
-    let launched = if context.portable {
-        portable::launch_portable_update(archive, &app.storage, &info.latest_version)
+    let (archive, storage) = (archive.to_path_buf(), app.storage.clone());
+    let (version, portable) = (info.latest_version.clone(), context.portable);
+    // Copiar o instalador e esperar para ver se ele abriu leva alguns segundos: fora da tela.
+    let work = move || {
+        let launched = launch_update(&archive, &storage, &version, portable);
+        discard_download(&archive);
+        launched
+    };
+    app.in_background("update-launch", work, move |app, launched| {
+        if let Err(error) = launched {
+            notify(app, &error.to_string(), MessageDialogStyle::IconError);
+            return;
+        }
+        let (spoken, status) = restart_messages(portable);
+        app.announce(spoken, Notice::Confirmations);
+        app.status(&status);
+        // Reiniciando, não há o que confirmar nem som de despedida, e a bandeja não esconde.
+        app.ending_session.set(true);
+        app.exit();
+    });
+}
+
+/// Abre o instalador ou o atualizador portátil. Roda fora da thread da tela.
+fn launch_update(archive: &Path, storage: &Path, version: &str, is_portable: bool) -> Result<(), UpdateError> {
+    if is_portable {
+        portable::launch_portable_update(archive, storage, version)
     } else {
         let machine = install::read_install_info().is_some_and(|install| install.mode == "machine");
-        install::launch_installer_update(archive, &app.storage, &info.latest_version, machine)
-    };
-    discard_download(archive);
-    if let Err(error) = launched {
-        notify(app, &error.to_string(), MessageDialogStyle::IconError);
-        return;
+        install::launch_installer_update(archive, storage, version, machine)
     }
-    let (spoken, status) = restart_messages(context.portable);
-    app.announce(spoken, Notice::Confirmations);
-    app.status(&status);
-    // Reiniciando, não há o que confirmar nem som de despedida, e a bandeja não esconde.
-    app.ending_session.set(true);
-    app.exit();
 }
 
 /// O aviso falado e o da barra de status quando o programa vai fechar para atualizar.

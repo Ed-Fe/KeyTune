@@ -202,11 +202,15 @@ mod platform {
     }
 
     /// O clique leva o programa à frente; o balão que some sozinho só tira o ícone.
+    ///
+    /// Roda dentro da função da janela, onde um pânico derrubaria o programa. Se o aviso chega
+    /// no meio de `show` ou `close` (que seguram o estado enquanto falam com o Windows), ele é
+    /// descartado: o próximo aviso refaz o ícone.
     fn react(event: u32) {
         match event {
             NIN_BALLOONUSERCLICK => {
                 let click = STATE.with(|state| {
-                    let mut state = state.borrow_mut();
+                    let mut state = state.try_borrow_mut().ok()?;
                     delete_icon(&mut state);
                     state.click.take()
                 });
@@ -215,7 +219,7 @@ mod platform {
                 }
             }
             NIN_BALLOONTIMEOUT | NIN_BALLOONHIDE => STATE.with(|state| {
-                let mut state = state.borrow_mut();
+                let Ok(mut state) = state.try_borrow_mut() else { return };
                 state.click = None;
                 delete_icon(&mut state);
             }),

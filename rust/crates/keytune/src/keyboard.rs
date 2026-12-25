@@ -68,7 +68,9 @@ mod platform {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
         MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN, RegisterHotKey, UnregisterHotKey, VkKeyScanW,
     };
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetMessageW, MSG, PostThreadMessageW, WM_HOTKEY, WM_QUIT};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetMessageW, MSG, PM_NOREMOVE, PeekMessageW, PostThreadMessageW, WM_HOTKEY, WM_QUIT, WM_USER,
+    };
 
     use crate::app::post;
 
@@ -76,6 +78,13 @@ mod platform {
     pub struct Hotkeys {
         thread_id: u32,
         thread: Option<thread::JoinHandle<()>>,
+    }
+
+    /// O número de uma tecla de função ("F5" é 5). O Windows só conhece de F1 a F24; um número
+    /// maior, vindo de um arquivo de configurações editado, não pode estourar a conta do código.
+    fn function_key(key: &str) -> Option<u32> {
+        let number = key.strip_prefix('F')?.parse::<u32>().ok()?;
+        (1..=24).contains(&number).then_some(number)
     }
 
     /// Os modificadores e a tecla como o Windows os conhece.
@@ -114,7 +123,7 @@ mod platform {
             // VK_APPS, a tecla de menu de contexto.
             "Menu" => 0x5D,
             _ => {
-                if let Some(number) = key.strip_prefix('F').and_then(|number| number.parse::<u32>().ok()) {
+                if let Some(number) = function_key(key) {
                     0x6F + number
                 } else {
                     let mut characters = key.encode_utf16();
@@ -145,8 +154,9 @@ mod platform {
     impl Drop for Hotkeys {
         fn drop(&mut self) {
             // SAFETY: o id é da thread criada em `register`, que ainda não terminou.
-            unsafe { PostThreadMessageW(self.thread_id, WM_QUIT, 0, 0) };
-            if let Some(thread) = self.thread.take() {
+            let asked = unsafe { PostThreadMessageW(self.thread_id, WM_QUIT, 0, 0) } != 0;
+            // Sem o pedido entregue a thread nunca sairia, e esperar por ela travaria a janela.
+            if let (true, Some(thread)) = (asked, self.thread.take()) {
                 let _ = thread.join();
             }
         }
@@ -155,6 +165,10 @@ mod platform {
     /// Os atalhos pertencem à thread que os registra, e é ela que recebe os avisos.
     fn run(wanted: Vec<(&'static str, String)>, ready: &std::sync::mpsc::Sender<(u32, Vec<String>)>) {
         let mut message = MSG::default();
+        // O Windows só cria a fila de mensagens da thread quando ela a usa pela primeira vez. Sem a
+        // fila, o `WM_QUIT` de quem libera os atalhos logo depois de registrá-los se perderia.
+        // SAFETY: `message` vale durante a chamada, que não retira nada da fila.
+        unsafe { PeekMessageW(&mut message, std::ptr::null_mut(), WM_USER, WM_USER, PM_NOREMOVE) };
         let mut failed = Vec::new();
         for (index, (_, shortcut)) in wanted.iter().enumerate() {
             let registered = arguments(shortcut).is_some_and(|(modifiers, key)| {
@@ -194,6 +208,16 @@ mod platform {
             assert_eq!(arguments("Ctrl+Alt+Escape"), Some((MOD_CONTROL | MOD_ALT, 0x1B)));
             assert_eq!(arguments("Ctrl+Alt+Menu"), Some((MOD_CONTROL | MOD_ALT, 0x5D)));
             assert!(arguments("Ctrl++").is_some_and(|(modifiers, _)| modifiers == MOD_CONTROL));
+        }
+
+        #[test]
+        fn function_keys_stop_at_f24() {
+            assert_eq!(arguments("F1"), Some((0, 0x70)));
+            assert_eq!(arguments("Ctrl+F24"), Some((MOD_CONTROL, 0x87)));
+            // Números de um settings.json estragado não são teclas, e a soma não pode estourar.
+            for key in ["F0", "F25", "F4294967295", "F99999999999"] {
+                assert_eq!(arguments(&format!("Ctrl+{key}")), None, "{key}");
+            }
         }
     }
 }

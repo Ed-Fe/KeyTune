@@ -1,10 +1,10 @@
 //! O aviso de erro inesperado.
 //!
 //! A versão em Python não tem isto. Quando a thread da tela entra em pânico, o
-//! erro vai para o log (com a pilha) e esta mensagem aparece antes de o programa
-//! fechar; sem ela, a pessoa só veria o KeyTune sumir. Se quem quebra é outra
-//! thread (uma tarefa em segundo plano), o erro também vai para o log, e a janela
-//! avisa pela fala e pela barra de status, sem fechar.
+//! erro vai para o log (com a pilha) e esta mensagem aparece, uma vez só; sem ela, a
+//! pessoa não saberia que algo deu errado, ou só veria o KeyTune sumir. Se quem quebra
+//! é outra thread (uma tarefa em segundo plano), o erro também vai para o log, e a
+//! janela avisa pela fala e pela barra de status, sem fechar.
 
 use keytune_core::i18n::tr;
 use keytune_core::tr;
@@ -38,7 +38,7 @@ fn notify_background(_detail: &str) {
 /// O que a mensagem diz, com o motivo que o programa registrou.
 fn message(detail: &str) -> String {
     tr!(
-        "O KeyTune encontrou um erro inesperado e vai fechar. Se o registro de logs estiver ativado, os detalhes foram gravados nele.\n\n{detail}",
+        "O KeyTune encontrou um erro inesperado. Se algo parar de funcionar, feche o programa e abra de novo. Se o registro de logs estiver ativado, os detalhes foram gravados nele.\n\n{detail}",
         detail = detail
     )
 }
@@ -83,7 +83,7 @@ mod tests {
     #[test]
     fn the_message_says_what_happened_and_where_the_details_went() {
         let text = message("Panic in thread 'main': boom");
-        assert!(text.starts_with("O KeyTune encontrou um erro inesperado e vai fechar."));
+        assert!(text.starts_with("O KeyTune encontrou um erro inesperado. Se algo parar de funcionar"));
         assert!(text.ends_with("\n\nPanic in thread 'main': boom"));
     }
 }
