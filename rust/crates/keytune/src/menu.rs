@@ -230,7 +230,7 @@ const TABS: &[Item] = &[
 const SETTINGS: &[Item] =
     &[Action("preferences", "&Preferências\tCtrl+,"), Action("customize_keyboard", "Personalizar &teclado...")];
 
-const PLUGINS: &[Item] = &[Action("manage_plugins", "&Gerenciar plugins...")];
+const PLUGINS: &[Item] = &[Action("manage_plugins", "&Gerenciar plugins..."), Separator, Sub("Ações de p&lugins", &[])];
 
 const HELP: &[Item] = &[
     Action("welcome_screen", "Mostrar tela de &boas-vindas"),

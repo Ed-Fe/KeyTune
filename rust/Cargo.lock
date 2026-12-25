@@ -852,6 +852,7 @@ dependencies = [
  "keytune-core",
  "keytune-library",
  "keytune-net",
+ "keytune-plugins",
  "keytune-tasks",
  "prismer",
  "serde",
@@ -919,6 +920,19 @@ dependencies = [
  "sha1_smol",
  "tempfile",
  "ureq",
+]
+
+[[package]]
+name = "keytune-plugins"
+version = "3.0.0"
+dependencies = [
+ "keytune-core",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "ureq",
+ "zip",
 ]
 
 [[package]]
