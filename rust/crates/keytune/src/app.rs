@@ -635,6 +635,7 @@ impl App {
             return;
         }
         self.state.borrow_mut().drop_next_track();
+        crate::tags::stop_writing();
         self.save_session();
         self.save_settings();
         self.timers.borrow_mut().clear();
@@ -669,6 +670,7 @@ impl App {
             // Só depois do MPV: é por ele que a música chega.
             keytune_net::youtubejs::stop();
         });
+        crate::tags::wait_for_writing();
         // O programa que sai corta o som.
         std::thread::sleep(goodbye.saturating_duration_since(Instant::now()).min(GOODBYE_LIMIT));
     }

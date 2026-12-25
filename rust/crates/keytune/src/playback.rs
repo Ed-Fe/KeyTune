@@ -287,6 +287,8 @@ impl App {
         if tab >= self.state.borrow().tabs.len() {
             return;
         }
+        // As tags do arquivo estão sendo gravadas: a faixa só abre quando terminarem.
+        let Some(attempt) = crate::tags::hold_playback(self, tab, start_ms, paused, attempt) else { return };
         self.stop_waiting_for_related();
         if self.state.borrow().playing_tab != tab {
             self.state.borrow_mut().drop_next_track();
