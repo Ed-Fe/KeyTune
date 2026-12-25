@@ -19,11 +19,13 @@ use failure::{load_failure_detail, spoken_audio_failure};
 
 mod crossfade;
 mod failure;
+mod prefetch;
+
+pub(crate) use crossfade::startup_headroom_ms;
+pub(crate) use prefetch::media_for_transition;
 
 /// Faixas seguidas que podem falhar antes de parar e avisar.
 const MAX_AUTO_SKIPS: usize = 5;
-/// Folga para abrir a faixa seguinte antes da passagem.
-const CROSSFADE_HEADROOM_MS: i64 = 1500;
 
 pub fn open_mpv() -> Result<Mpv, LoadError> {
     match find_library(&search_folders()) {
@@ -578,8 +580,9 @@ impl App {
         if crate::yt_resume::chapter_pending(&path) {
             return false;
         }
-        // O endereço de um vídeo ainda teria de ser localizado.
-        let Some(media) = media_for(&path) else { return false };
+        // O endereço de um vídeo do YouTube tem de ter sido localizado antes (`prefetch`).
+        let preference = state.settings.text("youtube_audio_language").to_owned();
+        let Some(media) = media_for_transition(&path, &preference) else { return false };
         // Só áudio passa por passagem: um vídeo em cima do outro não faz sentido.
         if !crossfade::is_audio_track(&path) || !player.path.as_deref().is_some_and(crossfade::is_audio_track) {
             return false;
@@ -640,6 +643,8 @@ impl App {
     fn abandon_crossfade(self: &Rc<Self>) {
         let (tab, ended) = {
             let mut state = self.state.borrow_mut();
+            // Um endereço do YouTube que o MPV não abriu não serve de novo.
+            crossfade::forget_stream(&state);
             // Sem isto o tick pediria a mesma faixa de novo, a cada meio segundo.
             crate::autodj::remember_failed_next(&state);
             state.drop_next_track();
@@ -672,7 +677,7 @@ impl App {
                 || mode == REPEAT_STOP
                 || !crate::autodj::autoplays(&state)
                 || state.sleep_timer == Some(SleepTimer::EndOfTrack);
-            let too_early = total - position > duration + CROSSFADE_HEADROOM_MS;
+            let too_early = total - position > crossfade::crossfade_window_ms(duration);
             // Faixa curta demais para caber a passagem inteira.
             let too_short = total < duration * 2;
             if busy || stops_here || too_early || too_short || !player.playing || player.ab_loop.is_some() {
@@ -1059,6 +1064,7 @@ impl App {
         self.refresh_time();
         self.track_playback();
         self.check_pending_crossfade();
+        self.prefetch_next_stream();
         self.check_preload();
         self.maybe_crossfade();
         self.prepare_related();

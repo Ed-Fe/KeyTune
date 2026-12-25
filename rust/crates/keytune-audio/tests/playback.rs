@@ -7,7 +7,11 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
-use keytune_audio::{Deck, DeckEvent, DeviceChange, Event, Media, Mpv, Player, PlayerOptions, State, find_library};
+use std::sync::Arc;
+
+use keytune_audio::{
+    Deck, DeckEvent, DeviceChange, Event, Media, Mix, MixLevels, Mpv, Player, PlayerOptions, State, find_library,
+};
 
 const RATE: u32 = 8000;
 
@@ -92,6 +96,19 @@ impl Bench {
         }
     }
 
+    /// Pergunta pelo cache até o MPV dizer que a mídia toda está nele.
+    fn until_cached(&self) {
+        let limit = Instant::now() + Duration::from_secs(15);
+        loop {
+            self.player.probe_cache();
+            std::thread::sleep(Duration::from_millis(100));
+            if self.player.state().fully_cached {
+                return;
+            }
+            assert!(Instant::now() < limit, "o cache nunca ficou completo");
+        }
+    }
+
     fn until(&self, wanted: impl Fn(&State) -> bool) -> State {
         let limit = Instant::now() + Duration::from_secs(15);
         loop {
@@ -102,6 +119,82 @@ impl Bench {
             assert!(Instant::now() < limit, "estado parado em {state:?}");
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+}
+
+/// Serve `body` por HTTP em 127.0.0.1, com suporte a `Range`, até o programa acabar.
+fn serve(body: Vec<u8>) -> String {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}/a.wav", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            let body = body.clone();
+            std::thread::spawn(move || {
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut stream = stream;
+                let (mut head, mut range) = (String::new(), None);
+                loop {
+                    let mut line = String::new();
+                    if reader.read_line(&mut line).unwrap_or(0) == 0 || line.trim().is_empty() {
+                        break;
+                    }
+                    if head.is_empty() {
+                        head = line.clone();
+                    }
+                    if let Some(value) = line.to_lowercase().strip_prefix("range: bytes=") {
+                        range = value.trim().split_once('-').map(|(from, _)| from.parse::<usize>().unwrap_or(0));
+                    }
+                }
+                let total = body.len();
+                let from = range.unwrap_or(0).min(total);
+                let chunk = &body[from..];
+                let status = if range.is_some() { "206 Partial Content" } else { "200 OK" };
+                let mut header = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: audio/wav\r\nAccept-Ranges: bytes\r\nContent-Length: {}\r\nConnection: close\r\n",
+                    chunk.len()
+                );
+                if range.is_some() {
+                    header += &format!("Content-Range: bytes {from}-{}/{total}\r\n", total - 1);
+                }
+                let _ = stream.write_all(format!("{header}\r\n").as_bytes());
+                if !head.starts_with("HEAD") {
+                    let _ = stream.write_all(chunk);
+                }
+            });
+        }
+    });
+    address
+}
+
+#[test]
+fn a_streamed_track_reports_when_it_is_fully_cached() {
+    let Some(bench) = bench("cache-rede") else { return };
+    let url = serve(std::fs::read(bench.wav("web.wav", 5.0)).unwrap());
+    let load = bench.player.load(Media::new(url), 0, false);
+    // Antes da primeira pergunta ninguém sabe: a resposta é "não".
+    assert!(!bench.player.state().fully_cached);
+    bench.wait(|event| *event == Event::Loaded { load });
+    // Com a faixa pequena toda baixada, o cache tem o começo e o fim dela.
+    bench.until_cached();
+    // Outra mídia começa sem a resposta da anterior.
+    let next = bench.player.load(Media::new(bench.wav("b.wav", 1.0)), 0, true);
+    assert!(!bench.player.state().fully_cached, "a resposta da faixa anterior não vale para a nova");
+    bench.wait(|event| *event == Event::Loaded { load: next });
+}
+
+#[test]
+fn a_local_file_is_never_reported_as_fully_cached() {
+    let Some(bench) = bench("cache-local") else { return };
+    let load = bench.player.load(Media::new(bench.wav("a.wav", 3.0)), 0, false);
+    bench.wait(|event| *event == Event::Loaded { load });
+    std::thread::sleep(Duration::from_millis(600));
+    for _ in 0..3 {
+        bench.player.probe_cache();
+        std::thread::sleep(Duration::from_millis(150));
+        // O MPV não guarda o começo de um arquivo local depois de tocá-lo.
+        assert!(!bench.player.state().fully_cached);
     }
 }
 
@@ -200,6 +293,67 @@ fn skips_silence() {
     bench.wait(|event| *event == Event::Ended { load });
     let elapsed = start.elapsed();
     assert!(elapsed < Duration::from_secs(7), "9 s com 7 s de silêncio levaram {elapsed:?}");
+}
+
+/// Um deck com o MPV de verdade, que repassa os avisos dos dois players.
+fn real_deck() -> (Deck, Receiver<DeckEvent>) {
+    let (sender, events) = channel();
+    let folders: Vec<PathBuf> = std::env::var_os("KEYTUNE_MPV_DIR").map(PathBuf::from).into_iter().collect();
+    let deck = Deck::new(
+        move || Mpv::open(find_library(&folders).as_deref()),
+        PlayerOptions { output_device: "null".into(), ..Default::default() },
+        move |event| {
+            let _ = sender.send(event);
+        },
+    );
+    (deck, events)
+}
+
+fn wait_for(events: &Receiver<DeckEvent>, wanted: impl Fn(&DeckEvent) -> bool) {
+    let limit = Instant::now() + Duration::from_secs(15);
+    loop {
+        let left = limit.saturating_duration_since(Instant::now());
+        let event = events.recv_timeout(left).expect("o evento esperado não chegou");
+        if wanted(&event) {
+            return;
+        }
+    }
+}
+
+#[test]
+fn a_mix_waiting_for_its_hour_is_still_pending_and_keeps_aging() {
+    let Some(bench) = bench("mistura-espera") else { return };
+    let (mut deck, events) = real_deck();
+    wait_for(&events, |event| *event == DeckEvent::Ready(Ok(())));
+    let first = deck.active_slot();
+    let load = deck.load(Media::new(bench.wav("a.wav", 6.0)), 0, false);
+    wait_for(&events, |event| *event == DeckEvent::Player(first, Event::Loaded { load }));
+
+    // A mistura marcada para daqui a 4 s: a faixa que entra abre bem antes disso.
+    let mix = Mix {
+        outgoing_start_ms: 4_000,
+        outgoing_end_ms: 5_500,
+        incoming_start_ms: 0,
+        tempo_ratio: 1.0,
+        beat_ms: 500.0,
+        replaygain: false,
+        curve: Arc::new(|_| MixLevels { incoming: 0.0, outgoing: 1.0, incoming_gain_db: 0.0, filters: None }),
+    };
+    let next = deck.prepare_mix(Media::new(bench.wav("b.wav", 3.0)), mix);
+    wait_for(
+        &events,
+        |event| matches!(event, DeckEvent::Player(slot, Event::Loaded { load }) if *slot != first && *load == next),
+    );
+    // Abriu, mas a hora não chegou: a passagem segue pedida e a idade dela continua contando,
+    // para o tempo limite valer também nessa espera.
+    assert_eq!(deck.pending_load(), Some(next));
+    assert!(!deck.pending_is_opening(), "já abriu");
+    assert!(deck.has_pending_mix());
+    assert!(!deck.mix_is_due());
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(deck.pending_age().is_some_and(|age| age >= Duration::from_millis(300)));
+    deck.cancel_pending();
+    assert_eq!(deck.pending_age(), None);
 }
 
 #[test]

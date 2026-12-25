@@ -393,6 +393,12 @@ impl Deck {
         self.active
     }
 
+    /// Pergunta ao player que toca se a mídia dele já está toda no cache. A resposta
+    /// chega em [`crate::State::fully_cached`].
+    pub fn probe_cache(&self) {
+        self.active().probe_cache();
+    }
+
     fn each(&self, action: impl Fn(&Player)) {
         action(&self.first);
         if let Some(second) = &self.second {

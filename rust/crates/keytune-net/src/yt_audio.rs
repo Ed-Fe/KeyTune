@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 
 use crate::account::Account;
 use crate::http::Result;
+use crate::stream_cache;
 use crate::youtube::{self, Stream};
 use crate::yt_request::{Access, Locale, flag, text};
 
@@ -164,6 +165,65 @@ pub fn stream(
     youtube::stream_with_audio(link, youtubejs, account, &selector)
 }
 
+/// A chave do áudio de `link` no cache de endereços: a mídia e a faixa de áudio pedida,
+/// porque outra faixa é outro endereço.
+fn stream_key(link: &str, preference: &str) -> String {
+    format!("{}\u{1f}{}", link.trim(), choice_for(link, preference).0)
+}
+
+/// O áudio de `link` que já foi localizado antes da hora (veja [`Prefetch`]), se ainda vale.
+pub fn cached_stream(link: &str, preference: &str) -> Option<Stream> {
+    stream_cache::cached(&stream_key(link, preference))
+}
+
+/// Guarda o áudio já localizado de `link`. `false` se ele não pode ser guardado: uma
+/// transmissão ao vivo, ou um endereço que já está para vencer.
+pub fn remember_stream(link: &str, preference: &str, stream: &Stream) -> bool {
+    stream_cache::store(&stream_key(link, preference), stream)
+}
+
+/// Esquece o endereço guardado de `link`, por exemplo porque o MPV não conseguiu abri-lo.
+pub fn forget_stream(link: &str, preference: &str) {
+    stream_cache::forget(&stream_key(link, preference));
+}
+
+/// A busca antecipada do áudio de `link`, para a passagem entre faixas abrir a seguinte sem
+/// esperar a rede (`prefetch_stream_url` do Python). Uma só por mídia de cada vez, e uma que
+/// falhou só se repete depois de um minuto. Terminar ou largar o valor encerra a busca.
+pub struct Prefetch {
+    key: String,
+    found: bool,
+}
+
+impl Prefetch {
+    /// Começa a busca, se vale: o endereço ainda não está guardado, nem sendo buscado, nem falhou há pouco.
+    pub fn begin(link: &str, preference: &str) -> Option<Self> {
+        let key = stream_key(link, preference);
+        stream_cache::begin(&key).then_some(Self { key, found: false })
+    }
+
+    /// Localiza o áudio, como [`stream`], e o guarda. `false` se ele não pode ser guardado
+    /// (uma transmissão ao vivo, ou um endereço que já vence).
+    pub fn run(
+        mut self,
+        link: &str,
+        youtubejs: bool,
+        account: Option<&Account>,
+        preference: &str,
+        locale: &Locale,
+    ) -> Result<bool> {
+        let found = stream(link, youtubejs, account, preference, locale)?;
+        self.found = stream_cache::store(&self.key, &found);
+        Ok(self.found)
+    }
+}
+
+impl Drop for Prefetch {
+    fn drop(&mut self) {
+        stream_cache::end(&self.key, self.found);
+    }
+}
+
 /// As faixas de áudio da mídia; só há o que escolher se forem duas ou mais.
 pub fn list(media_path: &str, access: &Access) -> std::result::Result<Vec<AudioTrack>, String> {
     if access.youtubejs {
@@ -247,6 +307,34 @@ mod tests {
             track("es.9", "es", false, false, true),
             track("es.3", "es", false, false, false),
         ]
+    }
+
+    #[test]
+    fn the_cached_address_depends_on_the_audio_track_asked_for() {
+        let link = "https://www.youtube.com/watch?v=cacheKey001";
+        assert_eq!(stream_key(link, ""), stream_key(&format!(" {link} "), ""));
+        assert_ne!(stream_key(link, "pt"), stream_key(link, ""));
+        assert_ne!(stream_key(link, "pt"), stream_key(link, "original"));
+        // Uma preferência que não existe vale como nenhuma.
+        assert_eq!(stream_key(link, "klingon"), stream_key(link, ""));
+        let found = Stream { url: "https://rr1.example/a".into(), title: "A".into(), headers: Vec::new(), live: false };
+        assert!(remember_stream(link, "pt", &found));
+        assert_eq!(cached_stream(link, "pt"), Some(found));
+        assert_eq!(cached_stream(link, ""), None);
+        forget_stream(link, "pt");
+        assert_eq!(cached_stream(link, "pt"), None);
+    }
+
+    #[test]
+    fn a_prefetch_that_ends_without_an_address_is_not_repeated_at_once() {
+        let link = "https://www.youtube.com/watch?v=prefetch001";
+        let first = Prefetch::begin(link, "").expect("a primeira vale");
+        assert!(Prefetch::begin(link, "").is_none(), "já está sendo buscada");
+        drop(first);
+        assert!(Prefetch::begin(link, "").is_none(), "falhou há pouco");
+        // Outra mídia, ou outra faixa de áudio da mesma, é outra busca.
+        assert!(Prefetch::begin("https://www.youtube.com/watch?v=prefetch002", "").is_some());
+        assert!(Prefetch::begin(link, "pt").is_some());
     }
 
     #[test]

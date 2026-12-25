@@ -131,6 +131,9 @@ pub struct State {
     pub ab_loop: Option<(i64, i64)>,
     /// O texto da legenda que está na tela agora; vazio entre uma fala e outra.
     pub subtitle: String,
+    /// A mídia inteira, do começo ao fim, já está no cache do MPV (só as de rede usam o cache).
+    /// É a resposta do último [`Player::probe_cache`] desta mídia.
+    pub fully_cached: bool,
 }
 
 /// O que o player avisa. Cada aviso traz o número da carga a que pertence.
@@ -174,6 +177,7 @@ enum Request {
     AbLoop(Option<(i64, i64)>),
     HoldSilence(bool),
     SuspendSilence(bool),
+    ProbeCache,
     FilterCommand { label: String, command: String, argument: String, target: String },
     Quit,
 }
@@ -335,6 +339,12 @@ impl Player {
     /// contrário do `hold_silence_skip`, a mídia que abre depois não o solta.
     pub fn suspend_silence_skip(&self, suspended: bool) {
         self.send(Request::SuspendSilence(suspended));
+    }
+
+    /// Pergunta ao MPV se a mídia toda já está no cache do demuxer. A resposta chega em
+    /// [`State::fully_cached`], sem aviso: quem precisa dela pergunta de tempos em tempos.
+    pub fn probe_cache(&self) {
+        self.send(Request::ProbeCache);
     }
 
     /// Manda um comando a um filtro com nome da cadeia (`af-command`), como mover o
@@ -528,6 +538,11 @@ impl Worker {
             Request::SuspendSilence(suspended) => {
                 self.silence.suspend(suspended);
                 self.apply_rate();
+                Ok(())
+            }
+            Request::ProbeCache => {
+                let cached = parse_fully_cached(self.mpv.get("demuxer-cache-state").as_deref());
+                self.update(|state| state.fully_cached = cached);
                 Ok(())
             }
             // Quem pede não sabe se a entrada já está na cadeia: a recusa não é erro da mídia.
@@ -780,6 +795,18 @@ impl Worker {
     }
 }
 
+/// O `demuxer-cache-state` do MPV diz que o cache tem o começo e o fim da mídia
+/// (`is_fully_cached` do Python). Sem o estado, ou com um texto que não é o dele, não.
+fn parse_fully_cached(value: Option<&str>) -> bool {
+    let Some(Value::Object(state)) = value.and_then(|text| serde_json::from_str(text).ok()) else { return false };
+    let flag = |key: &str| match state.get(key) {
+        Some(Value::Bool(flag)) => *flag,
+        Some(Value::Number(number)) => number.as_f64().is_some_and(|number| number != 0.0),
+        _ => false,
+    };
+    flag("eof-cached") && flag("bof-cached")
+}
+
 fn parse_list(value: Option<&str>) -> Vec<HashMap<String, Value>> {
     value.and_then(|text| serde_json::from_str(text).ok()).unwrap_or_default()
 }
@@ -837,6 +864,25 @@ mod tests {
         {"id":3,"type":"sub","codec":"SubRip","title":"Legendas.pt","selected":false,"external":true},
         {"id":4,"type":"sub","codec":"ass","image":true,"selected":false}
     ]"#;
+
+    #[test]
+    fn a_media_is_fully_cached_only_with_both_ends_in_the_cache() {
+        let state = |bof: &str, eof: &str| {
+            format!(r#"{{"cache-end":212.5,"bof-cached":{bof},"eof-cached":{eof},"idle":true}}"#)
+        };
+        assert!(parse_fully_cached(Some(&state("true", "true"))));
+        assert!(!parse_fully_cached(Some(&state("true", "false"))), "falta o fim");
+        assert!(!parse_fully_cached(Some(&state("false", "true"))), "falta o começo");
+        // Sem as chaves, sem estado ou com um texto que não é um objeto: não está.
+        assert!(!parse_fully_cached(Some(r#"{"cache-end":3.0}"#)));
+        assert!(!parse_fully_cached(Some("[]")));
+        assert!(!parse_fully_cached(Some("")));
+        assert!(!parse_fully_cached(Some("yes")));
+        assert!(!parse_fully_cached(None));
+        // Como o `bool()` do Python, um número diferente de zero também vale.
+        assert!(parse_fully_cached(Some(r#"{"bof-cached":1,"eof-cached":1}"#)));
+        assert!(!parse_fully_cached(Some(r#"{"bof-cached":0,"eof-cached":1}"#)));
+    }
 
     #[test]
     fn the_codec_and_the_origin_of_each_track_are_kept() {

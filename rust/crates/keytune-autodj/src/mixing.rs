@@ -246,6 +246,106 @@ mod tests {
         assert_eq!(incoming_gain_at(0.0, 0.8), 0.0);
     }
 
+    /// Os volumes de `mix_values` do Python (`autodj/mixing.py`) para cada perfil: progresso,
+    /// volume de quem entra e volume de quem sai.
+    const PYTHON_CURVES: [(Profile, [(f64, f64, f64); 6]); 3] = [
+        (
+            Profile::Smooth,
+            [
+                (0.1, 0.04396811831786491, 0.9990329346781247),
+                (0.25, 0.24298017990326387, 0.970031253194544),
+                (0.4, 0.5251746299612958, 0.8509944817946917),
+                (0.6, 0.8509944817946918, 0.5251746299612957),
+                (0.75, 0.970031253194544, 0.24298017990326398),
+                (0.9, 0.9990329346781247, 0.043968118317864895),
+            ],
+        ),
+        (
+            Profile::Party,
+            [
+                (0.1, 0.0, 1.0),
+                (0.25, 0.08690228690520901, 0.9962168401159683),
+                (0.4, 0.44211754460630875, 0.8969571209100737),
+                (0.6, 0.8969571209100736, 0.4421175446063089),
+                (0.75, 0.9962168401159683, 0.08690228690520878),
+                (0.9, 1.0, 0.0),
+            ],
+        ),
+        (
+            Profile::Electronic,
+            [
+                (0.25, 0.0, 1.0),
+                (0.4, 0.2429801799032641, 0.970031253194544),
+                (0.5, 0.7071067811865477, 0.7071067811865474),
+                (0.6, 0.970031253194544, 0.24298017990326398),
+                (0.75, 1.0, 0.0),
+                (1.0, 1.0, 0.0),
+            ],
+        ),
+    ];
+
+    #[test]
+    fn the_volume_curves_are_the_ones_the_python_computes() {
+        for (profile, points) in PYTHON_CURVES {
+            for (progress, incoming, outgoing) in points {
+                let values = mix_values(progress, profile);
+                assert!((values.incoming_volume - incoming).abs() < 1e-12, "{profile:?} em {progress}");
+                assert!((values.outgoing_volume - outgoing).abs() < 1e-12, "{profile:?} em {progress}");
+            }
+            let start = mix_values(0.0, profile);
+            assert_eq!((start.incoming_volume, start.outgoing_volume), (0.0, 1.0));
+            // Entre as pontas e fora delas o progresso é limitado a 0..1, como no Python.
+            assert_eq!(mix_values(-3.0, profile), start);
+            assert_eq!(mix_values(7.0, profile), mix_values(1.0, profile));
+            assert_eq!(mix_values(f64::NAN, profile), start);
+        }
+    }
+
+    /// Os cortes de graves e médios que o Python calcularia se um perfil cortasse -12 dB de
+    /// graves e -3 dB de médios (`mix_values` com `bass_cut_db` e `mid_cut_db` trocados):
+    /// perfil, progresso, graves que entra, graves que sai, médios que entra, médios que sai.
+    /// Hoje os perfis do Python valem 0 nos dois, então o som não muda; a conta é a mesma.
+    const PYTHON_CUTS: [(Profile, f64, f64, f64, f64, f64); 9] = [
+        (Profile::Smooth, 0.0, -12.0, 0.0, -3.0, 0.0),
+        (Profile::Smooth, 0.2, -12.0, 0.0, -2.8807679999999998, 0.0),
+        (Profile::Smooth, 0.5, -6.0, -6.0, -1.056, -0.8746355685131195),
+        (Profile::Smooth, 0.8, 0.0, -12.0, 0.0, -2.645772594752187),
+        (Profile::Smooth, 1.0, 0.0, -12.0, 0.0, -3.0),
+        (Profile::Party, 0.5, -6.0, -6.0, -0.46875, -0.46874999999999983),
+        (Profile::Party, 0.8, 0.0, -12.0, 0.0, -3.0),
+        (Profile::Electronic, 0.5, -6.0000000000000036, -5.9999999999999964, -0.24730307347852676, -0.27685546875),
+        (Profile::Electronic, 0.2, -12.0, 0.0, -3.0, 0.0),
+    ];
+
+    #[test]
+    fn the_bass_and_mid_swap_is_the_one_the_python_computes() {
+        for (profile, progress, incoming_bass, outgoing_bass, incoming_mid, outgoing_mid) in PYTHON_CUTS {
+            let cutting = MixProfile { bass_cut_db: -12.0, mid_cut_db: -3.0, ..settings(profile) };
+            let values = values_for(progress, &cutting);
+            let close = |ours: f64, theirs: f64| (ours - theirs).abs() < 1e-9;
+            assert!(close(values.incoming_bass_db, incoming_bass), "{profile:?} em {progress}");
+            assert!(close(values.outgoing_bass_db, outgoing_bass), "{profile:?} em {progress}");
+            assert!(close(values.incoming_mid_db, incoming_mid), "{profile:?} em {progress}");
+            assert!(close(values.outgoing_mid_db, outgoing_mid), "{profile:?} em {progress}");
+        }
+    }
+
+    #[test]
+    fn the_filter_texts_round_like_the_python_ones() {
+        // `build_mix_lavfi_filters` do Python.
+        assert_eq!(
+            build_mix_filters(3.456, -1.0),
+            [
+                "equalizer@autodj_bass_80=f=80:t=q:w=1:g=3.46",
+                "equalizer@autodj_bass_180=f=180:t=q:w=1:g=2.42",
+                "equalizer@autodj_mid=f=1200:t=q:w=0.8:g=-1.00",
+            ]
+        );
+        // Qualquer ganho a partir de 0,01 dB já entra; abaixo disso a lista é vazia.
+        assert_eq!(build_mix_filters(-0.01, 0.0)[1], "equalizer@autodj_bass_180=f=180:t=q:w=1:g=-0.01");
+        assert!(build_mix_filters(0.005, -0.009).is_empty());
+    }
+
     #[test]
     fn the_duration_comes_from_the_plan_or_the_beats() {
         // 120 BPM: uma batida a cada 500 ms.

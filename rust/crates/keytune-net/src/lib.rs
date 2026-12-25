@@ -14,6 +14,7 @@ pub mod radio_directory;
 pub mod radio_languages;
 pub mod radio_merge;
 pub mod related;
+pub mod stream_cache;
 pub mod youtube;
 pub mod youtubejs;
 
