@@ -11,6 +11,10 @@ use wxdragon::prelude::*;
 use crate::app::{App, current};
 use crate::dialogs;
 
+mod check_list;
+
+pub use check_list::CheckList;
+
 pub enum Field<'a> {
     Check {
         key: &'static str,
@@ -51,18 +55,21 @@ pub enum Field<'a> {
         label: &'a str,
         help: &'a str,
     },
-    /// Um item que se desliga guardando o nome dele na lista `list`.
-    Switch {
-        list: &'static str,
-        id: &'static str,
+    /// Uma lista de caixas de marcar, com uma parada só do Tab: setas andam e o Espaço marca.
+    /// Guarda os itens em uma lista das preferências, a de chave `key`.
+    CheckList {
+        key: &'static str,
+        /// O rótulo, criado logo antes da lista: é dele que o leitor de tela tira o nome dela.
         label: &'a str,
+        /// O que cada item guarda e o texto dele, na ordem da tela.
+        items: &'a [(&'static str, &'a str)],
+        stores: Stores,
+        /// A altura da lista, em pixels independentes de escala.
+        height: i32,
     },
-    /// Um item que se liga guardando o nome dele na lista `list`.
-    Member {
-        list: &'static str,
-        id: &'static str,
-        label: &'a str,
-    },
+    /// Uma fileira de botões que a janela liga depois, cada um pela chave dele:
+    /// a chave, o texto e a ajuda.
+    Buttons { buttons: &'a [(&'static str, &'a str, &'a str)] },
     /// Um botão que faz algo na hora, sem fechar a janela.
     Action {
         label: &'a str,
@@ -87,6 +94,15 @@ pub enum Field<'a> {
 /// É o nome que o leitor de tela fala, como `strip_mnemonic` do Python.
 pub fn plain_label(label: &str) -> String {
     label.replace("&&", "\u{0}").replace('&', "").replace('\u{0}', "&")
+}
+
+/// O que uma lista de caixas guarda nas preferências.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stores {
+    /// Os itens desmarcados: o que vale por padrão e a pessoa desliga (avisos e sons).
+    Unchecked,
+    /// Os itens marcados (as categorias do SponsorBlock).
+    Checked,
 }
 
 pub struct Group<'a> {
@@ -121,8 +137,8 @@ enum Control {
     Number(SpinCtrl),
     Text(TextCtrl, Option<Button>),
     Choice(Choice, Rc<RefCell<Vec<Value>>>),
-    Switch(&'static str, CheckBox),
-    Member(&'static str, CheckBox),
+    /// Uma lista de caixas: os ids dos itens e o que ela guarda.
+    List(CheckList, Vec<&'static str>, Stores),
     Button(Button),
     Note(StaticText),
 }
@@ -146,14 +162,14 @@ impl Form {
             // Os controles são filhos do grupo: é assim que o leitor de tela fala o nome dele.
             let Some(inside) = section.get_static_box() else { continue };
             for field in group.fields {
-                let control = add_field(field, &inside, &section, read);
-                self.0.extend(control);
+                let controls = add_field(field, &inside, &section, read);
+                self.0.extend(controls);
             }
             sizer.add_sizer(&section, 0, SizerFlag::All | SizerFlag::Expand, 8);
         }
     }
 
-    /// O que está em cada campo. Os itens de lista saem em [`Self::switched_off`].
+    /// O que está em cada campo. As listas de caixas saem em [`Self::lists`].
     pub fn values(&self) -> Vec<(&'static str, Value)> {
         let read = |control: &Control| match control {
             Control::Check(control) => Some(control.get_value().into()),
@@ -162,7 +178,7 @@ impl Form {
             Control::Choice(control, values) => {
                 values.borrow().get(control.get_selection().unwrap_or(0) as usize).cloned()
             }
-            Control::Switch(..) | Control::Member(..) | Control::Button(_) | Control::Note(_) => None,
+            Control::List(..) | Control::Button(_) | Control::Note(_) => None,
         };
         self.0.iter().filter_map(|(key, control)| Some((*key, read(control)?))).collect()
     }
@@ -171,36 +187,50 @@ impl Form {
         self.values().into_iter().find(|(name, _)| *name == key).map(|(_, value)| value).unwrap_or_default()
     }
 
-    /// Os itens desligados da lista `list`.
-    pub fn switched_off(&self, list: &str) -> Vec<String> {
-        let off = |control: &Control| matches!(control, Control::Switch(name, control) if *name == list && !control.get_value());
-        self.0.iter().filter(|(_, control)| off(control)).map(|(id, _)| (*id).to_owned()).collect()
+    /// Se uma caixa de marcar, ou um item de lista de caixas (pelo id dele), está ligada.
+    /// `None` para outros campos.
+    pub fn is_checked(&self, key: &str) -> Option<bool> {
+        let list_item = |control: &Control| match control {
+            Control::List(list, ids, _) => ids.iter().position(|id| *id == key).map(|index| list.is_checked(index)),
+            _ => None,
+        };
+        let single = self.0.iter().find(|(name, _)| *name == key).and_then(|(_, control)| match control {
+            Control::Check(control) => Some(control.get_value()),
+            _ => None,
+        });
+        single.or_else(|| self.0.iter().find_map(|(_, control)| list_item(control)))
     }
 
-    /// Se uma caixa de marcar, ou um item de lista, está ligada. `None` para outros campos.
-    pub fn is_checked(&self, key: &str) -> Option<bool> {
-        self.0.iter().find(|(name, _)| *name == key).and_then(|(_, control)| match control {
-            Control::Check(control) | Control::Switch(_, control) | Control::Member(_, control) => {
-                Some(control.get_value())
+    /// O que cada lista de caixas do formulário guarda: a chave dela, o que ela guarda e os
+    /// ids, na ordem da tela.
+    pub fn lists(&self) -> Vec<(&'static str, Stores, Vec<String>)> {
+        let stored = |control: &Control| match control {
+            Control::List(list, ids, stores) => {
+                let wanted = *stores == Stores::Checked;
+                let found = ids.iter().enumerate().filter(|(index, _)| list.is_checked(*index) == wanted);
+                Some((*stores, found.map(|(_, id)| (*id).to_owned()).collect()))
             }
+            _ => None,
+        };
+        self.0.iter().filter_map(|(key, control)| stored(control).map(|(stores, ids)| (*key, stores, ids))).collect()
+    }
+
+    /// A lista de caixas `key`.
+    pub fn list(&self, key: &str) -> Option<CheckList> {
+        self.0.iter().find(|(name, _)| *name == key).and_then(|(_, control)| match control {
+            Control::List(list, ..) => Some(list.clone()),
             _ => None,
         })
     }
 
-    /// Os itens ligados da lista `list`, na ordem da tela.
-    pub fn members(&self, list: &str) -> Vec<String> {
-        let on = |control: &Control| matches!(control, Control::Member(name, control) if *name == list && control.get_value());
-        self.0.iter().filter(|(_, control)| on(control)).map(|(id, _)| (*id).to_owned()).collect()
-    }
-
-    /// Se o formulário tem os itens da lista `list`, para as que guardam o que está ligado.
-    pub fn has_members(&self, list: &str) -> bool {
-        self.0.iter().any(|(_, control)| matches!(control, Control::Member(name, _) if *name == list))
-    }
-
-    /// Se o formulário tem os itens da lista `list`.
-    pub fn has_switches(&self, list: &str) -> bool {
-        self.0.iter().any(|(_, control)| matches!(control, Control::Switch(name, _) if *name == list))
+    /// Chama `action` quando o botão `key` é apertado.
+    pub fn on_click(&self, key: &str, action: Rc<dyn Fn()>) {
+        for (_, control) in self.0.iter().filter(|(name, _)| *name == key) {
+            if let Control::Button(button) = control {
+                let action = action.clone();
+                button.on_click(move |_| action());
+            }
+        }
     }
 
     /// Leva o foco ao campo `key`. `false` se não há um campo com essa chave.
@@ -211,9 +241,9 @@ impl Form {
             Control::Number(control) => control.set_focus(),
             Control::Text(control, _) => control.set_focus(),
             Control::Choice(control, _) => control.set_focus(),
-            Control::Member(_, control) => control.set_focus(),
+            Control::List(list, ..) => list.focus(),
             Control::Button(control) => control.set_focus(),
-            Control::Switch(..) | Control::Note(_) => return false,
+            Control::Note(_) => return false,
         }
         true
     }
@@ -222,9 +252,8 @@ impl Form {
     pub fn enable(&self, key: &str, enabled: bool) {
         for (_, control) in self.0.iter().filter(|(name, _)| *name == key) {
             match control {
-                Control::Check(control) | Control::Switch(_, control) | Control::Member(_, control) => {
-                    control.enable(enabled)
-                }
+                Control::Check(control) => control.enable(enabled),
+                Control::List(list, ..) => list.enable(enabled),
                 Control::Number(control) => control.enable(enabled),
                 Control::Choice(control, _) => control.enable(enabled),
                 Control::Button(control) => control.enable(enabled),
@@ -248,8 +277,17 @@ impl Form {
         for (key, control) in &self.0 {
             let (action, key) = (action.clone(), *key);
             match control {
-                Control::Check(control) | Control::Switch(_, control) | Control::Member(_, control) => {
+                Control::Check(control) => {
                     control.on_toggled(move |_| action(key));
+                }
+                // O que muda numa lista é um item: quem escuta recebe o id dele.
+                Control::List(list, ids, _) => {
+                    let ids = ids.clone();
+                    list.on_toggled(Rc::new(move |index, _| {
+                        if let Some(id) = ids.get(index) {
+                            action(id);
+                        }
+                    }));
                 }
                 Control::Choice(control, _) => {
                     control.on_selection_changed(move |_| action(key));
@@ -295,7 +333,7 @@ fn add_field(
     parent: &StaticBox,
     sizer: &StaticBoxSizer,
     read: &dyn Fn(&str) -> Value,
-) -> Option<(&'static str, Control)> {
+) -> Vec<(&'static str, Control)> {
     let side = SizerFlag::All | SizerFlag::Expand;
     let describe = |widget: &dyn WxWidget, label: &str, help: &str| {
         if !help.is_empty() {
@@ -309,7 +347,7 @@ fn add_field(
         let caption = StaticText::builder(parent).with_label(&tr(label)).build();
         sizer.add(&caption, 0, side, 6);
     };
-    Some(match field {
+    vec![match field {
         Field::Check { key, label, help } => {
             let control = CheckBox::builder(parent).with_label(&tr(label)).build();
             control.set_value(read(key).as_bool().unwrap_or(false));
@@ -317,21 +355,31 @@ fn add_field(
             sizer.add(&control, 0, side, 6);
             (key, Control::Check(control))
         }
-        Field::Switch { list, id, label } => {
-            let control = CheckBox::builder(parent).with_label(&tr(label)).build();
-            let off = read(list);
-            control.set_value(!off.as_array().is_some_and(|names| names.iter().any(|name| name == id)));
-            describe(&control, label, "");
-            sizer.add(&control, 0, side, 4);
-            (id, Control::Switch(list, control))
+        Field::CheckList { key, label, items, stores, height } => {
+            // O rótulo vem logo antes da lista: é dele que o leitor de tela tira o nome dela.
+            caption(label);
+            let stored = read(key);
+            let listed = |id: &str| stored.as_array().is_some_and(|names| names.iter().any(|name| name == id));
+            let marked = *stores == Stores::Checked;
+            let checked: Vec<bool> = items.iter().map(|(id, _)| listed(id) == marked).collect();
+            let texts: Vec<String> = items.iter().map(|(_, text)| tr(text)).collect();
+            let name = plain_label(&tr(label));
+            let list = CheckList::new(parent, name.trim_end_matches(':'), &texts, &checked, *height);
+            sizer.add(list.control(), 0, side, 6);
+            let ids = items.iter().map(|(id, _)| *id).collect();
+            (key, Control::List(list, ids, *stores))
         }
-        Field::Member { list, id, label } => {
-            let control = CheckBox::builder(parent).with_label(&tr(label)).build();
-            let on = read(list);
-            control.set_value(on.as_array().is_some_and(|names| names.iter().any(|name| name == id)));
-            describe(&control, label, "");
-            sizer.add(&control, 0, side, 4);
-            (id, Control::Member(list, control))
+        Field::Buttons { buttons } => {
+            let row = BoxSizer::builder(Orientation::Horizontal).build();
+            let mut found = Vec::new();
+            for (key, label, help) in *buttons {
+                let button = Button::builder(parent).with_label(&tr(label)).build();
+                describe(&button, label, help);
+                row.add(&button, 0, SizerFlag::Right, 6);
+                found.push((*key, Control::Button(button)));
+            }
+            sizer.add_sizer(&row, 0, side, 6);
+            return found;
         }
         Field::Number { key, label, help, range } => {
             caption(label);
@@ -366,7 +414,7 @@ fn add_field(
         }
         Field::Action { label, help, run } => {
             add_button(label, help, *run, parent, sizer, &describe);
-            return None;
+            return Vec::new();
         }
         Field::Button { key, label, help, run } => {
             let button = add_button(label, help, *run, parent, sizer, &describe);
@@ -400,7 +448,7 @@ fn add_field(
             sizer.add(&button, 0, SizerFlag::All, 6);
             (key, Control::Text(control, Some(button)))
         }
-    })
+    }]
 }
 
 fn add_button(

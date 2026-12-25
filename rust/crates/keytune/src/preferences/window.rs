@@ -1,7 +1,7 @@
 //! A janela das preferências: as páginas, o que liga e desliga cada campo, a
 //! conferência ao salvar e o que muda no programa depois.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -10,55 +10,42 @@ use keytune_core::settings::Settings;
 use serde_json::Value;
 use wxdragon::prelude::*;
 
-use super::pages::{self, MEMBER_LISTS, MONITOR_VOLUME, PAGES, SWITCH_LISTS};
-use super::rules::{self, Lists};
+use super::pages::{self, MONITOR_VOLUME, PAGES, SOUND_CHOOSE, SOUND_PLAY, SOUND_RESET, SOUNDS, SOUNDS_CUSTOM};
+use super::rules;
 use crate::app::{App, Notice};
 use crate::dialogs;
-use crate::form::{Field, Form};
+use crate::form::{Field, Form, Stores};
 
-/// Os itens de cada lista de caixas.
-struct Ids {
-    announcements: Vec<&'static str>,
-    sounds: Vec<&'static str>,
-    categories: Vec<&'static str>,
-}
+mod sound_list;
+
+use sound_list::Custom;
 
 /// Todos os campos das páginas, na ordem em que aparecem.
 fn all_fields() -> impl Iterator<Item = &'static Field<'static>> {
     PAGES.iter().flat_map(|page| page.parts.iter()).flat_map(|part| part.groups).flat_map(|group| group.fields)
 }
 
-/// Os itens da lista `list`, de um tipo de caixa.
+/// Os itens da lista de caixas `list`, na ordem da tela.
 fn ids_of(list: &str) -> Vec<&'static str> {
     all_fields()
         .filter_map(|field| match field {
-            Field::Switch { list: name, id, .. } | Field::Member { list: name, id, .. } if *name == list => Some(*id),
+            Field::CheckList { key, items, .. } if *key == list => Some(items.iter().map(|(id, _)| *id)),
             _ => None,
         })
+        .flatten()
         .collect()
-}
-
-impl Ids {
-    fn new() -> Self {
-        Self {
-            announcements: ids_of("announcements_disabled"),
-            sounds: ids_of("interface_sounds_disabled"),
-            categories: ids_of("sponsorblock_categories"),
-        }
-    }
-
-    fn lists(&self) -> Lists<'_> {
-        Lists { announcements: &self.announcements, sounds: &self.sounds, categories: &self.categories }
-    }
 }
 
 /// O que a janela mostra agora.
 struct Shown {
     settings: Settings,
     monitor_volume: i64,
-    ids: Ids,
     /// Um formulário por página; o de uma página que não foi aberta fica vazio.
     forms: RefCell<Vec<Form>>,
+    /// O arquivo que a pessoa escolheu para cada som, até ela salvar.
+    custom: Custom,
+    /// A janela já fechou: o que ainda chega de outra thread não mexe mais nela.
+    closed: Cell<bool>,
 }
 
 impl Shown {
@@ -87,10 +74,26 @@ impl Shown {
     fn refresh(&self) {
         let snapshot = self.snapshot();
         let read = |key: &str| self.value(&snapshot, key);
-        let found = rules::availability(&read, &self.ids.lists());
+        let found = rules::availability(&read);
         for form in self.forms.borrow().iter() {
             for (key, enabled) in &found {
                 form.enable(key, *enabled);
+            }
+        }
+        self.refresh_sound_buttons();
+    }
+
+    /// Os botões da lista de sons valem conforme o som em foco e se há arquivo escolhido.
+    fn refresh_sound_buttons(&self) {
+        let snapshot = self.snapshot();
+        let sounds_on = self.value(&snapshot, "interface_sounds_enabled").as_bool().unwrap_or(false);
+        for form in self.forms.borrow().iter() {
+            let Some(list) = form.list(SOUNDS) else { continue };
+            let selected = list.selected();
+            let has_custom = selected.is_some_and(|index| self.custom.has(crate::sounds::ITEMS[index].0));
+            let found = rules::sound_buttons(sounds_on, selected.is_some(), has_custom, self.custom.importing());
+            for (key, enabled) in [SOUND_PLAY, SOUND_CHOOSE, SOUND_RESET].into_iter().zip(found) {
+                form.enable(key, enabled);
             }
         }
     }
@@ -109,16 +112,10 @@ impl Shown {
     /// O que a pessoa escolheu em todas as páginas já abertas.
     fn chosen(&self) -> Chosen {
         let forms = self.forms.borrow();
-        let lists = |names: &[&'static str], find: &dyn Fn(&Form, &str) -> Option<Vec<String>>| {
-            names
-                .iter()
-                .filter_map(|name| forms.iter().find_map(|form| find(form, name)).map(|items| (*name, items)))
-                .collect::<Vec<_>>()
-        };
         Chosen {
             values: forms.iter().flat_map(Form::values).collect(),
-            off: lists(&SWITCH_LISTS, &|form, name| form.has_switches(name).then(|| form.switched_off(name))),
-            on: lists(&MEMBER_LISTS, &|form, name| form.has_members(name).then(|| form.members(name))),
+            lists: forms.iter().flat_map(Form::lists).collect(),
+            custom: self.custom.object(),
         }
     }
 }
@@ -126,10 +123,10 @@ impl Shown {
 /// O que sai da janela ao salvar.
 struct Chosen {
     values: Vec<(&'static str, Value)>,
-    /// Das listas de itens desligados, os que a pessoa desligou.
-    off: Vec<(&'static str, Vec<String>)>,
-    /// Das listas de itens ligados, os que ela ligou.
-    on: Vec<(&'static str, Vec<String>)>,
+    /// Das listas de caixas, o que cada uma guarda: os itens desmarcados ou os marcados.
+    lists: Vec<(&'static str, Stores, Vec<String>)>,
+    /// O arquivo escolhido para cada som.
+    custom: serde_json::Map<String, Value>,
 }
 
 /// O motor a que uma voz pertence.
@@ -160,10 +157,11 @@ impl App {
             (state.settings.clone(), state.monitor_volume)
         };
         let shown = Rc::new(Shown {
+            custom: Custom::from_settings(&settings),
             settings,
             monitor_volume,
-            ids: Ids::new(),
             forms: RefCell::new(vec![Form::default(); PAGES.len()]),
+            closed: Cell::new(false),
         });
         let pages: Vec<ScrolledWindow> = PAGES.iter().map(|_| ScrolledWindow::builder(&notebook).build()).collect();
         for (page, definition) in pages.iter().zip(PAGES) {
@@ -190,6 +188,7 @@ impl App {
                     move |key: &str| changed(&app, &shown, key)
                 };
                 form.on_changed(Rc::new(on_change));
+                sound_list::attach(&app, &shown, &form);
                 shown.forms.borrow_mut()[index] = form;
                 shown.refresh_voices();
                 shown.refresh();
@@ -215,10 +214,27 @@ impl App {
         let saved = dialog.show_modal() == ID_OK;
         let chosen = saved.then(|| shown.chosen());
         let previous = shown.settings.clone();
+        shown.closed.set(true);
         dialog.destroy();
-        if let Some(chosen) = chosen {
-            self.apply_preferences(previous, chosen);
+        match chosen {
+            Some(chosen) => {
+                self.apply_preferences(previous, chosen);
+                self.remove_unused_sounds();
+            }
+            // Cancelar deixa os sons como estavam: o que a janela preparou não serve a ninguém.
+            None if !shown.custom.imported().is_empty() => self.remove_unused_sounds(),
+            None => {}
         }
+    }
+
+    /// Apaga da pasta dos sons os arquivos que nenhum aviso usa mais, sem travar a tela.
+    fn remove_unused_sounds(&self) {
+        let kept: Vec<String> = {
+            let state = self.state.borrow();
+            state.settings.object(SOUNDS_CUSTOM).values().filter_map(|path| path.as_str().map(str::to_owned)).collect()
+        };
+        let storage = self.storage.clone();
+        self.in_background("sons", move || crate::sounds::remove_unused_custom_sounds(&storage, &kept), |_, ()| {});
     }
 
     /// Os botões Salvar e Cancelar. Salvar só fecha a janela se tudo estiver em ordem.
@@ -273,7 +289,7 @@ impl App {
     }
 
     fn apply_preferences(self: &Rc<Self>, previous: Settings, chosen: Chosen) {
-        let Chosen { values, off, on } = chosen;
+        let Chosen { values, lists, custom } = chosen;
         {
             let mut state = self.state.borrow_mut();
             // O AutoDJ só liga com o aviso de recursos já confirmado.
@@ -304,15 +320,15 @@ impl App {
                     key => state.settings.set(key, value),
                 }
             }
-            for (list, mut items) in off {
-                // O que esta janela não mostra fica como estava.
-                let shown = ids_of(list);
-                items.extend(state.settings.list(list).into_iter().filter(|id| !shown.contains(&id.as_str())));
+            for (list, stores, mut items) in lists {
+                if stores == Stores::Unchecked {
+                    // O que esta janela não mostra fica como estava.
+                    let shown = ids_of(list);
+                    items.extend(state.settings.list(list).into_iter().filter(|id| !shown.contains(&id.as_str())));
+                }
                 state.settings.set(list, items);
             }
-            for (list, items) in on {
-                state.settings.set(list, items);
-            }
+            state.settings.set(SOUNDS_CUSTOM, custom);
             if !state.settings.bool("remember_last_folder") {
                 state.settings.set("last_open_dir", "");
             }
@@ -398,9 +414,8 @@ fn changed(app: &Rc<App>, shown: &Rc<Shown>, key: &str) {
         app.announce(text, Notice::State);
     }
     // Ligar um som toca o som, no volume escolhido, para saber qual é.
-    if checked && shown.ids.sounds.contains(&key) {
-        let volume = forms.iter().map(|form| form.value("interface_sounds_volume")).find_map(|value| value.as_i64());
-        app.preview_sound(key, volume.unwrap_or_else(|| shown.settings.int("interface_sounds_volume")));
+    if checked && crate::sounds::ITEMS.iter().any(|(id, _)| *id == key) {
+        sound_list::preview(shown, key);
     }
 }
 
@@ -426,7 +441,21 @@ mod tests {
 
     #[test]
     fn every_list_item_is_on_some_page() {
-        let ids = Ids::new();
-        assert_eq!((ids.announcements.len(), ids.sounds.len(), ids.categories.len()), (14, 26, 9));
+        let count = |list: &str| ids_of(list).len();
+        assert_eq!((count(pages::ANNOUNCEMENTS), count(SOUNDS), count(pages::CATEGORIES)), (14, 26, 9));
+    }
+
+    #[test]
+    fn the_names_of_list_items_never_repeat_a_field_or_each_other() {
+        let mut names: Vec<&str> = [pages::ANNOUNCEMENTS, SOUNDS, pages::CATEGORIES].iter().flat_map(|list| ids_of(list)).collect();
+        let items = names.len();
+        names.extend(all_fields().filter_map(|field| match field {
+            Field::Check { key, .. } => Some(*key),
+            _ => None,
+        }));
+        let total = names.len();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), total, "um nome de item repete outro ({items} itens)");
     }
 }

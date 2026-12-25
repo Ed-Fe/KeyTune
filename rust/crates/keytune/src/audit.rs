@@ -27,10 +27,10 @@ fn labels(field: &Field<'static>) -> Vec<&'static str> {
         | Field::Text { label, .. }
         | Field::Choice { label, .. }
         | Field::Gain { label, .. }
-        | Field::Switch { label, .. }
-        | Field::Member { label, .. }
+        | Field::CheckList { label, .. }
         | Field::Action { label, .. }
         | Field::Button { label, .. } => vec![label],
+        Field::Buttons { buttons } => buttons.iter().map(|(_, label, _)| *label).collect(),
         Field::Folder { label, browse, .. } => vec![label, browse],
         Field::Note { .. } => vec![],
     }

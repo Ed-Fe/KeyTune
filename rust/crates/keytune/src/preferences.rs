@@ -107,10 +107,15 @@ mod tests {
                 Field::Text { key, .. } | Field::Folder { key, .. } => {
                     assert!(settings.value(key).is_string(), "{key}");
                 }
-                Field::Switch { list, .. } | Field::Member { list, .. } => {
-                    assert!(settings.value(list).is_array(), "{list}");
+                Field::CheckList { key, items, .. } => {
+                    assert!(settings.value(key).is_array(), "{key}");
+                    assert!(!items.is_empty(), "{key}");
                 }
-                Field::Gain { .. } | Field::Action { .. } | Field::Button { .. } | Field::Note { .. } => {}
+                Field::Gain { .. }
+                | Field::Action { .. }
+                | Field::Button { .. }
+                | Field::Buttons { .. }
+                | Field::Note { .. } => {}
             }
         }
     }
