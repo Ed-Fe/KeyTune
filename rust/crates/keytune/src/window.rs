@@ -148,6 +148,7 @@ pub fn open(
         .unwrap_or((980, 620));
 
     let frame = Frame::builder().with_title("KeyTune").with_size(Size::new(size.0 as i32, size.1 as i32)).build();
+    crate::icon::set_window_icon(&frame);
     let root = Panel::builder(&frame).build();
     let sizer = BoxSizer::builder(Orientation::Vertical).build();
     let notebook = Notebook::builder(&root).build();

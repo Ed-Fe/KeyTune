@@ -60,8 +60,10 @@ Python e conferência com conta ou leitor de tela:
   Music para plugins devolve menos detalhes que a do Python.
 - **Revisão a fundo ainda não feita** nas janelas da biblioteca (busca, histórico,
   retrospectiva do ano, playlists inteligentes), no editor de tags e na rádio rápida.
-- **Instalador**: o `KeyTune.exe` não tem ícone nem versão em "Detalhes" (só o manifesto é
-  embutido); `docs/update-testing.md` ainda descreve só o instalador do Python. O
+- **Instalador**: o `KeyTune.exe` tem ícone e versão em "Detalhes" (3.0.0), mas o ícone é
+  provisório: a nota musical do app do Android, gerada por `tools/make_icon.py`; trocar o
+  desenho é mudar esse script e rodá-lo de novo. `docs/update-testing.md` ainda descreve só
+  o instalador do Python. O
   `installer/keytune.iss` (Python) tem as linhas `OpenWithProgids` com `ValueType: none`, que
   só criam a chave e não o valor, então o KeyTune não entra em "Abrir com"; o do Rust foi
   corrigido e o do Python não foi mexido.

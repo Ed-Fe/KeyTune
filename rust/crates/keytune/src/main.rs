@@ -21,6 +21,7 @@ mod extras;
 mod files;
 mod form;
 mod help;
+mod icon;
 mod instance;
 mod item_menu;
 mod keyboard;

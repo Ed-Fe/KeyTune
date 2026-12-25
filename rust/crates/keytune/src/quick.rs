@@ -94,6 +94,7 @@ fn first_volume(settings: &Settings, storage: &Path) -> i64 {
 pub fn open(settings: Settings, storage: PathBuf, paths: Vec<String>) {
     let style = FrameStyle::Caption | FrameStyle::SystemMenu | FrameStyle::CloseBox | FrameStyle::MinimizeBox;
     let frame = Frame::builder().with_title("KeyTune").with_size(Size::new(520, 300)).with_style(style).build();
+    crate::icon::set_window_icon(&frame);
     frame.set_min_size(Size::new(520, 300));
     let panel = Panel::builder(&frame).build();
     let sizer = BoxSizer::builder(Orientation::Vertical).build();

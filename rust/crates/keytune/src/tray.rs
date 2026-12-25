@@ -87,8 +87,11 @@ impl App {
         }
         slot.get_or_insert_with(|| {
             let icon = TaskBarIcon::builder().build();
-            let size = Some(Size::new(16, 16));
-            if let Some(picture) = ArtProvider::get_bitmap(ArtId::ExecutableFile, ArtClient::Menu, size) {
+            if let Some(pictures) = crate::icon::tray_icons() {
+                icon.set_icon_bundle(&pictures, "KeyTune");
+            } else if let Some(picture) =
+                ArtProvider::get_bitmap(ArtId::ExecutableFile, ArtClient::Menu, Some(Size::new(16, 16)))
+            {
                 icon.set_icon(&picture, "KeyTune");
             }
             #[cfg(any(windows, target_os = "linux"))]
