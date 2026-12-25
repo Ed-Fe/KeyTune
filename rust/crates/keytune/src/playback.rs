@@ -17,6 +17,7 @@ use wxdragon::prelude::*;
 use crate::app::{App, Attempt, Notice, Resolving, SleepTimer, State, clock};
 use failure::{load_failure_detail, spoken_audio_failure};
 
+mod crossfade;
 mod failure;
 
 /// Faixas seguidas que podem falhar antes de parar e avisar.
@@ -208,6 +209,9 @@ impl App {
                     Event::Loaded { load } if !is_active && pending == Some(load) => self.begin_crossfade(),
                     // Ela não abriu: a atual vai até o fim e o avanço normal decide.
                     Event::Failed { load, .. } if !is_active && pending == Some(load) => self.abandon_crossfade(),
+                    // A faixa seguinte aberta antes da hora, no player livre.
+                    Event::Loaded { load } if !is_active => self.preload_opened(load),
+                    Event::Failed { load, .. } if !is_active => self.preload_failed(load),
                     Event::DevicesChanged | Event::Subtitle { .. } if !is_active => {}
                     _ if !is_active => {}
                     event => self.on_player_event(event),
@@ -541,12 +545,11 @@ impl App {
 
     fn crossfade_ms(&self) -> i64 {
         let state = self.state.borrow();
-        let own = state.playing().autodj.crossfade_seconds;
-        own.unwrap_or_else(|| state.settings.int("crossfade_seconds")) * 1000
+        crossfade::crossfade_ms(state.playing().autodj.crossfade_seconds, state.settings.int("crossfade_seconds"))
     }
 
     /// Prepara a faixa que a playlist já aponta. `false` se não há o que passar.
-    fn start_crossfade(&self, duration_ms: i64, attempt: &Attempt) -> bool {
+    fn start_crossfade(self: &Rc<Self>, duration_ms: i64, attempt: &Attempt) -> bool {
         let mut state = self.state.borrow_mut();
         let player = state.player();
         if duration_ms <= 0 || !player.playing || player.live || player.ended {
@@ -555,6 +558,10 @@ impl App {
         let Some(path) = state.playing().current_path().map(str::to_owned) else { return false };
         // O endereço de um vídeo ainda teria de ser localizado.
         let Some(media) = media_for(&path) else { return false };
+        // Só áudio passa por passagem: um vídeo em cima do outro não faz sentido.
+        if !crossfade::is_audio_track(&path) || !player.path.as_deref().is_some_and(crossfade::is_audio_track) {
+            return false;
+        }
         if crate::autodj::next_failed(&state) {
             return false;
         }
@@ -567,6 +574,12 @@ impl App {
         };
         let Some(deck) = &mut state.deck else { return false };
         deck.prepare_crossfade(media, 0, Duration::from_millis(duration_ms as u64));
+        let opened = deck.pending_is_ready();
+        drop(state);
+        // A faixa já estava aberta (pré-carregada): nenhum aviso de "abriu" vai chegar.
+        if opened {
+            self.begin_crossfade();
+        }
         true
     }
 
@@ -615,7 +628,7 @@ impl App {
     }
 
     /// Chamado duas vezes por segundo: começa a passagem perto do fim.
-    fn maybe_crossfade(&self) {
+    fn maybe_crossfade(self: &Rc<Self>) {
         // Com uma transição preparada, é o AutoDJ quem decide quando e como passar.
         if crate::autodj::maybe_mix(self) {
             return;
@@ -798,17 +811,24 @@ impl App {
     }
 
     pub fn seek_to(&self, position_ms: i64) {
+        // A passagem pedida ou em curso não vale depois do salto.
+        self.settle_transition();
         if let Some(deck) = &self.state.borrow().deck {
             deck.active().seek_to(position_ms);
         }
         self.note_subtitle_seek();
     }
 
-    fn with_seekable(&self, action: impl FnOnce(&Self, &keytune_audio::State)) {
+    /// Desfaz a passagem pedida (a playlist volta à faixa que toca) e encerra a que corre.
+    fn settle_transition(&self) {
         self.state.borrow_mut().drop_next_track();
         if let Some(deck) = &mut self.state.borrow_mut().deck {
             deck.settle();
         }
+    }
+
+    fn with_seekable(&self, action: impl FnOnce(&Self, &keytune_audio::State)) {
+        self.settle_transition();
         let player = self.state.borrow().player();
         if player.live {
             self.announce(tr("Não é possível avançar ou voltar em uma transmissão ao vivo."), Notice::Errors);
@@ -1013,6 +1033,8 @@ impl App {
     pub fn tick(self: &Rc<Self>) {
         self.refresh_time();
         self.track_playback();
+        self.check_pending_crossfade();
+        self.check_preload();
         self.maybe_crossfade();
         self.prepare_related();
         crate::yt_playing_chapters::watch(self);
