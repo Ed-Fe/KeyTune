@@ -1073,39 +1073,6 @@ impl App {
         self.announce(text, Notice::State);
     }
 
-    pub fn choose_effect(&self) {
-        if let Some((name, description)) =
-            self.choose_sound("audio_effect", &keytune_core::sound::catalog().effects, "Efeito es&pecial")
-        {
-            let text = tr!("Efeito especial: {effect}. {description}", effect = name, description = description);
-            self.announce(text, Notice::State);
-        }
-    }
-
-    pub fn choose_compressor(&self) {
-        if let Some((name, description)) =
-            self.choose_sound("audio_compressor_mode", &keytune_core::sound::catalog().compressors, "&Compressor")
-        {
-            let text = tr!("Compressor: {mode}. {description}", mode = name, description = description);
-            self.announce(text, Notice::State);
-        }
-    }
-
-    fn choose_sound(
-        &self,
-        key: &str,
-        choices: &[keytune_core::sound::Choice],
-        label: &str,
-    ) -> Option<(String, String)> {
-        let names: Vec<String> = choices.iter().map(|choice| tr(&choice.name)).collect();
-        let current = self.state.borrow().settings.text(key).to_owned();
-        let selected = choices.iter().position(|choice| choice.id == current).unwrap_or(0);
-        let index = dialogs::choose(&self.ui.frame, &tr("Efeitos"), &tr(label), &names, selected)?;
-        self.set_setting(key, choices[index].id.clone());
-        self.apply_filters();
-        Some((names[index].clone(), tr(&choices[index].description)))
-    }
-
     fn choose_track(&self, kind: &str) {
         let player = self.state.borrow().player();
         let tracks: Vec<_> = player.tracks.iter().filter(|track| track.kind == kind).collect();
