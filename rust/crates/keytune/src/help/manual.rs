@@ -102,6 +102,12 @@ fn bring_to_front(dialog: &Dialog) {
 }
 
 /// Liga o Alt+F6 na janela principal: vai para o manual aberto.
+///
+/// A janela principal tem outro `on_char_hook` (o das teclas do player, em `window.rs`). Os dois
+/// convivem: o wxWidgets chama os tratadores ligados por último primeiro e só segue para o
+/// anterior quando este chama `skip(true)` (`overviews/eventhandling.h`, passo 3), e aqui
+/// qualquer tecla que não seja o Alt+F6 de um manual aberto passa adiante. Ligado antes ou
+/// depois, o resultado é o mesmo, porque o Alt+F6 não é atalho do player.
 pub fn start(app: &Rc<App>) {
     app.ui.frame.on_char_hook(|event| {
         let alt_f6 = Key::from_event(&event).is_some_and(is_switch_window);

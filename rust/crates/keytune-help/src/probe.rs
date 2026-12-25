@@ -478,6 +478,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn without_a_saved_account_the_check_needs_no_network_and_writes_nothing() {
+        let folder = tempfile::tempdir().unwrap();
+        assert_eq!(account(folder.path()), Account::NotConnected);
+        let report = results::account_results(&account(folder.path()));
+        assert_eq!(report[0].detail, "Nenhuma conta conectada.");
+        assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(), 0, "o diagnóstico não grava nada");
+    }
+
+    #[test]
     fn versions_read_the_first_two_numbers() {
         assert_eq!(parse_version("v22.1.0\n"), Some((22, 1)));
         assert_eq!(parse_version("deno 2.3.1"), None);
