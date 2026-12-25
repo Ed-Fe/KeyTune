@@ -25,6 +25,7 @@ use keytune_net::youtube::Stop;
 use wxdragon::prelude::*;
 
 use crate::background::Waiting;
+use crate::equalizer::EqualizerTab;
 use crate::keyboard::HotkeySlot;
 use crate::library::LibraryState;
 use crate::online::Screen;
@@ -138,6 +139,8 @@ pub struct Tab {
     pub screen: Option<Rc<Screen>>,
     /// Por onde continua a rádio que encheu esta playlist.
     pub radio: Option<String>,
+    /// A aba do equalizador. A playlist dela também fica vazia.
+    pub equalizer: Option<Rc<EqualizerTab>>,
 }
 
 impl Tab {
@@ -151,7 +154,17 @@ impl Tab {
             shown_revision: None,
             screen: None,
             radio: None,
+            equalizer: None,
         }
+    }
+
+    /// Uma tela (rádios, podcasts, YouTube, equalizador) e não uma playlist.
+    pub fn is_screen(&self) -> bool {
+        self.screen.is_some() || self.equalizer.is_some()
+    }
+
+    pub fn is_playlist(&self) -> bool {
+        !self.is_screen()
     }
 }
 
@@ -449,7 +462,7 @@ impl App {
     pub fn playlist_tab(&self) -> usize {
         let visible = self.visible_tab();
         let state = self.state.borrow();
-        if state.tabs[visible].screen.is_some() { state.playing_tab } else { visible }
+        if state.tabs[visible].is_screen() { state.playing_tab } else { visible }
     }
 
     pub fn page(&self, tab: usize) -> Option<Page> {
@@ -461,7 +474,13 @@ impl App {
         let (page, rows, count, changed, was_empty, current, old_current, title) = {
             let mut state = self.state.borrow_mut();
             let Some(tab) = state.tabs.get_mut(tab) else { return };
-            if tab.screen.is_some() {
+            if tab.is_screen() {
+                // O equalizador se atualiza quando a aba aparece; as outras telas, por conta própria.
+                let equalizer = tab.equalizer.clone();
+                drop(state);
+                if let Some(equalizer) = equalizer {
+                    equalizer.refresh(self);
+                }
                 return;
             }
             let playlist = &tab.playlist;
@@ -581,10 +600,10 @@ impl App {
             session.set("monitor_volume", monitor_volume);
             session.set("playback_rate", rate);
             session.set("pitch_semitones", pitch);
-            let is_playlist = |tab: &&Tab| tab.screen.is_none();
+            let is_playlist = |tab: &&Tab| tab.is_playlist();
             // O arquivo avulso toca numa aba que não está à vista: volta a que se via.
             let standalone = tabs[*playing_tab].playlist.standalone_tab;
-            let seen = if standalone && tabs[visible].screen.is_none() { visible } else { *playing_tab };
+            let seen = if standalone && tabs[visible].is_playlist() { visible } else { *playing_tab };
             let selected = tabs[..seen].iter().filter(is_playlist).count();
             session.set("explorer", explorer);
             session.set("selected_tab", selected);

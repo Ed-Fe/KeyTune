@@ -36,7 +36,7 @@ const ALL: [Entry; 7] = [
 /// Acrescenta os itens do AutoDJ ao fim do menu da lista de `tab`.
 pub fn extend(app: &App, tab: usize, menu: &Menu) {
     let state = app.state.borrow();
-    let Some(found) = state.tabs.get(tab).filter(|found| found.screen.is_none()) else { return };
+    let Some(found) = state.tabs.get(tab).filter(|found| found.is_playlist()) else { return };
     let playlist = &found.playlist;
     let is_session = session::is_session(playlist);
     let effective = settings::resolve(&state.settings, &playlist.autodj);

@@ -220,7 +220,10 @@ impl App {
     /// Devolve o foco para onde ele estava.
     fn leave_explorer(&self) {
         let Some(page) = self.page(self.visible_tab()) else { return };
-        let is_screen = self.state.borrow().tabs[self.visible_tab()].screen.is_some();
+        if self.focus_equalizer(self.visible_tab()) {
+            return;
+        }
+        let is_screen = self.state.borrow().tabs[self.visible_tab()].is_screen();
         if is_screen || self.explorer.borrow().from_list { page.list.set_focus() } else { page.surface.set_focus() }
     }
 
@@ -557,7 +560,9 @@ impl App {
             "Ctrl+Shift+C" => self.copy_nodes(true),
             "Escape" => self.leave_explorer(),
             "Tab" | "Shift+Tab" => {
-                if let Some(page) = self.page(self.visible_tab()) {
+                if !self.focus_equalizer(self.visible_tab())
+                    && let Some(page) = self.page(self.visible_tab())
+                {
                     if shortcut == "Tab" || page.side.is_none() {
                         page.list.set_focus()
                     } else {

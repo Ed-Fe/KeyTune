@@ -191,6 +191,9 @@ impl App {
         if let Some(deck) = &mut state.deck {
             deck.set_filters(chain, with_replaygain, &replaygain);
         }
+        drop(state);
+        // A aba do equalizador, se está à vista, mostra o que acabou de mudar.
+        self.refresh_equalizer();
     }
 
     fn on_deck_event(self: &Rc<Self>, event: DeckEvent) {
