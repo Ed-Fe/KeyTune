@@ -30,8 +30,9 @@ jobs:
   rust:
     name: Compilar e testar
     runs-on: windows-latest
-    # Os passos do instalador (instalar, atualizar, desinstalar e o zip portátil) somam alguns minutos.
-    timeout-minutes: 80
+    # Os passos do instalador (instalar, atualizar, desinstalar e o zip portátil) somam alguns minutos, e
+    # a primeira execução sem cache compila o wxWidgets inteiro.
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: rust
