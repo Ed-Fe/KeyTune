@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use crate::portable_archive::MAX_SCRIPT_BYTES;
 use crate::portable_views::{is_identifier, parse_view};
 use crate::strict_json;
-use crate::util::{is_sha256_hex, sha256_hex, utf16_units};
+use crate::util::{is_sha256_hex, sha256_hex};
 
 pub const LAUNCHER: &str = "keytune-portable-view-launcher.exe";
 pub const WORKER: &str = "keytune-portable-view-worker.exe";
@@ -316,7 +316,7 @@ fn run_launcher(launcher: &Path, frame: Vec<u8>) -> Option<Vec<u8>> {
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
-    hide_window(&mut command);
+    crate::util::hide_window(&mut command);
     let mut child = command.spawn().ok()?;
     let mut stdin = child.stdin.take()?;
     let mut stdout = child.stdout.take()?;
@@ -364,16 +364,6 @@ fn run_launcher(launcher: &Path, frame: Vec<u8>) -> Option<Vec<u8>> {
     }
     Some(output[..output.len() - 1].to_vec())
 }
-
-#[cfg(windows)]
-fn hide_window(command: &mut Command) {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    command.creation_flags(CREATE_NO_WINDOW);
-}
-
-#[cfg(not(windows))]
-fn hide_window(_command: &mut Command) {}
 
 #[cfg(test)]
 mod tests {

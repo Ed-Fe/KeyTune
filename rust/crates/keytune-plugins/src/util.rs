@@ -43,6 +43,17 @@ pub fn sha256_hex(data: &[u8]) -> String {
     Sha256::digest(data).iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
+/// Impede que um programa de console abra uma janela própria (só no Windows).
+#[cfg(windows)]
+pub fn hide_window(command: &mut std::process::Command) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    command.creation_flags(CREATE_NO_WINDOW);
+}
+
+#[cfg(not(windows))]
+pub fn hide_window(_command: &mut std::process::Command) {}
+
 /// As unidades UTF-16 do texto, como o `len()` do Java e do JavaScript.
 pub fn utf16_units(text: &str) -> usize {
     text.chars().map(char::len_utf16).sum()

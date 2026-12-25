@@ -14,6 +14,7 @@ pub mod portable_marketplace;
 pub mod portable_runtime;
 pub mod portable_views;
 pub mod registry;
+pub mod service;
 mod strict_json;
 mod url;
 mod util;
