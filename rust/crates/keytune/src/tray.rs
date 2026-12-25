@@ -42,6 +42,30 @@ const ENTRIES: [(&str, &str); 7] = [
     ("exit", "&Sair do KeyTune"),
 ];
 
+/// Os itens do menu do ícone, com o id de cada um, e `None` para o traço entre os grupos.
+/// Sem mídia não há o que tocar, pular ou parar (`KeyTuneTrayIcon.CreatePopupMenu`).
+fn menu_entries(hidden: bool, has_media: bool, has_playlist: bool) -> Vec<Option<(i32, &'static str)>> {
+    let shown = |command: &str| match command {
+        "toggle_tray" => true,
+        "play_pause" => has_media || has_playlist,
+        "previous_track" | "next_track" => has_playlist,
+        "stop" => has_media,
+        _ => true,
+    };
+    let mut entries = Vec::new();
+    for (index, (command, label)) in ENTRIES.iter().enumerate() {
+        if !shown(command) {
+            continue;
+        }
+        let label = if *command == "toggle_tray" && !hidden { "&Ocultar KeyTune" } else { label };
+        entries.push(Some((FIRST + index as i32, label)));
+        if [0, ENTRIES.len() - 2].contains(&index) {
+            entries.push(None);
+        }
+    }
+    entries
+}
+
 impl App {
     /// Mostra ou tira o ícone conforme a janela e as preferências.
     pub fn refresh_tray(&self) {
@@ -61,7 +85,7 @@ impl App {
             }
             return;
         }
-        let icon = slot.get_or_insert_with(|| {
+        slot.get_or_insert_with(|| {
             let icon = TaskBarIcon::builder().build();
             let size = Some(Size::new(16, 16));
             if let Some(picture) = ArtProvider::get_bitmap(ArtId::ExecutableFile, ArtClient::Menu, size) {
@@ -76,14 +100,36 @@ impl App {
                     post(move |app| app.run(command));
                 }
             });
+            // O menu abre ao soltar o botão direito, depois de apertá-lo: é a hora de pô-lo em dia.
+            #[cfg(windows)]
+            {
+                use wxdragon::event::{EventType, WxEvtHandler};
+                icon.bind_internal(EventType::TASKBAR_RIGHT_DOWN, |_| {
+                    if let Some(app) = current() {
+                        app.rebuild_tray_menu();
+                    }
+                });
+            }
             icon
         });
+        drop(slot);
+        self.rebuild_tray_menu();
+    }
+
+    /// Monta o menu do ícone com o que vale agora. O Windows copia este menu a
+    /// cada abertura, então ele é refeito antes (ver `refresh_tray`).
+    fn rebuild_tray_menu(&self) {
+        let (Ok(icon), Ok(state)) = (self.tray.icon.try_borrow(), self.state.try_borrow()) else { return };
+        let Some(icon) = icon.as_ref() else { return };
+        let (has_media, has_playlist) = (state.playing().current_path().is_some(), !state.playing().is_empty());
+        drop(state);
         let mut menu = Menu::builder().build();
-        for (index, (command, label)) in ENTRIES.iter().enumerate() {
-            let label = if *command == "toggle_tray" && !hidden { "&Ocultar KeyTune" } else { label };
-            menu.append(FIRST + index as i32, &tr(label), "", ItemKind::Normal);
-            if [0, ENTRIES.len() - 2].contains(&index) {
-                menu.append_separator();
+        for entry in menu_entries(self.tray.hidden.get(), has_media, has_playlist) {
+            match entry {
+                Some((id, label)) => {
+                    menu.append(id, &tr(label), "", ItemKind::Normal);
+                }
+                None => menu.append_separator(),
             }
         }
         icon.set_popup_menu(&mut menu);
@@ -222,4 +268,52 @@ mod platform {
 #[cfg(not(windows))]
 mod platform {
     pub fn watch(_window: isize) {}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Os ids dos itens, sem os traços.
+    fn ids(hidden: bool, has_media: bool, has_playlist: bool) -> Vec<&'static str> {
+        let names = |id: i32| ENTRIES[(id - FIRST) as usize].0;
+        menu_entries(hidden, has_media, has_playlist).into_iter().flatten().map(|(id, _)| names(id)).collect()
+    }
+
+    #[test]
+    fn empty_player_hides_the_playback_items() {
+        assert_eq!(ids(false, false, false), ["toggle_tray", "announce_status", "exit"]);
+    }
+
+    #[test]
+    fn playlist_without_media_can_play_and_skip_but_not_stop() {
+        assert_eq!(
+            ids(false, false, true),
+            ["toggle_tray", "play_pause", "previous_track", "next_track", "announce_status", "exit"]
+        );
+    }
+
+    #[test]
+    fn single_media_without_playlist_can_play_and_stop_only() {
+        assert_eq!(ids(false, true, false), ["toggle_tray", "play_pause", "stop", "announce_status", "exit"]);
+    }
+
+    #[test]
+    fn everything_shows_with_media_and_playlist() {
+        assert_eq!(ids(true, true, true).len(), ENTRIES.len());
+    }
+
+    #[test]
+    fn separators_stay_after_the_first_and_before_the_last_group() {
+        let entries = menu_entries(false, false, false);
+        assert_eq!(entries.len(), 5);
+        assert!(entries[1].is_none() && entries[3].is_none());
+    }
+
+    #[test]
+    fn first_item_names_the_action() {
+        let label = |hidden| menu_entries(hidden, false, false)[0].map(|(_, label)| label);
+        assert_eq!(label(false), Some("&Ocultar KeyTune"));
+        assert_eq!(label(true), Some("&Mostrar KeyTune"));
+    }
 }
