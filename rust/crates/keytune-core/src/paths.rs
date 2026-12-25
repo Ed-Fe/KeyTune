@@ -140,7 +140,9 @@ pub fn expand_vars_with(text: &str, lookup: impl Fn(&str) -> Option<String>) -> 
             '$' => {
                 let mut name = String::new();
                 index += 1;
-                while let Some(letter) = chars.get(index).filter(|c| c.is_ascii_alphanumeric() || **c == '_' || **c == '-') {
+                while let Some(letter) =
+                    chars.get(index).filter(|c| c.is_ascii_alphanumeric() || **c == '_' || **c == '-')
+                {
                     name.push(*letter);
                     index += 1;
                 }
@@ -279,7 +281,15 @@ mod tests {
         assert_eq!(expand_vars("%=%"), "%=%");
         assert_eq!(expand_vars("${}"), "${}");
         assert_eq!(expand_vars("$"), "$");
-        let (name, _) = env::vars().find(|(name, value)| !name.is_empty() && !name.contains('=') && !value.is_empty() && name.is_ascii() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')).unwrap();
+        let (name, _) = env::vars()
+            .find(|(name, value)| {
+                !name.is_empty()
+                    && !name.contains('=')
+                    && !value.is_empty()
+                    && name.is_ascii()
+                    && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+            })
+            .unwrap();
         assert_eq!(expand_vars(&format!("%{name}%")), env::var(&name).unwrap());
     }
 

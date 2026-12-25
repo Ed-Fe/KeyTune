@@ -417,7 +417,10 @@ mod tests {
         // Um `v=` vazio é ignorado pelo `parse_qs`.
         assert_eq!(youtube_video_id("https://www.youtube.com/watch?v=&v=dQw4w9WgXcQ"), Some("dQw4w9WgXcQ"));
         assert_eq!(youtube_video_id("https://www.youtube.com/watch?v="), None);
-        assert_eq!(youtube_video_id("https://usuario:senha@www.youtube.com:443/watch?v=dQw4w9WgXcQ#t=3"), Some("dQw4w9WgXcQ"));
+        assert_eq!(
+            youtube_video_id("https://usuario:senha@www.youtube.com:443/watch?v=dQw4w9WgXcQ#t=3"),
+            Some("dQw4w9WgXcQ")
+        );
         assert_eq!(youtube_video_id("https://youtu.be"), None);
     }
 }

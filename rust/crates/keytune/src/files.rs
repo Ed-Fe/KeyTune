@@ -148,10 +148,14 @@ impl App {
         let release = Release::new(move || {
             count_adding(mode, false);
         });
-        self.in_background("arquivos", move || read_sources(paths), move |app, opened| {
-            release.now();
-            app.finish_open(opened, mode);
-        });
+        self.in_background(
+            "arquivos",
+            move || read_sources(paths),
+            move |app, opened| {
+                release.now();
+                app.finish_open(opened, mode);
+            },
+        );
     }
 
     /// Abre numa aba nova, e toca, uma playlist que já foi lida: as faixas, o nome e a origem dela.

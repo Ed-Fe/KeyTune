@@ -190,12 +190,14 @@ fn assert_list_repeated(name: &str, texts: &[String], known: &[(char, &[&str])])
 fn the_list_windows_repeat_only_what_the_python_version_repeats() {
     use crate::dialogs::Extras;
     // A fila: só os botões das ações e o Fechar, sem OK.
-    let queue = list_texts(crate::commands::QUEUE_LABEL, &crate::commands::QUEUE_ACTIONS, &crate::commands::queue_extras());
+    let queue =
+        list_texts(crate::commands::QUEUE_LABEL, &crate::commands::QUEUE_ACTIONS, &crate::commands::queue_extras());
     assert_list_repeated("Gerenciar fila de reprodução", &queue, &[]);
     assert_eq!(queue.last().map(String::as_str), Some("&Fechar"));
     assert!(!queue.iter().any(|text| text.contains("OK")));
     // As playlists inteligentes: o Editar e o Fechar repetem o `e`, como no Python.
-    let smart = list_texts("Playlists inteligentes salvas", &crate::smart::MANAGER_ACTIONS, &crate::smart::manager_extras());
+    let smart =
+        list_texts("Playlists inteligentes salvas", &crate::smart::MANAGER_ACTIONS, &crate::smart::manager_extras());
     assert_list_repeated("Playlists inteligentes", &smart, &[('e', &["&Editar...", "F&echar"])]);
     assert_eq!(smart.first().map(String::as_str), Some("Playlists inteligentes salvas"));
     // Uma lista de escolha tem OK e Cancelar, e cede o atalho quando o rótulo já o tem.
@@ -203,4 +205,3 @@ fn the_list_windows_repeat_only_what_the_python_version_repeats() {
         assert_list_repeated(label, &list_texts(label, &[], &Extras::default()), &[]);
     }
 }
-

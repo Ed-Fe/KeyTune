@@ -4,8 +4,8 @@
 use std::rc::Rc;
 
 use keytune_core::i18n::tr;
-use keytune_core::tr;
 use keytune_core::settings::Settings;
+use keytune_core::tr;
 
 use super::{Kind, Screen, regions};
 use crate::app::{App, Notice};
@@ -41,7 +41,10 @@ impl App {
         }
         self.save_settings();
         self.follow_region_preferences(&previous);
-        self.announce(tr!("{country} definido como o seu país nas rádios online.", country = name), Notice::Confirmations);
+        self.announce(
+            tr!("{country} definido como o seu país nas rádios online.", country = name),
+            Notice::Confirmations,
+        );
     }
 
     /// Depois de salvar as preferências: se o país das rádios ou o dos podcasts mudou, as abas

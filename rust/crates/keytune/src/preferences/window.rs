@@ -447,7 +447,8 @@ mod tests {
 
     #[test]
     fn the_names_of_list_items_never_repeat_a_field_or_each_other() {
-        let mut names: Vec<&str> = [pages::ANNOUNCEMENTS, SOUNDS, pages::CATEGORIES].iter().flat_map(|list| ids_of(list)).collect();
+        let mut names: Vec<&str> =
+            [pages::ANNOUNCEMENTS, SOUNDS, pages::CATEGORIES].iter().flat_map(|list| ids_of(list)).collect();
         let items = names.len();
         names.extend(all_fields().filter_map(|field| match field {
             Field::Check { key, .. } => Some(*key),

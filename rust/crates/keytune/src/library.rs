@@ -306,7 +306,9 @@ impl App {
             move |app, marks| {
                 let state = app.state.borrow();
                 // A aba pode ter fechado, e as outras mudam de lugar: ela é achada pelas linhas dela.
-                let Some(tab) = crate::files::position_of(state.tabs.iter().map(|tab| &tab.rows), &rows) else { return };
+                let Some(tab) = crate::files::position_of(state.tabs.iter().map(|tab| &tab.rows), &rows) else {
+                    return;
+                };
                 // A lista mudou nesse meio tempo: outra consulta vem a caminho.
                 let Some(tab) = state.tabs.get(tab).filter(|tab| tab.playlist.revision() == revision) else { return };
                 let marks: HashMap<usize, String> = marks

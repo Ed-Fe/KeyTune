@@ -250,7 +250,8 @@ fn clear_of(text: String, caption: &str) -> String {
 /// Com botão principal: ele vem primeiro e é o do Enter. Sem ele (`only_close`): o que fecha vem
 /// por último, depois dos extras, e é o do Enter.
 pub(crate) fn list_buttons(extras: &Extras, actions: &[String], caption: &str) -> (Vec<(i32, String)>, usize) {
-    let named = |text: &str, default: String| if text.is_empty() { clear_of(default, caption) } else { text.to_owned() };
+    let named =
+        |text: &str, default: String| if text.is_empty() { clear_of(default, caption) } else { text.to_owned() };
     let extra = actions.iter().enumerate().map(|(index, label)| (FIRST_ACTION + index as i32, label.clone()));
     if extras.only_close {
         let mut buttons: Vec<(i32, String)> = extra.collect();
@@ -646,7 +647,8 @@ mod tests {
     #[test]
     fn a_list_can_name_its_main_and_closing_buttons() {
         let actions = ["&Nova...".to_owned(), "&Editar...".to_owned(), "&Remover".to_owned()];
-        let (buttons, default) = list_buttons(&extras("&Abrir", "F&echar", false), &actions, "Playlists inteligentes salvas");
+        let (buttons, default) =
+            list_buttons(&extras("&Abrir", "F&echar", false), &actions, "Playlists inteligentes salvas");
         assert_eq!(texts(&buttons), ["&Abrir", "&Nova...", "&Editar...", "&Remover", "F&echar"]);
         assert_eq!(default, 0);
     }

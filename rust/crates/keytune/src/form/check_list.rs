@@ -17,7 +17,8 @@ use wxdragon::timer::Timer;
 fn changes(known: &mut Vec<bool>, now: &[bool]) -> Vec<(usize, bool)> {
     // Um item que ainda não se conhecia vale como desmarcado.
     let was = |index: usize| known.get(index).copied().unwrap_or(false);
-    let found: Vec<(usize, bool)> = now.iter().enumerate().filter(|(i, on)| was(*i) != **on).map(|(i, on)| (i, *on)).collect();
+    let found: Vec<(usize, bool)> =
+        now.iter().enumerate().filter(|(i, on)| was(*i) != **on).map(|(i, on)| (i, *on)).collect();
     known.clear();
     known.extend_from_slice(now);
     found
@@ -191,7 +192,9 @@ mod platform {
         if !window.is_null() {
             // SAFETY: a janela é da lista, criada e usada só nesta thread; a mensagem só liga
             // o estilo estendido das caixas.
-            unsafe { SendMessageW(window, LVM_SETEXTENDEDLISTVIEWSTYLE, LVS_EX_CHECKBOXES as usize, LVS_EX_CHECKBOXES) };
+            unsafe {
+                SendMessageW(window, LVM_SETEXTENDEDLISTVIEWSTYLE, LVS_EX_CHECKBOXES as usize, LVS_EX_CHECKBOXES)
+            };
         }
     }
 

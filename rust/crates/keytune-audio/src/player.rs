@@ -853,15 +853,29 @@ mod tests {
     #[test]
     fn only_picture_subtitles_are_images() {
         let (tracks, _) = parse_tracks(Some(TRACK_LIST));
-        let images: Vec<i64> =
-            tracks.iter().filter(|track| track.kind == "sub" && track.is_image_subtitle()).map(|track| track.id).collect();
+        let images: Vec<i64> = tracks
+            .iter()
+            .filter(|track| track.kind == "sub" && track.is_image_subtitle())
+            .map(|track| track.id)
+            .collect();
         // O PGS pelo formato e o quarto pela marca `image` do MPV; o SubRip, em qualquer caixa, é texto.
         assert_eq!(images, [2, 4]);
     }
 
     #[test]
     fn every_picture_codec_of_the_python_list_counts() {
-        for codec in ["hdmv_pgs_subtitle", "pgssub", "dvd_subtitle", "dvdsub", "vobsub", "dvb_subtitle", "dvbsub", "xsub", "dvb_teletext", " PGSSUB "] {
+        for codec in [
+            "hdmv_pgs_subtitle",
+            "pgssub",
+            "dvd_subtitle",
+            "dvdsub",
+            "vobsub",
+            "dvb_subtitle",
+            "dvbsub",
+            "xsub",
+            "dvb_teletext",
+            " PGSSUB ",
+        ] {
             let track = Track {
                 id: 1,
                 kind: "sub".to_owned(),

@@ -320,7 +320,10 @@ pub fn ask(parent: &dyn WxWidget) -> Option<Answer> {
     dialog.centre();
     let accepted = dialog.show_modal() == ID_OK;
     let answer = accepted.then(|| Answer {
-        mode: usize::try_from(modes.get_selection()).ok().and_then(|index| MODES.get(index)).map_or(Mode::Manual, |(mode, _)| *mode),
+        mode: usize::try_from(modes.get_selection())
+            .ok()
+            .and_then(|index| MODES.get(index))
+            .map_or(Mode::Manual, |(mode, _)| *mode),
         browser: browsers.get_selection().map(|index| index as usize),
         text: headers.get_value().trim().to_owned(),
         file: file.get_value().trim().to_owned(),
@@ -362,7 +365,10 @@ mod tests {
         let found = request(&answer(Mode::Browser, Some(0), "", ""));
         assert_eq!(found, Ok(Request::Browser(youtube::BROWSERS[0].0)));
         let last = youtube::BROWSERS.len() - 1;
-        assert_eq!(request(&answer(Mode::Browser, Some(last), "", "")), Ok(Request::Browser(youtube::BROWSERS[last].0)));
+        assert_eq!(
+            request(&answer(Mode::Browser, Some(last), "", "")),
+            Ok(Request::Browser(youtube::BROWSERS[last].0))
+        );
         let problem = "Selecione um navegador na lista antes de conectar.";
         assert_eq!(request(&answer(Mode::Browser, None, "texto", "arquivo")), Err(problem.into()));
         assert_eq!(request(&answer(Mode::Browser, Some(99), "", "")), Err(problem.into()));

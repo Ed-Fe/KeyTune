@@ -562,7 +562,8 @@ mod tests {
 
     #[test]
     fn an_opml_is_read_in_the_encodings_the_python_version_reads() {
-        let text = "<?xml version=\"1.0\"?><OPML><body><outline text=\"Programa Ação\" xmlUrl=\"https://a/f\"/></body></OPML>";
+        let text =
+            "<?xml version=\"1.0\"?><OPML><body><outline text=\"Programa Ação\" xmlUrl=\"https://a/f\"/></body></OPML>";
         let title = |bytes: &[u8]| parse_opml_bytes(bytes).unwrap().remove(0).title;
         assert_eq!(title(text.as_bytes()), "Programa Ação");
         let utf16: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();

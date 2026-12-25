@@ -370,7 +370,8 @@ mod tests {
         touch(&base.join("lista/dois.mp3"));
         let folder = base.join("lista");
         let sons = base.join("sons").to_string_lossy().into_owned();
-        let expand = |text: &str| expand_vars_with(text, |name| name.eq_ignore_ascii_case("KT_SONS").then(|| sons.clone()));
+        let expand =
+            |text: &str| expand_vars_with(text, |name| name.eq_ignore_ascii_case("KT_SONS").then(|| sons.clone()));
         let found = |entry: &str| resolve_entry(&folder, entry, expand);
         let place = |path: PathBuf| path.to_string_lossy().into_owned();
         assert_eq!(found("%KT_SONS%\\um.mp3"), Some(place(base.join("sons/um.mp3"))));

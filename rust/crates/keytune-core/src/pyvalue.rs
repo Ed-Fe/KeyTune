@@ -104,7 +104,8 @@ fn py_repr(value: &Value) -> String {
         Value::String(text) => string_repr(text),
         Value::Array(items) => format!("[{}]", items.iter().map(py_repr).collect::<Vec<_>>().join(", ")),
         Value::Object(map) => {
-            let pairs: Vec<String> = map.iter().map(|(key, item)| format!("{}: {}", string_repr(key), py_repr(item))).collect();
+            let pairs: Vec<String> =
+                map.iter().map(|(key, item)| format!("{}: {}", string_repr(key), py_repr(item))).collect();
             format!("{{{}}}", pairs.join(", "))
         }
     }
@@ -201,7 +202,10 @@ mod tests {
             (json!(true), "True"),
             (json!(null), "None"),
             (json!([1, 2]), "[1, 2]"),
-            (json!(["a", "it's", "say \"x\"", "a\nb", null, true, 1.0]), "['a', \"it's\", 'say \"x\"', 'a\\nb', None, True, 1.0]"),
+            (
+                json!(["a", "it's", "say \"x\"", "a\nb", null, true, 1.0]),
+                "['a', \"it's\", 'say \"x\"', 'a\\nb', None, True, 1.0]",
+            ),
             (json!({"k": [1]}), "{'k': [1]}"),
         ] {
             assert_eq!(py_str(&value), expected, "{value}");

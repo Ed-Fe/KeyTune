@@ -7,8 +7,8 @@ use keytune_core::i18n::{tr, trn};
 use keytune_core::tr;
 use keytune_net::account::Account;
 use keytune_net::music::{self, List};
-use keytune_net::yt_mixes::{self, Content};
 use keytune_net::youtube::{self, Source, Video};
+use keytune_net::yt_mixes::{self, Content};
 
 use crate::app::{App, Notice};
 use crate::dialogs;
@@ -233,7 +233,10 @@ mod tests {
     fn a_link_from_any_site_that_names_a_list_opens_it_as_a_playlist() {
         assert_eq!(playlist_id_in("https://example.com/?list=PLabc123"), Some("PLabc123".into()));
         assert_eq!(playlist_id_in("https://youtu.be/dQw4w9WgXcQ?list=PLabc123&t=5"), Some("PLabc123".into()));
-        assert_eq!(playlist_id_in("  https://invidious.example/watch?v=x&list=&list=PLdef456#a  "), Some("PLdef456".into()));
+        assert_eq!(
+            playlist_id_in("  https://invidious.example/watch?v=x&list=&list=PLdef456#a  "),
+            Some("PLdef456".into())
+        );
         assert_eq!(playlist_id_in("https://example.com/watch?v=dQw4w9WgXcQ"), None);
         assert_eq!(playlist_id_in("https://example.com/?list="), None);
         // Sem endereço completo, ou só o id solto, não é link.

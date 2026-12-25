@@ -69,7 +69,9 @@ pub enum Field<'a> {
     },
     /// Uma fileira de botões que a janela liga depois, cada um pela chave dele:
     /// a chave, o texto e a ajuda.
-    Buttons { buttons: &'a [(&'static str, &'a str, &'a str)] },
+    Buttons {
+        buttons: &'a [(&'static str, &'a str, &'a str)],
+    },
     /// Um botão que faz algo na hora, sem fechar a janela.
     Action {
         label: &'a str,
