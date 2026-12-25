@@ -1,14 +1,59 @@
 //! A tela de boas-vindas: o passo a passo das páginas e quando ela aparece sozinha.
 //!
 //! Igual a `welcome/dialog.py` e a `_show_welcome_screen_if_first_run` de
-//! `frames/ui.py`. Os textos das páginas ficam em `keytune/src/help/welcome.rs`.
+//! `frames/ui.py`, com os textos das páginas.
 
 use std::time::Duration;
 
+use keytune_core::i18n::tr;
 use keytune_core::tr;
 
 /// O mais que se espera o som de boas-vindas acabar antes de abrir a tela.
 pub const MAX_SOUND_WAIT: Duration = Duration::from_secs(4);
+
+/// Uma página do tutorial.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Page {
+    /// O título que aparece no alto da tela e no indicador.
+    pub title: String,
+    /// O nome do campo de leitura, falado pelo leitor de tela.
+    pub name: String,
+    pub text: String,
+}
+
+/// As quatro páginas do tutorial, na ordem em que aparecem.
+pub fn pages() -> Vec<Page> {
+    vec![
+        Page {
+            title: tr("Sobre o KeyTune"),
+            name: tr("Sobre o KeyTune"),
+            text: tr(
+                "O KeyTune é um player de áudio e vídeo pensado para ser usado inteiramente pelo teclado e para funcionar bem com leitores de tela. Não é preciso usar o mouse em nenhum momento.\n\nVocê pode abrir arquivos de mídia, pastas e playlists, organizar tudo em abas e, opcionalmente, conectar sua conta do YouTube para tocar suas playlists e sua biblioteca.\n\nAs próximas páginas mostram como a interface é organizada, quais recursos estão disponíveis e onde encontrar ajuda sempre que precisar.",
+            ),
+        },
+        Page {
+            title: tr("Interface"),
+            name: tr("Como a interface é organizada"),
+            text: tr(
+                "A janela principal é dividida em algumas áreas:\n\nAbas, na parte de cima: cada aba é uma playlist aberta. Use Ctrl+Tab e Ctrl+Shift+Tab para alternar entre elas, e Ctrl+T para criar uma nova.\n\nLista de itens, à esquerda em cada aba: mostra os arquivos da playlist atual ou os itens de uma pasta. Use as setas para navegar, Enter para tocar ou abrir, e Tab para mover o foco entre a lista e o player.\n\nÁrea do player, à direita: mostra o vídeo quando houver, ou apenas indica que o áudio está tocando. O controle de reprodução é feito por teclado: Espaço para tocar ou pausar, setas esquerda/direita para avançar ou voltar, e setas para cima/baixo para o volume.\n\nBarra de tempo e barra de status, na parte de baixo: mostram o andamento da mídia atual e mensagens rápidas sobre as ações realizadas.",
+            ),
+        },
+        Page {
+            title: tr("Recursos do player"),
+            name: tr("Recursos principais do KeyTune"),
+            text: tr(
+                "Além de tocar arquivos locais, o KeyTune tem alguns recursos que podem ser úteis:\n\nPlaylists: crie, salve e reabra playlists em abas separadas, com embaralhar e modos de repetição configuráveis.\n\nEqualizador: ajuste a resposta de frequência da reprodução e salve seus próprios presets pelo menu Reprodução.\n\nYouTube Music (opcional): conecte sua conta para abrir suas playlists, curtir faixas e tocar conteúdo relacionado automaticamente ao fim de uma playlist.\n\nPreferências: em Configurações > Preferências é possível ajustar volume padrão, crossfade, restauração de sessão, anúncios do leitor de tela e mais.",
+            ),
+        },
+        Page {
+            title: tr("Atalhos e ajuda"),
+            name: tr("Onde encontrar ajuda"),
+            text: tr(
+                "A qualquer momento, pressione F1 para abrir uma ajuda rápida com a lista completa de atalhos de teclado do KeyTune.\n\nPara uma explicação mais detalhada de todos os recursos, abra o manual do usuário. Os dois também estão disponíveis pelo menu Ajuda.",
+            ),
+        },
+    ]
+}
 
 /// A tela aparece sozinha só até a primeira vez ser concluída.
 pub fn shows_on_start(completed: bool) -> bool {
@@ -104,6 +149,16 @@ mod tests {
         let mut wizard = Wizard::new(4);
         wizard.next();
         assert_eq!(wizard.indicator("Interface"), "Página 2 de 4: Interface");
+    }
+
+    #[test]
+    fn the_tutorial_has_four_pages_with_their_names() {
+        let found = pages();
+        let titles: Vec<&str> = found.iter().map(|page| page.title.as_str()).collect();
+        assert_eq!(titles, ["Sobre o KeyTune", "Interface", "Recursos do player", "Atalhos e ajuda"]);
+        assert_eq!(found[1].name, "Como a interface é organizada");
+        assert!(found[3].text.starts_with("A qualquer momento, pressione F1"));
+        assert!(found.iter().all(|page| !page.name.is_empty() && !page.text.contains("  ")));
     }
 
     #[test]

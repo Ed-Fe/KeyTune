@@ -15,4 +15,5 @@ pub mod probe;
 pub mod pytext;
 pub mod report;
 pub mod results;
+pub mod shortcuts_help;
 pub mod welcome;
