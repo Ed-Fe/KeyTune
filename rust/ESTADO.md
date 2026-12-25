@@ -16,7 +16,7 @@ YouTube, MPV real, instalador, NVDA) está na terceira.
 | 4. Player | Escrita | Uso pelo teclado em teste automático e teclas ao acaso; a passagem entre faixas (volume, mudo do SponsorBlock, pular silêncio) foi revisada e tem testes sem MPV |
 | 5. Biblioteca | Pronta no código | Testes do banco e uso pelo teclado; editor de tags escolhe uma faixa da seleção |
 | 6. Rádio, podcasts e letras | Pronta no código | Leitura das respostas testada; consulta de verdade no GitHub; cadastro no diretório e mescla de idiomas |
-| 7. YouTube | Pronta no código: busca, link, reprodução, conta, comentários, respostas, posts e capítulos como níveis da aba, mixes, canal, transcrição, chat ao vivo, notificações, inscrições, SponsorBlock, playlists da conta, histórico, Shorts | Busca conferida de verdade; o resto só com respostas de exemplo e testes de funções puras. Falta uma conta de verdade |
+| 7. YouTube | Pronta no código: busca, link, reprodução, conta, comentários, respostas, posts e capítulos como níveis da aba, mixes, canal, transcrição, chat ao vivo, notificações, inscrições, SponsorBlock, playlists da conta, histórico, Shorts | Busca e conta conferidas de verdade (25/12/2026, veja abaixo); o resto só com respostas de exemplo e testes de funções puras |
 | 8. Downloads, conversão e AutoDJ | Pronta no código | Conversões feitas com o FFmpeg de verdade; análise de batidas e mistura do AutoDJ testadas com áudio gerado; os pedidos ao yt-dlp conferidos, sem um download de verdade |
 | 9. Plugins | Pronta no código | Gerenciador, marketplace, instalação e chamadas `media.*` e `youtube_music.*` testados em funções puras; o runtime portátil entra no pacote |
 | 10. Instalador e atualização | Escrita (verificação, download, instalador silencioso, cópia portátil, associações, roteador de links, instância única) | Funções puras, testes com registro de mentira e atualização completa contra um servidor local. O `.iss`, a instalação, a atualização por cima, a desinstalação e o zip portátil são conferidos só no CI do GitHub (`rust.yml`); neste PC não há Inno Setup |
@@ -61,7 +61,10 @@ Python e conferência com conta ou leitor de tela:
 - **Revisão a fundo ainda não feita** nas janelas da biblioteca (busca, histórico,
   retrospectiva do ano, playlists inteligentes), no editor de tags e na rádio rápida.
 - **Instalador**: o `KeyTune.exe` não tem ícone nem versão em "Detalhes" (só o manifesto é
-  embutido); `docs/update-testing.md` ainda descreve só o instalador do Python.
+  embutido); `docs/update-testing.md` ainda descreve só o instalador do Python. O
+  `installer/keytune.iss` (Python) tem as linhas `OpenWithProgids` com `ValueType: none`, que
+  só criam a chave e não o valor, então o KeyTune não entra em "Abrir com"; o do Rust foi
+  corrigido e o do Python não foi mexido.
 
 ## Já visto funcionando (24/12/2026)
 
@@ -79,13 +82,31 @@ abre, Tab passa por preset, descrição, novo, salvar cópia e efeito, e Esc fec
 tocam: Espaço marca e desmarca, "1 de 26"), o menu de contexto da lista (Shift+F10), a janela
 "Conectar ao YouTube" (uma janela só, "Conexão com o YouTube Music cancelada." ao sair) e os
 podcasts (busca "tecnologia": 48 itens, entrar no podcast: 195 episódios, Backspace volta).
-O teste de teclado do GitHub (Windows) também passa, com o MPV de verdade.
+
+Em 25/12/2026 o programa foi aberto com uma conta de verdade do YouTube (cookies copiados
+para uma pasta isolada; nada da pasta de dados da pessoa foi mexido por isso). Funcionaram:
+a lista do YouTube (8 itens), Canais inscritos (50), um canal (as 8 linhas e a lista de
+vídeos), Vídeos curtidos, Histórico, Vídeos das
+inscrições e Notificações (50 itens cada), "Para você no YouTube Music" (11), "Suas playlists
+e mixes" (as mixes aparecem), Ver detalhes, a mensagem de vídeo sem capítulos e sem legenda,
+os comentários como nível da aba (50 itens, respostas com a Seta para a direita, Backspace
+volta na mesma linha, Enter abre o comentário em leitura, ordem "mais recentes"), escrever,
+editar e apagar um comentário (com a pergunta antes de apagar), Salvar e Tirar de Assistir
+mais tarde, e criar uma playlist privada, pôr uma faixa nela, tirar e excluir. Tudo o que
+foi publicado foi desfeito no mesmo teste. Dois erros saíram e foram corrigidos: tirar o
+último vídeo de uma lista deixava o leitor mudo (agora fala "Assistir mais tarde: nenhum
+item.") e os scripts do YouTube.js que o KeyTune em Python instalou em `resources` são
+velhos demais (sem `playback/account_stream.mjs`): o Rust os ignora e usa os que vêm ao
+lado do programa, então só uma versão de desenvolvimento, sem a pasta `youtubejs` ao lado,
+fica sem a conta.
 
 ## O que nunca foi visto funcionando
 
-- Nenhuma conta de verdade do YouTube foi usada: escrever, responder, avaliar, editar,
-  apagar, votar, ordem "mais recentes", mixes e posts só passaram por testes de funções
-  puras.
+- Com a conta do YouTube, não foram feitos de propósito (mexem no que outras pessoas veem
+  ou na conta): responder, curtir e descurtir (comentário, vídeo), votar em enquete,
+  inscrever e cancelar a inscrição, enviar trecho ao SponsorBlock, escrever no chat ao vivo
+  e tocar um vídeo (entra no histórico). Também faltam Recomendados, Shorts, as Curtidas e o
+  Histórico do YouTube Music, e tocar uma mix.
 - AutoDJ, conversão, tags, letras, bandeja e o player rápido não foram percorridos com o
   NVDA; só os testes automáticos passaram por eles.
 - O instalador compilado, a instalação, a atualização por cima de um programa aberto e a

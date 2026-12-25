@@ -362,7 +362,7 @@ O que ainda falta a uma pessoa conferir está nas listas abaixo, por área.
 11. Abra um link do YouTube entre aspas pela linha de comando ou pelo Explorer e confirme que ele abre normalmente na instância que já está aberta.
 
 ## Terceira rodada (24/12/2026): o que ainda precisa de uma pessoa
-Os itens abaixo vieram da terceira rodada de trabalho. Já foram vistos neste PC, com o NVDA: o equalizador como aba, as listas de caixas de Preferências, o menu de contexto da lista, a janela Conectar ao YouTube e a busca de podcasts. O resto, principalmente tudo o que precisa de conta do YouTube, ainda não.
+Os itens abaixo vieram da terceira rodada de trabalho. Já foram vistos neste PC, com o NVDA: o equalizador como aba, as listas de caixas de Preferências, o menu de contexto da lista, a janela Conectar ao YouTube e a busca de podcasts. Em 25/12/2026 também foram vistos, com uma conta de verdade: comentários e respostas como níveis da aba (itens 1, 2, 3 e 6), escrever, editar e apagar um comentário, Salvar e Tirar de Assistir mais tarde, mixes em "Suas playlists e mixes" (item 11), detalhes, capítulos e transcrição. O resto não: curtir, responder, votar, inscrever, SponsorBlock, chat ao vivo e tocar um vídeo da conta.
 
 ### Instalador, atualização e zip portátil (conferidos no CI; a pessoa confere o resultado)
 1. Rode o KeyTune-Setup.exe do artefato KeyTune-Rust-instalador-teste (sem /VERYSILENT) com o NVDA ligado e confira se a escolha de idioma, a pasta de destino e a lista de tarefas são lidas com nome e estado (marcado/desmarcado).
