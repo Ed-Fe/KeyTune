@@ -98,8 +98,18 @@ fn with<R>(action: impl FnOnce(&mut Watch) -> R) -> R {
 }
 
 /// Se o player está com uma transmissão ao vivo do YouTube.
-fn is_live_video(player: &Player) -> bool {
+pub fn is_live_video(player: &Player) -> bool {
     player.live && player.path.as_deref().is_some_and(|path| youtube_video_id(path).is_some())
+}
+
+/// O que dizer quando a mídia começa: o que a pessoa pediu e, sem pedido, que é uma transmissão ao vivo.
+pub fn start_announcement(requested: Option<String>, player: &Player) -> Option<String> {
+    requested.or_else(|| is_live_video(player).then(|| tr("Transmissão ao vivo.")))
+}
+
+/// A linha da barra de status de quem toca agora: "Ao vivo: nome" numa transmissão, "Tocando: nome" no resto.
+pub fn playing_status(player: &Player, name: &str) -> String {
+    if is_live_video(player) { tr!("Ao vivo: {name}", name = name) } else { tr!("Tocando: {name}", name = name) }
 }
 
 fn player_and_path(app: &App) -> (Player, Option<String>, usize) {
@@ -283,12 +293,26 @@ mod tests {
         assert_eq!(explain_failure("Video unavailable"), "Video unavailable");
     }
 
+    fn player(live: bool, path: &str) -> Player {
+        Player { live, path: Some(path.to_owned()), ..Player::default() }
+    }
+
     #[test]
     fn only_a_youtube_live_is_followed() {
-        let player = |live, path: &str| Player { live, path: Some(path.to_owned()), ..Player::default() };
         assert!(is_live_video(&player(true, "https://www.youtube.com/watch?v=dQw4w9WgXcQ")));
         assert!(!is_live_video(&player(false, "https://www.youtube.com/watch?v=dQw4w9WgXcQ")));
         assert!(!is_live_video(&player(true, "http://radio.example/stream")));
         assert!(!is_live_video(&Player { live: true, ..Player::default() }));
+    }
+
+    #[test]
+    fn a_live_stream_is_announced_and_shown_as_live_unless_the_person_asked_for_something_else() {
+        let live = player(true, "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+        let recorded = player(false, "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+        assert_eq!(start_announcement(None, &live).as_deref(), Some("Transmissão ao vivo."));
+        assert_eq!(start_announcement(Some("Tocando Jornal.".to_owned()), &live).as_deref(), Some("Tocando Jornal."));
+        assert_eq!(start_announcement(None, &recorded), None);
+        assert_eq!(playing_status(&live, "Jornal"), "Ao vivo: Jornal");
+        assert_eq!(playing_status(&recorded, "Aula"), "Tocando: Aula");
     }
 }

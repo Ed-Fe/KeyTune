@@ -226,7 +226,8 @@ impl App {
                     let mut state = self.state.borrow_mut();
                     state.attempt.failures = 0;
                     state.last_chapter = None;
-                    state.attempt.announcement.take()
+                    // Sem pedido da pessoa, uma transmissão ao vivo diz que é uma.
+                    crate::yt_live_stream::start_announcement(state.attempt.announcement.take(), &state.player())
                 };
                 if let Some(text) = text {
                     self.announce(text, Notice::TrackChange);
@@ -596,7 +597,8 @@ impl App {
             state.playing_mut().remember_position(0, true);
             state.last_chapter = None;
             state.attempt.automatic = false;
-            (state.playing_tab, state.attempt.announcement.take())
+            let requested = state.attempt.announcement.take();
+            (state.playing_tab, crate::yt_live_stream::start_announcement(requested, &state.player()))
         };
         if let Some(text) = text {
             self.announce(text, Notice::TrackChange);
@@ -1001,11 +1003,16 @@ impl App {
     }
 
     pub fn show_playing_status(&self) {
-        let (name, paused) = {
+        let (name, player) = {
             let state = self.state.borrow();
-            (label(state.playing()), state.player().paused)
+            (label(state.playing()), state.player())
         };
-        self.status(&if paused { tr!("Pausado: {name}", name = name) } else { tr!("Tocando: {name}", name = name) });
+        let text = if player.paused {
+            tr!("Pausado: {name}", name = name)
+        } else {
+            crate::yt_live_stream::playing_status(&player, &name)
+        };
+        self.status(&text);
     }
 
     /// Duas vezes por segundo: a barra de tempo e o que depende da posição.
