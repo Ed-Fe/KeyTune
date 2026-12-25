@@ -286,10 +286,10 @@ impl App {
 
     /// Mostra na lista o favorito e as estrelas de cada item.
     pub fn refresh_marks(&self, tab: usize) {
-        let (paths, revision) = {
+        let (paths, revision, rows) = {
             let state = self.state.borrow();
             let Some(tab) = state.tabs.get(tab) else { return };
-            (tab.playlist.items().to_vec(), tab.playlist.revision())
+            (tab.playlist.items().to_vec(), tab.playlist.revision(), tab.rows.clone())
         };
         if paths.is_empty() {
             return;
@@ -305,6 +305,8 @@ impl App {
             },
             move |app, marks| {
                 let state = app.state.borrow();
+                // A aba pode ter fechado, e as outras mudam de lugar: ela é achada pelas linhas dela.
+                let Some(tab) = crate::files::position_of(state.tabs.iter().map(|tab| &tab.rows), &rows) else { return };
                 // A lista mudou nesse meio tempo: outra consulta vem a caminho.
                 let Some(tab) = state.tabs.get(tab).filter(|tab| tab.playlist.revision() == revision) else { return };
                 let marks: HashMap<usize, String> = marks
