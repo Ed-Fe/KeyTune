@@ -1,0 +1,24 @@
+[package]
+name = "keytune-plugins"
+description = "Plugins e marketplace do KeyTune: manifestos, pacotes, processos e telas portáteis."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+keytune-core = { path = "../keytune-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = "0.11.3"
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "platform-verifier"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+# Um processo de plugin de mentira, para os testes do protocolo sem Python.
+[[bin]]
+name = "keytune-fake-plugin-worker"
+path = "src/bin/fake_worker.rs"
+test = false
+doc = false

@@ -1,0 +1,12 @@
+//! Plugins e marketplace do KeyTune, sem tela.
+//!
+//! Repete o comportamento de `src/player/plugins` da versão em Python: os
+//! mesmos manifestos, a mesma pasta de plugins, o mesmo `registry.json`, as
+//! mesmas verificações de pacote e o mesmo protocolo com o processo do plugin.
+
+pub mod contract;
+pub mod manifest;
+pub mod registry;
+mod strict_json;
+mod url;
+mod util;
