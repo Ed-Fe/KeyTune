@@ -6,7 +6,7 @@
 
 mod available;
 mod download;
-mod reader;
+pub(crate) mod reader;
 mod texts;
 
 use std::path::Path;

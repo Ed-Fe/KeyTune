@@ -66,7 +66,9 @@ impl TopicReader {
         let style =
             TreeCtrlStyle::HasButtons | TreeCtrlStyle::LinesAtRoot | TreeCtrlStyle::HideRoot | TreeCtrlStyle::Single;
         let tree = TreeCtrl::builder(parent).with_style(style).with_size(Size::new(240, 230)).build();
-        tree.set_accessibility_label(&tr("Conteúdo"));
+        let tree_name = tr("Conteúdo");
+        tree.set_name(&tree_name);
+        tree.set_accessibility_label(&tree_name);
         index.add(&label, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Top | SizerFlag::Expand, MARGIN);
         index.add(&tree, 1, SizerFlag::All | SizerFlag::Expand, MARGIN);
         body.add_sizer(&index, 1, SizerFlag::Expand, 0);
@@ -78,7 +80,9 @@ impl TopicReader {
         let text =
             TextCtrl::builder(parent).with_value(empty_text).with_style(style).with_size(Size::new(380, 230)).build();
         // O nome do campo é o do rótulo, sem o atalho.
-        text.set_accessibility_label(&label.replace('&', ""));
+        let text_name = label.replace('&', "");
+        text.set_name(&text_name);
+        text.set_accessibility_label(&text_name);
         text.set_insertion_point(0);
         reading.add(&caption, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Top | SizerFlag::Expand, MARGIN);
         reading.add(&text, 1, SizerFlag::All | SizerFlag::Expand, MARGIN);

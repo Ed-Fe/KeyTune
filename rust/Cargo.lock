@@ -909,6 +909,7 @@ dependencies = [
  "keytune-core",
  "keytune-net",
  "keytune-tasks",
+ "keytune-update",
  "log",
  "regex",
  "serde_json",

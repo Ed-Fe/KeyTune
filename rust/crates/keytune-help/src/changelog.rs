@@ -4,18 +4,18 @@
 //! `2.1.0.es.md` são as traduções. `unreleased.md` guarda o que ainda não foi
 //! lançado e não vai para o pacote.
 //!
-//! Igual a `changelog/service.py`, `changelog_topics.py` e a
-//! `release_notes_to_plain_text` de `update/service.py`.
+//! Igual a `changelog/service.py`. Os tópicos e o texto simples das notas são os
+//! de `keytune_update::notes`, os mesmos da janela de atualização.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use keytune_core::i18n::{SOURCE_LANGUAGE, tr};
+pub use keytune_update::notes::{Topic, parse_topics, release_notes_to_plain_text};
 use regex::Regex;
 
 use crate::docs;
-use crate::pytext::{splitlines, strip_bold, strip_marks_after_non_word};
 
 pub const UNRELEASED: &str = "unreleased";
 
@@ -33,21 +33,6 @@ fn date_heading_pattern() -> &'static Regex {
     pattern(&CELL, r"^##\s*\[[^\]]+\](?:\s*-\s*(?P<date>\S+))?")
 }
 
-fn topic_pattern() -> &'static Regex {
-    static CELL: OnceLock<Regex> = OnceLock::new();
-    pattern(&CELL, r"^[ \t]{0,3}(#{3,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$")
-}
-
-fn version_pattern() -> &'static Regex {
-    static CELL: OnceLock<Regex> = OnceLock::new();
-    pattern(&CELL, r"^[ \t]{0,3}#{1,2}[ \t]+")
-}
-
-fn fence_pattern() -> &'static Regex {
-    static CELL: OnceLock<Regex> = OnceLock::new();
-    pattern(&CELL, r"^[ \t]{0,3}(`{3,}|~{3,})")
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChangelogEntry {
     pub version: String,
@@ -58,6 +43,11 @@ pub struct ChangelogEntry {
 impl ChangelogEntry {
     pub fn is_unreleased(&self) -> bool {
         self.version == UNRELEASED
+    }
+
+    /// O Markdown do arquivo, como está: é dele que saem os tópicos.
+    pub fn read_markdown(&self) -> std::io::Result<String> {
+        std::fs::read_to_string(&self.path)
     }
 
     /// O texto do arquivo, sem as marcas do Markdown.
@@ -124,131 +114,6 @@ fn read_date(path: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// Um tópico das notas: o título, as linhas dele e os tópicos de dentro.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Topic {
-    pub title: String,
-    pub lines: Vec<String>,
-    pub children: Vec<Topic>,
-}
-
-impl Topic {
-    pub fn new(title: &str, lines: &[&str]) -> Self {
-        Self {
-            title: title.to_owned(),
-            lines: lines.iter().map(|line| (*line).to_owned()).collect(),
-            children: Vec::new(),
-        }
-    }
-
-    pub fn body(&self) -> String {
-        self.lines.join("\n").trim().to_owned()
-    }
-
-    /// O título na árvore: sem marcas do Markdown.
-    pub fn display_title(&self) -> String {
-        let plain = release_notes_to_plain_text(&self.title);
-        if plain.is_empty() { self.title.clone() } else { plain }
-    }
-
-    /// O texto lido ao escolher o tópico; `empty` quando não há nada a ler.
-    pub fn display_text(&self, empty: &str) -> String {
-        let text = release_notes_to_plain_text(&self.body());
-        if text.is_empty() && !self.children.is_empty() {
-            return tr("Abra este item na árvore e escolha um tópico para ler as mudanças.");
-        }
-        if text.is_empty() { empty.to_owned() } else { text }
-    }
-}
-
-struct Node {
-    topic: Topic,
-    children: Vec<usize>,
-}
-
-fn build(nodes: &[Node], index: usize) -> Topic {
-    let mut topic = nodes[index].topic.clone();
-    topic.children = nodes[index].children.iter().map(|child| build(nodes, *child)).collect();
-    topic
-}
-
-/// A estrutura das notas: cada `###` ou mais fundo abre um tópico, dentro do anterior que for mais raso.
-pub fn parse_topics(markdown: &str) -> Topic {
-    let mut nodes = vec![Node { topic: Topic::default(), children: Vec::new() }];
-    let mut stack: Vec<(usize, usize)> = vec![(0, 0)];
-    let mut fence = String::new();
-    for line in splitlines(markdown) {
-        if let Some(marker) = fence_pattern().captures(line) {
-            let run = &marker[1];
-            let end = marker.get(0).map_or(0, |whole| whole.end());
-            if fence.is_empty() {
-                fence = run.to_owned();
-            } else if run.starts_with(&fence[..1]) && run.len() >= fence.len() && line[end..].trim().is_empty() {
-                fence.clear();
-            }
-            push_line(&mut nodes, &stack, line);
-            continue;
-        }
-        let heading = if fence.is_empty() { topic_pattern().captures(line) } else { None };
-        match heading.filter(|found| !found[2].trim().is_empty()) {
-            Some(found) => {
-                let level = found[1].len();
-                while stack.last().is_some_and(|(open, _)| *open >= level) {
-                    stack.pop();
-                }
-                nodes.push(Node {
-                    topic: Topic { title: found[2].trim().to_owned(), ..Topic::default() },
-                    children: Vec::new(),
-                });
-                let created = nodes.len() - 1;
-                if let Some((_, parent)) = stack.last() {
-                    nodes[*parent].children.push(created);
-                }
-                stack.push((level, created));
-            }
-            None if !fence.is_empty() || !version_pattern().is_match(line) => push_line(&mut nodes, &stack, line),
-            None => {}
-        }
-    }
-    build(&nodes, 0)
-}
-
-fn push_line(nodes: &mut [Node], stack: &[(usize, usize)], line: &str) {
-    if let Some((_, current)) = stack.last() {
-        nodes[*current].topic.lines.push(line.to_owned());
-    }
-}
-
-/// As notas de uma versão em texto simples, sem as marcas do Markdown.
-pub fn release_notes_to_plain_text(notes: &str) -> String {
-    static STEPS: OnceLock<Vec<(Regex, &'static str)>> = OnceLock::new();
-    let text = notes.trim();
-    if text.is_empty() {
-        return String::new();
-    }
-    let steps = STEPS.get_or_init(|| {
-        [
-            (r"(?m)^[ \t]{0,3}#{1,6}[ \t]*", ""),
-            (r"(?m)^\s*>\s?", ""),
-            (r"(?m)^\s*```.*$", ""),
-            (r"\[([^\]]+)\]\(([^)]+)\)", "${1} (${2})"),
-            (r"`([^`\r\n]+)`", "${1}"),
-        ]
-        .into_iter()
-        .map(|(source, replacement)| (Regex::new(source).expect("regex das notas"), replacement))
-        .collect()
-    });
-    let mut text = text.to_owned();
-    for (expression, replacement) in steps {
-        text = expression.replace_all(&text, *replacement).into_owned();
-    }
-    let text = strip_bold(&text);
-    let text = strip_marks_after_non_word(&text);
-    static VERSION: OnceLock<Regex> = OnceLock::new();
-    let text = pattern(&VERSION, r"(?m)^\[(\d+(?:\.\d+)*)\]").replace_all(&text, "${1}").into_owned();
-    splitlines(&text).iter().map(|line| line.trim_end()).collect::<Vec<_>>().join("\n").trim().to_owned()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -310,6 +175,17 @@ mod tests {
     }
 
     #[test]
+    fn the_topics_come_from_the_markdown_and_not_from_the_plain_text() {
+        let folder = sample();
+        let entries = list_entries("pt_BR", &[folder.path().to_path_buf()]);
+        let version = entries.iter().find(|entry| entry.version == "1.10.0").unwrap();
+        let topics = parse_topics(&version.read_markdown().unwrap());
+        assert_eq!(topics.children[0].title, "Corrigido");
+        // Sem os `###`, a versão não tem mais tópicos para a árvore.
+        assert!(parse_topics(&version.read_text().unwrap()).children.is_empty());
+    }
+
+    #[test]
     fn labels_say_what_each_version_is() {
         let mut entry = ChangelogEntry { version: "3.0.0".into(), date: "2026-12-05".into(), path: PathBuf::new() };
         assert_eq!(entry.label(), "3.0.0 (2026-12-05)");
@@ -317,68 +193,6 @@ mod tests {
         assert_eq!(entry.label(), "3.0.0");
         entry.version = UNRELEASED.into();
         assert_eq!(entry.label(), "Não lançado");
-    }
-
-    #[test]
-    fn groups_use_heading_level_and_keep_their_own_text() {
-        let topics = parse_topics(
-            "Notas de teste.\n\n## [3.0.0] - 2026-12-05\n\nIntrodução.\n\n### Adicionado\n\nNota geral.\n\n\
-             #### Reprodução\n- Mude uma opção.\n  Continue por aqui.\n\n#### KeyTube\n- Outro item.\n\n\
-             ### Corrigido\n- Uma falha.",
-        );
-        assert!(topics.body().contains("Notas de teste.\n\n"));
-        assert!(topics.body().contains("Introdução."));
-        assert!(!topics.body().contains("3.0.0"));
-        let [added, fixed] = &topics.children[..] else { panic!("{:?}", topics.children) };
-        assert_eq!((added.title.as_str(), added.body().as_str()), ("Adicionado", "Nota geral."));
-        let names: Vec<&str> = added.children.iter().map(|child| child.title.as_str()).collect();
-        assert_eq!(names, ["Reprodução", "KeyTube"]);
-        assert!(added.children[0].body().contains("\n  Continue por aqui."));
-        assert_eq!((fixed.title.as_str(), fixed.body().as_str()), ("Corrigido", "- Uma falha."));
-    }
-
-    #[test]
-    fn flat_notes_still_read_as_plain_notes() {
-        let markdown = "Resumo antigo.\n\n- Primeira mudança.\n- Segunda mudança.";
-        let topics = parse_topics(markdown);
-        assert_eq!(topics.body(), markdown);
-        assert!(topics.children.is_empty());
-    }
-
-    #[test]
-    fn fenced_headings_do_not_create_topics() {
-        let topics = parse_topics("### Código C#\n~~~markdown\n### Literal\n~~~\n\n### A seguir ###\nTexto");
-        let names: Vec<&str> = topics.children.iter().map(|topic| topic.title.as_str()).collect();
-        assert_eq!(names, ["Código C#", "A seguir"]);
-        assert!(topics.children[0].body().contains("### Literal"));
-    }
-
-    #[test]
-    fn plain_text_drops_the_marks() {
-        assert_eq!(release_notes_to_plain_text(""), "");
-        assert_eq!(release_notes_to_plain_text("   \n "), "");
-        let notes = "## [2.0.0] - 2026-01-01\n\n### Novo\n\n- **Negrito**: use `Ctrl+O`, veja [o manual](https://x.org/a).\n- Um *itálico* e snake_case.\n> citação\n";
-        assert_eq!(
-            release_notes_to_plain_text(notes),
-            "2.0.0 - 2026-01-01\n\nNovo\n\n- Negrito: use Ctrl+O, veja o manual (https://x.org/a).\n- Um itálico e snake_case.\ncitação"
-        );
-        assert_eq!(release_notes_to_plain_text("[1.2.3] lançado"), "1.2.3 lançado");
-    }
-
-    #[test]
-    fn the_title_of_a_topic_loses_its_marks() {
-        let topic = Topic::new("**Novo** em `Ctrl+O`", &[]);
-        assert_eq!(topic.display_title(), "Novo em Ctrl+O");
-        assert_eq!(Topic::new("", &[]).display_title(), "");
-    }
-
-    #[test]
-    fn a_topic_without_text_points_at_its_children() {
-        let mut parent = Topic::new("Pai", &[""]);
-        assert_eq!(parent.display_text("Vazio."), "Vazio.");
-        parent.children.push(Topic::new("Filho", &["texto"]));
-        assert_eq!(parent.display_text("Vazio."), "Abra este item na árvore e escolha um tópico para ler as mudanças.");
-        assert_eq!(parent.children[0].display_text("Vazio."), "texto");
     }
 
     #[test]
