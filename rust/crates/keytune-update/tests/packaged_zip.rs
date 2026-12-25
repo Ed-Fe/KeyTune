@@ -14,7 +14,10 @@ use std::path::PathBuf;
 use keytune_update::portable::{self, ApplyOptions, RealSteps};
 
 fn package() -> PathBuf {
-    let path = PathBuf::from(std::env::var_os("KEYTUNE_PORTABLE_ZIP").expect("KEYTUNE_PORTABLE_ZIP deve apontar para o KeyTune-Portable.zip"));
+    let path = PathBuf::from(
+        std::env::var_os("KEYTUNE_PORTABLE_ZIP")
+            .expect("KEYTUNE_PORTABLE_ZIP deve apontar para o KeyTune-Portable.zip"),
+    );
     assert!(path.is_file(), "{} não existe", path.display());
     path
 }
@@ -63,7 +66,10 @@ fn the_portable_zip_has_the_program_the_updater_and_the_plugin_runtime() {
         assert!(!name.starts_with("data/") && !name.starts_with("_internal/"), "{name} não pode ir no zip portátil");
         assert!(!name.contains('\\'), "{name}: o zip usa barra normal");
     }
-    assert_eq!(files["runtime-sha256.json"], files["portable_plugins/runtime-sha256.json"], "as duas cópias do manifesto");
+    assert_eq!(
+        files["runtime-sha256.json"], files["portable_plugins/runtime-sha256.json"],
+        "as duas cópias do manifesto"
+    );
     assert!(files["KeyTune.exe"].starts_with(b"MZ") && files["KeyTuneUpdater.exe"].starts_with(b"MZ"));
 }
 
@@ -98,7 +104,8 @@ fn the_portable_zip_updates_an_old_python_portable_folder_and_keeps_the_data() {
     let mut options = ApplyOptions::new("KeyTune.exe");
     options.relaunch = false;
     options.retry_pause = std::time::Duration::ZERO;
-    portable::apply_portable_update(&app, &package(), &options, &RealSteps, &mut |_, _| {}).expect("a troca devia dar certo");
+    portable::apply_portable_update(&app, &package(), &options, &RealSteps, &mut |_, _| {})
+        .expect("a troca devia dar certo");
 
     for (name, bytes) in &files {
         if name == "portable.ini" {

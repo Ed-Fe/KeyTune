@@ -54,8 +54,13 @@ fn the_repository_and_its_overrides_are_the_ones_python_uses() {
     let constants = &reference()["constants"];
     assert_eq!(service::REPOSITORY_OWNER_ENV, text(constants, "owner_env"));
     assert_eq!(service::REPOSITORY_NAME_ENV, text(constants, "name_env"));
-    if std::env::var_os(service::REPOSITORY_OWNER_ENV).is_none() && std::env::var_os(service::REPOSITORY_NAME_ENV).is_none() {
-        assert_eq!(service::repository().unwrap(), (text(constants, "owner").to_owned(), text(constants, "name").to_owned()));
+    if std::env::var_os(service::REPOSITORY_OWNER_ENV).is_none()
+        && std::env::var_os(service::REPOSITORY_NAME_ENV).is_none()
+    {
+        assert_eq!(
+            service::repository().unwrap(),
+            (text(constants, "owner").to_owned(), text(constants, "name").to_owned())
+        );
     }
     assert_eq!(
         service::releases_url("ed-fe", "KeyTune"),
@@ -86,8 +91,16 @@ fn versions_are_compared_like_python_does() {
         check("is_newer", channels::is_newer_version(candidate, current).to_string(), case["newer"].to_string());
         check("normalize", channels::normalize_version(candidate), text(case, "normalized_candidate").to_owned());
         check("normalize", channels::normalize_version(current), text(case, "normalized_current").to_owned());
-        check("compare", channels::compare_versions(candidate, current).signum().to_string(), case["compare"].to_string());
-        check("prerelease", channels::is_prerelease_version(candidate).to_string(), case["prerelease_candidate"].to_string());
+        check(
+            "compare",
+            channels::compare_versions(candidate, current).signum().to_string(),
+            case["compare"].to_string(),
+        );
+        check(
+            "prerelease",
+            channels::is_prerelease_version(candidate).to_string(),
+            case["prerelease_candidate"].to_string(),
+        );
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
@@ -126,8 +139,12 @@ fn the_release_json_is_read_like_python_reads_it() {
     for case in list(&reference(), "payloads") {
         let title = text(case, "title");
         let (portable, language) = (case["portable"].as_bool().unwrap(), text(case, "language"));
-        let notes: HashMap<String, String> =
-            case["notes"].as_object().unwrap().iter().map(|(url, body)| (url.clone(), body.as_str().unwrap().to_owned())).collect();
+        let notes: HashMap<String, String> = case["notes"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(url, body)| (url.clone(), body.as_str().unwrap().to_owned()))
+            .collect();
         let fetch = |url: &str| notes.get(url).cloned().ok_or_else(|| keytune_update::UpdateError::failed("sem texto"));
         let ctx = context("3.0.0", portable, language);
         let rust = release::update_info_from_payload(&case["payload"], &ctx, &fetch);
@@ -170,9 +187,11 @@ fn a_release_is_offered_only_with_its_file_and_checksum_and_the_rust_marker() {
         let title = text(case, "title");
         let payload = &case["payload"];
         let portable = case["portable"].as_bool().unwrap();
-        let has_marker = payload["assets"]
-            .as_array()
-            .is_some_and(|assets| assets.iter().any(|asset| asset["name"].as_str().is_some_and(|name| name.eq_ignore_ascii_case("KeyTune-Rust.txt"))));
+        let has_marker = payload["assets"].as_array().is_some_and(|assets| {
+            assets
+                .iter()
+                .any(|asset| asset["name"].as_str().is_some_and(|name| name.eq_ignore_ascii_case("KeyTune-Rust.txt")))
+        });
         // O Python só pede o arquivo e o .sha256; o Rust pede também o `KeyTune-Rust.txt`, para nunca
         // oferecer a uma versão em Rust o instalador de uma versão em Python.
         let python = case["has_archive"].as_bool().unwrap();
@@ -260,7 +279,10 @@ fn a_pending_file_is_judged_like_python_judges_it() {
         }
         // Um arquivo que o Python lê é apagado; um que ele não consegue ler fica como está.
         if path.exists() != case["left_behind"].as_bool().unwrap() {
-            wrong.push(format!("{file:?} em {current}: o arquivo {} depois", if path.exists() { "ficou" } else { "sumiu" }));
+            wrong.push(format!(
+                "{file:?} em {current}: o arquivo {} depois",
+                if path.exists() { "ficou" } else { "sumiu" }
+            ));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
@@ -270,7 +292,11 @@ fn a_pending_file_is_judged_like_python_judges_it() {
 fn an_update_that_python_left_pending_is_noticed_by_rust_and_the_other_way_round() {
     // O arquivo é o mesmo: o que um grava, o outro lê (a pessoa pode ter trocado de versão no meio).
     let folder = tempfile::tempdir().unwrap();
-    std::fs::write(folder.path().join("pending_update.json"), r#"{"target_version": "2.4.0", "from_version": "2.3.1"}"#).unwrap();
+    std::fs::write(
+        folder.path().join("pending_update.json"),
+        r#"{"target_version": "2.4.0", "from_version": "2.3.1"}"#,
+    )
+    .unwrap();
     let failed = pending::take_failed_update(folder.path(), "2.3.1").expect("o 2.4.0 não chegou");
     assert_eq!((failed.target_version.as_str(), failed.current_version.as_str()), ("2.4.0", "2.3.1"));
     // O 3.0.0 em Rust anotou a ida para o 3.1.0; abrir o 3.1.0 em qualquer versão encerra a pendência.
@@ -282,9 +308,10 @@ fn an_update_that_python_left_pending_is_noticed_by_rust_and_the_other_way_round
 // Para o teste "o gerador ainda gera isto"
 
 fn python() -> Option<String> {
-    ["python", "python3", "py"].into_iter().find(|name| {
-        Command::new(name).arg("--version").output().is_ok_and(|output| output.status.success())
-    }).map(str::to_owned)
+    ["python", "python3", "py"]
+        .into_iter()
+        .find(|name| Command::new(name).arg("--version").output().is_ok_and(|output| output.status.success()))
+        .map(str::to_owned)
 }
 
 #[test]
@@ -304,7 +331,15 @@ fn the_reference_is_what_python_answers_today() {
     assert!(
         output.status.success(),
         "o gerador falhou:\n{}",
-        String::from_utf8_lossy(&output.stderr).lines().rev().take(15).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n")
+        String::from_utf8_lossy(&output.stderr)
+            .lines()
+            .rev()
+            .take(15)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>()
+            .join("\n")
     );
     let fresh: Value = serde_json::from_slice(&output.stdout).expect("o gerador devia imprimir JSON");
     assert!(

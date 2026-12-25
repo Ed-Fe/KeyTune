@@ -21,6 +21,8 @@ const SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../installer/ke
 const PYTHON_SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../installer/keytune.iss");
 const WORKFLOW: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../.github/workflows/release-rust.yml");
 const BUILD_SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../scripts/build_rust_release.ps1");
+const CI_WORKFLOW: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../.github/workflows/rust.yml");
+const CHECK_SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../scripts/check_rust_installer.ps1");
 
 fn script() -> String {
     fs::read_to_string(SCRIPT).expect("installer/keytune-rust.iss")
@@ -235,7 +237,7 @@ fn the_registry_names_are_the_ones_the_program_registers_and_removes() {
             .and_then(|line| value_data(line))
             .map(|v| v.replace("{#AppExeName}", "KeyTune.exe"))
     };
-    assert_eq!(installer_command(&format!(r"{{#ProgId}}\shell\{{#EnqueueVerb}}")), Some(program));
+    assert_eq!(installer_command(r"{#ProgId}\shell\{#EnqueueVerb}"), Some(program));
     assert_eq!(installer_command(r"{#ProgId}\shell\open"), Some(opening));
 }
 
@@ -400,4 +402,76 @@ fn the_release_workflow_and_the_build_script_make_every_file_the_updater_needs()
     // O zip portátil leva o atualizador e o instalador não.
     assert!(build.contains("-ExtraFile $updater"));
     assert!(build.contains("KeyTuneUpdater.exe"));
+}
+
+#[test]
+fn the_ci_workflow_checks_the_installer_on_every_push_and_publishes_nothing() {
+    // O git do Windows pode entregar os arquivos com CRLF.
+    let workflow = fs::read_to_string(CI_WORKFLOW).expect("rust.yml").replace("\r\n", "\n");
+    // Continua rodando só na branch da migração, sem permissão de escrita e sem criar release.
+    assert!(workflow.contains("branches:\n      - ft/migrarust"));
+    assert!(workflow.contains("permissions:\n  contents: read"));
+    for forbidden in
+        ["contents: write", "action-gh-release", "gh release", "workflow_dispatch", "schedule:", "pull_request:"]
+    {
+        assert!(!workflow.contains(forbidden), "{forbidden}");
+    }
+    // Os passos do instalador e do zip portátil, todos no pwsh, na ordem em que dependem um do outro.
+    let order = [
+        "choco install innosetup",
+        "-Action Compile",
+        "KeyTune-Rust-instalador-teste",
+        "-Action Install",
+        "-Action Update",
+        "-Action Uninstall",
+        "-Action Portable",
+        "--test packaged_zip -- --ignored",
+    ];
+    let mut at = 0;
+    for part in order {
+        let found = workflow[at..].find(part).unwrap_or_else(|| panic!("falta (ou fora de ordem) no rust.yml: {part}"));
+        at += found + part.len();
+    }
+    // O atualizador entra no build de uso, senão o zip portátil sairia sem ele.
+    assert!(workflow.contains("cargo build --release -p keytune -p keytune-updater --locked"));
+    assert!(workflow.contains("stage_rust_docs.ps1"));
+    // Cada passo do instalador roda com o `pwsh` e nenhum mexe no repositório.
+    let installer_steps = workflow.matches("& scripts\\check_rust_installer.ps1 -Action").count();
+    assert_eq!(installer_steps, 5);
+    assert!(workflow.matches("shell: pwsh").count() >= 6);
+}
+
+#[test]
+fn the_ci_check_installs_with_the_options_of_the_app_and_never_outside_github() {
+    let script = fs::read_to_string(CHECK_SCRIPT).expect("check_rust_installer.ps1").replace("\r\n", "\n");
+    // A atualização por cima usa exatamente as opções que o KeyTune passa ao instalador.
+    let quoted: Vec<String> = crate::install::SILENT_FLAGS.iter().map(|flag| format!("\"{flag}\"")).collect();
+    assert!(script.contains(&format!("@({}, ", quoted.join(", "))), "as opções do Update não são as de SILENT_FLAGS");
+    // A instalação e a desinstalação silenciosas do passo de teste.
+    for option in [
+        "/VERYSILENT",
+        "/SUPPRESSMSGBOXES",
+        "/NORESTART",
+        "/SP-",
+        "/CURRENTUSER",
+        "/KEYTUNE_NOLAUNCH",
+        "/DIR=",
+        "/LOG=",
+        "/TASKS=",
+    ] {
+        assert!(script.contains(option), "{option}");
+    }
+    // Só roda numa máquina descartável do GitHub.
+    assert!(script.contains("GITHUB_ACTIONS") && script.contains("function Assert-DisposableMachine"));
+    for action in ["Install", "Update", "Uninstall"] {
+        let body =
+            script.split(&format!("function Invoke-{action} ")).nth(1).unwrap_or_else(|| panic!("Invoke-{action}"));
+        let body = body.split("\nfunction ").next().unwrap();
+        assert!(body.contains("Assert-DisposableMachine"), "Invoke-{action} precisa recusar rodar fora do GitHub");
+    }
+    // O mesmo AppId do instalador, a mesma chave do desinstalador e os mesmos ProgIds.
+    assert!(script.contains("{A7F3C2E1-9B4D-4E6A-8C1F-2D5E7A9B3C4D}_is1"));
+    for name in ["KeyTune.MediaFile", "KeyTuneURL", "KeyTune.enqueue"] {
+        assert!(script.contains(name), "{name}");
+    }
 }

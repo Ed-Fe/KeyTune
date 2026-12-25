@@ -12,7 +12,9 @@ use std::io::Write;
 use std::path::Path;
 
 use common::{Launch, Recorder, Reply, Server, fake_file, release, sha256_hex};
-use keytune_update::release::{Context, PORTABLE_CHECKSUM_NAME, PORTABLE_NAME, RUST_MARKER_NAME, SETUP_CHECKSUM_NAME, SETUP_NAME};
+use keytune_update::release::{
+    Context, PORTABLE_CHECKSUM_NAME, PORTABLE_NAME, RUST_MARKER_NAME, SETUP_CHECKSUM_NAME, SETUP_NAME,
+};
 use keytune_update::service::{self, Github, Progress};
 use keytune_update::{Cancel, UpdateError, install, pending, portable};
 use serde_json::Value;
@@ -69,13 +71,18 @@ fn serve(files: Files, newest_assets: &[&'static str]) -> Server {
     })
 }
 
-const ALL: [&str; 6] = [SETUP_NAME, SETUP_CHECKSUM_NAME, PORTABLE_NAME, PORTABLE_CHECKSUM_NAME, RUST_MARKER_NAME, "release-notes.en.md"];
+const ALL: [&str; 6] =
+    [SETUP_NAME, SETUP_CHECKSUM_NAME, PORTABLE_NAME, PORTABLE_CHECKSUM_NAME, RUST_MARKER_NAME, "release-notes.en.md"];
 
 fn context(version: &str, portable: bool) -> Context {
     Context { app_version: version.to_owned(), portable, language: "en".to_owned() }
 }
 
-fn check(server: &Server, version: &str, portable: bool) -> keytune_update::Result<Option<keytune_update::release::UpdateInfo>> {
+fn check(
+    server: &Server,
+    version: &str,
+    portable: bool,
+) -> keytune_update::Result<Option<keytune_update::release::UpdateInfo>> {
     service::check_with(&Github, "alpha", &context(version, portable), &format!("{}{API}", server.base))
 }
 
@@ -85,7 +92,9 @@ fn download(
     cancel: &Cancel,
 ) -> (keytune_update::Result<std::path::PathBuf>, Vec<Progress>) {
     let mut steps = Vec::new();
-    let result = service::download_release_archive(info, &context("3.0.0", portable), &Github, cancel, &mut |step| steps.push(step));
+    let result = service::download_release_archive(info, &context("3.0.0", portable), &Github, cancel, &mut |step| {
+        steps.push(step)
+    });
     (result, steps)
 }
 
@@ -130,7 +139,13 @@ fn an_update_is_found_downloaded_verified_and_handed_to_the_installer() {
     assert!(steps.iter().any(|step| step.message == "Baixando atualização..."));
     assert!(steps.iter().any(|step| step.message == "Validando integridade do pacote..."));
     assert!(steps.windows(2).all(|pair| pair[0].downloaded <= pair[1].downloaded), "o progresso nunca anda para trás");
-    assert!(downloaded.parent().unwrap().read_dir().unwrap().all(|entry| !entry.unwrap().file_name().to_string_lossy().ends_with(".part")));
+    assert!(
+        downloaded.parent().unwrap().read_dir().unwrap().all(|entry| !entry
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .ends_with(".part"))
+    );
 
     // 3. Entregar ao instalador: uma cópia fora da pasta do download, com as opções silenciosas.
     let storage = tempfile::tempdir().unwrap();
@@ -146,7 +161,8 @@ fn an_update_is_found_downloaded_verified_and_handed_to_the_installer() {
     assert_ne!(working_dir, downloaded.parent().unwrap(), "fora da pasta do download, que pode ser limpa");
 
     // 4. A anotação: depois de abrir o programa que atualizou, ela some; se o instalador falhar, avisa uma vez.
-    let marker: Value = serde_json::from_slice(&std::fs::read(storage.path().join("pending_update.json")).unwrap()).unwrap();
+    let marker: Value =
+        serde_json::from_slice(&std::fs::read(storage.path().join("pending_update.json")).unwrap()).unwrap();
     assert_eq!(marker["target_version"], "3.1.0");
     assert_eq!(marker["from_version"], keytune_core::constants::APP_VERSION);
     let failed = pending::take_failed_update(storage.path(), "3.0.0").expect("ainda está no 3.0.0");
@@ -188,7 +204,13 @@ fn an_installer_that_does_not_open_leaves_no_pending_update_and_says_so() {
 fn a_missing_download_is_reported_before_anything_is_copied() {
     let storage = tempfile::tempdir().unwrap();
     let recorder = Recorder::default();
-    let result = install::launch_installer_update_with(&recorder, Path::new("nao-existe/KeyTune-Setup.exe"), storage.path(), "3.1.0", false);
+    let result = install::launch_installer_update_with(
+        &recorder,
+        Path::new("nao-existe/KeyTune-Setup.exe"),
+        storage.path(),
+        "3.1.0",
+        false,
+    );
     assert_eq!(error_text(result), "Não foi possível encontrar o arquivo baixado.");
     assert!(recorder.launches.lock().unwrap().is_empty());
     assert!(!storage.path().join("pending_update.json").exists());
@@ -231,7 +253,10 @@ fn an_unreadable_checksum_file_stops_the_update() {
     files.setup_checksum = "isto não é um hash\n".to_owned();
     let server = serve(files, &ALL);
     let info = check(&server, "3.0.0", false).unwrap().unwrap();
-    assert_eq!(error_text(download(&info, false, &Cancel::new()).0), "Não foi possível validar a integridade do arquivo.");
+    assert_eq!(
+        error_text(download(&info, false, &Cancel::new()).0),
+        "Não foi possível validar a integridade do arquivo."
+    );
 }
 
 #[test]
@@ -270,11 +295,17 @@ fn a_server_that_answers_with_an_error_gives_a_clear_message() {
     let result = service::check_with(&Github, "alpha", &context("3.0.0", false), &format!("{}{API}", server.base));
     assert_eq!(error_text(result), "Não foi possível acessar as atualizações.");
 
-    let server = Server::start(|_| HashMap::from([(format!("{API}?per_page=30&page=1"), Reply::text("isto não é JSON"))]));
+    let server =
+        Server::start(|_| HashMap::from([(format!("{API}?per_page=30&page=1"), Reply::text("isto não é JSON"))]));
     let result = service::check_with(&Github, "alpha", &context("3.0.0", false), &format!("{}{API}", server.base));
     assert_eq!(error_text(result), "Não foi possível verificar as atualizações.");
 
-    let server = Server::start(|_| HashMap::from([(format!("{API}?per_page=30&page=1"), Reply::json(&serde_json::json!({"message": "rate limit"})))]));
+    let server = Server::start(|_| {
+        HashMap::from([(
+            format!("{API}?per_page=30&page=1"),
+            Reply::json(&serde_json::json!({"message": "rate limit"})),
+        )])
+    });
     let result = service::check_with(&Github, "alpha", &context("3.0.0", false), &format!("{}{API}", server.base));
     assert_eq!(error_text(result), "Não foi possível verificar as atualizações.");
 }
@@ -287,7 +318,10 @@ fn a_setup_that_cannot_be_downloaded_gives_a_clear_message() {
     let server = Server::start(|base| {
         let assets = [(SETUP_NAME, 10), (SETUP_CHECKSUM_NAME, 10), (RUST_MARKER_NAME, 10)];
         HashMap::from([
-            (format!("{API}?per_page=30&page=1"), Reply::json(&serde_json::json!([release(base, "v3.1.0", false, &assets)]))),
+            (
+                format!("{API}?per_page=30&page=1"),
+                Reply::json(&serde_json::json!([release(base, "v3.1.0", false, &assets)])),
+            ),
             (format!("/download/v3.1.0/{SETUP_CHECKSUM_NAME}"), Reply::text(&sha256_hex(b"x"))),
         ])
     });
@@ -373,7 +407,16 @@ fn a_portable_update_is_downloaded_verified_copied_to_a_runner_and_applied() {
 
     let storage = tempfile::tempdir().unwrap();
     let recorder = Recorder::default();
-    portable::launch_portable_update_with(&recorder, &app, &executable, 4242, &archive, storage.path(), &info.latest_version).unwrap();
+    portable::launch_portable_update_with(
+        &recorder,
+        &app,
+        &executable,
+        4242,
+        &archive,
+        storage.path(),
+        &info.latest_version,
+    )
+    .unwrap();
     let launch = recorder.only();
 
     // O atualizador roda de uma cópia, fora da pasta que será trocada, com os quatro argumentos.
@@ -390,7 +433,8 @@ fn a_portable_update_is_downloaded_verified_copied_to_a_runner_and_applied() {
     assert_eq!(runner_package.parent().unwrap(), launch.working_dir, "o zip também vai para fora da pasta");
     assert_eq!(std::fs::read(runner_package).unwrap(), zip);
     assert_eq!(&launch.args[6..], ["--restart-executable", executable.as_str()]);
-    let marker: Value = serde_json::from_slice(&std::fs::read(storage.path().join("pending_update.json")).unwrap()).unwrap();
+    let marker: Value =
+        serde_json::from_slice(&std::fs::read(storage.path().join("pending_update.json")).unwrap()).unwrap();
     assert_eq!(marker["target_version"], "3.1.0");
 
     // E o que o atualizador faz com esses argumentos: troca os arquivos, guarda os dados e não reabre nada (relaunch off).
@@ -398,8 +442,10 @@ fn a_portable_update_is_downloaded_verified_copied_to_a_runner_and_applied() {
     options.relaunch = false;
     options.retry_pause = std::time::Duration::ZERO;
     let mut statuses = Vec::new();
-    portable::apply_portable_update(&app, runner_package, &options, &portable::RealSteps, &mut |title, _| statuses.push(title.to_owned()))
-        .expect("a troca devia dar certo");
+    portable::apply_portable_update(&app, runner_package, &options, &portable::RealSteps, &mut |title, _| {
+        statuses.push(title.to_owned())
+    })
+    .expect("a troca devia dar certo");
     assert_eq!(std::fs::read(app.join(&executable)).unwrap(), b"new program");
     assert_eq!(std::fs::read(app.join("KeyTuneUpdater.exe")).unwrap(), b"new updater");
     assert_eq!(std::fs::read(app.join("data/settings.json")).unwrap(), b"dados da pessoa");
@@ -437,7 +483,10 @@ fn a_portable_zip_that_carries_the_data_folder_is_refused() {
     let zip = portable_zip(&running_program(), &[("data/settings.json", b"{}")]);
     let server = serve(Files::honest(zip), &ALL);
     let info = check(&server, "3.0.0", true).unwrap().unwrap();
-    assert_eq!(error_text(download(&info, true, &Cancel::new()).0), "O pacote de atualização contém a pasta de dados do KeyTune.");
+    assert_eq!(
+        error_text(download(&info, true, &Cancel::new()).0),
+        "O pacote de atualização contém a pasta de dados do KeyTune."
+    );
 }
 
 #[test]
@@ -459,18 +508,21 @@ fn the_portable_updater_copy_needs_the_updater_and_a_writable_folder() {
     std::fs::write(&archive, b"zip").unwrap();
     let storage = tempfile::tempdir().unwrap();
     let recorder = Recorder::default();
-    let result = portable::launch_portable_update_with(&recorder, &app, "KeyTune.exe", 1, &archive, storage.path(), "3.1.0");
+    let result =
+        portable::launch_portable_update_with(&recorder, &app, "KeyTune.exe", 1, &archive, storage.path(), "3.1.0");
     assert_eq!(error_text(result), "Não foi possível encontrar o atualizador da versão portátil.");
     std::fs::write(app.join("KeyTuneUpdater.exe"), b"updater").unwrap();
     let missing = root.path().join("nada.zip");
-    let result = portable::launch_portable_update_with(&recorder, &app, "KeyTune.exe", 1, &missing, storage.path(), "3.1.0");
+    let result =
+        portable::launch_portable_update_with(&recorder, &app, "KeyTune.exe", 1, &missing, storage.path(), "3.1.0");
     assert_eq!(error_text(result), "Não foi possível encontrar o arquivo baixado.");
     assert!(recorder.launches.lock().unwrap().is_empty());
     assert!(!storage.path().join("pending_update.json").exists());
 
     // E se o atualizador não abrir, a anotação some e a cópia temporária também.
     let failing = Recorder::failing();
-    let result = portable::launch_portable_update_with(&failing, &app, "KeyTune.exe", 1, &archive, storage.path(), "3.1.0");
+    let result =
+        portable::launch_portable_update_with(&failing, &app, "KeyTune.exe", 1, &archive, storage.path(), "3.1.0");
     assert_eq!(error_text(result), "Não foi possível preparar a atualização portátil.");
     assert!(!storage.path().join("pending_update.json").exists());
     assert!(!failing.only().working_dir.exists());

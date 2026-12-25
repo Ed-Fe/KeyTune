@@ -101,7 +101,9 @@ fn answer(mut stream: TcpStream, routes: &HashMap<String, Reply>, requests: &Mut
 /// pedidos para `127.0.0.1` não chegariam ao servidor de teste.
 pub fn proxy_would_intercept_loopback() -> bool {
     let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.trim().is_empty());
-    let proxied = ["ALL_PROXY", "all_proxy", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"].iter().any(|name| set(name));
+    let proxied = ["ALL_PROXY", "all_proxy", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"]
+        .iter()
+        .any(|name| set(name));
     let bypass = ["NO_PROXY", "no_proxy"].iter().filter_map(|name| std::env::var(name).ok()).any(|value| {
         value.split(',').map(str::trim).any(|host| matches!(host, "*" | "127.0.0.1" | "localhost" | "127.0.0.1/8"))
     });
