@@ -6,7 +6,7 @@ use std::fs;
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 
-use keytune_core::constants::{APP_TITLE, APP_VERSION};
+use keytune_core::constants::APP_VERSION;
 use keytune_core::i18n::tr;
 use keytune_core::tr;
 use keytune_net::http;
@@ -253,7 +253,7 @@ fn install_in(
         return Err(tr("O pacote do recurso adicional está incompleto."));
     }
     replace_folder(target, &staging)?;
-    Ok(versions(target).unwrap_or_else(|| APP_TITLE.to_owned()))
+    Ok(versions(target).unwrap_or_default())
 }
 
 #[cfg(test)]

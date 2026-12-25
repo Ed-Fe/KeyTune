@@ -90,16 +90,24 @@ fn describe(storage: &Path, component: Component) -> String {
     tr!("{name}: {status}. {purpose}.", name = component.name(), status = status, purpose = component.purpose())
 }
 
-/// As versões, como `yt-dlp 2025.1.1, Node.js 22.1.0`.
+/// Como a versão de um componente aparece na frase: o yt-dlp diz só o número e os pacotes já
+/// trazem o nome de cada parte (`node 22.1.0, youtubejs 1.2.3`).
+fn version_label(component: Component, version: &str) -> String {
+    let version = version.trim();
+    match component {
+        Component::YtDlp if version.is_empty() => format!("{} {}", component.name(), tr("desconhecida")),
+        Component::YtDlp => format!("{} {version}", component.name()),
+        Component::Node | Component::YoutubeJs if !version.is_empty() => version.to_owned(),
+        _ => component.name().to_owned(),
+    }
+}
+
+/// As versões, como `yt-dlp 2025.1.1, node 22.1.0`.
 fn versions_text(done: &[(Component, Result<String, String>)]) -> String {
-    let unknown = tr("desconhecida");
     let versions: Vec<String> = done
         .iter()
-        .filter_map(|(component, result)| {
-            let version = result.as_ref().ok()?;
-            let version = if version.is_empty() { &unknown } else { version };
-            Some(format!("{} {version}", component.name()))
-        })
+        .filter(|(component, _)| *component != Component::Ffmpeg)
+        .filter_map(|(component, result)| Some(version_label(*component, result.as_ref().ok()?)))
         .collect();
     if versions.is_empty() { tr("versão indisponível") } else { versions.join(", ") }
 }
@@ -344,10 +352,13 @@ mod tests {
     fn versions_are_listed_by_component() {
         let done = vec![
             (Component::YtDlp, Ok("2025.1.1".to_owned())),
-            (Component::Node, Ok(String::new())),
-            (Component::YoutubeJs, Err("x".to_owned())),
+            (Component::Node, Ok("node 22.1.0".to_owned())),
+            (Component::YoutubeJs, Ok(String::new())),
+            (Component::Ffmpeg, Ok(String::new())),
         ];
-        assert_eq!(versions_text(&done), "yt-dlp 2025.1.1, Node.js desconhecida");
+        assert_eq!(versions_text(&done), "yt-dlp 2025.1.1, node 22.1.0, YouTube.js");
+        assert_eq!(versions_text(&[(Component::YtDlp, Ok(String::new()))]), "yt-dlp desconhecida");
+        assert_eq!(versions_text(&[(Component::Node, Err("x".to_owned()))]), "versão indisponível");
         assert_eq!(versions_text(&[]), "versão indisponível");
     }
 }
