@@ -86,6 +86,13 @@ impl App {
         if paths.is_empty() {
             return;
         }
+        // O link de uma playlist do YouTube abre as faixas dela numa aba, como na versão em Python.
+        if let [path] = paths.as_slice()
+            && let Some(id) = crate::yt_playlist_link::wanted_id(path, mode)
+        {
+            self.open_youtube_playlist(id);
+            return;
+        }
         if paths.iter().any(|path| Path::new(path).is_dir()) {
             self.announce(tr("Carregando itens da pasta..."), Notice::Progress);
         }
@@ -107,6 +114,23 @@ impl App {
         if let Err(error) = spawned {
             self.announce(error.to_string(), Notice::Errors);
         }
+    }
+
+    /// Abre numa aba nova, e toca, uma playlist que já foi lida: as faixas, o nome e a origem dela.
+    pub(crate) fn open_prepared_playlist(
+        self: &Rc<Self>,
+        items: Vec<(String, Option<String>)>,
+        title: String,
+        source: String,
+    ) {
+        let opened = Opened {
+            items,
+            title: Some(title),
+            source: Some(source),
+            autodj: AutoDjOverrides::default(),
+            from_folder: false,
+        };
+        self.finish_open(Ok(opened), OpenMode::Play);
     }
 
     fn finish_open(self: &Rc<Self>, opened: Result<Opened, String>, mode: OpenMode) {

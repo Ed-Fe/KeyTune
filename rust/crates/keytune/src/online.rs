@@ -1283,6 +1283,11 @@ impl App {
                     self.play_items(screen, vec![Item::Video(Box::new(video))], true);
                     return;
                 }
+                // O link de uma playlist abre as faixas dela numa aba, como na versão em Python.
+                if let Some(id) = crate::yt_playlist_link::playlist_id_in(&text) {
+                    self.open_youtube_playlist(id);
+                    return;
+                }
                 Folder::Videos(Source::List(text.clone()))
             }
             Kind::Youtube if scope == 1 => {
