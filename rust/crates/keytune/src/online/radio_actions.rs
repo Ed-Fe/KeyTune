@@ -12,10 +12,11 @@ use keytune_net::radio_directory::{self, Outcome, Status, Submission};
 use keytune_net::radio_languages::describe_station_languages;
 
 use wxdragon::prelude::*;
+use wxdragon::utils::{BrowserLaunchFlags, launch_default_browser};
 
 use super::{Item, Local, Screen};
 use crate::app::{App, Notice};
-use crate::{dialogs, links, radio_dialogs};
+use crate::{dialogs, radio_dialogs};
 
 /// Um item do menu de ações da lista: o texto, se vale agora e o que faz.
 pub(super) type Command = Box<dyn Fn(&Rc<App>, &Rc<Screen>)>;
@@ -223,7 +224,9 @@ impl App {
 
     /// O endereço vem do diretório: só um site http(s) vai para o navegador.
     pub(super) fn open_station_homepage(&self, station: &Station) {
-        if links::open_link(&station.homepage, &[]) {
+        // O endereço vem do diretório, que qualquer um preenche: só um site http(s) vai ao navegador.
+        let address = radio_directory::web_address(&station.homepage);
+        if address.is_some_and(|address| launch_default_browser(&address, BrowserLaunchFlags::Default)) {
             self.announce(tr!("Abrindo o site de {name} no navegador.", name = station.name), Notice::Navigation);
         } else {
             self.announce(tr("Não foi possível abrir o site desta rádio."), Notice::Errors);

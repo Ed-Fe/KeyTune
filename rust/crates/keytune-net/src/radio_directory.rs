@@ -38,6 +38,11 @@ fn comma_list(value: &str) -> String {
     value.split(',').map(str::trim).filter(|part| !part.is_empty()).collect::<Vec<_>>().join(",")
 }
 
+/// O endereço, se é `http` ou `https` com servidor; `None` para qualquer outra coisa, inclusive em branco.
+pub fn web_address(value: &str) -> Option<String> {
+    http_url(value).filter(|address| !address.is_empty())
+}
+
 /// O endereço se for http(s) com servidor; vazio se estiver em branco; `None` se não vale.
 fn http_url(value: &str) -> Option<String> {
     let text = value.trim();
@@ -260,6 +265,14 @@ mod tests {
         assert_eq!(kept.url, "HTTP://Example.com/Live");
         let (_, message) = validate(&entered(|s| s.url = "http://[x".into())).unwrap_err();
         assert!(message.contains("http://"), "{message}");
+    }
+
+    #[test]
+    fn only_a_web_address_with_a_server_is_opened() {
+        assert_eq!(web_address(" https://rio.example/a ").as_deref(), Some("https://rio.example/a"));
+        for refused in ["", "  ", "ftp://x.example", "mailto:a@b.c", "javascript:alert(1)", "http://", "file:///C:/x.html"] {
+            assert_eq!(web_address(refused), None, "{refused}");
+        }
     }
 
     #[test]

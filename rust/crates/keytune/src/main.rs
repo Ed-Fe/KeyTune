@@ -22,7 +22,6 @@ mod instance;
 mod keyboard;
 mod keys;
 mod library;
-mod links;
 mod lyrics;
 mod marks;
 mod media_keys;
