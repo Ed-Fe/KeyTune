@@ -295,7 +295,7 @@ fn delete(win: &Rc<Window>, comment: Comment) {
         return;
     }
     let message = tr("Apagar este comentário da sua conta do YouTube? Isto não pode ser desfeito.");
-    if !reading::confirm_irreversible(&win.dialog, &tr("Apagar o meu comentário"), &message) {
+    if !crate::dialogs::confirm_no(&win.dialog, &tr("Apagar o meu comentário"), &message) {
         return;
     }
     let id = comment.id.clone();

@@ -39,10 +39,7 @@ pub fn add_field(parent: &impl WxWidget, sizer: &BoxSizer, label: &str, text: &s
 
 /// Uma mensagem de erro que se fecha com Enter.
 pub fn failed(parent: &impl WxWidget, message: &str, title: &str) {
-    MessageDialog::builder(parent, message, title)
-        .with_style(MessageDialogStyle::OK | MessageDialogStyle::IconError)
-        .build()
-        .show_modal();
+    crate::dialogs::error(parent, title, message);
 }
 
 /// Uma caixa só de leitura com o cursor no começo, igual a `show_reading_dialog` do Python.

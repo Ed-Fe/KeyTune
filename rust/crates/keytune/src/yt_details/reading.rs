@@ -4,7 +4,6 @@ use keytune_core::i18n::tr;
 use wxdragon::prelude::*;
 
 use crate::dialogs::{add_buttons, new_dialog};
-use crate::sounds::Sound;
 
 const MARGIN: i32 = 12;
 const FIRST_ACTION: i32 = 7100;
@@ -70,15 +69,6 @@ pub fn ask(parent: &dyn WxWidget, title: &str, label: &str, initial: &str) -> Op
     let text = field.get_value();
     dialog.destroy();
     (result == ID_OK).then_some(text)
-}
-
-/// Sim ou não, com "não" na frente: para o que não tem volta.
-pub fn confirm_irreversible(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
-    if let Some(app) = crate::app::current() {
-        app.play_sound(Sound::Question);
-    }
-    let style = MessageDialogStyle::YesNo | MessageDialogStyle::IconQuestion | MessageDialogStyle::NoDefault;
-    MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() == ID_YES
 }
 
 #[cfg(test)]

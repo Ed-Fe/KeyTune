@@ -72,12 +72,19 @@ pub fn save_file(parent: &dyn WxWidget, title: &str, name: &str, wildcard: &str)
     (dialog.show_modal() == ID_OK).then(|| dialog.get_path()).flatten()
 }
 
+/// Uma mensagem com um botão OK, que a pessoa fecha com Enter.
+pub fn message(parent: &dyn WxWidget, title: &str, message: &str, icon: MessageDialogStyle) {
+    MessageDialog::builder(parent, message, title).with_style(MessageDialogStyle::OK | icon).build().show_modal();
+}
+
 /// Um aviso que a pessoa fecha com Enter.
 pub fn warn(parent: &dyn WxWidget, title: &str, message: &str) {
-    MessageDialog::builder(parent, message, title)
-        .with_style(MessageDialogStyle::OK | MessageDialogStyle::IconWarning)
-        .build()
-        .show_modal();
+    self::message(parent, title, message, MessageDialogStyle::IconWarning);
+}
+
+/// Um erro que a pessoa fecha com Enter.
+pub fn error(parent: &dyn WxWidget, title: &str, message: &str) {
+    self::message(parent, title, message, MessageDialogStyle::IconError);
 }
 
 pub fn choose_folder(parent: &dyn WxWidget, message: &str, folder: &str) -> Option<String> {
@@ -343,8 +350,13 @@ pub fn confirm(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
 
 /// Como [`confirm`], com o Não como resposta do Enter: para o que descarta algo.
 pub fn confirm_no(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
+    confirm_no_with_icon(parent, title, message, MessageDialogStyle::IconQuestion)
+}
+
+/// Como [`confirm_no`], com o ícone à escolha (`IconWarning` para o que não tem volta).
+pub fn confirm_no_with_icon(parent: &dyn WxWidget, title: &str, message: &str, icon: MessageDialogStyle) -> bool {
     play_question();
-    let style = MessageDialogStyle::YesNo | MessageDialogStyle::NoDefault | MessageDialogStyle::IconQuestion;
+    let style = MessageDialogStyle::YesNo | MessageDialogStyle::NoDefault | icon;
     MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() == ID_YES
 }
 
