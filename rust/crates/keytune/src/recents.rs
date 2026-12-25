@@ -10,7 +10,7 @@ use std::rc::Rc;
 use keytune_core::constants::RECENT_ITEMS_LIMIT;
 use keytune_core::i18n::tr;
 use keytune_core::media::is_remote;
-use keytune_core::paths::{absolute, basename, file_key};
+use keytune_core::paths::{absolute, file_key};
 use keytune_core::settings::Settings;
 use wxdragon::prelude::*;
 
@@ -93,24 +93,44 @@ fn is_separator(character: char) -> bool {
     character == '/' || (cfg!(windows) && character == '\\')
 }
 
-/// `os.path.dirname`: o que vem antes do último separador.
-fn parent(path: &str) -> String {
-    let drive = if cfg!(windows) && path.as_bytes().get(1) == Some(&b':') && path.is_char_boundary(2) { 2 } else { 0 };
-    let (drive, rest) = path.split_at(drive);
-    let head = &rest[..rest.rfind(is_separator).map_or(0, |index| index + 1)];
+/// `ntpath.splitdrive` (`splitroot`): a unidade e o resto. No Windows a unidade pode ser `C:` ou um
+/// compartilhamento de rede (`\\servidor\pasta`), que só vale com a barra depois do nome da pasta.
+fn split_drive(path: &str) -> (&str, &str) {
+    if !cfg!(windows) {
+        return ("", path);
+    }
+    let bytes = path.as_bytes();
+    let separator = |index: usize| bytes.get(index).is_some_and(|byte| matches!(byte, b'\\' | b'/'));
+    if separator(0) && separator(1) {
+        let prefix = path.get(..8).map(|start| start.replace('/', "\\"));
+        let start = if prefix.is_some_and(|start| start.eq_ignore_ascii_case("\\\\?\\UNC\\")) { 8 } else { 2 };
+        let find = |from: usize| bytes[from.min(bytes.len())..].iter().position(|byte| matches!(byte, b'\\' | b'/'));
+        let Some(first) = find(start).map(|index| index + start) else { return (path, "") };
+        let Some(second) = find(first + 1).map(|index| index + first + 1) else { return (path, "") };
+        return path.split_at(second);
+    }
+    if separator(0) {
+        return ("", path);
+    }
+    if bytes.get(1) == Some(&b':') && path.is_char_boundary(2) { path.split_at(2) } else { ("", path) }
+}
+
+/// `os.path.split`: o que vem antes do último separador e o nome. A pasta que sobra mantém a barra
+/// quando é a raiz: `C:\` e `\\servidor\pasta\`.
+fn split_path(path: &str) -> (String, &str) {
+    let (drive, rest) = split_drive(path);
+    let (head, name) = rest.split_at(rest.rfind(is_separator).map_or(0, |index| index + 1));
     let trimmed = head.trim_end_matches(is_separator);
-    format!("{drive}{}", if trimmed.is_empty() { head } else { trimmed })
+    (format!("{drive}{}", if trimmed.is_empty() { head } else { trimmed }), name)
 }
 
 /// O texto de um item: o nome e a pasta onde está ("música.mp3 — C:\Música"). O `&` é dobrado
 /// para não virar tecla de acesso.
 pub fn entry_label(path: &str) -> String {
     let path = path.trim_end_matches(['\\', '/']);
-    let name = match basename(path) {
-        "" => path,
-        name => name,
-    };
-    let parent = parent(path).replace('&', "&&");
+    let (parent, name) = split_path(path);
+    let name = if name.is_empty() { path } else { name };
+    let parent = parent.replace('&', "&&");
     let name = name.replace('&', "&&");
     if !parent.is_empty() && parent != path { format!("{name} — {parent}") } else { name }
 }
@@ -311,6 +331,8 @@ pub fn menu_selected(app: &Rc<App>, id: i32) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use keytune_core::paths::basename;
+
     use super::*;
 
     fn list(paths: &[&str]) -> Vec<String> {
@@ -334,8 +356,32 @@ mod tests {
         assert_eq!(entry_label(r"C:\Música\"), r"Música — C:\");
         assert_eq!(entry_label(r"C:\Música"), r"Música — C:\");
         assert_eq!(entry_label(r"C:\"), "C:");
-        assert_eq!(parent(r"C:\faixa.mp3"), r"C:\");
-        assert_eq!(parent(r"C:faixa.mp3"), "C:");
+        assert_eq!(split_path(r"C:\faixa.mp3").0, r"C:\");
+        assert_eq!(split_path(r"C:faixa.mp3").0, "C:");
+    }
+
+    /// Os textos vêm de `_recent_entry_label` (Python 3.13), com o mesmo caminho.
+    #[cfg(windows)]
+    #[test]
+    fn network_shares_keep_the_backslash_of_their_root_like_python() {
+        for (path, expected) in [
+            (r"\\servidor\share", r"\\servidor\share"),
+            (r"\\servidor\share\", r"\\servidor\share"),
+            (r"\\servidor\share\pasta", r"pasta — \\servidor\share\"),
+            (r"\\servidor\share\pasta\sub\a.mp3", r"a.mp3 — \\servidor\share\pasta\sub"),
+            (r"\\servidor\share\a.mp3", r"a.mp3 — \\servidor\share\"),
+            ("//servidor/share/pasta", "pasta — //servidor/share/"),
+            (r"\\?\C:\pasta\a.mp3", r"a.mp3 — \\?\C:\pasta"),
+            (r"\\?\UNC\srv\sh\p", r"p — \\?\UNC\srv\sh\"),
+            (r"\\srv", r"\\srv"),
+            (r"C:\x.mp3", r"x.mp3 — C:\"),
+            (r"C:\Música\faixa & um.mp3", r"faixa && um.mp3 — C:\Música"),
+            (r"D:rel\a.mp3", "a.mp3 — D:rel"),
+            (r"pasta\a.mp3", "a.mp3 — pasta"),
+            (r"\a.mp3", r"a.mp3 — \"),
+        ] {
+            assert_eq!(entry_label(path), expected, "{path}");
+        }
     }
 
     #[test]
