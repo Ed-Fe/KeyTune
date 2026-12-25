@@ -37,13 +37,7 @@ impl Video {
     }
 
     pub fn label(&self) -> String {
-        let seconds = self.duration_ms / 1000;
-        let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
-        let duration = match (hours, self.duration_ms) {
-            (_, 0) => String::new(),
-            (0, _) => format!("{minutes}:{seconds:02}"),
-            _ => format!("{hours}:{minutes:02}:{seconds:02}"),
-        };
+        let duration = if self.duration_ms == 0 { String::new() } else { keytune_core::text::clock(self.duration_ms / 1000) };
         [self.title.as_str(), &self.channel, &duration]
             .into_iter()
             .filter(|part| !part.is_empty())

@@ -91,9 +91,7 @@ pub fn normalize_categories(wanted: &[String]) -> Vec<String> {
 
 /// "1:05" ou "1:02:03", o tempo como o SponsorBlock fala dele.
 pub fn format_time(seconds: f64) -> String {
-    let seconds = seconds.max(0.0) as i64;
-    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
-    if hours > 0 { format!("{hours}:{minutes:02}:{seconds:02}") } else { format!("{minutes}:{seconds:02}") }
+    keytune_core::text::clock(seconds as i64)
 }
 
 /// Um id privado novo, de 64 letras e números. O SponsorBlock pede ao menos 30.

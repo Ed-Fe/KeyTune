@@ -245,12 +245,7 @@ pub fn format_duration(seconds: i64) -> String {
 }
 
 /// "m:ss" ou "h:mm:ss".
-pub fn clock(seconds: i64) -> String {
-    let seconds = seconds.max(0);
-    let (hours, rest) = (seconds / 3600, seconds % 3600);
-    let (minutes, seconds) = (rest / 60, rest % 60);
-    if hours > 0 { format!("{hours}:{minutes:02}:{seconds:02}") } else { format!("{minutes}:{seconds:02}") }
-}
+pub use keytune_core::text::clock;
 
 /// O texto numa linha só, com um espaço entre as palavras.
 pub fn one_line(text: &str) -> String {

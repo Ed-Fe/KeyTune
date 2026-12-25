@@ -3,6 +3,7 @@
 //! Só o YouTube.js faz isso, com os cookies que a conta do YouTube já salvou.
 
 use keytune_core::i18n::tr;
+use keytune_core::text::clock;
 use keytune_core::tr;
 use serde_json::{Value, json};
 
@@ -89,11 +90,6 @@ fn count_text(value: Option<&Value>, suffix: &str) -> String {
     format!("{grouped}{suffix}")
 }
 
-fn clock(seconds: u64) -> String {
-    let (hours, minutes, seconds) = (seconds / 3600, seconds % 3600 / 60, seconds % 60);
-    if hours > 0 { format!("{hours}:{minutes:02}:{seconds:02}") } else { format!("{minutes}:{seconds:02}") }
-}
-
 fn duration_seconds(entry: &Value) -> u64 {
     let from_number = match entry.get("duration") {
         Some(Value::Number(number)) => number.as_f64().unwrap_or(0.0) as i64,
@@ -165,7 +161,7 @@ pub fn entry_from_json(entry: &Value) -> Option<Entry> {
     }
     let duration = duration_seconds(entry);
     let duration_text = match text(entry, "duration_text") {
-        shown if shown.is_empty() && duration > 0 => clock(duration),
+        shown if shown.is_empty() && duration > 0 => clock(duration as i64),
         shown => shown,
     };
     if !duration_text.is_empty() {
