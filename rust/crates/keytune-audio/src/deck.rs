@@ -363,13 +363,18 @@ impl Deck {
     /// Encerra só a passagem já começada. Uma faixa ainda por abrir continua esperada.
     fn end_crossfade(&mut self) {
         if std::mem::take(&mut self.fading) {
-            self.fade.fetch_add(1, Ordering::SeqCst);
-            if let Some(other) = self.player(self.active.other()) {
-                other.stop();
-            }
-            // O andamento ajustado para a passagem não fica na faixa que continua.
-            if std::mem::take(&mut self.mixing) {
-                self.active().set_rate(f64::from_bits(self.rate.load(Ordering::SeqCst)));
+            {
+                // Com a trava: um passo da rampa que já passou da conferida não manda
+                // o andamento da passagem depois do da pessoa.
+                let _guard = self.volume_lock.lock().unwrap_or_else(PoisonError::into_inner);
+                self.fade.fetch_add(1, Ordering::SeqCst);
+                if let Some(other) = self.player(self.active.other()) {
+                    other.stop();
+                }
+                // O andamento ajustado para a passagem não fica na faixa que continua.
+                if std::mem::take(&mut self.mixing) {
+                    self.active().set_rate(f64::from_bits(self.rate.load(Ordering::SeqCst)));
+                }
             }
             self.apply_volume();
         }
