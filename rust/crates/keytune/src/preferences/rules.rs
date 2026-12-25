@@ -1,0 +1,300 @@
+//! As regras das preferências, sem tela: o que fica ligado conforme a escolha dos
+//! outros campos, o que se fala ao ligar um deles e o que se confere ao salvar.
+
+use keytune_core::i18n::tr;
+use keytune_core::tr;
+use serde_json::Value;
+
+/// Lê o valor que está na tela, ou o gravado quando a página ainda não foi aberta.
+pub type Read<'a> = &'a dyn Fn(&str) -> Value;
+
+fn on(read: Read, key: &str) -> bool {
+    read(key).as_bool().unwrap_or(false)
+}
+
+/// Os campos de uma lista de caixas, que seguem o interruptor dela.
+pub struct Lists<'a> {
+    pub announcements: &'a [&'static str],
+    pub sounds: &'a [&'static str],
+    pub categories: &'a [&'static str],
+}
+
+/// Para cada campo que depende de outro, se ele vale agora.
+pub fn availability(read: Read, lists: &Lists) -> Vec<(&'static str, bool)> {
+    let mut found: Vec<(&'static str, bool)> = Vec::new();
+    let mut follow = |keys: &[&'static str], enabled: bool| found.extend(keys.iter().map(|key| (*key, enabled)));
+
+    follow(
+        &["announcer_engine", "announcer_voice_id", "announcer_rate", "announcer_volume", "announcer_preview"],
+        on(read, "announcer_mode_enabled"),
+    );
+    follow(&["monitor_output_device_id", "monitor_volume", "broadcast_volume"], on(read, "monitor_output_enabled"));
+
+    let announcements = on(read, "announcements_enabled");
+    follow(&["announcements_interrupt", "announcements_in_window"], announcements);
+    follow(lists.announcements, announcements);
+    follow(&["subtitle_speech_interrupt"], on(read, "read_subtitles") && announcements);
+
+    let sounds = on(read, "interface_sounds_enabled");
+    follow(&["interface_sounds_volume", "interface_sounds_choose"], sounds);
+    follow(lists.sounds, sounds);
+
+    let library = on(read, "smart_library_enabled");
+    let history = library && on(read, "smart_library_history_enabled");
+    let resume = library && on(read, "smart_library_resume_enabled");
+    follow(
+        &[
+            "smart_library_index_opened_folders",
+            "smart_library_history_enabled",
+            "smart_library_resume_enabled",
+            "smart_library_cache_limit",
+        ],
+        library,
+    );
+    follow(&["smart_library_history_limit"], history);
+    follow(&["smart_library_resume_minimum_minutes", "smart_library_resume_edge_seconds"], resume);
+
+    let audio = read("download_kind") != "video";
+    let converts =
+        keytune_tasks::download::Choice::resamples(read("download_audio_quality").as_str().unwrap_or_default());
+    follow(&["download_audio_quality"], audio);
+    follow(&["download_sample_rate"], audio && converts);
+    follow(&["download_video_quality"], !audio);
+
+    let sponsorblock = on(read, "sponsorblock_enabled");
+    follow(&["sponsorblock_mode", super::pages::SPONSORBLOCK_LABEL], sponsorblock);
+    follow(lists.categories, sponsorblock);
+
+    // As opções da guia KeyTube ficam ao alcance mesmo antes de ativar a integração;
+    // abrir o KeyTube ao iniciar é que só faz sentido com ela ligada.
+    let managed = on(read, "youtube_music_manage_dependencies");
+    follow(
+        &[
+            "open_keytube_on_startup",
+            "youtube_music_use_nightly_yt_dlp",
+            "youtube_music_use_youtubejs",
+            "youtube_music_auto_update_dependencies",
+        ],
+        managed,
+    );
+    follow(
+        &["youtube_music_dependency_update_interval_hours"],
+        managed && on(read, "youtube_music_auto_update_dependencies"),
+    );
+    found
+}
+
+/// O que se fala quando a pessoa liga ou desliga um campo que libera outros.
+pub fn toggle_message(key: &str, enabled: bool) -> Option<String> {
+    let text = match (key, enabled) {
+        ("announcer_mode_enabled", true) => "Opções do locutor disponíveis.",
+        ("announcer_mode_enabled", false) => "Opções do locutor indisponíveis.",
+        ("monitor_output_enabled", true) => "Opções de monitoração disponíveis.",
+        ("monitor_output_enabled", false) => "Opções de monitoração indisponíveis.",
+        ("smart_library_enabled", true) => "Biblioteca inteligente ativada. Opções disponíveis.",
+        ("smart_library_enabled", false) => "Biblioteca inteligente desativada. Opções indisponíveis.",
+        ("youtube_music_manage_dependencies", true) => {
+            "Integração com o YouTube ativada. Opções dos componentes disponíveis."
+        }
+        ("youtube_music_manage_dependencies", false) => {
+            "Integração com o YouTube desativada. Opções dos componentes indisponíveis."
+        }
+        ("autodj_enabled", true) => "AutoDJ selecionado. As bibliotecas serão baixadas após a confirmação.",
+        ("autodj_enabled", false) => "AutoDJ desativado.",
+        ("youtube_music_auto_update_dependencies", true) => {
+            "Atualização automática ativada. Intervalo de atualização disponível."
+        }
+        ("youtube_music_auto_update_dependencies", false) => {
+            "Atualização automática desativada. Intervalo de atualização indisponível."
+        }
+        _ => return None,
+    };
+    Some(tr(text))
+}
+
+/// O que impede de salvar a monitoração, dito para a pessoa.
+pub fn monitor_problem(enabled: bool, monitor: &str, source: &str) -> Option<String> {
+    if !enabled {
+        return None;
+    }
+    if monitor.is_empty() {
+        return Some(tr("Escolha um dispositivo para a monitoração."));
+    }
+    if !source.is_empty() && crate::monitor::endpoint(source).is_none() {
+        return Some(tr("A monitoração precisa de uma saída de áudio WASAPI para a transmissão."));
+    }
+    let same = !source.is_empty() && crate::monitor::endpoint(source) == crate::monitor::endpoint(monitor);
+    same.then(|| tr("A monitoração e a transmissão precisam usar dispositivos diferentes."))
+}
+
+/// O que será instalado ao salvar, para a pessoa confirmar.
+pub fn new_components(before: Read, after: Read) -> Vec<String> {
+    let was = |key: &str| on(before, key);
+    let now = |key: &str| on(after, key);
+    let managed = now("youtube_music_manage_dependencies");
+    let node = tr("Node.js portátil (se não houver um compatível)");
+    let mut found = Vec::new();
+    if managed && !was("youtube_music_manage_dependencies") {
+        found.push("yt-dlp".to_owned());
+        found.push(node);
+        if now("youtube_music_use_youtubejs") {
+            found.push("YouTube.js".to_owned());
+        }
+    } else if managed && now("youtube_music_use_youtubejs") && !was("youtube_music_use_youtubejs") {
+        found.push(node);
+        found.push("YouTube.js".to_owned());
+    }
+    found
+}
+
+/// A pergunta que lista o que será instalado.
+pub fn components_question(components: &[String]) -> String {
+    let list: Vec<String> = components.iter().map(|component| format!("• {component}")).collect();
+    tr!(
+        "Para melhorar a reprodução e habilitar os recursos selecionados, o KeyTune instalará:\n\n{components}\n\nOs arquivos ficarão apenas na pasta de recursos do KeyTune. Deseja instalar e ativar agora?",
+        components = list.join("\n")
+    )
+}
+
+/// Se passar para o canal alfa pede confirmação.
+pub fn needs_alpha_warning(before: &str, after: &str) -> bool {
+    after == "alpha" && before != "alpha"
+}
+
+pub fn alpha_warning() -> String {
+    tr(
+        "No canal alfa, o KeyTune oferece versões de teste, geradas a cada mudança no código. Elas podem ter erros e funcionar pior que a versão estável. Para voltar ao estável, troque o canal; você fica na alfa instalada até sair uma versão estável mais nova. Deseja mudar para o canal alfa?",
+    )
+}
+
+/// A pasta de download só é gravada quando não é a padrão.
+pub fn download_directory(chosen: &str, default: &str) -> String {
+    let chosen = chosen.trim();
+    if chosen == default { String::new() } else { chosen.to_owned() }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+
+    use serde_json::json;
+
+    use super::*;
+
+    fn values(pairs: &[(&str, Value)]) -> impl Fn(&str) -> Value + use<> {
+        let map: HashMap<String, Value> = pairs.iter().map(|(key, value)| ((*key).to_owned(), value.clone())).collect();
+        move |key| map.get(key).cloned().unwrap_or_default()
+    }
+
+    const LISTS: Lists = Lists { announcements: &["playback"], sounds: &["like"], categories: &["sponsor"] };
+
+    fn state(found: &[(&'static str, bool)], key: &str) -> bool {
+        found.iter().rev().find(|(name, _)| *name == key).map(|(_, enabled)| *enabled).expect("a regra existe")
+    }
+
+    #[test]
+    fn announcements_off_disable_the_list_and_the_subtitle_option() {
+        let read = values(&[("announcements_enabled", json!(false)), ("read_subtitles", json!(true))]);
+        let found = availability(&read, &LISTS);
+        assert!(!state(&found, "announcements_interrupt"));
+        assert!(!state(&found, "playback"));
+        assert!(!state(&found, "subtitle_speech_interrupt"));
+        let read = values(&[("announcements_enabled", json!(true)), ("read_subtitles", json!(true))]);
+        assert!(state(&availability(&read, &LISTS), "subtitle_speech_interrupt"));
+        let read = values(&[("announcements_enabled", json!(true)), ("read_subtitles", json!(false))]);
+        assert!(!state(&availability(&read, &LISTS), "subtitle_speech_interrupt"));
+    }
+
+    #[test]
+    fn library_options_follow_their_switches() {
+        let read = values(&[
+            ("smart_library_enabled", json!(true)),
+            ("smart_library_history_enabled", json!(false)),
+            ("smart_library_resume_enabled", json!(true)),
+        ]);
+        let found = availability(&read, &LISTS);
+        assert!(state(&found, "smart_library_history_enabled"));
+        assert!(!state(&found, "smart_library_history_limit"));
+        assert!(state(&found, "smart_library_resume_edge_seconds"));
+        let off = values(&[("smart_library_enabled", json!(false)), ("smart_library_history_enabled", json!(true))]);
+        let found = availability(&off, &LISTS);
+        assert!(!state(&found, "smart_library_history_limit") && !state(&found, "smart_library_cache_limit"));
+    }
+
+    #[test]
+    fn components_need_the_integration() {
+        let read = values(&[
+            ("youtube_music_manage_dependencies", json!(false)),
+            ("youtube_music_auto_update_dependencies", json!(true)),
+        ]);
+        let found = availability(&read, &LISTS);
+        assert!(!state(&found, "open_keytube_on_startup"));
+        assert!(!state(&found, "youtube_music_dependency_update_interval_hours"));
+        let read = values(&[
+            ("youtube_music_manage_dependencies", json!(true)),
+            ("youtube_music_auto_update_dependencies", json!(false)),
+        ]);
+        let found = availability(&read, &LISTS);
+        assert!(state(&found, "youtube_music_use_nightly_yt_dlp"));
+        assert!(!state(&found, "youtube_music_dependency_update_interval_hours"));
+    }
+
+    #[test]
+    fn download_options_follow_the_kind() {
+        let read = values(&[("download_kind", json!("video")), ("download_audio_quality", json!("original"))]);
+        let found = availability(&read, &LISTS);
+        assert!(!state(&found, "download_audio_quality") && !state(&found, "download_sample_rate"));
+        assert!(state(&found, "download_video_quality"));
+        let read = values(&[("download_kind", json!("audio")), ("download_audio_quality", json!("original"))]);
+        let found = availability(&read, &LISTS);
+        assert!(state(&found, "download_audio_quality") && !state(&found, "download_sample_rate"));
+    }
+
+    #[test]
+    fn toggles_are_spoken_only_for_the_switches_that_free_others() {
+        assert_eq!(toggle_message("announcer_mode_enabled", true).as_deref(), Some("Opções do locutor disponíveis."));
+        assert_eq!(toggle_message("autodj_enabled", false).as_deref(), Some("AutoDJ desativado."));
+        assert_eq!(toggle_message("confirm_on_exit", true), None);
+    }
+
+    #[test]
+    fn monitor_needs_another_device() {
+        assert_eq!(monitor_problem(false, "", ""), None);
+        assert!(monitor_problem(true, "", "").is_some());
+        assert!(monitor_problem(true, "wasapi/{a}", "mpv/x").is_some());
+        assert!(monitor_problem(true, "wasapi/{a}", "wasapi/{A}").is_some());
+        assert_eq!(monitor_problem(true, "wasapi/{a}", "wasapi/{b}"), None);
+        assert_eq!(monitor_problem(true, "wasapi/{a}", ""), None);
+    }
+
+    #[test]
+    fn newly_enabled_components_are_listed() {
+        let before = values(&[("youtube_music_manage_dependencies", json!(false))]);
+        let after =
+            values(&[("youtube_music_manage_dependencies", json!(true)), ("youtube_music_use_youtubejs", json!(true))]);
+        let found = new_components(&before, &after);
+        assert_eq!((found.len(), found[0].as_str(), found[2].as_str()), (3, "yt-dlp", "YouTube.js"));
+        let before = values(&[
+            ("youtube_music_manage_dependencies", json!(true)),
+            ("youtube_music_use_youtubejs", json!(false)),
+        ]);
+        assert_eq!(new_components(&before, &after).len(), 2);
+        let same =
+            values(&[("youtube_music_manage_dependencies", json!(true)), ("youtube_music_use_youtubejs", json!(true))]);
+        assert!(new_components(&same, &after).is_empty());
+        assert!(components_question(&["yt-dlp".into()]).contains("• yt-dlp"));
+    }
+
+    #[test]
+    fn the_alpha_channel_warns_only_when_entering() {
+        assert!(needs_alpha_warning("stable", "alpha"));
+        assert!(!needs_alpha_warning("alpha", "alpha"));
+        assert!(!needs_alpha_warning("alpha", "stable"));
+    }
+
+    #[test]
+    fn the_default_download_folder_is_stored_as_empty() {
+        assert_eq!(download_directory(" C:/Música ", "C:/Downloads"), "C:/Música");
+        assert_eq!(download_directory("C:/Downloads", "C:/Downloads"), "");
+    }
+}

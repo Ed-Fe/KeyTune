@@ -1,0 +1,431 @@
+//! A janela das preferências: as páginas, o que liga e desliga cada campo, a
+//! conferência ao salvar e o que muda no programa depois.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use keytune_core::i18n::tr;
+use keytune_core::settings::Settings;
+use serde_json::Value;
+use wxdragon::prelude::*;
+
+use super::pages::{self, MEMBER_LISTS, MONITOR_VOLUME, PAGES, SWITCH_LISTS};
+use super::rules::{self, Lists};
+use crate::app::{App, Notice};
+use crate::dialogs;
+use crate::form::{Field, Form};
+
+/// Os itens de cada lista de caixas.
+struct Ids {
+    announcements: Vec<&'static str>,
+    sounds: Vec<&'static str>,
+    categories: Vec<&'static str>,
+}
+
+/// Todos os campos das páginas, na ordem em que aparecem.
+fn all_fields() -> impl Iterator<Item = &'static Field<'static>> {
+    PAGES.iter().flat_map(|page| page.parts.iter()).flat_map(|part| part.groups).flat_map(|group| group.fields)
+}
+
+/// Os itens da lista `list`, de um tipo de caixa.
+fn ids_of(list: &str) -> Vec<&'static str> {
+    all_fields()
+        .filter_map(|field| match field {
+            Field::Switch { list: name, id, .. } | Field::Member { list: name, id, .. } if *name == list => Some(*id),
+            _ => None,
+        })
+        .collect()
+}
+
+impl Ids {
+    fn new() -> Self {
+        Self {
+            announcements: ids_of("announcements_disabled"),
+            sounds: ids_of("interface_sounds_disabled"),
+            categories: ids_of("sponsorblock_categories"),
+        }
+    }
+
+    fn lists(&self) -> Lists<'_> {
+        Lists { announcements: &self.announcements, sounds: &self.sounds, categories: &self.categories }
+    }
+}
+
+/// O que a janela mostra agora.
+struct Shown {
+    settings: Settings,
+    monitor_volume: i64,
+    ids: Ids,
+    /// Um formulário por página; o de uma página que não foi aberta fica vazio.
+    forms: RefCell<Vec<Form>>,
+}
+
+impl Shown {
+    /// O valor de um campo: o da tela, e o gravado se a página ainda não foi aberta.
+    fn value(&self, shown: &HashMap<&'static str, Value>, key: &str) -> Value {
+        shown.get(key).cloned().unwrap_or_else(|| self.saved(key))
+    }
+
+    /// O valor gravado, como a tela o mostra.
+    fn saved(&self, key: &str) -> Value {
+        match key {
+            MONITOR_VOLUME => self.monitor_volume.into(),
+            "download_directory" => match self.settings.text("download_directory") {
+                "" => crate::downloads::default_folder().into(),
+                folder => folder.into(),
+            },
+            key => self.settings.value(key).clone(),
+        }
+    }
+
+    fn snapshot(&self) -> HashMap<&'static str, Value> {
+        self.forms.borrow().iter().flat_map(Form::values).collect()
+    }
+
+    /// Liga e desliga os campos conforme o que está marcado.
+    fn refresh(&self) {
+        let snapshot = self.snapshot();
+        let read = |key: &str| self.value(&snapshot, key);
+        let found = rules::availability(&read, &self.ids.lists());
+        for form in self.forms.borrow().iter() {
+            for (key, enabled) in &found {
+                form.enable(key, *enabled);
+            }
+        }
+    }
+
+    /// As vozes do motor escolhido, mantendo a voz de agora se ela serve.
+    fn refresh_voices(&self) {
+        let snapshot = self.snapshot();
+        let engine = self.value(&snapshot, "announcer_engine");
+        let voice = self.value(&snapshot, "announcer_voice_id");
+        let voices = voices_of(engine.as_str().unwrap_or("onecore"), crate::announcer::voices());
+        for form in self.forms.borrow().iter() {
+            form.set_choices("announcer_voice_id", voices.clone(), &voice);
+        }
+    }
+
+    /// O que a pessoa escolheu em todas as páginas já abertas.
+    fn chosen(&self) -> Chosen {
+        let forms = self.forms.borrow();
+        let lists = |names: &[&'static str], find: &dyn Fn(&Form, &str) -> Option<Vec<String>>| {
+            names
+                .iter()
+                .filter_map(|name| forms.iter().find_map(|form| find(form, name)).map(|items| (*name, items)))
+                .collect::<Vec<_>>()
+        };
+        Chosen {
+            values: forms.iter().flat_map(Form::values).collect(),
+            off: lists(&SWITCH_LISTS, &|form, name| form.has_switches(name).then(|| form.switched_off(name))),
+            on: lists(&MEMBER_LISTS, &|form, name| form.has_members(name).then(|| form.members(name))),
+        }
+    }
+}
+
+/// O que sai da janela ao salvar.
+struct Chosen {
+    values: Vec<(&'static str, Value)>,
+    /// Das listas de itens desligados, os que a pessoa desligou.
+    off: Vec<(&'static str, Vec<String>)>,
+    /// Das listas de itens ligados, os que ela ligou.
+    on: Vec<(&'static str, Vec<String>)>,
+}
+
+/// O motor a que uma voz pertence.
+fn engine_of(voice: &str) -> &'static str {
+    if voice.contains("Speech_OneCore") { "onecore" } else { "sapi5" }
+}
+
+/// A automática e as vozes do motor `engine`.
+fn voices_of(engine: &str, all: Vec<(Value, String)>) -> Vec<(Value, String)> {
+    let belongs = |(id, _): &(Value, String)| id.as_str().is_some_and(|id| id.is_empty() || engine_of(id) == engine);
+    all.into_iter().filter(belongs).collect()
+}
+
+/// Se o FFmpeg não está no computador, o aviso da página de download fica à vista.
+fn note_ffmpeg(form: &Form, storage: &std::path::Path) {
+    form.show(pages::FFMPEG_NOTE, keytune_tasks::ffmpeg::Ffmpeg::find(storage).is_none());
+}
+
+/// Uma pergunta em que Não é a resposta que vale se a pessoa só apertar Enter.
+fn ask_no_default(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
+    if let Some(app) = crate::app::current() {
+        app.play_sound(crate::sounds::Sound::Question);
+    }
+    let style = MessageDialogStyle::YesNo | MessageDialogStyle::NoDefault | MessageDialogStyle::IconInformation;
+    MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() == ID_YES
+}
+
+impl App {
+    pub fn show_preferences(self: &Rc<Self>) {
+        let title = tr("Preferências");
+        let dialog = dialogs::new_dialog(&self.ui.frame, &title, 720, 600);
+        let sizer = BoxSizer::builder(Orientation::Vertical).build();
+        let notebook = Notebook::builder(&dialog).build();
+        notebook.set_accessibility_label(&tr("Categorias de preferências"));
+        let (settings, monitor_volume) = {
+            let state = self.state.borrow();
+            (state.settings.clone(), state.monitor_volume)
+        };
+        let shown = Rc::new(Shown {
+            settings,
+            monitor_volume,
+            ids: Ids::new(),
+            forms: RefCell::new(vec![Form::default(); PAGES.len()]),
+        });
+        let pages: Vec<ScrolledWindow> = PAGES.iter().map(|_| ScrolledWindow::builder(&notebook).build()).collect();
+        for (page, definition) in pages.iter().zip(PAGES) {
+            page.set_scroll_rate(0, 12);
+            notebook.add_page(page, &tr(definition.title), false, None);
+        }
+        // Cada página só é montada ao ser aberta: todas de uma vez travariam o leitor de tela.
+        let built = RefCell::new(HashSet::new());
+        let build = {
+            let (shown, app) = (shown.clone(), self.clone());
+            move |index: usize| {
+                if index >= PAGES.len() || !built.borrow_mut().insert(index) {
+                    return;
+                }
+                let initial = |key: &str| shown.saved(key);
+                let sizer = BoxSizer::builder(Orientation::Vertical).build();
+                let mut form = Form::default();
+                for groups in PAGES[index].shown() {
+                    form.add_groups(&pages[index], &sizer, groups, &initial);
+                }
+                note_ffmpeg(&form, &app.storage);
+                let on_change = {
+                    let (shown, app) = (shown.clone(), app.clone());
+                    move |key: &str| changed(&app, &shown, key)
+                };
+                form.on_changed(Rc::new(on_change));
+                shown.forms.borrow_mut()[index] = form;
+                shown.refresh_voices();
+                shown.refresh();
+                pages[index].set_sizer(sizer, true);
+                // A mudança de tamanho é o que faz a página medir o conteúdo e rolar.
+                let size = pages[index].get_size();
+                pages[index].set_size(Size::new(size.width, size.height + 1));
+                pages[index].set_size(size);
+            }
+        };
+        build(0);
+        notebook.on_page_changed(move |event| {
+            if let Some(index) = event.get_selection().and_then(|index| usize::try_from(index).ok()) {
+                build(index);
+            }
+        });
+        sizer.add(&notebook, 1, SizerFlag::All | SizerFlag::Expand, 10);
+        self.add_save_buttons(&dialog, &sizer, &shown);
+        dialog.set_sizer(sizer, true);
+        dialog.set_escape_id(ID_CANCEL);
+        notebook.set_focus();
+        dialog.centre();
+        let saved = dialog.show_modal() == ID_OK;
+        let chosen = saved.then(|| shown.chosen());
+        let previous = shown.settings.clone();
+        dialog.destroy();
+        if let Some(chosen) = chosen {
+            self.apply_preferences(previous, chosen);
+        }
+    }
+
+    /// Os botões Salvar e Cancelar. Salvar só fecha a janela se tudo estiver em ordem.
+    fn add_save_buttons(self: &Rc<Self>, dialog: &Dialog, sizer: &BoxSizer, shown: &Rc<Shown>) {
+        let row = BoxSizer::builder(Orientation::Horizontal).build();
+        row.add_stretch_spacer(1);
+        let save = Button::builder(dialog).with_id(ID_OK).with_label(&tr("&Salvar")).build();
+        let cancel = Button::builder(dialog).with_id(ID_CANCEL).with_label(&tr("&Cancelar")).build();
+        save.set_default();
+        let (app, shown, window) = (self.clone(), shown.clone(), *dialog);
+        save.on_click(move |_| {
+            if app.may_save(&window, &shown) {
+                window.end_modal(ID_OK);
+            }
+        });
+        let window = *dialog;
+        cancel.on_click(move |_| window.end_modal(ID_CANCEL));
+        row.add(&save, 0, SizerFlag::Left, 8);
+        row.add(&cancel, 0, SizerFlag::Left, 8);
+        sizer.add_sizer(&row, 0, SizerFlag::Expand | SizerFlag::All, 8);
+        dialog.set_affirmative_id(ID_OK);
+    }
+
+    /// As conferências do botão Salvar. `false` deixa a janela aberta.
+    fn may_save(&self, window: &Dialog, shown: &Shown) -> bool {
+        let snapshot = shown.snapshot();
+        let after = |key: &str| shown.value(&snapshot, key);
+        let before = |key: &str| shown.saved(key);
+        let text = |key: &str| after(key).as_str().unwrap_or_default().to_owned();
+        let monitor = cfg!(windows).then(|| after("monitor_output_enabled").as_bool().unwrap_or(false));
+        let problem = rules::monitor_problem(
+            monitor.unwrap_or(false),
+            &text("monitor_output_device_id"),
+            &text("audio_output_device_id"),
+        );
+        if let Some(problem) = problem {
+            self.announce(problem.clone(), Notice::Errors);
+            dialogs::warn(window, &tr("Saída de monitoração"), &problem);
+            return false;
+        }
+        if rules::needs_alpha_warning(shown.settings.text("update_channel"), &text("update_channel"))
+            && !ask_no_default(window, &tr("Canal de atualização"), &rules::alpha_warning())
+        {
+            return false;
+        }
+        let components = rules::new_components(&before, &after);
+        if components.is_empty() {
+            return true;
+        }
+        ask_no_default(window, &tr("Preparar recursos adicionais"), &rules::components_question(&components))
+    }
+
+    fn apply_preferences(self: &Rc<Self>, previous: Settings, chosen: Chosen) {
+        let Chosen { values, off, on } = chosen;
+        {
+            let mut state = self.state.borrow_mut();
+            // O AutoDJ só liga com o aviso de recursos já confirmado.
+            if values.iter().any(|(key, value)| *key == "autodj_enabled" && *value == true) {
+                state.settings.set("autodj_optional_resources_confirmed", true);
+            }
+            for (key, value) in values {
+                match key {
+                    MONITOR_VOLUME => state.monitor_volume = value.as_i64().unwrap_or(100).clamp(0, 100),
+                    "download_directory" => {
+                        let default = crate::downloads::default_folder();
+                        let folder = rules::download_directory(value.as_str().unwrap_or_default(), &default);
+                        state.settings.set(key, folder);
+                    }
+                    "radio_country_code" => {
+                        let code = value.as_str().unwrap_or_default().to_uppercase();
+                        // Sem mudança de país, o nome escolhido na aba de rádios fica como está.
+                        if code != previous.text("radio_country_code") {
+                            let name = pages::country_name(
+                                &code,
+                                previous.text("radio_country_code"),
+                                previous.text("radio_country_name"),
+                            );
+                            state.settings.set("radio_country_name", name);
+                            state.settings.set(key, code);
+                        }
+                    }
+                    key => state.settings.set(key, value),
+                }
+            }
+            for (list, mut items) in off {
+                // O que esta janela não mostra fica como estava.
+                let shown = ids_of(list);
+                items.extend(state.settings.list(list).into_iter().filter(|id| !shown.contains(&id.as_str())));
+                state.settings.set(list, items);
+            }
+            for (list, items) in on {
+                state.settings.set(list, items);
+            }
+            if !state.settings.bool("remember_last_folder") {
+                state.settings.set("last_open_dir", "");
+            }
+            let (before, now) = (previous.int("default_volume"), state.settings.int("default_volume"));
+            if state.volume == before {
+                state.volume = now;
+            }
+        }
+        self.after_preferences(&previous);
+    }
+
+    /// Faz valer o que mudou, como o programa em Python faz depois de salvar.
+    fn after_preferences(self: &Rc<Self>, previous: &Settings) {
+        let now = self.state.borrow().settings.clone();
+        let changed = |key: &str| now.value(key) != previous.value(key);
+        if changed("audio_output_device_id") {
+            self.use_audio_output(now.text("audio_output_device_id"));
+        }
+        self.save_settings();
+        self.rebuild_menu();
+        self.apply_filters();
+        self.apply_volume();
+        self.refresh_monitor();
+        self.refresh_tray();
+        if changed("disable_video_output") {
+            self.apply_video_output();
+        }
+        if changed("smart_library_enabled") {
+            if now.bool("smart_library_enabled") {
+                self.start_library();
+                self.announce(tr("Biblioteca inteligente ativada."), Notice::State);
+            } else {
+                self.close_library();
+                self.announce(tr("Biblioteca inteligente desativada."), Notice::State);
+            }
+        }
+        self.components_after_save(previous);
+        self.announce(tr("Preferências salvas."), Notice::Confirmations);
+        if changed("language") {
+            self.offer_restart_for_language();
+        }
+    }
+
+    /// Passa a tocar no dispositivo escolhido e diz qual é.
+    fn use_audio_output(&self, id: &str) {
+        let name = {
+            let mut state = self.state.borrow_mut();
+            let name = state.player().devices.iter().find(|device| device.id == id).map(|device| device.name.clone());
+            if let Some(deck) = &mut state.deck {
+                deck.set_output_device(id);
+            }
+            name
+        };
+        let text = match name {
+            Some(name) if !id.is_empty() => {
+                keytune_core::tr!("Dispositivo de áudio alterado para {label}.", label = name)
+            }
+            _ => tr("Dispositivo de áudio alterado para o padrão do sistema."),
+        };
+        self.announce(text, Notice::Playback);
+    }
+}
+
+/// O que acontece quando a pessoa muda um campo: libera ou trava os outros e fala.
+fn changed(app: &Rc<App>, shown: &Rc<Shown>, key: &str) {
+    shown.refresh();
+    if key == "announcer_engine" {
+        shown.refresh_voices();
+    }
+    let forms = shown.forms.borrow();
+    let checked = forms.iter().find_map(|form| form.is_checked(key));
+    let Some(checked) = checked else { return };
+    if let Some(text) = rules::toggle_message(key, checked) {
+        app.announce(text, Notice::State);
+    }
+    // Ligar um som toca o som, no volume escolhido, para saber qual é.
+    if checked && shown.ids.sounds.contains(&key) {
+        let volume = forms.iter().map(|form| form.value("interface_sounds_volume")).find_map(|value| value.as_i64());
+        app.preview_sound(key, volume.unwrap_or_else(|| shown.settings.int("interface_sounds_volume")));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn a_voice_belongs_to_one_engine() {
+        assert_eq!(engine_of("HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech_OneCore\\Voices\\Tokens\\X"), "onecore");
+        assert_eq!(engine_of("HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech\\Voices\\Tokens\\Y"), "sapi5");
+        let all = vec![
+            (json!(""), "Automática".to_owned()),
+            (json!("a\\Speech_OneCore\\x"), "Um".to_owned()),
+            (json!("a\\Speech\\y"), "Dois".to_owned()),
+        ];
+        let names = |engine: &str| voices_of(engine, all.clone()).into_iter().map(|(_, name)| name).collect::<Vec<_>>();
+        assert_eq!(names("onecore"), ["Automática", "Um"]);
+        assert_eq!(names("sapi5"), ["Automática", "Dois"]);
+    }
+
+    #[test]
+    fn every_list_item_is_on_some_page() {
+        let ids = Ids::new();
+        assert_eq!((ids.announcements.len(), ids.sounds.len(), ids.categories.len()), (14, 26, 9));
+    }
+}

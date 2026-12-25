@@ -22,6 +22,7 @@ impl App {
         crate::yt_sponsor::start(self);
         crate::help::start(self);
         crate::updates::start(self);
+        self.update_components_if_due();
     }
 
     /// Desliga cada parte, antes de o som ser solto.

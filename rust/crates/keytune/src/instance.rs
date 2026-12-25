@@ -40,7 +40,9 @@ fn claim_within(folder: &Path, paths: &[String], longest: Duration) -> Option<In
     };
     let request = folder.join(format!("{PREFIX}{}.json", std::process::id()));
     let start = Instant::now();
-    let mut asked = false;
+    // Reaberto pelo próprio KeyTune: o antigo ainda está fechando, e esperar a trava vale mais que pedir.
+    let restarted = std::env::var_os("KEYTUNE_RESTARTED").is_some();
+    let mut asked = restarted;
     loop {
         match file.try_lock() {
             Err(fs::TryLockError::WouldBlock) => {}
@@ -57,8 +59,11 @@ fn claim_within(folder: &Path, paths: &[String], longest: Duration) -> Option<In
             let paths: Vec<String> = paths.iter().map(|path| complete(path)).collect();
             let _ = keytune_core::storage::write_json(&request, &Value::from(paths));
         }
+        if restarted && start.elapsed() >= longest {
+            return Some(Instance { _lock: None });
+        }
         // O pedido some quando a outra janela o atende.
-        if !request.exists() || start.elapsed() >= longest {
+        if !restarted && (!request.exists() || start.elapsed() >= longest) {
             return None;
         }
         thread::sleep(Duration::from_millis(50));

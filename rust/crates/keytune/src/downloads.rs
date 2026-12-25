@@ -55,7 +55,7 @@ fn refresh_loose(form: &Form) {
 }
 
 /// Downloads/KeyTune, enquanto a pessoa não escolher outra.
-fn default_folder() -> String {
+pub(crate) fn default_folder() -> String {
     let home = std::env::home_dir().unwrap_or_default();
     home.join("Downloads").join("KeyTune").to_string_lossy().into_owned()
 }
