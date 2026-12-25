@@ -1,7 +1,9 @@
 //! Pastas do KeyTune e nomes de arquivo (`session.py` e `portable.py`).
 
 use std::env;
+use std::fs;
 use std::path::{Component, Path, PathBuf};
+use std::sync::OnceLock;
 
 const STORAGE_DIR: &str = "KeyTune";
 /// Nome da pasta nas primeiras versões, que usavam o VLC.
@@ -87,11 +89,33 @@ fn storage_dir_in(base: &Path) -> PathBuf {
 }
 
 /// Onde ficam configurações, sessão e biblioteca: os mesmos arquivos do Python.
+///
+/// Na cópia portátil é a pasta `data`; se ela não aceita gravação (um pen drive protegido,
+/// uma pasta de programas), os dados ficam no computador, como no Python.
 pub fn storage_dir() -> PathBuf {
     match portable_dir() {
-        Some(folder) => folder.join(PORTABLE_DATA_DIR),
+        Some(folder) if portable_storage_warning().is_none() => folder.join(PORTABLE_DATA_DIR),
+        Some(_) => storage_base().join(STORAGE_DIR),
         None => storage_dir_in(&storage_base()),
     }
+}
+
+/// O motivo de a pasta não aceitar gravação, se não aceitar: cria a pasta e grava um arquivo de prova.
+fn write_error(data_dir: &Path) -> Option<String> {
+    let probe = data_dir.join(format!("keytune-probe-{}", std::process::id()));
+    let result = fs::create_dir_all(data_dir).and_then(|()| fs::write(&probe, [0u8]));
+    let _ = fs::remove_file(&probe);
+    result.err().map(|error| error.to_string())
+}
+
+/// A pasta de dados portátil e o erro, quando a cópia portátil não pode gravar nela.
+///
+/// A resposta vale pelo processo inteiro: o lugar dos dados não muda no meio do uso.
+pub fn portable_storage_warning() -> Option<(PathBuf, String)> {
+    static ERROR: OnceLock<Option<String>> = OnceLock::new();
+    let data_dir = portable_dir()?.join(PORTABLE_DATA_DIR);
+    let error = ERROR.get_or_init(|| write_error(&data_dir)).clone()?;
+    Some((data_dir, error))
 }
 
 #[cfg(test)]
@@ -114,5 +138,24 @@ mod tests {
         assert!(storage_dir_in(base.path()).ends_with(LEGACY_STORAGE_DIR));
         std::fs::create_dir(base.path().join(STORAGE_DIR)).unwrap();
         assert!(storage_dir_in(base.path()).ends_with(STORAGE_DIR));
+    }
+
+    #[test]
+    fn a_writable_folder_is_created_and_left_clean() {
+        let base = tempfile::tempdir().unwrap();
+        let data = base.path().join("data");
+        assert_eq!(write_error(&data), None);
+        assert!(data.is_dir());
+        assert_eq!(std::fs::read_dir(&data).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn a_folder_that_cannot_be_written_gives_the_reason() {
+        let base = tempfile::tempdir().unwrap();
+        // "data" existe, mas é um arquivo: nem criar a pasta nem gravar dentro dela funciona.
+        let blocked = base.path().join("data");
+        std::fs::write(&blocked, "arquivo").unwrap();
+        assert!(write_error(&blocked).is_some_and(|error| !error.is_empty()));
+        assert_eq!(std::fs::read_to_string(&blocked).unwrap(), "arquivo");
     }
 }

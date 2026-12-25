@@ -15,8 +15,8 @@ use std::time::Duration;
 
 use keytune_core::constants::APP_VERSION;
 use keytune_core::i18n::tr;
-use keytune_update::release::{Context, UpdateInfo};
 use keytune_update::links::{self, Route};
+use keytune_update::release::{Context, UpdateInfo};
 use keytune_update::{UpdateError, install, pending, portable, service};
 use wxdragon::prelude::*;
 
@@ -53,7 +53,11 @@ pub fn run(app: &Rc<App>, command: &str) -> bool {
 
 /// Chamada uma vez, depois que a janela já responde às teclas.
 pub fn start(app: &Rc<App>) {
-    if STARTED.replace(true) || !install::can_self_update() {
+    if STARTED.replace(true) {
+        return;
+    }
+    warn_about_portable_storage();
+    if !install::can_self_update() {
         return;
     }
     clean_python_leftovers(app);
@@ -69,6 +73,24 @@ pub fn start(app: &Rc<App>) {
             check(app, false);
         },
     );
+}
+
+/// Cópia portátil sem permissão para gravar em `data`: avisa onde os dados ficam.
+/// O aviso espera a janela aparecer, como no Python.
+fn warn_about_portable_storage() {
+    let Some((portable_path, _)) = keytune_core::paths::portable_storage_warning() else { return };
+    let local_path = keytune_core::paths::storage_dir();
+    crate::app::post(move |app| {
+        let text = keytune_core::tr!(
+            "A pasta de dados portátil {portable_path} está em modo somente leitura. Os dados ficarão neste computador, em {local_path}.",
+            portable_path = portable_path.display(),
+            local_path = local_path.display()
+        );
+        MessageDialog::builder(&app.ui.frame, &text, &tr("Versão portátil"))
+            .with_style(MessageDialogStyle::OK | MessageDialogStyle::IconWarning)
+            .build()
+            .show_modal();
+    });
 }
 
 /// Chamada ao fechar o programa, antes de o som ser solto.
