@@ -272,6 +272,9 @@ mod platform {
             "Enter" => 0x0D,
             "Tab" => 0x09,
             "Pause" => 0x13,
+            "Escape" => 0x1B,
+            // VK_APPS, a tecla de menu de contexto.
+            "Menu" => 0x5D,
             _ => {
                 if let Some(number) = key.strip_prefix('F').and_then(|number| number.parse::<u32>().ok()) {
                     0x6F + number
@@ -358,6 +361,8 @@ mod platform {
             assert_eq!(arguments("Ctrl+Alt+Shift+P"), Some((MOD_CONTROL | MOD_ALT | MOD_SHIFT, 0x50)));
             assert_eq!(arguments("Win+F5"), Some((MOD_WIN, 0x74)));
             assert_eq!(arguments("Ctrl+Right"), Some((MOD_CONTROL, 0x27)));
+            assert_eq!(arguments("Ctrl+Alt+Escape"), Some((MOD_CONTROL | MOD_ALT, 0x1B)));
+            assert_eq!(arguments("Ctrl+Alt+Menu"), Some((MOD_CONTROL | MOD_ALT, 0x5D)));
             assert!(arguments("Ctrl++").is_some_and(|(modifiers, _)| modifiers == MOD_CONTROL));
         }
     }
