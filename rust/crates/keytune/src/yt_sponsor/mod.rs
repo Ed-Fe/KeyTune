@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use crate::app::App;
 
+pub(crate) mod channel;
 mod history;
 mod machine;
 pub(crate) mod playlists;

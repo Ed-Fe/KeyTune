@@ -18,7 +18,7 @@ use keytune_net::browser_login;
 use keytune_net::music::{self, Found, List, SearchKind, Target, Token};
 use keytune_net::podcasts::{self, Episode, Show};
 use keytune_net::radio::{self, Group, Station};
-use keytune_net::yt_discover::{self, Node, SearchKind as YtSearch};
+use keytune_net::yt_discover::{self, Entry, Node, SearchKind as YtSearch};
 use keytune_net::youtube::{self, Source, Video};
 use keytune_net::{PAGE_SIZE, Page, youtubejs};
 use wxdragon::prelude::*;
@@ -83,7 +83,9 @@ const MUSIC_KINDS: [(SearchKind, &str); 5] = [
 fn result_kinds(youtube: bool) -> Vec<String> {
     if youtube {
         vec![tr("Vídeos"), tr("Canais"), tr("Playlists")]
-    } else { MUSIC_KINDS.iter().map(|(_, name)| tr(name)).collect() }
+    } else {
+        MUSIC_KINDS.iter().map(|(_, name)| tr(name)).collect()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -104,6 +106,18 @@ enum Item {
 impl Item {
     fn folder(folder: Folder, title: impl Into<String>, detail: impl Into<String>) -> Self {
         Self::Folder { folder, title: title.into(), detail: detail.into() }
+    }
+
+    /// Uma linha do KeyTube: vídeo, pasta, playlist ou item do YouTube Music.
+    fn yt(entry: Entry) -> Self {
+        match entry {
+            Entry::Video(video) => Self::Video(Box::new(video)),
+            Entry::Folder { node, title, detail } => Self::folder(Folder::Yt(node), title, detail),
+            Entry::Playlist { id, title, owner } => {
+                Self::folder(Folder::Videos(Source::List(yt_discover::playlist_url(&id))), title, owner)
+            }
+            Entry::Music(found) => Self::found(found),
+        }
     }
 
     fn found(found: Found) -> Self {
@@ -155,6 +169,7 @@ impl Item {
                     Folder::TopShows(code) if !code.is_empty() && !title.contains(' ') => {
                         tr!("Mais populares em {country}", country = title)
                     }
+                    Folder::Yt(node) => yt_discover::level_title(node, title),
                     _ => title.clone(),
                 };
                 Some((folder.clone(), title))
@@ -224,6 +239,8 @@ struct Local {
     /// Onde cada episódio parou; 0 para o que já foi ouvido.
     episodes: HashMap<String, i64>,
     account: Option<Arc<Account>>,
+    /// O idioma e a região do conteúdo do YouTube.
+    locale: yt_discover::Locale,
 }
 
 impl Local {
@@ -251,6 +268,7 @@ impl Local {
             recent_episodes,
             episodes,
             account: None,
+            locale: yt_discover::Locale::default(),
         })
     }
 }
@@ -388,6 +406,13 @@ fn load(folder: &Folder, start: usize, token: Option<&Token>, local: &Local) -> 
             map(music::more(id, params, token, local.account.as_deref()).map_err(failed)?, Item::found)
         }
         Folder::Found(items) => Page::whole(items.iter().cloned().map(Item::found).collect()),
+        Folder::Yt(Node::Charts) => {
+            Page::whole(yt_discover::chart_countries(regions()).into_iter().map(Item::yt).collect())
+        }
+        Folder::Yt(node) => {
+            let page = yt_discover::load(node, start, local.account.as_deref(), &local.locale)?;
+            map(page, Item::yt)
+        }
     })
 }
 
@@ -554,12 +579,20 @@ impl App {
                     item(Folder::PodcastCountries, "Países"),
                 ]
             }
-            Kind::Youtube if self.account().is_none() => vec![Item::Connect],
-            Kind::Youtube => vec![
-                item(Folder::AccountPlaylists, "Playlists do YouTube Music"),
-                item(Folder::Tracks(List::Liked), "Curtidas"),
-                item(Folder::Tracks(List::History), "Histórico do YouTube Music"),
-            ],
+            Kind::Youtube if self.account().is_none() => {
+                let public = [yt_discover::music_home_folder()].into_iter().chain(yt_discover::public_folders());
+                [Item::Connect].into_iter().chain(public.map(Item::yt)).collect()
+            }
+            Kind::Youtube => {
+                let account = yt_discover::youtube_folders().into_iter().map(Item::yt);
+                let library = [
+                    item(Folder::AccountPlaylists, "Playlists do YouTube Music"),
+                    item(Folder::Tracks(List::Liked), "Curtidas"),
+                    item(Folder::Tracks(List::History), "Histórico do YouTube Music"),
+                ];
+                let public = [yt_discover::music_home_folder()].into_iter().chain(yt_discover::public_folders());
+                account.chain(library).chain(public.map(Item::yt)).collect()
+            }
         }
     }
 
@@ -766,6 +799,19 @@ impl App {
         }
     }
 
+    /// O idioma e a região do conteúdo do YouTube, como as Preferências os guardam.
+    pub fn youtube_locale(&self) -> yt_discover::Locale {
+        let state = self.state.borrow();
+        let settings = &state.settings;
+        let (language, region) = (settings.text("youtube_content_language"), settings.text("youtube_content_region"));
+        yt_discover::Locale::resolve(language, region, keytune_core::i18n::language())
+    }
+
+    /// Abre uma lista do KeyTube por cima da que está à vista.
+    pub fn open_youtube_node(self: &Rc<Self>, screen: &Rc<Screen>, node: Node, title: String) {
+        self.open_level(screen, Folder::Yt(node), title, false);
+    }
+
     /// Uma playlist da conta mudou: a lista do KeyTube que está à vista é lida de novo, sem falar.
     pub fn reload_youtube_list(self: &Rc<Self>) {
         let screens: Vec<Rc<Screen>> = self.state.borrow().tabs.iter().filter_map(|tab| tab.screen.clone()).collect();
@@ -815,12 +861,24 @@ impl App {
             _ => None,
         };
         let video = |item: &Item| if let Item::Video(video) = item { Some((**video).clone()) } else { None };
+        let selected_channel = match items {
+            [Item::Folder { folder: Folder::Yt(Node::Channel { id, title }), .. }] => Some((id.clone(), title.clone())),
+            _ => None,
+        };
+        let open_node = top.and_then(|level| match &level.folder {
+            Some(Folder::Yt(node)) => Some(node),
+            _ => None,
+        });
+        let channel = selected_channel.or_else(|| {
+            open_node.and_then(Node::channel).map(|(id, title)| (id.to_owned(), title.to_owned()))
+        });
         crate::yt_sponsor::playlists::Selection {
             connected,
             videos: items.iter().filter_map(video).collect(),
             library_playlist,
             open_playlist,
-            watch_later_open: false,
+            watch_later_open: open_node == Some(&Node::WatchLater),
+            channel,
         }
     }
 
@@ -830,6 +888,7 @@ impl App {
             Local::default,
             |app, mut local| {
                 local.account = app.account();
+                local.locale = app.youtube_locale();
                 done(app, local);
             },
         );
@@ -1081,7 +1140,14 @@ impl App {
                 }
                 Folder::Videos(Source::List(text.clone()))
             }
-            Kind::Youtube if scope == 1 => Folder::Videos(Source::Search(text.clone())),
+            Kind::Youtube if scope == 1 => {
+                let selected = screen.result_kind.and_then(|choice| choice.get_selection()).unwrap_or(0);
+                match selected {
+                    1 => Folder::Yt(Node::Search { kind: YtSearch::Channels, text: text.clone() }),
+                    2 => Folder::Yt(Node::Search { kind: YtSearch::Playlists, text: text.clone() }),
+                    _ => Folder::Videos(Source::Search(text.clone())),
+                }
+            }
             Kind::Youtube => {
                 let selected = screen.result_kind.and_then(|choice| choice.get_selection()).unwrap_or(0);
                 let (kind, _) = MUSIC_KINDS.get(selected as usize).unwrap_or(&MUSIC_KINDS[0]);
@@ -1493,6 +1559,11 @@ impl App {
                 let selection = self.youtube_selection(screen, &items, connected);
                 for (text, enabled, run) in crate::yt_sponsor::playlists::menu_entries(&selection) {
                     commands.push((text, enabled, Box::new(move |app, _| run(app))));
+                }
+                if let Some((id, title)) = selection.channel {
+                    let search: Command =
+                        Box::new(move |app, screen| crate::yt_sponsor::channel::search(app, screen, &id, &title));
+                    commands.push((tr("Buscar neste canal..."), true, search));
                 }
             }
         }
