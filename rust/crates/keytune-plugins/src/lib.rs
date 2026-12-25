@@ -5,6 +5,7 @@
 //! mesmas verificações de pacote e o mesmo protocolo com o processo do plugin.
 
 pub mod contract;
+pub mod host_api;
 pub mod installer;
 pub mod manifest;
 pub mod marketplace;
@@ -13,6 +14,7 @@ pub mod portable_archive;
 pub mod portable_marketplace;
 pub mod portable_runtime;
 pub mod portable_views;
+pub mod python;
 pub mod registry;
 pub mod service;
 mod strict_json;

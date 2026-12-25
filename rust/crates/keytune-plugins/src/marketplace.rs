@@ -179,6 +179,7 @@ pub fn fetch_catalog(url: &str, timeout: Duration) -> Result<Vec<MarketplaceEntr
         max_bytes: MAX_CATALOG_BYTES,
         redirects: 5,
         https_only: true,
+        user_agent: crate::net::MARKETPLACE_AGENT,
     };
     let reply = match net::fetch(&call) {
         Ok(reply) => reply,

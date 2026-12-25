@@ -43,6 +43,9 @@ impl Reply {
     }
 }
 
+/// A identificação nos pedidos do marketplace.
+pub const MARKETPLACE_AGENT: &str = "KeyTune/2 plugin-marketplace";
+
 /// Um pedido.
 pub struct Call<'a> {
     pub method: &'a str,
@@ -54,6 +57,7 @@ pub struct Call<'a> {
     /// Quantos redirecionamentos seguir sozinho. Zero devolve a resposta `3xx`.
     pub redirects: u32,
     pub https_only: bool,
+    pub user_agent: &'a str,
 }
 
 fn agent(call: &Call) -> Agent {
@@ -65,7 +69,7 @@ fn agent(call: &Call) -> Agent {
         .max_redirects_will_error(false)
         .http_status_as_error(false)
         .https_only(call.https_only)
-        .user_agent("KeyTune/2 plugin-marketplace")
+        .user_agent(call.user_agent)
         .tls_config(tls)
         .build()
         .new_agent()

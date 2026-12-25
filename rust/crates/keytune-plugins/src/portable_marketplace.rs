@@ -99,6 +99,7 @@ impl Transport for Http {
                 max_bytes: maximum,
                 redirects: 0,
                 https_only: true,
+                user_agent: crate::net::MARKETPLACE_AGENT,
             };
             let reply = match net::fetch(&call) {
                 Ok(reply) => reply,

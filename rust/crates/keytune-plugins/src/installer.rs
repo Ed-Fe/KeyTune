@@ -263,6 +263,7 @@ pub fn download_package(url: &str, output: &Path, timeout: Duration) -> Result<P
         max_bytes: MAX_ARCHIVE_BYTES,
         redirects: 5,
         https_only: true,
+        user_agent: crate::net::MARKETPLACE_AGENT,
     };
     let reply = net::fetch(&call).map_err(|error| match error {
         NetError::TooLarge => InstallationError(tr("O download excede o limite de 50 MB.")),
@@ -295,7 +296,6 @@ pub fn uninstall_plugin(plugin_id: &str, plugins_dir: &Path) -> Result<bool> {
 pub(crate) mod tests {
     use super::*;
     use serde_json::json;
-    use std::io::Write as _;
     use zip::write::SimpleFileOptions;
 
     pub fn manifest_bytes(changes: Value) -> Vec<u8> {
