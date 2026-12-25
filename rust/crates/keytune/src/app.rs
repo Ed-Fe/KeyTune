@@ -46,6 +46,9 @@ pub enum Notice {
     Chapters,
     Timer,
     Downloads,
+    ChatMessages,
+    ChatStatus,
+    Notifications,
 }
 
 impl Notice {
@@ -63,12 +66,18 @@ impl Notice {
             Self::Chapters => "chapters",
             Self::Timer => "timer",
             Self::Downloads => "downloads",
+            Self::ChatMessages => "chat_messages",
+            Self::ChatStatus => "chat_status",
+            Self::Notifications => "notifications",
         })
     }
 
     /// Acontece sem a pessoa pedir.
     fn is_event(self) -> bool {
-        matches!(self, Self::Chapters | Self::Timer | Self::Downloads)
+        matches!(
+            self,
+            Self::Chapters | Self::Timer | Self::Downloads | Self::ChatMessages | Self::ChatStatus | Self::Notifications
+        )
     }
 }
 

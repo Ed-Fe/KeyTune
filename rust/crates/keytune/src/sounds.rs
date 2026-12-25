@@ -56,8 +56,15 @@ macro_rules! sounds {
 sounds! {
     AppOpened, "app_opened", "KeyTune aberto";
     AppClosed, "app_closed", "KeyTune fechado";
+    ChatMessage, "chat_message", "Chat ao vivo: mensagem nova";
+    ChatMention, "chat_mention", "Chat ao vivo: mensagem que cita o seu nome";
+    ChatPaid, "chat_paid", "Chat ao vivo: mensagem paga";
+    ChatSent, "chat_sent", "Chat ao vivo: mensagem enviada";
+    ChatEnded, "chat_ended", "Chat ao vivo: chat encerrado";
+    Notification, "notification", "Notificação nova do YouTube";
     Like, "like", "Curtir";
     Unlike, "unlike", "Remover a curtida ou não gostei";
+    Success, "success", "Ação da conta que deu certo";
     Failure, "failure", "Ação que falhou";
     ListEdge, "list_edge", "Fim ou começo da lista";
     Open, "open", "Pasta ou lista aberta";
