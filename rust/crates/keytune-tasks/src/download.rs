@@ -1,9 +1,14 @@
 //! O que pedir ao yt-dlp e como chamar cada arquivo baixado.
 
-use std::collections::HashSet;
-use std::path::PathBuf;
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
+
+use keytune_core::i18n::tr;
+use keytune_core::tr;
+use keytune_net::{podcasts, radio, youtube};
 
 use crate::ffmpeg::Ffmpeg;
+use crate::names::{self, Naming, Rules};
 
 pub const AUDIO_QUALITIES: [&str; 7] = ["original", "m4a", "mp3_320", "mp3_256", "mp3_192", "mp3_128", "flac"];
 pub const VIDEO_QUALITIES: [&str; 9] = ["best", "2160", "1440", "1080", "720", "480", "360", "240", "144"];
@@ -25,6 +30,11 @@ impl Choice {
             None if self.audio_quality == "original" => None,
             None => Some((&self.audio_quality, None)),
         }
+    }
+
+    /// A extensão do arquivo final, ou `None` quando o áudio mantém a do original.
+    pub fn extension(&self) -> Option<&str> {
+        if self.video { Some("mp4") } else { self.codec().map(|(codec, _)| codec) }
     }
 
     /// Se a taxa de amostragem faz diferença: só quando o áudio é refeito.
@@ -93,38 +103,181 @@ pub fn folder_name(title: &str) -> String {
     if name.is_empty() { "Playlist".to_owned() } else { name }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+/// Um item a baixar.
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Item {
+    /// A mídia e, depois de [`select`], o endereço que o yt-dlp baixa.
     pub url: String,
+    /// O nome que o KeyTune mostra para ele.
     pub title: String,
-    /// O lugar na playlist, a partir de 1.
+    /// A subpasta, dentro da pasta de destino, para onde ele vai (a playlist ou o álbum dele).
+    pub folder: String,
+    /// O lugar na playlist, a partir de 1. 0 para um item solto.
     pub position: usize,
+    pub playlist_size: usize,
+    pub playlist: String,
+    pub artist: String,
+    /// O título que vale para o nome do arquivo, quando se sabe qual é.
+    pub name_title: String,
 }
 
-/// O nome de cada arquivo, sem a extensão e sem repetir nenhum, nem os de
-/// `used`. Vazio quando não há título: aí vale o do yt-dlp. `numbered` é o
-/// tamanho da playlist, para numerar.
-pub fn stems(items: &[Item], numbered: Option<usize>, mut used: HashSet<String>) -> Vec<String> {
-    let name = |item: &Item| {
-        let title = if item.title.contains("://") || item.title.contains("watch?v=") { "" } else { &item.title };
-        let title = clean(title, 150);
-        match numbered {
-            Some(size) => {
-                let width = size.to_string().len().max(2);
-                let title = if title.is_empty() { "KeyTune" } else { &title };
-                format!("{:0width$} - {title}", item.position)
-            }
-            None => title,
+impl Item {
+    fn naming(&self) -> Naming {
+        Naming {
+            position: self.position,
+            playlist_size: self.playlist_size,
+            playlist: self.playlist.clone(),
+            artist: self.artist.clone(),
+            title: self.name_title.clone(),
         }
-    };
-    let mut unique = |stem: String| {
-        if stem.is_empty() {
-            return stem;
+    }
+}
+
+/// O que sobra de um pedido de download.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Selection {
+    pub items: Vec<Item>,
+    /// Os que não são baixáveis (arquivos do computador, rádios, listas) e ficaram de fora.
+    pub skipped: usize,
+}
+
+/// Deixa só o que o yt-dlp baixa. `source` diz o endereço a baixar de cada mídia, ou `None`.
+///
+/// Repetições contam uma vez só por pasta: a mesma faixa duas vezes na lista não
+/// é baixada duas vezes, mas cada playlist fica completa na pasta dela.
+pub fn select(items: Vec<Item>, source: impl Fn(&str) -> Option<String>) -> Selection {
+    let mut seen = HashSet::new();
+    let mut selection = Selection::default();
+    for item in items {
+        let Some(url) = source(&item.url) else {
+            selection.skipped += 1;
+            continue;
+        };
+        if seen.insert((url.clone(), item.folder.clone())) {
+            selection.items.push(Item { url, ..item });
         }
-        let names = std::iter::once(stem.clone()).chain((2..).map(|number| format!("{stem} ({number})")));
-        names.into_iter().find(|name| used.insert(name.to_lowercase())).unwrap_or(stem)
+    }
+    selection
+}
+
+/// Onde e com que nome um item é gravado.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Job {
+    pub directory: PathBuf,
+    /// Sem a extensão. Vazio quando não há título: vale o do yt-dlp.
+    pub stem: String,
+}
+
+/// A pasta e o nome de cada item, antes de a fila começar: assim dois downloads
+/// ao mesmo tempo nunca disputam o mesmo arquivo, nem um deles grava por cima
+/// do que já está na pasta. `taken` diz os nomes já usados numa pasta.
+pub fn plan(
+    items: &[Item],
+    base: &Path,
+    rules: &Rules,
+    taken: impl Fn(&Path) -> HashSet<String>,
+) -> Result<Vec<Job>, String> {
+    let mut used: HashMap<PathBuf, HashSet<String>> = HashMap::new();
+    let mut jobs = Vec::with_capacity(items.len());
+    for item in items {
+        let directory = if item.folder.is_empty() { base.to_owned() } else { base.join(&item.folder) };
+        let names = used.entry(directory.clone()).or_insert_with(|| taken(&directory));
+        let stem = names::preferred_stem(&item.naming(), rules, &names::file_stem(&item.title))?;
+        jobs.push(Job { stem: names::unique_stem(&stem, names), directory });
+    }
+    Ok(jobs)
+}
+
+/// O endereço que o yt-dlp baixa de uma mídia, ou `None` se ela não pode ser baixada.
+///
+/// Do YouTube só vale um vídeo: listas, buscas e referências internas nunca
+/// puxam uma playlist inteira sem a pessoa pedir. De outros sites vale o
+/// endereço, menos o de uma rádio (um stream que não termina) ou de uma playlist.
+pub fn source_url(media_path: &str) -> Option<String> {
+    let path = media_path.trim();
+    if path.to_lowercase().contains(radio::MARK) {
+        return None;
+    }
+    // O arquivo do episódio, sem a marca de podcast que só o KeyTune entende.
+    let path = path.find(podcasts::MARK).map_or(path, |at| &path[..at]);
+    let lower = path.to_lowercase();
+    if !(lower.starts_with("http://") || lower.starts_with("https://")) {
+        return None;
+    }
+    if youtube::is_youtube_link(path) {
+        return keytune_core::bookmarks::youtube_video_id(path).map(|id| format!("https://www.youtube.com/watch?v={id}"));
+    }
+    (!keytune_core::media::is_playlist(path)).then(|| path.to_owned())
+}
+
+/// Dá a cada pasta da fila um nome que ainda não foi usado: "nome", "nome (2)"...
+pub fn unique_folder_name(name: &str, used: &mut HashSet<String>) -> String {
+    names::unique_stem(name, used)
+}
+
+/// A pasta que contém todos os arquivos, ou a do primeiro se não têm nada em comum.
+pub fn common_folder(files: &[String]) -> String {
+    let folders: Vec<PathBuf> = files.iter().filter_map(|file| Some(Path::new(file).parent()?.to_owned())).collect();
+    let Some(first) = folders.first() else { return String::new() };
+    let mut common: Vec<_> = first.components().collect();
+    for folder in &folders[1..] {
+        let shared = common.iter().zip(folder.components()).take_while(|(known, other)| *known == other).count();
+        common.truncate(shared);
+    }
+    if common.is_empty() {
+        return first.to_string_lossy().into_owned();
+    }
+    common.iter().collect::<PathBuf>().to_string_lossy().into_owned()
+}
+
+/// O nome que o arquivo vai ter, para a pessoa conferir antes de baixar.
+pub fn preview(sample: &Item, choice: &Choice, rules: &Rules) -> String {
+    let stem = match names::preferred_stem(&sample.naming(), rules, &names::file_stem(&sample.title)) {
+        Ok(stem) if stem.is_empty() => tr("Título da mídia"),
+        Ok(stem) => stem,
+        Err(reason) => return reason,
     };
-    items.iter().map(|item| unique(name(item))).collect()
+    match choice.extension() {
+        Some(extension) => format!("{stem}.{extension}"),
+        None => tr!("{name} (extensão do original)", name = stem),
+    }
+}
+
+/// O aviso de que o vídeo baixado não tem a altura pedida. Vazio se tem.
+pub fn describe_quality_difference(choice: &Choice, height: Option<i64>) -> String {
+    let Ok(requested) = choice.video_quality.parse::<i64>() else { return String::new() };
+    match height {
+        Some(actual) if choice.video && actual > 0 && actual != requested => tr!(
+            "A qualidade {requested}p não estava disponível; o vídeo foi baixado em {actual}p.",
+            requested = requested,
+            actual = actual
+        ),
+        _ => String::new(),
+    }
+}
+
+/// O aviso de que o site não tinha o formato nativo pedido e, sem o FFmpeg para
+/// converter, o áudio veio em outro. Vazio se todos vieram no formato.
+pub fn describe_format_difference(choice: &Choice, paths: &[String]) -> String {
+    const NATIVE: &str = "m4a";
+    if choice.video || choice.audio_quality != NATIVE {
+        return String::new();
+    }
+    let mut others: Vec<String> = paths
+        .iter()
+        .filter_map(|path| Some(Path::new(path).extension()?.to_string_lossy().to_uppercase()))
+        .filter(|extension| !extension.is_empty() && *extension != NATIVE.to_uppercase())
+        .collect();
+    others.sort();
+    others.dedup();
+    if others.is_empty() {
+        return String::new();
+    }
+    tr!(
+        "O site não tinha o áudio em {wanted} e, sem o FFmpeg para converter, ele veio em {formats}.",
+        wanted = NATIVE.to_uppercase(),
+        formats = others.join(", ")
+    )
 }
 
 /// Os nomes que já existem na pasta, para não gravar por cima.
@@ -160,9 +313,12 @@ mod tests {
         assert!(choice(false, "flac", "best").needs_ffmpeg() && !choice(false, "m4a", "best").needs_ffmpeg());
     }
 
+    fn item(title: &str, position: usize) -> Item {
+        Item { url: format!("https://x/{position}"), title: title.into(), position, ..Item::default() }
+    }
+
     #[test]
     fn names_are_valid_and_unique() {
-        let item = |title: &str, position| Item { url: String::new(), title: title.into(), position };
         let items = [
             item("A/B: c?", 1),
             item("a/b: c?", 2),
@@ -170,12 +326,130 @@ mod tests {
             item("con.txt", 4),
             item("Fim...", 5),
         ];
-        assert_eq!(stems(&items, None, HashSet::new()), ["A_B_ c_", "a_b_ c_ (2)", "", "_con.txt", "Fim"]);
-        assert_eq!(stems(&items[..3], Some(120), HashSet::new()), ["001 - A_B_ c_", "002 - a_b_ c_", "003 - KeyTune"]);
-        assert_eq!(stems(&items[4..], None, HashSet::from(["fim".to_owned()])), ["Fim (2)"]);
+        let stems = |items: &[Item], rules: &Rules, used: &[&str]| -> Vec<String> {
+            let taken = |_: &Path| used.iter().map(|name| name.to_string()).collect();
+            plan(items, Path::new("pasta"), rules, taken).unwrap().into_iter().map(|job| job.stem).collect()
+        };
+        let plain = Rules::default();
+        assert_eq!(stems(&items, &plain, &[]), ["A_B_ c_", "a_b_ c_ (2)", "", "con.txt", "Fim"]);
+        assert_eq!(stems(&items[4..], &plain, &["fim"]), ["Fim (2)"]);
+        let sized: Vec<Item> = items[..3].iter().map(|item| Item { playlist_size: 120, ..item.clone() }).collect();
+        let numbered = Rules { number: true, pattern: String::new() };
+        assert_eq!(stems(&sized, &numbered, &[]), ["001 - A_B_ c_", "002 - a_b_ c_", "003 - KeyTune"]);
         assert_eq!(
             (folder_name(" .. "), folder_name("Com1"), folder_name("Rock/Pop")),
             ("Playlist".into(), "_Com1".into(), "Rock_Pop".into())
         );
+    }
+
+    #[test]
+    fn each_folder_keeps_its_own_names() {
+        let entry = |title: &str, folder: &str| Item { folder: folder.into(), ..item(title, 0) };
+        let items = [entry("Faixa", "Rock"), entry("Faixa", "Pop"), entry("Faixa", "Rock"), entry("Faixa", "")];
+        let jobs = plan(&items, Path::new("base"), &Rules::default(), |_| HashSet::new()).unwrap();
+        let shown: Vec<_> = jobs.iter().map(|job| (job.directory.to_string_lossy().replace('\\', "/"), job.stem.clone())).collect();
+        assert_eq!(
+            shown,
+            [
+                ("base/Rock".to_owned(), "Faixa".to_owned()),
+                ("base/Pop".to_owned(), "Faixa".to_owned()),
+                ("base/Rock".to_owned(), "Faixa (2)".to_owned()),
+                ("base".to_owned(), "Faixa".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_template_decides_the_names_and_a_bad_one_stops_the_queue() {
+        let song = Item {
+            artist: "Artista".into(),
+            name_title: "Canção".into(),
+            playlist: "Lista".into(),
+            playlist_size: 12,
+            ..item("Artista — Canção", 3)
+        };
+        let rules = Rules { number: true, pattern: "{número} - {título}".into() };
+        let jobs = plan(&[song.clone()], Path::new("base"), &rules, |_| HashSet::new()).unwrap();
+        assert_eq!(jobs[0].stem, "03 - Canção");
+        let wrong = Rules { number: false, pattern: "{ano}".into() };
+        assert!(plan(&[song], Path::new("base"), &wrong, |_| HashSet::new()).is_err());
+    }
+
+    #[test]
+    fn keeps_what_can_be_downloaded_once_per_folder() {
+        let source = |path: &str| path.starts_with("https://").then(|| path.to_owned());
+        let entry = |url: &str, folder: &str| Item { url: url.into(), folder: folder.into(), ..Item::default() };
+        let picked = vec![
+            entry("https://a", "Rock"),
+            entry("https://a", "Rock"),
+            entry("https://a", "Pop"),
+            entry("C:\\musica\\a.mp3", ""),
+            entry("http://radio#keytune-radio=1", ""),
+        ];
+        let selection = select(picked, |path| source(path).filter(|url| !url.contains("keytune-radio")));
+        assert_eq!(selection.items.len(), 2);
+        assert_eq!(selection.skipped, 2);
+    }
+
+    #[test]
+    fn tells_what_can_be_downloaded() {
+        let youtube = |id: &str| Some(format!("https://www.youtube.com/watch?v={id}"));
+        assert_eq!(source_url("https://youtu.be/dQw4w9WgXcQ"), youtube("dQw4w9WgXcQ"));
+        assert_eq!(source_url("https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=x"), youtube("dQw4w9WgXcQ"));
+        assert_eq!(source_url("https://www.youtube.com/playlist?list=PL1"), None);
+        assert_eq!(source_url("https://example.com/x.mp3"), Some("https://example.com/x.mp3".to_owned()));
+        assert_eq!(source_url("C:\\musicas\\local.mp3"), None);
+        assert_eq!(source_url("https://radio.example.com/stream#keytune-radio=abc"), None);
+        assert_eq!(source_url("https://example.com/lista.m3u"), None);
+        assert_eq!(source_url("ytmusic://playlist/PL1"), None);
+        let episode = "https://exemplo.com/ep.mp3#keytune-podcast=feed";
+        assert_eq!(source_url(episode), Some("https://exemplo.com/ep.mp3".to_owned()));
+    }
+
+    #[test]
+    fn folders_are_unique_and_the_common_one_is_found() {
+        let mut used = HashSet::new();
+        let names: Vec<_> = ["Mix", "mix", "Mix", "Outra"].iter().map(|name| unique_folder_name(name, &mut used)).collect();
+        assert_eq!(names, ["Mix", "mix (2)", "Mix (3)", "Outra"]);
+        let files = |paths: &[&str]| paths.iter().map(|path| path.to_string()).collect::<Vec<_>>();
+        let found = common_folder(&files(&["D:\\Musicas\\Rock\\a.webm", "D:\\Musicas\\Pop\\b.webm", "D:\\Musicas\\c.webm"]));
+        assert_eq!(found, "D:\\Musicas");
+        assert_eq!(common_folder(&files(&["D:\\Musicas\\a.webm"])), "D:\\Musicas");
+        assert_eq!(common_folder(&[]), "");
+    }
+
+    #[test]
+    fn previews_the_name_with_the_final_extension() {
+        let song = Item { artist: "Artista".into(), name_title: "Canção".into(), ..item("Artista — Canção", 0) };
+        let audio = |quality: &str| Choice { video: false, audio_quality: quality.into(), video_quality: "best".into(), sample_rate: 0 };
+        let rules = Rules { number: false, pattern: "{artista} - {título}".into() };
+        assert_eq!(preview(&song, &audio("mp3_320"), &rules), "Artista - Canção.mp3");
+        assert_eq!(preview(&song, &audio("original"), &Rules::default()), "Artista — Canção (extensão do original)");
+        let video = Choice { video: true, ..audio("original") };
+        assert_eq!(preview(&Item::default(), &video, &Rules::default()), "Título da mídia.mp4");
+        let wrong = Rules { number: false, pattern: "{ano}".into() };
+        assert_eq!(preview(&song, &audio("flac"), &wrong), "O modelo tem um campo desconhecido.");
+    }
+
+    #[test]
+    fn says_when_the_quality_or_format_was_not_the_one_asked() {
+        let video = Choice { video: true, audio_quality: "original".into(), video_quality: "1080".into(), sample_rate: 0 };
+        assert_eq!(describe_quality_difference(&video, Some(1080)), "");
+        assert_eq!(describe_quality_difference(&video, None), "");
+        assert_eq!(
+            describe_quality_difference(&video, Some(720)),
+            "A qualidade 1080p não estava disponível; o vídeo foi baixado em 720p."
+        );
+        let best = Choice { video_quality: "best".into(), ..video.clone() };
+        assert_eq!(describe_quality_difference(&best, Some(720)), "");
+        let audio = Choice { video: false, audio_quality: "m4a".into(), ..video };
+        let files = |names: &[&str]| names.iter().map(|name| name.to_string()).collect::<Vec<_>>();
+        assert_eq!(describe_format_difference(&audio, &files(&["a.m4a", "b.M4A"])), "");
+        assert_eq!(
+            describe_format_difference(&audio, &files(&["a.m4a", "b.webm", "c.opus", "d.webm"])),
+            "O site não tinha o áudio em M4A e, sem o FFmpeg para converter, ele veio em OPUS, WEBM."
+        );
+        let mp3 = Choice { audio_quality: "mp3_320".into(), ..audio };
+        assert_eq!(describe_format_difference(&mp3, &files(&["a.webm"])), "");
     }
 }

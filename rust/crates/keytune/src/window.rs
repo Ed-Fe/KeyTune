@@ -171,7 +171,7 @@ pub fn open(
     sizer.add_sizer(&middle, 1, SizerFlag::Expand, 0);
     sizer.add(&progress, 0, SizerFlag::Expand | SizerFlag::All, 4);
     root.set_sizer(sizer, true);
-    frame.create_status_bar(1, 0, ID_ANY as i32, "statusbar");
+    crate::task_progress::install(frame.create_status_bar(1, 0, ID_ANY as i32, "statusbar"));
 
     let mut playlists = session.playlists();
     let restored = !playlists.is_empty();

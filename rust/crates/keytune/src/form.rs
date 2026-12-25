@@ -167,7 +167,7 @@ impl Form {
         }
     }
 
-    fn on_change(&self, action: Rc<dyn Fn()>) {
+    pub fn on_change(&self, action: Rc<dyn Fn()>) {
         for (_, control) in &self.0 {
             let action = action.clone();
             match control {

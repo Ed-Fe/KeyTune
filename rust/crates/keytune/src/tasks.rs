@@ -1,7 +1,9 @@
 //! O que converter e baixar têm em comum, e a conversão.
 
+use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::time::Instant;
 
 use keytune_core::i18n::tr;
 use keytune_core::media::is_remote;
@@ -16,6 +18,7 @@ use wxdragon::prelude::WxWidget;
 use crate::app::{App, Notice, post, selected_rows};
 use crate::dialogs;
 use crate::form::{self, Field, Form, Group, Question};
+use crate::task_progress::{self, Queue};
 
 const fn choice(
     key: &'static str,
@@ -199,14 +202,7 @@ fn refresh_convert(form: &Form) {
 
 /// Mostra o que falhou num lote, se a pessoa quiser.
 pub fn offer_failures(app: &App, title: &str, failures: &[(String, String)]) {
-    if failures.is_empty() {
-        return;
-    }
-    let question = tr!("{count} itens falharam. Deseja ver os detalhes?", count = failures.len());
-    if dialogs::confirm(&app.ui.frame, title, &question) {
-        let lines: Vec<String> = failures.iter().map(|(name, reason)| format!("{name}: {reason}")).collect();
-        dialogs::read_text(&app.ui.frame, title, title, &lines.join("\n"));
-    }
+    crate::task_failures::offer(app, title, failures);
 }
 
 /// O FFmpeg já instalado ou, com `may_install`, um baixado agora.
@@ -384,8 +380,9 @@ impl App {
     /// Com uma conversão em curso, pergunta se é para parar. `true` se havia uma.
     fn offer_to_cancel_conversion(&self) -> bool {
         let Some(stop) = self.converting.borrow().clone() else { return false };
-        let question = format!("{}\n\n{}", tr("Conversão em andamento."), tr("Deseja cancelar a conversão?"));
-        if dialogs::confirm(&self.ui.frame, &tr("Converter mídia"), &question) {
+        let state = with_converting(|queue| state_text(queue)).unwrap_or_else(|| tr("Conversão em andamento."));
+        let question = format!("{state}\n\n{}", tr("Deseja cancelar a conversão?"));
+        if dialogs::confirm_no(&self.ui.frame, &tr("Converter mídia"), &question) {
             stop.cancel();
         }
         true
@@ -399,87 +396,222 @@ impl App {
         };
         self.announce(text, Notice::Progress);
         self.status(&tr("Convertendo..."));
+        CONVERTING.with(|queue| *queue.borrow_mut() = Some(Queue::new(total)));
+        task_progress::set(task_progress::CONVERT, None);
         let stop = Stop::default();
         self.converting.replace(Some(stop.clone()));
         let storage = self.storage.clone();
         let work = move || {
-            let mut done: Vec<PathBuf> = Vec::new();
-            let mut failures: Vec<(String, String)> = Vec::new();
-            let ffmpeg = prepare_ffmpeg(&storage, install, &stop);
-            let ffmpeg = ffmpeg.and_then(|found| found.ok_or_else(|| tr("O FFmpeg não foi encontrado.")));
+            let mut result = Converted::default();
+            let ffmpeg = match prepare_ffmpeg(&storage, install, &stop) {
+                Ok(Some(ffmpeg)) => ffmpeg,
+                Ok(None) => return Converted { fatal: Some(tr("O FFmpeg não foi encontrado.")), ..result },
+                Err(_) if stop.is_cancelled() => return Converted { cancelled: true, ..result },
+                Err(reason) => return Converted { fatal: Some(reason), ..result },
+            };
+            post(|app| app.status(&tr("Convertendo...")));
             for (index, path) in paths.iter().enumerate() {
                 if stop.is_cancelled() {
+                    result.cancelled = true;
                     break;
                 }
+                post(move |app| conversion_started(app, index + 1));
                 let mut last = -1;
                 let progress = |percent: i64| {
                     if percent != last {
                         last = percent;
-                        let (index, percent) = (index + 1, percent);
-                        post(move |app| {
-                            app.status(&match total {
-                                1 => tr!("Convertendo... {percent}%", percent = percent),
-                                _ => tr!(
-                                    "Convertendo {index} de {total}... {percent}%",
-                                    index = index,
-                                    total = total,
-                                    percent = percent
-                                ),
-                            });
-                        });
+                        post(move |app| show_conversion_percent(app, percent));
                     }
                 };
-                let result = match &ffmpeg {
-                    Ok(ffmpeg) => convert::convert(ffmpeg, path, &options, &stop, progress),
-                    Err(reason) => Err(reason.clone()),
-                };
-                match result {
-                    Ok(output) => done.push(output),
-                    Err(_) if stop.is_cancelled() => break,
-                    Err(reason) => failures.push((display_name(path).to_owned(), reason)),
+                match convert::convert(&ffmpeg, path, &options, &stop, progress) {
+                    Ok(output) => result.done.push(output),
+                    Err(_) if stop.is_cancelled() => {
+                        result.cancelled = true;
+                        break;
+                    }
+                    Err(reason) => result.failures.push((display_name(path).to_owned(), reason)),
                 }
             }
-            (done, failures, stop.is_cancelled())
+            result
         };
-        self.in_background("converter", work, move |app, (done, failures, cancelled)| {
+        self.in_background("converter", work, move |app, result| {
             app.converting.replace(None);
-            let reason = failures.first().map(|(_, reason)| reason.clone()).unwrap_or_default();
-            let count = done.len();
-            let (mut text, notice) = match (count, total) {
-                (1.., 2..) if cancelled => (
-                    tr!(
-                        "Conversão cancelada. {done} de {total} arquivos já foram convertidos.",
-                        done = count,
-                        total = total
-                    ),
-                    Notice::Confirmations,
-                ),
-                _ if cancelled => (tr("Conversão cancelada."), Notice::Confirmations),
-                (0, 1) => (tr!("Não foi possível converter a mídia: {reason}", reason = reason), Notice::Errors),
-                (0, _) => {
-                    let text = "Não foi possível converter nenhum dos {total} arquivos: {reason}";
-                    (tr!(text, total = total, reason = reason), Notice::Errors)
-                }
-                (_, 1) => {
-                    let name = display_name(&done[0].to_string_lossy()).to_owned();
-                    (tr!("Conversão concluída: {name}.", name = name), Notice::Confirmations)
-                }
-                _ if failures.is_empty() => {
-                    (tr!("Conversão concluída: {done} arquivos.", done = count), Notice::Confirmations)
-                }
-                _ => {
-                    let text = "Conversão concluída: {done} de {total} arquivos. {failed} falharam.";
-                    (tr!(text, done = count, total = total, failed = failures.len()), Notice::Confirmations)
-                }
-            };
-            if skipped > 0 {
-                text = format!("{text} {}", tr!("{count} arquivos foram ignorados.", count = skipped));
-            }
-            app.status(&text);
-            app.announce(text, notice);
-            if total > 1 {
-                offer_failures(app, &tr("Falhas na conversão"), &failures);
+            CONVERTING.with(|queue| queue.borrow_mut().take());
+            task_progress::clear(task_progress::CONVERT);
+            let summary = summarize_conversion(&result, total, skipped);
+            app.status(&summary.text);
+            app.announce(summary.text, summary.notice);
+            if summary.offer_failures {
+                offer_failures(app, &tr("Falhas na conversão"), &result.failures);
             }
         });
+    }
+}
+
+/// O que a conversão entregou.
+#[derive(Debug, Default)]
+struct Converted {
+    done: Vec<PathBuf>,
+    /// O nome e o motivo de cada arquivo que falhou.
+    failures: Vec<(String, String)>,
+    cancelled: bool,
+    /// O motivo de a conversão nem ter começado.
+    fatal: Option<String>,
+}
+
+/// O que dizer quando a conversão acaba.
+#[derive(Debug, PartialEq)]
+struct ConversionSummary {
+    text: String,
+    notice: Notice,
+    /// Se vale oferecer a lista das falhas.
+    offer_failures: bool,
+}
+
+fn summarize_conversion(result: &Converted, total: usize, skipped: usize) -> ConversionSummary {
+    let count = result.done.len();
+    let reason = result.fatal.clone().or_else(|| result.failures.first().map(|(_, reason)| reason.clone())).unwrap_or_default();
+    let say = |text: String, notice| ConversionSummary { text, notice, offer_failures: false };
+    if let Some(reason) = &result.fatal {
+        return say(tr!("Não foi possível converter a mídia: {reason}", reason = reason), Notice::Errors);
+    }
+    if result.cancelled {
+        let text = if total > 1 && count > 0 {
+            tr!("Conversão cancelada. {done} de {total} arquivos já foram convertidos.", done = count, total = total)
+        } else {
+            tr("Conversão cancelada.")
+        };
+        return say(text, Notice::Confirmations);
+    }
+    if total == 1 {
+        return match result.done.first() {
+            Some(output) => {
+                let name = display_name(&output.to_string_lossy()).to_owned();
+                say(tr!("Conversão concluída: {name}.", name = name), Notice::Confirmations)
+            }
+            None => say(tr!("Não foi possível converter a mídia: {reason}", reason = reason), Notice::Errors),
+        };
+    }
+    let failed = result.failures.len();
+    let mut text = if count == 0 {
+        tr!("Não foi possível converter nenhum dos {total} arquivos: {reason}", total = total, reason = reason)
+    } else if failed > 0 {
+        let text = "Conversão concluída: {done} de {total} arquivos. {failed} falharam.";
+        tr!(text, done = count, total = total, failed = failed)
+    } else {
+        tr!("Conversão concluída: {done} arquivos.", done = count)
+    };
+    if skipped > 0 {
+        text = format!("{text} {}", tr!("{count} arquivos foram ignorados.", count = skipped));
+    }
+    ConversionSummary { text, notice: Notice::Confirmations, offer_failures: failed > 0 && count > 0 }
+}
+
+thread_local! {
+    static CONVERTING: RefCell<Option<Queue>> = const { RefCell::new(None) };
+}
+
+fn with_converting<R>(change: impl FnOnce(&mut Queue) -> R) -> Option<R> {
+    CONVERTING.with(|queue| queue.borrow_mut().as_mut().map(change))
+}
+
+fn state_text(queue: &Queue) -> String {
+    if queue.total > 1 {
+        tr!("Conversão em andamento: arquivo {index} de {total}.", index = queue.index, total = queue.total)
+    } else if let Some(percent) = queue.percent {
+        tr!("Conversão em andamento: {percent}%.", percent = percent)
+    } else {
+        tr("Conversão em andamento.")
+    }
+}
+
+fn status_text(queue: &Queue, percent: i64) -> String {
+    if queue.total > 1 {
+        tr!("Convertendo {index} de {total}... {percent}%", index = queue.index, total = queue.total, percent = percent)
+    } else {
+        tr!("Convertendo... {percent}%", percent = percent)
+    }
+}
+
+/// O arquivo `position` começou a converter.
+fn conversion_started(app: &App, position: usize) {
+    let Some((total, overall)) = with_converting(|queue| (queue.total, queue.start_item(position))) else { return };
+    task_progress::set(task_progress::CONVERT, overall);
+    if total > 1 {
+        app.status(&tr!("Convertendo {index} de {total}...", index = position, total = total));
+    }
+}
+
+fn show_conversion_percent(app: &App, percent: i64) {
+    let shown = with_converting(|queue| {
+        queue.advance(percent, Instant::now()).then(|| (status_text(queue, percent), queue.overall(percent)))
+    });
+    if let Some(Some((text, overall))) = shown {
+        app.status(&text);
+        task_progress::set(task_progress::CONVERT, Some(overall));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn converted(done: usize, failed: usize) -> Converted {
+        Converted {
+            done: (0..done).map(|index| PathBuf::from(format!("D:\\saida\\{index}.mp3"))).collect(),
+            failures: (0..failed).map(|index| (format!("{index}.wav"), "arquivo corrompido".to_owned())).collect(),
+            ..Converted::default()
+        }
+    }
+
+    #[test]
+    fn one_file_says_its_name_or_why_it_failed() {
+        let summary = summarize_conversion(&converted(1, 0), 1, 0);
+        assert_eq!(summary.text, "Conversão concluída: 0.mp3.");
+        assert_eq!(summary.notice, Notice::Confirmations);
+        let summary = summarize_conversion(&converted(0, 1), 1, 0);
+        assert_eq!(summary.text, "Não foi possível converter a mídia: arquivo corrompido");
+        assert_eq!(summary.notice, Notice::Errors);
+    }
+
+    #[test]
+    fn a_batch_counts_what_worked_and_offers_the_failures_only_if_something_worked() {
+        let summary = summarize_conversion(&converted(2, 1), 3, 0);
+        assert_eq!(summary.text, "Conversão concluída: 2 de 3 arquivos. 1 falharam.");
+        assert!(summary.offer_failures);
+        assert_eq!(summarize_conversion(&converted(3, 0), 3, 0).text, "Conversão concluída: 3 arquivos.");
+        let none = summarize_conversion(&converted(0, 3), 3, 0);
+        assert_eq!(none.text, "Não foi possível converter nenhum dos 3 arquivos: arquivo corrompido");
+        assert!(!none.offer_failures);
+        let skipped = summarize_conversion(&converted(2, 0), 2, 4);
+        assert_eq!(skipped.text, "Conversão concluída: 2 arquivos. 4 arquivos foram ignorados.");
+    }
+
+    #[test]
+    fn cancelling_says_how_many_were_already_converted() {
+        let some = Converted { cancelled: true, ..converted(1, 0) };
+        assert_eq!(summarize_conversion(&some, 3, 0).text, "Conversão cancelada. 1 de 3 arquivos já foram convertidos.");
+        let none = Converted { cancelled: true, ..Converted::default() };
+        assert_eq!(summarize_conversion(&none, 3, 0).text, "Conversão cancelada.");
+        assert_eq!(summarize_conversion(&some, 1, 0).text, "Conversão cancelada.");
+    }
+
+    #[test]
+    fn a_missing_ffmpeg_stops_everything_with_one_message() {
+        let result = Converted { fatal: Some("O FFmpeg não foi encontrado.".into()), ..Converted::default() };
+        let summary = summarize_conversion(&result, 5, 0);
+        assert_eq!(summary.text, "Não foi possível converter a mídia: O FFmpeg não foi encontrado.");
+        assert_eq!(summary.notice, Notice::Errors);
+    }
+
+    #[test]
+    fn says_where_the_conversion_is() {
+        let batch = Queue { index: 2, total: 4, percent: Some(10), last_status: None };
+        assert_eq!(state_text(&batch), "Conversão em andamento: arquivo 2 de 4.");
+        assert_eq!(status_text(&batch, 10), "Convertendo 2 de 4... 10%");
+        let single = Queue { index: 1, total: 1, percent: Some(55), last_status: None };
+        assert_eq!(state_text(&single), "Conversão em andamento: 55%.");
+        assert_eq!(status_text(&single, 55), "Convertendo... 55%");
+        assert_eq!(state_text(&Queue::new(1)), "Conversão em andamento.");
     }
 }

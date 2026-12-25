@@ -95,6 +95,28 @@ pub fn get_json(url: &str, query: &[(&str, &str)]) -> Result<Value> {
     serde_json::from_slice(&bytes).map_err(|error| Error::Unreadable(error.to_string()))
 }
 
+/// Se o servidor entrega o endereço como um arquivo de tamanho conhecido, e não
+/// como um stream contínuo, como o de uma rádio.
+pub fn is_finite_file(url: &str) -> bool {
+    // Há servidores que recusam o HEAD: o GET só lê os cabeçalhos e larga o corpo.
+    for head in [true, false] {
+        let request = if head { agent().head(url) } else { agent().get(url) };
+        let Ok(response) = request.config().timeout_global(Some(Duration::from_secs(10))).build().call() else {
+            continue;
+        };
+        let headers = response.headers();
+        if headers.keys().any(|name| name.as_str().to_lowercase().starts_with("icy-")) {
+            return false;
+        }
+        let text = |name: &str| headers.get(name).and_then(|value| value.to_str().ok()).unwrap_or_default().to_lowercase();
+        if text("content-type").starts_with("text/") {
+            return false;
+        }
+        return text("content-length").trim().parse::<u64>().unwrap_or(0) > 0;
+    }
+    false
+}
+
 /// Baixa um arquivo grande. `progress` recebe a porcentagem, quando o servidor diz
 /// o tamanho. O que foi baixado pela metade é apagado.
 pub fn download(
