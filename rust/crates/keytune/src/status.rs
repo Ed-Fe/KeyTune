@@ -12,9 +12,19 @@ use crate::app::{App, current};
 /// Quanto tempo uma mensagem fica na barra (`auto_clear_ms=6000`).
 const CLEAR_AFTER_MS: i32 = 6000;
 
-/// As mensagens que o Python deixa na barra até a próxima: o que toca e o que está em andamento.
-/// Todas estão no catálogo do programa em Python, com estes campos.
-const STAYS: [&str; 20] = [
+/// As mensagens a que o Python dá outro tempo (`auto_clear_ms` em `frames/autodj.py`): os avisos
+/// do AutoDJ sobre a transição ficam 7 segundos, e o de quantas faixas ele escolheu, 5.
+const TIMED: [(&str, i32); 4] = [
+    ("O AutoDJ não conseguiu analisar estas faixas. Será usada a transição normal.", 7000),
+    ("O AutoDJ não encontrou batidas compatíveis. Será usada a transição normal.", 7000),
+    ("AutoDJ preparado: transição de {count} batidas.", 7000),
+    ("AutoDJ selecionou {count} próximas faixas.", 5000),
+];
+
+/// As mensagens que o Python deixa na barra até a próxima: o que toca, o que está em andamento e o
+/// fim de uma transmissão ou de um temporizador. Todas estão no catálogo do programa em Python,
+/// com estes campos.
+const STAYS: [&str; 27] = [
     "Tocando: {name}",
     "Pausado: {name}",
     "Ao vivo: {name}",
@@ -35,6 +45,13 @@ const STAYS: [&str; 20] = [
     "Preparando as bibliotecas opcionais do AutoDJ...",
     "Verificando atualizações...",
     "Reconectando à transmissão ao vivo...",
+    "A transmissão ao vivo terminou.",
+    "Não foi possível reconectar à transmissão ao vivo.",
+    "Temporizador concluído.",
+    "Temporizador concluído. Reprodução pausada.",
+    "Temporizador: fim da faixa. Reprodução encerrada.",
+    "Atualização baixada. Fechando para atualizar...",
+    "Atualização baixada. Reiniciando para instalar...",
 ];
 
 thread_local! {
@@ -76,7 +93,11 @@ fn fits(template: &str, text: &str) -> bool {
 /// Quanto tempo falta para a barra esvaziar depois de mostrar `text`; `None` se ela fica como está.
 pub fn clear_after(text: &str) -> Option<i32> {
     let stays = text.is_empty() || STAYS.iter().any(|template| fits(&tr(template), text));
-    (!stays).then_some(CLEAR_AFTER_MS)
+    if stays {
+        return None;
+    }
+    let timed = TIMED.iter().find(|(template, _)| fits(&tr(template), text));
+    Some(timed.map_or(CLEAR_AFTER_MS, |(_, milliseconds)| *milliseconds))
 }
 
 /// Marca quando a barra esvazia, contando de agora: cada mensagem nova recomeça a contagem.
@@ -107,6 +128,39 @@ mod tests {
     fn messages_fade_after_six_seconds() {
         for text in ["Aleatório: ligado.", "Repetir: tudo.", "Volume 50.", "Playlist salva em C:\\a.m3u"] {
             assert_eq!(clear_after(text), Some(6000), "{text}");
+        }
+    }
+
+    /// `auto_clear_ms=7000` e `5000` em `frames/autodj.py`.
+    #[test]
+    fn the_autodj_notices_keep_the_time_python_gives_them() {
+        for text in [
+            "O AutoDJ não conseguiu analisar estas faixas. Será usada a transição normal.",
+            "O AutoDJ não encontrou batidas compatíveis. Será usada a transição normal.",
+            "AutoDJ preparado: transição de 16 batidas.",
+        ] {
+            assert_eq!(clear_after(text), Some(7000), "{text}");
+        }
+        assert_eq!(clear_after("AutoDJ selecionou 5 próximas faixas."), Some(5000));
+        // O que fica até o fim do trabalho não ganha relógio por causa disso.
+        assert_eq!(clear_after("AutoDJ preparando as próximas faixas da sessão..."), None);
+        assert_eq!(clear_after("AutoDJ analisando a faixa atual e as próximas opções..."), None);
+        // Os outros avisos do AutoDJ seguem os 6 segundos de sempre.
+        assert_eq!(clear_after("AutoDJ ligado."), Some(6000));
+    }
+
+    #[test]
+    fn the_end_of_a_live_a_timer_or_an_update_stays() {
+        for text in [
+            "A transmissão ao vivo terminou.",
+            "Não foi possível reconectar à transmissão ao vivo.",
+            "Temporizador concluído.",
+            "Temporizador concluído. Reprodução pausada.",
+            "Temporizador: fim da faixa. Reprodução encerrada.",
+            "Atualização baixada. Fechando para atualizar...",
+            "Atualização baixada. Reiniciando para instalar...",
+        ] {
+            assert_eq!(clear_after(text), None, "{text}");
         }
     }
 
@@ -153,7 +207,7 @@ mod tests {
     #[test]
     fn every_template_is_in_the_python_catalog() {
         let pot = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../locale/keytune.pot")).unwrap();
-        for template in STAYS {
+        for template in STAYS.into_iter().chain(TIMED.map(|(template, _)| template)) {
             let escaped = template.replace('\\', "\\\\").replace('"', "\\\"");
             assert!(pot.contains(&format!("msgid \"{escaped}\"")), "{template}");
         }
