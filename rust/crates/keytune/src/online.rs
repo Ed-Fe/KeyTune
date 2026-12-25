@@ -40,11 +40,10 @@ pub(crate) use yt_download_lists::{
 mod regions;
 pub(crate) mod yt_levels;
 
-/// Quantos episódios a lista de novidades mostra.
-const NEW_EPISODES: usize = 200;
 /// O maior OPML que se lê (o do Python).
 const MAX_OPML_BYTES: u64 = 5 * 1024 * 1024;
-const PARALLEL_FEEDS: usize = 6;
+/// Quantos feeds se leem ao mesmo tempo na lista de novidades (`_PARALLEL_FEEDS` do Python).
+const PARALLEL_FEEDS: usize = 4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -360,28 +359,29 @@ fn regions() -> Vec<(String, String)> {
 /// Os episódios mais novos de todas as assinaturas.
 fn new_episodes(shows: Vec<Show>) -> Result<Vec<Item>, String> {
     let next = std::sync::atomic::AtomicUsize::new(0);
-    let found = std::sync::Mutex::new((Vec::new(), 0usize));
+    // Cada feed guarda o que leu na própria vaga: a ordem das assinaturas decide entre datas iguais,
+    // e não qual feed respondeu primeiro.
+    let found: Vec<std::sync::Mutex<Option<Vec<Episode>>>> =
+        shows.iter().map(|_| std::sync::Mutex::new(None)).collect();
     thread::scope(|scope| {
         for _ in 0..PARALLEL_FEEDS.min(shows.len()) {
             scope.spawn(|| {
-                while let Some(show) = shows.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
-                    let feed = podcasts::read_feed(show);
-                    let mut found = found.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-                    match feed {
-                        Ok((_, episodes)) => found.0.extend(episodes.into_iter().take(NEW_EPISODES)),
-                        Err(_) => found.1 += 1,
-                    }
+                loop {
+                    let index = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(show) = shows.get(index) else { break };
+                    let feed = podcasts::read_feed(show).ok().map(|(_, episodes)| episodes);
+                    *found[index].lock().unwrap_or_else(std::sync::PoisonError::into_inner) = feed;
                 }
             });
         }
     });
-    let (mut episodes, failed) = found.into_inner().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let read: Vec<Option<Vec<Episode>>> =
+        found.into_iter().map(|slot| slot.into_inner().unwrap_or_else(std::sync::PoisonError::into_inner)).collect();
     // Sem resposta nenhuma, uma lista vazia daria a entender que não há novidades.
-    if failed > 0 && failed == shows.len() {
+    if !shows.is_empty() && read.iter().all(Option::is_none) {
         return Err(tr("Nenhuma das suas assinaturas respondeu. Confira a conexão com a internet."));
     }
-    episodes.sort_by_key(|episode| std::cmp::Reverse(episode.published_epoch));
-    episodes.truncate(NEW_EPISODES);
+    let episodes = podcasts::newest_episodes(read.into_iter().flatten().collect(), podcasts::NEW_EPISODES_LIMIT);
     Ok(episodes.into_iter().map(|episode| Item::Episode(Box::new(episode))).collect())
 }
 

@@ -5,6 +5,8 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use keytune_core::constants::AUDIO_EXTENSIONS;
+
 use crate::http::{self, Error, Result};
 use crate::{PAGE_SIZE, Page, unique};
 
@@ -19,6 +21,10 @@ const SEARCH_LIMIT: usize = 200;
 const MAX_FEED_BYTES: u64 = 40 * 1024 * 1024;
 const FEED_TYPES: &str = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5";
 pub const MARK: &str = "#keytune-podcast=";
+/// Quantos episódios a lista "Episódios novos das assinaturas" mostra (`NEW_EPISODES_LIMIT` do Python).
+pub const NEW_EPISODES_LIMIT: usize = 100;
+/// As extensões que o Python reconhece como vídeo num episódio sem tipo MIME (`_VIDEO_EXTENSIONS`).
+const VIDEO_EXTENSIONS: [&str; 6] = [".mp4", ".m4v", ".mov", ".webm", ".mkv", ".avi"];
 
 /// Um podcast. Os nomes dos campos são os do banco do KeyTune.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -160,16 +166,32 @@ impl Episode {
         keytune_core::tr!("{episode} — {podcast}", episode = self.title, podcast = self.podcast_title)
     }
 
+    /// Se o episódio é só áudio (`is_podcast_audio`): o tipo MIME decide e, sem ele, a extensão do
+    /// arquivo. Sem tipo e sem extensão, vale áudio, que é o que quase todo podcast é.
+    pub fn is_audio(&self) -> bool {
+        let kind = self.mime_type.trim().to_lowercase();
+        if kind.starts_with("video/") {
+            return false;
+        }
+        if kind.starts_with("audio/") {
+            return true;
+        }
+        let extension = url_extension(&self.enclosure_url);
+        if VIDEO_EXTENSIONS.contains(&extension.as_str()) {
+            return false;
+        }
+        extension.is_empty() || AUDIO_EXTENSIONS.iter().any(|audio| extension.strip_prefix('.') == Some(*audio))
+    }
+
     pub fn is_video(&self) -> bool {
-        let path = self.enclosure_url.split(['?', '#']).next().unwrap_or_default().to_lowercase();
-        let by_name = [".mp4", ".m4v", ".mov", ".webm", ".mkv", ".avi"].iter().any(|end| path.ends_with(end));
-        self.mime_type.starts_with("video/") || (!self.mime_type.starts_with("audio/") && by_name)
+        !self.is_audio()
     }
 
     fn from_directory(data: &Value) -> Option<Self> {
         let enclosure_url = text(data, &["episodeUrl"]);
         let title = text(data, &["trackName"]);
-        let (kind, extension) = (text(data, &["episodeContentType"]), text(data, &["episodeFileExtension"]));
+        let kind = text(data, &["episodeContentType"]).to_lowercase();
+        let extension = text(data, &["episodeFileExtension"]).to_lowercase();
         is_web(&enclosure_url).then(|| Self {
             title: if title.is_empty() { enclosure_url.clone() } else { title },
             enclosure_url,
@@ -178,15 +200,29 @@ impl Episode {
             guid: text(data, &["episodeGuid"]),
             published_epoch: epoch(&text(data, &["releaseDate"])),
             duration_ms: number(data, "trackTimeMillis"),
-            mime_type: if kind.is_empty() || extension.is_empty() {
-                String::new()
-            } else {
+            // Só "audio" e "video" formam um tipo MIME, sempre em minúsculas.
+            mime_type: if matches!(kind.as_str(), "audio" | "video") && !extension.is_empty() {
                 format!("{kind}/{extension}")
+            } else {
+                String::new()
             },
             size_bytes: 0,
             description: text(data, &["description", "shortDescription"]),
             link: text(data, &["trackViewUrl"]),
         })
+    }
+}
+
+/// A extensão, em minúsculas e com o ponto, do arquivo de um endereço (`_url_extension`): o caminho
+/// sem consulta nem fragmento, com os `%` desfeitos, como `os.path.splitext` o divide.
+fn url_extension(address: &str) -> String {
+    let path = keytune_core::url::unquote(&keytune_core::url::split(address.trim()).path);
+    let name = path.rsplit(['/', '\\']).next().unwrap_or_default();
+    // Os pontos do começo do nome não separam extensão: ".mp3" é um nome, não uma extensão.
+    let stem_start = name.len() - name.trim_start_matches('.').len();
+    match name[stem_start..].rfind('.') {
+        Some(dot) => name[stem_start + dot..].to_lowercase(),
+        None => String::new(),
     }
 }
 
@@ -292,6 +328,16 @@ pub fn read_feed(show: &Show) -> Result<(Show, Vec<Episode>)> {
     Ok(feed)
 }
 
+/// Os `limit` episódios mais novos de vários feeds juntos, do mais novo para o mais antigo e sem repetir
+/// (`PodcastService.new_episodes`). Entre episódios da mesma data fica a ordem em que vieram.
+pub fn newest_episodes(feeds: Vec<Vec<Episode>>, limit: usize) -> Vec<Episode> {
+    let mut episodes: Vec<Episode> = feeds.into_iter().flatten().collect();
+    episodes.sort_by_key(|episode| std::cmp::Reverse(episode.published_epoch));
+    let mut episodes = unique(episodes, Episode::key);
+    episodes.truncate(limit.max(1));
+    episodes
+}
+
 /// Faz o próximo `read_feed` baixar de novo: o feed de `show` ou, sem ele, todos.
 pub fn forget_cached_feeds(show: Option<&Show>) {
     memory::with(|memory| memory.forget(show.map(Show::key).as_deref()));
@@ -302,12 +348,18 @@ pub fn known_show(show: &Show) -> Show {
     memory::with(|memory| memory.known(show))
 }
 
+/// O que o Python diz quando o endereço não traz um podcast (`PodcastFeedError`).
+fn not_a_podcast() -> Error {
+    Error::Refused(keytune_core::i18n::tr("O endereço não trouxe um feed de podcast que o KeyTune consiga ler."))
+}
+
 pub fn parse_feed(content: &[u8], address: &str) -> Result<(Show, Vec<Episode>)> {
     // Sem `base_uri` o leitor não completa nem segue endereço nenhum.
-    let feed = feed_rs::parser::parse(content).map_err(|error| Error::Unreadable(error.to_string()))?;
+    let feed = feed_rs::parser::parse(content).map_err(|_| not_a_podcast())?;
     let plain = |text: Option<feed_rs::model::Text>| text.map(|text| html_to_text(&text.content)).unwrap_or_default();
     let title = plain(feed.title);
-    let title = if title.is_empty() { address.to_owned() } else { title };
+    let has_title = !title.is_empty();
+    let title = if has_title { title } else { address.to_owned() };
     let mut episodes = Vec::new();
     for entry in feed.entries {
         let media = entry.media.iter().flat_map(|media| media.content.iter().map(move |content| (media, content)));
@@ -344,6 +396,11 @@ pub fn parse_feed(content: &[u8], address: &str) -> Result<(Show, Vec<Episode>)>
         });
     }
     let mut episodes = unique(episodes, Episode::key);
+    // Um feed sem nome e sem nenhum episódio com arquivo não é um podcast (um que tem nome, ainda sem
+    // episódios, é).
+    if episodes.is_empty() && !has_title {
+        return Err(not_a_podcast());
+    }
     episodes.sort_by_key(|episode| std::cmp::Reverse(episode.published_epoch));
     let show = Show {
         author: feed.authors.first().map(|author| author.name.clone()).unwrap_or_default(),
@@ -480,17 +537,52 @@ pub fn parse_opml(content: &str) -> Result<Vec<Show>> {
     Ok(unique(outlines, Show::key))
 }
 
+/// "Thu, 25 Dec 2026 12:00:00 GMT": o `formatdate(now, usegmt=True)` do Python, o que vai em `dateCreated`.
+fn http_date(epoch: i64) -> String {
+    const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let (days, seconds) = (epoch.div_euclid(86_400), epoch.rem_euclid(86_400));
+    let (year, month, day) = keytune_core::text::civil_date(days);
+    // O dia 0 (1/1/1970) foi uma quinta-feira.
+    let weekday = DAYS[(days + 3).rem_euclid(7) as usize];
+    let month = MONTHS[(month - 1) as usize];
+    format!(
+        "{weekday}, {day:02} {month} {year:04} {:02}:{:02}:{:02} GMT",
+        seconds / 3600,
+        seconds % 3600 / 60,
+        seconds % 60
+    )
+}
+
+/// O OPML 2.0 das assinaturas, com a data de agora em `dateCreated`.
 pub fn build_opml(shows: &[Show]) -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| i64::try_from(elapsed.as_secs()).unwrap_or(0));
+    build_opml_at(shows, now)
+}
+
+/// Como [`build_opml`], com a data (segundos desde 1970) dada.
+pub fn build_opml_at(shows: &[Show], now: i64) -> String {
+    // O que o `ElementTree` escreve num atributo.
     let escape = |text: &str| {
         text.replace('&', "&amp;")
             .replace('<', "&lt;")
             .replace('>', "&gt;")
             .replace('"', "&quot;")
+            .replace('\r', "&#13;")
             .replace('\n', "&#10;")
+            .replace('\t', "&#09;")
     };
-    let mut text = String::from(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\">\n  <head>\n    <title>KeyTune podcasts</title>\n  </head>\n  <body>\n",
+    let mut text = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\">\n  <head>\n    <title>KeyTune podcasts</title>\n    <dateCreated>{}</dateCreated>\n  </head>\n",
+        http_date(now)
     );
+    // Sem assinaturas o `ElementTree` fecha o corpo na própria marca.
+    if shows.is_empty() {
+        return text + "  <body />\n</opml>\n";
+    }
+    text += "  <body>\n";
     for show in shows {
         let title = escape(&show.title);
         text += &format!(
@@ -531,6 +623,116 @@ mod tests {
         assert_eq!(episodes[1].description, "Olá & tchau\n\nFim");
         assert_eq!(episodes[1].playlist_label(), "Antigo — Prosa & Café");
         assert!(parse_feed(b"<html><body>404</body></html>", "https://x").is_err());
+    }
+
+    #[test]
+    fn a_feed_with_a_title_and_no_episodes_is_accepted_but_one_with_neither_is_not() {
+        let feed = |title: &str, items: &str| {
+            format!(
+                "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel>{title}<link>https://a</link>{items}</channel></rss>"
+            )
+        };
+        let (show, episodes) = parse_feed(feed("<title>Vazio</title>", "").as_bytes(), "https://a/f").unwrap();
+        assert_eq!((show.title.as_str(), show.episode_count, episodes.len()), ("Vazio", 0, 0));
+        // Sem nome e sem episódio com arquivo: não é um podcast.
+        let item = "<item><title>Sem arquivo</title><guid>1</guid></item>";
+        let refused = parse_feed(feed("", item).as_bytes(), "https://a/f").unwrap_err();
+        assert_eq!(
+            refused,
+            Error::Refused("O endereço não trouxe um feed de podcast que o KeyTune consiga ler.".into())
+        );
+        // Sem nome, mas com um episódio com arquivo: o endereço dá o nome.
+        let item = "<item><title>E</title><guid>2</guid><enclosure url=\"https://a/e.mp3\" type=\"audio/mpeg\" length=\"1\"/></item>";
+        let (show, episodes) = parse_feed(feed("", item).as_bytes(), "https://a/f").unwrap();
+        assert_eq!((show.title.as_str(), episodes.len()), ("https://a/f", 1));
+        // Uma página qualquer também recebe a mesma resposta.
+        assert_eq!(parse_feed(b"<html><body>404</body></html>", "https://a/f").unwrap_err(), refused);
+    }
+
+    fn episode(guid: &str, published: i64) -> Episode {
+        Episode {
+            enclosure_url: format!("https://h/{guid}.mp3"),
+            feed_url: "https://h/feed".into(),
+            guid: guid.into(),
+            published_epoch: published,
+            ..Episode::default()
+        }
+    }
+
+    #[test]
+    fn the_new_episodes_are_the_newest_of_all_feeds_without_repeats() {
+        assert_eq!(NEW_EPISODES_LIMIT, 100);
+        let first = vec![episode("a", 10), episode("b", 30), episode("a", 10)];
+        let second = vec![episode("c", 20), episode("b", 30), episode("d", 5)];
+        let guids = |episodes: Vec<Episode>| episodes.into_iter().map(|episode| episode.guid).collect::<Vec<_>>();
+        assert_eq!(guids(newest_episodes(vec![first.clone(), second.clone()], 100)), ["b", "c", "a", "d"]);
+        // O corte vem depois de ordenar tudo, e nunca fica abaixo de um.
+        assert_eq!(guids(newest_episodes(vec![first.clone(), second.clone()], 2)), ["b", "c"]);
+        assert_eq!(guids(newest_episodes(vec![first, second], 0)), ["b"]);
+        assert!(newest_episodes(Vec::new(), 100).is_empty());
+        // Datas iguais ficam na ordem em que os feeds vieram.
+        let tied = newest_episodes(vec![vec![episode("x", 7)], vec![episode("y", 7)]], 100);
+        assert_eq!(guids(tied), ["x", "y"]);
+    }
+
+    #[test]
+    fn the_directory_mime_type_is_lowercase_and_only_audio_or_video() {
+        let episode = |kind: &str, extension: &str| {
+            Episode::from_directory(&serde_json::json!({
+                "trackName": "T", "episodeUrl": "https://h/e", "feedUrl": "https://h/f",
+                "episodeContentType": kind, "episodeFileExtension": extension,
+            }))
+            .unwrap()
+            .mime_type
+        };
+        assert_eq!(episode("Audio", "MP3"), "audio/mp3");
+        assert_eq!(episode("video", "mp4"), "video/mp4");
+        assert_eq!(episode("image", "jpg"), "");
+        assert_eq!(episode("audio", ""), "");
+        assert_eq!(episode("", "mp3"), "");
+    }
+
+    #[test]
+    fn audio_or_video_follows_the_python_rules() {
+        let with =
+            |url: &str, mime: &str| Episode { enclosure_url: url.into(), mime_type: mime.into(), ..Episode::default() };
+        // O tipo MIME decide, em qualquer caixa e sem olhar o arquivo.
+        assert!(with("https://h/e.mp4", "Audio/MP4").is_audio());
+        assert!(with("https://h/e.mp3", " VIDEO/mp4 ").is_video());
+        // Sem tipo, vale a extensão do caminho: sem consulta, sem marca e sem diferença de caixa.
+        assert!(with("https://h/e.MP4?token=1.mp3", "").is_video());
+        assert!(with("https://h/e.webm#x.mp3", "").is_video());
+        assert!(with("https://h/a%2Eavi", "").is_video());
+        assert!(with("https://h/e.MP3?x=e.mp4", "").is_audio());
+        assert!(with("https://h/e.M4A", "application/octet-stream").is_audio());
+        // Sem extensão, ou com um nome que só começa com ponto: áudio.
+        assert!(with("https://h/episodio", "").is_audio());
+        assert!(with("https://h/.mp4", "").is_audio());
+        // Uma extensão que não é de áudio nem de vídeo conhecido não é só áudio.
+        assert!(with("https://h/e.bin", "").is_video());
+        assert!(with("https://h/e.mp3", "text/plain").is_audio());
+    }
+
+    #[test]
+    fn the_opml_carries_the_creation_date_like_the_python_one() {
+        assert_eq!(http_date(0), "Thu, 01 Jan 1970 00:00:00 GMT");
+        // formatdate(1_766_664_000, usegmt=True)
+        assert_eq!(http_date(1_766_664_000), "Thu, 25 Dec 2025 12:00:00 GMT");
+        // O dia bissexto e a virada de mês.
+        assert_eq!(http_date(1_709_251_199), "Thu, 29 Feb 2024 23:59:59 GMT");
+        assert_eq!(http_date(1_709_251_200), "Fri, 01 Mar 2024 00:00:00 GMT");
+        let show =
+            Show { title: "A & \"B\"\n".into(), website: "https://a".into(), ..Show::custom("https://a/f").unwrap() };
+        let text = build_opml_at(&[show, Show::custom("https://b/f").unwrap()], 1_766_664_000);
+        assert_eq!(
+            text,
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\">\n  <head>\n    <title>KeyTune podcasts</title>\n    <dateCreated>Thu, 25 Dec 2025 12:00:00 GMT</dateCreated>\n  </head>\n  <body>\n    <outline type=\"rss\" text=\"A &amp; &quot;B&quot;&#10;\" title=\"A &amp; &quot;B&quot;&#10;\" xmlUrl=\"https://a/f\" htmlUrl=\"https://a\" />\n    <outline type=\"rss\" text=\"https://b/f\" title=\"https://b/f\" xmlUrl=\"https://b/f\" />\n  </body>\n</opml>\n"
+        );
+        // Sem assinaturas o corpo fica numa marca só, como o `ElementTree` escreve.
+        assert!(build_opml_at(&[], 0).contains("  <body />\n</opml>\n"));
+        assert!(parse_opml(&build_opml_at(&[], 0)).unwrap().is_empty());
+        // A data de agora entra em `build_opml`.
+        assert!(build_opml(&[]).contains("<dateCreated>"));
     }
 
     #[test]
