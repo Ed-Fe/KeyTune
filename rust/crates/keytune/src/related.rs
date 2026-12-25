@@ -1,5 +1,6 @@
 //! O que tocar depois da última faixa do YouTube, e a rádio de uma faixa.
 
+use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -12,7 +13,7 @@ use keytune_net::music::Rating;
 use keytune_net::related::{self, Related};
 use keytune_net::youtube::Video;
 
-use crate::app::{App, Attempt, Notice, SleepTimer, State};
+use crate::app::{App, Attempt, Notice, Rows, SleepTimer, State};
 use crate::background::Release;
 use crate::playback::{describe_position, label};
 
@@ -20,6 +21,10 @@ use crate::playback::{describe_position, label};
 const LEAD_MS: i64 = 30_000;
 /// De quantas faixas da playlist, no máximo, uma rádio parte até vir algo novo.
 const MAX_SEEDS: usize = 3;
+/// Quantas músicas a rádio nova pede ao YouTube Music, contando a de partida.
+const RADIO_FETCH_LIMIT: usize = 50;
+/// Quantas vezes a rádio nova busca de novo até juntar as músicas que quer.
+const RADIO_ATTEMPTS: usize = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Progress {
@@ -61,6 +66,56 @@ fn ids<'a>(paths: impl IntoIterator<Item = &'a String>) -> HashSet<String> {
 
 fn entries(items: &[Video]) -> Vec<(String, Option<String>)> {
     items.iter().map(|video| (video.url(), Some(video.label()))).collect()
+}
+
+/// Se o endereço é de um vídeo do YouTube, comum ou do YouTube Music (`is_youtube_music_media`).
+fn is_youtube_media(path: &str) -> bool {
+    let rest = path.trim().split_once("://").map_or("", |(_, rest)| rest);
+    let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    let host = host.rsplit('@').next().unwrap_or_default().split(':').next().unwrap_or_default().to_lowercase();
+    matches!(host.as_str(), "music.youtube.com" | "www.youtube.com" | "youtube.com" | "m.youtube.com" | "youtu.be")
+}
+
+/// O que a rádio nova já juntou, entre uma busca e a seguinte.
+struct Station {
+    /// Acha a aba da rádio, mesmo que ela mude de lugar.
+    rows: Rc<RefCell<Rows>>,
+    seed: String,
+    known: HashSet<String>,
+    next: Option<String>,
+    /// As buscas já feitas.
+    attempts: usize,
+    /// As músicas novas já postas na playlist, sem contar a de partida.
+    collected: usize,
+    delivered: bool,
+    error: String,
+}
+
+impl Station {
+    /// A rádio tem o que queria, ou não tem mais buscas a fazer.
+    fn is_last(&self) -> bool {
+        self.collected >= RADIO_FETCH_LIMIT - 1 || self.attempts >= RADIO_ATTEMPTS
+    }
+
+    /// Quantas músicas ainda cabem.
+    fn room(&self) -> usize {
+        (RADIO_FETCH_LIMIT - 1).saturating_sub(self.collected).max(1)
+    }
+}
+
+/// O que dizer depois de uma busca que pôs músicas na rádio nova: o aviso falado, se há, e a
+/// barra de status. `first` é a primeira entrega e `last` a que fecha a rádio.
+fn station_report(first: bool, last: bool, total: usize) -> (Option<String>, Option<String>) {
+    if first {
+        let ready = tr!("Nova rádio pronta com {count} músicas sem repetição recente.", count = total);
+        let status = if last {
+            ready.clone()
+        } else {
+            tr!("Nova rádio com {count} músicas; completando em segundo plano...", count = total)
+        };
+        return (Some(ready), Some(status));
+    }
+    (None, last.then(|| tr!("Rádio atualizada com {count} músicas.", count = total)))
 }
 
 impl App {
@@ -216,6 +271,16 @@ impl App {
         self.play_current(tab, start_ms, false, attempt);
     }
 
+    /// Cada faixa do YouTube que começa a tocar passa a contar como ouvida: as rádios novas não a repetem
+    /// (`_remember_youtube_music_radio_playback`).
+    pub fn remember_radio_playback(&self) {
+        let mut state = self.state.borrow_mut();
+        let Some(path) = state.player().path.filter(|path| is_youtube_media(path)) else { return };
+        if let Some(id) = youtube_video_id(&path) {
+            state.session.remember_radio_video(id);
+        }
+    }
+
     /// Abre uma aba nova com a faixa que toca, sem interrompê-la, e a completa com
     /// músicas parecidas.
     pub fn start_radio(self: &Rc<Self>) {
@@ -224,8 +289,13 @@ impl App {
             self.announce(tr("Nenhuma mídia está tocando para iniciar uma rádio."), Notice::Errors);
             return;
         };
-        if youtube_video_id(&path).is_none() {
+        if !is_youtube_media(&path) {
             self.announce(tr("A mídia atual não é uma faixa compatível do YouTube Music."), Notice::Errors);
+            return;
+        }
+        // Um endereço do YouTube sem vídeo (um canal, por exemplo) não tem de onde partir.
+        if youtube_video_id(&path).is_none() {
+            self.announce(tr("O serviço do YouTube Music não está disponível para iniciar a rádio."), Notice::Errors);
             return;
         }
         self.related.replace(None);
@@ -278,52 +348,164 @@ impl App {
         self.announce(tr!("Nova rádio iniciada com {name} como primeira faixa.", name = name), Notice::Confirmations);
         self.status(&tr("Buscando músicas inéditas para a nova rádio."));
 
-        let (seeds, account) = (vec![path.clone()], self.account());
-        let work = move || related::find(&seeds, None, known, account.as_deref());
-        self.in_background("radio", work, move |app, found| {
-            // A aba pode ter mudado de lugar, sido fechada ou recebido outra coisa.
-            let tab = app.state.borrow().tabs.iter().position(|tab| Rc::ptr_eq(&tab.rows, &rows));
-            let same = |tab: &usize| app.state.borrow().tabs[*tab].playlist.items().first() == Some(&path);
-            if let Some(tab) = tab.filter(same) {
-                app.fill_radio(tab, found);
-            }
-        });
+        let station = Station {
+            rows,
+            seed: path,
+            known,
+            next: None,
+            attempts: 0,
+            collected: 0,
+            delivered: false,
+            error: String::new(),
+        };
+        self.search_station(station);
     }
 
-    fn fill_radio(&self, tab: usize, found: keytune_net::http::Result<Related>) {
-        let (text, notice) = match found {
-            Ok(found) if !found.items.is_empty() => {
-                let count = {
-                    let mut state = self.state.borrow_mut();
-                    let tab = &mut state.tabs[tab];
-                    tab.radio = found.next;
-                    tab.playlist.append(entries(&found.items));
-                    tab.playlist.len()
-                };
-                self.refresh_list(tab);
-                let text = tr!("Nova rádio pronta com {count} músicas sem repetição recente.", count = count);
-                (text, Notice::Confirmations)
-            }
-            Ok(_) => {
-                (tr("A rádio foi criada, mas o YouTube Music não retornou músicas inéditas agora."), Notice::Errors)
+    /// Uma busca da rádio nova. O Python faz até três, entregando cada parte assim que chega.
+    fn search_station(self: &Rc<Self>, station: Station) {
+        let (seeds, next, known) = (vec![station.seed.clone()], station.next.clone(), station.known.clone());
+        let account = self.account();
+        let work = move || related::find(&seeds, next, known, account.as_deref());
+        self.in_background("radio", work, move |app, found| app.station_found(station, found));
+    }
+
+    fn station_found(self: &Rc<Self>, mut station: Station, found: keytune_net::http::Result<Related>) {
+        // A aba pode ter mudado de lugar, sido fechada ou recebido outra coisa.
+        let tab = self.state.borrow().tabs.iter().position(|tab| Rc::ptr_eq(&tab.rows, &station.rows));
+        let seed = station.seed.clone();
+        let same = |tab: &usize| self.state.borrow().tabs[*tab].playlist.items().first() == Some(&seed);
+        let Some(tab) = tab.filter(same) else { return };
+        station.attempts += 1;
+        let batch = match found {
+            Ok(found) => {
+                let items: Vec<Video> = found.items.into_iter().take(station.room()).collect();
+                if !items.is_empty() {
+                    station.next = found.next.or(station.next.take());
+                }
+                items
             }
             Err(error) => {
-                let error = error.to_string();
-                let text = tr!(
-                    "A rádio foi criada, mas não foi possível buscar músicas relacionadas: {error}.",
-                    error = error.trim_end_matches('.')
-                );
-                (text, Notice::Errors)
+                station.error = error.to_string();
+                log::warn!("Fresh YouTube Music radio fetch failed: {error}");
+                Vec::new()
             }
         };
+        station.known.extend(batch.iter().map(|video| video.id.clone()));
+        if batch.is_empty() {
+            if station.attempts < RADIO_ATTEMPTS {
+                return self.search_station(station);
+            }
+            return self.end_station(tab, &station);
+        }
+        let (added, total) = {
+            let mut state = self.state.borrow_mut();
+            let entry = &mut state.tabs[tab];
+            entry.radio.clone_from(&station.next);
+            let added = entry.playlist.append(entries(&batch)).len();
+            (added, entry.playlist.len())
+        };
+        let first = !station.delivered;
+        station.delivered = true;
+        station.collected += batch.len();
+        let last = station.is_last();
+        if added == 0 {
+            if first {
+                let text = tr("A rádio foi criada, mas o YouTube Music só retornou músicas já presentes na playlist.");
+                self.status(&text);
+                self.announce(text, Notice::Errors);
+                station.delivered = false;
+            } else if last && total > 1 {
+                self.status(&tr!("Rádio atualizada com {count} músicas.", count = total));
+            }
+        } else {
+            self.refresh_list(tab);
+            let (spoken, status) = station_report(first, last, total);
+            if let Some(status) = status {
+                self.status(&status);
+            }
+            if let Some(spoken) = spoken {
+                self.announce(spoken, Notice::Confirmations);
+            }
+        }
+        if !last {
+            self.search_station(station);
+        }
+    }
+
+    /// As buscas acabaram sem músicas novas na última: diz o que deu.
+    fn end_station(&self, tab: usize, station: &Station) {
+        let total = self.state.borrow().tabs[tab].playlist.len();
+        if station.delivered {
+            if total > 1 {
+                self.status(&tr!("Rádio atualizada com {count} músicas.", count = total));
+            }
+            return;
+        }
+        let text = if station.error.is_empty() {
+            tr("A rádio foi criada, mas o YouTube Music não retornou músicas inéditas agora.")
+        } else {
+            let error = station.error.trim_end_matches('.');
+            tr!("A rádio foi criada, mas não foi possível buscar músicas relacionadas: {error}.", error = error)
+        };
         self.status(&text);
-        self.announce(text, notice);
+        self.announce(text, Notice::Errors);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_radio_of_any_youtube_address_can_be_started() {
+        for link in [
+            "https://music.youtube.com/watch?v=aaaaaaaaaaa",
+            "https://www.youtube.com/watch?v=aaaaaaaaaaa",
+            "http://m.youtube.com/watch?v=aaaaaaaaaaa",
+            "https://youtu.be/aaaaaaaaaaa",
+            "https://YouTube.com/channel/abc",
+        ] {
+            assert!(is_youtube_media(link), "{link}");
+        }
+        for link in ["C:\\musicas\\a.mp3", "https://example.com/youtube.com", "", "https://vimeo.com/1"] {
+            assert!(!is_youtube_media(link), "{link}");
+        }
+    }
+
+    fn station(attempts: usize, collected: usize) -> Station {
+        Station {
+            rows: Rc::default(),
+            seed: String::new(),
+            known: HashSet::new(),
+            next: None,
+            attempts,
+            collected,
+            delivered: false,
+            error: String::new(),
+        }
+    }
+
+    #[test]
+    fn a_new_radio_stops_after_three_searches_or_when_it_has_enough() {
+        assert!(!station(1, 10).is_last());
+        assert!(station(3, 10).is_last());
+        assert!(station(1, 49).is_last());
+        assert_eq!(station(1, 40).room(), 9);
+        // Nunca pede zero: o que sobra da conta ainda traz uma.
+        assert_eq!(station(1, 49).room(), 1);
+    }
+
+    #[test]
+    fn a_new_radio_tells_when_it_is_ready_and_when_it_grows() {
+        let (spoken, status) = station_report(true, true, 30);
+        assert_eq!(spoken.as_deref(), Some("Nova rádio pronta com 30 músicas sem repetição recente."));
+        assert_eq!(status, spoken);
+        let (spoken, status) = station_report(true, false, 12);
+        assert_eq!(spoken.as_deref(), Some("Nova rádio pronta com 12 músicas sem repetição recente."));
+        assert_eq!(status.as_deref(), Some("Nova rádio com 12 músicas; completando em segundo plano..."));
+        assert_eq!(station_report(false, false, 30), (None, None));
+        assert_eq!(station_report(false, true, 40), (None, Some("Rádio atualizada com 40 músicas.".to_owned())));
+    }
 
     #[test]
     fn radios_start_from_the_current_track_then_from_the_last_ones() {

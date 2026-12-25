@@ -179,7 +179,7 @@ impl App {
         let Some((next, tab)) = target else { return };
         if !remaining.is_some_and(|remaining| preload_window_is_open(remaining, duration))
             || deck.preload_is_blocked(&current, &next)
-            || self.editing_tags.get()
+            || crate::tags::being_written(&next)
         {
             return;
         }

@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use keytune_audio::{Deck, DeckEvent, Event, Media, PlayerOptions, State as Player};
 use keytune_core::constants::LARGE_SEEK_STEP_MS;
-use keytune_core::i18n::tr;
+use keytune_core::i18n::{tr, trn};
 use keytune_core::media::{is_audio, is_media, is_remote};
 use keytune_core::paths::{absolute, display_name};
 use keytune_core::session::Session;
@@ -101,6 +101,9 @@ pub fn open(settings: Settings, storage: PathBuf, paths: Vec<String>) {
     let title = StaticText::builder(&panel).with_label("").build();
     let time = StaticText::builder(&panel).with_label(&tr("Tempo: nenhuma mídia carregada.")).build();
     let gauge = Gauge::builder(&panel).with_range(1000).build();
+    // Os mesmos nomes da janela principal: o texto do tempo fica como valor, no lugar da porcentagem.
+    time.set_accessibility_label(&tr("Tempo da mídia"));
+    time.set_accessibility_value(&time.get_label());
     gauge.set_accessibility_label(&tr("Barra de tempo"));
     gauge.set_accessibility_value(&time.get_label());
     let buttons = BoxSizer::builder(Orientation::Horizontal).build();
@@ -239,7 +242,7 @@ impl Quick {
 
     fn show_name(&self) {
         let name = self.name();
-        self.frame.set_title(&format!("KeyTune — {name}"));
+        self.frame.set_title(&window_title(&name));
         self.title.set_label(&name);
     }
 
@@ -265,7 +268,20 @@ impl Quick {
     }
 
     fn refresh(&self) {
+        // O aviso do erro fica na tela até a pessoa tocar de novo.
+        if self.state.borrow().failed {
+            return;
+        }
         show_time(&self.time, &self.gauge, &self.player());
+        self.time.set_accessibility_value(&self.time.get_label());
+    }
+
+    /// Mostra um texto no lugar do tempo, com a barra vazia.
+    fn show_message(&self, text: &str) {
+        self.time.set_label(text);
+        self.time.set_accessibility_value(text);
+        self.gauge.set_accessibility_value(text);
+        self.gauge.set_value(0);
     }
 
     fn announce(&self, text: impl Into<String>, notice: Notice) {
@@ -279,14 +295,18 @@ impl Quick {
         match event {
             DeckEvent::Ready(Err(error)) => {
                 self.announce(tr("A biblioteca do MPV não foi encontrada na instalação."), Notice::Errors);
-                self.time.set_label(&error.to_string());
+                self.state.borrow_mut().failed = true;
+                self.show_message(&error.to_string());
                 self.show_playing(false);
             }
             DeckEvent::Player(_, Event::Ended { load: ended }) if ended == load => self.load_next(),
+            // Como no Python, o erro para a lista: tocar de novo tenta o mesmo arquivo.
             DeckEvent::Player(_, Event::Failed { load: failed, detail }) if failed == load => {
                 self.state.borrow_mut().failed = true;
-                self.announce(tr!("Não foi possível reproduzir a mídia: {detail}.", detail = detail), Notice::Errors);
-                self.load_next();
+                let text = failure_text(&detail);
+                self.show_message(&text);
+                self.show_playing(false);
+                self.announce(text, Notice::Errors);
             }
             DeckEvent::Player(_, Event::DevicesChanged) => {
                 if let Some(deck) = &mut self.state.borrow_mut().deck {
@@ -441,8 +461,7 @@ impl Quick {
             }
             let mine = paths_for(&paths, &self.settings);
             if enqueue {
-                // Acrescenta ao fim da lista, sem trocar o que toca nem o foco.
-                self.state.borrow_mut().paths.extend(mine);
+                self.enqueue(mine);
                 continue;
             }
             if mine.is_empty() {
@@ -457,6 +476,25 @@ impl Quick {
             self.frame.iconize(false);
             self.frame.raise();
         }
+    }
+
+    /// Acrescenta ao fim da lista, sem trocar o que toca nem o foco.
+    fn enqueue(&self, mine: Vec<String>) {
+        if mine.is_empty() {
+            return self.announce(tr("Nenhuma mídia compatível para adicionar."), Notice::Errors);
+        }
+        let added = {
+            let mut state = self.state.borrow_mut();
+            let added = new_paths(&state.paths, mine);
+            state.paths.extend(added.iter().cloned());
+            added
+        };
+        if added.is_empty() {
+            return self.announce(tr("Os itens já estavam na lista."), Notice::Errors);
+        }
+        let one = "{count} arquivo adicionado à playlist.";
+        let text = trn(one, "{count} arquivos adicionados à playlist.", added.len() as i64);
+        self.announce(text.replace("{count}", &added.len().to_string()), Notice::Confirmations);
     }
 
     fn continue_in_full(&self) {
@@ -493,9 +531,48 @@ impl Quick {
     }
 }
 
+/// O título da janela: o nome do programa e o do arquivo, se há um.
+fn window_title(name: &str) -> String {
+    if name.is_empty() { "KeyTune".to_owned() } else { format!("KeyTune — {name}") }
+}
+
+/// O que se diz quando o arquivo não abre, com o motivo se o MPV deu um.
+fn failure_text(detail: &str) -> String {
+    let detail = detail.trim();
+    if detail.is_empty() {
+        tr("Não foi possível reproduzir a mídia.")
+    } else {
+        tr!("Não foi possível reproduzir a mídia: {detail}.", detail = detail)
+    }
+}
+
+/// Os arquivos de `wanted` que a lista ainda não tem.
+fn new_paths(known: &[String], wanted: Vec<String>) -> Vec<String> {
+    wanted.into_iter().filter(|path| !known.contains(path)).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_title_names_the_file_only_when_there_is_one() {
+        assert_eq!(window_title(""), "KeyTune");
+        assert_eq!(window_title("a.mp3"), "KeyTune — a.mp3");
+    }
+
+    #[test]
+    fn a_failure_says_why_only_when_mpv_did() {
+        assert_eq!(failure_text("  "), "Não foi possível reproduzir a mídia.");
+        assert_eq!(failure_text("sem som"), "Não foi possível reproduzir a mídia: sem som.");
+    }
+
+    #[test]
+    fn enqueued_files_that_are_already_in_the_list_are_left_out() {
+        let known = vec!["a.mp3".to_owned(), "b.mp3".to_owned()];
+        assert_eq!(new_paths(&known, vec!["b.mp3".into(), "c.mp3".into()]), ["c.mp3"]);
+        assert!(new_paths(&known, vec!["a.mp3".into()]).is_empty());
+    }
 
     #[test]
     fn only_loose_files_are_for_the_quick_player() {

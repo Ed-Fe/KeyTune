@@ -255,6 +255,7 @@ impl App {
                 crate::plugins::media_changed(self);
                 self.announce_track(Duration::ZERO);
                 self.count_radio_click();
+                self.remember_radio_playback();
             }
             Event::Ended { load } if load == current => self.on_media_end(),
             Event::DevicesChanged => self.note_devices(),
@@ -286,6 +287,8 @@ impl App {
         if tab >= self.state.borrow().tabs.len() {
             return;
         }
+        // As tags do arquivo estão sendo gravadas: a faixa só abre quando terminarem.
+        let Some(attempt) = crate::tags::hold_playback(self, tab, start_ms, paused, attempt) else { return };
         self.stop_waiting_for_related();
         if self.state.borrow().playing_tab != tab {
             self.state.borrow_mut().drop_next_track();
@@ -630,6 +633,7 @@ impl App {
         // Só quando a passagem acabar: mexer no volume agora a cortaria.
         let wait_ms = crate::autodj::mix_wait_ms().unwrap_or_else(|| self.crossfade_ms());
         self.announce_track(Duration::from_millis(wait_ms.max(0) as u64));
+        self.remember_radio_playback();
     }
 
     /// A faixa seguinte não abriu: volta a playlist para a que ainda toca.
