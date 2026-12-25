@@ -922,6 +922,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "keytune-update"
+version = "3.0.0"
+dependencies = [
+ "keytune-core",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "ureq",
+ "zip",
+]
+
+[[package]]
+name = "keytune-updater"
+version = "3.0.0"
+dependencies = [
+ "embed-manifest",
+ "keytune-core",
+ "keytune-update",
+ "prismer",
+ "wxdragon",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"

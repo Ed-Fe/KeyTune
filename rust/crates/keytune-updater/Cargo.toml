@@ -1,0 +1,21 @@
+[package]
+name = "keytune-updater"
+description = "O atualizador da versão portátil do KeyTune: troca os arquivos depois que o player fecha."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "KeyTuneUpdater"
+path = "src/main.rs"
+
+[dependencies]
+keytune-core = { path = "../keytune-core" }
+keytune-update = { path = "../keytune-update" }
+wxdragon = "0.9.25"
+
+[target.'cfg(windows)'.dependencies]
+prismer = { version = "0.1.7", features = ["static"] }
+
+[build-dependencies]
+embed-manifest = "1.4"
