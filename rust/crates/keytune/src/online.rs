@@ -433,9 +433,13 @@ fn load(folder: &Folder, start: usize, token: Option<&Token>, local: &Local) -> 
         Folder::Videos(source) => {
             map(youtube::list(source, start).map_err(failed)?, |video| Item::Video(Box::new(video)))
         }
-        Folder::AccountPlaylists => map(music::playlists(token, account()?).map_err(failed)?, |playlist| {
+        Folder::AccountPlaylists => map(crate::yt_library_lists::page(token, account()?)?, |playlist| {
             Item::folder(Folder::Tracks(List::Playlist(playlist.id)), playlist.title, playlist.detail)
         }),
+        // Uma mix é montada pelo YouTube e vem como a lista "Watch Next", não como uma playlist comum.
+        Folder::Tracks(List::Playlist(id)) if keytune_net::yt_mixes::is_mix_id(id) => {
+            map(keytune_net::yt_mixes::watch_page(id, local.account.as_deref())?, |video| Item::Video(Box::new(video)))
+        }
         Folder::Tracks(list) => {
             let account = match list {
                 List::Liked | List::History => Some(account()?),

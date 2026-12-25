@@ -51,6 +51,7 @@ pub mod yt_details;
 pub mod yt_discover;
 pub mod yt_history;
 pub mod yt_live;
+pub mod yt_mixes;
 pub mod yt_notifications;
 pub mod yt_playlists;
 pub mod yt_posts;

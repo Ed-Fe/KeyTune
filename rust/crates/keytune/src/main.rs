@@ -58,6 +58,7 @@ mod tray;
 mod updates;
 mod window;
 mod yt_details;
+mod yt_library_lists;
 mod yt_live;
 mod yt_live_stream;
 mod yt_live_toast;
