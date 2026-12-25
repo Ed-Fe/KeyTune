@@ -24,6 +24,7 @@ use keytune_net::{PAGE_SIZE, Page, youtubejs};
 use wxdragon::prelude::*;
 
 use crate::app::{App, Attempt, Notice, Page as TabPage, Rows, Tab, clock, focused_row, select_row, selected_rows};
+use crate::background::Release;
 use crate::dialogs;
 use crate::keys::Key;
 use crate::sounds::Sound;
@@ -41,6 +42,8 @@ pub(crate) mod yt_levels;
 
 /// Quantos episódios a lista de novidades mostra.
 const NEW_EPISODES: usize = 200;
+/// O maior OPML que se lê (o do Python).
+const MAX_OPML_BYTES: u64 = 5 * 1024 * 1024;
 const PARALLEL_FEEDS: usize = 6;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -571,6 +574,18 @@ pub struct Screen {
     /// Só a resposta do último pedido vale.
     ticket: Cell<u64>,
     loading: Cell<bool>,
+}
+
+impl Screen {
+    /// Volta o "carregando" ao que era, se a resposta do pedido `ticket` nunca chegar.
+    pub(crate) fn release_loading(self: &Rc<Self>, ticket: u64) -> Release {
+        let screen = self.clone();
+        Release::new(move || {
+            if screen.ticket.get() == ticket {
+                screen.loading.set(false);
+            }
+        })
+    }
 }
 
 impl Kind {
@@ -1164,6 +1179,8 @@ impl App {
         screen.loading.set(true);
         screen.header.set_label(&tr("Carregando…"));
         let screen = screen.clone();
+        // Se a leitura quebrar, ou não houver o que ler, a lista não fica "carregando" para sempre.
+        let release = screen.release_loading(ticket);
         self.read_local(move |app, local| {
             screen.local.replace(local.clone());
             let Some(folder) = level.folder.clone() else { return };
@@ -1174,7 +1191,7 @@ impl App {
                 if screen.ticket.get() != ticket {
                     return;
                 }
-                screen.loading.set(false);
+                release.now();
                 match found {
                     Ok(page) => {
                         let mut level = level;
@@ -1765,8 +1782,13 @@ impl App {
         let title = tr("Importar assinaturas de podcasts");
         let Some(path) = dialogs::open_file(&self.ui.frame, &title, &opml_wildcard()) else { return };
         let read = move || {
-            let text = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
-            podcasts::parse_opml(&text).map_err(|error| error.to_string())
+            // Como no Python: um OPML não passa de 5 MB, e é lido em bytes (pode ser UTF-16 ou Latin-1).
+            let too_big = std::fs::metadata(&path).is_ok_and(|file| file.len() > MAX_OPML_BYTES);
+            if too_big {
+                return Err("file too large".to_owned());
+            }
+            let content = std::fs::read(path).map_err(|error| error.to_string())?;
+            podcasts::parse_opml_bytes(&content).map_err(|error| error.to_string())
         };
         let screen = screen.clone();
         self.in_background("opml", read, move |app, shows| {
@@ -1796,7 +1818,7 @@ impl App {
                 Ok(failed.count() as i64)
             };
             if !app.has_library() {
-                return;
+                return app.announce(tr("A biblioteca inteligente não está disponível agora."), Notice::Errors);
             }
             app.ask_library(work, move |app, failed| {
                 let unavailable = || tr("A biblioteca inteligente não está disponível agora.");

@@ -20,6 +20,7 @@ use wxdragon::prelude::*;
 
 use super::reading::{self, MARGIN, failed};
 use crate::app::{App, Notice, current};
+use crate::background::Release;
 use crate::keys::{Key, Modifiers};
 
 thread_local! {
@@ -73,6 +74,7 @@ pub fn open(app: &Rc<App>) {
         return;
     }
     let language = keytune_core::i18n::language();
+    let release = Release::new(|| LOADING.with(|loading| loading.set(false)));
     app.in_background(
         "manual",
         move || {
@@ -80,7 +82,7 @@ pub fn open(app: &Rc<App>) {
             (load_manual(language, &folders), docs::manual_html(language, &folders))
         },
         |app, (sections, html)| {
-            LOADING.with(|loading| loading.set(false));
+            release.now();
             if sections.is_empty() {
                 let message =
                     tr("Não foi possível localizar o manual do KeyTune. Verifique a pasta docs da instalação.");
@@ -138,6 +140,7 @@ fn create(app: &Rc<App>, sections: Vec<ManualSection>, html: Option<PathBuf>) {
     let dialog = Dialog::builder(&app.ui.frame, &tr("Manual do usuário"))
         .with_style(DialogStyle::DefaultDialogStyle | DialogStyle::ResizeBorder | DialogStyle::MaximizeBox)
         .build();
+    crate::window::tell_reader_on_return(&dialog);
     let root = BoxSizer::builder(Orientation::Vertical).build();
     let side = SizerFlag::Left | SizerFlag::Right | SizerFlag::Top | SizerFlag::Expand;
 
@@ -251,7 +254,10 @@ impl Manual {
         WINDOW.with(|window| window.borrow_mut().take());
         self.dialog.destroy();
         call_after(Box::new(|| {
-            if let Some(app) = current().filter(|app| !app.active.get() && app.ui.frame.is_shown()) {
+            // Aberto de dentro das boas-vindas, o manual fecha com a janela principal desabilitada: trazê-la
+            // à frente o faria tentar pôr o foco nela, e o Windows recusa (erro 0x57, "SetFocus failed").
+            let usable = |app: &Rc<App>| !app.active.get() && app.ui.frame.is_shown() && app.ui.frame.is_enabled();
+            if let Some(app) = current().filter(usable) {
                 app.ui.frame.raise();
             }
         }));

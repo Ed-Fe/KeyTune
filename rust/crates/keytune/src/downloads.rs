@@ -20,6 +20,7 @@ use keytune_tasks::names::Rules;
 use serde_json::Value;
 
 use crate::app::{App, Notice, post};
+use crate::background::Release;
 use crate::dialogs;
 use crate::download_dialog;
 use crate::form::{Field, Form, Group};
@@ -118,8 +119,10 @@ fn show_processing(app: &App) {
     }
 }
 
-/// O download acabou: a barra some e as atualizações atrasadas deixam de valer.
-fn finish_running() {
+/// O download acabou, bem ou mal: nada mais está em andamento, a barra some e as atualizações
+/// atrasadas deixam de valer.
+fn download_ended(app: &App) {
+    app.downloading.replace(None);
     RUNNING.with(|running| running.borrow_mut().take());
     task_progress::clear(task_progress::DOWNLOAD);
 }
@@ -546,9 +549,10 @@ impl App {
         let (storage, account) = (self.storage.clone(), self.account());
         let choice = order.choice.clone();
         let work = move || run_queue(&order, &storage, account.as_deref(), &stop);
+        // Se o download quebrar, não pode ficar "em andamento" para sempre.
+        let release = Release::app(download_ended);
         self.in_background("download", work, move |app, outcome| {
-            app.downloading.replace(None);
-            finish_running();
+            release.now();
             let summary = summarize(&choice, &outcome, total);
             if let Some(sound) = summary.sound {
                 app.play_sound(sound);

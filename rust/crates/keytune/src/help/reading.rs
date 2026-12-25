@@ -52,6 +52,7 @@ pub fn show_dialog(parent: &impl WxWidget, title: &str, label: &str, text: &str,
         .with_style(DialogStyle::DefaultDialogStyle | DialogStyle::ResizeBorder)
         .with_size(640, 420)
         .build();
+    crate::window::tell_reader_on_return(&dialog);
     let sizer = BoxSizer::builder(Orientation::Vertical).build();
     let field = add_field(&dialog, &sizer, label, text);
     field.set_min_size(Size::new(520, 260));

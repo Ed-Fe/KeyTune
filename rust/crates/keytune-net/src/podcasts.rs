@@ -433,12 +433,41 @@ fn unescape(text: &str) -> String {
     result + rest
 }
 
+/// O texto de um arquivo, como o `ElementTree` do Python o lê: UTF-8 (com ou sem BOM) ou UTF-16
+/// (com BOM, ou sem ele quando o arquivo começa por `<`); outra coisa vale por Latin-1, que é
+/// o que os arquivos que declaram `ISO-8859-1` ou `windows-1252` trazem.
+fn decode_xml(content: &[u8]) -> String {
+    let utf16 = |bytes: &[u8], little: bool| {
+        let units = bytes.chunks_exact(2).map(|pair| {
+            let pair = [pair[0], pair[1]];
+            if little { u16::from_le_bytes(pair) } else { u16::from_be_bytes(pair) }
+        });
+        char::decode_utf16(units).map(|unit| unit.unwrap_or(char::REPLACEMENT_CHARACTER)).collect::<String>()
+    };
+    match content {
+        [0xFF, 0xFE, rest @ ..] => utf16(rest, true),
+        [0xFE, 0xFF, rest @ ..] => utf16(rest, false),
+        [b'<', 0, ..] => utf16(content, true),
+        [0, b'<', ..] => utf16(content, false),
+        _ => match std::str::from_utf8(content) {
+            Ok(text) => text.to_owned(),
+            Err(_) => content.iter().map(|byte| char::from(*byte)).collect(),
+        },
+    }
+}
+
+/// Os podcasts de um arquivo OPML, nos bytes que ele tem no disco.
+pub fn parse_opml_bytes(content: &[u8]) -> Result<Vec<Show>> {
+    parse_opml(&decode_xml(content))
+}
+
 /// Os podcasts de um OPML, em qualquer nível e sem repetir.
 pub fn parse_opml(content: &str) -> Result<Vec<Show>> {
     // O leitor recusa DOCTYPE por padrão, o que evita a expansão sem fim de entidades.
     let document = roxmltree::Document::parse(content.trim_start_matches('\u{feff}'))
         .map_err(|e| Error::Unreadable(e.to_string()))?;
-    if !document.root_element().has_tag_name("opml") {
+    // `<OPML>` também vale: o Python compara a marca sem olhar a caixa.
+    if !document.root_element().tag_name().name().eq_ignore_ascii_case("opml") {
         return Err(Error::Unreadable("OPML".into()));
     }
     let outlines = document.descendants().filter(|node| node.has_tag_name("outline")).filter_map(|node| {
@@ -529,5 +558,22 @@ mod tests {
         assert_eq!(parse_opml(&nested).unwrap(), shows);
         assert!(parse_opml("<!DOCTYPE x [<!ENTITY a \"b\">]><opml/>").is_err());
         assert!(parse_opml("<rss/>").is_err());
+    }
+
+    #[test]
+    fn an_opml_is_read_in_the_encodings_the_python_version_reads() {
+        let text = "<?xml version=\"1.0\"?><OPML><body><outline text=\"Programa Ação\" xmlUrl=\"https://a/f\"/></body></OPML>";
+        let title = |bytes: &[u8]| parse_opml_bytes(bytes).unwrap().remove(0).title;
+        assert_eq!(title(text.as_bytes()), "Programa Ação");
+        let utf16: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+        let with_bom = [&[0xFF, 0xFE][..], &utf16].concat();
+        assert_eq!(title(&with_bom), "Programa Ação");
+        assert_eq!(title(&utf16), "Programa Ação");
+        let big_endian: Vec<u8> = text.encode_utf16().flat_map(u16::to_be_bytes).collect();
+        assert_eq!(title(&[&[0xFE, 0xFF][..], &big_endian].concat()), "Programa Ação");
+        // Um arquivo "ISO-8859-1": "Ação" com os bytes de uma letra só.
+        let latin1: Vec<u8> = text.chars().map(|letter| u8::try_from(u32::from(letter)).unwrap()).collect();
+        assert_eq!(title(&latin1), "Programa Ação");
+        assert!(parse_opml_bytes(b"\xEF\xBB\xBF<rss/>").is_err());
     }
 }

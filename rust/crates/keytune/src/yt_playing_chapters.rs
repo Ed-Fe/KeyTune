@@ -14,7 +14,8 @@ use keytune_core::playlist::Direction;
 use keytune_net::related::is_music;
 use keytune_net::yt_chapters;
 
-use crate::app::{App, Notice};
+use crate::app::{App, Notice, current};
+use crate::background::Release;
 use crate::yt_details;
 
 type Chapter = (i64, String);
@@ -142,10 +143,22 @@ pub fn request(app: &Rc<App>, direction: Direction) -> bool {
 fn start(app: &Rc<App>, id: String, path: String, pending: Option<Direction>) {
     with_known(|known| *known = Some(Known { id: id.clone(), fetch: Fetch::Loading { pending } }));
     let access = yt_details::access(app);
+    // Se a busca quebrar, ela conta como falha: sem isto o vídeo ficaria "carregando os capítulos" para sempre.
+    let release = Release::new({
+        let id = id.clone();
+        move || {
+            if let Some(app) = current() {
+                delivered(&app, &id, Err(String::new()));
+            }
+        }
+    });
     app.in_background(
         "yt-play-chapters",
         move || yt_chapters::fetch(&path, &access),
-        move |app, found| delivered(app, &id, found),
+        move |app, found| {
+            release.cancel();
+            delivered(app, &id, found);
+        },
     );
 }
 

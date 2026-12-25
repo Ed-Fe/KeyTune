@@ -27,6 +27,7 @@ use super::market::{self, Installed};
 use super::message;
 use super::view;
 use crate::app::{App, Notice, select_row};
+use crate::background::Release;
 use crate::dialogs;
 
 const MARGIN: i32 = 12;
@@ -218,8 +219,13 @@ impl Manager {
         let Some(app) = self.app() else { return };
         self.busy.set(true);
         let manager = self.clone();
+        // Se o trabalho quebrar, a janela não pode ficar ocupada para sempre.
+        let release = Release::new({
+            let manager = manager.clone();
+            move || manager.busy.set(false)
+        });
         app.in_background(name, job, move |_, result| {
-            manager.busy.set(false);
+            release.now();
             if !manager.closed.get() {
                 done(&manager, result);
             }

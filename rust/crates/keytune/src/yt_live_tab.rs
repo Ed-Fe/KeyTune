@@ -25,6 +25,7 @@ use wxdragon::prelude::*;
 
 use super::{Folder as Browse, Item, Kind, Level, Screen, yt_levels};
 use crate::app::{App, Notice, focused_row};
+use crate::background::Release;
 use crate::dialogs;
 use crate::sounds::Sound;
 use crate::{yt_details, yt_sponsor};
@@ -338,12 +339,13 @@ fn push(app: &Rc<App>, screen: &Rc<Screen>, folder: Folder, title: String, error
     screen.header.set_label(&tr("Carregando…"));
     let (account, shown, screen) = (app.account(), folder.clone(), screen.clone());
     let work = move || load(&shown, 0, account.as_deref());
+    let release = screen.release_loading(ticket);
     app.in_background("youtube-live", work, move |app, found| {
         // A pessoa já foi para outra lista.
         if screen.ticket.get() != ticket {
             return;
         }
-        screen.loading.set(false);
+        release.now();
         match found {
             Ok(page) => {
                 let chat = match &folder {
@@ -683,7 +685,21 @@ pub(crate) fn follow_chat(app: &Rc<App>) {
     }
     let (account, locale, asked) = (app.account(), locale(), url.clone());
     let work = move || yt_chat::update(&asked, false, account.as_deref(), &locale);
-    app.in_background("chat", work, move |app, found| finish_poll(app, &screen, &url, found));
+    // Se o pedido quebrar, o acompanhamento não pode ficar esperando por ele para sempre.
+    let release = Release::new({
+        let url = url.clone();
+        move || {
+            FOLLOW.with(|follow| {
+                if let Some(current) = follow.borrow_mut().as_mut().filter(|current| current.url == url) {
+                    current.busy = false;
+                }
+            })
+        }
+    });
+    app.in_background("chat", work, move |app, found| {
+        let _release = release;
+        finish_poll(app, &screen, &url, found);
+    });
 }
 
 fn finish_poll(app: &Rc<App>, screen: &Rc<Screen>, url: &str, found: Result<ChatUpdate, String>) {

@@ -662,13 +662,22 @@ impl App {
         self.stop_extras();
         self.close_library();
         let deck = self.state.borrow_mut().deck.take();
-        drop(deck);
-        // Só depois do MPV: é por ele que a música chega.
-        keytune_net::youtubejs::stop();
+        // O MPV e o Node podem demorar a fechar (uma rede que travou): a saída espera um pouco e
+        // segue, e o que sobrar morre com o programa.
+        let _ = crate::background::within(CLOSE_LIMIT, move || {
+            drop(deck);
+            // Só depois do MPV: é por ele que a música chega.
+            keytune_net::youtubejs::stop();
+        });
         // O programa que sai corta o som.
-        std::thread::sleep(goodbye.saturating_duration_since(Instant::now()).min(Duration::from_secs(4)));
+        std::thread::sleep(goodbye.saturating_duration_since(Instant::now()).min(GOODBYE_LIMIT));
     }
 }
+
+/// Quanto a saída espera pelo som de despedida, no máximo.
+const GOODBYE_LIMIT: Duration = Duration::from_secs(2);
+/// Quanto a saída espera por cada coisa que demora a fechar (o MPV, o Node, o banco).
+pub const CLOSE_LIMIT: Duration = Duration::from_secs(3);
 
 pub fn select_row(list: &ListCtrl, row: usize) {
     let both = ListItemState::Selected | ListItemState::Focused;

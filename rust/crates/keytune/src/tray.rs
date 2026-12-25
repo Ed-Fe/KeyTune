@@ -166,7 +166,10 @@ impl App {
         }
         self.ui.frame.raise();
         self.refresh_tray();
-        let Some(page) = self.page(self.visible_tab()).filter(|_| was_hidden) else { return };
+        // Com um diálogo aberto a janela está desabilitada e o Windows recusa o foco (erro 0x57).
+        let Some(page) = self.page(self.visible_tab()).filter(|_| was_hidden && self.ui.frame.is_enabled()) else {
+            return;
+        };
         match self.tray.focus.take() {
             Focus::Explorer => self.ui.explorer.list.set_focus(),
             Focus::List => page.list.set_focus(),

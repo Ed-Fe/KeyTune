@@ -11,6 +11,7 @@ use wxdragon::prelude::*;
 
 use super::reading::MARGIN;
 use crate::app::App;
+use crate::background::Release;
 use crate::dialogs;
 use crate::updates::reader::TopicReader;
 
@@ -44,8 +45,9 @@ pub fn show(app: &Rc<App>) {
     if LOADING.with(|loading| loading.replace(true)) {
         return;
     }
-    app.in_background("changelog", load_topics, |app, topics| {
-        LOADING.with(|loading| loading.set(false));
+    let release = Release::new(|| LOADING.with(|loading| loading.set(false)));
+    app.in_background("changelog", load_topics, move |app, topics| {
+        release.now();
         open(app, &topics);
     });
 }

@@ -10,6 +10,7 @@ use std::time::Instant;
 use keytune_net::yt_history as history;
 
 use crate::app::App;
+use crate::background::Release;
 
 /// De quanto em quanto tempo se confere o que toca.
 const TICK_MS: i32 = 500;
@@ -162,14 +163,15 @@ fn flush(app: &App) {
     let Some(account) = app.account() else { return };
     let identity = (media.clone(), load);
     let work = move || history::update_watch_time(&media, position as f64 / 1000.0, Some(&account));
-    // Um aviso que falhou não faz falta: o seguinte leva a posição nova.
-    app.in_background("youtube-watch-time", work, move |_, _| {
+    // Um aviso que falhou, ou que quebrou, não faz falta: o seguinte leva a posição nova.
+    let release = Release::new(move || {
         with_tracking(|tracking| {
             if let Some(current) = tracking.as_mut().filter(|current| current.identity == identity) {
                 current.sending = false;
             }
         });
     });
+    app.in_background("youtube-watch-time", work, move |_, _| release.now());
 }
 
 #[cfg(test)]

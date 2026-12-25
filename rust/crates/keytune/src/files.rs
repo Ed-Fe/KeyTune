@@ -1,9 +1,8 @@
 //! Abrir arquivos, pastas e playlists. A leitura do disco é em outra thread.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::thread;
 
 use keytune_core::i18n::{fill, tr, trn};
 use keytune_core::media::{M3u, collect_media, is_audio, is_media, is_playlist, is_remote, read_m3u, write_m3u};
@@ -11,7 +10,8 @@ use keytune_core::paths::{basename, file_stem};
 use keytune_core::playlist::{AutoDjOverrides, build_title};
 use keytune_core::tr;
 
-use crate::app::{App, Attempt, Notice, post};
+use crate::app::{App, Attempt, Notice, Rows};
+use crate::background::Release;
 use crate::dialogs;
 use crate::recents::{self, Kind};
 
@@ -32,6 +32,15 @@ fn count_adding(mode: OpenMode, up: bool) -> bool {
         ADDING.with(|adding| adding.set(if up { adding.get() + 1 } else { adding.get().saturating_sub(1) }));
     }
     counts
+}
+
+/// Onde está a aba que tem estas linhas. As linhas não mudam enquanto a aba existe, ao contrário
+/// da posição dela: quem espera uma resposta de outra thread guarda as linhas, não o número.
+pub(crate) fn position_of<'a>(
+    tabs: impl IntoIterator<Item = &'a Rc<RefCell<Rows>>>,
+    wanted: &Rc<RefCell<Rows>>,
+) -> Option<usize> {
+    tabs.into_iter().position(|rows| Rc::ptr_eq(rows, wanted))
 }
 
 /// O que a leitura encontrou.
@@ -135,17 +144,14 @@ impl App {
             self.announce(tr!("Carregando playlist: {title}.", title = title), Notice::Navigation);
         }
         count_adding(mode, true);
-        let spawned = thread::Builder::new().name("keytune-arquivos".into()).spawn(move || {
-            let opened = read_sources(paths);
-            post(move |app| {
-                count_adding(mode, false);
-                app.finish_open(opened, mode);
-            });
-        });
-        if let Err(error) = spawned {
+        // Se a leitura quebrar, a conta de leituras em andamento também volta ao que era.
+        let release = Release::new(move || {
             count_adding(mode, false);
-            self.announce(error.to_string(), Notice::Errors);
-        }
+        });
+        self.in_background("arquivos", move || read_sources(paths), move |app, opened| {
+            release.now();
+            app.finish_open(opened, mode);
+        });
     }
 
     /// Abre numa aba nova, e toca, uma playlist que já foi lida: as faixas, o nome e a origem dela.
@@ -319,12 +325,13 @@ impl App {
 
     pub fn save_playlist(&self) {
         let tab = self.playlist_tab();
-        let (title, items, folder, autodj) = {
+        let (title, items, folder, autodj, rows) = {
             let state = self.state.borrow();
             let playlist = &state.tabs[tab].playlist;
             let items: Vec<(String, String)> =
                 playlist.items().iter().cloned().zip(playlist.labels().iter().cloned()).collect();
-            (playlist.title.clone(), items, state.settings.text("last_open_dir").to_owned(), playlist.autodj.to_m3u())
+            let folder = state.settings.text("last_open_dir").to_owned();
+            (playlist.title.clone(), items, folder, playlist.autodj.to_m3u(), state.tabs[tab].rows.clone())
         };
         if items.is_empty() {
             self.announce(tr("A playlist atual está vazia."), Notice::Errors);
@@ -332,30 +339,37 @@ impl App {
         }
         let Some(path) = dialogs::save_playlist(&self.ui.frame, &folder, &title) else { return };
         let path = if is_playlist(&path) { path } else { format!("{path}.m3u8") };
-        let _ = thread::Builder::new().name("keytune-salvar".into()).spawn(move || {
+        let saved = path.clone();
+        let work = move || {
             let pairs = items.iter().map(|(item, label)| (item.as_str(), label.as_str()));
-            let result = write_m3u(&PathBuf::from(&path), pairs, autodj.as_deref());
-            post(move |app| match result {
-                Ok(()) => {
-                    let title = file_stem(basename(&path)).to_owned();
-                    {
-                        let mut state = app.state.borrow_mut();
-                        if let Some(tab) = state.tabs.get_mut(tab) {
-                            tab.playlist.title = title.clone();
-                            tab.playlist.source_path = Some(path.clone());
-                        }
-                        recents::remember(&mut state.settings, Kind::Playlists, std::slice::from_ref(&path));
+            write_m3u(&PathBuf::from(&saved), pairs, autodj.as_deref())
+        };
+        self.in_background("salvar", work, move |app, result| match result {
+            Ok(()) => {
+                let title = file_stem(basename(&path)).to_owned();
+                let tab = {
+                    let mut state = app.state.borrow_mut();
+                    // Enquanto o arquivo era gravado a aba pode ter sido fechada, e as outras mudam de
+                    // lugar: ela é achada pelas linhas dela, não pela posição que tinha.
+                    let tab = position_of(state.tabs.iter().map(|tab| &tab.rows), &rows);
+                    if let Some(tab) = tab {
+                        state.tabs[tab].playlist.title = title.clone();
+                        state.tabs[tab].playlist.source_path = Some(path.clone());
                     }
-                    app.save_settings();
-                    recents::refresh(app);
+                    recents::remember(&mut state.settings, Kind::Playlists, std::slice::from_ref(&path));
+                    tab
+                };
+                app.save_settings();
+                recents::refresh(app);
+                if let Some(tab) = tab {
                     app.refresh_tab_title(tab);
-                    app.announce(tr!("Playlist salva: {title}.", title = title), Notice::Confirmations);
-                    app.status(&tr!("Playlist salva em {path}", path = path));
                 }
-                Err(error) => {
-                    app.announce(error.to_string(), Notice::Errors);
-                }
-            });
+                app.announce(tr!("Playlist salva: {title}.", title = title), Notice::Confirmations);
+                app.status(&tr!("Playlist salva em {path}", path = path));
+            }
+            Err(error) => {
+                app.announce(error.to_string(), Notice::Errors);
+            }
         });
     }
 }
@@ -363,6 +377,21 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tab_is_found_by_its_rows_even_after_others_closed() {
+        let new = || Rc::new(RefCell::new(Rows::default()));
+        let mut tabs = vec![new(), new(), new()];
+        let wanted = tabs[2].clone();
+        assert_eq!(position_of(&tabs, &wanted), Some(2));
+        // A primeira fechou enquanto se gravava: a posição antiga (2) já seria de outra aba, ou de nenhuma.
+        tabs.remove(0);
+        assert_eq!(position_of(&tabs, &wanted), Some(1));
+        // A própria aba fechou: ninguém herda o nome dela.
+        tabs.remove(1);
+        assert_eq!(position_of(&tabs, &wanted), None);
+        assert_eq!(position_of(&tabs, &new()), None);
+    }
 
     #[test]
     fn only_reads_that_fill_the_open_playlist_make_a_session_wait() {

@@ -11,6 +11,7 @@ use keytune_tasks::tags::{self, ARTIST, Changes, Cover, CoverChange, Edited, TIT
 use wxdragon::prelude::*;
 
 use crate::app::{App, Attempt, Notice};
+use crate::background::Release;
 use crate::dialogs;
 use crate::tasks::Chosen;
 use crate::tasks::offer_failures;
@@ -335,7 +336,10 @@ impl App {
         }
         self.editing_tags.set(true);
         let work = move || paths.iter().map(|path| tags::read(path)).collect::<Vec<_>>();
+        let release = Release::app(|app| app.editing_tags.set(false));
         self.in_background("tags", work, move |app, found| {
+            // Daqui em diante quem solta a marca é o que vem abaixo.
+            release.cancel();
             let mut reason = String::new();
             let keep = |result: Result<Tags, String>| result.map_err(|error| reason = error).ok();
             let files: Vec<Tags> = found.into_iter().filter_map(keep).collect();
@@ -378,8 +382,9 @@ impl App {
             };
             plan.into_iter().map(write).collect::<Vec<_>>()
         };
+        let release = Release::app(|app| app.editing_tags.set(false));
         self.in_background("tags", work, move |app, results| {
-            app.editing_tags.set(false);
+            release.now();
             app.finish_tags(files, results);
             if let Some(resume) = resume {
                 app.resume_after_writing(&resume);

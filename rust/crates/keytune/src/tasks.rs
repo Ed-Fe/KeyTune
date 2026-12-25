@@ -16,6 +16,7 @@ use serde_json::Value;
 use wxdragon::prelude::WxWidget;
 
 use crate::app::{App, Notice, post, selected_rows};
+use crate::background::Release;
 use crate::dialogs;
 use crate::form::{self, Field, Form, Group, Question};
 use crate::task_progress::{self, Queue};
@@ -436,10 +437,10 @@ impl App {
             }
             result
         };
+        // Se a conversão quebrar, não pode ficar "em andamento" para sempre.
+        let release = Release::app(conversion_ended);
         self.in_background("converter", work, move |app, result| {
-            app.converting.replace(None);
-            CONVERTING.with(|queue| queue.borrow_mut().take());
-            task_progress::clear(task_progress::CONVERT);
+            release.now();
             let summary = summarize_conversion(&result, total, skipped);
             app.status(&summary.text);
             app.announce(summary.text, summary.notice);
@@ -448,6 +449,13 @@ impl App {
             }
         });
     }
+}
+
+/// A conversão acabou, bem ou mal: nada mais está em andamento.
+fn conversion_ended(app: &App) {
+    app.converting.replace(None);
+    CONVERTING.with(|queue| queue.borrow_mut().take());
+    task_progress::clear(task_progress::CONVERT);
 }
 
 /// O que a conversão entregou.

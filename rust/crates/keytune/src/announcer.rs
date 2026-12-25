@@ -6,7 +6,7 @@
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::channel;
 use std::sync::{Arc, OnceLock};
 use std::thread;
@@ -215,22 +215,55 @@ pub fn engines() -> Vec<(Value, String)> {
 }
 
 static VOICES: OnceLock<Vec<Voice>> = OnceLock::new();
+/// Se a lista de vozes já começou a ser feita.
+static LISTING: AtomicBool = AtomicBool::new(false);
 
-/// O Windows demora a listar as vozes. Feito uma vez, e fora da tela, as
-/// preferências abrem sem travar o leitor de tela.
-fn known_voices() -> &'static [Voice] {
-    VOICES.get_or_init(|| ["onecore", "sapi5"].into_iter().flat_map(platform::voices).collect())
+/// O Windows demora a listar as vozes. A lista é feita uma vez, e fora da tela.
+fn list_voices() -> Vec<Voice> {
+    ["onecore", "sapi5"].into_iter().flat_map(platform::voices).collect()
+}
+
+/// As vozes, se a lista já ficou pronta. Nunca espera por ela: quem está na tela não pode
+/// esperar pelo Windows, nem por outra thread que esteja fazendo a lista. Se ninguém a pediu
+/// ainda, o pedido sai agora.
+fn known_voices() -> Option<&'static [Voice]> {
+    let ready = VOICES.get().map(Vec::as_slice);
+    if ready.is_none() {
+        warm_up();
+    }
+    ready
 }
 
 pub fn warm_up() {
-    let _ = thread::Builder::new().name("keytune-vozes".into()).spawn(known_voices);
+    if VOICES.get().is_some() || LISTING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let started = thread::Builder::new().name("keytune-vozes".into()).spawn(|| {
+        VOICES.get_or_init(list_voices);
+    });
+    if started.is_err() {
+        LISTING.store(false, Ordering::SeqCst);
+    }
+}
+
+/// A automática e as vozes dos dois motores. Com a lista ainda por fazer, só a voz que já está
+/// escolhida entra além da automática: abrir as preferências agora e salvar não pode apagá-la.
+fn voice_options(known: Option<&[Voice]>, saved: &str) -> Vec<(Value, String)> {
+    let mut found = vec![(Value::from(""), tr("Automática"))];
+    match known {
+        Some(known) => found.extend(known.iter().map(|voice| (Value::from(voice.id.as_str()), voice.name.clone()))),
+        None if !saved.is_empty() => found.push((Value::from(saved), saved.to_owned())),
+        None => {}
+    }
+    found
 }
 
 /// Todas as vozes, dos dois motores: a escolhida manda no motor.
 pub fn voices() -> Vec<(Value, String)> {
-    let mut found = vec![(Value::from(""), tr("Automática"))];
-    found.extend(known_voices().iter().map(|voice| (Value::from(voice.id.as_str()), voice.name.clone())));
-    found
+    let saved = crate::app::current()
+        .and_then(|app| app.state.try_borrow().ok().map(|state| state.settings.text("announcer_voice_id").to_owned()))
+        .unwrap_or_default();
+    voice_options(known_voices(), &saved)
 }
 
 impl App {
@@ -513,6 +546,18 @@ mod tests {
         assert_eq!(pick(&voices, 0x16).unwrap().name, "Daniel");
         assert_eq!(pick(&voices[..2], 0x16).unwrap().name, "Maria");
         assert_eq!(pick(&voices, 0x0A).unwrap().name, "David");
+    }
+
+    #[test]
+    fn the_voice_list_never_waits_and_never_loses_the_chosen_voice() {
+        let ids = |options: Vec<(Value, String)>| -> Vec<String> {
+            options.into_iter().map(|(id, _)| id.as_str().unwrap_or_default().to_owned()).collect()
+        };
+        // A lista ainda não ficou pronta: a automática e a voz escolhida, sem esperar por ninguém.
+        assert_eq!(ids(voice_options(None, "")), [""]);
+        assert_eq!(ids(voice_options(None, "Speech_OneCore\\Daniel")), ["", "Speech_OneCore\\Daniel"]);
+        let known = [Voice { id: "a".into(), name: "A".into(), language: 0x16 }];
+        assert_eq!(ids(voice_options(Some(&known), "outra")), ["", "a"]);
     }
 
     #[test]

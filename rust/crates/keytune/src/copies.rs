@@ -17,6 +17,7 @@ use keytune_tasks::save_copy::{self, Request};
 use serde_json::Value;
 
 use crate::app::{App, Notice, post};
+use crate::background::Release;
 use crate::dialogs;
 use crate::form::{self, Field, Group, Question};
 use crate::task_progress::{self, Queue};
@@ -238,10 +239,10 @@ impl App {
             let result = save_copy::save(&ffmpeg, &request, &stop, progress);
             if stop.is_cancelled() { Ok(None) } else { result.map(Some) }
         };
-        self.in_background("copia", work, |app, result: Result<Option<PathBuf>, String>| {
-            app.saving_copy.replace(None);
-            COPYING.with(|queue| queue.borrow_mut().take());
-            task_progress::clear(task_progress::SAVE_COPY);
+        // Se a gravação quebrar, a cópia não pode ficar "em andamento" para sempre.
+        let release = Release::app(copy_ended);
+        self.in_background("copia", work, move |app, result: Result<Option<PathBuf>, String>| {
+            release.now();
             let (text, notice) = match result {
                 Ok(Some(path)) => {
                     let name = display_name(&path.to_string_lossy()).to_owned();
@@ -254,6 +255,13 @@ impl App {
             app.announce(text, notice);
         });
     }
+}
+
+/// A cópia acabou, bem ou mal: nada mais está em andamento.
+fn copy_ended(app: &App) {
+    app.saving_copy.replace(None);
+    COPYING.with(|queue| queue.borrow_mut().take());
+    task_progress::clear(task_progress::SAVE_COPY);
 }
 
 thread_local! {
