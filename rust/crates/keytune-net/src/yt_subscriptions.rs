@@ -140,9 +140,18 @@ pub fn entry_from_json(entry: &Value) -> Option<Entry> {
             shown => shown,
         };
         let channel_id = match text(entry, "channel_id") {
-            shown if shown.is_empty() => id,
-            shown => shown,
+            shown if !shown.is_empty() => shown,
+            _ if !id.is_empty() => id,
+            _ => url
+                .split("/channel/")
+                .nth(1)
+                .and_then(|rest| rest.split(['/', '?']).next())
+                .unwrap_or_default()
+                .to_owned(),
         };
+        if channel_id.is_empty() {
+            return None;
+        }
         return Some(Entry::Channel(ChannelEntry { channel_id, title, detail }));
     }
     if url.contains("list=") {
@@ -441,6 +450,14 @@ mod tests {
             entry_from_json(&json!({"id": "PL1", "url": "https://www.youtube.com/playlist?list=PL1", "title": "L"})),
             None
         );
+    }
+
+    #[test]
+    fn a_channel_known_only_by_its_address_gets_the_id_from_it() {
+        let entry = json!({"title": "Canal", "url": format!("https://www.youtube.com/channel/{CHANNEL_ID}/videos")});
+        let Some(Entry::Channel(channel)) = entry_from_json(&entry) else { panic!() };
+        assert_eq!(channel.channel_id, CHANNEL_ID);
+        assert_eq!(entry_from_json(&json!({"title": "Sem", "url": "https://www.youtube.com/channel/"})), None);
     }
 
     #[test]
