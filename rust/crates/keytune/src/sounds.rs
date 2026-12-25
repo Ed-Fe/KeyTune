@@ -63,6 +63,7 @@ sounds! {
     Open, "open", "Pasta ou lista aberta";
     Back, "back", "Volta à pasta ou lista anterior";
     Loading, "loading", "Mais itens sendo carregados";
+    SegmentSkipped, "segment_skipped", "Trecho do SponsorBlock pulado";
     TabOpened, "tab_opened", "Aba aberta";
     TabClosed, "tab_closed", "Aba fechada";
     QueueAdded, "queue_added", "Item posto na fila";

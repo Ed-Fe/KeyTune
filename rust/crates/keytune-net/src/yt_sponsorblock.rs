@@ -144,7 +144,8 @@ fn compress(state: &mut [u32; 8], block: &[u8]) {
     for index in 0..64 {
         let big1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
         let choose = (e & f) ^ (!e & g);
-        let first = h.wrapping_add(big1).wrapping_add(choose).wrapping_add(ROUND_CONSTANTS[index]).wrapping_add(words[index]);
+        let first =
+            h.wrapping_add(big1).wrapping_add(choose).wrapping_add(ROUND_CONSTANTS[index]).wrapping_add(words[index]);
         let big0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
         let majority = (a & b) ^ (a & c) ^ (b & c);
         let second = big0.wrapping_add(majority);
@@ -188,7 +189,8 @@ pub fn parse_segments(payload: &Value, video_id: &str, categories: &[String]) ->
         for entry in video.get("segments").and_then(Value::as_array).into_iter().flatten() {
             let category = entry.get("category").and_then(Value::as_str).unwrap_or_default();
             let action = entry.get("actionType").and_then(Value::as_str).unwrap_or("skip");
-            let (Some(action), true) = (Action::from_name(action), categories.iter().any(|name| name == category)) else {
+            let (Some(action), true) = (Action::from_name(action), categories.iter().any(|name| name == category))
+            else {
                 continue;
             };
             let bounds = entry.get("segment").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
@@ -418,7 +420,9 @@ mod tests {
             ],
             VIDEO,
         );
-        all.as_array_mut().unwrap().extend(payload(vec![segment(0.0, 9.0, "sponsor", "other", "skip")], "another").as_array().unwrap().clone());
+        all.as_array_mut().unwrap().extend(
+            payload(vec![segment(0.0, 9.0, "sponsor", "other", "skip")], "another").as_array().unwrap().clone(),
+        );
 
         let found = parse_segments(&all, VIDEO, &names(&["sponsor"]));
 
@@ -504,7 +508,10 @@ mod tests {
     fn submit_sends_the_segment() {
         let body = submit_body(VIDEO, "user", 1.23456, 5.0, "selfpromo", 200.0);
         assert_eq!(body["videoID"], VIDEO);
-        assert_eq!(body["segments"][0], json!({ "segment": [1.235, 5.0], "category": "selfpromo", "actionType": "skip" }));
+        assert_eq!(
+            body["segments"][0],
+            json!({ "segment": [1.235, 5.0], "category": "selfpromo", "actionType": "skip" })
+        );
         assert_eq!(body["videoDuration"], 200.0);
         assert!(body["userAgent"].as_str().unwrap().starts_with("KeyTune/"));
         assert!(submit_body(VIDEO, "user", 1.0, 5.0, "sponsor", 0.0).get("videoDuration").is_none());
