@@ -32,6 +32,7 @@ mod menu;
 mod menu_state;
 mod monitor;
 mod online;
+mod paste;
 mod playback;
 mod plugins;
 mod preferences;

@@ -797,11 +797,8 @@ impl App {
             text.lines().map(|line| line.trim().trim_matches('"').to_owned()).filter(|line| !line.is_empty()).collect();
         if paths.is_empty() {
             self.announce(tr("A área de transferência está vazia."), Notice::Errors);
-        } else if paths.iter().any(|path| !keytune_core::media::is_remote(path) && !std::path::Path::new(path).exists())
-        {
-            self.announce(tr("Conteúdo da área de transferência não suportado."), Notice::Errors);
         } else {
-            self.open_paths(paths, mode);
+            self.open_pasted(paths, mode);
         }
     }
 
