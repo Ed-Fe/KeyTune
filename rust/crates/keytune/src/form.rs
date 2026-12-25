@@ -201,7 +201,9 @@ impl Form {
             Control::Number(control) => control.set_focus(),
             Control::Text(control, _) => control.set_focus(),
             Control::Choice(control, _) => control.set_focus(),
-            Control::Switch(..) => return false,
+            Control::Member(_, control) => control.set_focus(),
+            Control::Button(control) => control.set_focus(),
+            Control::Switch(..) | Control::Note(_) => return false,
         }
         true
     }

@@ -13,7 +13,6 @@ use wxdragon::prelude::*;
 
 use crate::app::App;
 use crate::dialogs;
-use crate::links::is_forbidden_browser;
 
 const PLAYLISTS: [&str; 2] = ["m3u", "m3u8"];
 const BROWSERS_KEY: &str = r"Software\Clients\StartMenuInternet";
@@ -89,14 +88,10 @@ pub fn browsers() -> Vec<(String, String)> {
     found
 }
 
-/// O ProgId do navegador padrão de agora, o que a pessoa escolheu para HTTPS.
-pub fn default_prog_id() -> Option<String> {
-    platform::default_prog_id()
-}
-
-/// O comando que abre links de um ProgId.
-pub fn prog_id_command(prog_id: &str) -> Option<String> {
-    platform::prog_id_command(prog_id)
+/// Comandos que nunca recebem um link repassado: vazios, o KeyTune e outros roteadores.
+fn is_forbidden_browser(command: &str) -> bool {
+    let own = std::env::current_exe().map(|path| path.to_string_lossy().into_owned()).unwrap_or_default();
+    keytune_update::links::is_forbidden_browser(Some(command), &own)
 }
 
 /// O que vai para o registro, para os testes conferirem sem mexer nele.
@@ -313,7 +308,7 @@ mod platform {
     use std::ptr::{null, null_mut};
 
     use windows_sys::Win32::System::Registry::{
-        HKEY, HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE, REG_NONE,
+        HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE, REG_NONE,
         REG_OPTION_NON_VOLATILE, REG_SZ, RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegDeleteValueW, RegEnumKeyExW,
         RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
     };
@@ -559,16 +554,6 @@ mod platform {
         found
     }
 
-    /// O navegador padrão de agora para HTTPS, como o Windows o guarda.
-    pub fn default_prog_id() -> Option<String> {
-        let path = r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice";
-        string_value(HKEY_CURRENT_USER, path, "ProgId")
-    }
-
-    pub fn prog_id_command(prog_id: &str) -> Option<String> {
-        string_value(HKEY_CLASSES_ROOT, &format!(r"{prog_id}\shell\open\command"), "")
-    }
-
     /// Abre um endereço do Windows, como as configurações de aplicativos padrão.
     pub fn open_uri(uri: &str) -> bool {
         std::process::Command::new("cmd").args(["/c", "start", "", uri]).spawn().is_ok()
@@ -601,14 +586,6 @@ mod platform {
 
     pub fn browsers() -> Vec<(String, String)> {
         Vec::new()
-    }
-
-    pub fn default_prog_id() -> Option<String> {
-        None
-    }
-
-    pub fn prog_id_command(_: &str) -> Option<String> {
-        None
     }
 
     pub fn open_uri(_: &str) -> bool {

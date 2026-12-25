@@ -21,6 +21,22 @@ ONLY_HERE = {
     "Esta função ainda não está na versão em Rust.",
     "Versão em Rust, em teste.",
     "Não foi possível salvar as preferências.",
+    "O KeyTune encontrou um erro inesperado e vai fechar. Se o registro de logs estiver ativado, os detalhes foram gravados nele.\n\n{detail}",
+    "Erro inesperado",
+    "instalado",
+    "encontrado em outro lugar do computador",
+    "não instalado (cerca de {size} MB para baixar)",
+    "{name}: {status}. {purpose}.",
+    "Gerenciar componentes",
+    "&Baixar ou atualizar",
+    "Cancelar o &download",
+    "Há um download de componentes em andamento.",
+    "&Componentes:",
+    "{name} não está na pasta de recursos do KeyTune; não há o que remover.",
+    "Remover o {name} da pasta de recursos do KeyTune? Dá para baixar de novo depois.",
+    "{name} removido.",
+    "Não foi possível reiniciar o KeyTune. Feche e abra o programa de novo.",
+    "A lista foi copiada.",
 }
 
 

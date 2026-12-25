@@ -1,8 +1,7 @@
 //! A janela de preferências e o que vale junto com ela.
 //!
 //! As páginas, as regras e a janela ficam em `preferences/`; aqui ficam o que as
-//! preferências ligam no programa (saída de vídeo, tela cheia) e os documentos de
-//! ajuda (manual e histórico de mudanças).
+//! preferências ligam no programa (saída de vídeo, tela cheia).
 
 pub(crate) mod associations;
 mod audio_output;
@@ -12,14 +11,11 @@ mod restart;
 mod rules;
 mod window;
 
-use std::path::PathBuf;
-
 use keytune_core::i18n::tr;
 use serde_json::Value;
 use wxdragon::prelude::*;
 
 use crate::app::{App, Notice};
-use crate::dialogs;
 
 pub fn options(pairs: &[(&str, &str)]) -> Vec<(Value, String)> {
     pairs.iter().map(|(value, label)| (Value::from(*value), tr(label))).collect()
@@ -88,117 +84,6 @@ impl App {
         }
         self.ui.root.layout();
     }
-
-    /// As notas de cada versão.
-    pub fn show_changelog(&self) {
-        let title = tr("&Histórico de mudanças").replace('&', "");
-        let versions = versions();
-        let mut selected = 0;
-        while let Some(index) = dialogs::choose(&self.ui.frame, &title, &tr("&Conteúdo:"), &versions, selected) {
-            selected = index;
-            let sections = load_document(&format!("changelog/{}", versions[index])).unwrap_or_default();
-            let text: Vec<String> = sections.iter().map(|(name, text)| format!("{name}\n{text}")).collect();
-            dialogs::read_text(&self.ui.frame, &versions[index], &title, &text.join("\n\n"));
-        }
-    }
-
-    /// O manual, uma seção de cada vez, numa janela de leitura.
-    pub fn show_manual(&self) {
-        let Some(sections) = load_document("manual") else {
-            let text = tr("Não foi possível localizar o manual do KeyTune. Verifique a pasta docs da instalação.");
-            dialogs::warn(&self.ui.frame, &tr("Manual do KeyTune"), &text);
-            return;
-        };
-        let names: Vec<String> = sections.iter().map(|(title, _)| title.clone()).collect();
-        let mut selected = 0;
-        let title = tr("Manual do KeyTune");
-        while let Some(index) = dialogs::choose(&self.ui.frame, &title, &tr("&Conteúdo:"), &names, selected) {
-            let (name, text) = &sections[index];
-            dialogs::read_text(&self.ui.frame, name, name, text);
-            selected = index;
-        }
-    }
-}
-
-/// Onde os documentos podem estar: ao lado do programa ou no repositório.
-fn document_folders() -> Vec<PathBuf> {
-    let beside = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("docs")));
-    beside.into_iter().chain([PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../docs"))]).collect()
-}
-
-/// As versões com notas, da mais nova para a mais antiga.
-fn versions() -> Vec<String> {
-    let folder = document_folders().into_iter().map(|folder| folder.join("changelog")).find(|folder| folder.is_dir());
-    let files = folder.and_then(|folder| std::fs::read_dir(folder).ok()).into_iter().flatten().flatten();
-    let mut found: Vec<(Vec<u32>, String)> = files
-        .filter_map(|file| {
-            let name = file.file_name().to_string_lossy().strip_suffix(".md")?.to_owned();
-            // "2.1.0.en" é uma tradução; ela é escolhida na leitura.
-            let numbers: Vec<u32> = name.split('.').map(str::parse).collect::<Result<_, _>>().ok()?;
-            Some((numbers, name))
-        })
-        .collect();
-    found.sort_by(|a, b| b.0.cmp(&a.0));
-    found.into_iter().map(|(_, name)| name).collect()
-}
-
-/// As seções de um documento de `docs`, no idioma da interface.
-fn load_document(name: &str) -> Option<Vec<(String, String)>> {
-    let folders = document_folders();
-    let suffix = match keytune_core::i18n::language().get(..2) {
-        Some(code @ ("en" | "es")) => format!(".{code}"),
-        _ => String::new(),
-    };
-    let read = |file: String| folders.iter().find_map(|folder| std::fs::read_to_string(folder.join(&file)).ok());
-    let text = read(format!("{name}{suffix}.md")).or_else(|| read(format!("{name}.md")))?;
-    Some(split_sections(&text))
-}
-
-/// Separa um Markdown pelos títulos e tira as marcas que atrapalham a leitura.
-fn split_sections(markdown: &str) -> Vec<(String, String)> {
-    let mut sections: Vec<(String, String)> = Vec::new();
-    let mut in_code = false;
-    for line in markdown.lines() {
-        if line.trim_start().starts_with("```") {
-            in_code = !in_code;
-            continue;
-        }
-        let level = line.chars().take_while(|c| *c == '#').count();
-        if !in_code && (1..=2).contains(&level) && line[level..].starts_with(' ') {
-            sections.push((plain(line[level..].trim()), String::new()));
-            continue;
-        }
-        let line = if in_code { line.to_owned() } else { plain(line.trim_start_matches('#').trim_end()) };
-        if sections.is_empty() {
-            sections.push((String::new(), String::new()));
-        }
-        if let Some((_, text)) = sections.last_mut() {
-            text.push_str(line.trim_start_matches(' '));
-            text.push('\n');
-        }
-    }
-    sections.retain(|(title, text)| !title.is_empty() && !text.trim().is_empty());
-    for (_, text) in &mut sections {
-        *text = text.trim().to_owned();
-    }
-    sections
-}
-
-/// "**`Ctrl+F`** abre [a busca](#busca)" vira "Ctrl+F abre a busca".
-fn plain(line: &str) -> String {
-    let mut text = line.replace("**", "").replace('`', "");
-    let mut from = 0;
-    while let Some(middle) = text[from..].find("](").map(|position| position + from) {
-        let (Some(start), Some(end)) = (text[..middle].rfind('['), text[middle..].find(')')) else {
-            from = middle + 2;
-            continue;
-        };
-        let label = text[start + 1..middle].to_owned();
-        let length = start + label.len();
-        text.replace_range(start..=middle + end, &label);
-        from = length;
-    }
-    text
 }
 
 #[cfg(test)]
@@ -239,17 +124,5 @@ mod tests {
         sorted.dedup();
         assert_eq!(sorted.len(), titles.len());
         assert!(pages::PAGES.iter().all(|page| page.shown().flatten().count() > 0));
-    }
-
-    #[test]
-    fn reads_the_manual() {
-        let sections =
-            split_sections("# Título\n\nUm **`Ctrl+F`** e [a busca](#x), [b](y).\n## Vazia\n## Outra\n- item\n");
-        assert_eq!(
-            sections,
-            [("Título".to_owned(), "Um Ctrl+F e a busca, b.".to_owned()), ("Outra".to_owned(), "- item".to_owned())]
-        );
-        assert!(load_document(&format!("changelog/{}", versions()[0])).is_some());
-        assert!(load_document("manual").unwrap().len() > 10);
     }
 }

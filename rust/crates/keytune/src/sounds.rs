@@ -75,7 +75,6 @@ sounds! {
     TabClosed, "tab_closed", "Aba fechada";
     QueueAdded, "queue_added", "Item posto na fila";
     QueueRemoved, "queue_removed", "Item tirado da fila";
-    SegmentSkipped, "segment_skipped", "Trecho do SponsorBlock pulado";
     DownloadDone, "download_done", "Download concluído";
     TimerWarning, "timer_warning", "Aviso do temporizador";
     Question, "question", "Pergunta de confirmação";

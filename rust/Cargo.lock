@@ -854,7 +854,9 @@ dependencies = [
  "keytune-library",
  "keytune-net",
  "keytune-plugins",
+ "keytune-resources",
  "keytune-tasks",
+ "keytune-update",
  "log",
  "prismer",
  "serde",
@@ -953,6 +955,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "keytune-resources"
+version = "3.0.0"
+dependencies = [
+ "keytune-core",
+ "keytune-net",
+ "keytune-tasks",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "zip",
+]
+
+[[package]]
 name = "keytune-tasks"
 version = "3.0.0"
 dependencies = [
@@ -963,6 +978,31 @@ dependencies = [
  "sha2",
  "tempfile",
  "zip",
+]
+
+[[package]]
+name = "keytune-update"
+version = "3.0.0"
+dependencies = [
+ "keytune-core",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "ureq",
+ "zip",
+]
+
+[[package]]
+name = "keytune-updater"
+version = "3.0.0"
+dependencies = [
+ "embed-manifest",
+ "keytune-core",
+ "keytune-update",
+ "prismer",
+ "serde_json",
+ "tempfile",
+ "wxdragon",
 ]
 
 [[package]]
