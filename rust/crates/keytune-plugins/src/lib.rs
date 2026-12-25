@@ -5,7 +5,10 @@
 //! mesmas verificações de pacote e o mesmo protocolo com o processo do plugin.
 
 pub mod contract;
+pub mod installer;
 pub mod manifest;
+pub mod marketplace;
+mod net;
 pub mod registry;
 mod strict_json;
 mod url;
