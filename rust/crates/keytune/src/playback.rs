@@ -1,10 +1,9 @@
 //! Tocar, avançar e reagir ao que o player avisa.
 
-use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
-use keytune_audio::{Deck, DeckEvent, Event, LoadError, Media, Mpv, PlayerOptions, find_library};
+use keytune_audio::{Deck, DeckEvent, Event, LoadError, Media, Mpv, PlayerOptions, find_library, search_folders};
 use keytune_core::bookmarks::youtube_video_id;
 use keytune_core::constants::{PLAYBACK_RESTART_THRESHOLD_MS, REPEAT_ALL, REPEAT_OFF, REPEAT_ONE, REPEAT_STOP};
 use keytune_core::i18n::tr;
@@ -23,19 +22,8 @@ const MAX_AUTO_SKIPS: usize = 5;
 /// Folga para abrir a faixa seguinte antes da passagem.
 const CROSSFADE_HEADROOM_MS: i64 = 1500;
 
-/// Onde a biblioteca do MPV pode estar.
-fn mpv_folders() -> Vec<PathBuf> {
-    let mut folders: Vec<PathBuf> =
-        ["KEYTUNE_MPV_DIR", "MPV_HOME", "MPV_DLL_DIR"].iter().filter_map(std::env::var_os).map(PathBuf::from).collect();
-    if let Some(folder) = std::env::current_exe().ok().as_deref().and_then(|exe| exe.parent()) {
-        folders.push(folder.join("mpv"));
-        folders.push(folder.to_owned());
-    }
-    folders
-}
-
 pub fn open_mpv() -> Result<Mpv, LoadError> {
-    match find_library(&mpv_folders()) {
+    match find_library(&search_folders()) {
         Some(path) => Mpv::open(Some(&path)),
         // No Windows só vale o MPV que vem com o KeyTune ou foi indicado.
         None if cfg!(windows) => Err(LoadError::NotFound),

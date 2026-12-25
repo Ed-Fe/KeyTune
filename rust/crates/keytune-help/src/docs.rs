@@ -7,7 +7,7 @@ use keytune_core::i18n::SOURCE_LANGUAGE;
 
 /// As pastas `docs` onde procurar: ao lado do programa, no repositório e na pasta atual.
 pub fn directories() -> Vec<PathBuf> {
-    let beside = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("docs")));
+    let beside = keytune_core::paths::program_dir().map(|folder| folder.join("docs"));
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs");
     let current = std::env::current_dir().ok().map(|folder| folder.join("docs"));
     let mut unique: Vec<PathBuf> = Vec::new();

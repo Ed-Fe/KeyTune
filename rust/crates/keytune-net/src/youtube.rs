@@ -68,28 +68,53 @@ pub struct Stream {
     pub live: bool,
 }
 
-/// O que o KeyTune em Python baixa e mantém em dia para o YouTube.
-fn resources() -> PathBuf {
-    keytune_core::paths::storage_dir().join("resources").join("youtube_music")
+/// O que o KeyTune em Python baixa e mantém em dia para o YouTube, dentro da pasta de dados `storage`.
+pub fn resources_in(storage: &Path) -> PathBuf {
+    storage.join("resources").join("youtube_music")
 }
 
-pub(crate) fn beside_program(name: &str) -> Option<PathBuf> {
-    Some(std::env::current_exe().ok()?.parent()?.join(name))
+/// O arquivo `name` na pasta do programa.
+pub fn beside_program(name: &str) -> Option<PathBuf> {
+    Some(keytune_core::paths::program_dir()?.join(name))
+}
+
+/// O nome do arquivo de um programa neste sistema: `node` vira `node.exe` no Windows.
+pub fn executable_name(name: &str) -> String {
+    if cfg!(windows) { format!("{name}.exe") } else { name.to_owned() }
+}
+
+/// O arquivo `file` em cada pasta do PATH.
+pub fn on_path(file: &str) -> Vec<PathBuf> {
+    keytune_core::paths::path_folders().into_iter().map(|folder| folder.join(file)).collect()
+}
+
+/// Onde o yt-dlp do KeyTune pode estar: o atualizado por ele e o ao lado do programa.
+fn yt_dlp_known(storage: &Path) -> Vec<PathBuf> {
+    let name = executable_name("yt-dlp");
+    [Some(resources_in(storage).join("bin").join(&name)), beside_program(&name)].into_iter().flatten().collect()
 }
 
 /// O yt-dlp atualizado pelo KeyTune, o ao lado do programa ou o do sistema.
-fn executable() -> PathBuf {
-    let name = if cfg!(windows) { "yt-dlp.exe" } else { "yt-dlp" };
-    let known = [Some(resources().join("bin").join(name)), beside_program(name)];
-    known.into_iter().flatten().find(|path| path.is_file()).unwrap_or_else(|| Path::new(name).to_owned())
+pub fn find_yt_dlp(storage: &Path) -> Option<PathBuf> {
+    let known = yt_dlp_known(storage);
+    known.into_iter().chain(on_path(&executable_name("yt-dlp"))).find(|path| path.is_file())
 }
 
+/// O yt-dlp que roda: o do KeyTune ou, sem ele, o nome sozinho, que o sistema procura.
+fn executable() -> PathBuf {
+    let known = yt_dlp_known(&keytune_core::paths::storage_dir());
+    known.into_iter().find(|path| path.is_file()).unwrap_or_else(|| PathBuf::from(executable_name("yt-dlp")))
+}
+
+/// A versão mínima do Node que o KeyTune e o yt-dlp aceitam.
+pub const NODE_MINIMUM: (u32, u32) = (22, 0);
+
 /// Os programas que resolvem o JavaScript do YouTube, com a versão mínima que o yt-dlp aceita.
-const RUNTIMES: [(&str, (u32, u32)); 2] = [("deno", (2, 3)), ("node", (22, 0))];
+const RUNTIMES: [(&str, (u32, u32)); 2] = [("deno", (2, 3)), ("node", NODE_MINIMUM)];
 
 /// "v22.1.0" ou "deno 2.3.1 (stable...)": os dois primeiros números.
-fn version(text: &str) -> Option<(u32, u32)> {
-    let number = text.trim_start_matches("deno ").trim_start_matches('v');
+pub fn parse_version(text: &str) -> Option<(u32, u32)> {
+    let number = text.trim().trim_start_matches("deno ").trim_start_matches('v');
     let mut parts = number.split(['.', ' ', '\n', '\r']).map(|part| part.parse().ok());
     Some((parts.next()??, parts.next()??))
 }
@@ -110,16 +135,19 @@ pub(crate) fn node() -> Option<PathBuf> {
     FOUND.get_or_init(find).clone()
 }
 
+/// Os arquivos do programa `name` (`node`, `deno`) que existem: o do KeyTune, o ao lado do
+/// programa e os do PATH, nesta ordem.
+pub fn runtime_files(storage: &Path, name: &str) -> Vec<PathBuf> {
+    let file = executable_name(name);
+    let managed = resources_in(storage).join(name).join(&file);
+    [managed].into_iter().chain(beside_program(&file)).chain(on_path(&file)).filter(|path| path.is_file()).collect()
+}
+
 fn find_runtime(name: &str, minimum: (u32, u32)) -> Option<PathBuf> {
-    let file = if cfg!(windows) { format!("{name}.exe") } else { name.to_owned() };
-    let mut known: Vec<PathBuf> = [resources().join(name).join(&file)].into_iter().chain(beside_program(&file)).collect();
-    if let Some(path) = std::env::var_os("PATH") {
-        known.extend(std::env::split_paths(&path).map(|folder| folder.join(&file)));
-    }
-    known.into_iter().filter(|path| path.is_file()).find(|path| {
+    runtime_files(&keytune_core::paths::storage_dir(), name).into_iter().find(|path| {
         let output = command(path).arg("--version").output();
         let text = output.map(|output| String::from_utf8_lossy(&output.stdout).into_owned()).unwrap_or_default();
-        version(&text).is_some_and(|version| version >= minimum)
+        parse_version(&text).is_some_and(|version| version >= minimum)
     })
 }
 
@@ -703,9 +731,9 @@ mod tests {
 
     #[test]
     fn reads_the_version_of_a_runtime() {
-        assert_eq!(version("v25.8.1\r\n"), Some((25, 8)));
-        assert_eq!(version("deno 2.3.1 (stable, release)\nv8 13"), Some((2, 3)));
-        assert_eq!(version("erro"), None);
+        assert_eq!(parse_version("v25.8.1\r\n"), Some((25, 8)));
+        assert_eq!(parse_version("deno 2.3.1 (stable, release)\nv8 13"), Some((2, 3)));
+        assert_eq!(parse_version("erro"), None);
     }
 
     #[test]

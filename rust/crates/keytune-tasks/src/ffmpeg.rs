@@ -38,10 +38,8 @@ impl Ffmpeg {
     pub fn find(storage: &Path) -> Option<Self> {
         let chosen = std::env::var_os("KEYTUNE_FFMPEG_PATH").map(PathBuf::from);
         let chosen = chosen.and_then(|path| if path.is_dir() { Some(path) } else { path.parent().map(Path::to_owned) });
-        let beside = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.to_owned()));
-        let system = std::env::var_os("PATH").map(|path| std::env::split_paths(&path).collect::<Vec<_>>());
-        let folders = chosen.into_iter().chain([managed(storage)]).chain(beside).chain(system.unwrap_or_default());
-        // Uma pasta vazia no PATH seria a pasta atual, que pode ser qualquer uma.
+        let beside = keytune_core::paths::program_dir();
+        let folders = chosen.into_iter().chain([managed(storage)]).chain(beside).chain(keytune_core::paths::path_folders());
         folders.filter(|folder| folder.is_absolute()).find_map(Self::at)
     }
 

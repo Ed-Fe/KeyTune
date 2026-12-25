@@ -121,6 +121,18 @@ impl fmt::Display for LoadError {
 
 impl std::error::Error for LoadError {}
 
+/// Onde a biblioteca do MPV pode estar: as pastas indicadas por `KEYTUNE_MPV_DIR`, `MPV_HOME`
+/// e `MPV_DLL_DIR`, a pasta `mpv` ao lado do programa e a pasta do programa.
+pub fn search_folders() -> Vec<PathBuf> {
+    let mut folders: Vec<PathBuf> =
+        ["KEYTUNE_MPV_DIR", "MPV_HOME", "MPV_DLL_DIR"].iter().filter_map(std::env::var_os).map(PathBuf::from).collect();
+    if let Some(folder) = std::env::current_exe().ok().as_deref().and_then(Path::parent) {
+        folders.push(folder.join("mpv"));
+        folders.push(folder.to_owned());
+    }
+    folders
+}
+
 /// O primeiro arquivo do MPV entre as pastas dadas.
 pub fn find_library(folders: &[PathBuf]) -> Option<PathBuf> {
     folders

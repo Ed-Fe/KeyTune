@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use keytune_core::i18n::tr;
 use keytune_core::tr;
-use keytune_net::youtube::Stop;
+use keytune_net::youtube::{Stop, beside_program, executable_name, on_path};
 use keytune_tasks::ffmpeg::{self, Ffmpeg};
 
 pub type Result<T> = std::result::Result<T, String>;
@@ -100,20 +100,11 @@ pub fn location(storage: &Path, component: Component) -> PathBuf {
     }
 }
 
-/// A pasta do programa, onde uma instalação completa traz os componentes.
-fn beside_program() -> Option<PathBuf> {
-    Some(std::env::current_exe().ok()?.parent()?.to_owned())
-}
-
-/// Se há um arquivo com este nome em alguma pasta do PATH.
-fn on_path(file: &str) -> bool {
-    std::env::var_os("PATH").is_some_and(|path| {
-        std::env::split_paths(&path).any(|folder| folder.is_absolute() && folder.join(file).is_file())
-    })
-}
-
-fn exe(name: &str) -> String {
-    if cfg!(windows) { format!("{name}.exe") } else { name.to_owned() }
+/// O programa `name` ao lado do KeyTune (onde uma instalação completa traz os componentes)
+/// ou em alguma pasta do PATH?
+fn is_beside_or_on_path(name: &str) -> bool {
+    let file = executable_name(name);
+    beside_program(&file).into_iter().chain(on_path(&file)).any(|path| path.is_file())
 }
 
 /// Se o componente está instalado, e onde. Só olha arquivos: pode rodar na tela.
@@ -132,14 +123,11 @@ pub fn status(storage: &Path, component: Component) -> Status {
     if managed {
         return Status::Managed;
     }
-    let beside = beside_program();
     let elsewhere = match component {
         Component::Ffmpeg => Ffmpeg::find(storage).is_some(),
-        Component::YtDlp => {
-            beside.is_some_and(|folder| folder.join(exe("yt-dlp")).is_file()) || on_path(&exe("yt-dlp"))
-        }
-        Component::Node => beside.is_some_and(|folder| folder.join(exe("node")).is_file()) || on_path(&exe("node")),
-        Component::YoutubeJs => beside.is_some_and(|folder| folder.join("youtubejs").is_dir()),
+        Component::YtDlp => is_beside_or_on_path("yt-dlp"),
+        Component::Node => is_beside_or_on_path("node"),
+        Component::YoutubeJs => beside_program("youtubejs").is_some_and(|folder| folder.is_dir()),
     };
     if elsewhere { Status::Elsewhere } else { Status::Missing }
 }

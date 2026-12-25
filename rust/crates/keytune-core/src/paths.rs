@@ -60,6 +60,18 @@ pub fn file_key(path: &str) -> String {
     if cfg!(windows) { full.replace('/', "\\").to_lowercase() } else { full }
 }
 
+/// A pasta onde está o programa em execução.
+pub fn program_dir() -> Option<PathBuf> {
+    Some(env::current_exe().ok()?.parent()?.to_path_buf())
+}
+
+/// As pastas da variável PATH. Uma pasta relativa fica de fora: ela seria a pasta atual,
+/// que pode ser qualquer uma.
+pub fn path_folders() -> Vec<PathBuf> {
+    let folders = env::var_os("PATH").map(|path| env::split_paths(&path).collect::<Vec<_>>()).unwrap_or_default();
+    folders.into_iter().filter(|folder| folder.is_absolute()).collect()
+}
+
 /// A pasta do programa quando ele roda no modo portátil.
 pub fn portable_dir() -> Option<PathBuf> {
     if let Some(raw) = env::var_os(PORTABLE_ENV) {
@@ -68,7 +80,7 @@ pub fn portable_dir() -> Option<PathBuf> {
             return Some(path);
         }
     }
-    let folder = env::current_exe().ok()?.parent()?.to_path_buf();
+    let folder = program_dir()?;
     folder.join(PORTABLE_MARKER).is_file().then_some(folder)
 }
 
@@ -129,6 +141,13 @@ mod tests {
         assert_eq!(file_stem("a.b.mp3"), "a.b");
         assert_eq!(file_stem(".oculto"), ".oculto");
         assert_eq!(file_stem("..x.mp3"), "..x");
+    }
+
+    #[test]
+    fn the_program_folder_holds_the_executable() {
+        let folder = program_dir().expect("pasta do programa");
+        assert!(env::current_exe().unwrap().starts_with(&folder));
+        assert!(path_folders().iter().all(|folder| folder.is_absolute()));
     }
 
     #[test]

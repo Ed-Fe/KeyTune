@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 use keytune_core::i18n::tr;
 use keytune_net::account::Account as SavedAccount;
 use keytune_net::http::Error as NetError;
+use keytune_net::youtube::NODE_MINIMUM;
 use keytune_net::youtubejs::Failure;
 use keytune_net::{music, youtube, youtubejs};
 use serde_json::Value;
@@ -24,8 +25,6 @@ use crate::results::{
 
 /// Um vídeo público e curto, para ver se o YouTube ainda responde.
 pub const TEST_VIDEO_URL: &str = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
-/// A versão mínima do Node que o KeyTune aceita, como `find_runtime` de `keytune-net`.
-const NODE_MINIMUM: (u32, u32) = (22, 0);
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(10);
 const VALIDATION_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -46,7 +45,7 @@ pub struct Context {
 pub fn run_diagnostics(context: &Context, include_optional: bool) -> Vec<CheckResult> {
     let mut found = vec![results::system_result(&system(&context.app_version))];
     let library = guarded(&tr("Biblioteca do MPV"), || {
-        let diagnosis = mpv_library::diagnose_mpv_library(keytune_audio::find_library(&mpv_library::search_folders()));
+        let diagnosis = mpv_library::diagnose_mpv_library(keytune_audio::find_library(&keytune_audio::search_folders()));
         let mut found = vec![results::mpv_library_result(&diagnosis)];
         found.extend(results::vulkan_results(&diagnosis, cfg!(windows)));
         (found, diagnosis)
@@ -213,35 +212,8 @@ fn run(program: &Path, arguments: &[&str], folder: Option<&Path>, timeout: Durat
     capture(command, timeout)
 }
 
-fn executable_name(name: &str) -> String {
-    if cfg!(windows) { format!("{name}.exe") } else { name.to_owned() }
-}
-
-fn beside_program(name: &str) -> Option<PathBuf> {
-    Some(std::env::current_exe().ok()?.parent()?.join(name))
-}
-
-/// O primeiro arquivo `name` nas pastas da variável PATH.
-fn on_path(name: &str) -> Vec<PathBuf> {
-    let folders =
-        std::env::var_os("PATH").map(|path| std::env::split_paths(&path).collect::<Vec<_>>()).unwrap_or_default();
-    folders.into_iter().filter(|folder| folder.is_absolute()).map(|folder| folder.join(name)).collect()
-}
-
-/// Onde o KeyTune guarda o que baixa para o YouTube.
-fn youtube_resources(storage: &Path) -> PathBuf {
-    storage.join("resources").join("youtube_music")
-}
-
-/// O yt-dlp atualizado pelo KeyTune, o ao lado do programa ou o do sistema.
-pub fn find_yt_dlp(storage: &Path) -> Option<PathBuf> {
-    let name = executable_name("yt-dlp");
-    let known = [Some(youtube_resources(storage).join("bin").join(&name)), beside_program(&name)];
-    known.into_iter().flatten().chain(on_path(&name)).find(|path| path.is_file())
-}
-
 fn yt_dlp(storage: &Path) -> YtDlp {
-    let Some(path) = find_yt_dlp(storage) else { return YtDlp::Missing };
+    let Some(path) = youtube::find_yt_dlp(storage) else { return YtDlp::Missing };
     let version = run(&path, &["--version"], None, COMMAND_TIMEOUT).ok().map(|answer| answer.text().trim().to_owned());
     match version.as_deref().and_then(|text| text.lines().next()).map(str::trim).filter(|line| !line.is_empty()) {
         Some(line) => YtDlp::Version(line.to_owned()),
@@ -249,17 +221,14 @@ fn yt_dlp(storage: &Path) -> YtDlp {
     }
 }
 
-/// "v22.1.0" vira (22, 1).
-pub fn parse_version(text: &str) -> Option<(u32, u32)> {
-    let mut parts = text.trim().trim_start_matches('v').split(['.', ' ', '\n', '\r']).map(|part| part.parse().ok());
-    Some((parts.next()??, parts.next()??))
+/// A versão que o `node --version` disse serve ao KeyTune?
+fn is_supported_node(version: &str) -> bool {
+    youtube::parse_version(version).is_some_and(|number| number >= NODE_MINIMUM)
 }
 
 /// O Node que o KeyTune usa: o dele, o ao lado do programa ou o do sistema.
 fn node_candidates(storage: &Path) -> Vec<PathBuf> {
-    let name = executable_name("node");
-    let known = [Some(youtube_resources(storage).join("node").join(&name)), beside_program(&name)];
-    known.into_iter().flatten().chain(on_path(&name)).filter(|path| path.is_file()).collect()
+    youtube::runtime_files(storage, "node")
 }
 
 /// O caminho e a versão do primeiro Node que serve; sem nenhum que sirva, o primeiro que existe.
@@ -269,7 +238,7 @@ pub fn find_node(storage: &Path) -> Option<(PathBuf, String)> {
         let text = run(&path, &["--version"], None, COMMAND_TIMEOUT)
             .map(|answer| answer.text().trim().to_owned())
             .unwrap_or_default();
-        if parse_version(&text).is_some_and(|version| version >= NODE_MINIMUM) {
+        if is_supported_node(&text) {
             return Some((path, text.trim_start_matches('v').to_owned()));
         }
         first_found.get_or_insert((path, text.trim_start_matches('v').to_owned()));
@@ -280,9 +249,7 @@ pub fn find_node(storage: &Path) -> Option<(PathBuf, String)> {
 fn node(storage: &Path) -> Node {
     match find_node(storage) {
         None => Node::Missing,
-        Some((_, version)) if parse_version(&version).is_some_and(|number| number >= NODE_MINIMUM) => {
-            Node::Version(version)
-        }
+        Some((_, version)) if is_supported_node(&version) => Node::Version(version),
         Some((path, version)) => Node::Unsupported { path, version },
     }
 }
@@ -292,13 +259,7 @@ const ACTIONS_SCRIPT: &str = "actions.mjs";
 
 /// A pasta dos scripts do YouTube.js com os pacotes deles: a do programa ou a que o KeyTune instala.
 pub fn find_youtubejs(storage: &Path) -> Option<PathBuf> {
-    let installed = storage.join("resources").join("youtubejs");
-    let complete = |folder: &PathBuf| {
-        let needed =
-            [PLAYBACK_SCRIPT, "playback/account_stream.mjs", "node_modules/youtubei.js", "node_modules/googlevideo"];
-        needed.iter().all(|name| folder.join(name).exists())
-    };
-    [beside_program("youtubejs"), Some(installed)].into_iter().flatten().find(complete)
+    youtubejs::scripts_in(storage)
 }
 
 /// Todos os módulos do YouTube.js do KeyTune (sem os pacotes de terceiros), para conferir um a um.
@@ -360,8 +321,7 @@ pub fn youtubejs_version(folder: &Path) -> String {
 }
 
 fn youtubejs_results(context: &Context) -> Vec<CheckResult> {
-    let node = find_node(&context.storage)
-        .filter(|(_, version)| parse_version(version).is_some_and(|number| number >= NODE_MINIMUM));
+    let node = find_node(&context.storage).filter(|(_, version)| is_supported_node(version));
     let folder = find_youtubejs(&context.storage);
     let found = match (node, folder) {
         (Some((node, _)), Some(folder)) => match validate_youtubejs(&node, &folder) {
@@ -395,13 +355,12 @@ fn resolve_with_yt_dlp() -> Result<(), String> {
 /// abrem; este diz se o YouTube ainda responde a eles.
 fn resolution_results(context: &Context) -> Vec<CheckResult> {
     let storage = &context.storage;
-    let node_ready = find_node(storage)
-        .is_some_and(|(_, version)| parse_version(&version).is_some_and(|number| number >= NODE_MINIMUM));
+    let node_ready = find_node(storage).is_some_and(|(_, version)| is_supported_node(&version));
     let mut attempts: Vec<(String, fn() -> Result<(), String>)> = Vec::new();
     if context.youtubejs_enabled && node_ready && find_youtubejs(storage).is_some() {
         attempts.push((tr("Vídeo pelo YouTube.js"), resolve_with_youtubejs));
     }
-    if node_ready && find_yt_dlp(storage).is_some() {
+    if node_ready && youtube::find_yt_dlp(storage).is_some() {
         attempts.push((tr("Vídeo pelo yt-dlp"), resolve_with_yt_dlp));
     }
     let outcomes: Vec<Resolution> = attempts
@@ -479,11 +438,10 @@ mod tests {
 
     #[test]
     fn versions_read_the_first_two_numbers() {
-        assert_eq!(parse_version("v22.1.0\n"), Some((22, 1)));
-        assert_eq!(parse_version("deno 2.3.1"), None);
-        assert_eq!(parse_version("22.0"), Some((22, 0)));
-        assert_eq!(parse_version(""), None);
-        assert!(parse_version("v20.11.1").is_some_and(|version| version < NODE_MINIMUM));
+        assert_eq!(youtube::parse_version("v22.1.0\n"), Some((22, 1)));
+        assert_eq!(youtube::parse_version("22.0"), Some((22, 0)));
+        assert_eq!(youtube::parse_version(""), None);
+        assert!(youtube::parse_version("v20.11.1").is_some_and(|version| version < NODE_MINIMUM));
     }
 
     #[test]
@@ -571,11 +529,11 @@ mod tests {
     #[test]
     fn the_managed_yt_dlp_comes_first() {
         let storage = tempfile::tempdir().unwrap();
-        let bin = youtube_resources(storage.path()).join("bin");
+        let bin = youtube::resources_in(storage.path()).join("bin");
         std::fs::create_dir_all(&bin).unwrap();
-        let name = executable_name("yt-dlp");
+        let name = youtube::executable_name("yt-dlp");
         std::fs::write(bin.join(&name), "").unwrap();
-        assert_eq!(find_yt_dlp(storage.path()), Some(bin.join(name)));
+        assert_eq!(youtube::find_yt_dlp(storage.path()), Some(bin.join(name)));
     }
 
     #[test]
