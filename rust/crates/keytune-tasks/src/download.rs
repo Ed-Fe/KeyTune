@@ -99,8 +99,18 @@ fn clean(text: &str, limit: usize) -> String {
 
 /// A pasta de uma playlist inteira.
 pub fn folder_name(title: &str) -> String {
+    folder_name_or(title, "Playlist")
+}
+
+/// O nome de uma pasta feito do título, ou `fallback` se o título não deixa nada aproveitável.
+pub fn folder_name_or(title: &str, fallback: &str) -> String {
     let name = clean(title, 100);
-    if name.is_empty() { "Playlist".to_owned() } else { name }
+    if name.is_empty() { fallback.to_owned() } else { name }
+}
+
+/// A pasta dos episódios de um podcast.
+pub fn podcast_folder(podcast_title: &str) -> String {
+    folder_name_or(podcast_title, &tr("Podcasts"))
 }
 
 /// Um item a baixar.

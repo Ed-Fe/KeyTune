@@ -23,6 +23,7 @@ use crate::app::{App, Notice, post};
 use crate::dialogs;
 use crate::download_dialog;
 use crate::form::{Field, Form, Group};
+use crate::online::Kind;
 use crate::sounds::Sound;
 use crate::task_progress::{self, Queue};
 use crate::tasks::{self, Chosen};
@@ -245,9 +246,19 @@ struct Order {
 }
 
 impl App {
-    /// Ctrl+Shift+B: a seleção, com o foco na lista; senão, o que toca.
+    /// Ctrl+Shift+B: a seleção, com o foco numa lista; senão, o que toca.
     pub fn download_focused(self: &Rc<Self>) {
-        if self.is_list_focused() { self.download_selection() } else { self.download_current() }
+        if self.offer_to_cancel_download() {
+            return;
+        }
+        if self.is_explorer_focused() {
+            // O explorador só mostra arquivos do computador.
+            self.announce(tr("Esta mídia já está no seu computador."), Notice::Errors);
+        } else if self.is_list_focused() {
+            self.download_selection();
+        } else {
+            self.download_current();
+        }
     }
 
     pub fn download_current(self: &Rc<Self>) {
@@ -279,7 +290,21 @@ impl App {
 
     pub fn download_selection(self: &Rc<Self>) {
         let tab = self.visible_tab();
-        let loose = self.screen_media(tab).is_some();
+        // Nas abas de rádios, podcasts e YouTube os itens não têm lugar numa playlist.
+        if let Some((kind, entries)) = self.screen_downloads(tab) {
+            if entries.is_empty() && self.downloading.borrow().is_none() {
+                let podcasts = kind == Kind::Podcasts;
+                let text = if podcasts {
+                    "Selecione ao menos um episódio para baixar."
+                } else {
+                    "Nenhum item selecionado para baixar."
+                };
+                self.announce(tr(text), Notice::Errors);
+                return;
+            }
+            self.download_media_entries(entries, String::new(), false);
+            return;
+        }
         let chosen = self.chosen_in_list();
         if chosen.is_empty() && self.downloading.borrow().is_none() {
             self.announce(tr("Nenhum item selecionado para baixar."), Notice::Errors);
@@ -290,11 +315,21 @@ impl App {
             let playlist = &state.tabs[tab].playlist;
             (playlist.title.clone(), playlist.items().len(), is_music_source(playlist.source_path.as_deref()))
         };
-        // Nas abas de rádios, podcasts e YouTube os itens não têm lugar numa playlist.
-        let items = chosen
-            .iter()
-            .map(|item| if loose { item_of(item, 0, "", false) } else { item_of(item, size, &title, music) });
-        self.begin_download(items.collect(), String::new(), false);
+        let items = chosen.iter().map(|item| item_of(item, size, &title, music)).collect();
+        self.begin_download(items, String::new(), false);
+    }
+
+    /// Baixa mídias vindas de outras telas: o endereço, o nome e a subpasta de cada uma
+    /// (vazia para ir direto à pasta de destino). `number_by_default` marca a numeração
+    /// na ordem da lista, como ao baixar uma playlist inteira.
+    pub fn download_media_entries(
+        self: &Rc<Self>,
+        entries: Vec<(String, String, String)>,
+        folder_name: String,
+        number_by_default: bool,
+    ) {
+        let item = |(url, title, folder): (String, String, String)| Item { url, title, folder, ..Item::default() };
+        self.begin_download(entries.into_iter().map(item).collect(), folder_name, number_by_default);
     }
 
     /// A playlist inteira, numa pasta com o nome dela.

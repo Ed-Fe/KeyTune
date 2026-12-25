@@ -483,6 +483,18 @@ impl App {
         Some(self.selected_items(&screen).iter().filter_map(Item::media).collect())
     }
 
+    /// O que está selecionado numa aba destas e pode ser baixado: o caminho, o
+    /// nome e a subpasta (os episódios vão para a pasta do podcast).
+    pub fn screen_downloads(&self, tab: usize) -> Option<(Kind, Vec<(String, String, String)>)> {
+        let screen = self.screen(tab)?;
+        let folder = |item: &Item| match item {
+            Item::Episode(episode) => keytune_tasks::download::podcast_folder(&episode.podcast_title),
+            _ => String::new(),
+        };
+        let media = |item: Item| item.media().map(|(path, label)| (path, label, folder(&item)));
+        Some((screen.kind, self.selected_items(&screen).into_iter().filter_map(media).collect()))
+    }
+
     fn region(&self) -> (String, String) {
         let state = self.state.borrow();
         let code = state.settings.text("radio_country_code").to_owned();
