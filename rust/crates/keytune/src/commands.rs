@@ -173,9 +173,9 @@ impl App {
             ("paste", "Colar\tCtrl+V"),
             ("paste_without_playing", "Colar sem tocar\tCtrl+Shift+V"),
             ("enqueue_item", "Adicionar à &Fila\tCtrl+Shift+F"),
-            ("edit_tags", "Editar ta&gs... (Ctrl+I)"),
-            ("convert_selection", "Converter &seleção... (Ctrl+Shift+K na lista)"),
-            ("download_selection", "Baixar &seleção... (Ctrl+Shift+B na lista)"),
+            ("edit_tags", "Editar tags...\tCtrl+I"),
+            ("convert_selection", "Converter seleção...\tCtrl+Shift+K"),
+            ("download_selection", "Baixar seleção...\tCtrl+Shift+B"),
             ("remove_selected", "Remover seleção"),
         ];
         const FIRST: i32 = 7500;
