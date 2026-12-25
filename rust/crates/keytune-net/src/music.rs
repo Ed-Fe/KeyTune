@@ -108,7 +108,7 @@ pub enum Rating {
     Dislike,
 }
 
-fn request(endpoint: &str, mut body: Value, query: &[(&str, &str)], account: Option<&Account>) -> Result<Value> {
+pub(crate) fn request(endpoint: &str, mut body: Value, query: &[(&str, &str)], account: Option<&Account>) -> Result<Value> {
     let (year, month, day) = civil_date((now() / 86_400) as i64);
     let language = if language() == "pt_BR" { "pt" } else { language() };
     body["context"] = json!({

@@ -6,6 +6,7 @@ use crate::app::App;
 
 mod history;
 mod machine;
+pub(crate) mod playlists;
 mod skip;
 
 /// Trata um comando desta parte. `false` se o comando não é dela.

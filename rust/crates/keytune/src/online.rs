@@ -761,6 +761,64 @@ impl App {
         }
     }
 
+    /// Uma playlist da conta mudou: a lista do KeyTube que está à vista é lida de novo, sem falar.
+    pub fn reload_youtube_list(self: &Rc<Self>) {
+        let screens: Vec<Rc<Screen>> = self.state.borrow().tabs.iter().filter_map(|tab| tab.screen.clone()).collect();
+        for screen in screens.into_iter().filter(|screen| screen.kind == Kind::Youtube && !screen.loading.get()) {
+            self.keep_selection(&screen);
+            let level = screen.levels.borrow().last().map(|level| Level {
+                title: level.title.clone(),
+                folder: level.folder.clone(),
+                selected: level.selected,
+                ..Level::default()
+            });
+            match level {
+                Some(level) if level.folder.is_some() => self.fetch(&screen, level, |app, screen, level| {
+                    if let Some(top) = screen.levels.borrow_mut().last_mut() {
+                        *top = level;
+                    }
+                    app.show_level(screen);
+                }),
+                _ => self.refresh_local(&screen),
+            }
+        }
+    }
+
+    /// O que o menu Ações do KeyTube precisa saber para mexer nas playlists da conta.
+    fn youtube_selection(
+        &self,
+        screen: &Screen,
+        items: &[Item],
+        connected: bool,
+    ) -> crate::yt_sponsor::playlists::Selection {
+        let levels = screen.levels.borrow();
+        let top = levels.last();
+        let below = levels.len().checked_sub(2).and_then(|index| levels.get(index));
+        let in_library = top.is_some_and(|level| level.folder == Some(Folder::AccountPlaylists));
+        let library_playlist = match items {
+            [Item::Folder { folder: Folder::Tracks(List::Playlist(id)), title, .. }] if in_library => {
+                Some((id.clone(), title.clone()))
+            }
+            _ => None,
+        };
+        // Só a playlist aberta a partir da biblioteca é da conta; as de uma busca podem ser de outra pessoa.
+        let open_playlist = match (top, below.and_then(|level| level.folder.as_ref())) {
+            (
+                Some(Level { folder: Some(Folder::Tracks(List::Playlist(id))), title, .. }),
+                Some(Folder::AccountPlaylists),
+            ) => Some((id.clone(), title.clone())),
+            _ => None,
+        };
+        let video = |item: &Item| if let Item::Video(video) = item { Some((**video).clone()) } else { None };
+        crate::yt_sponsor::playlists::Selection {
+            connected,
+            videos: items.iter().filter_map(video).collect(),
+            library_playlist,
+            open_playlist,
+            watch_later_open: false,
+        }
+    }
+
     fn read_local(&self, done: impl FnOnce(&Rc<Self>, Local) + 'static) {
         self.ask_library_or(
             |library| Local::read(library),
@@ -1427,6 +1485,10 @@ impl App {
                 commands.push((tr(text), true, Box::new(|app, _| app.connect_account())));
                 let leave: Command = Box::new(|app, _| app.disconnect_account());
                 commands.push((tr("Desconectar conta do YouTube"), connected, leave));
+                let selection = self.youtube_selection(screen, &items, connected);
+                for (text, enabled, run) in crate::yt_sponsor::playlists::menu_entries(&selection) {
+                    commands.push((text, enabled, Box::new(move |app, _| run(app))));
+                }
             }
         }
         drop(local);
