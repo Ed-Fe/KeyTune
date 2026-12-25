@@ -18,3 +18,4 @@ pub mod shortcuts;
 pub mod sound;
 pub mod storage;
 pub mod text;
+pub mod url;

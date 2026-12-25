@@ -17,6 +17,7 @@ use std::path::Path;
 use keytune_core::constants::APP_TITLE;
 use keytune_core::i18n::tr;
 use keytune_core::storage::{read_json, write_json};
+use keytune_core::url::quote;
 use serde_json::{Map, Value, json};
 
 use crate::registry::{Registry, Root};
@@ -61,20 +62,6 @@ pub fn link_from_arguments(arguments: &[String]) -> Option<String> {
         let is_web = lower.starts_with("http://") || lower.starts_with("https://");
         (is_web && text.chars().count() <= MAX_URL_LENGTH).then(|| text.to_owned())
     })
-}
-
-/// Como o Python `urllib.parse.quote`: só o que é seguro passa, o resto vira `%XX`.
-pub fn quote(text: &str, safe: &str) -> String {
-    let mut quoted = String::with_capacity(text.len());
-    for byte in text.bytes() {
-        let letter = byte as char;
-        if byte.is_ascii_alphanumeric() || "_.-~".contains(letter) || (byte.is_ascii() && safe.contains(letter)) {
-            quoted.push(letter);
-        } else {
-            quoted.push_str(&format!("%{byte:02X}"));
-        }
-    }
-    quoted
 }
 
 /// Quanto do endereço passa sem codificar. Fecha aspas e separa argumentos? Isso é codificado.
