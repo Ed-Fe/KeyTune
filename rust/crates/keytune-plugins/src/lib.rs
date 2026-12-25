@@ -22,6 +22,7 @@ pub mod summary;
 mod strict_json;
 mod url;
 mod util;
+pub mod workflow;
 
 pub use util::sha256_hex;
 

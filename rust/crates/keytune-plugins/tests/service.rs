@@ -296,9 +296,8 @@ fn events_reach_only_running_plugins() {
 
 #[test]
 fn plugins_that_cannot_start_say_why_and_become_disabled() {
-    let cases: [(Value, &str); 3] = [
+    let cases: [(Value, &str); 2] = [
         (json!({"api_version": "9.0"}), "Plugin requer API 9.0"),
-        (json!({"isolation": "in_process"}), "só funciona na versão em Python"),
         (json!({"minimum_keytune_version": "99.0.0"}), "Plugin requer KeyTune 99.0.0"),
     ];
     for (changes, expected) in cases {
@@ -309,6 +308,17 @@ fn plugins_that_cannot_start_say_why_and_become_disabled() {
         assert!(!fixture.enabled());
         assert!(fixture.log().contains(expected));
     }
+}
+
+#[test]
+fn a_plugin_that_only_runs_in_the_python_version_is_left_enabled() {
+    let fixture = fixture("echo", json!({"isolation": "in_process"}));
+    let status = fixture.start();
+    assert!(status.error.contains("só funciona na versão em Python"), "{}", status.error);
+    assert!(!status.has_process);
+    assert!(fixture.enabled(), "o registro é compartilhado com a versão em Python");
+    assert!(fixture.log().is_empty());
+    assert!(fixture.host.failed.lock().unwrap().is_empty());
 }
 
 #[test]

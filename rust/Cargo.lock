@@ -851,6 +851,7 @@ dependencies = [
  "keytune-core",
  "keytune-library",
  "keytune-net",
+ "keytune-plugins",
  "keytune-tasks",
  "prismer",
  "serde",

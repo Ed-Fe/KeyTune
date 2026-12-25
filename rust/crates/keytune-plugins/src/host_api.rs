@@ -52,6 +52,11 @@ pub fn clamped(arguments: &Value, key: &str, default: i64, minimum: i64, maximum
     Ok(value.clamp(minimum, maximum))
 }
 
+/// Um valor JSON como o `str()` do Python o escreveria.
+pub fn text_of(value: &Value) -> String {
+    py_str(Some(value))
+}
+
 /// O argumento como texto, como `str(arguments.get(chave, padrao))`.
 pub fn text_argument(arguments: &Value, key: &str, default: &str) -> String {
     arguments.get(key).map_or_else(|| default.to_owned(), |value| py_str(Some(value)))

@@ -237,6 +237,11 @@ impl PluginService {
         self.inner.find(plugin_id).map(|runtime| runtime.status())
     }
 
+    /// Se algum plugin está rodando: sem isso ninguém precisa receber eventos.
+    pub fn has_running(&self) -> bool {
+        lock(&self.inner.runtimes).iter().any(|(_, runtime)| runtime.status().ready)
+    }
+
     /// Inicia todos os plugins ativados e devolve o estado de cada um.
     pub fn start_enabled(&self) -> Vec<(String, RuntimeStatus)> {
         let enabled: Vec<InstalledPlugin> = self.discover().into_iter().filter(|plugin| plugin.enabled).collect();
@@ -250,11 +255,18 @@ impl PluginService {
         let runtime = Runtime::new(installed.clone());
         lock(&self.inner.runtimes).push((installed.manifest.id.clone(), runtime.clone()));
         if let Err(error) = self.inner.begin(&runtime) {
-            *lock(&runtime.error) = error.clone();
+            let (message, destructive) = match error {
+                StartError::Failed(message) => (message, true),
+                // Um plugin que só roda na versão em Python não é defeituoso: continua ativado lá.
+                StartError::Unsupported(message) => (message, false),
+            };
+            *lock(&runtime.error) = message.clone();
             runtime.set_startup(Startup::Failed);
-            self.inner.write_diagnostic(&runtime, "PluginError", &error);
-            self.inner.remove_contributions(&runtime);
-            self.inner.disable_failed(&runtime);
+            if destructive {
+                self.inner.write_diagnostic(&runtime, "PluginError", &message);
+                self.inner.remove_contributions(&runtime);
+                self.inner.disable_failed(&runtime);
+            }
         }
         runtime.status()
     }
@@ -291,6 +303,19 @@ impl PluginService {
             self.inner.stop_runtime(&runtime);
         }
     }
+}
+
+/// Por que um plugin não começou.
+enum StartError {
+    /// Quebrou: vai para o registro e o plugin é desativado.
+    Failed(String),
+    /// Só funciona na versão em Python: nada é gravado nem desativado.
+    Unsupported(String),
+}
+
+/// A frase para um plugin que roda dentro do processo do player.
+pub fn unsupported_isolation() -> String {
+    tr("Este plugin roda dentro do processo do player e só funciona na versão em Python do KeyTune.")
 }
 
 /// `{id, label, submenu}` de um pedido `ui.register_menu`.
@@ -345,18 +370,18 @@ impl Inner {
     }
 
     /// Confere o plugin e abre o processo. O `Err` é a frase para a pessoa.
-    fn begin(self: &Arc<Self>, runtime: &Arc<Runtime>) -> Result<(), String> {
+    fn begin(self: &Arc<Self>, runtime: &Arc<Runtime>) -> Result<(), StartError> {
         let installed = &runtime.installed;
         if let Some(error) = installed.manifest.compatibility_error(&windows_host()) {
-            return Err(error);
+            return Err(StartError::Failed(error));
         }
         if installed.granted_permissions != installed.manifest.permissions {
-            return Err(tr("As permissões solicitadas ainda não foram integralmente aprovadas."));
+            return Err(StartError::Failed(tr("As permissões solicitadas ainda não foram integralmente aprovadas.")));
         }
         if installed.manifest.isolation != "process" {
-            return Err(tr("Este plugin roda dentro do processo do player e só funciona na versão em Python do KeyTune."));
+            return Err(StartError::Unsupported(unsupported_isolation()));
         }
-        self.start_process(runtime)
+        self.start_process(runtime).map_err(StartError::Failed)
     }
 
     fn start_process(self: &Arc<Self>, runtime: &Arc<Runtime>) -> Result<(), String> {
