@@ -400,6 +400,38 @@ mod tests {
     }
 
     #[test]
+    fn names_follow_the_python_version() {
+        assert_eq!(installed().names(), ("KeyTune.MediaFile".to_owned(), "KeyTune.enqueue".to_owned()));
+        assert_eq!(portable("K.exe").names().0, "KeyTune.Portable.MediaFile");
+        assert_eq!(link_handler_names(false).0, "KeyTuneURL");
+        assert_eq!(link_handler_names(true).1, "KeyTune Portable");
+    }
+
+    #[test]
+    fn commands_quote_the_program() {
+        let spaced = Identity { executable: "C:\\a b\\KeyTune.exe".into(), portable: false };
+        assert_eq!(spaced.open_command(), "\"C:\\a b\\KeyTune.exe\" \"%1\"");
+        assert_eq!(portable("K.exe").enqueue_command(), "\"K.exe\" --enqueue \"%1\"");
+    }
+
+    #[test]
+    fn the_installed_copy_also_fills_the_capabilities_of_the_installer() {
+        assert_eq!(link_capabilities_paths("KeyTune", false).len(), 2);
+        assert_eq!(link_capabilities_paths("KeyTune", false)[0], r"Software\KeyTune\Capabilities");
+        assert_eq!(link_capabilities_paths("KeyTune Portable", true).len(), 1);
+    }
+
+    #[test]
+    fn the_context_menu_covers_every_media_type() {
+        let registry = Memory::default();
+        assert!(register_file_associations(&registry, &installed()));
+        let verbs = registry.keys.borrow().keys().filter(|key| key.contains(r"\shell\keytune.enqueue")).count();
+        // Dois por tipo de mídia (o verbo e o comando) e dois do ProgId.
+        assert_eq!(verbs, (media_extensions().len() + 1) * 2);
+        assert!(all_extensions().contains(&".m3u8".to_owned()) && !media_extensions().contains(&".m3u".to_owned()));
+    }
+
+    #[test]
     fn all_media_extensions_of_the_player_are_covered() {
         let extensions = media_extensions();
         assert_eq!(extensions.len(), 30);
