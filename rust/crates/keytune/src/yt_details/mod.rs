@@ -1,19 +1,18 @@
-//! KeyTube: detalhes, comentários, posts, canal, transcrição, capítulos e faixas de áudio.
+//! KeyTube: detalhes, canal, transcrição, capítulos e faixas de áudio.
 //!
-//! Cada assunto tem a sua janela, aberta por cima do player e fechada com Esc. A rede
-//! fica sempre fora da thread da tela, e a resposta de um pedido que já foi trocado por
-//! outro é jogada fora.
+//! Cada assunto tem a sua janela, aberta por cima do player e fechada com Esc. Os comentários, as
+//! respostas, os posts e a lista de capítulos são listas da própria aba KeyTube (`online::yt_levels`).
+//! A rede fica sempre fora da thread da tela, e a resposta de um pedido que já foi trocado por outro é
+//! jogada fora.
 
 mod about;
-mod actions;
 mod audio;
 mod chapters;
 mod details;
 mod owner;
-mod playing;
-mod reading;
+pub(crate) mod playing;
+pub(crate) mod reading;
 mod transcript;
-mod window;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -39,7 +38,7 @@ const TITLE: &str = "KeyTube";
 pub fn run(app: &Rc<App>, command: &str) -> bool {
     match command {
         "media_details" => details::show_current(app),
-        "media_comments" => window::show_current_comments(app),
+        "media_comments" => show_current_comments(app),
         "media_transcript" => transcript::show_current(app),
         _ => return false,
     }
@@ -55,16 +54,16 @@ pub fn stop(_app: &App) {}
 /// O que um menu de vídeo do KeyTube oferece: o texto e o que fazer.
 pub type VideoAction = (String, Box<dyn Fn(&Rc<App>)>);
 
-/// As ações do menu de um vídeo do YouTube: comentários, detalhes, capítulos e transcrição.
+/// As ações do menu de um vídeo do YouTube: comentários e capítulos (listas da aba KeyTube), detalhes e transcrição.
 pub fn video_actions(url: &str, title: &str) -> Vec<VideoAction> {
     let entry = |text: &str, open: fn(&Rc<App>, &str, &str)| -> VideoAction {
         let (url, title) = (url.to_owned(), title.to_owned());
         (tr(text), Box::new(move |app| open(app, &url, &title)))
     };
     vec![
-        entry("Ver comentários", window::open_comments),
+        entry("Ver comentários", crate::online::yt_levels::open_comments),
         entry("Ver detalhes", details::open),
-        entry("Ver capítulos", chapters::open),
+        entry("Ver capítulos", crate::online::yt_levels::open_chapters),
         entry("Ver transcrição", transcript::open),
     ]
 }
@@ -74,14 +73,12 @@ pub fn open_channel_about(app: &Rc<App>, channel_id: &str, channel: &str) {
     about::open(app, channel_id, channel);
 }
 
-/// Para quem mostra canais no KeyTube: os posts do canal `channel_id`, com votação nas enquetes.
-pub fn open_channel_posts(app: &Rc<App>, channel_id: &str, channel: &str) {
-    window::open_posts(app, channel_id, channel);
-}
-
-/// Para quem mostra notificações: os comentários do vídeo, com a conversa de `linked` na frente.
-pub fn open_comments_linked(app: &Rc<App>, url: &str, title: &str, linked: &str) {
-    window::open_comments_linked(app, url, title, linked);
+/// Ctrl+Shift+M: os comentários da mídia que toca, na aba KeyTube.
+fn show_current_comments(app: &Rc<App>) {
+    match current_media(app) {
+        Some(media) => crate::online::yt_levels::open_comments(app, &media.url, &media.title),
+        None => app.announce(tr("A mídia atual não é do YouTube: não há comentários para mostrar."), Notice::Errors),
+    }
 }
 
 /// As ações do menu de um item da playlist, se ele é um vídeo do YouTube: detalhes e comentários.

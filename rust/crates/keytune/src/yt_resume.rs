@@ -21,6 +21,9 @@ struct Hints {
     positions: HashMap<String, i64>,
     /// Os vídeos que já começaram a tocar nesta sessão.
     played: HashSet<String>,
+    /// O começo, em ms, do capítulo que a pessoa escolheu para cada vídeo. A playlist não repete um
+    /// endereço, então vale o último escolhido, e ele é gasto quando o vídeo começa a tocar.
+    chapters: HashMap<String, i64>,
 }
 
 thread_local! {
@@ -60,6 +63,28 @@ pub fn remember(app: &App, video: &Video, resume_seconds: u64) {
             hints.positions.insert(video.id.clone(), position_ms);
         }
     });
+}
+
+/// Guarda o começo do capítulo que a pessoa escolheu no vídeo `video_id`: vale mesmo num vídeo curto ou
+/// que já tocou, porque escolher um capítulo é um pedido explícito.
+pub fn remember_chapter(video_id: &str, start_seconds: i64) {
+    let start_ms = start_seconds.max(0).saturating_mul(1000);
+    HINTS.with(|hints| hints.borrow_mut().chapters.insert(video_id.to_owned(), start_ms));
+}
+
+/// Se o vídeo `path` vai começar num capítulo escolhido: então nada de passagem (crossfade) do começo.
+pub fn chapter_pending(path: &str) -> bool {
+    let Some(id) = youtube_video_id(path) else { return false };
+    HINTS.with(|hints| hints.borrow().chapters.contains_key(id))
+}
+
+/// O começo do capítulo escolhido para `path`, em ms, que é gasto. O capítulo manda sobre qualquer outra
+/// posição, e a dica da barra da lista é gasta junto.
+pub fn take_chapter(path: &str) -> Option<i64> {
+    let id = youtube_video_id(path)?;
+    let start = HINTS.with(|hints| hints.borrow_mut().chapters.remove(id))?;
+    take(path);
+    Some(start)
 }
 
 /// A posição de retomada do vídeo `path`, ou 0. Chamar sempre que ele começa a tocar: a dica vale uma
@@ -111,6 +136,36 @@ mod tests {
             let hints = hints.borrow();
             assert!(hints.played.contains("hintvideo02"));
         });
+    }
+
+    #[test]
+    fn the_last_chapter_chosen_is_spent_once_by_any_address_of_the_video() {
+        let path = "https://www.youtube.com/watch?v=chapvideo01";
+        assert!(!chapter_pending(path));
+        remember_chapter("chapvideo01", 65);
+        remember_chapter("chapvideo01", 125);
+        assert!(chapter_pending(path));
+        assert!(chapter_pending("https://music.youtube.com/watch?v=chapvideo01"));
+        assert_eq!(take_chapter("https://music.youtube.com/watch?v=chapvideo01"), Some(125_000));
+        assert!(!chapter_pending(path));
+        assert_eq!(take_chapter(path), None);
+        // O começo do vídeo também é um capítulo escolhido.
+        remember_chapter("chapvideo01", 0);
+        assert_eq!(take_chapter(path), Some(0));
+    }
+
+    #[test]
+    fn a_chosen_chapter_spends_the_hint_of_the_list_too() {
+        put("chapvideo02", 754_000);
+        remember_chapter("chapvideo02", 30);
+        assert_eq!(take_chapter("https://www.youtube.com/watch?v=chapvideo02"), Some(30_000));
+        assert_eq!(take("https://www.youtube.com/watch?v=chapvideo02"), 0);
+    }
+
+    #[test]
+    fn what_is_not_a_video_has_no_chapter() {
+        assert!(!chapter_pending("C:\\Musicas\\a.mp3"));
+        assert_eq!(take_chapter("https://radio.example/stream"), None);
     }
 
     #[test]
