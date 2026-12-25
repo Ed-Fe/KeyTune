@@ -13,6 +13,7 @@ use keytune_net::yt_notifications::{self as notifications, Notification};
 use wxdragon::prelude::*;
 
 use crate::app::{App, Notice};
+use crate::background::Release;
 use crate::online::yt_live_tab;
 use crate::sounds::Sound;
 use crate::yt_live_toast;
@@ -148,9 +149,13 @@ fn check_notifications(app: &Rc<App>) {
         store.remember(&scope, &ids);
         Ok::<_, String>(message)
     };
-    app.in_background("notificacoes", work, move |app, found| {
+    // Se a consulta quebrar, a próxima ainda precisa acontecer: o agendamento não pode ficar "em curso".
+    let release = Release::app(|app| {
         let interval = current_interval(app);
         SCHEDULE.with(|schedule| schedule.borrow_mut().finished(Instant::now(), interval));
+    });
+    app.in_background("notificacoes", work, move |app, found| {
+        release.now();
         // Uma consulta que falhou fica para a próxima vez.
         if let Ok(Some(message)) = found {
             alert(app, message);
