@@ -188,8 +188,6 @@ const VIEW: &[Item] = &[
     Action("next_equalizer_preset", "Pró&ximo preset do equalizador\tCtrl+Alt+."),
     Action("previous_equalizer_preset", "&Preset anterior do equalizador\tCtrl+Alt+,"),
     Separator,
-    Check("toggle_lyrics", "Pain&el de letras\tCtrl+Alt+L"),
-    Separator,
     Action("open_youtube_music", "&KeyTube por aba\tCtrl+Shift+Y"),
     Action("open_youtube_notifications", "&Notificações do YouTube"),
     Action("open_radio", "&Rádios online por aba\tCtrl+Shift+N"),
@@ -493,6 +491,38 @@ mod tests {
         assert_eq!(label("toggle_shuffle", "Em&baralhar (E)", &removed), "Em&baralhar");
         // Um comando que não é ação do teclado não muda.
         assert_eq!(label("about", "&Sobre o KeyTune", &removed), "&Sobre o KeyTune");
+    }
+
+    /// Cada texto do menu é um `_()` do `ui.py`: o que só existe aqui é um item que o Python não tem.
+    #[test]
+    fn menu_texts_are_the_python_menu_texts() {
+        fn walk(items: &[Item], texts: &mut Vec<&'static str>) {
+            for item in items {
+                match item {
+                    Action(_, text) | Check(_, text) => texts.push(text),
+                    Sub(text, items) => {
+                        texts.push(text);
+                        walk(items, texts);
+                    }
+                    Minutes(..) | Separator => {}
+                }
+            }
+        }
+        let mut texts: Vec<&str> = Vec::new();
+        for (title, items) in BAR {
+            texts.push(title);
+            walk(items, &mut texts);
+        }
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../src/player/frames/ui.py");
+        let python = std::fs::read_to_string(path).unwrap();
+        let missing: Vec<_> = texts
+            .into_iter()
+            .filter(|text| {
+                let quoted = text.replace('\\', "\\\\").replace('\t', "\\t");
+                !python.contains(&format!("_(\"{quoted}\")"))
+            })
+            .collect();
+        assert!(missing.is_empty(), "{missing:#?}");
     }
 
     #[test]
