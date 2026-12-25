@@ -220,11 +220,6 @@ pub fn source_url(media_path: &str) -> Option<String> {
     (!keytune_core::media::is_playlist(path)).then(|| path.to_owned())
 }
 
-/// Dá a cada pasta da fila um nome que ainda não foi usado: "nome", "nome (2)"...
-pub fn unique_folder_name(name: &str, used: &mut HashSet<String>) -> String {
-    names::unique_stem(name, used)
-}
-
 /// A pasta que contém todos os arquivos, ou a do primeiro se não têm nada em comum.
 pub fn common_folder(files: &[String]) -> String {
     let folders: Vec<PathBuf> = files.iter().filter_map(|file| Some(Path::new(file).parent()?.to_owned())).collect();
@@ -419,7 +414,7 @@ mod tests {
     #[test]
     fn folders_are_unique_and_the_common_one_is_found() {
         let mut used = HashSet::new();
-        let names: Vec<_> = ["Mix", "mix", "Mix", "Outra"].iter().map(|name| unique_folder_name(name, &mut used)).collect();
+        let names: Vec<_> = ["Mix", "mix", "Mix", "Outra"].iter().map(|name| names::unique_stem(name, &mut used)).collect();
         assert_eq!(names, ["Mix", "mix (2)", "Mix (3)", "Outra"]);
         let files = |paths: &[&str]| paths.iter().map(|path| path.to_string()).collect::<Vec<_>>();
         let found = common_folder(&files(&["D:\\Musicas\\Rock\\a.webm", "D:\\Musicas\\Pop\\b.webm", "D:\\Musicas\\c.webm"]));
