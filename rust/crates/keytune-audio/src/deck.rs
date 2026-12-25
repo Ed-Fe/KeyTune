@@ -66,6 +66,42 @@ pub struct MixLevels {
     pub incoming_gain_db: f64,
 }
 
+/// O que decide o volume que sai, lido a cada passo das rampas: elas seguem a
+/// pessoa (setas de volume) e o locutor sem que a passagem seja cortada.
+#[derive(Debug)]
+struct Levels {
+    /// O volume que a pessoa escolheu, de 0 a 100.
+    volume: AtomicU64,
+    /// Quanto do volume sai agora: menos de 1 enquanto o locutor fala.
+    gain: AtomicU64,
+}
+
+impl Levels {
+    fn new() -> Self {
+        Self { volume: AtomicU64::new(100.0_f64.to_bits()), gain: AtomicU64::new(1.0_f64.to_bits()) }
+    }
+
+    fn volume(&self) -> f64 {
+        f64::from_bits(self.volume.load(Ordering::SeqCst))
+    }
+
+    fn gain(&self) -> f64 {
+        f64::from_bits(self.gain.load(Ordering::SeqCst))
+    }
+
+    /// O volume do player que toca.
+    fn level(&self) -> f64 {
+        self.volume() * self.gain()
+    }
+}
+
+/// Os volumes da passagem comum para um progresso de 0 a 1: potência constante,
+/// para o volume somado não afundar no meio. Devolve (entra, sai).
+fn crossfade_volumes(level: f64, progress: f64) -> (f64, f64) {
+    let angle = progress.clamp(0.0, 1.0) * std::f64::consts::FRAC_PI_2;
+    (level * angle.sin(), level * angle.cos())
+}
+
 /// A passagem do AutoDJ: ela segue a posição da faixa que sai, e não o relógio,
 /// e acerta o andamento da que entra.
 #[derive(Clone)]
@@ -131,13 +167,14 @@ pub struct Deck {
     mixing: bool,
     /// A velocidade que a pessoa escolheu, que a passagem do AutoDJ multiplica.
     rate: Arc<AtomicU64>,
-    volume: f64,
-    /// Quanto do volume sai agora: menos de 1 enquanto o locutor fala.
-    gain: f64,
-    /// Cada mudança de volume invalida a thread de passagem anterior.
+    levels: Arc<Levels>,
+    /// Cada troca de quem manda no volume invalida a thread de passagem anterior.
     fade: Arc<AtomicU64>,
     /// A senha da passagem do AutoDJ que ainda corre, ou 0.
     live_mix: Arc<AtomicU64>,
+    /// A senha da rampa de passagem que ainda corre, ou 0. Enquanto ela vale, o
+    /// volume que muda é lido por ela a cada passo.
+    running: Arc<AtomicU64>,
     /// Quem mexe no volume segura isto: um passo atrasado não desfaz o último.
     volume_lock: Arc<Mutex<()>>,
     /// O que fazer quando o esmaecer curto acabar (pausar ou parar).
@@ -167,10 +204,10 @@ impl Deck {
             fading: false,
             mixing: false,
             rate: Arc::new(AtomicU64::new(1.0_f64.to_bits())),
-            volume: 100.0,
-            gain: 1.0,
+            levels: Arc::new(Levels::new()),
             fade: Arc::default(),
             live_mix: Arc::default(),
+            running: Arc::default(),
             volume_lock: Arc::default(),
             after_fade: Arc::default(),
             options,
@@ -279,22 +316,21 @@ impl Deck {
             return;
         };
         self.fading = true;
-        let volume = self.level();
+        let levels = self.levels.clone();
         if let Some(mix) = mix {
             self.mixing = true;
             let rate = self.rate.clone();
             incoming.set_volume(0.0);
             incoming.set_rate((f64::from_bits(rate.load(Ordering::SeqCst)) * mix.tempo_ratio).clamp(0.25, 4.0));
             incoming.set_paused(false);
-            self.run_mix(duration, mix, incoming, outgoing, volume, rate);
+            self.run_mix(duration, mix, incoming, outgoing, levels, rate);
             return;
         }
         incoming.set_paused(false);
-        self.run_fade(duration, move |progress| {
-            // Potência constante: o volume somado não afunda no meio.
-            let angle = progress * std::f64::consts::FRAC_PI_2;
-            incoming.set_volume(volume * angle.sin());
-            outgoing.set_volume(volume * angle.cos());
+        self.run_fade(duration, true, move |progress| {
+            let (entering, leaving) = crossfade_volumes(levels.level(), progress);
+            incoming.set_volume(entering);
+            outgoing.set_volume(leaving);
             if progress >= 1.0 {
                 outgoing.stop();
             }
@@ -333,32 +369,42 @@ impl Deck {
     }
 
     pub fn set_volume(&mut self, volume: f64) {
-        self.volume = volume;
-        // Durante a passagem o volume novo encerra a rampa: a faixa que entra
-        // já é a que a pessoa ouve.
-        self.end_crossfade();
+        self.levels.volume.store(volume.to_bits(), Ordering::SeqCst);
         // Mudar o volume no meio do esmaecer não pode cancelar a pausa pedida.
         if let Some(then) = self.take_after_fade() {
             then(self.active());
         }
-        self.apply_volume();
-    }
-
-    fn level(&self) -> f64 {
-        self.volume * self.gain
+        self.refresh_level();
     }
 
     /// Abaixa a música sem mudar o volume da pessoa. Não desfaz uma pausa em curso.
     pub fn set_gain(&mut self, gain: f64) {
-        if self.gain == gain {
+        if self.levels.gain() == gain {
             return;
         }
-        self.gain = gain;
+        self.levels.gain.store(gain.to_bits(), Ordering::SeqCst);
         let pausing = self.after_fade.lock().unwrap_or_else(PoisonError::into_inner).is_some();
         if !pausing {
-            self.end_crossfade();
-            self.apply_volume();
+            self.refresh_level();
         }
+    }
+
+    /// Uma rampa de passagem corre e vai ler o volume no próximo passo.
+    fn ramp_follows_levels(&self) -> bool {
+        let _guard = self.volume_lock.lock().unwrap_or_else(PoisonError::into_inner);
+        let ticket = self.running.load(Ordering::SeqCst);
+        ticket != 0 && ticket == self.fade.load(Ordering::SeqCst)
+    }
+
+    /// O volume mudou: no meio de uma passagem ela mesma o lê no próximo passo,
+    /// e a faixa que entra e a que sai seguem juntas; fora dela, o player ativo
+    /// o recebe já.
+    fn refresh_level(&mut self) {
+        if self.ramp_follows_levels() {
+            return;
+        }
+        self.end_crossfade();
+        self.apply_volume();
     }
 
     fn take_after_fade(&self) -> Option<Then> {
@@ -368,31 +414,36 @@ impl Deck {
     fn apply_volume(&self) {
         let _guard = self.volume_lock.lock().unwrap_or_else(PoisonError::into_inner);
         self.fade.fetch_add(1, Ordering::SeqCst);
-        self.active().set_volume(self.level());
+        self.active().set_volume(self.levels.level());
     }
 
     /// Abaixa o som e então roda `then`, em outra thread. O volume volta depois.
     pub fn fade_out(&mut self, then: impl FnOnce(&Player) + Send + 'static) {
         self.settle();
         let Some(player) = self.player(self.active).cloned() else { return };
-        let volume = self.level();
+        let levels = self.levels.clone();
         *self.after_fade.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(then));
         let after = self.after_fade.clone();
-        self.run_fade(SHORT_FADE, move |progress| {
-            player.set_volume(volume * (1.0 - progress));
+        self.run_fade(SHORT_FADE, false, move |progress| {
+            player.set_volume(levels.level() * (1.0 - progress));
             if progress >= 1.0 {
                 if let Some(then) = after.lock().unwrap_or_else(PoisonError::into_inner).take() {
                     then(&player);
                 }
-                player.set_volume(volume);
+                player.set_volume(levels.level());
             }
         });
     }
 
-    fn run_fade(&self, duration: Duration, mut step: impl FnMut(f64) + Send + 'static) {
+    /// `follows` marca a rampa de passagem entre faixas, que lê o volume a cada passo.
+    fn run_fade(&self, duration: Duration, follows: bool, mut step: impl FnMut(f64) + Send + 'static) {
         let ticket = self.fade.fetch_add(1, Ordering::SeqCst) + 1;
-        let (fade, lock) = (self.fade.clone(), self.volume_lock.clone());
+        let (fade, lock, running) = (self.fade.clone(), self.volume_lock.clone(), self.running.clone());
+        if follows {
+            running.store(ticket, Ordering::SeqCst);
+        }
         let ramp = move || {
+            let _running = follows.then(|| LiveMix { live: running.clone(), ticket });
             let start = Instant::now();
             loop {
                 let progress = (start.elapsed().as_secs_f64() / duration.as_secs_f64().max(0.001)).min(1.0);
@@ -402,6 +453,10 @@ impl Deck {
                         return;
                     }
                     step(progress);
+                    if progress >= 1.0 {
+                        // Ainda com a trava: quem mexer no volume depois já o aplica.
+                        let _ = running.compare_exchange(ticket, 0, Ordering::SeqCst, Ordering::SeqCst);
+                    }
                 }
                 if progress >= 1.0 {
                     return;
@@ -420,15 +475,17 @@ impl Deck {
         mix: Mix,
         incoming: Arc<Player>,
         outgoing: Arc<Player>,
-        volume: f64,
+        levels: Arc<Levels>,
         rate: Arc<AtomicU64>,
     ) {
         let ticket = self.fade.fetch_add(1, Ordering::SeqCst) + 1;
-        let (fade, lock) = (self.fade.clone(), self.volume_lock.clone());
+        let (fade, lock, running) = (self.fade.clone(), self.volume_lock.clone(), self.running.clone());
         self.live_mix.store(ticket, Ordering::SeqCst);
+        running.store(ticket, Ordering::SeqCst);
         let live = LiveMix { live: self.live_mix.clone(), ticket };
         let ramp = move || {
             let _live = live;
+            let _running = LiveMix { live: running.clone(), ticket };
             let start = Instant::now();
             let mut last_phase: Option<Instant> = None;
             let mut last_rate: Option<f64> = None;
@@ -447,11 +504,12 @@ impl Deck {
                     if fade.load(Ordering::SeqCst) != ticket {
                         return;
                     }
-                    let levels = (mix.curve)(progress);
+                    let volume = levels.level();
+                    let curve = (mix.curve)(progress);
                     let leveled = mix.replaygain && incoming.state().has_replaygain;
-                    let boost = if leveled { 1.0 } else { 10f64.powf(levels.incoming_gain_db / 20.0) };
-                    incoming.set_volume((volume * levels.incoming * boost).clamp(0.0, 100.0));
-                    outgoing.set_volume(if leaving.ended { 0.0 } else { volume * levels.outgoing });
+                    let boost = if leveled { 1.0 } else { 10f64.powf(curve.incoming_gain_db / 20.0) };
+                    incoming.set_volume((volume * curve.incoming * boost).clamp(0.0, 100.0));
+                    outgoing.set_volume(if leaving.ended { 0.0 } else { volume * curve.outgoing });
                     if last_phase.is_none_or(|at| at.elapsed() >= PHASE_STEP) {
                         last_phase = Some(Instant::now());
                         let user_rate = f64::from_bits(rate.load(Ordering::SeqCst));
@@ -474,6 +532,8 @@ impl Deck {
                         outgoing.stop();
                         incoming.set_rate(f64::from_bits(rate.load(Ordering::SeqCst)));
                         incoming.set_volume(volume);
+                        // Ainda com a trava: quem mexer no volume depois já o aplica.
+                        let _ = running.compare_exchange(ticket, 0, Ordering::SeqCst, Ordering::SeqCst);
                         return;
                     }
                 }
@@ -559,4 +619,85 @@ fn spawn(
         on_ready,
         move |event| notify(DeckEvent::Player(slot, event)),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Um deck sem MPV: os pedidos aos players se perdem, mas o controle da
+    /// passagem (quem manda, o que está em curso) funciona como no uso real.
+    fn deck() -> Deck {
+        Deck::new(|| Err(LoadError::NotFound), PlayerOptions::default(), |_| {})
+    }
+
+    fn crossfading_deck() -> Deck {
+        let mut deck = deck();
+        deck.prepare_crossfade(Media::new("b.mp3"), 0, Duration::from_secs(30));
+        deck.begin_crossfade();
+        deck
+    }
+
+    #[test]
+    fn volume_change_does_not_cut_a_running_crossfade() {
+        let mut deck = crossfading_deck();
+        let incoming = deck.active_slot();
+        deck.set_volume(40.0);
+        deck.set_gain(0.65);
+        assert!(deck.fading, "a passagem seguiu depois de mexer no volume");
+        assert!(deck.ramp_follows_levels(), "a rampa segue lendo o volume");
+        assert_eq!(deck.active_slot(), incoming);
+        deck.settle();
+        assert!(!deck.ramp_follows_levels());
+    }
+
+    #[test]
+    fn the_ramp_reads_the_volume_of_each_step() {
+        let mut deck = deck();
+        deck.set_volume(40.0);
+        deck.set_gain(0.5);
+        assert_eq!(deck.levels.level(), 20.0);
+        deck.set_volume(80.0);
+        assert_eq!(deck.levels.level(), 40.0);
+        deck.set_gain(1.0);
+        assert_eq!(deck.levels.level(), 80.0);
+    }
+
+    #[test]
+    fn crossfade_keeps_constant_power_at_any_volume() {
+        for level in [0.0, 20.0, 65.0, 100.0] {
+            for step in 0..=20 {
+                let (entering, leaving) = crossfade_volumes(level, f64::from(step) / 20.0);
+                let power = entering * entering + leaving * leaving;
+                assert!((power - level * level).abs() < 1e-9, "{level} no passo {step}");
+            }
+        }
+        assert_eq!(crossfade_volumes(80.0, -1.0).0, 0.0);
+        assert_eq!(crossfade_volumes(80.0, 2.0).1.round(), 0.0);
+    }
+
+    #[test]
+    fn a_finished_ramp_hands_volume_back_to_the_active_player() {
+        let mut deck = deck();
+        deck.prepare_crossfade(Media::new("b.mp3"), 0, Duration::from_millis(500));
+        deck.begin_crossfade();
+        let limit = Instant::now() + Duration::from_secs(5);
+        while deck.ramp_follows_levels() {
+            assert!(Instant::now() < limit, "a rampa de 500 ms não acabou");
+            thread::sleep(Duration::from_millis(5));
+        }
+        // Depois do fim, o volume novo vai direto ao player e a passagem se encerra.
+        deck.set_volume(30.0);
+        assert!(!deck.fading);
+    }
+
+    #[test]
+    fn volume_change_while_pending_keeps_the_prepared_track() {
+        let mut deck = deck();
+        let load = deck.prepare_crossfade(Media::new("b.mp3"), 0, Duration::from_secs(5));
+        deck.set_volume(60.0);
+        deck.set_gain(0.5);
+        deck.set_gain(1.0);
+        assert_eq!(deck.pending_load(), Some(load));
+    }
 }
