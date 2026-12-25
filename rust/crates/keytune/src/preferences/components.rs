@@ -15,6 +15,7 @@ use keytune_resources::{Component, Options, Status};
 use wxdragon::prelude::WxWidget;
 
 use crate::app::{App, Notice, post};
+use crate::background::Release;
 use crate::dialogs::{self, ListAnswer};
 
 /// Só um download de componentes de cada vez.
@@ -213,11 +214,15 @@ impl App {
         let (storage, nightly) =
             (self.storage.clone(), self.state.borrow().settings.bool("youtube_music_use_nightly_yt_dlp"));
         let work = move || run_jobs(&storage, &jobs, nightly, &stop);
-        self.in_background("componentes", work, move |app, done| {
+        // Se o download quebrar, a janela de componentes não pode ficar ocupada para sempre.
+        let release = Release::new(|| {
             BUSY.store(false, Ordering::SeqCst);
             if let Ok(mut slot) = STOP.lock() {
                 *slot = None;
             }
+        });
+        self.in_background("componentes", work, move |app, done| {
+            release.now();
             app.finish_components(done, manual);
         });
     }

@@ -18,6 +18,7 @@ use keytune_net::youtube;
 use wxdragon::prelude::WxWidget;
 
 use crate::app::{App, Notice};
+use crate::background::Release;
 use crate::dialogs::{self, ListAnswer, LongText};
 use crate::sounds::Sound;
 
@@ -252,8 +253,9 @@ impl App {
         let known = self.ratings.borrow().get(&id).map(|(known, when)| (*known, when.elapsed() < JUST_RATED));
         let rated = id.clone();
         let work = move || music::change_rating(&id, rating, known, &account);
+        let release = Release::app(|app| app.is_rating.set(false));
         self.in_background("avaliar", work, move |app, done| {
-            app.is_rating.set(false);
+            release.now();
             let changed = match done {
                 Ok(changed) => changed,
                 Err(error) => {

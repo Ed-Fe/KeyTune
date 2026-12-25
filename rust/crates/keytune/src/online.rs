@@ -24,6 +24,7 @@ use keytune_net::{PAGE_SIZE, Page, youtubejs};
 use wxdragon::prelude::*;
 
 use crate::app::{App, Attempt, Notice, Page as TabPage, Rows, Tab, clock, focused_row, select_row, selected_rows};
+use crate::background::Release;
 use crate::dialogs;
 use crate::keys::Key;
 use crate::sounds::Sound;
@@ -542,6 +543,18 @@ pub struct Screen {
     /// Só a resposta do último pedido vale.
     ticket: Cell<u64>,
     loading: Cell<bool>,
+}
+
+impl Screen {
+    /// Volta o "carregando" ao que era, se a resposta do pedido `ticket` nunca chegar.
+    pub(crate) fn release_loading(self: &Rc<Self>, ticket: u64) -> Release {
+        let screen = self.clone();
+        Release::new(move || {
+            if screen.ticket.get() == ticket {
+                screen.loading.set(false);
+            }
+        })
+    }
 }
 
 impl Kind {
@@ -1133,6 +1146,8 @@ impl App {
         screen.loading.set(true);
         screen.header.set_label(&tr("Carregando…"));
         let screen = screen.clone();
+        // Se a leitura quebrar, ou não houver o que ler, a lista não fica "carregando" para sempre.
+        let release = screen.release_loading(ticket);
         self.read_local(move |app, local| {
             screen.local.replace(local.clone());
             let Some(folder) = level.folder.clone() else { return };
@@ -1143,7 +1158,7 @@ impl App {
                 if screen.ticket.get() != ticket {
                     return;
                 }
-                screen.loading.set(false);
+                release.now();
                 match found {
                     Ok(page) => {
                         let mut level = level;

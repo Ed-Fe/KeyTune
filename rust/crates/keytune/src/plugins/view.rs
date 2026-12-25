@@ -21,6 +21,7 @@ use wxdragon::prelude::*;
 
 use super::message;
 use crate::app::App;
+use crate::background::Release;
 
 const MARGIN: i32 = 12;
 /// Quanto cabe num campo de texto do plugin.
@@ -229,10 +230,20 @@ impl Viewer {
         let (runtime, store, package) = (self.runtime.clone(), self.store.clone(), self.package.clone());
         let (allowed, stopped) = (self.playback_allowed, self.stopped.clone());
         let weak = Rc::downgrade(self);
+        // Se o plugin quebrar a thread, a tela mostra a falha em vez de ficar em "Abrindo plugin…".
+        let release = Release::new({
+            let weak = weak.clone();
+            move || {
+                if let Some(viewer) = weak.upgrade() {
+                    viewer.finish(Err(String::new()), None);
+                }
+            }
+        });
         app.in_background(
             "plugin-view",
             move || render_installed_view(&runtime, &store, &package, &input, allowed, &stopped),
             move |_, result| {
+                release.cancel();
                 if let Some(viewer) = weak.upgrade() {
                     viewer.finish(result, focus);
                 }

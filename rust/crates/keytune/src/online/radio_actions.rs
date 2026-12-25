@@ -16,6 +16,7 @@ use wxdragon::utils::{BrowserLaunchFlags, launch_default_browser};
 
 use super::{Item, Local, Screen};
 use crate::app::{App, Notice};
+use crate::background::Release;
 use crate::{dialogs, radio_dialogs};
 
 /// Um item do menu de ações da lista: o texto, se vale agora e o que faz.
@@ -184,8 +185,9 @@ impl App {
         self.announce(tr!("Enviando {name} ao diretório.", name = submission.name), Notice::Progress);
         let sent = submission.clone();
         let work = move || radio_directory::add_to_directory(&sent);
+        let release = Release::new(|| SENDING.set(false));
         self.in_background("radio-diretorio", work, move |app, outcome| {
-            SENDING.set(false);
+            release.now();
             let (text, notice) = outcome_message(&submission, &outcome);
             if matches!(outcome.status, Status::CheckFailed | Status::Rejected | Status::Uncertain) {
                 // O formulário volta com o que foi digitado, para corrigir sem digitar tudo de novo.

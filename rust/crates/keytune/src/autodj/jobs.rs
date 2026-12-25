@@ -22,6 +22,7 @@ use super::session;
 use super::settings;
 use super::state::{self, Fill, JobState, Pair, Ready, Transition};
 use crate::app::{App, Attempt};
+use crate::background::Release;
 
 /// A dupla de faixas cuja transição o AutoDJ cuida: a atual e a que vem depois.
 pub fn pair_for(playlist: &Playlist, preferences: &Settings) -> Option<Pair> {
@@ -149,7 +150,21 @@ fn start_transition(app: &Rc<App>, tab: usize, pair: Pair) {
             |media: &str, request: &Request| prepare::analyze_media(&service, &ffmpeg, &youtube, media, request);
         prepare::choose_transition(&job, &analyze, &request)
     };
-    app.in_background("autodj", work, move |app, result| finish_transition(app, id, pair, result));
+    // Se a análise quebrar, a transição falha e segue a normal, em vez de ficar "pendente" para sempre.
+    let release = Release::new({
+        let pair = pair.clone();
+        move || {
+            state::with(|shared| {
+                if let Some(job) = shared.transitions.get_mut(&pair).filter(|job| job.id == id) {
+                    job.state = JobState::Failed;
+                }
+            });
+        }
+    });
+    app.in_background("autodj", work, move |app, result| {
+        release.cancel();
+        finish_transition(app, id, pair, result);
+    });
     super::view::refresh(app, tab);
 }
 
@@ -284,7 +299,18 @@ pub fn maybe_fill(app: &Rc<App>, tab: usize) {
                 };
                 prepare::choose_queue(&job, &analyze, &request)
             };
-            app.in_background("autodj-fill", work, move |app, result| finish_fill(app, key, id, current, result));
+            // Se a análise quebrar, a sessão pode pedir de novo; presa nas análises em curso, não voltaria a encher.
+            let release = Release::new(move || {
+                state::with(|shared| {
+                    if shared.fills.get(&key).is_some_and(|fill| fill.id == id) {
+                        shared.fills.remove(&key);
+                    }
+                });
+            });
+            app.in_background("autodj-fill", work, move |app, result| {
+                release.cancel();
+                finish_fill(app, key, id, current, result);
+            });
             super::view::refresh(app, tab);
         }
     }

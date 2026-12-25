@@ -17,6 +17,7 @@ use wxdragon::prelude::*;
 
 use super::{access, actions, fail, is_latest, more_text, new_request};
 use crate::app::{App, Notice};
+use crate::background::Release;
 use crate::dialogs::new_dialog;
 use crate::keys::{self, Key};
 use crate::sounds::Sound;
@@ -419,11 +420,20 @@ impl Window {
         let ticket = self.ticket.get() + 1;
         self.ticket.set(ticket);
         self.loading.set(true);
+        // Se a leitura quebrar, a lista não pode ficar "carregando" para sempre.
+        let release = Release::new({
+            let win = self.clone();
+            move || {
+                if win.ticket.get() == ticket {
+                    win.loading.set(false);
+                }
+            }
+        });
         self.background(work, move |win, found| {
             if win.ticket.get() != ticket {
                 return;
             }
-            win.loading.set(false);
+            release.now();
             match found {
                 Ok(page) => done(win, page),
                 Err(detail) => fail(&win.app, &win.dialog, &message, &detail),

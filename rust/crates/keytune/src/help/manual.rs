@@ -20,6 +20,7 @@ use wxdragon::prelude::*;
 
 use super::reading::{self, MARGIN, failed};
 use crate::app::{App, Notice, current};
+use crate::background::Release;
 use crate::keys::{Key, Modifiers};
 
 thread_local! {
@@ -73,6 +74,7 @@ pub fn open(app: &Rc<App>) {
         return;
     }
     let language = keytune_core::i18n::language();
+    let release = Release::new(|| LOADING.with(|loading| loading.set(false)));
     app.in_background(
         "manual",
         move || {
@@ -80,7 +82,7 @@ pub fn open(app: &Rc<App>) {
             (load_manual(language, &folders), docs::manual_html(language, &folders))
         },
         |app, (sections, html)| {
-            LOADING.with(|loading| loading.set(false));
+            release.now();
             if sections.is_empty() {
                 let message =
                     tr("Não foi possível localizar o manual do KeyTune. Verifique a pasta docs da instalação.");

@@ -13,6 +13,7 @@ use keytune_net::related::{self, Related};
 use keytune_net::youtube::Video;
 
 use crate::app::{App, Attempt, Notice, SleepTimer, State};
+use crate::background::Release;
 use crate::playback::{describe_position, label};
 
 /// Quanto antes do fim da última faixa a busca começa.
@@ -135,7 +136,21 @@ impl App {
         self.related.replace(Some(Request { seed: path.clone(), progress: Progress::Searching, waiting }));
         let account = self.account();
         let work = move || related::find(&seeds, next, known, account.as_deref());
-        self.in_background("related", work, move |app, found| app.add_related(&path, found));
+        // Se a busca quebrar, ela conta como falha: sem isto a playlist esperaria por ela para sempre.
+        let release = Release::new({
+            let path = path.clone();
+            move || {
+                if let Some(app) = crate::app::current()
+                    && let Some(request) = app.related.borrow_mut().as_mut().filter(|request| request.seed == path)
+                {
+                    request.progress = Progress::Failed;
+                }
+            }
+        });
+        self.in_background("related", work, move |app, found| {
+            release.cancel();
+            app.add_related(&path, found);
+        });
     }
 
     fn add_related(self: &Rc<Self>, path: &str, found: keytune_net::http::Result<Related>) {
