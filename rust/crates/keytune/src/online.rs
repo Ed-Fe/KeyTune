@@ -1794,6 +1794,7 @@ impl App {
             "Enter" => self.activate(&screen, true),
             "Shift+Enter" => self.activate(&screen, false),
             "Space" if screen.kind == Kind::Youtube => self.open_in_new_tab(&screen),
+            "Right" if yt_live_tab::open_conversation(self, &self.selected_items(&screen)) => {}
             "Right" if matches!(self.selected_items(&screen).as_slice(), [item] if item.opens().is_some()) => {
                 self.activate(&screen, true);
             }

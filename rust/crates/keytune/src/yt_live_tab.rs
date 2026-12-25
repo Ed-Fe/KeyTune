@@ -435,6 +435,26 @@ pub(super) fn activate(app: &Rc<App>, screen: &Rc<Screen>, items: &[Item], play:
     }
 }
 
+/// A notificação de um comentário ou de uma resposta que a linha selecionada mostra, se é só ela.
+fn conversation_of(items: &[Item]) -> Option<&Notification> {
+    match items {
+        [Item::Live(Entry::Notification(notification))] if notification.can_browse() => Some(notification),
+        _ => None,
+    }
+}
+
+/// Os comentários do vídeo da notificação, com a conversa de que ela fala na frente.
+fn open_conversation_of(app: &Rc<App>, notification: &Notification) {
+    yt_details::open_comments_linked(app, &notification.url(), &notification.title, &notification.comment_id);
+}
+
+/// A seta para a direita numa notificação de comentário ou de resposta abre a conversa. `true` se tratou.
+pub(super) fn open_conversation(app: &Rc<App>, items: &[Item]) -> bool {
+    let Some(notification) = conversation_of(items) else { return false };
+    open_conversation_of(app, notification);
+    true
+}
+
 type Command = Box<dyn Fn(&Rc<App>, &Rc<Screen>)>;
 
 /// As ações destas linhas no menu Ações.
@@ -485,6 +505,17 @@ fn entry_commands(entry: &Entry, commands: &mut Vec<(String, bool, Command)>) {
             commands.push((label, true, Box::new(move |app, screen| send_message(app, screen, &restriction))));
         }
         Entry::Notification(notification) => {
+            if notification.can_browse() {
+                let browse = notification.clone();
+                let text = tr("Ver a conversa (Seta para a direita)");
+                commands.push((text, true, Box::new(move |app, _| open_conversation_of(app, &browse))));
+            }
+            if notification.can_open() {
+                for (text, open) in yt_details::video_actions(&notification.url(), &notification.title).into_iter().take(2)
+                {
+                    commands.push((text, true, Box::new(move |app, _| open(app))));
+                }
+            }
             if !notification.read {
                 let unread = notification.clone();
                 let read: Command = Box::new(move |app, screen| mark_read(app, screen, vec![unread.clone()], true));
@@ -921,6 +952,46 @@ mod tests {
             video_id: "dQw4w9WgXcQ".into(),
             comment_id: String::new(),
         }
+    }
+
+    fn commented(index: usize) -> Notification {
+        Notification { comment_id: "Ugx1".into(), ..notification(index, false) }
+    }
+
+    #[test]
+    fn only_a_comment_notification_opens_its_conversation() {
+        let plain = vec![Item::Live(Entry::Notification(notification(1, false)))];
+        assert!(conversation_of(&plain).is_none());
+        let comment = vec![Item::Live(Entry::Notification(commented(2)))];
+        assert_eq!(conversation_of(&comment).map(|found| found.comment_id.as_str()), Some("Ugx1"));
+        let two = vec![comment[0].clone(), comment[0].clone()];
+        assert!(conversation_of(&two).is_none());
+        assert!(conversation_of(&[]).is_none());
+    }
+
+    #[test]
+    fn a_notification_menu_offers_the_conversation_the_comments_and_the_details() {
+        let labels = |notification: Notification| {
+            let mut commands: Vec<(String, bool, Command)> = Vec::new();
+            entry_commands(&Entry::Notification(notification), &mut commands);
+            commands.into_iter().map(|(text, _, _)| text).collect::<Vec<_>>()
+        };
+        assert_eq!(
+            labels(commented(1)),
+            [
+                "Ver a conversa (Seta para a direita)",
+                "Ver comentários",
+                "Ver detalhes",
+                "Marcar como lida",
+                "Ocultar esta notificação",
+            ]
+        );
+        assert_eq!(
+            labels(notification(2, true)),
+            ["Ver comentários", "Ver detalhes", "Ocultar esta notificação"]
+        );
+        let without_video = Notification { video_id: String::new(), ..notification(3, true) };
+        assert_eq!(labels(without_video), ["Ocultar esta notificação"]);
     }
 
     fn chat_items(count: usize) -> Vec<Item> {
