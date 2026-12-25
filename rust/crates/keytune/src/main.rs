@@ -19,6 +19,7 @@ mod equalizer;
 mod explorer;
 mod extras;
 mod files;
+mod finder;
 mod form;
 mod help;
 mod icon;

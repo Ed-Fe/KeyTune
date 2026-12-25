@@ -10,10 +10,12 @@ use keytune_core::media::is_remote;
 use keytune_core::playlist::Playlist;
 use keytune_core::tr;
 use keytune_library::{Library, Media, Moment, Played, Scope, View, path_key, should_remember};
+use wxdragon::prelude::Dialog;
 
 use crate::app::{App, Attempt, Notice, clock, selected_rows};
 use crate::background::Worker;
-use crate::dialogs::{self, Finder, FinderAnswer, Found};
+use crate::dialogs;
+use crate::finder::{self, Column, Finder, FinderAnswer, Found, Needs, Refresh};
 use crate::sounds::Sound;
 
 const HISTORY_MINIMUM_MS: i64 = 20_000;
@@ -52,6 +54,17 @@ fn without_position(label: &str) -> &str {
 
 fn unavailable() -> String {
     tr("A biblioteca inteligente não está disponível agora.")
+}
+
+/// O resumo da biblioteca, que abre a busca e vira a fala de "Resumo da biblioteca".
+fn statistics_text(found: &keytune_library::Statistics) -> String {
+    tr!(
+        "{media} mídias indexadas em {folders} pastas, {favorites} favoritas, {history} reproduções no histórico.",
+        media = found.media,
+        folders = found.folders,
+        favorites = found.favorites,
+        history = found.history
+    )
 }
 
 /// Rádio e transmissões não têm um ponto para voltar; podcast e YouTube têm.
@@ -126,65 +139,123 @@ fn times(count: i64) -> String {
     trn("{count} vez", "{count} vezes", count).replace("{count}", &count.to_string())
 }
 
-fn history_row(view: View, entry: &Played) -> String {
+/// O ponto em que a reprodução parou, com a duração quando se sabe; vazio se não há ponto.
+fn position_text(position_ms: i64, duration_ms: i64) -> String {
+    match (position_ms, duration_ms) {
+        (0, _) => String::new(),
+        (position, total) if total > 0 => format!("{} / {}", clock(position), clock(total)),
+        (position, _) => clock(position),
+    }
+}
+
+/// As colunas do histórico em cada modo, na ordem da tela.
+fn history_columns(view: View) -> Vec<Column> {
+    let columns: [(&str, i32); 4] = match view {
+        View::Recent => [("Item", 260), ("Quando", 160), ("Tipo", 130), ("Reproduções", 100)],
+        View::All => [("Item", 260), ("Quando", 160), ("Parou em", 110), ("Tipo", 130)],
+        View::MostPlayed => [("Item", 260), ("Reproduções", 100), ("Última vez", 160), ("Marcadores", 140)],
+    };
+    columns.into_iter().map(|(title, width)| Column::new(tr(title), width)).collect()
+}
+
+/// Os textos de uma linha do histórico, um por coluna, depois do nome do item.
+fn history_cells(view: View, entry: &Played) -> Vec<String> {
     let when = when_text(entry.when.as_ref());
     let cells = match view {
         View::Recent => [when, kind_text(&entry.path), times(entry.play_count)],
-        View::All => {
-            let position = match (entry.position_ms, entry.duration_ms) {
-                (0, _) => String::new(),
-                (position, 0) => clock(position),
-                (position, total) => format!("{} / {}", clock(position), clock(total)),
-            };
-            let position = if position.is_empty() { position } else { format!("{} {position}", tr("Parou em")) };
-            [when, position, kind_text(&entry.path)]
-        }
+        View::All => [when, position_text(entry.position_ms, entry.duration_ms), kind_text(&entry.path)],
         View::MostPlayed => [times(entry.play_count), when, marks_text(entry.favorite, entry.rating)],
     };
-    std::iter::once(entry.label.clone())
-        .chain(cells.into_iter().filter(|cell| !cell.is_empty()))
-        .collect::<Vec<_>>()
-        .join("; ")
+    std::iter::once(entry.label.clone()).chain(cells).collect()
 }
 
-fn media_row(media: &Media) -> String {
-    let rating = stars(media.rating);
-    let rating = if media.favorite { format!("{}, {rating}", tr("favorito")) } else { rating };
+fn history_description(view: View) -> String {
+    tr(match view {
+        View::All => "Cada reprodução em uma linha, da mais nova para a mais antiga.",
+        View::MostPlayed => "Uma linha por item, do mais tocado para o menos tocado.",
+        View::Recent => {
+            "Uma linha por item, do mais recente para o mais antigo. Ouvir de novo leva o item para o topo."
+        }
+    })
+}
+
+fn history_status(view: View, count: usize) -> String {
+    let (one, many) = if view == View::All {
+        ("{count} reprodução no histórico.", "{count} reproduções no histórico.")
+    } else {
+        ("{count} item no histórico.", "{count} itens no histórico.")
+    };
+    trn(one, many, count as i64).replace("{count}", &count.to_string())
+}
+
+/// Os botões do histórico, na ordem: o de remover muda de texto conforme cada linha seja uma mídia ou
+/// uma reprodução.
+fn history_action_labels(view: View) -> Vec<String> {
+    let remove = if view == View::All { "Re&mover entrada" } else { "Re&mover do histórico" };
+    ["&Reproduzir", "&Adicionar à fila", remove, "&Limpar histórico"].map(tr).to_vec()
+}
+
+/// A coluna "Avaliação" da busca: "favorito, 3 estrelas", ou só as estrelas sem o favorito.
+fn rating_cell(favorite: bool, rating: i64) -> String {
+    let rating = stars(rating);
+    if favorite { format!("{}, {rating}", tr("favorito")) } else { rating }
+}
+
+/// Os textos de uma linha da busca, um por coluna.
+fn media_cells(media: &Media) -> Vec<String> {
     let folder = if media.folder.is_empty() { tr("mídia remota") } else { media.folder.clone() };
-    format!("{}; {rating}; {folder}", media.label)
+    vec![media.label.clone(), rating_cell(media.favorite, media.rating), folder]
 }
 
-/// A janela de busca na biblioteca, com o último texto procurado.
-pub(crate) fn search_finder(query: String) -> Finder {
+/// A janela de busca na biblioteca, com o último texto procurado e o resumo da biblioteca.
+pub(crate) fn search_finder(query: String, summary: String) -> Finder {
+    let description =
+        if summary.is_empty() { tr("Procura em tudo que já foi indexado na biblioteca.") } else { summary };
     Finder {
         title: tr("Buscar na biblioteca"),
+        size: (720, 540),
+        description,
         query_label: tr("&Procurar por"),
         query,
         choice_label: tr("&Filtrar"),
         choices: ["Tudo na biblioteca", "Somente favoritos", "Somente avaliados", "Somente já reproduzidos"]
             .map(tr)
             .to_vec(),
-        list_label: tr("Resultados da busca"),
+        choice_first: false,
+        list_name: tr("Resultados da busca"),
+        columns: [("Item", 260), ("Avaliação", 110), ("Pasta", 240)]
+            .map(|(title, width)| Column::new(tr(title), width))
+            .to_vec(),
         status: tr("Digite um texto e pressione Enter para procurar."),
         search_button: Some(tr("&Procurar")),
-        actions: vec![tr("&Reproduzir"), tr("Adicionar à &fila")],
+        actions: vec![(tr("&Reproduzir"), Needs::Row), (tr("Adicionar à &fila"), Needs::Row)],
         close: tr("&Fechar"),
+        list_first: false,
+        search_at_start: false,
     }
 }
 
 /// A janela do histórico de reprodução. O Fechar fica com o E: o F já é do Filtrar por texto.
 pub(crate) fn history_finder() -> Finder {
+    let labels = history_action_labels(View::Recent);
+    let needs = [Needs::Row, Needs::Row, Needs::Row, Needs::AnyRow];
     Finder {
         title: tr("Histórico de reprodução"),
+        size: (780, 560),
+        description: history_description(View::Recent),
         query_label: tr("&Filtrar por texto"),
         query: String::new(),
         choice_label: tr("&Ver"),
         choices: ["Recentes", "Todas as reproduções", "Mais tocadas"].map(tr).to_vec(),
-        list_label: tr("Histórico de reprodução"),
+        choice_first: true,
+        list_name: tr("Histórico de reprodução"),
+        columns: history_columns(View::Recent),
         status: String::new(),
         search_button: None,
-        actions: ["&Reproduzir", "&Adicionar à fila", "Re&mover do histórico", "&Limpar histórico"].map(tr).to_vec(),
+        actions: labels.into_iter().zip(needs).collect(),
         close: tr("F&echar"),
+        list_first: true,
+        search_at_start: true,
     }
 }
 
@@ -528,17 +599,24 @@ impl App {
         if !self.has_library() {
             return;
         }
+        // O resumo da biblioteca abre a janela, como no Python.
+        self.ask_library(
+            |library| library.statistics(),
+            |app, found| app.show_search(found.map_or_else(unavailable, |found| statistics_text(&found))),
+        );
+    }
+
+    fn show_search(self: &Rc<Self>, summary: String) {
         let results: Rc<RefCell<Vec<Media>>> = Rc::default();
         let shown = results.clone();
         let app = self.clone();
         let scopes = [Scope::All, Scope::Favorites, Scope::Rated, Scope::Played];
         let query = self.library.borrow().last_query.clone();
-        let finder = search_finder(query);
+        let finder = search_finder(query, summary);
         let search = move |query: String, choice: usize, show: Rc<dyn Fn(Found)>| {
-            app.library.borrow_mut().last_query = query.clone();
             if query.trim().is_empty() && choice == 0 {
-                let status = tr("Digite um texto para procurar na biblioteca.");
-                show(Found { rows: Vec::new(), status, focus_list: false });
+                shown.replace(Vec::new());
+                show(Found::rows(Vec::new(), tr("Digite um texto para procurar na biblioteca."), false));
                 return;
             }
             let shown = shown.clone();
@@ -559,21 +637,23 @@ impl App {
                         )
                         .replace("{count}", &count.to_string())
                     };
-                    let rows = found.iter().map(media_row).collect();
+                    let rows = found.iter().map(media_cells).collect();
                     shown.replace(found);
-                    show(Found { rows, status, focus_list: count > 0 });
+                    show(Found::rows(rows, status, count > 0));
                 },
             );
         };
-        let answer = dialogs::find(&self.ui.frame, finder, search, |_, _, _| false);
+        let answer = finder::find(&self.ui.frame, finder, search, |_, _, _, _| false);
         let FinderAnswer { action, row, query } = answer;
+        // O texto fica para a próxima vez, mesmo sem escolher nada.
+        let query = query.trim().to_owned();
+        self.library.borrow_mut().last_query.clone_from(&query);
         let results = results.take();
         let (Some(action), Some(media)) = (action, row.and_then(|row| results.get(row)).cloned()) else { return };
         if action == 1 {
             self.enqueue_from_library(&media.path, &media.label);
             return;
         }
-        let query = query.trim();
         let title =
             if query.is_empty() { tr("Resultados da biblioteca") } else { tr!("Busca: {query}", query = query) };
         let text = tr!("{count} resultados abertos em uma nova lista.", count = results.len());
@@ -598,7 +678,7 @@ impl App {
             return;
         }
         let views = [View::Recent, View::All, View::MostPlayed];
-        let limit = self.state.borrow().settings.int("smart_library_history_limit");
+        let limit = self.state.borrow().settings.int("smart_library_history_limit").max(1);
         let entries: Rc<RefCell<(usize, Vec<Played>)>> = Rc::default();
         let finder = history_finder();
         let app = self.clone();
@@ -608,28 +688,26 @@ impl App {
             app.ask_library(
                 move |library| library.history(views[choice], &query, limit),
                 move |_, found| {
-                    let found = found.unwrap_or_default();
+                    let (view, found) = (views[choice], found.unwrap_or_default());
                     let count = found.len();
-                    let (one, many) = if views[choice] == View::All {
-                        ("{count} reprodução no histórico.", "{count} reproduções no histórico.")
-                    } else {
-                        ("{count} item no histórico.", "{count} itens no histórico.")
-                    };
-                    let status = if count == 0 {
-                        tr("O histórico está vazio.")
-                    } else {
-                        trn(one, many, count as i64).replace("{count}", &count.to_string())
-                    };
-                    let rows = found.iter().map(|entry| history_row(views[choice], entry)).collect();
+                    let status = if count == 0 { tr("O histórico está vazio.") } else { history_status(view, count) };
+                    let rows = found.iter().map(|entry| history_cells(view, entry)).collect();
                     shown.replace((choice, found));
-                    show(Found { rows, status, focus_list: false });
+                    show(Found {
+                        rows,
+                        columns: Some(history_columns(view)),
+                        description: Some(history_description(view)),
+                        action_labels: Some(history_action_labels(view)),
+                        status,
+                        focus_list: false,
+                    });
                 },
             );
         };
         let app = self.clone();
         let listed = entries.clone();
         // Remover e limpar deixam a janela aberta.
-        let act = move |action: usize, row: Option<usize>, refresh: Rc<dyn Fn()>| match action {
+        let act = move |dialog: &Dialog, action: usize, row: Option<usize>, refresh: Refresh| match action {
             2 => {
                 let (choice, entry) = {
                     let listed = listed.borrow();
@@ -638,6 +716,7 @@ impl App {
                 };
                 let name = entry.label.clone();
                 app.ask_library(
+                    // Em Recentes e Mais tocadas, cada linha vale todas as reproduções da mídia.
                     move |library| match views[choice] {
                         View::All => library.remove_history_entry(entry.id),
                         _ => library.remove_history_of(&entry.path),
@@ -645,22 +724,22 @@ impl App {
                     move |app, done| {
                         if done.is_none() {
                             let text = tr("Não foi possível remover esta entrada do histórico.");
-                            app.announce(text, Notice::Errors);
+                            app.announce(text, Notice::Answer);
                             return;
                         }
-                        refresh();
-                        app.announce(tr!("{item} removido do histórico.", item = name), Notice::Confirmations);
+                        app.announce(tr!("{item} removido do histórico.", item = name), Notice::Answer);
+                        refresh(row);
                     },
                 );
                 true
             }
             3 => {
-                app.clear_history(move || refresh());
+                app.clear_history_in(dialog, refresh);
                 true
             }
             _ => false,
         };
-        let answer = dialogs::find(&self.ui.frame, finder, search, act);
+        let answer = finder::find(&self.ui.frame, finder, search, act);
         let entries = entries.take().1;
         let (Some(action), Some(entry)) = (answer.action, answer.row.and_then(|row| entries.get(row))) else { return };
         if action == 1 {
@@ -671,19 +750,39 @@ impl App {
         }
     }
 
-    pub fn clear_history(&self, after: impl FnOnce() + 'static) {
+    /// "Limpar histórico de reprodução", do menu.
+    pub fn clear_history(&self) {
         if !self.has_library() {
             return;
         }
         let question = tr("Deseja apagar todo o histórico de reprodução?");
-        if !dialogs::confirm(&self.ui.frame, &tr("Limpar histórico"), &question) {
+        if !dialogs::confirm_no(&self.ui.frame, &tr("Limpar histórico"), &question) {
             return;
         }
         self.ask_library(
             |library| library.clear_history(),
             |app, done| {
-                after();
-                app.finish_clearing(done, "Histórico de reprodução apagado.", "Não foi possível limpar o histórico.");
+                let (success, failure) = ("Histórico de reprodução apagado.", "Não foi possível limpar o histórico.");
+                app.finish_clearing(done, success, failure);
+            },
+        );
+    }
+
+    /// "Limpar histórico", da janela do histórico: sem o som da pergunta, e as falas não dependem das
+    /// categorias de avisos, como no Python.
+    fn clear_history_in(&self, dialog: &Dialog, refresh: Refresh) {
+        let question = tr("Deseja apagar todo o histórico de reprodução?");
+        if !dialogs::confirm_no_quietly(dialog, &tr("Limpar histórico"), &question) {
+            return;
+        }
+        self.ask_library(
+            |library| library.clear_history(),
+            move |app, done| match done {
+                None => app.announce(tr("Não foi possível limpar o histórico."), Notice::Answer),
+                Some(()) => {
+                    app.announce(tr("Histórico de reprodução apagado."), Notice::Answer);
+                    refresh(Some(0));
+                }
             },
         );
     }
@@ -746,15 +845,7 @@ impl App {
         self.ask_library(
             |library| library.statistics(),
             |app, found| {
-                let text = found.map_or_else(unavailable, |found| {
-                    tr!(
-                        "{media} mídias indexadas em {folders} pastas, {favorites} favoritas, {history} reproduções no histórico.",
-                        media = found.media,
-                        folders = found.folders,
-                        favorites = found.favorites,
-                        history = found.history
-                    )
-                });
+                let text = found.map_or_else(unavailable, |found| statistics_text(&found));
                 app.status(&text);
                 app.announce(text, Notice::Confirmations);
             },
@@ -769,26 +860,27 @@ impl App {
             |library| library.history(View::All, "", -1),
             |app, found| {
                 let Some(entries) = found else { return app.announce(unavailable(), Notice::Errors) };
-                let mut years: Vec<i64> = entries.iter().filter_map(|entry| Some(entry.when.as_ref()?.year)).collect();
-                years.sort_unstable_by(|a, b| b.cmp(a));
-                years.dedup();
+                // O ano de agora sempre está na lista, mesmo sem reproduções nele.
+                let now =
+                    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |time| time.as_secs());
+                let current = crate::local_time::local_date(now as i64).0;
+                let years = crate::retrospective::years(&entries, current);
                 let year = if years.len() > 1 {
                     let names: Vec<String> = years.iter().map(i64::to_string).collect();
                     let title = tr("Retrospectiva do ano");
                     let label = tr("Ano da retrospectiva");
-                    match dialogs::choose(&app.ui.frame, &title, &label, &names, 0) {
+                    let start = years.iter().position(|year| *year == current).unwrap_or(0);
+                    match dialogs::choose(&app.ui.frame, &title, &label, &names, start) {
                         Some(index) => years[index],
                         None => return,
                     }
                 } else {
-                    match years.first() {
-                        Some(year) => *year,
-                        None => return app.announce(tr("O histórico está vazio."), Notice::Errors),
-                    }
+                    current
                 };
                 let title = tr!("Retrospectiva de {year}", year = year);
                 let text = crate::retrospective::text(&entries, year);
-                dialogs::read_text(&app.ui.frame, &title, &tr("Retrospectiva do ano"), &text);
+                let label = format!("{}:", tr("Retrospectiva do ano"));
+                dialogs::read_text(&app.ui.frame, &title, &label, &text);
             },
         );
     }
@@ -998,5 +1090,129 @@ mod tests {
         let twice = "Livro — parou em 12:34 de 1:00:00 — parou em 20:10 de 1:00:00";
         assert_eq!([without_position("Livro — parou em 12:34"), without_position(twice)], ["Livro", "Livro"]);
         assert_eq!(without_position("Ela — parou em casa"), "Ela — parou em casa");
+    }
+
+    fn played(label: &str, path: &str) -> Played {
+        let when = Moment { year: 2026, month: 3, day: 9, weekday: 0, time: "08:05".into(), days_ago: 40 };
+        Played {
+            id: 7,
+            path: path.into(),
+            label: label.into(),
+            when: Some(when),
+            play_count: 3,
+            position_ms: 75_000,
+            duration_ms: 3_600_000,
+            favorite: true,
+            rating: 4,
+        }
+    }
+
+    fn titles(columns: Vec<Column>) -> Vec<String> {
+        columns.into_iter().map(|column| column.title).collect()
+    }
+
+    #[test]
+    fn each_history_view_has_the_columns_of_the_python_dialog() {
+        assert_eq!(titles(history_columns(View::Recent)), ["Item", "Quando", "Tipo", "Reproduções"]);
+        assert_eq!(titles(history_columns(View::All)), ["Item", "Quando", "Parou em", "Tipo"]);
+        assert_eq!(titles(history_columns(View::MostPlayed)), ["Item", "Reproduções", "Última vez", "Marcadores"]);
+        let widths = |view| history_columns(view).iter().map(|column| column.width).collect::<Vec<_>>();
+        assert_eq!(widths(View::Recent), [260, 160, 130, 100]);
+        assert_eq!(widths(View::All), [260, 160, 110, 130]);
+        assert_eq!(widths(View::MostPlayed), [260, 100, 160, 140]);
+    }
+
+    #[test]
+    fn a_history_row_has_one_cell_per_column() {
+        let entry = played("Faixa", "C:\\musicas\\faixa.mp3");
+        for view in [View::Recent, View::All, View::MostPlayed] {
+            assert_eq!(history_cells(view, &entry).len(), history_columns(view).len(), "{view:?}");
+        }
+        assert_eq!(history_cells(View::Recent, &entry), ["Faixa", "09/03/2026 08:05", "arquivo local", "3 vezes"]);
+        assert_eq!(history_cells(View::All, &entry), ["Faixa", "09/03/2026 08:05", "1:15 / 1:00:00", "arquivo local"]);
+        assert_eq!(
+            history_cells(View::MostPlayed, &entry),
+            ["Faixa", "3 vezes", "09/03/2026 08:05", "favorito, 4 estrelas"]
+        );
+    }
+
+    #[test]
+    fn the_stopping_point_is_empty_without_one_and_has_no_total_without_a_duration() {
+        assert_eq!(position_text(0, 3_600_000), "");
+        assert_eq!(position_text(75_000, 0), "1:15");
+        assert_eq!(position_text(75_000, 150_000), "1:15 / 2:30");
+    }
+
+    #[test]
+    fn the_history_texts_follow_the_view() {
+        assert_eq!(history_status(View::Recent, 1), "1 item no histórico.");
+        assert_eq!(history_status(View::MostPlayed, 2), "2 itens no histórico.");
+        assert_eq!(history_status(View::All, 1), "1 reprodução no histórico.");
+        assert_eq!(history_status(View::All, 5), "5 reproduções no histórico.");
+        assert!(history_description(View::Recent).ends_with("leva o item para o topo."));
+        assert!(history_description(View::All).starts_with("Cada reprodução"));
+        assert!(history_description(View::MostPlayed).contains("mais tocado"));
+        // Em "Todas as reproduções" cada linha é uma entrada; nas outras, a mídia toda.
+        assert_eq!(history_action_labels(View::All)[2], "Re&mover entrada");
+        assert_eq!(history_action_labels(View::Recent)[2], "Re&mover do histórico");
+        assert_eq!(history_action_labels(View::MostPlayed)[2], "Re&mover do histórico");
+        assert_eq!(history_action_labels(View::Recent)[3], "&Limpar histórico");
+    }
+
+    #[test]
+    fn the_history_window_asks_for_the_view_before_the_filter_and_starts_on_the_list() {
+        let finder = history_finder();
+        assert!(finder.choice_first && finder.list_first && finder.search_at_start);
+        assert_eq!(finder.choices, ["Recentes", "Todas as reproduções", "Mais tocadas"]);
+        assert_eq!(finder.query_label, "&Filtrar por texto");
+        assert_eq!(finder.choice_label, "&Ver");
+        assert_eq!(finder.close, "F&echar");
+        let needs: Vec<Needs> = finder.actions.iter().map(|(_, needs)| *needs).collect();
+        assert_eq!(needs, [Needs::Row, Needs::Row, Needs::Row, Needs::AnyRow]);
+    }
+
+    #[test]
+    fn the_search_window_describes_the_library_and_has_three_columns() {
+        let finder = search_finder(
+            "rock".into(),
+            "3 mídias indexadas em 1 pastas, 0 favoritas, 0 reproduções no histórico.".into(),
+        );
+        assert!(finder.description.starts_with("3 mídias indexadas"));
+        assert_eq!(finder.query, "rock");
+        assert_eq!(titles(finder.columns.clone()), ["Item", "Avaliação", "Pasta"]);
+        assert_eq!(finder.list_name, "Resultados da busca");
+        assert_eq!(finder.status, "Digite um texto e pressione Enter para procurar.");
+        assert!(!finder.choice_first && !finder.list_first && !finder.search_at_start);
+        let needs: Vec<Needs> = finder.actions.iter().map(|(_, needs)| *needs).collect();
+        assert_eq!(needs, [Needs::Row, Needs::Row]);
+        // Sem o resumo, a janela diz o que a busca faz.
+        let plain = search_finder(String::new(), String::new());
+        assert_eq!(plain.description, "Procura em tudo que já foi indexado na biblioteca.");
+    }
+
+    #[test]
+    fn a_result_row_has_the_item_the_rating_and_the_folder() {
+        let media = Media {
+            path: "C:\\musicas\\faixa.mp3".into(),
+            label: "Faixa".into(),
+            folder: "C:\\musicas".into(),
+            favorite: true,
+            rating: 3,
+            ..Media::default()
+        };
+        assert_eq!(media_cells(&media), ["Faixa", "favorito, 3 estrelas", "C:\\musicas"]);
+        let remote = Media { label: "Rádio".into(), rating: 0, ..Media::default() };
+        assert_eq!(media_cells(&remote), ["Rádio", "sem avaliação", "mídia remota"]);
+        assert_eq!(rating_cell(true, 0), "favorito, sem avaliação");
+        assert_eq!(rating_cell(false, 1), "1 estrela");
+    }
+
+    #[test]
+    fn the_library_summary_is_the_python_sentence() {
+        let found = keytune_library::Statistics { media: 12, folders: 2, favorites: 3, history: 40 };
+        assert_eq!(
+            statistics_text(&found),
+            "12 mídias indexadas em 2 pastas, 3 favoritas, 40 reproduções no histórico."
+        );
     }
 }

@@ -300,7 +300,7 @@ impl App {
             "continue_listening" => self.continue_listening(),
             "open_favorites" => self.open_favorites(),
             "playback_history" => self.show_history(),
-            "clear_playback_history" => self.clear_history(|| {}),
+            "clear_playback_history" => self.clear_history(),
             "retrospective" => self.show_retrospective(),
             "index_library_folder" => self.index_folder(),
             "refresh_library_index" => self.refresh_index(),

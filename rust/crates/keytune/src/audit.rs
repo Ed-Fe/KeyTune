@@ -109,13 +109,13 @@ fn the_smart_playlist_window_repeats_only_the_name_like_python() {
 }
 
 /// Os textos com atalho de uma janela de busca.
-fn finder_texts(finder: &crate::dialogs::Finder) -> Vec<String> {
+fn finder_texts(finder: &crate::finder::Finder) -> Vec<String> {
     let mut texts = vec![finder.query_label.clone()];
     if !finder.choices.is_empty() {
         texts.push(finder.choice_label.clone());
     }
     texts.extend(finder.search_button.clone());
-    texts.extend(finder.actions.clone());
+    texts.extend(finder.actions.iter().map(|(label, _)| label.clone()));
     texts.push(finder.close.clone());
     texts
 }
@@ -128,7 +128,7 @@ fn the_history_window_has_no_repeated_mnemonic() {
 
 #[test]
 fn the_library_search_window_repeats_only_what_the_python_version_repeats() {
-    let texts = finder_texts(&crate::library::search_finder(String::new()));
+    let texts = finder_texts(&crate::library::search_finder(String::new(), String::new()));
     let found = repeated(texts.iter().map(String::as_str));
     let found: Vec<(char, Vec<&str>)> = found;
     assert_eq!(

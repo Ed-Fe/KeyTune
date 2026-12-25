@@ -3,7 +3,6 @@
 //! Cada campo é criado logo depois do rótulo dele. No Windows é essa ordem que
 //! dá o nome ao controle.
 
-use std::cell::Cell;
 use std::rc::Rc;
 
 use keytune_core::i18n::tr;
@@ -407,6 +406,15 @@ pub fn confirm_no(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
 /// Como [`confirm_no`], com o ícone à escolha (`IconWarning` para o que não tem volta).
 pub fn confirm_no_with_icon(parent: &dyn WxWidget, title: &str, message: &str, icon: MessageDialogStyle) -> bool {
     play_question();
+    confirm_no_quietly_with_icon(parent, title, message, icon)
+}
+
+/// Como [`confirm_no`], sem o som da pergunta: o que o Python pergunta de dentro de uma janela não o toca.
+pub fn confirm_no_quietly(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
+    confirm_no_quietly_with_icon(parent, title, message, MessageDialogStyle::IconQuestion)
+}
+
+fn confirm_no_quietly_with_icon(parent: &dyn WxWidget, title: &str, message: &str, icon: MessageDialogStyle) -> bool {
     let style = MessageDialogStyle::YesNo | MessageDialogStyle::NoDefault | icon;
     MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() == ID_YES
 }
@@ -420,182 +428,6 @@ pub fn confirm_or_cancel(parent: &dyn WxWidget, title: &str, message: &str) -> O
         ID_NO => Some(false),
         _ => None,
     }
-}
-
-/// Uma janela de busca: texto, filtro, lista e botões.
-pub struct Finder {
-    pub title: String,
-    pub query_label: String,
-    pub query: String,
-    pub choice_label: String,
-    /// Vazio quando não há filtro.
-    pub choices: Vec<String>,
-    pub list_label: String,
-    pub status: String,
-    /// Sem este botão, a lista se atualiza enquanto a pessoa digita.
-    pub search_button: Option<String>,
-    /// A primeira é a do Enter na lista.
-    pub actions: Vec<String>,
-    /// O botão que fecha. Seu atalho não pode ser o de outro texto da janela.
-    pub close: String,
-}
-
-pub struct Found {
-    pub rows: Vec<String>,
-    pub status: String,
-    /// Leva o foco à lista, para o leitor de tela já ler o primeiro item.
-    pub focus_list: bool,
-}
-
-#[derive(Default)]
-pub struct FinderAnswer {
-    /// O botão que fechou a janela. `None` quando a pessoa desistiu.
-    pub action: Option<usize>,
-    pub row: Option<usize>,
-    pub query: String,
-}
-
-/// Mostra a busca. `search` recebe o texto, o filtro e por onde mostrar o que
-/// achou, na hora ou depois. `act` devolve `true` para manter a janela aberta.
-pub fn find(
-    parent: &dyn WxWidget,
-    finder: Finder,
-    search: impl Fn(String, usize, Rc<dyn Fn(Found)>) + 'static,
-    act: impl Fn(usize, Option<usize>, Rc<dyn Fn()>) -> bool + 'static,
-) -> FinderAnswer {
-    const SEARCH: i32 = 6999;
-    const FIRST_ACTION: i32 = 7000;
-    let dialog = new_dialog(parent, &finder.title, 640, 560);
-    let sizer = BoxSizer::builder(Orientation::Vertical).build();
-    let side = SizerFlag::Left | SizerFlag::Right | SizerFlag::Top;
-
-    let caption = StaticText::builder(&dialog).with_label(&finder.query_label).build();
-    let field = TextCtrl::builder(&dialog).with_value(&finder.query).with_style(TextCtrlStyle::ProcessEnter).build();
-    sizer.add(&caption, 0, side, MARGIN);
-    sizer.add(&field, 0, side | SizerFlag::Expand, MARGIN);
-    let choice = (!finder.choices.is_empty()).then(|| {
-        let caption = StaticText::builder(&dialog).with_label(&finder.choice_label).build();
-        let choice = Choice::builder(&dialog).with_choices(finder.choices.clone()).build();
-        choice.set_selection(0);
-        sizer.add(&caption, 0, side, MARGIN);
-        sizer.add(&choice, 0, side | SizerFlag::Expand, MARGIN);
-        choice
-    });
-    let caption = StaticText::builder(&dialog).with_label(&finder.list_label).build();
-    // Vazia, a lista diz o mesmo que o aviso embaixo dela: sem nada, o leitor de tela falaria "desconhecido".
-    let list = ListBox::builder(&dialog).with_choices(vec![finder.status.clone()]).build();
-    list.set_selection(0, true);
-    let has_rows = Rc::new(Cell::new(false));
-    let row = {
-        let has_rows = has_rows.clone();
-        move || list.get_selection().filter(|_| has_rows.get()).map(|row| row as usize)
-    };
-    let status = StaticText::builder(&dialog).with_label(&finder.status).build();
-    sizer.add(&caption, 0, side, MARGIN);
-    sizer.add(&list, 1, side | SizerFlag::Expand, MARGIN);
-    sizer.add(&status, 0, side | SizerFlag::Expand, MARGIN);
-
-    let button_row = BoxSizer::builder(Orientation::Horizontal).build();
-    let mut buttons = Vec::new();
-    if let Some(label) = &finder.search_button {
-        buttons.push((SEARCH, label.clone()));
-    }
-    buttons
-        .extend(finder.actions.iter().enumerate().map(|(index, label)| (FIRST_ACTION + index as i32, label.clone())));
-    buttons.push((ID_CANCEL, finder.close.clone()));
-
-    // Só vale a resposta do último pedido.
-    let ticket = Rc::new(Cell::new(0u32));
-    let open = Rc::new(Cell::new(true));
-    let search = Rc::new(search);
-    let refresh: Rc<dyn Fn()> = {
-        let (ticket, open, has_rows) = (ticket.clone(), open.clone(), has_rows.clone());
-        Rc::new(move || {
-            let mine = ticket.get() + 1;
-            ticket.set(mine);
-            let (ticket, open, has_rows) = (ticket.clone(), open.clone(), has_rows.clone());
-            let show: Rc<dyn Fn(Found)> = Rc::new(move |found: Found| {
-                if !open.get() || ticket.get() != mine {
-                    return;
-                }
-                let kept = list.get_selection().unwrap_or(0);
-                let mut rows: Vec<&str> = found.rows.iter().map(String::as_str).collect();
-                has_rows.set(!rows.is_empty());
-                if rows.is_empty() {
-                    rows.push(&found.status);
-                }
-                list.set_items(&rows);
-                let row = if found.focus_list { 0 } else { kept.min(rows.len() as u32 - 1) };
-                list.set_selection(row, true);
-                status.set_label(&found.status);
-                if found.focus_list {
-                    list.set_focus();
-                }
-            });
-            let filter = choice.and_then(|choice| choice.get_selection()).unwrap_or(0) as usize;
-            search(field.get_value(), filter, show);
-        })
-    };
-    let chosen = Rc::new(Cell::new(None));
-    let run_action: Rc<dyn Fn(usize)> = {
-        let (refresh, chosen, row) = (refresh.clone(), chosen.clone(), row.clone());
-        Rc::new(move |action| {
-            let row = row();
-            if !act(action, row, refresh.clone()) && row.is_some() {
-                chosen.set(Some(action));
-                dialog.end_modal(ID_OK);
-            }
-        })
-    };
-    for (id, label) in &buttons {
-        let button = Button::builder(&dialog).with_id(*id).with_label(label).build();
-        let (id, refresh, run_action) = (*id, refresh.clone(), run_action.clone());
-        button.on_click(move |_| match id {
-            ID_CANCEL => dialog.end_modal(ID_CANCEL),
-            id if id >= FIRST_ACTION => run_action((id - FIRST_ACTION) as usize),
-            _ => refresh(),
-        });
-        button_row.add(&button, 0, SizerFlag::Right, 8);
-    }
-    sizer.add_sizer(&button_row, 0, SizerFlag::All, MARGIN);
-    dialog.set_sizer(sizer, true);
-    dialog.set_escape_id(ID_CANCEL);
-
-    let live = finder.search_button.is_none();
-    if live {
-        let refresh = refresh.clone();
-        field.on_text_updated(move |_| refresh());
-    }
-    if let Some(choice) = choice.filter(|_| live) {
-        let refresh = refresh.clone();
-        choice.on_selection_changed(move |_| refresh());
-    }
-    let act_on_enter = run_action.clone();
-    list.on_item_double_clicked(move |_| act_on_enter(0));
-    let search_now = refresh.clone();
-    dialog.on_char_hook(move |event| {
-        let key = crate::keys::Key::from_event(&event).filter(|key| key.is_plain());
-        match key.map(|key| key.code) {
-            Some(WXK_RETURN | WXK_NUMPAD_ENTER) if list.has_focus() => run_action(0),
-            Some(WXK_RETURN | WXK_NUMPAD_ENTER)
-                if field.has_focus() || choice.is_some_and(|choice| choice.has_focus()) =>
-            {
-                search_now();
-            }
-            _ => event.skip(true),
-        }
-    });
-    if live || !finder.query.is_empty() {
-        refresh();
-    }
-    field.set_focus();
-    field.select_all();
-    dialog.centre();
-    dialog.show_modal();
-    open.set(false);
-    let answer = FinderAnswer { action: chosen.get(), row: row(), query: field.get_value() };
-    dialog.destroy();
-    answer
 }
 
 #[cfg(test)]
