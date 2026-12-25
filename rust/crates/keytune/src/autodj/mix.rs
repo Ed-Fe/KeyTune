@@ -23,7 +23,7 @@ use super::state::{self, Mixing, Ready};
 use crate::app::{App, Attempt, SleepTimer, State, current};
 
 /// Quanto antes do ponto marcado a faixa seguinte começa a abrir.
-const LEAD_MS: i64 = 1200;
+pub(super) const LEAD_MS: i64 = 1200;
 /// De quanto em quanto tempo se confere se a passagem já pode começar.
 const WATCH_MS: i32 = 20;
 /// O efeito de DJ não passa disto.
@@ -135,7 +135,7 @@ pub fn start_mix(app: &App, prepared: Prepared, attempt: Attempt) -> bool {
         let player = state.player();
         let path = state.playing().current_path().map(str::to_owned);
         let media = path.as_deref().and_then(crate::playback::media_for);
-        match (media, player.playing && !player.live && !player.ended) {
+        match (media, player.playing && !player.live && !player.ended && !super::failed::is_failed(&state)) {
             (Some(media), true) if state.deck.is_some() => {
                 state.attempt = attempt;
                 if let Some(deck) = &mut state.deck {

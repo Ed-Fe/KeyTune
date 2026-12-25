@@ -147,6 +147,7 @@ enum Request {
     AddSubtitle { path: String, select: bool },
     AbLoop(Option<(i64, i64)>),
     HoldSilence(bool),
+    SuspendSilence(bool),
     Quit,
 }
 
@@ -301,6 +302,12 @@ impl Player {
     /// Segura o pular silêncio enquanto a passagem para a próxima se aproxima.
     pub fn hold_silence_skip(&self, held: bool) {
         self.send(Request::HoldSilence(held));
+    }
+
+    /// Suspende o pular silêncio durante a passagem, que manda na velocidade. Ao
+    /// contrário do `hold_silence_skip`, a mídia que abre depois não o solta.
+    pub fn suspend_silence_skip(&self, suspended: bool) {
+        self.send(Request::SuspendSilence(suspended));
     }
 }
 
@@ -476,6 +483,11 @@ impl Worker {
             Request::AbLoop(points) => self.ab_loop(points),
             Request::HoldSilence(held) => {
                 self.silence.hold(held);
+                self.apply_rate();
+                Ok(())
+            }
+            Request::SuspendSilence(suspended) => {
+                self.silence.suspend(suspended);
                 self.apply_rate();
                 Ok(())
             }

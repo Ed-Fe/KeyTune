@@ -544,6 +544,9 @@ impl App {
         let Some(path) = state.playing().current_path().map(str::to_owned) else { return false };
         // O endereço de um vídeo ainda teria de ser localizado.
         let Some(media) = media_for(&path) else { return false };
+        if crate::autodj::next_failed(&state) {
+            return false;
+        }
         state.attempt = Attempt {
             direction: attempt.direction,
             before: attempt.before.clone(),
@@ -588,6 +591,8 @@ impl App {
     fn abandon_crossfade(self: &Rc<Self>) {
         let (tab, ended) = {
             let mut state = self.state.borrow_mut();
+            // Sem isto o tick pediria a mesma faixa de novo, a cada meio segundo.
+            crate::autodj::remember_failed_next(&state);
             state.drop_next_track();
             (state.playing_tab, state.player().ended)
         };

@@ -18,6 +18,8 @@ use crate::app::{App, Attempt, Rows, focused_row, select_row};
 
 mod actions;
 mod dialog;
+mod failed;
+mod hold;
 mod jobs;
 mod menu;
 mod mix;
@@ -29,6 +31,7 @@ mod state;
 mod text;
 mod view;
 
+pub use failed::{is_failed as next_failed, remember as remember_failed_next};
 pub use mix::Prepared;
 /// Para a ponte dos plugins (`media.analyze`): a mesma análise do AutoDJ, com o mesmo cache.
 pub use prepare::{Youtube, analyze_media};
@@ -91,6 +94,7 @@ fn tick(app: &Rc<App>) {
         return;
     }
     mix::forget_stale(app);
+    hold::update(app);
     forget_closed_tabs(app);
     remember_played(app);
     jobs::maybe_prepare(app);
