@@ -364,6 +364,7 @@ impl App {
         // `change_selection` não avisa a troca: quem fala é esta função.
         self.ui.notebook.change_selection(tab);
         self.refresh_list(tab);
+        self.refresh_title();
         let is_screen = self.state.borrow().tabs.get(tab).is_some_and(Tab::is_screen);
         if !self.focus_equalizer(tab)
             && let Some(page) = self.page(tab)

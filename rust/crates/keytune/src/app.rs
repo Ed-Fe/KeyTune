@@ -532,11 +532,13 @@ impl App {
         }
     }
 
-    /// O nome da janela: o que está tocando.
+    /// O nome da janela: o que está tocando e, sem nada tocando, a tela que está à vista.
     pub fn refresh_title(&self) {
-        let title = match self.state.borrow().playing().current_label() {
-            Some(name) => format!("KeyTune — {name}"),
-            None => "KeyTune".to_owned(),
+        let visible = self.visible_tab();
+        let title = {
+            let state = self.state.borrow();
+            let screen = state.tabs.get(visible).filter(|tab| tab.is_screen()).map(|tab| tab.playlist.title.as_str());
+            crate::title::window_title(state.playing().current_label(), screen)
         };
         if self.ui.frame.get_title() != title {
             self.ui.frame.set_title(&title);

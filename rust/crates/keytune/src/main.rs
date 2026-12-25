@@ -58,6 +58,7 @@ mod tags;
 mod task_failures;
 mod task_progress;
 mod tasks;
+mod title;
 mod tray;
 mod updates;
 mod window;
