@@ -61,6 +61,32 @@ pub fn activate(locale_dir: &Path, language: &str) -> &'static str {
     active
 }
 
+/// O idioma do computador, quando a pessoa não escolheu um: as variáveis de ambiente de
+/// idioma ou, no Windows, o idioma do usuário. Vazio se não há nenhum.
+pub fn system_language() -> String {
+    ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
+        .or_else(platform_language)
+        .unwrap_or_default()
+}
+
+#[cfg(windows)]
+fn platform_language() -> Option<String> {
+    unsafe extern "system" {
+        fn GetUserDefaultLocaleName(name: *mut u16, size: i32) -> i32;
+    }
+    let mut name = [0u16; 85];
+    // SAFETY: o tamanho passado é o do vetor; a função escreve no máximo isso.
+    let length = unsafe { GetUserDefaultLocaleName(name.as_mut_ptr(), name.len() as i32) };
+    usize::try_from(length - 1).ok().filter(|length| *length > 0).map(|length| String::from_utf16_lossy(&name[..length]))
+}
+
+#[cfg(not(windows))]
+fn platform_language() -> Option<String> {
+    None
+}
+
 /// O idioma em uso.
 pub fn language() -> &'static str {
     *LANGUAGE.read().unwrap_or_else(|e| e.into_inner())

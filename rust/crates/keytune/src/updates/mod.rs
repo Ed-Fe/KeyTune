@@ -113,7 +113,7 @@ pub fn route_link(paths: &[String], folder: &Path) -> bool {
 fn warn_without_browser(folder: &Path) {
     let settings = keytune_core::settings::Settings::load(folder);
     let chosen = settings.text("language");
-    let language = if chosen.is_empty() { crate::system_language() } else { chosen.to_owned() };
+    let language = if chosen.is_empty() { keytune_core::i18n::system_language() } else { chosen.to_owned() };
     keytune_core::i18n::activate(&crate::locale_dir(), &language);
     show_error_box(&links::no_browser_message());
 }
