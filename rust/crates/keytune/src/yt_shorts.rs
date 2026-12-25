@@ -61,7 +61,7 @@ fn fresh(known: &[String], found: Vec<Video>) -> Vec<Video> {
 
 /// Os vídeos de uma página de shorts.
 fn videos_of(entries: Vec<Entry>) -> Vec<Video> {
-    entries.into_iter().filter_map(|entry| if let Entry::Video(video) = entry { Some(video) } else { None }).collect()
+    entries.into_iter().filter_map(|entry| if let Entry::Video(video, _) = entry { Some(video) } else { None }).collect()
 }
 
 /// A aba de Shorts: a que toca, se for ela, ou a primeira que houver.
@@ -241,7 +241,7 @@ mod tests {
     #[test]
     fn only_the_videos_of_a_page_are_shorts() {
         let entries = vec![
-            Entry::Video(short("aaaaaaaaaaa", "Gato", "")),
+            Entry::Video(short("aaaaaaaaaaa", "Gato", ""), Default::default()),
             Entry::folder(Node::Shorts, "Shorts"),
         ];
         assert_eq!(videos_of(entries).len(), 1);

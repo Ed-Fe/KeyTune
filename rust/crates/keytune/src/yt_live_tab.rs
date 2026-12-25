@@ -135,6 +135,8 @@ const MAX_NOTES: usize = 2000;
 struct Note {
     label: String,
     live: bool,
+    /// Onde a conta parou o vídeo, em segundos.
+    resume_seconds: u64,
 }
 
 pub(crate) fn locale() -> Locale {
@@ -165,15 +167,23 @@ pub(crate) fn store() -> &'static Store {
     STORE.get_or_init(Store::open_default)
 }
 
-fn remember_videos(videos: &[(&str, String, bool)]) {
+/// O que uma lista do KeyTube sabe de um vídeo: a linha com detalhes, se está no ar e onde a conta parou.
+pub(super) fn remember_note(id: &str, note: &yt_discover::Note) {
+    if note.is_empty() {
+        return;
+    }
     let mut table = lock(&VIDEOS);
     let table = table.get_or_insert_with(HashMap::new);
     if table.len() > MAX_NOTES {
         table.clear();
     }
-    for (id, label, live) in videos {
-        table.insert((*id).to_owned(), Note { label: label.clone(), live: *live });
-    }
+    let note = Note { label: note.label.clone(), live: note.live, resume_seconds: note.resume_seconds };
+    table.insert(id.to_owned(), note);
+}
+
+/// Onde a conta parou o vídeo, segundo a lista de onde ele veio: 0 quando não há o que retomar.
+pub(crate) fn resume_seconds(video: &Video) -> u64 {
+    lock(&VIDEOS).as_ref().and_then(|table| table.get(&video.id)).map_or(0, |note| note.resume_seconds)
 }
 
 /// A linha de um vídeo que veio das inscrições, com data, visualizações e se está no ar.
@@ -203,7 +213,12 @@ fn listed_items(page: Page<Listed>) -> Page<Item> {
         .filter_map(|entry| match entry {
             // Só o que o player abre: o identificador de um vídeo tem 11 letras.
             Listed::Video(video) if video.id.len() == 11 => {
-                seen.push((video.id.clone(), video.label(), video.live));
+                let note = yt_discover::Note {
+                    label: video.label(),
+                    live: video.live,
+                    resume_seconds: video.resume_seconds,
+                };
+                seen.push((video.id.clone(), note));
                 // Uma transmissão no ar não tem duração.
                 let duration_ms =
                     if video.live { 0 } else { i64::try_from(video.duration_seconds * 1000).unwrap_or(0) };
@@ -219,9 +234,9 @@ fn listed_items(page: Page<Listed>) -> Page<Item> {
             Listed::Channel(channel) => Some(Item::Live(Entry::Channel(channel))),
         })
         .collect();
-    let notes: Vec<(&str, String, bool)> =
-        seen.iter().map(|(id, label, live)| (id.as_str(), label.clone(), *live)).collect();
-    remember_videos(&notes);
+    for (id, note) in &seen {
+        remember_note(id, note);
+    }
     Page { items, has_more: page.has_more, next: page.next }
 }
 
@@ -1118,10 +1133,18 @@ mod tests {
         assert!(may_be_live(&video("zzzzzzzzzz1", 0, false)));
         assert!(!may_be_live(&video("zzzzzzzzzz2", 61_000, false)));
         assert!(!may_be_live(&video("zzzzzzzzzz3", 0, true)));
-        remember_videos(&[("zzzzzzzzzz4", "Gravado".to_owned(), false)]);
+        let note = |label: &str, live, resume_seconds| yt_discover::Note { label: label.to_owned(), live, resume_seconds };
+        remember_note("zzzzzzzzzz4", &note("Gravado", false, 0));
         assert!(!may_be_live(&video("zzzzzzzzzz4", 0, false)));
-        remember_videos(&[("zzzzzzzzzz5", "No ar".to_owned(), true)]);
+        remember_note("zzzzzzzzzz5", &note("No ar", true, 0));
         assert!(may_be_live(&video("zzzzzzzzzz5", 90_000, false)));
+        // O ponto em que a conta parou vem junto da linha; sem anotação, não há o que retomar.
+        remember_note("zzzzzzzzzz6", &note("Palestra", false, 754));
+        assert_eq!(resume_seconds(&video("zzzzzzzzzz6", 3_600_000, false)), 754);
+        assert_eq!(resume_seconds(&video("zzzzzzzzzz7", 3_600_000, false)), 0);
+        // Uma anotação vazia (a do yt-dlp) não apaga o que a lista já disse.
+        remember_note("zzzzzzzzzz6", &yt_discover::Note::default());
+        assert_eq!(resume_seconds(&video("zzzzzzzzzz6", 3_600_000, false)), 754);
     }
 
     #[test]

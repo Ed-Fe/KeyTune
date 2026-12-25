@@ -123,7 +123,10 @@ impl Item {
     /// Uma linha do KeyTube: vídeo, pasta, playlist ou item do YouTube Music.
     fn yt(entry: Entry) -> Self {
         match entry {
-            Entry::Video(video) => Self::Video(Box::new(video)),
+            Entry::Video(video, note) => {
+                yt_live_tab::remember_note(&video.id, &note);
+                Self::Video(Box::new(video))
+            }
             Entry::Folder { node, title, detail } => Self::folder(Folder::Yt(node), title, detail),
             Entry::Playlist { id, title, owner } => {
                 Self::folder(Folder::Videos(Source::List(yt_discover::playlist_url(&id))), title, owner)
@@ -1424,6 +1427,11 @@ impl App {
             // Uma pasta, um álbum ou um artista não tocam direto: Espaço entra neles.
             return self.activate(screen, true);
         };
+        for item in self.selected_items(screen) {
+            if let Item::Video(video) = &item {
+                crate::yt_resume::remember(self, video, yt_live_tab::resume_seconds(video));
+            }
+        }
         let tab = self.add_tab();
         {
             let playlist = &mut self.state.borrow_mut().tabs[tab].playlist;
@@ -1450,6 +1458,7 @@ impl App {
                     let key = podcasts::feed_key(&episode.feed_url);
                     saved.push((path, label, Some(key), serde_json::to_string(episode)));
                 }
+                Item::Video(video) => crate::yt_resume::remember(self, video, yt_live_tab::resume_seconds(video)),
                 _ => {}
             }
         }

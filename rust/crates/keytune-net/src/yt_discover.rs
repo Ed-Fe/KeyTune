@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use crate::account::Account;
 use crate::music::{self, Found};
 use crate::youtube::{self, Video};
+use crate::yt_subscriptions;
 use crate::{PAGE_SIZE, Page, youtubejs};
 
 /// O código que o YouTube Music usa para "Em alta no mundo todo".
@@ -219,10 +220,28 @@ pub fn level_title(node: &Node, row: &str) -> String {
     }
 }
 
+/// O que a lista diz de um vídeo além do título: a linha inteira, se está no ar e onde a conta parou.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Note {
+    /// "Clipe — YouTube · vídeo · Canal · ao vivo · 14:15 · 652 mil visualizações · há 2 dias".
+    pub label: String,
+    /// Uma transmissão que está no ar agora.
+    pub live: bool,
+    /// Onde a conta parou o vídeo, em segundos; 0 quando não há o que retomar.
+    pub resume_seconds: u64,
+}
+
+impl Note {
+    /// A anotação de um vídeo que veio sem detalhes (do yt-dlp): quem a lê usa a linha de sempre.
+    pub fn is_empty(&self) -> bool {
+        self.label.is_empty()
+    }
+}
+
 /// Uma linha de uma lista.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Entry {
-    Video(Video),
+    Video(Video, Note),
     /// Uma lista que se abre.
     Folder {
         node: Node,
@@ -392,7 +411,17 @@ pub fn parse_entry(entry: &Value) -> Option<Entry> {
         music::duration(&text(entry, "duration_text")).unwrap_or(0)
     };
     remember_owner(&id, &text(entry, "channel_id"));
-    Some(Entry::Video(Video { id, title, channel: owner, duration_ms, music: false }))
+    // A linha com ao vivo, duração, visualizações e data, e o ponto em que a conta parou: o mesmo
+    // que as listas das inscrições mostram.
+    let note = match yt_subscriptions::entry_from_json(entry) {
+        Some(yt_subscriptions::Entry::Video(listed)) => {
+            Note { label: listed.label(), live: listed.live, resume_seconds: listed.resume_seconds }
+        }
+        _ => Note::default(),
+    };
+    // Uma transmissão no ar não tem duração.
+    let duration_ms = if note.live { 0 } else { duration_ms };
+    Some(Entry::Video(Video { id, title, channel: owner, duration_ms, music: false }, note))
 }
 
 /// "12345 inscritos", quando o yt-dlp só dá o número.
@@ -459,7 +488,7 @@ fn search_videos(text: &str, start: usize, account: Option<&Account>, locale: &L
     ask("search", fields, start, account, locale).or_else(|_| {
         let page =
             youtube::list(&youtube::Source::Search(text.to_owned()), start).map_err(|error| error.to_string())?;
-        Ok(Page { items: page.items.into_iter().map(Entry::Video).collect(), has_more: page.has_more, next: None })
+        Ok(Page { items: page.items.into_iter().map(|video| Entry::Video(video, Note::default())).collect(), has_more: page.has_more, next: None })
     })
 }
 
@@ -471,7 +500,7 @@ fn browse(body: Value, account: Option<&Account>) -> Result<Value, String> {
 /// Os shorts que vêm depois de `media_url`, o último que a conta viu: a sequência continua de onde parou.
 pub fn shorts_after(media_url: &str, account: &Account, locale: &Locale) -> Result<Vec<Video>, String> {
     let page = ask("shorts_after", json!({ "media_url": media_url }), 0, Some(account), locale)?;
-    Ok(page.items.into_iter().filter_map(|entry| if let Entry::Video(video) = entry { Some(video) } else { None }).collect())
+    Ok(page.items.into_iter().filter_map(|entry| if let Entry::Video(video, _) = entry { Some(video) } else { None }).collect())
 }
 
 /// Uma lista que o YouTube Music entrega inteira.
@@ -622,7 +651,7 @@ mod tests {
 
     fn video_of(entry: &Value) -> Video {
         match parse_entry(entry) {
-            Some(Entry::Video(video)) => video,
+            Some(Entry::Video(video, _)) => video,
             other => panic!("não é vídeo: {other:?}"),
         }
     }
@@ -639,6 +668,43 @@ mod tests {
             ("dQw4w9WgXcQ", "Clipe", "Canal")
         );
         assert_eq!((video.duration_ms, video.music), (212_000, false));
+    }
+
+    fn note_of(entry: &Value) -> Note {
+        match parse_entry(entry) {
+            Some(Entry::Video(_, note)) => note,
+            other => panic!("não é vídeo: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_video_row_says_live_views_and_date_and_where_the_account_stopped() {
+        let entry = json!({
+            "id": "dQw4w9WgXcQ", "title": "Palestra", "channel": "Canal", "duration": 3600.0,
+            "view_count_text": "652 mil visualizações", "published": "há 2 dias", "watched_percent": 25.0,
+        });
+        let note = note_of(&entry);
+        assert_eq!(note.label, "Palestra — YouTube · vídeo · Canal · 1:00:00 · 652 mil visualizações · há 2 dias");
+        assert_eq!((note.live, note.resume_seconds), (false, 900));
+        // Nem começado nem terminado: não há o que retomar.
+        let started = json!({ "id": "dQw4w9WgXcQ", "title": "A", "duration": 600.0, "watched_percent": 0.0 });
+        assert_eq!(note_of(&started).resume_seconds, 0);
+        let finished = json!({ "id": "dQw4w9WgXcQ", "title": "A", "duration": 600.0, "watched_percent": 100.0 });
+        assert_eq!(note_of(&finished).resume_seconds, 0);
+    }
+
+    #[test]
+    fn a_live_stream_is_marked_and_has_no_duration_or_resume() {
+        let entry = json!({
+            "id": "dQw4w9WgXcQ", "title": "Jornal", "channel": "Canal", "live_status": "is_live",
+            "duration": 120.0, "watched_percent": 40.0, "view_count_number_text": "1,2 mil",
+        });
+        let note = note_of(&entry);
+        assert!(note.live);
+        assert_eq!(note.resume_seconds, 0);
+        assert!(note.label.contains("ao vivo"), "{}", note.label);
+        assert!(note.label.contains("1,2 mil visualizações"), "{}", note.label);
+        assert_eq!(video_of(&entry).duration_ms, 0);
     }
 
     #[test]
