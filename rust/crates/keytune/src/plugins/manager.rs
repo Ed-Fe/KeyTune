@@ -17,7 +17,7 @@ use keytune_plugins::marketplace::MarketplaceEntry;
 use keytune_plugins::portable_archive::{InactivePackage, list_inactive, supports_portable_view};
 use keytune_plugins::portable_runtime::PortableRuntime;
 use keytune_plugins::registry::InstalledPlugin;
-use keytune_plugins::service::{PluginService, unsupported_isolation};
+use keytune_plugins::service::{PluginService, python_only_state, unsupported_isolation};
 use keytune_plugins::summary;
 use keytune_plugins::workflow::{self, LocalPackage, PendingPython, PortableSource};
 use wxdragon::prelude::*;
@@ -81,6 +81,8 @@ struct Manager {
     catalog: RefCell<Catalog>,
     poll: Timer<Dialog>,
     watching: RefCell<Option<Watch>>,
+    /// Há um trabalho em segundo plano (ou um plugin ligando): só um de cada vez.
+    busy: Cell<bool>,
     closed: Cell<bool>,
 }
 
@@ -147,6 +149,7 @@ pub fn show(app: &Rc<App>) {
         catalog: RefCell::new(Catalog::default()),
         poll: Timer::new(&dialog),
         watching: RefCell::new(None),
+        busy: Cell::new(false),
         closed: Cell::new(false),
     });
     manager.bind();
@@ -176,7 +179,7 @@ impl Manager {
         let changed = self.clone();
         self.list.on_item_deselected(move |_| changed.update_buttons());
         let activated = self.clone();
-        self.list.on_item_activated(move |_| activated.open_selected());
+        self.list.on_item_activated(move |_| activated.activate_selected());
         let weak = Rc::downgrade(self);
         self.poll.on_tick(move |_| {
             if let Some(manager) = weak.upgrade() {
@@ -187,6 +190,43 @@ impl Manager {
 
     fn app(&self) -> Option<Rc<App>> {
         crate::app::current()
+    }
+
+    /// Se já há um trabalho em andamento, avisa para esperar. `true` quando deve parar.
+    fn occupied(&self) -> bool {
+        if !self.busy.get() {
+            return false;
+        }
+        if let Some(app) = self.app() {
+            app.announce(tr("Aguarde um momento."), Notice::Progress);
+        }
+        true
+    }
+
+    /// Roda `job` em segundo plano e entrega o resultado a `done`, na tela. Se a janela
+    /// já foi fechada, o resultado é descartado.
+    fn work<R: Send + 'static>(
+        self: &Rc<Self>,
+        name: &str,
+        job: impl FnOnce() -> R + Send + 'static,
+        done: impl FnOnce(&Rc<Manager>, R) + 'static,
+    ) {
+        let Some(app) = self.app() else { return };
+        self.busy.set(true);
+        let manager = self.clone();
+        app.in_background(name, job, move |_, result| {
+            manager.busy.set(false);
+            if !manager.closed.get() {
+                done(&manager, result);
+            }
+        });
+    }
+
+    /// Diz em voz alta que algo demorado começou.
+    fn announce_wait(&self) {
+        if let Some(app) = self.app() {
+            app.announce(tr("Aguarde um momento."), Notice::Progress);
+        }
     }
 
     fn selected_row(&self) -> Option<Row> {
@@ -215,6 +255,7 @@ impl Manager {
             Row::Installed(plugin) => plugin,
         };
         match self.service.status(&plugin.manifest.id) {
+            Some(status) if status.error == unsupported_isolation() => python_only_state(),
             Some(status) if !status.error.is_empty() => tr("Falhou"),
             Some(status) if status.has_process && !status.ready => tr("Inicializando"),
             _ if plugin.enabled => tr("Ativado"),
@@ -258,7 +299,24 @@ impl Manager {
         self.update_buttons();
     }
 
+    /// Enter na lista: abre o plugin; se não der para abrir, diz por quê.
+    fn activate_selected(self: &Rc<Self>) {
+        let Some(row @ Row::Portable(_)) = self.selected_row() else { return };
+        if self.can_open(&row) {
+            return self.open_selected();
+        }
+        let reason = if self.runtime_available {
+            tr("Plugin instalado, mas ainda não pode ser aberto nesta versão do KeyTune.")
+        } else {
+            tr("Plugin instalado. O runtime portátil não está disponível nesta versão do Windows.")
+        };
+        message::info(&self.dialog, &reason);
+    }
+
     fn open_selected(self: &Rc<Self>) {
+        if self.occupied() {
+            return;
+        }
         let Some(row) = self.selected_row() else { return };
         if !self.can_open(&row) {
             return;
@@ -286,6 +344,9 @@ impl Manager {
     // --- Ativar e desativar -------------------------------------------------------------
 
     fn toggle_selected(self: &Rc<Self>) {
+        if self.occupied() {
+            return;
+        }
         let Some(Row::Installed(plugin)) = self.selected_row() else { return };
         let enable = !plugin.enabled;
         if enable {
@@ -312,12 +373,8 @@ impl Manager {
             self.start_plugin(plugin.manifest.id.clone());
             return;
         }
-        let Some(app) = self.app() else { return };
-        let (service, id, manager) = (self.service.clone(), plugin.manifest.id.clone(), self.clone());
-        app.in_background("plugin-stop", move || service.stop(&id), move |_, ()| {
-            if manager.closed.get() {
-                return;
-            }
+        let (service, id) = (self.service.clone(), plugin.manifest.id.clone());
+        self.work("plugin-stop", move || service.stop(&id), |manager, ()| {
             manager.refresh(None);
             message::info(&manager.dialog, &tr("A alteração foi aplicada."));
         });
@@ -325,18 +382,23 @@ impl Manager {
 
     /// Liga o plugin em segundo plano e acompanha até ele ficar pronto ou falhar.
     fn start_plugin(self: &Rc<Self>, plugin_id: String) {
-        let Some(app) = self.app() else { return };
-        let Some(installed) = self.service.discover().into_iter().find(|plugin| plugin.manifest.id == plugin_id) else { return };
-        let (service, manager) = (self.service.clone(), self.clone());
-        app.in_background("plugin-start", move || service.start(&installed), move |_, status| {
-            if manager.closed.get() {
-                return;
+        let service = self.service.clone();
+        let id = plugin_id.clone();
+        let job = move || service.discover().into_iter().find(|plugin| plugin.manifest.id == id).map(|plugin| service.start(&plugin));
+        self.work("plugin-start", job, move |manager, status| {
+            let Some(status) = status else { return manager.refresh(None) };
+            if status.unsupported() {
+                // Fica ativado para a versão em Python; aqui só se avisa.
+                manager.refresh(None);
+                return message::info(&manager.dialog, &status.error);
             }
             if !status.error.is_empty() {
                 return manager.fail_start(&plugin_id, &status.error);
             }
             manager.refresh(None);
             if status.has_process {
+                // Segue ocupado até o plugin dizer que está pronto (ou falhar).
+                manager.busy.set(true);
                 *manager.watching.borrow_mut() = Some(Watch { plugin_id, attempts: START_CHECKS });
                 manager.poll.start(100, false);
             } else {
@@ -348,12 +410,14 @@ impl Manager {
     /// Chamada a cada 100 ms enquanto um plugin recém-ligado não diz que está pronto.
     fn check_start(self: &Rc<Self>) {
         let Some(mut watch) = self.watching.borrow_mut().take() else {
+            self.busy.set(false);
             return self.poll.stop();
         };
         let status = self.service.status(&watch.plugin_id);
         let error = match &status {
             Some(status) if status.ready => {
                 self.poll.stop();
+                self.busy.set(false);
                 self.refresh(None);
                 message::info(&self.dialog, &tr("O plugin foi ativado."));
                 return;
@@ -366,6 +430,7 @@ impl Manager {
         match error {
             Some(error) => {
                 self.poll.stop();
+                self.busy.set(false);
                 self.fail_start(&watch.plugin_id, &error);
             }
             None => {
@@ -377,26 +442,16 @@ impl Manager {
 
     /// O plugin não ligou: para o processo, desativa e tira as permissões dadas.
     fn fail_start(self: &Rc<Self>, plugin_id: &str, error: &str) {
-        let Some(app) = self.app() else { return };
-        let (service, id, error, manager) = (self.service.clone(), plugin_id.to_owned(), error.to_owned(), self.clone());
-        app.in_background(
-            "plugin-stop",
-            {
-                let (service, id) = (service.clone(), id.clone());
-                move || {
-                    service.stop(&id);
-                    service.registry().update(&id, false, &Default::default())
-                }
-            },
-            move |_, _| {
-                if manager.closed.get() {
-                    return;
-                }
-                manager.refresh(None);
-                let text = tr!("O plugin não iniciou e voltou a ficar desativado: {error}", error = error);
-                message::error(&manager.dialog, &text);
-            },
-        );
+        let (service, id, error) = (self.service.clone(), plugin_id.to_owned(), error.to_owned());
+        let job = move || {
+            service.stop(&id);
+            let _ = service.registry().update(&id, false, &Default::default());
+        };
+        self.work("plugin-stop", job, move |manager, ()| {
+            manager.refresh(None);
+            let text = tr!("O plugin não iniciou e voltou a ficar desativado: {error}", error = error);
+            message::error(&manager.dialog, &text);
+        });
     }
 
     // --- Instalar -----------------------------------------------------------------------
@@ -407,15 +462,13 @@ impl Manager {
     }
 
     fn install_package(self: &Rc<Self>) {
+        if self.occupied() {
+            return;
+        }
         let wildcard = tr("Plugin do KeyTune (*.ktplugin)|*.ktplugin|Todos os arquivos|*.*");
         let Some(path) = dialogs::open_file(&self.dialog, &tr("Instalar pacote de plugin"), &wildcard) else { return };
-        let Some(app) = self.app() else { return };
-        app.announce(tr("Aguarde um momento."), Notice::Progress);
-        let manager = self.clone();
-        app.in_background("plugin-inspect", move || workflow::inspect_local(path.as_ref()), move |_, result| {
-            if manager.closed.get() {
-                return;
-            }
+        self.announce_wait();
+        self.work("plugin-inspect", move || workflow::inspect_local(path.as_ref()), move |manager, result| {
             let source = tr("Pacote local selecionado");
             match result {
                 Ok(LocalPackage::Python(pending)) => manager.confirm_python(pending, source, None),
@@ -437,30 +490,21 @@ impl Manager {
             }
             return;
         }
-        let Some(app) = self.app() else { return };
-        app.announce(tr("Aguarde um momento."), Notice::Progress);
-        let (service, manager) = (self.service.clone(), self.clone());
+        self.announce_wait();
+        let service = self.service.clone();
         let title = if reopen.is_some() { tr("Marketplace de plugins") } else { message::title() };
-        app.in_background(
-            "plugin-install",
-            move || {
-                let result = workflow::install_python(&service, &pending);
-                pending.discard();
-                result
-            },
-            move |_, result| {
-                if manager.closed.get() {
-                    return;
-                }
-                match result {
-                    Ok(manifest) => {
-                        manager.refresh(Some((false, manifest.id.clone())));
-                        manager.start_plugin(manifest.id);
-                    }
-                    Err(error) => manager.install_failed(&title, &error),
-                }
-            },
-        );
+        let job = move || {
+            let result = workflow::install_python(&service, &pending);
+            pending.discard();
+            result
+        };
+        self.work("plugin-install", job, move |manager, result| match result {
+            Ok(manifest) => {
+                manager.refresh(Some((false, manifest.id.clone())));
+                manager.start_plugin(manifest.id);
+            }
+            Err(error) => manager.install_failed(&title, &error),
+        });
     }
 
     /// Mostra o que há no pacote portátil e, aprovado, guarda sem ativar nada.
@@ -488,26 +532,19 @@ impl Manager {
             }
             return;
         }
-        let Some(app) = self.app() else { return };
-        let (store, manager, replace) = (self.store.clone(), self.clone(), old.map(|old| old.sha256));
+        let (store, replace) = (self.store.clone(), old.map(|old| old.sha256));
         let marketplace = reopen.is_some();
-        app.in_background(
-            "plugin-install",
-            move || workflow::store_portable(&from, &store, &package, replace.as_deref()),
-            move |_, result| {
-                if manager.closed.get() {
-                    return;
+        let job = move || workflow::store_portable(&from, &store, &package, replace.as_deref());
+        self.work("plugin-install", job, move |manager, result| {
+            manager.refresh(None);
+            match result {
+                Ok(installed) => manager.portable_installed(&installed),
+                Err(error) => {
+                    let title = if marketplace { tr("Marketplace de plugins") } else { message::title() };
+                    manager.install_failed(&title, &error)
                 }
-                manager.refresh(None);
-                match result {
-                    Ok(installed) => manager.portable_installed(&installed),
-                    Err(error) => {
-                        let title = if marketplace { tr("Marketplace de plugins") } else { message::title() };
-                        manager.install_failed(&title, &error)
-                    }
-                }
-            },
-        );
+            }
+        });
     }
 
     fn portable_installed(&self, installed: &InactivePackage) {
@@ -527,43 +564,36 @@ impl Manager {
     // --- Remover ------------------------------------------------------------------------
 
     fn remove_selected(self: &Rc<Self>) {
+        if self.occupied() {
+            return;
+        }
         let Some(row) = self.selected_row() else { return };
         let question = tr!("Remover o plugin {name}? Os dados e ajustes privados serão preservados.", name = row.manifest().name);
         if !message::ask_no_default(&self.dialog, &tr("Remover plugin"), &question, MessageDialogStyle::IconWarning) {
             return;
         }
-        let Some(app) = self.app() else { return };
-        let (service, store, manager) = (self.service.clone(), self.store.clone(), self.clone());
-        app.in_background(
-            "plugin-remove",
-            move || match &row {
-                Row::Portable(package) => workflow::remove_portable(&store, package),
-                Row::Installed(plugin) => workflow::remove_plugin(&service, &plugin.manifest.id),
-            },
-            move |_, result| {
-                if manager.closed.get() {
-                    return;
-                }
-                if let Err(error) = result {
-                    let text = tr!("Não foi possível remover o plugin: {error}", error = error);
-                    message::error(&manager.dialog, &text);
-                }
-                manager.refresh(None);
-            },
-        );
+        let (service, store) = (self.service.clone(), self.store.clone());
+        let job = move || match &row {
+            Row::Portable(package) => workflow::remove_portable(&store, package),
+            Row::Installed(plugin) => workflow::remove_plugin(&service, &plugin.manifest.id),
+        };
+        self.work("plugin-remove", job, |manager, result| {
+            if let Err(error) = result {
+                let text = tr!("Não foi possível remover o plugin: {error}", error = error);
+                message::error(&manager.dialog, &text);
+            }
+            manager.refresh(None);
+        });
     }
 
     // --- Marketplace --------------------------------------------------------------------
 
     fn open_marketplace(self: &Rc<Self>) {
-        let Some(app) = self.app() else { return };
-        self.marketplace.enable(false);
-        app.announce(tr("Aguarde um momento."), Notice::Progress);
-        let manager = self.clone();
-        app.in_background("plugin-catalog", workflow::load_catalogs, move |_, (entries, warnings)| {
-            if manager.closed.get() {
-                return;
-            }
+        if self.occupied() {
+            return;
+        }
+        self.announce_wait();
+        self.work("plugin-catalog", workflow::load_catalogs, |manager, (entries, warnings)| {
             *manager.catalog.borrow_mut() = Catalog { entries, warnings };
             manager.present_marketplace(None);
         });
@@ -582,7 +612,6 @@ impl Manager {
 
     /// Mostra o catálogo já carregado. `selected` é o plugin que já vem marcado.
     fn present_marketplace(self: &Rc<Self>, selected: Option<(String, String)>) {
-        self.marketplace.enable(true);
         let (entries, warnings) = {
             let catalog = self.catalog.borrow();
             (catalog.entries.clone(), catalog.warnings.clone())
@@ -592,46 +621,33 @@ impl Manager {
         if let Some(error) = summary::windows_entry_issue(&entry) {
             return message::warning_titled(&self.dialog, &tr("Marketplace de plugins"), &error);
         }
-        let Some(app) = self.app() else { return };
-        self.marketplace.enable(false);
-        app.announce(tr("Baixando..."), Notice::Downloads);
-        let manager = self.clone();
-        if entry.runtime == "javascript" {
-            app.in_background("plugin-download", move || workflow::download_portable(&entry), move |_, result| {
-                if manager.closed.get() {
-                    return;
-                }
-                manager.marketplace.enable(true);
-                match result {
-                    Ok(review) => {
-                        let selected = Some(("javascript".to_owned(), review.package.manifest.id.clone()));
-                        let (package, source) = (review.package.clone(), tr("Marketplace de plugins portáteis"));
-                        manager.review_portable(package, source, PortableSource::Review(Box::new(review)), selected);
-                    }
-                    Err(error) => manager.marketplace_failed(&error),
-                }
-            });
-        } else {
-            let verified = entry.verified;
-            let selected = Some((entry.runtime.clone(), entry.id.clone()));
-            app.in_background("plugin-download", move || workflow::download_python(&entry), move |_, result| {
-                if manager.closed.get() {
-                    return;
-                }
-                manager.marketplace.enable(true);
-                match result {
-                    Ok(pending) => {
-                        let source = if verified {
-                            tr("Marketplace — revisão do catálogo: revisado")
-                        } else {
-                            tr("Marketplace — revisão do catálogo: pendente")
-                        };
-                        manager.confirm_python(pending, source, selected);
-                    }
-                    Err(error) => manager.marketplace_failed(&error),
-                }
-            });
+        if let Some(app) = self.app() {
+            app.announce(tr("Baixando..."), Notice::Progress);
         }
+        if entry.runtime == "javascript" {
+            self.work("plugin-download", move || workflow::download_portable(&entry), |manager, result| match result {
+                Ok(review) => {
+                    let selected = Some(("javascript".to_owned(), review.package.manifest.id.clone()));
+                    let (package, source) = (review.package.clone(), tr("Marketplace de plugins portáteis"));
+                    manager.review_portable(package, source, PortableSource::Review(Box::new(review)), selected);
+                }
+                Err(error) => manager.marketplace_failed(&error),
+            });
+            return;
+        }
+        let verified = entry.verified;
+        let selected = Some((entry.runtime.clone(), entry.id.clone()));
+        self.work("plugin-download", move || workflow::download_python(&entry), move |manager, result| match result {
+            Ok(pending) => {
+                let source = if verified {
+                    tr("Marketplace — revisão do catálogo: revisado")
+                } else {
+                    tr("Marketplace — revisão do catálogo: pendente")
+                };
+                manager.confirm_python(pending, source, selected);
+            }
+            Err(error) => manager.marketplace_failed(&error),
+        });
     }
 
     fn marketplace_failed(&self, error: &str) {

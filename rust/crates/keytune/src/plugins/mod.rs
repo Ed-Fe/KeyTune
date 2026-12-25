@@ -18,10 +18,10 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use keytune_plugins::python::PythonLauncher;
-use keytune_plugins::service::PluginService;
+use keytune_plugins::service::{PluginService, unsupported_isolation};
 use std::sync::Arc;
 
-use crate::app::App;
+use crate::app::{App, Notice};
 
 /// O estado dos plugins na thread da tela.
 #[derive(Default)]
@@ -75,7 +75,14 @@ pub fn start(app: &Rc<App>) {
     let service = PluginService::new(&storage, host, launcher);
     with_state(|state| state.service = Some(service.clone()));
     // Iniciar processos e procurar o Python é lento: nada disso roda na thread da tela.
-    app.in_background("plugins-start", move || service.start_enabled(), |_app, _started| {});
+    app.in_background("plugins-start", move || service.start_enabled(), |app, started| {
+        // Um plugin que só roda na versão em Python é esperado; o que falta nesta máquina (o
+        // Python) a pessoa precisa saber, uma vez só.
+        let missing = started.iter().find(|(_, status)| status.unsupported() && status.error != unsupported_isolation());
+        if let Some((_, status)) = missing {
+            app.announce(status.error.clone(), Notice::Errors);
+        }
+    });
     app.every(500, events::tick);
 }
 

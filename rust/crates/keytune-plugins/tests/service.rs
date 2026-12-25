@@ -319,6 +319,29 @@ fn a_plugin_that_only_runs_in_the_python_version_is_left_enabled() {
     assert!(fixture.enabled(), "o registro é compartilhado com a versão em Python");
     assert!(fixture.log().is_empty());
     assert!(fixture.host.failed.lock().unwrap().is_empty());
+    assert!(status.unsupported());
+}
+
+/// Sem programa para abrir o processo (por exemplo, sem Python) o plugin não está quebrado.
+struct NoProgram;
+
+impl Launcher for NoProgram {
+    fn command(&self, _installed: &InstalledPlugin) -> Result<Command, String> {
+        Err("sem Python nesta máquina".to_owned())
+    }
+}
+
+#[test]
+fn a_machine_without_the_program_to_run_a_plugin_does_not_disable_it() {
+    let fixture = fixture("echo", json!({}));
+    let service = PluginService::new(fixture.folder.path(), fixture.host.clone(), Arc::new(NoProgram));
+    let plugin = service.discover().remove(0);
+    service.registry().update(ID, true, &plugin.manifest.permissions).unwrap();
+    let status = service.start(&service.discover().remove(0));
+    assert_eq!(status.error, "sem Python nesta máquina");
+    assert!(status.unsupported() && !status.has_process);
+    assert!(fixture.enabled(), "o registro é compartilhado com a versão em Python");
+    assert!(fixture.host.failed.lock().unwrap().is_empty());
 }
 
 #[test]

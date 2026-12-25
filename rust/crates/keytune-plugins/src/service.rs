@@ -59,6 +59,16 @@ pub struct RuntimeStatus {
     pub error: String,
     pub ready: bool,
     pub has_process: bool,
+    /// Não rodou por causa desta máquina ou desta versão (sem Python, plugin que só roda na
+    /// versão em Python): o plugin não está quebrado e continua ativado no registro.
+    pub unavailable: bool,
+}
+
+impl RuntimeStatus {
+    /// O plugin não pôde rodar aqui, mas nada foi desativado.
+    pub fn unsupported(&self) -> bool {
+        self.unavailable
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,6 +92,7 @@ struct Runtime {
     startup_changed: Condvar,
     stopping: AtomicBool,
     error: Mutex<String>,
+    unavailable: AtomicBool,
     contributions: Mutex<Contributions>,
 }
 
@@ -95,6 +106,7 @@ impl Runtime {
             startup_changed: Condvar::new(),
             stopping: AtomicBool::new(false),
             error: Mutex::new(String::new()),
+            unavailable: AtomicBool::new(false),
             contributions: Mutex::new(Contributions::default()),
         })
     }
@@ -135,6 +147,7 @@ impl Runtime {
             error: self.error(),
             ready: *lock(&self.startup) == Startup::Ready,
             has_process: lock(&self.child).is_some(),
+            unavailable: self.unavailable.load(Ordering::SeqCst),
         }
     }
 }
@@ -258,7 +271,10 @@ impl PluginService {
             let (message, destructive) = match error {
                 StartError::Failed(message) => (message, true),
                 // Um plugin que só roda na versão em Python não é defeituoso: continua ativado lá.
-                StartError::Unsupported(message) => (message, false),
+                StartError::Unsupported(message) => {
+                    runtime.unavailable.store(true, Ordering::SeqCst);
+                    (message, false)
+                }
             };
             *lock(&runtime.error) = message.clone();
             runtime.set_startup(Startup::Failed);
@@ -311,6 +327,11 @@ enum StartError {
     Failed(String),
     /// Só funciona na versão em Python: nada é gravado nem desativado.
     Unsupported(String),
+}
+
+/// A coluna "Estado" de um plugin que roda dentro do processo do player.
+pub fn python_only_state() -> String {
+    tr("Só na versão em Python")
 }
 
 /// A frase para um plugin que roda dentro do processo do player.
@@ -381,13 +402,13 @@ impl Inner {
         if installed.manifest.isolation != "process" {
             return Err(StartError::Unsupported(unsupported_isolation()));
         }
-        self.start_process(runtime).map_err(StartError::Failed)
+        self.start_process(runtime)
     }
 
-    fn start_process(self: &Arc<Self>, runtime: &Arc<Runtime>) -> Result<(), String> {
+    fn start_process(self: &Arc<Self>, runtime: &Arc<Runtime>) -> Result<(), StartError> {
         let installed = &runtime.installed;
         let data_directory = self.data_dir.join(&installed.manifest.id);
-        fs::create_dir_all(&data_directory).map_err(|error| error.to_string())?;
+        fs::create_dir_all(&data_directory).map_err(|error| StartError::Failed(error.to_string()))?;
         let context = json!({
             "plugin_id": installed.manifest.id,
             "plugin_path": installed.path.to_string_lossy(),
@@ -396,19 +417,20 @@ impl Inner {
             "api_version": API_VERSION,
             "permissions": permission_names(&installed.granted_permissions),
         });
-        let mut command = self.launcher.command(installed)?;
+        // Sem como abrir o processo (por exemplo, sem Python) o problema é desta máquina, não do plugin.
+        let mut command = self.launcher.command(installed).map_err(StartError::Unsupported)?;
         command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         crate::util::hide_window(&mut command);
-        let mut child = command.spawn().map_err(|error| error.to_string())?;
+        let mut child = command.spawn().map_err(|error| StartError::Unsupported(error.to_string()))?;
         let (Some(stdin), Some(stdout), Some(stderr)) = (child.stdin.take(), child.stdout.take(), child.stderr.take()) else {
             let _ = child.kill();
-            return Err(tr("O processo do plugin não está disponível."));
+            return Err(StartError::Failed(tr("O processo do plugin não está disponível.")));
         };
         *lock(&runtime.child) = Some(child);
         let (sender, receiver) = mpsc::sync_channel::<String>(EVENT_QUEUE);
         *lock(&runtime.outbox) = Some(sender);
         self.send_message(runtime, &json!({"type": "start", "context": context}))
-            .map_err(|error| error.message)?;
+            .map_err(|error| StartError::Failed(error.message))?;
         thread::spawn(move || {
             let mut stdin = stdin;
             for line in receiver {
