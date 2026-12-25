@@ -30,14 +30,19 @@ pub fn write_json(path: &Path, value: &Value) -> io::Result<()> {
 ///
 /// Devolve `true` quando a cópia foi feita agora.
 pub fn backup_once(folder: &Path) -> io::Result<bool> {
-    const FILES: [&str; 7] = [
+    const FILES: [&str; 12] = [
         "settings.json",
         "session.json",
         "bookmarks.json",
         "smart_library.db",
         "smart_library.db-wal",
         "ytmusic_browser.json",
+        "ytmusic_cookies.txt",
         "youtube_music_feedback.json",
+        "youtube_notifications.json",
+        "link_router.json",
+        "autodj-analysis.db",
+        "autodj-analysis.db-wal",
     ];
     let backup = folder.join("backup-python");
     if backup.exists() || !FILES.iter().any(|name| folder.join(name).is_file()) {
@@ -84,5 +89,28 @@ mod tests {
         assert!(!backup_once(folder.path()).unwrap());
         let copy = fs::read_to_string(folder.path().join("backup-python/settings.json")).unwrap();
         assert_eq!(copy, "original");
+    }
+
+    #[test]
+    fn backup_copies_every_file_of_a_python_install_and_leaves_the_originals_alone() {
+        let folder = tempfile::tempdir().unwrap();
+        let python_files = [
+            ("settings.json", "{\"language\": \"en\"}"),
+            ("session.json", "{}"),
+            ("ytmusic_cookies.txt", "# Netscape"),
+            ("youtube_notifications.json", "[]"),
+            ("link_router.json", "{\"prog_id\": \"MSEdgeHTM\"}"),
+            ("autodj-analysis.db", "sqlite"),
+        ];
+        for (name, content) in python_files {
+            fs::write(folder.path().join(name), content).unwrap();
+        }
+        assert!(backup_once(folder.path()).unwrap());
+        for (name, content) in python_files {
+            assert_eq!(fs::read_to_string(folder.path().join(name)).unwrap(), content, "{name} mudou");
+            assert_eq!(fs::read_to_string(folder.path().join("backup-python").join(name)).unwrap(), content, "{name}");
+        }
+        // A pasta de cópia não fica pela metade.
+        assert!(!folder.path().join("backup-python.tmp").exists());
     }
 }
