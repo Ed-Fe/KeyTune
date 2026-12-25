@@ -13,11 +13,45 @@ use crate::constants::{
 };
 use crate::i18n::tr;
 use crate::paths::{basename, display_name, file_stem};
-use crate::pyvalue::{float, int, string_or_empty, truthy};
+use crate::pyvalue::{float, in_order, int, string_or_empty, truthy};
 
 /// Quantas faixas ouvidas no aleatório o comando Anterior consegue refazer.
 const SHUFFLE_HISTORY_LIMIT: usize = 200;
 const FOLDER_SORTS: [&str; 5] = ["name", "modified", "created", "type", "size"];
+
+/// A ordem das chaves de uma playlist no `session.json`, a de `PlaylistState.to_dict` no Python.
+const KEY_ORDER: [&str; 30] = [
+    "title",
+    "items",
+    "custom_queue",
+    "browser_item_labels",
+    "current_index",
+    "current_media_path",
+    "last_position_ms",
+    "was_playing",
+    "source_path",
+    "shuffle_enabled",
+    "repeat_mode",
+    "tab_type",
+    "folder_root_path",
+    "folder_current_path",
+    "folder_selected_path",
+    "folder_sort_by",
+    "folder_sort_descending",
+    "equalizer_custom",
+    "equalizer_enabled",
+    "equalizer_preset_id",
+    "playback_gain_db",
+    "autodj_session",
+    "autodj_source_title",
+    "autodj_source_items",
+    "autodj_source_labels",
+    "autodj_remaining_items",
+    "autodj_history",
+    "autodj_preparation_paused",
+    "autodj_settings",
+    "standalone_tab",
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direction {
@@ -876,7 +910,7 @@ impl Playlist {
     }
 
     pub fn to_value(&self) -> Value {
-        let mut data = json!({
+        let data = json!({
             "title": self.title,
             "items": self.items,
             "custom_queue": self.at.queue,
@@ -895,10 +929,13 @@ impl Playlist {
             "autodj_settings": self.autodj.to_value(),
             "standalone_tab": self.standalone_tab,
         });
-        if let Value::Object(map) = &mut data {
-            map.extend(self.carried.clone());
+        match data {
+            Value::Object(mut map) => {
+                map.extend(self.carried.clone());
+                Value::Object(in_order(map, &KEY_ORDER))
+            }
+            other => other,
         }
-        data
     }
 
     /// Ordem e histórico, para os testes compararem com o Python.

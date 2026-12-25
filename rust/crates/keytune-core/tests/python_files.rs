@@ -209,6 +209,62 @@ fn the_radio_recents_are_cleaned_like_python_restores_them() {
     assert!(Session::load(folder.path()).unwrap().radio_recent().is_empty());
 }
 
+fn key_order(value: &Value) -> Vec<&str> {
+    value.as_object().unwrap().keys().map(String::as_str).collect()
+}
+
+const PYTHON_SESSION_ORDER: [&str; 9] = [
+    "selected_tab",
+    "volume",
+    "monitor_volume",
+    "playback_rate",
+    "pitch_semitones",
+    "playlists",
+    "explorer",
+    "youtube_music_radio_recent_video_ids",
+    "window_size",
+];
+
+#[test]
+fn a_session_read_and_saved_again_is_the_same_file_python_wrote() {
+    for name in ["python_session.json", "python_session_no_window.json"] {
+        let folder = folder_with_python_session(name);
+        Session::load(folder.path()).unwrap().save(folder.path()).unwrap();
+        let text = |bytes: Vec<u8>| String::from_utf8(bytes).unwrap().replace("\r\n", "\n");
+        let saved = fs::read(folder.path().join("session.json")).unwrap();
+        assert_eq!(text(saved), text(example(name)), "{name}");
+    }
+}
+
+#[test]
+fn a_session_is_saved_with_the_keys_in_the_order_python_writes_them() {
+    // A ordem em que o programa preenche a sessão (`save_session`) não é a do Python.
+    let mut session = Session::default();
+    session.set("volume", 65);
+    session.set("monitor_volume", 40);
+    session.set("playback_rate", 1.0);
+    session.set("pitch_semitones", 0);
+    session.set("explorer", json!({"visible": false}));
+    session.set("selected_tab", 1);
+    session.set("window_size", vec![1000, 700]);
+    session.write_radio_recent();
+    session.set_playlists([]);
+    // A chave tirada e posta de novo vai para o fim da lista de quem as guarda.
+    session.remove("window_size");
+    session.set("window_size", vec![1000, 700]);
+    let folder = tempfile::tempdir().unwrap();
+    session.save(folder.path()).unwrap();
+    let saved = saved_session(folder.path());
+    assert_eq!(key_order(&saved), PYTHON_SESSION_ORDER);
+
+    // Sem tamanho de janela, ou com uma chave que esta versão não conhece, a ordem se mantém.
+    session.remove("window_size");
+    session.set("chave_nova", true);
+    session.save(folder.path()).unwrap();
+    let saved = saved_session(folder.path());
+    assert_eq!(key_order(&saved), [&PYTHON_SESSION_ORDER[..8], &["chave_nova"]].concat());
+}
+
 #[test]
 fn a_saved_session_always_carries_the_radio_recents_and_the_window_only_when_asked() {
     // Sem a opção de lembrar o tamanho, o Python grava a sessão sem `window_size`: o que veio de
