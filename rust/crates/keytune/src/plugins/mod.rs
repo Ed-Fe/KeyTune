@@ -31,8 +31,6 @@ pub(crate) struct State {
     entries: Vec<items::Entry>,
     /// Qual `entries` cada item de menu aciona, na ordem dos ids.
     actions: Vec<usize>,
-    last_media: Option<String>,
-    last_tab: Option<usize>,
     /// O gerenciador está aberto e avisa sozinho quando um plugin falha ao ligar.
     manager_open: bool,
 }
@@ -90,7 +88,16 @@ pub fn start(app: &Rc<App>) {
             }
         },
     );
-    app.every(500, events::tick);
+}
+
+/// Uma mídia acabou de abrir (ou a passagem para ela começou): conta aos plugins.
+pub fn media_changed(app: &App) {
+    events::media_changed(app);
+}
+
+/// A pessoa trocou de aba: conta aos plugins.
+pub fn tab_changed(index: usize) {
+    events::tab_changed(index);
 }
 
 /// Chamada ao fechar o programa, antes de o som ser solto.

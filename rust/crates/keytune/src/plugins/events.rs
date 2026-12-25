@@ -1,14 +1,12 @@
 //! Os eventos que o player conta aos plugins: `playback.media_changed` e `tab.changed`.
 //!
-//! O Python os dispara dentro do motor de reprodução e da troca de aba. Aqui um relógio
-//! compara o que está tocando e a aba à vista, o que dá o mesmo resultado sem tocar nesses
-//! módulos.
+//! O Python os dispara dentro do motor de reprodução (quando a mídia abre) e da troca de
+//! aba. Aqui o player chama estas funções nos mesmos lugares, então uma troca rápida de
+//! faixa nunca passa despercebida. Nada espera: o evento só entra na fila do plugin.
 
-use std::rc::Rc;
+use serde_json::{Value, json};
 
-use serde_json::json;
-
-use super::{service, with_state};
+use super::service;
 use crate::app::App;
 
 /// "Artista - Faixa" vira ("Faixa", "Artista"); outro nome fica só como título.
@@ -25,36 +23,33 @@ pub(super) fn title_and_artist(label: &str) -> (String, String) {
     (label, String::new())
 }
 
-/// Chamada a cada meio segundo, na thread da tela.
-pub fn tick(app: &Rc<App>) {
-    let Some(service) = service() else { return };
-    let tab = app.visible_tab();
-    let (media, label, playing_tab) = {
+/// O que o plugin recebe em `playback.media_changed`.
+fn media_payload(path: &str, label: &str, playlist_index: usize) -> Value {
+    let (title, artist) = title_and_artist(label);
+    json!({"media_path": path, "title": title, "artist": artist, "playlist_index": playlist_index})
+}
+
+/// O que o plugin recebe em `tab.changed`.
+fn tab_payload(index: usize) -> Value {
+    json!({"index": index})
+}
+
+/// Uma mídia acabou de abrir, ou a passagem para ela começou. Na thread da tela.
+pub fn media_changed(app: &App) {
+    let Some(service) = service().filter(|service| service.has_running()) else { return };
+    let payload = {
         let state = app.state.borrow();
-        let player = state.player();
-        let media = player.path.filter(|_| !player.loading);
+        let Some(path) = state.player().path else { return };
         let label = state.playing().current_label().unwrap_or_default().to_owned();
-        (media, label, state.playing_tab)
+        media_payload(&path, &label, state.playing_tab)
     };
-    let (changed_tab, changed_media) = with_state(|state| {
-        let changed_tab = state.last_tab.is_some_and(|last| last != tab);
-        state.last_tab = Some(tab);
-        let changed_media = media.as_ref().filter(|path| state.last_media.as_ref() != Some(*path)).cloned();
-        state.last_media = media;
-        (changed_tab, changed_media)
-    });
-    if !service.has_running() {
-        return;
-    }
-    if changed_tab {
-        service.emit("tab.changed", json!({"index": tab}));
-    }
-    if let Some(path) = changed_media {
-        let (title, artist) = title_and_artist(&label);
-        service.emit(
-            "playback.media_changed",
-            json!({"media_path": path, "title": title, "artist": artist, "playlist_index": playing_tab}),
-        );
+    service.emit("playback.media_changed", payload);
+}
+
+/// A pessoa trocou de aba. Na thread da tela.
+pub fn tab_changed(index: usize) {
+    if let Some(service) = service().filter(|service| service.has_running()) {
+        service.emit("tab.changed", tab_payload(index));
     }
 }
 
@@ -68,5 +63,15 @@ mod tests {
         assert_eq!(title_and_artist("  Banda —  Canção  longa "), ("Canção longa".to_owned(), "Banda".to_owned()));
         assert_eq!(title_and_artist("Só um nome"), ("Só um nome".to_owned(), String::new()));
         assert_eq!(title_and_artist(" - Sem artista"), (" - Sem artista".trim().to_owned(), String::new()));
+    }
+
+    #[test]
+    fn the_payloads_have_the_keys_of_the_python_events() {
+        let media = media_payload("C:\\musicas\\a.mp3", "Banda - Canção", 2);
+        assert_eq!(
+            media,
+            json!({"media_path": "C:\\musicas\\a.mp3", "title": "Canção", "artist": "Banda", "playlist_index": 2})
+        );
+        assert_eq!(tab_payload(3), json!({"index": 3}));
     }
 }

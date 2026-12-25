@@ -234,6 +234,7 @@ impl App {
                 self.show_playing_status();
                 self.refresh_time();
                 self.refresh_media_keys();
+                crate::plugins::media_changed(self);
                 self.announce_track(Duration::ZERO);
                 self.count_radio_click();
             }
@@ -597,6 +598,7 @@ impl App {
         }
         self.after_track_change(tab);
         self.show_playing_status();
+        crate::plugins::media_changed(self);
         // Só quando a passagem acabar: mexer no volume agora a cortaria.
         let wait_ms = crate::autodj::mix_wait_ms().unwrap_or_else(|| self.crossfade_ms());
         self.announce_track(Duration::from_millis(wait_ms.max(0) as u64));
