@@ -164,49 +164,6 @@ impl App {
         true
     }
 
-    fn show_item_menu(self: &Rc<Self>, tab: usize) {
-        let Some(page) = self.page(tab) else { return };
-        let mut menu = Menu::builder().build();
-        let commands = [
-            ("copy_selection", "Copiar seleção\tCtrl+C"),
-            ("copy_selection_path", "Copiar caminho da seleção"),
-            ("paste", "Colar\tCtrl+V"),
-            ("paste_without_playing", "Colar sem tocar\tCtrl+Shift+V"),
-            ("enqueue_item", "Adicionar à &Fila\tCtrl+Shift+F"),
-            ("edit_tags", "Editar tags...\tCtrl+I"),
-            ("convert_selection", "Converter seleção...\tCtrl+Shift+K"),
-            ("download_selection", "Baixar seleção...\tCtrl+Shift+B"),
-            ("remove_selected", "Remover seleção"),
-        ];
-        const FIRST: i32 = 7500;
-        for (index, (_, label)) in commands.iter().enumerate() {
-            menu.append(FIRST + index as i32, &tr(label), "", ItemKind::Normal);
-        }
-        crate::autodj::extend_item_menu(self, tab, &menu);
-        // Um vídeo do YouTube sozinho ganha os detalhes e os comentários.
-        const YOUTUBE: i32 = 7600;
-        let youtube = match self.selected_paths().as_slice() {
-            [path] => crate::yt_details::playlist_actions(self, path),
-            _ => Vec::new(),
-        };
-        for (index, (text, _)) in youtube.iter().enumerate() {
-            menu.append(YOUTUBE + index as i32, text, "", ItemKind::Normal);
-        }
-        let app = self.clone();
-        menu.on_selected(move |event| {
-            if let Some((_, open)) = usize::try_from(event.get_id() - YOUTUBE).ok().and_then(|i| youtube.get(i)) {
-                open(&app);
-            } else if let Some((command, _)) =
-                usize::try_from(event.get_id() - FIRST).ok().and_then(|i| commands.get(i))
-            {
-                app.run(command);
-            } else {
-                crate::autodj::on_item_menu(&app, event.get_id());
-            }
-        });
-        page.list.popup_menu(&mut menu, None);
-    }
-
     pub fn run(self: &Rc<Self>, command: &str) {
         if let Some(minutes) = command.strip_prefix("sleep_timer_minutes_").and_then(|minutes| minutes.parse().ok()) {
             return self.start_sleep_countdown(minutes);
@@ -523,7 +480,7 @@ impl App {
     }
 
     /// Tira os itens da playlist. `single` é o começo da frase quando é um só.
-    fn remove_rows_with(self: &Rc<Self>, tab: usize, rows: &[usize], single: String) {
+    pub(crate) fn remove_rows_with(self: &Rc<Self>, tab: usize, rows: &[usize], single: String) {
         let Some(page) = self.page(tab) else { return };
         let names: Vec<String> = {
             let state = self.state.borrow();
