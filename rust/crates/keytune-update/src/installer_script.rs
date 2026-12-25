@@ -14,11 +14,13 @@ use keytune_core::constants::{AUDIO_EXTENSIONS, VIDEO_EXTENSIONS};
 use crate::associations::{Identity, media_extensions, register_file_associations};
 use crate::links::link_handler_names;
 use crate::registry::fake::Memory;
-use crate::release::SETUP_NAME;
+use crate::release::{PORTABLE_CHECKSUM_NAME, PORTABLE_NAME, RUST_MARKER_NAME, SETUP_CHECKSUM_NAME, SETUP_NAME};
 
 const APP_ID: &str = "{{A7F3C2E1-9B4D-4E6A-8C1F-2D5E7A9B3C4D}";
 const SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../installer/keytune-rust.iss");
 const PYTHON_SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../installer/keytune.iss");
+const WORKFLOW: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../.github/workflows/release-rust.yml");
+const BUILD_SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../scripts/build_rust_release.ps1");
 
 fn script() -> String {
     fs::read_to_string(SCRIPT).expect("installer/keytune-rust.iss")
@@ -260,4 +262,45 @@ fn every_custom_message_exists_in_the_three_languages() {
 fn the_installer_never_makes_the_installed_copy_portable() {
     let script = script();
     assert!(!section(&script, "Files").iter().any(|line| line.contains("portable.ini") && !line.contains("Excludes")));
+}
+
+/// Os arquivos que o atualizador baixa e confere, e a marca que faz o app em Rust enxergar a release.
+const RELEASE_FILES: [&str; 5] =
+    [SETUP_NAME, SETUP_CHECKSUM_NAME, PORTABLE_NAME, PORTABLE_CHECKSUM_NAME, RUST_MARKER_NAME];
+
+#[test]
+fn the_release_workflow_only_runs_on_request_and_never_publishes_by_itself() {
+    let workflow = fs::read_to_string(WORKFLOW).expect("release-rust.yml");
+    let trigger: Vec<&str> = workflow
+        .lines()
+        .skip_while(|line| *line != "on:")
+        .skip(1)
+        .take_while(|line| line.starts_with(' ') && !line.starts_with("    "))
+        .collect();
+    assert_eq!(trigger, ["  workflow_dispatch:"], "só pode rodar quando alguém pedir");
+    assert!(!workflow.contains("push:") && !workflow.contains("schedule:") && !workflow.contains("pull_request:"));
+    // A opção de publicar vem desmarcada e, marcada, só cria um rascunho.
+    let publish: Vec<&str> = workflow.lines().skip_while(|line| line.trim() != "publish:").take(4).collect();
+    assert!(publish.iter().any(|line| line.trim() == "default: false"), "{publish:?}");
+    assert!(workflow.contains("if: ${{ inputs.publish == true }}"));
+    assert!(workflow.contains("draft: true"));
+    assert!(!workflow.contains("draft: false"));
+    // Só o job que cria o rascunho grava no repositório.
+    assert_eq!(workflow.matches("contents: write").count(), 1);
+}
+
+#[test]
+fn the_release_workflow_and_the_build_script_make_every_file_the_updater_needs() {
+    let workflow = fs::read_to_string(WORKFLOW).expect("release-rust.yml");
+    let build = fs::read_to_string(BUILD_SCRIPT).expect("build_rust_release.ps1");
+    for name in RELEASE_FILES {
+        assert!(workflow.contains(&format!("dist/rust/{name}")), "{name} não é guardado pelo workflow");
+        assert!(workflow.contains(&format!("artifacts/{name}")), "{name} não vai para o rascunho");
+        assert!(build.contains(name), "{name} não é gerado pelo script");
+    }
+    assert!(workflow.contains("artifacts/release-notes.*.md"), "as notas por idioma vão junto");
+    assert!(build.contains("installer\\keytune-rust.iss") && !build.contains("installer\\keytune.iss"));
+    // O zip portátil leva o atualizador e o instalador não.
+    assert!(build.contains("-ExtraFile $updater"));
+    assert!(build.contains("KeyTuneUpdater.exe"));
 }
