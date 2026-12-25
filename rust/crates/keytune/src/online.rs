@@ -32,6 +32,7 @@ use crate::sounds::Sound;
 pub(crate) mod yt_live_tab;
 mod podcast_actions;
 mod radio_actions;
+mod regions;
 
 /// Quantos episódios a lista de novidades mostra.
 const NEW_EPISODES: usize = 200;

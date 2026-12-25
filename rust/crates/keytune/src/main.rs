@@ -46,6 +46,7 @@ mod smart;
 mod sleep_timer_dialog;
 mod sounds;
 mod speech;
+mod subtitle_speech;
 mod tags;
 mod task_failures;
 mod task_progress;

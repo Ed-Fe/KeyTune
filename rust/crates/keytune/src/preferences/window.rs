@@ -350,7 +350,16 @@ impl App {
             }
         }
         self.components_after_save(previous);
-        self.announce(tr("Preferências salvas."), Notice::Confirmations);
+        // A consulta das notificações do YouTube relê o intervalo a cada segundo: ligar,
+        // desligar ou mudar o tempo já vale na próxima volta, sem nada a refazer aqui.
+        self.follow_region_preferences(previous);
+        self.follow_subtitle_preferences(previous);
+        let was_monitoring = cfg!(windows) && previous.bool("monitor_output_enabled");
+        let volume = self.state.borrow().volume;
+        match rules::monitor_off_message(was_monitoring, crate::monitor::is_on(&self.state.borrow()), volume) {
+            Some(text) => self.announce(text, Notice::Playback),
+            None => self.announce(tr("Preferências salvas."), Notice::Confirmations),
+        }
         if changed("language") {
             self.offer_restart_for_language();
         }

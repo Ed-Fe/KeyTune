@@ -134,6 +134,13 @@ pub fn monitor_problem(
     same.then(|| tr("A monitoração e a transmissão precisam usar dispositivos diferentes."))
 }
 
+/// Ao desligar a monitoração nas preferências: o aviso de que o volume da saída voltou ao normal.
+pub fn monitor_off_message(was_on: bool, is_on: bool, volume: i64) -> Option<String> {
+    (was_on && !is_on).then(|| {
+        tr!("Monitoração desativada. A saída de áudio voltou ao volume de {volume}%.", volume = volume)
+    })
+}
+
 /// O que será instalado ao salvar, para a pessoa confirmar.
 pub fn new_components(before: Read, after: Read) -> Vec<String> {
     let was = |key: &str| on(before, key);
@@ -283,6 +290,15 @@ mod tests {
         assert_eq!(monitor_problem(true, "wasapi/{a}", "", default), None);
         // Escolhida uma saída própria, o padrão do sistema não entra na conta.
         assert_eq!(monitor_problem(true, "wasapi/{b}", "wasapi/{c}", default), None);
+    }
+
+    #[test]
+    fn turning_the_monitor_off_says_the_volume_came_back() {
+        let text = monitor_off_message(true, false, 70);
+        assert_eq!(text.as_deref(), Some("Monitoração desativada. A saída de áudio voltou ao volume de 70%."));
+        assert_eq!(monitor_off_message(true, true, 70), None);
+        assert_eq!(monitor_off_message(false, false, 70), None);
+        assert_eq!(monitor_off_message(false, true, 70), None);
     }
 
     #[test]

@@ -259,12 +259,7 @@ impl App {
             }
             "choose_subtitle" => self.choose_track("sub"),
             "load_subtitle" => self.load_subtitle(),
-            "toggle_read_subtitles" => self.toggle_setting(
-                "read_subtitles",
-                "toggle_read_subtitles",
-                "Leitura de legendas ligada.",
-                "Leitura de legendas desligada.",
-            ),
+            "toggle_read_subtitles" => self.toggle_read_subtitles(),
             "toggle_volume_normalization" => self.toggle_sound(
                 "audio_normalization_enabled",
                 "Normalização de volume ligada.",
@@ -982,13 +977,6 @@ impl App {
         self.announce(tr!("Reprodução automática {status}.", status = status), Notice::State);
     }
 
-    fn toggle_setting(&self, key: &str, menu: &str, on: &str, off: &str) {
-        let enabled = !self.state.borrow().settings.bool(key);
-        self.set_setting(key, enabled);
-        self.check_menu(menu, enabled);
-        self.announce(tr(if enabled { on } else { off }), Notice::State);
-    }
-
     pub(crate) fn toggle_sound(&self, key: &str, on: &str, off: &str) {
         let enabled = !self.state.borrow().settings.bool(key);
         self.set_setting(key, enabled);
@@ -1159,6 +1147,7 @@ impl App {
             self.announce(tr("Nenhuma legenda selecionada."), Notice::Confirmations);
         } else if is_subtitle {
             self.announce(tr!("Legenda: {name}.", name = names[index]), Notice::Confirmations);
+            self.note_subtitle_seek();
         } else {
             self.announce(tr!("Faixa de áudio: {name}.", name = names[index]), Notice::State);
         }
@@ -1176,6 +1165,7 @@ impl App {
         }
         let name = keytune_core::paths::basename(&path);
         self.announce(tr!("Legenda carregada: {name}.", name = name), Notice::Confirmations);
+        self.note_subtitle_seek();
     }
 
     // Temporizador
