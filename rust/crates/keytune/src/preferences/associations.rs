@@ -13,6 +13,7 @@ use wxdragon::prelude::*;
 
 use crate::app::App;
 use crate::dialogs;
+use crate::links::is_forbidden_browser;
 
 const PLAYLISTS: [&str; 2] = ["m3u", "m3u8"];
 const BROWSERS_KEY: &str = r"Software\Clients\StartMenuInternet";
@@ -58,33 +59,6 @@ fn all_extensions() -> Vec<String> {
     found
 }
 
-/// O executável de um comando do registro, com ou sem aspas.
-fn executable_of(command: &str) -> String {
-    let command = command.trim();
-    if let Some(rest) = command.strip_prefix('"') {
-        return rest.split('"').next().unwrap_or_default().to_owned();
-    }
-    let lower = command.to_lowercase();
-    match lower.find(".exe") {
-        Some(end) => command[..end + 4].to_owned(),
-        None => command.split(' ').next().unwrap_or_default().to_owned(),
-    }
-}
-
-/// Comandos que nunca recebem um link repassado: vazios, o KeyTune, outros roteadores de links e o Internet Explorer.
-fn is_forbidden_browser(command: &str) -> bool {
-    if command.trim().is_empty() {
-        return true;
-    }
-    let lower = command.to_lowercase();
-    let program = executable_of(command).replace('/', "\\").to_lowercase();
-    let name = program.rsplit('\\').next().unwrap_or_default();
-    let routers = ["accessible reels", "accessible-reels", "accessiblereels"];
-    name == format!("{APP_TITLE}.exe").to_lowercase()
-        || name == "iexplore.exe"
-        || routers.iter().any(|marker| lower.contains(marker))
-}
-
 /// A página do KeyTune em Configurações > Aplicativos padrão.
 fn default_apps_uri(registered_name: &str, machine: bool) -> String {
     let parameter = if machine { "registeredAppMachine" } else { "registeredAppUser" };
@@ -101,22 +75,28 @@ fn program() -> Option<String> {
 
 /// Os navegadores instalados: o nome que a pessoa vê, sem o KeyTune nem o Internet Explorer.
 pub fn registered_browsers() -> Vec<String> {
-    let mut found: Vec<String> = Vec::new();
+    browsers().into_iter().map(|(name, _)| name).collect()
+}
+
+/// Os navegadores instalados e o comando que abre cada um, sem o KeyTune nem o Internet Explorer.
+pub fn browsers() -> Vec<(String, String)> {
+    let mut found: Vec<(String, String)> = Vec::new();
     for (name, command) in platform::browsers() {
-        if !is_forbidden_browser(&command) && !found.contains(&name) {
-            found.push(name);
+        if !is_forbidden_browser(&command) && !found.iter().any(|(known, _)| *known == name) {
+            found.push((name, command));
         }
     }
     found
 }
 
-/// O comando do navegador que a pessoa escolheu, para onde vão os links que não são do YouTube.
-#[allow(dead_code)]
-pub fn browser_command(name: &str) -> Option<String> {
-    platform::browsers()
-        .into_iter()
-        .find(|(shown, command)| shown == name && !is_forbidden_browser(command))
-        .map(|(_, command)| command)
+/// O ProgId do navegador padrão de agora, o que a pessoa escolheu para HTTPS.
+pub fn default_prog_id() -> Option<String> {
+    platform::default_prog_id()
+}
+
+/// O comando que abre links de um ProgId.
+pub fn prog_id_command(prog_id: &str) -> Option<String> {
+    platform::prog_id_command(prog_id)
 }
 
 /// O que vai para o registro, para os testes conferirem sem mexer nele.
@@ -333,12 +313,12 @@ mod platform {
     use std::ptr::{null, null_mut};
 
     use windows_sys::Win32::System::Registry::{
-        HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE, REG_NONE, REG_OPTION_NON_VOLATILE, REG_SZ,
-        RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegDeleteValueW, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW,
-        RegSetValueExW,
+        HKEY, HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE, REG_NONE,
+        REG_OPTION_NON_VOLATILE, REG_SZ, RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegDeleteValueW, RegEnumKeyExW,
+        RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
     };
 
-    use super::{BROWSERS_KEY, Entry, REGISTERED_APPLICATIONS, enqueue_command, executable_of, open_command};
+    use super::{BROWSERS_KEY, Entry, REGISTERED_APPLICATIONS, enqueue_command, open_command};
 
     fn wide(text: &str) -> Vec<u16> {
         text.encode_utf16().chain(Some(0)).collect()
@@ -573,14 +553,20 @@ mod platform {
                 let base = format!(r"{BROWSERS_KEY}\{name}");
                 let command = string_value(root, &format!(r"{base}\shell\open\command"), "").unwrap_or_default();
                 let shown = string_value(root, &base, "").unwrap_or_else(|| name.clone());
-                if !found.iter().any(|(known, _)| *known == shown) {
-                    found.push((shown, command));
-                }
+                found.push((shown, command));
             }
         }
-        // Só o nome importa para quem escolhe; o comando serve a quem repassa o link.
-        found.retain(|(_, command)| !executable_of(command).is_empty());
         found
+    }
+
+    /// O navegador padrão de agora para HTTPS, como o Windows o guarda.
+    pub fn default_prog_id() -> Option<String> {
+        let path = r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice";
+        string_value(HKEY_CURRENT_USER, path, "ProgId")
+    }
+
+    pub fn prog_id_command(prog_id: &str) -> Option<String> {
+        string_value(HKEY_CLASSES_ROOT, &format!(r"{prog_id}\shell\open\command"), "")
     }
 
     /// Abre um endereço do Windows, como as configurações de aplicativos padrão.
@@ -617,6 +603,14 @@ mod platform {
         Vec::new()
     }
 
+    pub fn default_prog_id() -> Option<String> {
+        None
+    }
+
+    pub fn prog_id_command(_: &str) -> Option<String> {
+        None
+    }
+
     pub fn open_uri(_: &str) -> bool {
         false
     }
@@ -638,25 +632,6 @@ mod tests {
     fn commands_quote_the_program() {
         assert_eq!(open_command("C:\\a b\\KeyTune.exe"), "\"C:\\a b\\KeyTune.exe\" \"%1\"");
         assert_eq!(enqueue_command("K.exe"), "\"K.exe\" --enqueue \"%1\"");
-    }
-
-    #[test]
-    fn the_program_is_found_in_a_registry_command() {
-        assert_eq!(
-            executable_of("\"C:\\Program Files\\Navegador\\n.exe\" --url \"%1\""),
-            "C:\\Program Files\\Navegador\\n.exe"
-        );
-        assert_eq!(executable_of("C:\\Programas\\n.exe -x"), "C:\\Programas\\n.exe");
-        assert_eq!(executable_of("  "), "");
-    }
-
-    #[test]
-    fn browsers_that_must_not_receive_links_are_refused() {
-        assert!(is_forbidden_browser(""));
-        assert!(is_forbidden_browser("\"C:\\KeyTune\\KeyTune.exe\" \"%1\""));
-        assert!(is_forbidden_browser("C:\\Arquivos\\Internet Explorer\\iexplore.exe -nohome"));
-        assert!(is_forbidden_browser("\"C:\\Accessible Reels\\app.exe\""));
-        assert!(!is_forbidden_browser("\"C:\\Firefox\\firefox.exe\" -osint -url \"%1\""));
     }
 
     #[test]

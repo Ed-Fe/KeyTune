@@ -20,6 +20,7 @@ mod instance;
 mod keyboard;
 mod keys;
 mod library;
+mod links;
 mod lyrics;
 mod marks;
 mod media_keys;
@@ -90,17 +91,25 @@ fn main() {
     let (flags, paths): (Vec<String>, Vec<String>) =
         std::env::args().skip(1).partition(|argument| argument.starts_with("--"));
     let folder = paths::storage_dir();
-    let Some(_instance) = instance::claim(&folder, &paths) else { return };
-    // Antes da primeira gravação: é o caminho de volta para a versão em Python.
-    if let Err(error) = storage::backup_once(&folder) {
-        eprintln!("cópia de segurança: {error}");
-    }
     let settings = Settings::load(&folder);
     let language = match settings.text("language") {
         "" => system_language(),
         chosen => chosen.to_owned(),
     };
     i18n::activate(&locale_dir(), &language);
+    // Com o KeyTune de navegador padrão, o link que não é do YouTube vai direto para um navegador de verdade.
+    let paths = match links::route(paths, &folder, settings.text("link_browser")) {
+        links::Route::Handled => return,
+        links::Route::Continue(paths) => paths,
+    };
+    let enqueue = flags.iter().any(|flag| flag == "--enqueue");
+    let Some(_instance) = instance::claim(&folder, &paths, enqueue) else { return };
+    // Antes da primeira gravação: é o caminho de volta para a versão em Python.
+    if let Err(error) = storage::backup_once(&folder) {
+        eprintln!("cópia de segurança: {error}");
+    }
+    // De novo: quem estava aberto antes pode ter gravado mais alguma coisa ao sair.
+    let settings = Settings::load(&folder);
     let startup = window::Startup::new(start, flags.iter().any(|flag| flag == "--startup-times"));
     if let Err(error) = wxdragon::main(move |_| {
         // Um arquivo solto aberto pelo Windows não precisa das playlists.

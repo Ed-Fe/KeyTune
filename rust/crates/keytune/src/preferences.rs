@@ -4,7 +4,7 @@
 //! preferências ligam no programa (saída de vídeo, tela cheia) e os documentos de
 //! ajuda (manual e histórico de mudanças).
 
-mod associations;
+pub(crate) mod associations;
 mod audio_output;
 mod components;
 mod pages;
