@@ -1021,6 +1021,7 @@ impl App {
         self.track_playback();
         self.maybe_crossfade();
         self.prepare_related();
+        crate::yt_playing_chapters::watch(self);
         self.announce_chapter();
     }
 
@@ -1034,14 +1035,16 @@ impl App {
             let mut state = self.state.borrow_mut();
             let player = state.player();
             let Some(position) = player.position_ms else { return };
-            let index = player.chapters.iter().rposition(|(start, _)| *start <= position);
+            // Os do arquivo e, sem eles, os que o YouTube trouxe para o vídeo.
+            let chapters = crate::yt_playing_chapters::chapters_for(&player);
+            let index = chapters.iter().rposition(|(start, _)| *start <= position);
             let first_look = state.last_chapter.is_none();
             if index.is_none() || state.last_chapter == index {
                 return;
             }
             state.last_chapter = index;
             // Ao abrir a mídia o capítulo em curso não é novidade.
-            if first_look { None } else { index.map(|index| crate::chapters::announcement(&player.chapters, index)) }
+            if first_look { None } else { index.map(|index| crate::chapters::announcement(&chapters, index)) }
         };
         if let Some(name) = name {
             self.announce(name, Notice::Chapters);

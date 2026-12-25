@@ -53,6 +53,7 @@ mod yt_details;
 mod yt_live;
 mod yt_live_stream;
 mod yt_live_toast;
+mod yt_playing_chapters;
 mod yt_playlist_link;
 mod yt_resume;
 mod yt_shorts;
