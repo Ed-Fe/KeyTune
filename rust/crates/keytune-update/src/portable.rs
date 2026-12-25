@@ -393,6 +393,11 @@ impl UpdateLog {
     }
 }
 
+/// Anota uma linha no registro `data/portable-update.log`, ao lado do programa.
+pub fn note(app_dir: &Path, message: &str) {
+    UpdateLog::new(app_dir).write(message);
+}
+
 fn with_retries(attempts: u32, pause: Duration, mut action: impl FnMut() -> io::Result<()>) -> io::Result<()> {
     let total = attempts.max(1);
     for attempt in 1..=total {

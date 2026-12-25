@@ -25,6 +25,8 @@ pub trait Registry {
     /// Apaga a chave e tudo dentro dela. Uma chave que não existe não é erro.
     fn delete_tree(&self, key: &str) -> io::Result<()>;
     fn subkeys(&self, root: Root, key: &str) -> Vec<String>;
+    /// Avisa o Explorer de que as associações mudaram. O registro de mentira não faz nada.
+    fn associations_changed(&self) {}
 }
 
 /// Avisa o Explorer que as associações mudaram.
@@ -255,6 +257,10 @@ mod windows {
                 ERROR_FILE_NOT_FOUND => Ok(()),
                 status => check(status),
             }
+        }
+
+        fn associations_changed(&self) {
+            notify_shell();
         }
 
         fn subkeys(&self, root: Root, key: &str) -> Vec<String> {

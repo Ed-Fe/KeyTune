@@ -12,6 +12,7 @@ path = "src/main.rs"
 [dependencies]
 keytune-core = { path = "../keytune-core" }
 keytune-update = { path = "../keytune-update" }
+serde_json = { workspace = true }
 wxdragon = "0.9.25"
 
 [target.'cfg(windows)'.dependencies]
@@ -19,3 +20,6 @@ prismer = { version = "0.1.7", features = ["static"] }
 
 [build-dependencies]
 embed-manifest = "1.4"
+
+[dev-dependencies]
+tempfile = "3"

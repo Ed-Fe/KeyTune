@@ -942,6 +942,8 @@ dependencies = [
  "keytune-core",
  "keytune-update",
  "prismer",
+ "serde_json",
+ "tempfile",
  "wxdragon",
 ]
 

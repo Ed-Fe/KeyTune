@@ -5,10 +5,12 @@
 //! dos arquivos da versão portátil (`portable`), o instalador (`install`) e o
 //! registro do Windows (`registry`). A janela e os diálogos ficam no programa.
 
+pub mod associations;
 pub mod channels;
 mod clock;
 mod http;
 pub mod install;
+pub mod links;
 pub mod notes;
 pub mod pending;
 pub mod portable;
