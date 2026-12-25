@@ -4,10 +4,11 @@
 use std::rc::Rc;
 
 use keytune_core::i18n::tr;
+use keytune_core::tr;
 use keytune_core::settings::Settings;
 
 use super::{Kind, Screen, regions};
-use crate::app::App;
+use crate::app::{App, Notice};
 
 /// O país dos podcasts: o escolhido, se o diretório o conhece; senão, o das rádios.
 pub(crate) fn podcast_code(podcast: &str, radio: &str, known: &[(String, String)]) -> String {
@@ -23,7 +24,26 @@ pub(crate) fn radio_scopes(country: &(String, String)) -> Vec<String> {
     scopes
 }
 
+/// "Definir {país} como o meu país" só vale para um país que ainda não é o das rádios.
+pub(crate) fn can_set_country(code: &str, current: &str) -> bool {
+    !code.trim().is_empty() && !code.trim().eq_ignore_ascii_case(current.trim())
+}
+
 impl App {
+    /// O país escolhido na lista de países das rádios passa a ser o das preferências, e as abas abertas
+    /// acompanham, como ao trocá-lo nas Preferências (`_set_radio_country`).
+    pub fn set_radio_country(self: &Rc<Self>, code: &str, name: &str) {
+        let previous = self.state.borrow().settings.clone();
+        {
+            let mut state = self.state.borrow_mut();
+            state.settings.set("radio_country_code", code.trim().to_uppercase());
+            state.settings.set("radio_country_name", name.trim());
+        }
+        self.save_settings();
+        self.follow_region_preferences(&previous);
+        self.announce(tr!("{country} definido como o seu país nas rádios online.", country = name), Notice::Confirmations);
+    }
+
     /// Depois de salvar as preferências: se o país das rádios ou o dos podcasts mudou, as abas
     /// abertas acompanham.
     pub fn follow_region_preferences(self: &Rc<Self>, previous: &Settings) {
@@ -84,6 +104,15 @@ mod tests {
         assert_eq!(podcast_code("", "br", &known), "br");
         assert_eq!(podcast_code("zz", "pt", &known), "pt");
         assert_eq!(podcast_code("", "", &known), "");
+    }
+
+    #[test]
+    fn only_a_different_country_can_be_chosen_as_mine() {
+        assert!(can_set_country("BR", "US"));
+        assert!(!can_set_country("BR", "BR"));
+        assert!(!can_set_country("br", "BR"));
+        assert!(!can_set_country("", "BR"));
+        assert!(can_set_country("PT", ""));
     }
 
     #[test]
