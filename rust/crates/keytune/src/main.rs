@@ -40,6 +40,7 @@ mod paste;
 mod playback;
 mod plugins;
 mod preferences;
+mod queue_window;
 mod quick;
 mod radio_dialogs;
 mod radio_language;

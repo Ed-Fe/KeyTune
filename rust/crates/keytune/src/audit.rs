@@ -190,8 +190,11 @@ fn assert_list_repeated(name: &str, texts: &[String], known: &[(char, &[&str])])
 fn the_list_windows_repeat_only_what_the_python_version_repeats() {
     use crate::dialogs::Extras;
     // A fila: só os botões das ações e o Fechar, sem OK.
-    let queue =
-        list_texts(crate::commands::QUEUE_LABEL, &crate::commands::QUEUE_ACTIONS, &crate::commands::queue_extras());
+    let queue = list_texts(
+        crate::queue_window::QUEUE_LABEL,
+        &crate::queue_window::QUEUE_ACTIONS,
+        &crate::queue_window::queue_extras(),
+    );
     assert_list_repeated("Gerenciar fila de reprodução", &queue, &[]);
     assert_eq!(queue.last().map(String::as_str), Some("&Fechar"));
     assert!(!queue.iter().any(|text| text.contains("OK")));

@@ -209,7 +209,7 @@ pub struct Extras {
 }
 
 /// O botão extra que uma tecla da lista aperta: `keys` sozinhas e `alt_keys` com o Alt.
-fn key_action(key: crate::keys::Key, keys: &[(i32, usize)], alt_keys: &[(i32, usize)]) -> Option<usize> {
+pub(crate) fn key_action(key: crate::keys::Key, keys: &[(i32, usize)], alt_keys: &[(i32, usize)]) -> Option<usize> {
     let table = if key.is_plain() {
         keys
     } else if key.modifiers == (crate::keys::Modifiers { control: false, alt: true, shift: false }) {

@@ -12,7 +12,7 @@ use keytune_net::music::Rating;
 use wxdragon::prelude::*;
 
 use crate::app::{AbStart, App, Notice, SleepTimer, State, Tab, clock, focused_row, select_row, selected_rows};
-use crate::dialogs::{self, ListAnswer};
+use crate::dialogs;
 use crate::files::OpenMode;
 use crate::keys::Key;
 use crate::online::Kind;
@@ -57,21 +57,6 @@ pub fn sleep_timer_text(timer: SleepTimer) -> String {
         _ => tr!("{minutes} min e {seconds} s", minutes = minutes, seconds = seconds),
     };
     tr!("Temporizador: tempo restante {remaining}.", remaining = remaining)
-}
-
-/// O rótulo da lista da fila e os botões dela, na ordem do Python.
-pub(crate) const QUEUE_LABEL: &str = "&Itens na fila:";
-pub(crate) const QUEUE_ACTIONS: [&str; 4] = ["&Subir", "&Descer", "&Remover", "&Limpar tudo"];
-
-/// A janela da fila só tem os botões das ações e o Fechar; Delete e Alt+setas valem por eles, como lá.
-pub(crate) fn queue_extras() -> dialogs::Extras {
-    dialogs::Extras {
-        intro: tr("Itens abaixo tocam antes da ordem normal, de cima para baixo."),
-        only_close: true,
-        keys: vec![(WXK_DELETE, 2)],
-        alt_keys: vec![(WXK_UP, 0), (WXK_DOWN, 1)],
-        ..dialogs::Extras::default()
-    }
 }
 
 impl App {
@@ -592,30 +577,44 @@ impl App {
         }
     }
 
-    /// Põe a seleção na fila, ou tira o que já está nela.
+    /// Põe a seleção na fila, ou tira o que já está nela. A fila é a da playlist que toca, não a da
+    /// aba que se vê: "adicionar à fila" muda o que toca a seguir.
     fn enqueue(&self) {
-        let tab = self.playlist_tab();
-        let Some(page) = self.page(tab) else { return };
+        let visible = self.playlist_tab();
+        let Some(page) = self.page(visible) else { return };
         let rows = selected_rows(&page.list);
         let (mut added, mut removed) = (Vec::new(), Vec::new());
         let found = {
             let mut state = self.state.borrow_mut();
-            let playlist = &mut state.tabs[tab].playlist;
-            let rows = if rows.is_empty() { playlist.current_index().into_iter().collect() } else { rows };
-            let entries: Vec<(String, String)> = rows
-                .iter()
-                .filter_map(|row| Some((playlist.items().get(*row)?.clone(), playlist.labels()[*row].clone())))
-                .collect();
+            let playing = state.playing_tab;
+            // O que está selecionado na aba à vista; sem seleção, o que toca.
+            let entries: Vec<(String, String)> = {
+                let (source, rows) = if rows.is_empty() {
+                    let playlist = &state.tabs[playing].playlist;
+                    (playlist, playlist.current_index().into_iter().collect())
+                } else {
+                    (&state.tabs[visible].playlist, rows)
+                };
+                rows.iter()
+                    .filter_map(|row| Some((source.items().get(*row)?.clone(), source.labels()[*row].clone())))
+                    .collect()
+            };
+            let playlist = &mut state.tabs[playing].playlist;
             for (path, label) in &entries {
-                if playlist.queue().any(|queued| queued == path) {
+                if playlist.is_queued(path) {
                     playlist.dequeue(path);
                     removed.push(label.clone());
-                } else if playlist.enqueue(path, None) {
+                } else if playlist.enqueue(path, Some(label.clone())) {
                     added.push(label.clone());
                 }
             }
             !entries.is_empty()
         };
+        if found {
+            // Um item de outra aba entra na playlist que toca.
+            let playing = self.state.borrow().playing_tab;
+            self.refresh_list(playing);
+        }
         let text = match (added.as_slice(), removed.as_slice()) {
             _ if !found => return self.announce(tr("Nenhum item selecionado para adicionar à fila."), Notice::Errors),
             ([], []) => return self.announce(tr("Nenhum item pôde ser adicionado à fila."), Notice::Errors),
@@ -631,75 +630,6 @@ impl App {
         };
         self.play_sound(if added.is_empty() { Sound::QueueRemoved } else { Sound::QueueAdded });
         self.announce(text, Notice::Confirmations);
-    }
-
-    fn manage_queue(self: &Rc<Self>) {
-        let tab = self.playlist_tab();
-        let mut selected = 0;
-        loop {
-            let (paths, names): (Vec<String>, Vec<String>) = {
-                let state = self.state.borrow();
-                let playlist = &state.tabs[tab].playlist;
-                playlist
-                    .queue()
-                    .filter_map(|path| Some((path.to_owned(), playlist.labels()[playlist.index_of(path)?].clone())))
-                    .unzip()
-            };
-            if paths.is_empty() {
-                let text = "A fila de reprodução está vazia. Use Ctrl+Shift+F para adicionar itens.";
-                self.announce(tr(text), Notice::Errors);
-                return;
-            }
-            let title = tr("Gerenciar fila de reprodução");
-            let (label, actions) = (tr(QUEUE_LABEL), QUEUE_ACTIONS.map(tr));
-            let answer = dialogs::list_with(&self.ui.frame, &title, &label, &names, selected, &actions, queue_extras());
-            let (action, row) = match answer {
-                ListAnswer::Action(3, _) => (3, 0),
-                ListAnswer::Action(action, Some(row)) => (action, row),
-                _ => return,
-            };
-            if action == 3 {
-                let text = tr!("Deseja remover todos os {count} itens da fila de reprodução?", count = names.len());
-                if dialogs::confirm(&self.ui.frame, &tr("Limpar a fila de reprodução"), &text) {
-                    self.state.borrow_mut().tabs[tab].playlist.clear_queue();
-                    self.announce(tr("Fila de reprodução esvaziada."), Notice::Confirmations);
-                    return;
-                }
-                continue;
-            }
-            selected = row;
-            let name = &names[row];
-            if action == 2 {
-                self.play_sound(Sound::QueueRemoved);
-            }
-            let text = {
-                let mut state = self.state.borrow_mut();
-                let playlist = &mut state.tabs[tab].playlist;
-                if action == 2 {
-                    playlist.dequeue(&paths[row]);
-                    if names.len() > 1 {
-                        tr!("{item} removido da fila.", item = name)
-                    } else {
-                        tr!("{item} removido. A fila está vazia.", item = name)
-                    }
-                } else {
-                    let up = action == 0;
-                    match playlist.move_queued(row, if up { Direction::Previous } else { Direction::Next }) {
-                        Some(target) => {
-                            selected = target;
-                            let (pos, total) = (target + 1, names.len());
-                            tr!("{item} movido para a posição {pos} de {total}.", item = name, pos = pos, total = total)
-                        }
-                        None if up => tr("O item já está no topo da fila."),
-                        None => tr("O item já está no fim da fila."),
-                    }
-                }
-            };
-            self.announce(text, Notice::Confirmations);
-            if names.len() == 1 && action == 2 {
-                return;
-            }
-        }
     }
 
     pub fn copy_text(&self, text: &str, message: String) {
