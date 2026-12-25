@@ -1041,6 +1041,17 @@ impl App {
                         *top = level;
                     }
                     app.show_level(screen);
+                    // Uma lista que ficou vazia (o último vídeo saiu dela) não tem item para o leitor
+                    // falar; sem o resumo a pessoa ficaria no silêncio.
+                    let empty = screen
+                        .levels
+                        .borrow()
+                        .last()
+                        .filter(|level| level.items.is_empty())
+                        .map(|level| summary(level, false));
+                    if let Some(text) = empty.filter(|_| screen.list.has_focus()) {
+                        app.announce(text, Notice::Navigation);
+                    }
                 }),
                 _ => self.refresh_local(&screen),
             }
