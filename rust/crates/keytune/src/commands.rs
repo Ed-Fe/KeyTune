@@ -59,9 +59,11 @@ impl App {
     pub fn on_key(self: &Rc<Self>, key: Key) -> bool {
         let tab = self.visible_tab();
         let Some(page) = self.page(tab) else { return false };
-        let own = key
-            .shortcut()
-            .and_then(|shortcut| self.on_lyrics_key(&shortcut).or_else(|| self.on_explorer_key(key, &shortcut)));
+        let own = key.shortcut().and_then(|shortcut| {
+            self.on_lyrics_key(&shortcut)
+                .or_else(|| self.on_explorer_key(key, &shortcut))
+                .or_else(|| crate::autodj::on_key(self, tab, &shortcut))
+        });
         if let Some(handled) = own.or_else(|| self.on_screen_key(tab, key)) {
             return handled;
         }
@@ -170,10 +172,13 @@ impl App {
         for (index, (_, label)) in commands.iter().enumerate() {
             menu.append(FIRST + index as i32, &tr(label), "", ItemKind::Normal);
         }
+        crate::autodj::extend_item_menu(self, tab, &menu);
         let app = self.clone();
         menu.on_selected(move |event| {
             if let Some((command, _)) = usize::try_from(event.get_id() - FIRST).ok().and_then(|i| commands.get(i)) {
                 app.run(command);
+            } else {
+                crate::autodj::on_item_menu(&app, event.get_id());
             }
         });
         page.list.popup_menu(&mut menu, None);

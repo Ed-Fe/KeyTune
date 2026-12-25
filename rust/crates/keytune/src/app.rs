@@ -82,6 +82,8 @@ pub struct Rows {
     pub placeholder: Option<String>,
     /// O favorito e as estrelas, por linha.
     pub marks: HashMap<usize, String>,
+    /// O que o AutoDJ diz de cada faixa da sessão: tocada, tocando, analisada...
+    pub statuses: HashMap<usize, String>,
 }
 
 impl Rows {
@@ -92,9 +94,10 @@ impl Rows {
         }
         let Some(label) = self.labels.get(row) else { return String::new() };
         let playing = if self.current == Some(row) { "▶ " } else { "" };
+        let status = self.statuses.get(&row).map(|status| format!(" — {status}")).unwrap_or_default();
         match self.marks.get(&row) {
-            Some(marks) => format!("{playing}{label} — {marks}"),
-            None => format!("{playing}{label}"),
+            Some(marks) => format!("{playing}{label}{status} — {marks}"),
+            None => format!("{playing}{label}{status}"),
         }
     }
 }
@@ -455,6 +458,7 @@ impl App {
             if changed {
                 rows.labels = playlist.labels().to_vec();
                 rows.marks.clear();
+                rows.statuses.clear();
                 rows.placeholder = playlist.is_empty().then(|| tr!("Nenhum item nesta playlist."));
                 tab.type_ahead.set_labels(playlist.labels().iter().map(String::as_str));
                 tab.shown_revision = Some(playlist.revision());

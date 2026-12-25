@@ -79,6 +79,9 @@ pub struct Mix {
     pub tempo_ratio: f64,
     /// A duração de uma batida da faixa que entra, em milissegundos.
     pub beat_ms: f64,
+    /// O ReplayGain está ligado: numa faixa que o tem gravado o volume já vem acertado,
+    /// e o ajuste da passagem não vale.
+    pub replaygain: bool,
     /// Os volumes para um progresso de 0 a 1.
     pub curve: Arc<dyn Fn(f64) -> MixLevels + Send + Sync>,
 }
@@ -422,7 +425,8 @@ impl Deck {
                         return;
                     }
                     let levels = (mix.curve)(progress);
-                    let boost = 10f64.powf(levels.incoming_gain_db / 20.0);
+                    let leveled = mix.replaygain && incoming.state().has_replaygain;
+                    let boost = if leveled { 1.0 } else { 10f64.powf(levels.incoming_gain_db / 20.0) };
                     incoming.set_volume((volume * levels.incoming * boost).clamp(0.0, 100.0));
                     outgoing.set_volume(if leaving.ended { 0.0 } else { volume * levels.outgoing });
                     if last_phase.is_none_or(|at| at.elapsed() >= PHASE_STEP) {
