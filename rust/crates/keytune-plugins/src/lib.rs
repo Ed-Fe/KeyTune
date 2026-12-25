@@ -11,8 +11,12 @@ pub mod marketplace;
 mod net;
 pub mod portable_archive;
 pub mod portable_marketplace;
+pub mod portable_runtime;
 pub mod portable_views;
 pub mod registry;
 mod strict_json;
 mod url;
 mod util;
+
+#[cfg(test)]
+mod texts_check;
