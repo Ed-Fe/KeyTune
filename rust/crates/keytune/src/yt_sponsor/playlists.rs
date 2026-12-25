@@ -298,6 +298,8 @@ fn change_watch_later(app: &Rc<App>, video: &Video, save: bool) {
     };
     app.in_background("playlists", work, move |app, changed| match changed {
         Ok(()) => {
+            // Como na versão em Python, só Assistir mais tarde faz o som de ação da conta que deu certo.
+            app.play_sound(Sound::Success);
             let done =
                 if save { "{title} salvo em Assistir mais tarde." } else { "{title} tirado de Assistir mais tarde." };
             app.announce(tr!(done, title = title), Notice::Confirmations);
