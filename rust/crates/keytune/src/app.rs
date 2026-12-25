@@ -638,6 +638,7 @@ impl App {
         self.save_session();
         self.save_settings();
         self.timers.borrow_mut().clear();
+        // Como no Python: o som de despedida (o da pessoa, se ela escolheu um) toca inteiro, até o limite.
         let goodbye = Instant::now()
             + if self.ending_session.get() { Duration::ZERO } else { self.play_sound(crate::sounds::Sound::AppClosed) };
         // Fechar o MPV pode demorar; a janela some antes.
@@ -670,12 +671,10 @@ impl App {
             keytune_net::youtubejs::stop();
         });
         // O programa que sai corta o som.
-        std::thread::sleep(goodbye.saturating_duration_since(Instant::now()).min(GOODBYE_LIMIT));
+        std::thread::sleep(crate::sounds::time_left(goodbye, Instant::now(), crate::sounds::GOODBYE_LIMIT));
     }
 }
 
-/// Quanto a saída espera pelo som de despedida, no máximo.
-const GOODBYE_LIMIT: Duration = Duration::from_secs(2);
 /// Quanto a saída espera por cada coisa que demora a fechar (o MPV, o Node, o banco).
 pub const CLOSE_LIMIT: Duration = Duration::from_secs(3);
 
