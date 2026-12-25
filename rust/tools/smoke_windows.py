@@ -153,8 +153,11 @@ def main():
         _, unnamed = names(window)
         check(not unnamed, f"controles sem nome com a letra aberta: {unnamed}")
         press("{Ctrl}{Alt}l")
+        # O equalizador é uma aba: abre pelo atalho, tem tudo com nome e fecha com Ctrl+W.
+        press("{Ctrl}{Shift}e", "Aba Equalizador.")
+        _, unnamed = names(window)
+        check(not unnamed, f"controles sem nome na aba do equalizador: {unnamed}")
         # Um preset novo do equalizador, criado e excluído.
-        auto.SendKeys("{Ctrl}{Shift}e", waitTime=1.2, charMode=False)
         auto.SendKeys("{Alt}n", waitTime=1.2, charMode=False)
         dialog = auto.GetForegroundControl()
         _, unnamed = names(dialog, 8)
@@ -163,7 +166,7 @@ def main():
         press("{Alt}s", "Preset criado e aplicado:")
         auto.SendKeys("{Alt}x", waitTime=1.2, charMode=False)
         press("{Enter}", "Preset excluído:")
-        auto.SendKeys("{Esc}", waitTime=0.5)
+        press("{Ctrl}w", "Fechou Equalizador.")
         # Converter: a escolha do tipo e as opções.
         auto.SendKeys("{Ctrl}{Shift}k", waitTime=1.2, charMode=False)
         dialog = auto.GetForegroundControl()
@@ -237,13 +240,10 @@ def main():
             auto.SendKeys("{Enter}", waitTime=1.2, charMode=False)
             dialog = auto.GetForegroundControl()
             check(dialog.Name == "Conectar ao YouTube", f"Enter abriu {dialog.Name!r}")
-            _, unnamed = names(dialog, 6)
-            check(not unnamed, f"controles sem nome ao conectar: {unnamed}")
-            auto.SendKeys("{Enter}", waitTime=1.2, charMode=False)
-            dialog = auto.GetForegroundControl()
             found, unnamed = names(dialog, 6)
-            check(any("Dados copiados" in name for _, name in found), f"o campo dos cookies: {found}")
-            check(not unnamed, f"controles sem nome nos dados da conta: {unnamed}")
+            check(not unnamed, f"controles sem nome ao conectar: {unnamed}")
+            # É uma janela só, com os três modos numa caixa de opções; Esc desiste.
+            check(any("Informar manualmente" in name for _, name in found), f"os modos da conexão: {found}")
             press("{Esc}", "Conexão com o YouTube Music cancelada.")
         press("{Ctrl}w", "Fechou")
         press("{Ctrl}t", "Nenhuma mídia tocando agora.")
@@ -271,7 +271,6 @@ def main():
 EXTRA_WINDOWS = [
     ("{Ctrl}f", "Localizar item"),
     ("{Ctrl}{Shift}d", "Temporizador"),
-    ("{Ctrl}{Shift}e", "Equalizador"),
     ("{F1}", "Ajuda rápida de atalhos"),
     ("{Ctrl},", "Preferências"),
     ("{Ctrl}g", "Buscar na biblioteca"),
