@@ -1,7 +1,9 @@
 //! A barra de menus, com os mesmos nomes e a mesma ordem da versão em Python.
 
 use keytune_core::i18n::tr;
+use keytune_core::shortcuts::{Scope, actions, is_bare};
 use keytune_core::tr;
+use keytune_help::shortcuts_help::format_shortcut;
 use wxdragon::prelude::*;
 
 pub enum Item {
@@ -299,10 +301,45 @@ pub fn id_for(command: &str) -> Option<Id> {
     commands().iter().position(|name| *name == command).map(|index| FIRST_ID + index as i32)
 }
 
-/// O texto do menu com o atalho em vigor. O que está entre parênteses é só
-/// informativo: teclas simples não podem ser aceleradores, senão deixariam de
-/// funcionar nos campos de texto.
-fn label(command: &str, text: &str, shortcut: &impl Fn(&str) -> Option<String>) -> String {
+/// Onde começa a dica entre parênteses no fim do texto ("Em&baralhar (E)"), com o espaço antes dela.
+fn hint_start(text: &str) -> Option<usize> {
+    let inner = text.trim_end().strip_suffix(')')?;
+    let open = inner.rfind('(')?;
+    if inner[open + 1..].contains(')') {
+        return None;
+    }
+    Some(inner[..open].trim_end().len())
+}
+
+/// O texto do item com o atalho em vigor, como a versão em Python faz.
+///
+/// O atalho vira acelerador (depois de um tab) só se o texto já era assim e a tecla
+/// tem Ctrl, Alt ou for tecla de função: uma tecla simples deixaria de chegar aos campos
+/// de texto, então ela só aparece entre parênteses, como dica. `default` é o atalho
+/// padrão da ação e `shortcut` o que vale agora, vazio se a pessoa tirou o atalho.
+fn shown_label(translated: &str, default: &str, shortcut: &str) -> String {
+    let (base, as_accelerator) = match translated.split_once('\t') {
+        Some((name, _)) => (name, true),
+        None => match hint_start(translated).filter(|_| !default.is_empty()) {
+            Some(start) => (&translated[..start], false),
+            None => (translated, true),
+        },
+    };
+    if shortcut.is_empty() {
+        base.to_owned()
+    } else if as_accelerator && !is_bare(shortcut) {
+        format!("{base}\t{shortcut}")
+    } else {
+        format!("{base} ({})", format_shortcut(shortcut))
+    }
+}
+
+/// Ações do teclado cujo item de menu o Python deixa como está: o texto fala da tecla Tab,
+/// mas o atalho do catálogo é outro.
+const LEFT_AS_IS: [&str; 1] = ["toggle_item_navigation"];
+
+/// O texto do menu com o atalho em vigor. `custom` devolve o atalho personalizado de um comando.
+fn label(command: &str, text: &str, custom: &impl Fn(&str) -> Option<String>) -> String {
     let mut translated = tr(text);
     // O nome pode estar no catálogo sem o atalho, por não ser de um menu no Python.
     if let Some((name, keys)) = text.split_once('\t').filter(|_| translated == text) {
@@ -310,20 +347,20 @@ fn label(command: &str, text: &str, shortcut: &impl Fn(&str) -> Option<String>) 
         let found = tr(&plain);
         translated = format!("{}\t{keys}", if found == plain { name } else { &found });
     }
-    match (translated.split_once('\t'), shortcut(command)) {
-        (Some((name, _)), Some(custom)) if custom.is_empty() => name.to_owned(),
-        (Some((name, _)), Some(custom)) => format!("{name}\t{custom}"),
-        _ => translated,
-    }
+    // Os comandos que não são ações do teclado ficam como estão.
+    let action = actions(Scope::Local).iter().find(|action| action.id == command);
+    let Some(action) = action.filter(|_| !LEFT_AS_IS.contains(&command)) else { return translated };
+    let shortcut = custom(command).unwrap_or_else(|| action.default.clone());
+    shown_label(&translated, &action.default, &shortcut)
 }
 
-fn build_menu(items: &'static [Item], next_id: &mut i32, shortcut: &impl Fn(&str) -> Option<String>) -> Menu {
+fn build_menu(items: &'static [Item], next_id: &mut i32, custom: &impl Fn(&str) -> Option<String>) -> Menu {
     let menu = Menu::builder().build();
     for item in items {
         match item {
             Action(command, text) | Check(command, text) => {
                 let kind = if matches!(item, Check(..)) { ItemKind::Check } else { ItemKind::Normal };
-                menu.append(*next_id, &label(command, text, shortcut), "", kind);
+                menu.append(*next_id, &label(command, text, custom), "", kind);
                 *next_id += 1;
             }
             Minutes(_, minutes) => {
@@ -331,7 +368,7 @@ fn build_menu(items: &'static [Item], next_id: &mut i32, shortcut: &impl Fn(&str
                 *next_id += 1;
             }
             Sub(text, items) => {
-                let submenu = build_menu(items, next_id, shortcut);
+                let submenu = build_menu(items, next_id, custom);
                 menu.append_submenu(submenu, &tr(text), "");
             }
             Separator => menu.append_separator(),
@@ -367,6 +404,95 @@ mod tests {
         for command in &all {
             assert_eq!(command_for(id_for(command).unwrap()), Some(*command));
         }
+    }
+
+    #[test]
+    fn hints_are_found_only_at_the_end() {
+        assert_eq!(hint_start("Em&baralhar (E)"), Some("Em&baralhar".len()));
+        assert_eq!(hint_start("Restaurar Velocidade &Normal (\\)"), Some("Restaurar Velocidade &Normal".len()));
+        assert_eq!(hint_start("a (b) (c)"), Some("a (b)".len()));
+        assert_eq!(hint_start("Ver &capítulos (Ctrl+Alt+P) "), Some("Ver &capítulos".len()));
+        assert_eq!(hint_start("(x) y"), None);
+        assert_eq!(hint_start("Personalizar &teclado..."), None);
+        assert_eq!(hint_start("a (b(c))"), None);
+    }
+
+    #[test]
+    fn hint_labels_follow_the_shortcut_in_force() {
+        // Sem personalizar, o texto fica como o do Python.
+        assert_eq!(shown_label("Em&baralhar (E)", "E", "E"), "Em&baralhar (E)");
+        // Trocar a tecla troca a dica; uma tecla com Ctrl continua sendo só dica.
+        assert_eq!(shown_label("Em&baralhar (E)", "E", "Q"), "Em&baralhar (Q)");
+        assert_eq!(shown_label("Em&baralhar (E)", "E", "Ctrl+Q"), "Em&baralhar (Ctrl+Q)");
+        // Sem atalho, a dica some.
+        assert_eq!(shown_label("Em&baralhar (E)", "E", ""), "Em&baralhar");
+        // Um atalho com nome de tecla usa o nome falado.
+        assert_eq!(shown_label("Anunciar &Tempo (T)", "T", "Ctrl+Left"), "Anunciar &Tempo (Ctrl+Seta esquerda)");
+        // Sem atalho padrão, o que está entre parênteses é parte do nome.
+        assert_eq!(shown_label("Nome (parte)", "", "Ctrl+Alt+Q"), "Nome (parte)\tCtrl+Alt+Q");
+    }
+
+    #[test]
+    fn tab_labels_become_accelerators_only_with_a_real_modifier() {
+        assert_eq!(shown_label("Para&r\tCtrl+.", "Ctrl+.", "Ctrl+."), "Para&r\tCtrl+.");
+        assert_eq!(shown_label("Para&r\tCtrl+.", "Ctrl+.", "Ctrl+Alt+X"), "Para&r\tCtrl+Alt+X");
+        assert_eq!(shown_label("Para&r\tCtrl+.", "Ctrl+.", "F9"), "Para&r\tF9");
+        // Uma tecla simples roubaria a tecla dos campos de texto: só aparece como dica.
+        assert_eq!(shown_label("Para&r\tCtrl+.", "Ctrl+.", "Space"), "Para&r (Espaço)");
+        assert_eq!(shown_label("Para&r\tCtrl+.", "Ctrl+.", "Shift+Right"), "Para&r (Shift+Seta direita)");
+        assert_eq!(shown_label("Para&r\tCtrl+.", "Ctrl+.", ""), "Para&r");
+    }
+
+    #[test]
+    fn items_without_hint_or_tab_show_a_shortcut_once_they_have_one() {
+        assert_eq!(shown_label("Personalizar &teclado...", "", ""), "Personalizar &teclado...");
+        assert_eq!(shown_label("Personalizar &teclado...", "", "Ctrl+Alt+K"), "Personalizar &teclado...\tCtrl+Alt+K");
+        assert_eq!(shown_label("Personalizar &teclado...", "", "K"), "Personalizar &teclado... (K)");
+    }
+
+    /// O que a versão em Python mostra na barra: só os atalhos padrão que o texto do menu não traz.
+    #[test]
+    fn default_labels_match_what_python_shows() {
+        let none = |_: &str| None;
+        let mut different = Vec::new();
+        fn walk(items: &[Item], none: &impl Fn(&str) -> Option<String>, different: &mut Vec<String>) {
+            for item in items {
+                match item {
+                    Action(command, text) | Check(command, text) => {
+                        let shown = label(command, text, none);
+                        if shown != tr(text) {
+                            different.push(format!("{command}: {shown}"));
+                        }
+                    }
+                    Sub(_, items) => walk(items, none, different),
+                    Minutes(..) | Separator => {}
+                }
+            }
+        }
+        for (_, items) in BAR {
+            walk(items, &none, &mut different);
+        }
+        assert_eq!(
+            different,
+            [
+                "sponsorblock_skip: &Pular o trecho avisado\tCtrl+J",
+                "sponsorblock_undo: &Voltar ao último trecho pulado\tCtrl+Shift+J",
+                "sponsorblock_mark_start: &Marcar início de um trecho\tCtrl+[",
+                "sponsorblock_submit: Marcar &fim e enviar o trecho...\tCtrl+]",
+                "sponsorblock_vote_up: Votar: último trecho está &certo\tCtrl+U",
+                "sponsorblock_vote_down: Votar: último trecho está &errado\tCtrl+Shift+U",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_custom_shortcut_reaches_the_label() {
+        let custom = |command: &str| (command == "customize_keyboard").then(|| "Ctrl+Alt+K".to_owned());
+        assert_eq!(label("customize_keyboard", "Personalizar &teclado...", &custom), "Personalizar &teclado...\tCtrl+Alt+K");
+        let removed = |command: &str| (command == "toggle_shuffle").then(String::new);
+        assert_eq!(label("toggle_shuffle", "Em&baralhar (E)", &removed), "Em&baralhar");
+        // Um comando que não é ação do teclado não muda.
+        assert_eq!(label("about", "&Sobre o KeyTune", &removed), "&Sobre o KeyTune");
     }
 
     #[test]
