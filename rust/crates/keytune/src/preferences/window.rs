@@ -148,15 +148,6 @@ fn note_ffmpeg(form: &Form, storage: &std::path::Path) {
     form.show(pages::FFMPEG_NOTE, keytune_tasks::ffmpeg::Ffmpeg::find(storage).is_none());
 }
 
-/// Uma pergunta em que Não é a resposta que vale se a pessoa só apertar Enter.
-fn ask_no_default(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
-    if let Some(app) = crate::app::current() {
-        app.play_sound(crate::sounds::Sound::Question);
-    }
-    let style = MessageDialogStyle::YesNo | MessageDialogStyle::NoDefault | MessageDialogStyle::IconInformation;
-    MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() == ID_YES
-}
-
 impl App {
     pub fn show_preferences(self: &Rc<Self>) {
         let title = tr("Preferências");
@@ -269,7 +260,7 @@ impl App {
             return false;
         }
         if rules::needs_alpha_warning(shown.settings.text("update_channel"), &text("update_channel"))
-            && !ask_no_default(window, &tr("Canal de atualização"), &rules::alpha_warning())
+            && !dialogs::confirm_no_default(window, &tr("Canal de atualização"), &rules::alpha_warning())
         {
             return false;
         }
@@ -277,7 +268,7 @@ impl App {
         if components.is_empty() {
             return true;
         }
-        ask_no_default(window, &tr("Preparar recursos adicionais"), &rules::components_question(&components))
+        dialogs::confirm_no_default(window, &tr("Preparar recursos adicionais"), &rules::components_question(&components))
     }
 
     fn apply_preferences(self: &Rc<Self>, previous: Settings, chosen: Chosen) {
