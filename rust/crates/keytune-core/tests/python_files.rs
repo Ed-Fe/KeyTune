@@ -1,11 +1,12 @@
 //! Os arquivos que o KeyTune em Python grava e que a versão em Rust precisa ler e regravar igual.
 //!
 //! Os exemplos em `tests/data/python_*` foram gerados pelo próprio código em Python
-//! (`save_settings` e `save_playlist`), não escritos à mão.
+//! (`save_settings`, `BookmarkStore` e `save_playlist`), não escritos à mão.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use keytune_core::bookmarks::{Bookmarks, display_name};
 use keytune_core::media::{read_m3u, write_m3u};
 use keytune_core::playlist::AutoDjOverrides;
 use keytune_core::settings::Settings;
@@ -142,4 +143,25 @@ fn a_playlist_saved_by_rust_is_the_same_text_python_wrote() {
     // Só o fim de linha pode mudar (o Python grava CRLF no Windows).
     assert_eq!(lines(&written), lines(&python));
     drop(root);
+}
+
+#[test]
+fn bookmarks_written_by_python_are_read_in_track_order_and_saved_back_the_same() {
+    let folder = tempfile::tempdir().unwrap();
+    fs::write(folder.path().join("bookmarks.json"), example("python_bookmarks.json")).unwrap();
+    let mut bookmarks = Bookmarks::load(folder.path());
+
+    let episode = bookmarks.of("https://example.com/podcast/ep1.mp3");
+    let positions: Vec<i64> = episode.iter().map(|bookmark| bookmark.position_ms).collect();
+    assert_eq!(positions, [1000, 90000]);
+    assert_eq!(display_name(episode, 0), "Marcador 1");
+    assert_eq!(display_name(episode, 1), "Refrão bom");
+    assert_eq!(bookmarks.of("https://example.com/live/radio")[0].name, "Início");
+    assert!(bookmarks.of("https://example.com/outra").is_empty());
+
+    // Renomear um marcador que não existe só regrava o arquivo: nada pode mudar.
+    bookmarks.rename("https://example.com/live/radio", "inexistente", "x").unwrap();
+    let text = |bytes: Vec<u8>| String::from_utf8(bytes).unwrap().replace("\r\n", "\n");
+    let saved = fs::read(folder.path().join("bookmarks.json")).unwrap();
+    assert_eq!(text(saved), text(example("python_bookmarks.json")));
 }
