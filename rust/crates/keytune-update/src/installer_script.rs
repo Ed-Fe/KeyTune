@@ -21,6 +21,8 @@ const SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../installer/ke
 const PYTHON_SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../installer/keytune.iss");
 const WORKFLOW: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../.github/workflows/release-rust.yml");
 const BUILD_SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../scripts/build_rust_release.ps1");
+const CI_WORKFLOW: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../.github/workflows/rust.yml");
+const CHECK_SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../scripts/check_rust_installer.ps1");
 
 fn script() -> String {
     fs::read_to_string(SCRIPT).expect("installer/keytune-rust.iss")
@@ -101,8 +103,67 @@ fn the_setup_has_the_name_the_updater_downloads() {
     assert_eq!(defined(&script, "OutputDir").as_deref(), Some(r"..\dist\rust"));
     assert_eq!(setup(&script, "OutputDir").as_deref(), Some("{#OutputDir}"));
     assert_eq!(setup(&script, "PrivilegesRequired").as_deref(), Some("lowest"));
+    assert_eq!(setup(&script, "PrivilegesRequiredOverridesAllowed").as_deref(), Some("dialog commandline"));
     assert_eq!(setup(&script, "CloseApplications").as_deref(), Some("yes"));
     assert_eq!(setup(&script, "RestartApplications").as_deref(), Some("no"));
+    assert_eq!(setup(&script, "SetupLogging").as_deref(), Some("yes"));
+}
+
+#[test]
+fn the_release_keeps_the_strongest_compression_and_the_ci_may_ask_for_a_faster_one() {
+    let script = script();
+    assert_eq!(defined(&script, "SetupCompression").as_deref(), Some("lzma2/max"));
+    assert_eq!(setup(&script, "Compression").as_deref(), Some("{#SetupCompression}"));
+    assert_eq!(setup(&script, "SolidCompression").as_deref(), Some("yes"));
+    // O mesmo ajuste do Python: só 64 bits (o Windows de 32 bits recebe a mensagem do próprio Setup).
+    assert_eq!(setup(&script, "ArchitecturesAllowed").as_deref(), Some("x64compatible"));
+    assert_eq!(setup(&script, "ArchitecturesInstallIn64BitMode").as_deref(), Some("x64compatible"));
+}
+
+#[test]
+fn the_setup_options_the_python_installer_has_are_the_same() {
+    // Instalar por cima do Python não pode mudar o jeito de instalar: usuário ou máquina, tela, idiomas.
+    let (script, python) = (script(), fs::read_to_string(PYTHON_SCRIPT).expect("installer/keytune.iss"));
+    for key in [
+        "AppName",
+        "AppVerName",
+        "AppPublisher",
+        "DefaultDirName",
+        "DefaultGroupName",
+        "DisableProgramGroupPage",
+        "UninstallDisplayName",
+        "UninstallDisplayIcon",
+        "OutputBaseFilename",
+        "SolidCompression",
+        "WizardStyle",
+        "ArchitecturesInstallIn64BitMode",
+        "ShowTasksTreeLines",
+        "PrivilegesRequired",
+        "PrivilegesRequiredOverridesAllowed",
+        "CloseApplications",
+        "RestartApplications",
+        "SetupLogging",
+    ] {
+        assert_eq!(setup(&script, key), setup(&python, key), "{key}");
+        assert!(setup(&script, key).is_some(), "{key}");
+    }
+    for name in ["Languages", "Tasks", "Run", "CustomMessages"] {
+        // Os idiomas, as tarefas e as mensagens são os mesmos linha a linha; o [Run] só ganha a verificação do manual.
+        let (mine, theirs) = (section(&script, name), section(&python, name));
+        if name == "Run" {
+            assert_eq!(mine.len(), theirs.len(), "{name}");
+            continue;
+        }
+        assert_eq!(mine, theirs, "{name}");
+    }
+}
+
+#[test]
+fn the_registry_section_is_the_same_as_the_python_installer() {
+    // As associações, o Capabilities, os verbos e o registro de aplicativo: iguais, para atualizar por cima sem perder nada.
+    let (script, python) = (script(), fs::read_to_string(PYTHON_SCRIPT).expect("installer/keytune.iss"));
+    assert_eq!(section(&script, "Registry"), section(&python, "Registry"));
+    assert_eq!(section(&script, "Icons"), section(&python, "Icons"));
 }
 
 #[test]
@@ -176,7 +237,7 @@ fn the_registry_names_are_the_ones_the_program_registers_and_removes() {
             .and_then(|line| value_data(line))
             .map(|v| v.replace("{#AppExeName}", "KeyTune.exe"))
     };
-    assert_eq!(installer_command(&format!(r"{{#ProgId}}\shell\{{#EnqueueVerb}}")), Some(program));
+    assert_eq!(installer_command(r"{#ProgId}\shell\{#EnqueueVerb}"), Some(program));
     assert_eq!(installer_command(r"{#ProgId}\shell\open"), Some(opening));
 }
 
@@ -238,6 +299,38 @@ fn nothing_of_the_python_runtime_is_installed_and_the_old_one_is_removed() {
     }
     // Nada é apagado fora da pasta da instalação.
     assert!(delete.iter().all(|line| line.contains("Name: \"{app}\\")));
+}
+
+#[test]
+fn the_old_documents_and_catalogs_of_the_python_release_are_removed_on_install() {
+    let script = script();
+    let delete = section(&script, "InstallDelete");
+    // O Python entrega o manual e os créditos em HTML; o `manual.html` velho passaria à frente do `manual.md` novo.
+    for folder in [r"{app}\docs", r"{app}\locale"] {
+        assert!(
+            delete.iter().any(|line| line.contains(&format!("Name: \"{folder}\"")) && line.contains("filesandordirs")),
+            "{folder}"
+        );
+    }
+    // E tudo o que essas pastas levam é instalado de novo pelo curinga da pasta inteira.
+    let wildcard = section(&script, "Files").into_iter().find(|line| line.starts_with(r#"Source: "{#SourceDir}\*""#));
+    let wildcard = wildcard.expect("a pasta inteira");
+    assert!(!wildcard.contains(r"\docs") && !wildcard.contains(r"\locale\*"));
+}
+
+#[test]
+fn an_uninstall_removes_only_folders_the_installation_owns() {
+    let script = script();
+    let delete = section(&script, "UninstallDelete");
+    assert!(!delete.is_empty());
+    let owned = ["youtubejs", "mpv", "portable_plugins", "docs", "locale", "THIRD_PARTY_LICENSES"];
+    for line in &delete {
+        let name = line.split("Name: \"{app}\\").nth(1).and_then(|rest| rest.split('"').next()).unwrap_or_default();
+        assert!(owned.contains(&name), "{line}");
+        assert!(line.starts_with("Type: filesandordirs;"), "{line}");
+    }
+    // Nunca a pasta de dados nem a pasta inteira da instalação.
+    assert!(!delete.iter().any(|line| line.contains("data") || line.contains("Name: \"{app}\"")));
 }
 
 #[test]
@@ -309,4 +402,76 @@ fn the_release_workflow_and_the_build_script_make_every_file_the_updater_needs()
     // O zip portátil leva o atualizador e o instalador não.
     assert!(build.contains("-ExtraFile $updater"));
     assert!(build.contains("KeyTuneUpdater.exe"));
+}
+
+#[test]
+fn the_ci_workflow_checks_the_installer_on_every_push_and_publishes_nothing() {
+    // O git do Windows pode entregar os arquivos com CRLF.
+    let workflow = fs::read_to_string(CI_WORKFLOW).expect("rust.yml").replace("\r\n", "\n");
+    // Continua rodando só na branch da migração, sem permissão de escrita e sem criar release.
+    assert!(workflow.contains("branches:\n      - ft/migrarust"));
+    assert!(workflow.contains("permissions:\n  contents: read"));
+    for forbidden in
+        ["contents: write", "action-gh-release", "gh release", "workflow_dispatch", "schedule:", "pull_request:"]
+    {
+        assert!(!workflow.contains(forbidden), "{forbidden}");
+    }
+    // Os passos do instalador e do zip portátil, todos no pwsh, na ordem em que dependem um do outro.
+    let order = [
+        "choco install innosetup",
+        "-Action Compile",
+        "KeyTune-Rust-instalador-teste",
+        "-Action Install",
+        "-Action Update",
+        "-Action Uninstall",
+        "-Action Portable",
+        "--test packaged_zip -- --ignored",
+    ];
+    let mut at = 0;
+    for part in order {
+        let found = workflow[at..].find(part).unwrap_or_else(|| panic!("falta (ou fora de ordem) no rust.yml: {part}"));
+        at += found + part.len();
+    }
+    // O atualizador entra no build de uso, senão o zip portátil sairia sem ele.
+    assert!(workflow.contains("cargo build --release -p keytune -p keytune-updater --locked"));
+    assert!(workflow.contains("stage_rust_docs.ps1"));
+    // Cada passo do instalador roda com o `pwsh` e nenhum mexe no repositório.
+    let installer_steps = workflow.matches("& scripts\\check_rust_installer.ps1 -Action").count();
+    assert_eq!(installer_steps, 5);
+    assert!(workflow.matches("shell: pwsh").count() >= 6);
+}
+
+#[test]
+fn the_ci_check_installs_with_the_options_of_the_app_and_never_outside_github() {
+    let script = fs::read_to_string(CHECK_SCRIPT).expect("check_rust_installer.ps1").replace("\r\n", "\n");
+    // A atualização por cima usa exatamente as opções que o KeyTune passa ao instalador.
+    let quoted: Vec<String> = crate::install::SILENT_FLAGS.iter().map(|flag| format!("\"{flag}\"")).collect();
+    assert!(script.contains(&format!("@({}, ", quoted.join(", "))), "as opções do Update não são as de SILENT_FLAGS");
+    // A instalação e a desinstalação silenciosas do passo de teste.
+    for option in [
+        "/VERYSILENT",
+        "/SUPPRESSMSGBOXES",
+        "/NORESTART",
+        "/SP-",
+        "/CURRENTUSER",
+        "/KEYTUNE_NOLAUNCH",
+        "/DIR=",
+        "/LOG=",
+        "/TASKS=",
+    ] {
+        assert!(script.contains(option), "{option}");
+    }
+    // Só roda numa máquina descartável do GitHub.
+    assert!(script.contains("GITHUB_ACTIONS") && script.contains("function Assert-DisposableMachine"));
+    for action in ["Install", "Update", "Uninstall"] {
+        let body =
+            script.split(&format!("function Invoke-{action} ")).nth(1).unwrap_or_else(|| panic!("Invoke-{action}"));
+        let body = body.split("\nfunction ").next().unwrap();
+        assert!(body.contains("Assert-DisposableMachine"), "Invoke-{action} precisa recusar rodar fora do GitHub");
+    }
+    // O mesmo AppId do instalador, a mesma chave do desinstalador e os mesmos ProgIds.
+    assert!(script.contains("{A7F3C2E1-9B4D-4E6A-8C1F-2D5E7A9B3C4D}_is1"));
+    for name in ["KeyTune.MediaFile", "KeyTuneURL", "KeyTune.enqueue"] {
+        assert!(script.contains(name), "{name}");
+    }
 }

@@ -37,6 +37,12 @@
   #define OutputDir "..\dist\rust"
 #endif
 
+; The release keeps the strongest compression. The CI check that installs the setup on a runner
+; passes /DSetupCompression=lzma2/fast: the same files, compiled in a fraction of the time.
+#ifndef SetupCompression
+  #define SetupCompression "lzma2/max"
+#endif
+
 #define AppName "KeyTune"
 #define AppPublisher "Eduardo Ferreira"
 #define AppExeName "KeyTune.exe"
@@ -63,9 +69,12 @@ UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\{#AppExeName}
 OutputDir={#OutputDir}
 OutputBaseFilename=KeyTune-Setup
-Compression=lzma2/max
+Compression={#SetupCompression}
 SolidCompression=yes
 WizardStyle=modern
+; KeyTune.exe, mpv and Node.js are 64-bit only: a 32-bit Windows gets Setup's own message
+; instead of an installed program that cannot start.
+ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 ; Show tree lines between the file-association category parents and their
 ; nested extensions on the "Select Additional Tasks" page.
@@ -218,6 +227,22 @@ Source: "{#SourceDir}\portable_plugins\QUICKJS-NG-LICENSE.txt"; DestDir: "{app}\
 ; no longer used. They live inside the install folder only; the user's data is in %APPDATA%\KeyTune.
 Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\portable_plugins"
+; The Python release also ships the manual, the credits and the plugin guides rendered as HTML, and
+; the whole locale folder (.po files, the .pot). Everything of these two folders is installed again
+; below; without this, an old manual.html would win over the new manual.md on the finish page, and
+; in the manual window's "open in the browser" button.
+Type: filesandordirs; Name: "{app}\docs"
+Type: filesandordirs; Name: "{app}\locale"
+
+[UninstallDelete]
+; Folders that hold only what this installer put there (and what the program may add to them, such as
+; a cache of YouTube.js): they go whole, so an uninstall does not leave a folder with strays behind.
+Type: filesandordirs; Name: "{app}\youtubejs"
+Type: filesandordirs; Name: "{app}\mpv"
+Type: filesandordirs; Name: "{app}\portable_plugins"
+Type: filesandordirs; Name: "{app}\docs"
+Type: filesandordirs; Name: "{app}\locale"
+Type: filesandordirs; Name: "{app}\THIRD_PARTY_LICENSES"
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"

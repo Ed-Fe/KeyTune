@@ -88,13 +88,20 @@ jobs:
         shell: powershell
         run: choco install innosetup --no-progress -y
 
+      # O mesmo pacote que o uv.lock fixa: gera o HTML do manual, dos créditos e dos guias de plugins.
+      - name: Instalar o gerador do HTML da documentação
+        shell: powershell
+        run: |
+          python -m pip install --quiet markdown==3.11
+          if ($LASTEXITCODE -ne 0) { throw "Não foi possível instalar o pacote markdown." }
+
       - name: Montar a pasta, o zip portátil e o instalador
         shell: powershell
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = "Stop"
-          & scripts\build_rust_release.ps1 -AppVersion "${{ steps.version.outputs.version }}"
+          & scripts\build_rust_release.ps1 -AppVersion "${{ steps.version.outputs.version }}" -RequireHtmlDocs
 
       - name: Conferir os arquivos da release
         shell: powershell
@@ -118,7 +125,8 @@ jobs:
           } finally {
             $zip.Dispose()
           }
-          foreach ($entry in "KeyTune.exe", "runtime-sha256.json", "portable_plugins/keytune-portable-view-launcher.exe", "portable_plugins/keytune-portable-view-worker.exe", "portable_plugins/runtime-sha256.json", "portable_plugins/QUICKJS-NG-LICENSE.txt") {
+          # O zip portátil leva o atualizador (o instalador não) e a marca que o torna portátil.
+          foreach ($entry in "KeyTune.exe", "KeyTuneUpdater.exe", "portable.ini", "docs/manual.md", "docs/manual.html", "docs/plugins.md", "docs/plugins.html", "runtime-sha256.json", "portable_plugins/keytune-portable-view-launcher.exe", "portable_plugins/keytune-portable-view-worker.exe", "portable_plugins/runtime-sha256.json", "portable_plugins/QUICKJS-NG-LICENSE.txt") {
             if ($entries -notcontains $entry) { throw "Faltou $entry no zip portátil." }
           }
 

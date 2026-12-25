@@ -633,6 +633,28 @@ pub fn clean_python_leftovers(app_dir: &Path) -> bool {
     internal.join("base_library.zip").is_file() && fs::remove_dir_all(internal).is_ok()
 }
 
+/// Quem de fato abre o atualizador. O de verdade cria o processo; os testes só anotam com que
+/// argumentos e de qual pasta ele seria aberto.
+pub trait UpdaterLauncher {
+    fn launch(&self, updater: &Path, working_dir: &Path, args: &[std::ffi::OsString]) -> io::Result<()>;
+}
+
+/// Abre o atualizador como um processo à parte, sem janela de console.
+pub struct SystemUpdaterLauncher;
+
+impl UpdaterLauncher for SystemUpdaterLauncher {
+    fn launch(&self, updater: &Path, working_dir: &Path, args: &[std::ffi::OsString]) -> io::Result<()> {
+        let mut command = std::process::Command::new(updater);
+        command.args(args).current_dir(working_dir);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(0x0800_0000);
+        }
+        command.spawn().map(|_| ())
+    }
+}
+
 /// Entrega o zip ao `KeyTuneUpdater`, fora da pasta que será trocada.
 ///
 /// O atualizador está dentro da pasta do programa. Ele é copiado para uma pasta
@@ -646,6 +668,33 @@ pub fn launch_portable_update(archive: &Path, storage: &Path, target_version: &s
     let Some(app_dir) = keytune_core::paths::portable_dir().filter(|folder| folder.is_dir()) else {
         return Err(failed("Não foi possível preparar a atualização portátil."));
     };
+    let current_exe = std::env::current_exe().ok();
+    let restart = current_exe.as_ref().and_then(|exe| exe.file_name()).map(|name| name.to_string_lossy().into_owned());
+    launch_portable_update_with(
+        &SystemUpdaterLauncher,
+        &app_dir,
+        &restart.unwrap_or_else(|| "KeyTune.exe".to_owned()),
+        std::process::id(),
+        archive,
+        storage,
+        target_version,
+    )
+}
+
+/// O mesmo caminho de `launch_portable_update`, com o lançador à escolha (e sem a regra de só
+/// atualizar a versão empacotada): confere a pasta, copia o atualizador e o zip para uma
+/// pasta temporária, anota a atualização pendente e abre a cópia com os argumentos
+/// `--parent-pid --app-dir --package --restart-executable`.
+pub fn launch_portable_update_with(
+    launcher: &dyn UpdaterLauncher,
+    app_dir: &Path,
+    restart_executable: &str,
+    parent_pid: u32,
+    archive: &Path,
+    storage: &Path,
+    target_version: &str,
+) -> Result<(), UpdateError> {
+    let failed = |message: &str| UpdateError::failed(tr(message));
     let updater = app_dir.join(UPDATER_NAME);
     if !updater.is_file() {
         return Err(failed("Não foi possível encontrar o atualizador da versão portátil."));
@@ -654,7 +703,7 @@ pub fn launch_portable_update(archive: &Path, storage: &Path, target_version: &s
     if !archive.is_file() {
         return Err(failed("Não foi possível encontrar o arquivo baixado."));
     }
-    if !is_writable(&app_dir) || !is_writable(&app_dir.join(DATA_DIR_NAME)) {
+    if !is_writable(app_dir) || !is_writable(&app_dir.join(DATA_DIR_NAME)) {
         return Err(failed(
             "Não foi possível gravar na pasta do KeyTune. A atualização portátil precisa de permissão de escrita nessa pasta.",
         ));
@@ -667,26 +716,18 @@ pub fn launch_portable_update(archive: &Path, storage: &Path, target_version: &s
         let _ = fs::remove_dir_all(&runner);
         return Err(prepare());
     }
-    let current_exe = std::env::current_exe().ok();
-    let restart = current_exe.as_ref().and_then(|exe| exe.file_name()).map(|name| name.to_string_lossy().into_owned());
-    let mut command = std::process::Command::new(&runner_updater);
-    command
-        .arg("--parent-pid")
-        .arg(std::process::id().to_string())
-        .arg("--app-dir")
-        .arg(&app_dir)
-        .arg("--package")
-        .arg(&runner_archive)
-        .arg("--restart-executable")
-        .arg(restart.unwrap_or_else(|| "KeyTune.exe".to_owned()))
-        .current_dir(&runner);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x0800_0000);
-    }
+    let args: Vec<std::ffi::OsString> = vec![
+        "--parent-pid".into(),
+        parent_pid.to_string().into(),
+        "--app-dir".into(),
+        app_dir.into(),
+        "--package".into(),
+        runner_archive.into(),
+        "--restart-executable".into(),
+        restart_executable.into(),
+    ];
     pending::record(storage, target_version, keytune_core::constants::APP_VERSION);
-    if command.spawn().is_err() {
+    if launcher.launch(&runner_updater, &runner, &args).is_err() {
         pending::clear(storage);
         let _ = fs::remove_dir_all(&runner);
         return Err(prepare());

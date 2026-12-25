@@ -1,0 +1,4299 @@
+{
+ "checks": [
+  {
+   "app_version": "3.0.0",
+   "channel": "alpha",
+   "latest": "3.1.0-alpha.5",
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0-alpha.5/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0-alpha.5/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0-alpha.5/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.1.0-alpha.5",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.1.0-alpha.5",
+      "name": "KeyTune v3.1.0-alpha.5",
+      "prerelease": true,
+      "tag_name": "v3.1.0-alpha.5"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.0.5/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.0.5/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.0.5/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.0.5",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.0.5",
+      "name": "KeyTune v3.0.5",
+      "prerelease": false,
+      "tag_name": "v3.0.5"
+     }
+    ]
+   ],
+   "title": "a newer alpha wins over the stable"
+  },
+  {
+   "app_version": "3.0.0",
+   "channel": "stable",
+   "latest": "3.0.5",
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0-alpha.5/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0-alpha.5/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0-alpha.5/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.1.0-alpha.5",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.1.0-alpha.5",
+      "name": "KeyTune v3.1.0-alpha.5",
+      "prerelease": true,
+      "tag_name": "v3.1.0-alpha.5"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.0.5/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.0.5/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.0.5/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.0.5",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.0.5",
+      "name": "KeyTune v3.0.5",
+      "prerelease": false,
+      "tag_name": "v3.0.5"
+     }
+    ]
+   ],
+   "title": "the stable channel skips the alpha"
+  },
+  {
+   "app_version": "3.0.5",
+   "channel": "alpha",
+   "latest": null,
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.0.5/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.0.5/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.0.5/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.0.5",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.0.5",
+      "name": "KeyTune v3.0.5",
+      "prerelease": false,
+      "tag_name": "v3.0.5"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.0.4/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.0.4/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.0.4/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.0.4",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.0.4",
+      "name": "KeyTune v3.0.4",
+      "prerelease": false,
+      "tag_name": "v3.0.4"
+     }
+    ]
+   ],
+   "title": "already on the newest"
+  },
+  {
+   "app_version": "3.2.0-alpha.1",
+   "channel": "alpha",
+   "latest": null,
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.0.5/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.0.5/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.0.5/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.0.5",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.0.5",
+      "name": "KeyTune v3.0.5",
+      "prerelease": false,
+      "tag_name": "v3.0.5"
+     }
+    ]
+   ],
+   "title": "running a newer alpha than the published stable"
+  },
+  {
+   "app_version": "3.0.0",
+   "channel": "alpha",
+   "latest": null,
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.9.9/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v2.9.9/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v2.9.9/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.9.9",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.9.9",
+      "name": "KeyTune v2.9.9",
+      "prerelease": false,
+      "tag_name": "v2.9.9"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.9.8/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v2.9.8/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v2.9.8/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.9.8",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.9.8",
+      "name": "KeyTune v2.9.8",
+      "prerelease": false,
+      "tag_name": "v2.9.8"
+     }
+    ]
+   ],
+   "title": "the way back: 3.0.0 against the old 2.x releases"
+  },
+  {
+   "app_version": "3.0.0",
+   "channel": "stable",
+   "latest": null,
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.9.9/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v2.9.9/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v2.9.9/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.9.9",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.9.9",
+      "name": "KeyTune v2.9.9",
+      "prerelease": false,
+      "tag_name": "v2.9.9"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.9.8/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v2.9.8/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v2.9.8/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.9.8",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.9.8",
+      "name": "KeyTune v2.9.8",
+      "prerelease": false,
+      "tag_name": "v2.9.8"
+     }
+    ]
+   ],
+   "title": "the way back, stable"
+  },
+  {
+   "app_version": "2.9.9",
+   "channel": "stable",
+   "latest": "3.0.0",
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.0.0/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.0.0/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.0.0/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.0.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.0.0",
+      "name": "KeyTune v3.0.0",
+      "prerelease": false,
+      "tag_name": "v3.0.0"
+     }
+    ]
+   ],
+   "title": "a python build against a newer release"
+  },
+  {
+   "app_version": "3.1.0-alpha.7",
+   "channel": "alpha",
+   "latest": "3.1.0",
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.1.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.1.0",
+      "name": "KeyTune v3.1.0",
+      "prerelease": false,
+      "tag_name": "v3.1.0"
+     }
+    ]
+   ],
+   "title": "an alpha of the same number is older than the stable"
+  },
+  {
+   "app_version": "3.1.0",
+   "channel": "alpha",
+   "latest": null,
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0-alpha.7/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0-alpha.7/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0-alpha.7/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.1.0-alpha.7",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.1.0-alpha.7",
+      "name": "KeyTune v3.1.0-alpha.7",
+      "prerelease": true,
+      "tag_name": "v3.1.0-alpha.7"
+     }
+    ]
+   ],
+   "title": "the stable of the same number is not older than the alpha"
+  },
+  {
+   "app_version": "3.0.0",
+   "channel": "alpha",
+   "latest": "3.1.0",
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.2.0/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.2.0/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.2.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.2.0",
+      "name": "KeyTune v3.2.0",
+      "prerelease": false,
+      "tag_name": "v3.2.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.1.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.1.0",
+      "name": "KeyTune v3.1.0",
+      "prerelease": false,
+      "tag_name": "v3.1.0"
+     }
+    ]
+   ],
+   "title": "a release still uploading is skipped"
+  },
+  {
+   "app_version": "3.0.0",
+   "channel": "alpha",
+   "latest": "3.1.0",
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.2.0/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.2.0/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.2.0/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.2.0",
+      "draft": true,
+      "html_url": "https://example.invalid/v3.2.0",
+      "name": "KeyTune v3.2.0",
+      "prerelease": false,
+      "tag_name": "v3.2.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.1.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.1.0",
+      "name": "KeyTune v3.1.0",
+      "prerelease": false,
+      "tag_name": "v3.1.0"
+     }
+    ]
+   ],
+   "title": "a draft is skipped"
+  },
+  {
+   "app_version": "3.0.0",
+   "channel": "alpha",
+   "latest": null,
+   "pages": [
+    []
+   ],
+   "title": "no releases at all"
+  },
+  {
+   "app_version": "3.0.0",
+   "channel": "alpha",
+   "latest": "3.5.0",
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.40.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.40.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.40.0",
+      "name": "KeyTune v2.40.0",
+      "prerelease": false,
+      "tag_name": "v2.40.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.39.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.39.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.39.0",
+      "name": "KeyTune v2.39.0",
+      "prerelease": false,
+      "tag_name": "v2.39.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.38.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.38.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.38.0",
+      "name": "KeyTune v2.38.0",
+      "prerelease": false,
+      "tag_name": "v2.38.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.37.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.37.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.37.0",
+      "name": "KeyTune v2.37.0",
+      "prerelease": false,
+      "tag_name": "v2.37.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.36.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.36.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.36.0",
+      "name": "KeyTune v2.36.0",
+      "prerelease": false,
+      "tag_name": "v2.36.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.35.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.35.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.35.0",
+      "name": "KeyTune v2.35.0",
+      "prerelease": false,
+      "tag_name": "v2.35.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.34.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.34.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.34.0",
+      "name": "KeyTune v2.34.0",
+      "prerelease": false,
+      "tag_name": "v2.34.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.33.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.33.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.33.0",
+      "name": "KeyTune v2.33.0",
+      "prerelease": false,
+      "tag_name": "v2.33.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.32.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.32.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.32.0",
+      "name": "KeyTune v2.32.0",
+      "prerelease": false,
+      "tag_name": "v2.32.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.31.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.31.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.31.0",
+      "name": "KeyTune v2.31.0",
+      "prerelease": false,
+      "tag_name": "v2.31.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.30.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.30.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.30.0",
+      "name": "KeyTune v2.30.0",
+      "prerelease": false,
+      "tag_name": "v2.30.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.29.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.29.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.29.0",
+      "name": "KeyTune v2.29.0",
+      "prerelease": false,
+      "tag_name": "v2.29.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.28.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.28.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.28.0",
+      "name": "KeyTune v2.28.0",
+      "prerelease": false,
+      "tag_name": "v2.28.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.27.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.27.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.27.0",
+      "name": "KeyTune v2.27.0",
+      "prerelease": false,
+      "tag_name": "v2.27.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.26.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.26.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.26.0",
+      "name": "KeyTune v2.26.0",
+      "prerelease": false,
+      "tag_name": "v2.26.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.25.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.25.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.25.0",
+      "name": "KeyTune v2.25.0",
+      "prerelease": false,
+      "tag_name": "v2.25.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.24.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.24.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.24.0",
+      "name": "KeyTune v2.24.0",
+      "prerelease": false,
+      "tag_name": "v2.24.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.23.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.23.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.23.0",
+      "name": "KeyTune v2.23.0",
+      "prerelease": false,
+      "tag_name": "v2.23.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.22.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.22.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.22.0",
+      "name": "KeyTune v2.22.0",
+      "prerelease": false,
+      "tag_name": "v2.22.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.21.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.21.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.21.0",
+      "name": "KeyTune v2.21.0",
+      "prerelease": false,
+      "tag_name": "v2.21.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.20.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.20.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.20.0",
+      "name": "KeyTune v2.20.0",
+      "prerelease": false,
+      "tag_name": "v2.20.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.19.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.19.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.19.0",
+      "name": "KeyTune v2.19.0",
+      "prerelease": false,
+      "tag_name": "v2.19.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.18.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.18.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.18.0",
+      "name": "KeyTune v2.18.0",
+      "prerelease": false,
+      "tag_name": "v2.18.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.17.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.17.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.17.0",
+      "name": "KeyTune v2.17.0",
+      "prerelease": false,
+      "tag_name": "v2.17.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.16.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.16.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.16.0",
+      "name": "KeyTune v2.16.0",
+      "prerelease": false,
+      "tag_name": "v2.16.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.15.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.15.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.15.0",
+      "name": "KeyTune v2.15.0",
+      "prerelease": false,
+      "tag_name": "v2.15.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.14.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.14.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.14.0",
+      "name": "KeyTune v2.14.0",
+      "prerelease": false,
+      "tag_name": "v2.14.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.13.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.13.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.13.0",
+      "name": "KeyTune v2.13.0",
+      "prerelease": false,
+      "tag_name": "v2.13.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.12.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.12.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.12.0",
+      "name": "KeyTune v2.12.0",
+      "prerelease": false,
+      "tag_name": "v2.12.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.11.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.11.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.11.0",
+      "name": "KeyTune v2.11.0",
+      "prerelease": false,
+      "tag_name": "v2.11.0"
+     }
+    ],
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.5.0/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.5.0/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.5.0/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.5.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.5.0",
+      "name": "KeyTune v3.5.0",
+      "prerelease": false,
+      "tag_name": "v3.5.0"
+     }
+    ]
+   ],
+   "title": "the match is on the second page"
+  },
+  {
+   "app_version": "3.0.0",
+   "channel": "alpha",
+   "latest": "3.6.0",
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.80.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.80.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.80.0",
+      "name": "KeyTune v2.80.0",
+      "prerelease": false,
+      "tag_name": "v2.80.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.79.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.79.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.79.0",
+      "name": "KeyTune v2.79.0",
+      "prerelease": false,
+      "tag_name": "v2.79.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.78.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.78.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.78.0",
+      "name": "KeyTune v2.78.0",
+      "prerelease": false,
+      "tag_name": "v2.78.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.77.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.77.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.77.0",
+      "name": "KeyTune v2.77.0",
+      "prerelease": false,
+      "tag_name": "v2.77.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.76.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.76.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.76.0",
+      "name": "KeyTune v2.76.0",
+      "prerelease": false,
+      "tag_name": "v2.76.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.75.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.75.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.75.0",
+      "name": "KeyTune v2.75.0",
+      "prerelease": false,
+      "tag_name": "v2.75.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.74.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.74.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.74.0",
+      "name": "KeyTune v2.74.0",
+      "prerelease": false,
+      "tag_name": "v2.74.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.73.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.73.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.73.0",
+      "name": "KeyTune v2.73.0",
+      "prerelease": false,
+      "tag_name": "v2.73.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.72.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.72.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.72.0",
+      "name": "KeyTune v2.72.0",
+      "prerelease": false,
+      "tag_name": "v2.72.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.71.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.71.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.71.0",
+      "name": "KeyTune v2.71.0",
+      "prerelease": false,
+      "tag_name": "v2.71.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.70.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.70.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.70.0",
+      "name": "KeyTune v2.70.0",
+      "prerelease": false,
+      "tag_name": "v2.70.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.69.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.69.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.69.0",
+      "name": "KeyTune v2.69.0",
+      "prerelease": false,
+      "tag_name": "v2.69.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.68.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.68.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.68.0",
+      "name": "KeyTune v2.68.0",
+      "prerelease": false,
+      "tag_name": "v2.68.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.67.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.67.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.67.0",
+      "name": "KeyTune v2.67.0",
+      "prerelease": false,
+      "tag_name": "v2.67.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.66.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.66.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.66.0",
+      "name": "KeyTune v2.66.0",
+      "prerelease": false,
+      "tag_name": "v2.66.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.65.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.65.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.65.0",
+      "name": "KeyTune v2.65.0",
+      "prerelease": false,
+      "tag_name": "v2.65.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.64.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.64.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.64.0",
+      "name": "KeyTune v2.64.0",
+      "prerelease": false,
+      "tag_name": "v2.64.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.63.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.63.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.63.0",
+      "name": "KeyTune v2.63.0",
+      "prerelease": false,
+      "tag_name": "v2.63.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.62.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.62.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.62.0",
+      "name": "KeyTune v2.62.0",
+      "prerelease": false,
+      "tag_name": "v2.62.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.61.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.61.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.61.0",
+      "name": "KeyTune v2.61.0",
+      "prerelease": false,
+      "tag_name": "v2.61.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.60.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.60.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.60.0",
+      "name": "KeyTune v2.60.0",
+      "prerelease": false,
+      "tag_name": "v2.60.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.59.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.59.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.59.0",
+      "name": "KeyTune v2.59.0",
+      "prerelease": false,
+      "tag_name": "v2.59.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.58.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.58.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.58.0",
+      "name": "KeyTune v2.58.0",
+      "prerelease": false,
+      "tag_name": "v2.58.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.57.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.57.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.57.0",
+      "name": "KeyTune v2.57.0",
+      "prerelease": false,
+      "tag_name": "v2.57.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.56.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.56.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.56.0",
+      "name": "KeyTune v2.56.0",
+      "prerelease": false,
+      "tag_name": "v2.56.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.55.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.55.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.55.0",
+      "name": "KeyTune v2.55.0",
+      "prerelease": false,
+      "tag_name": "v2.55.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.54.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.54.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.54.0",
+      "name": "KeyTune v2.54.0",
+      "prerelease": false,
+      "tag_name": "v2.54.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.53.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.53.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.53.0",
+      "name": "KeyTune v2.53.0",
+      "prerelease": false,
+      "tag_name": "v2.53.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.52.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.52.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.52.0",
+      "name": "KeyTune v2.52.0",
+      "prerelease": false,
+      "tag_name": "v2.52.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.51.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.51.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.51.0",
+      "name": "KeyTune v2.51.0",
+      "prerelease": false,
+      "tag_name": "v2.51.0"
+     }
+    ],
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.50.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.50.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.50.0",
+      "name": "KeyTune v2.50.0",
+      "prerelease": false,
+      "tag_name": "v2.50.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.49.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.49.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.49.0",
+      "name": "KeyTune v2.49.0",
+      "prerelease": false,
+      "tag_name": "v2.49.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.48.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.48.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.48.0",
+      "name": "KeyTune v2.48.0",
+      "prerelease": false,
+      "tag_name": "v2.48.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.47.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.47.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.47.0",
+      "name": "KeyTune v2.47.0",
+      "prerelease": false,
+      "tag_name": "v2.47.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.46.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.46.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.46.0",
+      "name": "KeyTune v2.46.0",
+      "prerelease": false,
+      "tag_name": "v2.46.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.45.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.45.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.45.0",
+      "name": "KeyTune v2.45.0",
+      "prerelease": false,
+      "tag_name": "v2.45.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.44.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.44.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.44.0",
+      "name": "KeyTune v2.44.0",
+      "prerelease": false,
+      "tag_name": "v2.44.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.43.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.43.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.43.0",
+      "name": "KeyTune v2.43.0",
+      "prerelease": false,
+      "tag_name": "v2.43.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.42.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.42.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.42.0",
+      "name": "KeyTune v2.42.0",
+      "prerelease": false,
+      "tag_name": "v2.42.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.41.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.41.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.41.0",
+      "name": "KeyTune v2.41.0",
+      "prerelease": false,
+      "tag_name": "v2.41.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.40.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.40.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.40.0",
+      "name": "KeyTune v2.40.0",
+      "prerelease": false,
+      "tag_name": "v2.40.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.39.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.39.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.39.0",
+      "name": "KeyTune v2.39.0",
+      "prerelease": false,
+      "tag_name": "v2.39.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.38.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.38.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.38.0",
+      "name": "KeyTune v2.38.0",
+      "prerelease": false,
+      "tag_name": "v2.38.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.37.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.37.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.37.0",
+      "name": "KeyTune v2.37.0",
+      "prerelease": false,
+      "tag_name": "v2.37.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.36.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.36.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.36.0",
+      "name": "KeyTune v2.36.0",
+      "prerelease": false,
+      "tag_name": "v2.36.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.35.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.35.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.35.0",
+      "name": "KeyTune v2.35.0",
+      "prerelease": false,
+      "tag_name": "v2.35.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.34.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.34.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.34.0",
+      "name": "KeyTune v2.34.0",
+      "prerelease": false,
+      "tag_name": "v2.34.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.33.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.33.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.33.0",
+      "name": "KeyTune v2.33.0",
+      "prerelease": false,
+      "tag_name": "v2.33.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.32.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.32.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.32.0",
+      "name": "KeyTune v2.32.0",
+      "prerelease": false,
+      "tag_name": "v2.32.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.31.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.31.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.31.0",
+      "name": "KeyTune v2.31.0",
+      "prerelease": false,
+      "tag_name": "v2.31.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.30.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.30.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.30.0",
+      "name": "KeyTune v2.30.0",
+      "prerelease": false,
+      "tag_name": "v2.30.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.29.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.29.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.29.0",
+      "name": "KeyTune v2.29.0",
+      "prerelease": false,
+      "tag_name": "v2.29.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.28.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.28.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.28.0",
+      "name": "KeyTune v2.28.0",
+      "prerelease": false,
+      "tag_name": "v2.28.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.27.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.27.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.27.0",
+      "name": "KeyTune v2.27.0",
+      "prerelease": false,
+      "tag_name": "v2.27.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.26.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.26.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.26.0",
+      "name": "KeyTune v2.26.0",
+      "prerelease": false,
+      "tag_name": "v2.26.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.25.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.25.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.25.0",
+      "name": "KeyTune v2.25.0",
+      "prerelease": false,
+      "tag_name": "v2.25.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.24.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.24.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.24.0",
+      "name": "KeyTune v2.24.0",
+      "prerelease": false,
+      "tag_name": "v2.24.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.23.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.23.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.23.0",
+      "name": "KeyTune v2.23.0",
+      "prerelease": false,
+      "tag_name": "v2.23.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.22.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.22.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.22.0",
+      "name": "KeyTune v2.22.0",
+      "prerelease": false,
+      "tag_name": "v2.22.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.21.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.21.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.21.0",
+      "name": "KeyTune v2.21.0",
+      "prerelease": false,
+      "tag_name": "v2.21.0"
+     }
+    ],
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.6.0/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.6.0/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.6.0/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.6.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.6.0",
+      "name": "KeyTune v3.6.0",
+      "prerelease": false,
+      "tag_name": "v3.6.0"
+     }
+    ]
+   ],
+   "title": "the match is on the third page"
+  },
+  {
+   "app_version": "3.0.0",
+   "channel": "alpha",
+   "latest": null,
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.20.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.20.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.20.0",
+      "name": "KeyTune v2.20.0",
+      "prerelease": false,
+      "tag_name": "v2.20.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.19.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.19.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.19.0",
+      "name": "KeyTune v2.19.0",
+      "prerelease": false,
+      "tag_name": "v2.19.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.18.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.18.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.18.0",
+      "name": "KeyTune v2.18.0",
+      "prerelease": false,
+      "tag_name": "v2.18.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.17.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.17.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.17.0",
+      "name": "KeyTune v2.17.0",
+      "prerelease": false,
+      "tag_name": "v2.17.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v2.16.0/Other.zip",
+        "name": "Other.zip",
+        "size": 10
+       }
+      ],
+      "body": "Notas v2.16.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v2.16.0",
+      "name": "KeyTune v2.16.0",
+      "prerelease": false,
+      "tag_name": "v2.16.0"
+     }
+    ],
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.5.0/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.5.0/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.5.0/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.5.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.5.0",
+      "name": "KeyTune v3.5.0",
+      "prerelease": false,
+      "tag_name": "v3.5.0"
+     }
+    ]
+   ],
+   "title": "a short first page stops the search"
+  },
+  {
+   "app_version": "3.0.0",
+   "channel": "alpha",
+   "latest": "3.1.0",
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.1.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.1.0",
+      "name": "KeyTune v3.1.0",
+      "prerelease": false,
+      "tag_name": "v3.1.0"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.1.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.1.0",
+      "name": "KeyTune v3.1.0",
+      "prerelease": false,
+      "tag_name": "v3.1.0"
+     }
+    ]
+   ],
+   "title": "a tag with the same number twice"
+  },
+  {
+   "app_version": "3.0.0",
+   "channel": "alpha",
+   "latest": "3.1.0",
+   "pages": [
+    [
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/nightly/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/nightly/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/nightly/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas nightly",
+      "draft": false,
+      "html_url": "https://example.invalid/nightly",
+      "name": "KeyTune nightly",
+      "prerelease": false,
+      "tag_name": "nightly"
+     },
+     {
+      "assets": [
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+        "name": "KeyTune-Setup.exe",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+        "name": "KeyTune-Setup.exe.sha256",
+        "size": 10
+       },
+       {
+        "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+        "name": "KeyTune-Rust.txt",
+        "size": 10
+       }
+      ],
+      "body": "Notas v3.1.0",
+      "draft": false,
+      "html_url": "https://example.invalid/v3.1.0",
+      "name": "KeyTune v3.1.0",
+      "prerelease": false,
+      "tag_name": "v3.1.0"
+     }
+    ]
+   ],
+   "title": "an unreadable tag is ignored"
+  }
+ ],
+ "checksums": [
+  {
+   "expected": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "text": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  KeyTune-Setup.exe\n"
+  },
+  {
+   "expected": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "text": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef *KeyTune-Setup.exe\r\n"
+  },
+  {
+   "expected": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+   "text": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF  KeyTune-Setup.exe"
+  },
+  {
+   "expected": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "text": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  {
+   "expected": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "text": "  0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  \n"
+  },
+  {
+   "expected": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "text": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  {
+   "expected": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "text": "SHA256 (KeyTune-Setup.exe) = 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  {
+   "expected": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "text": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\nfedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210\n"
+  },
+  {
+   "expected": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+   "text": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210  a\n0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  b\n"
+  },
+  {
+   "expected": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "text": "﻿0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  KeyTune-Setup.exe\n"
+  },
+  {
+   "expected": null,
+   "text": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde"
+  },
+  {
+   "expected": null,
+   "text": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0"
+  },
+  {
+   "expected": null,
+   "text": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef_"
+  },
+  {
+   "expected": null,
+   "text": "x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  {
+   "expected": null,
+   "text": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdefx"
+  },
+  {
+   "expected": null,
+   "text": "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg"
+  },
+  {
+   "expected": null,
+   "text": ""
+  },
+  {
+   "expected": null,
+   "text": "   \n"
+  },
+  {
+   "expected": null,
+   "text": "sem hash nenhum"
+  },
+  {
+   "expected": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "text": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef-fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+  },
+  {
+   "expected": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "text": "hash=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef."
+  }
+ ],
+ "constants": {
+  "name": "KeyTune",
+  "name_env": "MEDIA_PLAYER_UPDATE_REPOSITORY_NAME",
+  "owner": "ed-fe",
+  "owner_env": "MEDIA_PLAYER_UPDATE_REPOSITORY_OWNER",
+  "pending_file": "pending_update.json",
+  "portable": "KeyTune-Portable.zip",
+  "portable_checksum": "KeyTune-Portable.zip.sha256",
+  "release_notes_asset": "release-notes.en.md",
+  "setup": "KeyTune-Setup.exe",
+  "setup_checksum": "KeyTune-Setup.exe.sha256",
+  "silent_flags": [
+   "/VERYSILENT",
+   "/SP-",
+   "/SUPPRESSMSGBOXES",
+   "/NORESTART",
+   "/NOCANCEL"
+  ],
+  "updater": "KeyTuneUpdater.exe"
+ },
+ "note": "Gerado por tests/data/generate_update_reference.py com o service.py do KeyTune em Python.",
+ "payloads": [
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "a normal release"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Portable.zip",
+      "name": "KeyTune-Portable.zip",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Portable.zip.sha256",
+      "name": "KeyTune-Portable.zip.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "a release with every file, for the installer"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Portable.zip",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Portable.zip",
+    "checksum_name": "KeyTune-Portable.zip.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/KeyTune-Portable.zip.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Portable.zip",
+      "name": "KeyTune-Portable.zip",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Portable.zip.sha256",
+      "name": "KeyTune-Portable.zip.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": true,
+   "title": "a release with every file, for the portable"
+  },
+  {
+   "error": "Não foi encontrado o arquivo da atualização.",
+   "has_archive": false,
+   "info": null,
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": true,
+   "title": "a portable release without the zip"
+  },
+  {
+   "error": "Não foi encontrado o arquivo da atualização.",
+   "has_archive": false,
+   "info": null,
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Portable.zip",
+      "name": "KeyTune-Portable.zip",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Portable.zip.sha256",
+      "name": "KeyTune-Portable.zip.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "only the zip, for the installer"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "Other-SETUP.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/Other-SETUP.exe",
+    "checksum_name": "Other-SETUP.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/Other-SETUP.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/Other-SETUP.exe",
+      "name": "Other-SETUP.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/Other-SETUP.exe.sha256",
+      "name": "Other-SETUP.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "a differently named setup"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KEYTUNE-SETUP.EXE",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KEYTUNE-SETUP.EXE",
+    "checksum_name": "KEYTUNE-SETUP.EXE.SHA256",
+    "checksum_url": "https://example.invalid/v3.1.0/KEYTUNE-SETUP.EXE.SHA256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KEYTUNE-SETUP.EXE",
+      "name": "KEYTUNE-SETUP.EXE",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KEYTUNE-SETUP.EXE.SHA256",
+      "name": "KEYTUNE-SETUP.EXE.SHA256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "upper case asset names"
+  },
+  {
+   "error": null,
+   "has_archive": false,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": null,
+    "checksum_url": null,
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "no checksum"
+  },
+  {
+   "error": null,
+   "has_archive": false,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": "Other.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/Other.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/Other.exe.sha256",
+      "name": "Other.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "a checksum of another file"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0-alpha.4/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0-alpha.4/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0-alpha.4",
+    "prerelease": true,
+    "release_name": "KeyTune v3.1.0-alpha.4",
+    "release_notes": "Notas v3.1.0-alpha.4",
+    "release_page_url": "https://example.invalid/v3.1.0-alpha.4"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0-alpha.4/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0-alpha.4/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0-alpha.4/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0-alpha.4",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0-alpha.4",
+    "name": "KeyTune v3.1.0-alpha.4",
+    "prerelease": true,
+    "tag_name": "v3.1.0-alpha.4"
+   },
+   "portable": false,
+   "title": "a prerelease"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0-alpha.4/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0-alpha.4/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0-alpha.4",
+    "prerelease": true,
+    "release_name": "KeyTune v3.1.0-alpha.4",
+    "release_notes": "Notas v3.1.0-alpha.4",
+    "release_page_url": "https://example.invalid/v3.1.0-alpha.4"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0-alpha.4/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0-alpha.4/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0-alpha.4/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0-alpha.4",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0-alpha.4",
+    "name": "KeyTune v3.1.0-alpha.4",
+    "prerelease": false,
+    "tag_name": "v3.1.0-alpha.4"
+   },
+   "portable": false,
+   "title": "an alpha tag not marked as prerelease"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": true,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": true,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "a stable tag marked as prerelease"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "English notes",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "en",
+   "notes": {
+    "https://example.invalid/v3.1.0/release-notes.en.md": "  English notes\n"
+   },
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/release-notes.en.md",
+      "name": "release-notes.en.md",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "english notes"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "en",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "english notes asset missing"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "es",
+   "notes": {
+    "https://example.invalid/v3.1.0/release-notes.en.md": "  English notes\n"
+   },
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/release-notes.en.md",
+      "name": "release-notes.en.md",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "spanish notes asked, only english published"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "empty language"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Novidades",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "  \n  Novidades \n\n",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "notes with spaces"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": null,
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "no body"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "no name"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 10,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": ""
+   },
+   "portable": false,
+   "title": "no tag, version in the name"
+  },
+  {
+   "error": "Não foi possível ler a versão mais recente.",
+   "has_archive": true,
+   "info": null,
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Rust.txt",
+      "name": "KeyTune-Rust.txt",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "",
+    "prerelease": false,
+    "tag_name": ""
+   },
+   "portable": false,
+   "title": "no tag and no name"
+  },
+  {
+   "error": "Não foi possível ler os arquivos da atualização.",
+   "has_archive": false,
+   "info": null,
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": null,
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "assets not a list"
+  },
+  {
+   "error": "Não foi possível ler os arquivos da atualização.",
+   "has_archive": false,
+   "info": null,
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "no assets key"
+  },
+  {
+   "error": "Não foi encontrado o arquivo da atualização.",
+   "has_archive": false,
+   "info": null,
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "empty assets"
+  },
+  {
+   "error": "Não foi possível abrir o arquivo da atualização.",
+   "has_archive": false,
+   "info": null,
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "",
+      "name": "KeyTune-Setup.exe",
+      "size": 5
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "empty download url"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 1234,
+    "archive_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe",
+      "name": "KeyTune-Setup.exe",
+      "size": " 1234 "
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "size as text"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 0,
+    "archive_url": "https://example.invalid/s",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune v3.1.0",
+    "release_notes": "Notas v3.1.0",
+    "release_page_url": "https://example.invalid/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {},
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://example.invalid/s",
+      "name": "KeyTune-Setup.exe"
+     },
+     {
+      "browser_download_url": "https://example.invalid/v3.1.0/KeyTune-Setup.exe.sha256",
+      "name": "KeyTune-Setup.exe.sha256",
+      "size": 10
+     }
+    ],
+    "body": "Notas v3.1.0",
+    "draft": false,
+    "html_url": "https://example.invalid/v3.1.0",
+    "name": "KeyTune v3.1.0",
+    "prerelease": false,
+    "tag_name": "v3.1.0"
+   },
+   "portable": false,
+   "title": "size missing"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Setup.exe",
+    "archive_size_bytes": 50000001,
+    "archive_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/KeyTune-Setup.exe",
+    "checksum_name": "KeyTune-Setup.exe.sha256",
+    "checksum_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/KeyTune-Setup.exe.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune 3.1.0",
+    "release_notes": "## Novidades\n\n- Mais rápido.",
+    "release_page_url": "https://github.com/ed-fe/KeyTune/releases/tag/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {
+    "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/release-notes.en.md": "  English notes\n"
+   },
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/KeyTune-Setup.exe",
+      "content_type": "application/octet-stream",
+      "created_at": "2026-01-02T03:04:05Z",
+      "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "download_count": 3,
+      "id": 1,
+      "label": null,
+      "name": "KeyTune-Setup.exe",
+      "node_id": "RA_1",
+      "size": 50000001,
+      "state": "uploaded",
+      "updated_at": "2026-01-02T03:04:06Z",
+      "uploader": {
+       "id": 41898282,
+       "login": "github-actions[bot]",
+       "site_admin": false,
+       "type": "Bot"
+      },
+      "url": "https://api.github.com/repos/ed-fe/KeyTune/releases/assets/1"
+     },
+     {
+      "browser_download_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/KeyTune-Setup.exe.sha256",
+      "content_type": "application/octet-stream",
+      "created_at": "2026-01-02T03:04:05Z",
+      "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "download_count": 3,
+      "id": 2,
+      "label": null,
+      "name": "KeyTune-Setup.exe.sha256",
+      "node_id": "RA_2",
+      "size": 50000002,
+      "state": "uploaded",
+      "updated_at": "2026-01-02T03:04:06Z",
+      "uploader": {
+       "id": 41898282,
+       "login": "github-actions[bot]",
+       "site_admin": false,
+       "type": "Bot"
+      },
+      "url": "https://api.github.com/repos/ed-fe/KeyTune/releases/assets/2"
+     },
+     {
+      "browser_download_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/KeyTune-Portable.zip",
+      "content_type": "application/octet-stream",
+      "created_at": "2026-01-02T03:04:05Z",
+      "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "download_count": 3,
+      "id": 3,
+      "label": null,
+      "name": "KeyTune-Portable.zip",
+      "node_id": "RA_3",
+      "size": 50000003,
+      "state": "uploaded",
+      "updated_at": "2026-01-02T03:04:06Z",
+      "uploader": {
+       "id": 41898282,
+       "login": "github-actions[bot]",
+       "site_admin": false,
+       "type": "Bot"
+      },
+      "url": "https://api.github.com/repos/ed-fe/KeyTune/releases/assets/3"
+     },
+     {
+      "browser_download_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/KeyTune-Portable.zip.sha256",
+      "content_type": "application/octet-stream",
+      "created_at": "2026-01-02T03:04:05Z",
+      "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "download_count": 3,
+      "id": 4,
+      "label": null,
+      "name": "KeyTune-Portable.zip.sha256",
+      "node_id": "RA_4",
+      "size": 50000004,
+      "state": "uploaded",
+      "updated_at": "2026-01-02T03:04:06Z",
+      "uploader": {
+       "id": 41898282,
+       "login": "github-actions[bot]",
+       "site_admin": false,
+       "type": "Bot"
+      },
+      "url": "https://api.github.com/repos/ed-fe/KeyTune/releases/assets/4"
+     },
+     {
+      "browser_download_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/KeyTune-Rust.txt",
+      "content_type": "application/octet-stream",
+      "created_at": "2026-01-02T03:04:05Z",
+      "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "download_count": 3,
+      "id": 5,
+      "label": null,
+      "name": "KeyTune-Rust.txt",
+      "node_id": "RA_5",
+      "size": 50000005,
+      "state": "uploaded",
+      "updated_at": "2026-01-02T03:04:06Z",
+      "uploader": {
+       "id": 41898282,
+       "login": "github-actions[bot]",
+       "site_admin": false,
+       "type": "Bot"
+      },
+      "url": "https://api.github.com/repos/ed-fe/KeyTune/releases/assets/5"
+     },
+     {
+      "browser_download_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/release-notes.en.md",
+      "content_type": "application/octet-stream",
+      "created_at": "2026-01-02T03:04:05Z",
+      "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "download_count": 3,
+      "id": 6,
+      "label": null,
+      "name": "release-notes.en.md",
+      "node_id": "RA_6",
+      "size": 50000006,
+      "state": "uploaded",
+      "updated_at": "2026-01-02T03:04:06Z",
+      "uploader": {
+       "id": 41898282,
+       "login": "github-actions[bot]",
+       "site_admin": false,
+       "type": "Bot"
+      },
+      "url": "https://api.github.com/repos/ed-fe/KeyTune/releases/assets/6"
+     }
+    ],
+    "assets_url": "https://api.github.com/repos/ed-fe/KeyTune/releases/1/assets",
+    "author": {
+     "id": 1,
+     "login": "ed-fe",
+     "site_admin": false,
+     "type": "User"
+    },
+    "body": "## Novidades\n\n- Mais rápido.\n",
+    "created_at": "2026-01-02T03:04:00Z",
+    "draft": false,
+    "html_url": "https://github.com/ed-fe/KeyTune/releases/tag/v3.1.0",
+    "id": 1,
+    "immutable": false,
+    "name": "KeyTune 3.1.0",
+    "node_id": "RE_1",
+    "prerelease": false,
+    "published_at": "2026-01-02T03:04:07Z",
+    "reactions": {
+     "+1": 0,
+     "-1": 0,
+     "total_count": 0,
+     "url": "x"
+    },
+    "tag_name": "v3.1.0",
+    "tarball_url": "https://api.github.com/repos/ed-fe/KeyTune/tarball/v3.1.0",
+    "target_commitish": "main",
+    "updated_at": "2026-01-02T03:04:07Z",
+    "upload_url": "https://uploads.github.com/repos/ed-fe/KeyTune/releases/1/assets{?name,label}",
+    "url": "https://api.github.com/repos/ed-fe/KeyTune/releases/1",
+    "zipball_url": "https://api.github.com/repos/ed-fe/KeyTune/zipball/v3.1.0"
+   },
+   "portable": false,
+   "title": "real GitHub fields around the files"
+  },
+  {
+   "error": null,
+   "has_archive": true,
+   "info": {
+    "archive_name": "KeyTune-Portable.zip",
+    "archive_size_bytes": 50000003,
+    "archive_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/KeyTune-Portable.zip",
+    "checksum_name": "KeyTune-Portable.zip.sha256",
+    "checksum_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/KeyTune-Portable.zip.sha256",
+    "current_version": "3.0.0",
+    "latest_version": "3.1.0",
+    "prerelease": false,
+    "release_name": "KeyTune 3.1.0",
+    "release_notes": "## Novidades\n\n- Mais rápido.",
+    "release_page_url": "https://github.com/ed-fe/KeyTune/releases/tag/v3.1.0"
+   },
+   "language": "pt_BR",
+   "notes": {
+    "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/release-notes.en.md": "  English notes\n"
+   },
+   "payload": {
+    "assets": [
+     {
+      "browser_download_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/KeyTune-Setup.exe",
+      "content_type": "application/octet-stream",
+      "created_at": "2026-01-02T03:04:05Z",
+      "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "download_count": 3,
+      "id": 1,
+      "label": null,
+      "name": "KeyTune-Setup.exe",
+      "node_id": "RA_1",
+      "size": 50000001,
+      "state": "uploaded",
+      "updated_at": "2026-01-02T03:04:06Z",
+      "uploader": {
+       "id": 41898282,
+       "login": "github-actions[bot]",
+       "site_admin": false,
+       "type": "Bot"
+      },
+      "url": "https://api.github.com/repos/ed-fe/KeyTune/releases/assets/1"
+     },
+     {
+      "browser_download_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/KeyTune-Setup.exe.sha256",
+      "content_type": "application/octet-stream",
+      "created_at": "2026-01-02T03:04:05Z",
+      "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "download_count": 3,
+      "id": 2,
+      "label": null,
+      "name": "KeyTune-Setup.exe.sha256",
+      "node_id": "RA_2",
+      "size": 50000002,
+      "state": "uploaded",
+      "updated_at": "2026-01-02T03:04:06Z",
+      "uploader": {
+       "id": 41898282,
+       "login": "github-actions[bot]",
+       "site_admin": false,
+       "type": "Bot"
+      },
+      "url": "https://api.github.com/repos/ed-fe/KeyTune/releases/assets/2"
+     },
+     {
+      "browser_download_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/KeyTune-Portable.zip",
+      "content_type": "application/octet-stream",
+      "created_at": "2026-01-02T03:04:05Z",
+      "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "download_count": 3,
+      "id": 3,
+      "label": null,
+      "name": "KeyTune-Portable.zip",
+      "node_id": "RA_3",
+      "size": 50000003,
+      "state": "uploaded",
+      "updated_at": "2026-01-02T03:04:06Z",
+      "uploader": {
+       "id": 41898282,
+       "login": "github-actions[bot]",
+       "site_admin": false,
+       "type": "Bot"
+      },
+      "url": "https://api.github.com/repos/ed-fe/KeyTune/releases/assets/3"
+     },
+     {
+      "browser_download_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/KeyTune-Portable.zip.sha256",
+      "content_type": "application/octet-stream",
+      "created_at": "2026-01-02T03:04:05Z",
+      "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "download_count": 3,
+      "id": 4,
+      "label": null,
+      "name": "KeyTune-Portable.zip.sha256",
+      "node_id": "RA_4",
+      "size": 50000004,
+      "state": "uploaded",
+      "updated_at": "2026-01-02T03:04:06Z",
+      "uploader": {
+       "id": 41898282,
+       "login": "github-actions[bot]",
+       "site_admin": false,
+       "type": "Bot"
+      },
+      "url": "https://api.github.com/repos/ed-fe/KeyTune/releases/assets/4"
+     },
+     {
+      "browser_download_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/KeyTune-Rust.txt",
+      "content_type": "application/octet-stream",
+      "created_at": "2026-01-02T03:04:05Z",
+      "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "download_count": 3,
+      "id": 5,
+      "label": null,
+      "name": "KeyTune-Rust.txt",
+      "node_id": "RA_5",
+      "size": 50000005,
+      "state": "uploaded",
+      "updated_at": "2026-01-02T03:04:06Z",
+      "uploader": {
+       "id": 41898282,
+       "login": "github-actions[bot]",
+       "site_admin": false,
+       "type": "Bot"
+      },
+      "url": "https://api.github.com/repos/ed-fe/KeyTune/releases/assets/5"
+     },
+     {
+      "browser_download_url": "https://github.com/ed-fe/KeyTune/releases/download/v3.1.0/release-notes.en.md",
+      "content_type": "application/octet-stream",
+      "created_at": "2026-01-02T03:04:05Z",
+      "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "download_count": 3,
+      "id": 6,
+      "label": null,
+      "name": "release-notes.en.md",
+      "node_id": "RA_6",
+      "size": 50000006,
+      "state": "uploaded",
+      "updated_at": "2026-01-02T03:04:06Z",
+      "uploader": {
+       "id": 41898282,
+       "login": "github-actions[bot]",
+       "site_admin": false,
+       "type": "Bot"
+      },
+      "url": "https://api.github.com/repos/ed-fe/KeyTune/releases/assets/6"
+     }
+    ],
+    "assets_url": "https://api.github.com/repos/ed-fe/KeyTune/releases/1/assets",
+    "author": {
+     "id": 1,
+     "login": "ed-fe",
+     "site_admin": false,
+     "type": "User"
+    },
+    "body": "## Novidades\n\n- Mais rápido.\n",
+    "created_at": "2026-01-02T03:04:00Z",
+    "draft": false,
+    "html_url": "https://github.com/ed-fe/KeyTune/releases/tag/v3.1.0",
+    "id": 1,
+    "immutable": false,
+    "name": "KeyTune 3.1.0",
+    "node_id": "RE_1",
+    "prerelease": false,
+    "published_at": "2026-01-02T03:04:07Z",
+    "reactions": {
+     "+1": 0,
+     "-1": 0,
+     "total_count": 0,
+     "url": "x"
+    },
+    "tag_name": "v3.1.0",
+    "tarball_url": "https://api.github.com/repos/ed-fe/KeyTune/tarball/v3.1.0",
+    "target_commitish": "main",
+    "updated_at": "2026-01-02T03:04:07Z",
+    "upload_url": "https://uploads.github.com/repos/ed-fe/KeyTune/releases/1/assets{?name,label}",
+    "url": "https://api.github.com/repos/ed-fe/KeyTune/releases/1",
+    "zipball_url": "https://api.github.com/repos/ed-fe/KeyTune/zipball/v3.1.0"
+   },
+   "portable": true,
+   "title": "real GitHub fields, portable"
+  }
+ ],
+ "pending": {
+  "cases": [
+   {
+    "current": "2.3.1",
+    "failed": {
+     "current_version": "2.3.1",
+     "target_version": "2.4.0"
+    },
+    "file": "{\"target_version\": \"2.4.0\", \"from_version\": \"2.3.1\"}",
+    "left_behind": false
+   },
+   {
+    "current": "2.4.0",
+    "failed": null,
+    "file": "{\"target_version\": \"2.4.0\", \"from_version\": \"2.3.1\"}",
+    "left_behind": false
+   },
+   {
+    "current": "2.5.0",
+    "failed": null,
+    "file": "{\"target_version\": \"2.4.0\", \"from_version\": \"2.3.1\"}",
+    "left_behind": false
+   },
+   {
+    "current": "2.9.9",
+    "failed": {
+     "current_version": "2.9.9",
+     "target_version": "3.0.0"
+    },
+    "file": "{\"target_version\": \"v3.0.0\", \"from_version\": \"2.9.9\"}",
+    "left_behind": false
+   },
+   {
+    "current": "3.0.0",
+    "failed": null,
+    "file": "{\"target_version\": \"v3.0.0\", \"from_version\": \"2.9.9\"}",
+    "left_behind": false
+   },
+   {
+    "current": "3.0.0",
+    "failed": {
+     "current_version": "3.0.0",
+     "target_version": "3.1.0-alpha.2"
+    },
+    "file": "{\"target_version\": \"3.1.0-alpha.2\", \"from_version\": \"3.0.0\"}",
+    "left_behind": false
+   },
+   {
+    "current": "3.1.0",
+    "failed": null,
+    "file": "{\"target_version\": \"3.1.0-alpha.2\", \"from_version\": \"3.0.0\"}",
+    "left_behind": false
+   },
+   {
+    "current": "3.1.0-alpha.2",
+    "failed": null,
+    "file": "{\"target_version\": \"3.0.0\", \"from_version\": \"3.1.0-alpha.2\"}",
+    "left_behind": false
+   },
+   {
+    "current": "2.3.1",
+    "failed": null,
+    "file": "{\"target_version\": \"\", \"from_version\": \"2.3.1\"}",
+    "left_behind": false
+   },
+   {
+    "current": "2.3.1",
+    "failed": null,
+    "file": "{\"from_version\": \"2.3.1\"}",
+    "left_behind": false
+   },
+   {
+    "current": "2.3.1",
+    "failed": null,
+    "file": "{\"target_version\": null}",
+    "left_behind": false
+   },
+   {
+    "current": "2.3.1",
+    "failed": null,
+    "file": "[]",
+    "left_behind": false
+   },
+   {
+    "current": "2.3.1",
+    "failed": null,
+    "file": "\"2.4.0\"",
+    "left_behind": false
+   },
+   {
+    "current": "2.3.1",
+    "failed": null,
+    "file": "not json",
+    "left_behind": true
+   },
+   {
+    "current": "2.3.1",
+    "failed": null,
+    "file": "",
+    "left_behind": true
+   }
+  ],
+  "written": [
+   {
+    "current": "2.3.1",
+    "target": "2.4.0",
+    "text": "{\"target_version\": \"2.4.0\", \"from_version\": \"2.3.1\"}"
+   },
+   {
+    "current": "v2.9.9",
+    "target": "v3.0.0",
+    "text": "{\"target_version\": \"3.0.0\", \"from_version\": \"2.9.9\"}"
+   },
+   {
+    "current": "3.0.0",
+    "target": "3.1.0-alpha.2",
+    "text": "{\"target_version\": \"3.1.0-alpha.2\", \"from_version\": \"3.0.0\"}"
+   }
+  ]
+ },
+ "versions": [
+  {
+   "candidate": "3.0.0",
+   "compare": 1,
+   "current": "2.9.9",
+   "newer": true,
+   "normalized_candidate": "3.0.0",
+   "normalized_current": "2.9.9",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "2.9.9",
+   "compare": -1,
+   "current": "3.0.0",
+   "newer": false,
+   "normalized_candidate": "2.9.9",
+   "normalized_current": "3.0.0",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.0.0",
+   "compare": 0,
+   "current": "3.0.0",
+   "newer": false,
+   "normalized_candidate": "3.0.0",
+   "normalized_current": "3.0.0",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.0.1",
+   "compare": 1,
+   "current": "3.0.0",
+   "newer": true,
+   "normalized_candidate": "3.0.1",
+   "normalized_current": "3.0.0",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.1.0-alpha.1",
+   "compare": 1,
+   "current": "3.0.0",
+   "newer": true,
+   "normalized_candidate": "3.1.0-alpha.1",
+   "normalized_current": "3.0.0",
+   "prerelease_candidate": true
+  },
+  {
+   "candidate": "3.0.0-alpha.9",
+   "compare": -1,
+   "current": "3.0.0",
+   "newer": false,
+   "normalized_candidate": "3.0.0-alpha.9",
+   "normalized_current": "3.0.0",
+   "prerelease_candidate": true
+  },
+  {
+   "candidate": "3.0.0",
+   "compare": 1,
+   "current": "3.0.0-alpha.9",
+   "newer": true,
+   "normalized_candidate": "3.0.0",
+   "normalized_current": "3.0.0-alpha.9",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.1.0-alpha.10",
+   "compare": 1,
+   "current": "3.1.0-alpha.9",
+   "newer": true,
+   "normalized_candidate": "3.1.0-alpha.10",
+   "normalized_current": "3.1.0-alpha.9",
+   "prerelease_candidate": true
+  },
+  {
+   "candidate": "3.1.0-alpha.9",
+   "compare": -1,
+   "current": "3.1.0-alpha.10",
+   "newer": false,
+   "normalized_candidate": "3.1.0-alpha.9",
+   "normalized_current": "3.1.0-alpha.10",
+   "prerelease_candidate": true
+  },
+  {
+   "candidate": "3.1.0-alpha.2",
+   "compare": 0,
+   "current": "3.1.0-alpha.2",
+   "newer": false,
+   "normalized_candidate": "3.1.0-alpha.2",
+   "normalized_current": "3.1.0-alpha.2",
+   "prerelease_candidate": true
+  },
+  {
+   "candidate": "3.1.0",
+   "compare": 1,
+   "current": "3.1.0-alpha.99",
+   "newer": true,
+   "normalized_candidate": "3.1.0",
+   "normalized_current": "3.1.0-alpha.99",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "v3.0.0",
+   "compare": 1,
+   "current": "2.8.1",
+   "newer": true,
+   "normalized_candidate": "3.0.0",
+   "normalized_current": "2.8.1",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "V3.0.0",
+   "compare": 1,
+   "current": "2.8.1",
+   "newer": true,
+   "normalized_candidate": "3.0.0",
+   "normalized_current": "2.8.1",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "KeyTune 3.0.0",
+   "compare": 1,
+   "current": "2.8.1",
+   "newer": true,
+   "normalized_candidate": "3.0.0",
+   "normalized_current": "2.8.1",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "v2.8.1",
+   "compare": -1,
+   "current": "v3.0.0",
+   "newer": false,
+   "normalized_candidate": "2.8.1",
+   "normalized_current": "3.0.0",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.0",
+   "compare": 0,
+   "current": "3.0.0",
+   "newer": false,
+   "normalized_candidate": "3.0",
+   "normalized_current": "3.0.0",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3",
+   "compare": 1,
+   "current": "2.9.9",
+   "newer": true,
+   "normalized_candidate": "3",
+   "normalized_current": "2.9.9",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.0.0+build.5",
+   "compare": 0,
+   "current": "3.0.0",
+   "newer": false,
+   "normalized_candidate": "3.0.0",
+   "normalized_current": "3.0.0",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.0.1+build.5",
+   "compare": 1,
+   "current": "3.0.0",
+   "newer": true,
+   "normalized_candidate": "3.0.1",
+   "normalized_current": "3.0.0",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "2.10.0",
+   "compare": 1,
+   "current": "2.9.0",
+   "newer": true,
+   "normalized_candidate": "2.10.0",
+   "normalized_current": "2.9.0",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "2.9.0",
+   "compare": -1,
+   "current": "2.10.0",
+   "newer": false,
+   "normalized_candidate": "2.9.0",
+   "normalized_current": "2.10.0",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.0.0-rc.1",
+   "compare": 1,
+   "current": "3.0.0-alpha.3",
+   "newer": true,
+   "normalized_candidate": "3.0.0-rc.1",
+   "normalized_current": "3.0.0-alpha.3",
+   "prerelease_candidate": true
+  },
+  {
+   "candidate": "3.0.0-alpha",
+   "compare": -1,
+   "current": "3.0.0-alpha.1",
+   "newer": false,
+   "normalized_candidate": "3.0.0-alpha",
+   "normalized_current": "3.0.0-alpha.1",
+   "prerelease_candidate": true
+  },
+  {
+   "candidate": "3.0.0-alpha.1",
+   "compare": 1,
+   "current": "3.0.0-alpha",
+   "newer": true,
+   "normalized_candidate": "3.0.0-alpha.1",
+   "normalized_current": "3.0.0-alpha",
+   "prerelease_candidate": true
+  },
+  {
+   "candidate": "3.0.0-alpha.1.2",
+   "compare": 1,
+   "current": "3.0.0-alpha.1",
+   "newer": true,
+   "normalized_candidate": "3.0.0-alpha.1.2",
+   "normalized_current": "3.0.0-alpha.1",
+   "prerelease_candidate": true
+  },
+  {
+   "candidate": "1.0.0-alpha.beta",
+   "compare": 1,
+   "current": "1.0.0-alpha.1",
+   "newer": true,
+   "normalized_candidate": "1.0.0-alpha.beta",
+   "normalized_current": "1.0.0-alpha.1",
+   "prerelease_candidate": true
+  },
+  {
+   "candidate": "1.0.0-alpha.1",
+   "compare": -1,
+   "current": "1.0.0-alpha.beta",
+   "newer": false,
+   "normalized_candidate": "1.0.0-alpha.1",
+   "normalized_current": "1.0.0-alpha.beta",
+   "prerelease_candidate": true
+  },
+  {
+   "candidate": "3.0.0.1",
+   "compare": 1,
+   "current": "3.0.0",
+   "newer": true,
+   "normalized_candidate": "3.0.0.1",
+   "normalized_current": "3.0.0",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.0.0",
+   "compare": -1,
+   "current": "3.0.0.1",
+   "newer": false,
+   "normalized_candidate": "3.0.0",
+   "normalized_current": "3.0.0.1",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "",
+   "compare": -1,
+   "current": "3.0.0",
+   "newer": false,
+   "normalized_candidate": "",
+   "normalized_current": "3.0.0",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.0.0",
+   "compare": 1,
+   "current": "",
+   "newer": true,
+   "normalized_candidate": "3.0.0",
+   "normalized_current": "",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "abc",
+   "compare": -1,
+   "current": "3.0.0",
+   "newer": false,
+   "normalized_candidate": "abc",
+   "normalized_current": "3.0.0",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.0.0",
+   "compare": 1,
+   "current": "abc",
+   "newer": true,
+   "normalized_candidate": "3.0.0",
+   "normalized_current": "abc",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "  3.0.1  ",
+   "compare": 1,
+   "current": "3.0.0",
+   "newer": true,
+   "normalized_candidate": "3.0.1",
+   "normalized_current": "3.0.0",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.0.0-ALPHA.2",
+   "compare": 1,
+   "current": "3.0.0-alpha.1",
+   "newer": true,
+   "normalized_candidate": "3.0.0-ALPHA.2",
+   "normalized_current": "3.0.0-alpha.1",
+   "prerelease_candidate": true
+  },
+  {
+   "candidate": "2.0.0",
+   "compare": -1,
+   "current": "3.0.0-alpha.1",
+   "newer": false,
+   "normalized_candidate": "2.0.0",
+   "normalized_current": "3.0.0-alpha.1",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.0.0-alpha.1",
+   "compare": 1,
+   "current": "2.99.99",
+   "newer": true,
+   "normalized_candidate": "3.0.0-alpha.1",
+   "normalized_current": "2.99.99",
+   "prerelease_candidate": true
+  },
+  {
+   "candidate": "10.0.0",
+   "compare": 1,
+   "current": "9.99.99",
+   "newer": true,
+   "normalized_candidate": "10.0.0",
+   "normalized_current": "9.99.99",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.0.0",
+   "compare": 1,
+   "current": "3.0.0-0",
+   "newer": true,
+   "normalized_candidate": "3.0.0",
+   "normalized_current": "3.0.0-0",
+   "prerelease_candidate": false
+  },
+  {
+   "candidate": "3.0.0-1",
+   "compare": -1,
+   "current": "3.0.0-alpha.1",
+   "newer": false,
+   "normalized_candidate": "3.0.0-1",
+   "normalized_current": "3.0.0-alpha.1",
+   "prerelease_candidate": true
+  }
+ ]
+}

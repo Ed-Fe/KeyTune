@@ -70,7 +70,7 @@ fn ensure_it_did_not_fail_at_once(child: &mut Child) -> std::io::Result<()> {
 
 /// Abre o instalador pedindo permissão de administrador (`runas`).
 #[cfg(windows)]
-fn launch_elevated(installer: &Path) -> std::io::Result<()> {
+fn launch_elevated(installer: &Path, args: &[&str]) -> std::io::Result<()> {
     use std::ffi::c_void;
     #[link(name = "shell32")]
     unsafe extern "system" {
@@ -86,7 +86,7 @@ fn launch_elevated(installer: &Path) -> std::io::Result<()> {
     let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain(std::iter::once(0)).collect() };
     let folder = installer.parent().map(|folder| folder.to_string_lossy().into_owned()).unwrap_or_default();
     let (operation, file) = (wide("runas"), wide(&installer.to_string_lossy()));
-    let (parameters, directory) = (wide(&SILENT_FLAGS.join(" ")), wide(&folder));
+    let (parameters, directory) = (wide(&args.join(" ")), wide(&folder));
     // SAFETY: todos os textos terminam em zero e valem durante a chamada.
     let result = unsafe {
         ShellExecuteW(
@@ -102,8 +102,27 @@ fn launch_elevated(installer: &Path) -> std::io::Result<()> {
 }
 
 #[cfg(not(windows))]
-fn launch_elevated(_: &Path) -> std::io::Result<()> {
+fn launch_elevated(_: &Path, _: &[&str]) -> std::io::Result<()> {
     Err(std::io::ErrorKind::Unsupported.into())
+}
+
+/// Quem de fato abre o instalador. O de verdade cria o processo; os testes só anotam o que
+/// seria aberto, com que opções, de onde e se com permissão de administrador.
+pub trait InstallerLauncher {
+    fn launch(&self, installer: &Path, working_dir: &Path, args: &[&str], elevated: bool) -> std::io::Result<()>;
+}
+
+/// Abre o instalador como o Windows abriria: um processo seu, ou `runas` para todos os usuários.
+pub struct SystemLauncher;
+
+impl InstallerLauncher for SystemLauncher {
+    fn launch(&self, installer: &Path, working_dir: &Path, args: &[&str], elevated: bool) -> std::io::Result<()> {
+        if elevated {
+            return launch_elevated(installer, args);
+        }
+        let mut child = Command::new(installer).args(args).current_dir(working_dir).spawn()?;
+        ensure_it_did_not_fail_at_once(&mut child)
+    }
 }
 
 /// Roda o instalador baixado em silêncio, para atualizar no lugar.
@@ -120,6 +139,19 @@ pub fn launch_installer_update(
     if !can_self_update() {
         return Err(UpdateError::failed(unsupported_install_message()));
     }
+    launch_installer_update_with(&SystemLauncher, installer, storage, target_version, needs_elevation)
+}
+
+/// O mesmo caminho de `launch_installer_update`, com o lançador à escolha (e sem a regra de
+/// só atualizar a versão empacotada): copia o instalador para fora da pasta do download,
+/// anota a atualização pendente e o abre com `SILENT_FLAGS`.
+pub fn launch_installer_update_with(
+    launcher: &dyn InstallerLauncher,
+    installer: &Path,
+    storage: &Path,
+    target_version: &str,
+    needs_elevation: bool,
+) -> Result<(), UpdateError> {
     let installer = crate::resolve(installer);
     if !installer.is_file() {
         return Err(UpdateError::failed(tr("Não foi possível encontrar o arquivo baixado.")));
@@ -131,13 +163,7 @@ pub fn launch_installer_update(
     fs::copy(&installer, &runner_installer).map_err(|_| unavailable())?;
 
     pending::record(storage, target_version, keytune_core::constants::APP_VERSION);
-    let launched = if needs_elevation {
-        launch_elevated(&runner_installer)
-    } else {
-        let child = Command::new(&runner_installer).args(SILENT_FLAGS).current_dir(&runner).spawn();
-        child.and_then(|mut child| ensure_it_did_not_fail_at_once(&mut child))
-    };
-    if launched.is_err() {
+    if launcher.launch(&runner_installer, &runner, &SILENT_FLAGS, needs_elevation).is_err() {
         pending::clear(storage);
         return Err(unavailable());
     }

@@ -7,7 +7,10 @@
     [string]$YtDlpChannel = "stable",
     # Fora de "dist" para nunca pisar nos arquivos de uma versão em Python.
     [string]$OutputDir = "dist\rust",
-    [switch]$SkipInstaller
+    [switch]$SkipInstaller,
+    # Exige o pacote "markdown" do Python para gerar o HTML do manual, dos créditos e dos guias de
+    # plugins. Sem a opção, a falta dele é só um aviso. A release (release-rust.yml) usa a opção.
+    [switch]$RequireHtmlDocs
 )
 
 # Monta a release da versão em Rust: a pasta do programa, o zip portátil e o instalador.
@@ -178,12 +181,10 @@ foreach ($language in "en", "es") {
     Copy-Item -LiteralPath "locale\$language\LC_MESSAGES\keytune.mo" -Destination $folder
 }
 
-Write-Step "Copiando manual, créditos e histórico de mudanças"
+# O manual, os créditos, os guias de plugins e o histórico de mudanças: em Markdown (o programa lê
+# estes) e em HTML (o que abre no navegador), como na versão em Python.
 $docs = Join-Path $package "docs"
-New-Item -ItemType Directory -Force (Join-Path $docs "changelog") | Out-Null
-Copy-Item -Path "docs\manual.md", "docs\manual.*.md" -Exclude "manual.preview*" -Destination $docs -Force
-Copy-Item -Path "docs\credits.md", "docs\credits.*.md" -Destination $docs -Force -ErrorAction SilentlyContinue
-Copy-Item -Path "docs\changelog\*.md" -Exclude "unreleased*" -Destination (Join-Path $docs "changelog") -Force
+& (Join-Path $PSScriptRoot "stage_rust_docs.ps1") -DocsDir $docs -RequireHtml:$RequireHtmlDocs
 
 # O runtime que roda as telas dos plugins portáteis: compilado aqui, como o da versão em Python, e
 # posto ao lado do KeyTune.exe junto com o manifesto de confiança (a âncora que o programa lê).
@@ -191,7 +192,7 @@ Write-Step "Montando o runtime dos plugins portáteis"
 & (Join-Path $PSScriptRoot "stage_rust_plugin_runtime.ps1") -PackageDir $package
 
 Write-Step "Conferindo a pasta do programa"
-foreach ($required in "KeyTune.exe", "yt-dlp.exe", "node.exe", "youtubejs\resolve.mjs", "youtubejs\node_modules", "locale\en\LC_MESSAGES\keytune.mo", "locale\es\LC_MESSAGES\keytune.mo", "docs\manual.md", "mpv", "runtime-sha256.json", "portable_plugins\keytune-portable-view-launcher.exe", "portable_plugins\keytune-portable-view-worker.exe", "portable_plugins\runtime-sha256.json", "portable_plugins\QUICKJS-NG-LICENSE.txt") {
+foreach ($required in "KeyTune.exe", "yt-dlp.exe", "node.exe", "youtubejs\resolve.mjs", "youtubejs\node_modules", "locale\en\LC_MESSAGES\keytune.mo", "locale\es\LC_MESSAGES\keytune.mo", "docs\manual.md", "docs\plugins.md", "mpv", "runtime-sha256.json", "portable_plugins\keytune-portable-view-launcher.exe", "portable_plugins\keytune-portable-view-worker.exe", "portable_plugins\runtime-sha256.json", "portable_plugins\QUICKJS-NG-LICENSE.txt") {
     Require-Path -Path (Join-Path $package $required) -Description "Arquivo obrigatório da release"
 }
 if (-not (Get-ChildItem -LiteralPath $mpvTarget -Filter "*mpv*.dll" -File)) {
