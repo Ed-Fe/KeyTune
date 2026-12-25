@@ -299,6 +299,67 @@ fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool, adopted: Op
     }
 }
 
+/// Se nenhum controle da janela principal tem o foco do teclado. Acontece quando uma janela aberta
+/// por um menu fecha: o Windows devolve a atividade à janela principal e o foco fica num painel
+/// que só contém os controles, ou em nada; o leitor de tela só lê o título da janela.
+#[cfg(windows)]
+fn nothing_holds_focus() -> bool {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetFocus;
+    // SAFETY: `GetFocus` só consulta a thread que chama, a da tela.
+    unsafe { GetFocus().is_null() }
+}
+
+/// Avisa o leitor de tela de onde o foco já está. Quando uma janela de diálogo fecha, o Windows
+/// devolve o foco ao controle de antes enquanto a janela principal ainda não é a ativa; o leitor
+/// ignora esse aviso e fica no título da janela, sem ler nada, porque depois o foco não muda mais.
+#[cfg(windows)]
+fn tell_reader_where_focus_is() {
+    use windows_sys::Win32::UI::Accessibility::NotifyWinEvent;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetFocus;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{EVENT_OBJECT_FOCUS, OBJID_CLIENT};
+    // SAFETY: as duas chamadas só leem o estado da thread da tela; o aviso aceita qualquer janela.
+    unsafe {
+        let focused = GetFocus();
+        if !focused.is_null() {
+            NotifyWinEvent(EVENT_OBJECT_FOCUS, focused, OBJID_CLIENT, 0);
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn nothing_holds_focus() -> bool {
+    false
+}
+
+#[cfg(not(windows))]
+fn tell_reader_where_focus_is() {}
+
+impl App {
+    /// Devolve o foco ao que a pessoa estava usando na aba à vista, se ele se perdeu; se não se
+    /// perdeu, só garante que o leitor de tela sabe onde ele está.
+    pub(crate) fn restore_lost_focus(&self) {
+        if !self.state.borrow().ready {
+            return;
+        }
+        let on_a_container = self.ui.frame.has_focus()
+            || self.ui.root.has_focus()
+            || self.state.borrow().tabs.iter().any(|tab| tab.page.panel.has_focus());
+        if !on_a_container && !nothing_holds_focus() {
+            return tell_reader_where_focus_is();
+        }
+        self.focus_visible_tab();
+    }
+
+    /// Põe o foco no que a aba à vista tem para usar: a lista, nas telas, ou a área do player.
+    pub(crate) fn focus_visible_tab(&self) {
+        let tab = self.visible_tab();
+        let is_screen = self.state.borrow().tabs.get(tab).is_some_and(|tab| tab.screen.is_some());
+        if let Some(page) = self.page(tab) {
+            if is_screen { page.list.set_focus() } else { page.surface.set_focus() }
+        }
+    }
+}
+
 fn bind_window(app: &Rc<App>) {
     let frame = app.ui.frame;
     frame.on_char_hook(|event| {
@@ -314,6 +375,13 @@ fn bind_window(app: &Rc<App>) {
     frame.on_activate(|event| {
         if let (Some(app), WindowEventData::Activate(change)) = (current(), &event) {
             app.active.set(change.is_active());
+            if change.is_active() {
+                call_after(Box::new(|| {
+                    if let Some(app) = current() {
+                        app.restore_lost_focus();
+                    }
+                }));
+            }
         }
         event.skip(true);
     });

@@ -153,6 +153,8 @@ fn show(app: &Rc<App>) {
     dialog.show_modal();
     REFRESH.with(|slot| slot.borrow_mut().take());
     dialog.destroy();
+    // Sem isto o Windows deixa o foco na barra de abas, e o leitor de tela lê só o nome da aba.
+    app.focus_visible_tab();
     app.set_setting("welcome_screen_completed", true);
 }
 
