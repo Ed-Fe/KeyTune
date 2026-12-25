@@ -148,14 +148,18 @@ fn set_enabled(app: &Rc<App>, enabled: bool) {
 // Sessão
 
 fn start_error(app: &App) -> Option<String> {
+    let busy = session::Busy {
+        installing: state::with(|shared| shared.installing.is_some()),
+        loading: crate::files::adding_to_playlist(),
+    };
     let state = app.state.borrow();
     let found = state.tabs.get(app.visible_tab()).filter(|found| found.screen.is_none());
     match found {
         Some(found) => {
             let effective = settings::resolve(&state.settings, &found.playlist.autodj);
-            session::start_error(effective.enabled, found.playlist.autodj.enabled, Some(&found.playlist))
+            session::start_error(effective.enabled, found.playlist.autodj.enabled, Some(&found.playlist), busy)
         }
-        None => session::start_error(state.settings.bool("autodj_enabled"), None, None),
+        None => session::start_error(state.settings.bool("autodj_enabled"), None, None, busy),
     }
 }
 
