@@ -187,7 +187,9 @@ def main():
         # Biblioteca e Abas têm a mesma letra: Alt+B só marca o menu, e Enter o abre.
         auto.SendKeys("{Alt}b", waitTime=0.5, charMode=False)
         auto.SendKeys("{Enter}", waitTime=0.5, charMode=False)
-        auto.SendKeys("i", waitTime=1.2, charMode=False)
+        # "Playlists inteligentes" é um submenu (uma linha por regra); "Gerenciar..." abre a janela.
+        auto.SendKeys("i", waitTime=0.8, charMode=False)
+        auto.SendKeys("g", waitTime=1.2, charMode=False)
         dialog = auto.GetForegroundControl()
         check(dialog.Name == "Playlists inteligentes", f"o menu abriu {dialog.Name!r}")
         auto.SendKeys("{Alt}n", waitTime=1.2, charMode=False)
