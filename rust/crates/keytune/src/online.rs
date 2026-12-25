@@ -927,6 +927,23 @@ impl App {
         self.open_level(screen, Folder::Yt(node), title, false);
     }
 
+    /// "Ir para o canal" e "Ir para o artista": abre a aba do KeyTube na página dele, por cima do que
+    /// ela já mostrava, com o foco na lista.
+    pub fn open_owner_page(self: &Rc<Self>, id: &str, name: &str, artist: bool) {
+        self.open_screen(Kind::Youtube);
+        let Some(screen) = yt_live_tab::youtube_screen(self) else { return };
+        let (folder, title) = if artist {
+            (Folder::Artist(id.to_owned()), tr!("Artista {name}", name = name))
+        } else {
+            let node = Node::Channel { id: id.to_owned(), title: name.to_owned() };
+            let title = yt_discover::level_title(&node, name);
+            (Folder::Yt(node), title)
+        };
+        self.announce(tr!("Abrindo {title}.", title = title), Notice::Navigation);
+        screen.list.set_focus();
+        self.open_level(&screen, folder, title, false);
+    }
+
     /// Uma playlist da conta mudou: a lista do KeyTube que está à vista é lida de novo, sem falar.
     pub fn reload_youtube_list(self: &Rc<Self>) {
         let screens: Vec<Rc<Screen>> = self.state.borrow().tabs.iter().filter_map(|tab| tab.screen.clone()).collect();

@@ -9,6 +9,7 @@ mod actions;
 mod audio;
 mod chapters;
 mod details;
+mod owner;
 mod playing;
 mod reading;
 mod transcript;
@@ -30,6 +31,7 @@ use crate::sounds::Sound;
 
 pub use audio::choose_audio;
 pub use chapters::choose_chapter;
+pub use owner::{go_to_video, menu_text};
 
 const TITLE: &str = "KeyTube";
 

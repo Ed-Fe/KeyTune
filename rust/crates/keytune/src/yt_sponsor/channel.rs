@@ -9,6 +9,7 @@ use keytune_net::yt_discover::Node;
 use crate::app::{App, Notice};
 use crate::dialogs;
 use crate::online::Screen;
+use crate::yt_details;
 use crate::yt_sponsor::playlists::Selection;
 
 /// O que o menu Ações faz com canais: texto, se está disponível e o que faz.
@@ -17,12 +18,13 @@ pub type Command = Box<dyn Fn(&Rc<App>, &Rc<Screen>)>;
 /// Ir ao canal do vídeo selecionado e buscar dentro de um canal.
 pub fn menu_entries(selection: &Selection) -> Vec<(String, bool, Command)> {
     let mut entries: Vec<(String, bool, Command)> = Vec::new();
-    if let Some((id, name)) = selection.owner.clone() {
-        let text = tr!("Ir para o canal {name}", name = name.replace('&', "&&"));
-        let open: Command = Box::new(move |app, screen| {
-            app.announce(tr!("Abrindo {title}.", title = name), Notice::Navigation);
-            app.open_youtube_node(screen, Node::Channel { id: id.clone(), title: name.clone() }, name.clone());
-        });
+    // De qualquer vídeo da lista: o canal já conhecido abre direto; senão é descoberto ao escolher.
+    if let [video] = selection.videos.as_slice()
+        && !video.channel.trim().is_empty()
+    {
+        let text = yt_details::menu_text(video.music, &video.channel);
+        let (video, known) = (video.clone(), selection.owner.as_ref().map(|(id, _)| id.clone()));
+        let open: Command = Box::new(move |app, _| yt_details::go_to_video(app, &video, known.as_deref()));
         entries.push((text, true, open));
     }
     if let Some((id, title)) = selection.channel.clone() {
