@@ -30,6 +30,9 @@ pub struct SilenceTracker {
     pub active: bool,
     /// Segurado perto do fim de uma faixa que vai ter passagem.
     held: bool,
+    /// Suspenso enquanto uma passagem entre faixas manda na velocidade (a mistura
+    /// do AutoDJ acerta o andamento). Diferente do `held`: a mídia nova não o solta.
+    suspended: bool,
     last: Option<String>,
     stale: Option<String>,
 }
@@ -37,7 +40,7 @@ pub struct SilenceTracker {
 impl SilenceTracker {
     pub fn feed(&mut self, metadata: Option<String>) {
         let fresh = metadata.is_some() && metadata != self.stale;
-        self.active = !self.held && fresh && metadata.as_deref().is_some_and(in_silence);
+        self.active = !self.held && !self.suspended && fresh && metadata.as_deref().is_some_and(in_silence);
         if metadata.is_some() {
             self.last = metadata;
         }
@@ -52,6 +55,13 @@ impl SilenceTracker {
     pub fn hold(&mut self, held: bool) {
         if held != self.held {
             self.held = held;
+            self.discontinuity();
+        }
+    }
+
+    pub fn suspend(&mut self, suspended: bool) {
+        if suspended != self.suspended {
+            self.suspended = suspended;
             self.discontinuity();
         }
     }
@@ -78,5 +88,20 @@ mod tests {
         tracker.hold(true);
         tracker.feed(Some(start));
         assert!(!tracker.active);
+    }
+
+    #[test]
+    fn a_suspension_outlives_the_media_that_was_loaded_under_it() {
+        let mut tracker = SilenceTracker::default();
+        let silent = r#"{"lavfi.silence_start":"1"}"#.to_owned();
+        // A faixa que entra abre (o `hold` é solto na abertura) já suspensa.
+        tracker.suspend(true);
+        tracker.hold(false);
+        tracker.discontinuity();
+        tracker.feed(Some(silent.clone()));
+        assert!(!tracker.active, "o silêncio de abertura não acelera a passagem");
+        tracker.suspend(false);
+        tracker.feed(Some(r#"{"lavfi.silence_start":"4"}"#.into()));
+        assert!(tracker.active, "solta a suspensão, o silêncio volta a valer");
     }
 }

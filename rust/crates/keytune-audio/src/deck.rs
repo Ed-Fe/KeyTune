@@ -286,6 +286,9 @@ impl Deck {
         incoming.set_volume(0.0);
         // Pausada até a hora: abrir pode demorar, e o começo não pode se perder.
         let load = incoming.load(media, start_ms, true);
+        // Da espera ao fim da passagem ela manda na velocidade: um silêncio no
+        // começo da faixa que entra não pode acelerá-la, nem desfazer o andamento da mistura.
+        incoming.suspend_silence_skip(true);
         self.pending = Some(Pending { load, duration, mix });
         load
     }
@@ -340,6 +343,7 @@ impl Deck {
             outgoing.set_volume(leaving);
             if progress >= 1.0 {
                 outgoing.stop();
+                incoming.suspend_silence_skip(false);
             }
         });
     }
@@ -349,6 +353,7 @@ impl Deck {
         if self.pending.take().is_some() {
             if let Some(incoming) = self.player(self.active.other()) {
                 incoming.stop();
+                incoming.suspend_silence_skip(false);
             }
             self.active().hold_silence_skip(false);
         }
@@ -375,6 +380,7 @@ impl Deck {
                 if std::mem::take(&mut self.mixing) {
                     self.active().set_rate(f64::from_bits(self.rate.load(Ordering::SeqCst)));
                 }
+                self.active().suspend_silence_skip(false);
             }
             self.apply_volume();
         }
@@ -555,6 +561,7 @@ impl Deck {
                     if progress >= 1.0 || by_clock >= 1.0 && leaving.ended {
                         outgoing.stop();
                         incoming.set_rate(f64::from_bits(rate.load(Ordering::SeqCst)));
+                        incoming.suspend_silence_skip(false);
                         incoming.set_volume(volume);
                         // Ainda com a trava: quem mexer no volume depois já o aplica.
                         let _ = running.compare_exchange(ticket, 0, Ordering::SeqCst, Ordering::SeqCst);
