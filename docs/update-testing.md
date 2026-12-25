@@ -144,6 +144,48 @@ Use uma cópia de teste para simular falhas.
 - Abra a cópia portátil com a versão instalada em execução. Envie um arquivo com `--enqueue` para cada executável e confira se a mídia entra na instância correspondente. Repita com a pasta `data` sem permissão de escrita. Na abertura da cópia portátil, confira o aviso e o uso de `%APPDATA%\KeyTune`.
 - Com outro player como padrão, confira **Adicionar à playlist do KeyTune** no menu de contexto de cada formato de áudio ou vídeo escolhido na instalação. Os registros por extensão se limitam aos formatos selecionados. Repita o teste após registrar e desregistrar pela seção **Associação de arquivos** nas Preferências da cópia portátil. O desregistro da cópia portátil deve preservar as associações da versão instalada.
 
+## Versão em Rust
+
+A versão em Rust (pasta `rust/`) tem o mesmo contrato de atualização do Python: o app baixa `KeyTune-Setup.exe` (instalado) ou `KeyTune-Portable.zip` (cópia com `portable.ini`), confere o `.sha256` e troca os arquivos. Não existe atualização sem checksum: uma release sem o `.sha256` do arquivo é ignorada. As variáveis `MEDIA_PLAYER_UPDATE_REPOSITORY_OWNER` e `MEDIA_PLAYER_UPDATE_REPOSITORY_NAME` valem igual.
+
+### A marca `KeyTune-Rust.txt`
+
+Python e Rust publicam os mesmos nomes de arquivo, então o app em Rust só considera uma release que traga também o arquivo `KeyTune-Rust.txt`. Sem ele, a release é do Python e o KeyTune em Rust a ignora: assim ele nunca se troca por uma versão em Python. O app em Python não olha esse arquivo, e por isso consegue atualizar para a versão em Rust. O `release-rust.yml` e o `build_rust_release.ps1` já geram a marca; ao montar uma release de teste à mão, anexe-a.
+
+### Gerar a release local
+
+Precisa de Rust, Python 3.14, Node.js 24 com npm e, para o instalador, do `ISCC.exe` do Inno Setup 6 (o mesmo do Python).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\build_rust_release.ps1
+```
+
+O script lê a versão de `rust/Cargo.toml` (`-AppVersion` só confere: o programa leva a versão compilada). Passe `-SkipInstaller` para parar no zip portátil, ou `-MpvSource`, `-MpvRuntimeArchive` e `-YtDlpChannel` como no build do Python. Os arquivos saem em `dist\rust`, para não pisar numa build do Python em `dist`:
+
+- `dist\rust\KeyTune-Setup.exe` e `.sha256`
+- `dist\rust\KeyTune-Portable.zip` e `.sha256`
+- `dist\rust\KeyTune-Rust.txt`
+
+A pasta de onde saem o instalador e o zip é `dist\KeyTune-Rust` (KeyTune.exe, mpv, locale, yt-dlp, Node.js, `youtubejs`, `docs`). O instalador é o `installer\keytune-rust.iss`: tem o mesmo `AppId` do Python, então instalar por cima de um KeyTune em Python atualiza no lugar, mantém as associações de arquivo e o registro de aplicativo padrão e remove o `_internal` antigo. Os dados (`%APPDATA%\KeyTune`) não são tocados; na primeira execução o KeyTune em Rust guarda uma cópia em `backup-python` dentro dessa pasta.
+
+### Testar a atualização
+
+Use o repositório de teste, nunca o de verdade, e uma pasta de dados de teste (cópia portátil). Não rode o instalador na máquina de uso diário sem querer trocar o KeyTune de lá.
+
+1. Compile duas versões (por exemplo `3.0.0` e `3.0.1`) e publique a nova no repositório de teste com os cinco arquivos: `KeyTune-Setup.exe`, `KeyTune-Portable.zip`, os dois `.sha256` e `KeyTune-Rust.txt`. Anexe `release-notes.en.md` e `release-notes.es.md` para ver as notas no idioma ativo.
+2. Com as variáveis de ambiente apontando para o repositório de teste, abra a versão antiga. Cerca de dois segundos depois da abertura, o KeyTune procura sozinho; ou use **Ajuda > Verificar atualizações**. A janela mostra o resumo e as notas por tópicos: a árvore **Conteúdo** e o campo **Texto**.
+3. Confirme com **Baixar e instalar**. A janela de download anuncia o progresso; `Esc` ou o botão de cancelar pede para parar, e o app responde "Cancelando..." até o download parar de fato.
+4. Instalada: o instalador fecha o KeyTune, troca os arquivos e abre a versão nova. Portátil: aparece a janela "Atualizando KeyTune", que lê o andamento e o resultado, fecha sozinha ao terminar com sucesso e, em caso de erro, fica aberta até **Fechar**. O log é `data/portable-update.log`.
+5. Falhas para simular: checksum errado (nada é instalado), release sem `.sha256` ou sem `KeyTune-Rust.txt` (não é oferecida), sem internet (mensagem de erro, o programa segue funcionando) e um zip portátil sem `KeyTune.exe` (rejeitado antes de fechar o player).
+6. De Python para Rust: com um KeyTune em Python 2.x apontado para o repositório de teste, atualize para a release em Rust. Instalado, o `KeyTune-Setup.exe` assume a instalação; portátil, o atualizador do Python troca os arquivos e, no primeiro uso, o KeyTune em Rust apaga o `_internal` que sobrou. Em ambos os casos confira que as preferências, a sessão, as listas e a biblioteca continuam como estavam.
+
+### Instância única e links
+
+- Abrir um arquivo pelo Explorador com o KeyTune já aberto toca o arquivo na janela existente, sem puxar o foco para ela (a janela só pisca na barra de tarefas).
+- **Adicionar à playlist do KeyTune** (o verbo `--enqueue` do menu de contexto) acrescenta ao fim da playlist, sem tocar, sem foco e sem trocar de aba.
+- Abrir o `KeyTune.exe` de novo, sem arquivo, traz a janela que já existe de volta (da bandeja ou minimizada).
+- Com o KeyTune listado como navegador, um link do YouTube toca no KeyTune e qualquer outro link segue para o navegador de antes, sem abrir o KeyTune. Se nenhum navegador aceitar o link, uma caixa de aviso explica.
+
 ## Canal alfa
 
 Como publicar uma alfa ou uma estável está em [Publicar uma versão](releases.md). No repositório de teste, publique uma release normal e uma pré-release com número maior (por exemplo `v2.7.0` e `v2.7.1-alpha.1`), as duas com os mesmos arquivos, e confira:

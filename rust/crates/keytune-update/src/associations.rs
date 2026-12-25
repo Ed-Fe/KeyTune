@@ -60,14 +60,14 @@ impl Identity {
 }
 
 /// As extensões com ponto, em ordem: as mídias e as playlists.
-fn media_extensions() -> Vec<String> {
+pub(crate) fn media_extensions() -> Vec<String> {
     let mut extensions: Vec<String> =
         AUDIO_EXTENSIONS.iter().chain(VIDEO_EXTENSIONS.iter()).map(|extension| format!(".{extension}")).collect();
     extensions.sort();
     extensions
 }
 
-fn all_extensions() -> Vec<String> {
+pub(crate) fn all_extensions() -> Vec<String> {
     let mut extensions = media_extensions();
     extensions.extend(PLAYLIST_EXTENSIONS.iter().map(|extension| (*extension).to_owned()));
     extensions.sort();

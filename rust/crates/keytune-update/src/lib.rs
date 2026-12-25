@@ -10,6 +10,8 @@ pub mod channels;
 mod clock;
 mod http;
 pub mod install;
+#[cfg(test)]
+mod installer_script;
 pub mod links;
 pub mod notes;
 pub mod pending;
