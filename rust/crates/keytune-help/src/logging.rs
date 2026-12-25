@@ -13,6 +13,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use keytune_core::i18n::tr;
 use log::{Level, LevelFilter, Log, Metadata, Record};
 
 pub const LOG_FILE: &str = "keytune.log";
@@ -23,6 +24,16 @@ pub const DEFAULT_LEVEL: &str = "WARNING";
 const MAX_BYTES: u64 = 2 * 1024 * 1024;
 const BACKUP_COUNT: usize = 3;
 const NEWLINE: &str = if cfg!(windows) { "\r\n" } else { "\n" };
+
+/// O nome de cada nível na tela de configurar os logs.
+pub fn level_label(level: &str) -> String {
+    match level {
+        "DEBUG" => tr("Depuração (DEBUG)"),
+        "INFO" => tr("Informativo (INFO)"),
+        "ERROR" => tr("Apenas erros (ERROR)"),
+        _ => tr("Avisos (WARNING)"),
+    }
+}
 
 /// A pasta dos arquivos de log, dentro da pasta de dados.
 pub fn log_dir(storage: &Path) -> PathBuf {
@@ -283,6 +294,13 @@ mod tests {
 
     fn record(logger: &Logger, level: Level, target: &str, message: &str) {
         logger.log(&Record::builder().args(format_args!("{message}")).level(level).target(target).build());
+    }
+
+    #[test]
+    fn every_level_has_a_label() {
+        let labels: Vec<String> = LEVELS.iter().map(|level| level_label(level)).collect();
+        assert_eq!(labels, ["Depuração (DEBUG)", "Informativo (INFO)", "Avisos (WARNING)", "Apenas erros (ERROR)"]);
+        assert_eq!(level_label("outro"), "Avisos (WARNING)");
     }
 
     #[test]

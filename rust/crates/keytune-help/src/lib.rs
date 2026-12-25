@@ -5,6 +5,7 @@
 //! `manual`, `diagnostics`, `welcome` e `log.py`). A janela fica em
 //! `keytune/src/help`; aqui só há o que se testa sem abrir nenhuma.
 
+pub mod about;
 pub mod changelog;
 pub mod crash;
 pub mod docs;

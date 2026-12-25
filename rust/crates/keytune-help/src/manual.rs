@@ -411,6 +411,15 @@ pub fn first_match_line_start(text: &str, query: &str) -> usize {
     characters[..position].iter().rposition(|character| *character == '\n').map_or(0, |newline| newline + 1)
 }
 
+/// O número (de 0) da linha em que o texto deve abrir para mostrar a primeira palavra achada.
+///
+/// O campo de texto do Windows conta as posições à sua maneira (a quebra de linha
+/// vale por dois), por isso a tela pede a linha e não a posição em caracteres.
+pub fn first_match_line(text: &str, query: &str) -> usize {
+    let start = first_match_line_start(text, query);
+    text.chars().take(start).filter(|character| *character == '\n').count()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -670,5 +679,15 @@ Linha do detalhe.
     fn no_file_means_no_sections() {
         let folder = tempfile::tempdir().unwrap();
         assert!(load_manual("pt_BR", &[folder.path().to_path_buf()]).is_empty());
+    }
+
+    #[test]
+    fn the_text_opens_on_the_line_of_the_first_match_counted_in_lines() {
+        let text = "primeira\nsegunda linha\nterceira com cookies\nquarta";
+        assert_eq!(first_match_line(text, "cookies"), 2);
+        assert_eq!(first_match_line(text, "COOKIES"), 2);
+        assert_eq!(first_match_line(text, "primeira"), 0);
+        assert_eq!(first_match_line(text, "nada"), 0);
+        assert_eq!(first_match_line(text, ""), 0);
     }
 }
