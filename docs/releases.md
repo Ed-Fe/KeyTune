@@ -73,6 +73,25 @@ O caminho é o mesmo de antes:
 4. O workflow publica a release normal. Quem está no canal alfa com uma `2.7.0-alpha.N` também recebe a `2.7.0`, que é mais nova.
 5. Traga `main` para o `alpha` (`git switch alpha`, `git merge origin/main`, `git push`), para que as próximas alfas partam da estável nova. Elas passam a sair `2.7.1-alpha.N`, ou com o número que você puser em `APP_VERSION`.
 
+## Versão em Rust
+
+A versão em Rust sai pelo workflow [`release-rust.yml`](../.github/workflows/release-rust.yml), que só roda quando alguém pede (**Actions > Release Rust (rascunho) > Run workflow**). Nenhum push, tag ou branch dispara esse workflow, e ele não mexe no `release-windows.yml` do Python. Os arquivos são os mesmos nomes de sempre (`KeyTune-Setup.exe`, `KeyTune-Portable.zip` e os dois `.sha256`), mais a marca `KeyTune-Rust.txt`, que o app em Rust exige para oferecer uma release (veja [Testando o sistema de atualização](update-testing.md#versão-em-rust)). **Sem a marca, o KeyTune em Rust nunca vê a release.**
+
+A versão é a de `rust/Cargo.toml` (`[workspace.package]`), a mesma que o programa leva compilada:
+
+- estável: `3.0.0`;
+- alfa: `3.1.0-alpha.1`, que o app trata como pré-release (aparece só para quem escolheu o canal **Alfa**).
+
+Para publicar:
+
+1. Suba a versão em `rust/Cargo.toml` e rode `cargo update --workspace` em `rust/`, para o `Cargo.lock` acompanhar (o build usa `--locked`).
+2. Deixe `docs/changelog/<versão>.md`, `.en.md` e `.es.md` prontos. Uma versão alfa usa os `unreleased*.md`, com uma linha avisando que é de testes, como no Python.
+3. Rode o workflow. O campo **version** é opcional e só confere o número. **publish** vem desmarcado: assim ele só gera os arquivos (guardados por 30 dias como artefato `KeyTune-Rust-release`) para você baixar e testar.
+4. Com **publish** marcado, o workflow cria um **rascunho** de release `vX.Y.Z` no GitHub. Rascunho não aparece para ninguém e ainda não cria a tag. Confira os arquivos e as notas e publique pelo GitHub. Se a tag já existir, o workflow para antes de criar.
+5. Ao publicar uma estável, escolha se ela é a **Latest release**: o canal estável do app em Python lê `/releases/latest`, e só chega à versão em Rust quem o encontra ali. O app em Rust lê a lista de releases e não depende disso.
+
+Para montar a mesma release no seu computador, sem publicar nada, use `scripts\build_rust_release.ps1` (veja a mesma página de testes).
+
 ## App Android
 
 O job `build-android` compila o app da pasta `android/` sem depender do build Windows. Publica `KeyTune-Android.apk` e `KeyTune-Android.apk.sha256` na estável e nas alfas que incluam Android. O APK usa o número calculado pelo mesmo workflow (o da tag, ou o da alfa) e, como `versionCode`, o número da execução do workflow, que só cresce. O Android só instala uma versão por cima de outra com `versionCode` maior e assinada com a mesma chave.

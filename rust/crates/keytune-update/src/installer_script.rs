@@ -1,0 +1,306 @@
+//! O `installer/keytune-rust.iss` não pode se afastar do que o programa e o Python esperam.
+//!
+//! Sem o `ISCC.exe` não dá para compilar o instalador em qualquer máquina; estes testes
+//! leem o script como texto e conferem o que quebraria sem aviso: o mesmo `AppId` do
+//! instalador do Python (para atualizar por cima), as extensões, os verbos "Adicionar à
+//! playlist", os nomes do registro e as mensagens nos três idiomas. É o equivalente de
+//! `InstallerAssociationTests` do Python.
+
+use std::collections::BTreeSet;
+use std::fs;
+
+use keytune_core::constants::{AUDIO_EXTENSIONS, VIDEO_EXTENSIONS};
+
+use crate::associations::{Identity, media_extensions, register_file_associations};
+use crate::links::link_handler_names;
+use crate::registry::fake::Memory;
+use crate::release::{PORTABLE_CHECKSUM_NAME, PORTABLE_NAME, RUST_MARKER_NAME, SETUP_CHECKSUM_NAME, SETUP_NAME};
+
+const APP_ID: &str = "{{A7F3C2E1-9B4D-4E6A-8C1F-2D5E7A9B3C4D}";
+const SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../installer/keytune-rust.iss");
+const PYTHON_SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../installer/keytune.iss");
+const WORKFLOW: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../.github/workflows/release-rust.yml");
+const BUILD_SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../scripts/build_rust_release.ps1");
+
+fn script() -> String {
+    fs::read_to_string(SCRIPT).expect("installer/keytune-rust.iss")
+}
+
+/// O valor de `#define Nome "valor"`.
+fn defined(script: &str, name: &str) -> Option<String> {
+    let prefix = format!("#define {name} \"");
+    script.lines().find_map(|line| Some(line.trim().strip_prefix(&prefix)?.strip_suffix('"')?.to_owned()))
+}
+
+/// O valor de `Chave=valor` na seção `[Setup]`.
+fn setup(script: &str, key: &str) -> Option<String> {
+    script.lines().find_map(|line| line.strip_prefix(&format!("{key}="))).map(str::to_owned)
+}
+
+/// As linhas de uma seção, sem comentários e sem linhas em branco.
+fn section<'a>(script: &'a str, name: &str) -> Vec<&'a str> {
+    let header = format!("[{name}]");
+    script
+        .lines()
+        .skip_while(|line| line.trim() != header)
+        .skip(1)
+        .take_while(|line| !line.trim_start().starts_with('['))
+        .filter(|line| !line.trim().is_empty() && !line.trim_start().starts_with(';'))
+        .collect()
+}
+
+/// As tarefas `assocaudio\mp3`, `assocvideo\mkv`... e a extensão de cada uma.
+fn extension_tasks(script: &str, kind: &str) -> Vec<(String, String)> {
+    let prefix = format!("Name: \"{kind}\\");
+    section(script, "Tasks")
+        .iter()
+        .filter_map(|line| {
+            let name = line.strip_prefix(&prefix)?;
+            let (extension, rest) = name.split_once('"')?;
+            let description = rest.split("Description: \"").nth(1)?.split('"').next()?;
+            Some((format!("{kind}\\{extension}"), description.to_owned()))
+        })
+        .collect()
+}
+
+/// O valor de `ValueData: "..."`, como o Inno o grava: dentro de aspas, onde `""` é uma aspa.
+fn value_data(line: &str) -> Option<String> {
+    let mut chars = line.split("ValueData: \"").nth(1)?.chars().peekable();
+    let mut value = String::new();
+    while let Some(c) = chars.next() {
+        match (c, chars.peek()) {
+            ('"', Some('"')) => {
+                value.push('"');
+                chars.next();
+            }
+            ('"', _) => return Some(value),
+            _ => value.push(c),
+        }
+    }
+    None
+}
+
+#[test]
+fn the_app_id_is_the_one_of_the_python_installer_so_it_upgrades_in_place() {
+    let script = script();
+    assert_eq!(defined(&script, "AppId").as_deref(), Some(APP_ID));
+    assert!(section(&script, "Setup").contains(&"AppId={#AppId}"));
+    // O instalador do Python continua no repositório: os dois têm de concordar.
+    if let Ok(python) = fs::read_to_string(PYTHON_SCRIPT) {
+        for name in ["AppId", "AppName", "AppExeName", "ProgId", "EnqueueVerb", "UrlProgId", "AppPublisher"] {
+            assert_eq!(defined(&script, name), defined(&python, name), "{name}");
+        }
+    }
+}
+
+#[test]
+fn the_setup_has_the_name_the_updater_downloads() {
+    let script = script();
+    assert_eq!(format!("{}.exe", setup(&script, "OutputBaseFilename").unwrap()), SETUP_NAME);
+    // Sem pisar na pasta `dist` de uma versão em Python.
+    assert_eq!(defined(&script, "OutputDir").as_deref(), Some(r"..\dist\rust"));
+    assert_eq!(setup(&script, "OutputDir").as_deref(), Some("{#OutputDir}"));
+    assert_eq!(setup(&script, "PrivilegesRequired").as_deref(), Some("lowest"));
+    assert_eq!(setup(&script, "CloseApplications").as_deref(), Some("yes"));
+    assert_eq!(setup(&script, "RestartApplications").as_deref(), Some("no"));
+}
+
+#[test]
+fn the_extension_tasks_are_exactly_the_media_and_playlist_extensions_of_the_player() {
+    let script = script();
+    let media: BTreeSet<String> = [extension_tasks(&script, "assocvideo"), extension_tasks(&script, "assocaudio")]
+        .concat()
+        .into_iter()
+        .map(|(_, e)| e)
+        .collect();
+    let expected: BTreeSet<String> = media_extensions().into_iter().collect();
+    assert_eq!(media, expected);
+    let video: BTreeSet<String> = extension_tasks(&script, "assocvideo").into_iter().map(|(_, e)| e).collect();
+    let audio: BTreeSet<String> = extension_tasks(&script, "assocaudio").into_iter().map(|(_, e)| e).collect();
+    assert_eq!(video, VIDEO_EXTENSIONS.iter().map(|e| format!(".{e}")).collect());
+    assert_eq!(audio, AUDIO_EXTENSIONS.iter().map(|e| format!(".{e}")).collect());
+    let playlists: Vec<String> = extension_tasks(&script, "assocplaylist").into_iter().map(|(_, e)| e).collect();
+    assert_eq!(playlists, [".m3u", ".m3u8"]);
+}
+
+#[test]
+fn extension_verbs_follow_the_same_tasks_as_open_with() {
+    let script = script();
+    let tasks = [extension_tasks(&script, "assocvideo"), extension_tasks(&script, "assocaudio")].concat();
+    let verbs: Vec<&str> =
+        section(&script, "Registry").into_iter().filter(|l| l.contains(r"\SystemFileAssociations\")).collect();
+    assert_eq!(verbs.len(), 3 * tasks.len());
+    for (task, extension) in &tasks {
+        let key = format!(r#"Subkey: "Software\Classes\SystemFileAssociations\{extension}\shell\{{#EnqueueVerb}}"#);
+        let rows: Vec<&&str> = verbs.iter().filter(|line| line.contains(&key)).collect();
+        assert_eq!(rows.len(), 3, "{extension}");
+        assert!(
+            rows.iter().all(|r| r.starts_with("Root: HKA;") && r.ends_with(&format!("; Tasks: {task}"))),
+            "{extension}"
+        );
+        assert!(
+            rows.iter().any(|r| r.contains(r#"ValueData: "{cm:EnqueueWithApp}"; Flags: uninsdeletekey"#)),
+            "{extension}"
+        );
+        assert!(
+            rows.iter().any(|r| r.contains(r#"ValueName: "MultiSelectModel"; ValueData: "Player""#)),
+            "{extension}"
+        );
+        let command =
+            r#"\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"" --enqueue ""%1""""#;
+        assert!(rows.iter().any(|r| r.contains(command)), "{extension}");
+    }
+    // As playlists só ganham o "Abrir com": nenhum verbo próprio.
+    assert!(!verbs.iter().any(|line| line.contains(".m3u")));
+}
+
+#[test]
+fn the_registry_names_are_the_ones_the_program_registers_and_removes() {
+    let script = script();
+    let (prog_id, verb) = (defined(&script, "ProgId").unwrap(), defined(&script, "EnqueueVerb").unwrap());
+    let url_prog_id = defined(&script, "UrlProgId").unwrap();
+    assert_eq!(url_prog_id, link_handler_names(false).0);
+
+    let registry = Memory::default();
+    let me = Identity { executable: r"{app}\KeyTune.exe".into(), portable: false };
+    assert!(register_file_associations(&registry, &me));
+    let command_of = |key: &str| registry.values(&format!(r"Software\Classes\{key}\command")).get("").cloned();
+    let program = command_of(&format!(r"{prog_id}\shell\{verb}")).expect("o programa grava o verbo do instalador");
+    let opening = command_of(&format!(r"{prog_id}\shell\open")).expect("o programa grava o comando de abrir");
+
+    let rows = section(&script, "Registry");
+    let installer_command = |key: &str| {
+        let wanted = format!(r#"Subkey: "Software\Classes\{key}\command""#);
+        rows.iter()
+            .find(|line| line.contains(&wanted))
+            .and_then(|line| value_data(line))
+            .map(|v| v.replace("{#AppExeName}", "KeyTune.exe"))
+    };
+    assert_eq!(installer_command(&format!(r"{{#ProgId}}\shell\{{#EnqueueVerb}}")), Some(program));
+    assert_eq!(installer_command(r"{#ProgId}\shell\open"), Some(opening));
+}
+
+#[test]
+fn the_install_marker_has_what_the_updater_reads() {
+    let script = script();
+    let rows = section(&script, "Registry");
+    for name in ["InstallDir", "InstallMode", "Version"] {
+        let wanted = format!(r#"Subkey: "Software\{{#AppName}}"; ValueType: string; ValueName: "{name}""#);
+        assert!(rows.iter().any(|line| line.contains(&wanted)), "{name}");
+    }
+    assert!(rows.iter().any(|line| line.contains(r#"ValueData: "{code:GetInstallMode}""#)));
+    assert!(script.contains("IsAdminInstallMode"));
+    assert!(
+        rows.iter().any(|line| line.contains(r"Software\RegisteredApplications") && line.contains("uninsdeletevalue"))
+    );
+    assert!(rows.iter().any(|line| line.contains(r"Software\{#AppName}\Capabilities")));
+}
+
+#[test]
+fn a_silent_update_relaunches_unless_told_not_to() {
+    let script = script();
+    let run = section(&script, "Run");
+    assert!(
+        run.iter()
+            .any(|line| line.contains("skipifnotsilent runasoriginaluser; Check: ShouldLaunchAfterSilentInstall"))
+    );
+    assert!(script.contains("/KEYTUNE_NOLAUNCH"));
+    assert!(run.iter().any(|line| line.contains("postinstall skipifsilent") && line.contains(r"{app}\{#AppExeName}")));
+}
+
+#[test]
+fn nothing_of_the_python_runtime_is_installed_and_the_old_one_is_removed() {
+    let script = script();
+    let files = section(&script, "Files");
+    assert!(files.iter().all(|line| !line.contains("portable_plugins") && !line.contains("_internal")));
+    let wildcard = files.iter().find(|line| line.starts_with(r#"Source: "{#SourceDir}\*""#)).expect("a pasta inteira");
+    for leftover in [r"\data\*", r"\portable.ini", r"\KeyTuneUpdater.exe"] {
+        assert!(wildcard.contains(leftover), "{leftover} não pode ir para a instalação");
+    }
+    for needed in ["KeyTune.exe", "yt-dlp.exe", "node.exe", r"youtubejs\resolve.mjs"] {
+        assert!(
+            files.iter().any(|line| line.starts_with(&format!(r#"Source: "{{#SourceDir}}\{needed}""#))),
+            "{needed}"
+        );
+    }
+    let delete = section(&script, "InstallDelete");
+    for old in [r"{app}\_internal", r"{app}\portable_plugins"] {
+        assert!(
+            delete.iter().any(|line| line.contains(&format!("Name: \"{old}\"")) && line.contains("filesandordirs")),
+            "{old}"
+        );
+    }
+    // Nada é apagado fora da pasta da instalação.
+    assert!(delete.iter().all(|line| line.contains("Name: \"{app}\\")));
+}
+
+#[test]
+fn every_custom_message_exists_in_the_three_languages() {
+    let script = script();
+    let languages = ["brazilianportuguese", "english", "spanish"];
+    assert_eq!(section(&script, "Languages").len(), languages.len());
+    let messages = section(&script, "CustomMessages");
+    let names = |language: &str| -> BTreeSet<String> {
+        messages
+            .iter()
+            .filter_map(|line| line.strip_prefix(&format!("{language}."))?.split('=').next().map(str::to_owned))
+            .collect()
+    };
+    let portuguese = names("brazilianportuguese");
+    assert!(portuguese.contains("EnqueueWithApp") && portuguese.contains("LinkHandler"));
+    for language in &languages[1..] {
+        assert_eq!(names(language), portuguese, "{language}");
+    }
+    // Todo `{cm:Nome}` usado no script existe.
+    let code: String = script.lines().filter(|line| !line.trim_start().starts_with(';')).collect::<Vec<_>>().join("\n");
+    for used in code.split("{cm:").skip(1).filter_map(|rest| rest.split('}').next()) {
+        assert!(portuguese.contains(used), "{{cm:{used}}} sem texto");
+    }
+}
+
+#[test]
+fn the_installer_never_makes_the_installed_copy_portable() {
+    let script = script();
+    assert!(!section(&script, "Files").iter().any(|line| line.contains("portable.ini") && !line.contains("Excludes")));
+}
+
+/// Os arquivos que o atualizador baixa e confere, e a marca que faz o app em Rust enxergar a release.
+const RELEASE_FILES: [&str; 5] =
+    [SETUP_NAME, SETUP_CHECKSUM_NAME, PORTABLE_NAME, PORTABLE_CHECKSUM_NAME, RUST_MARKER_NAME];
+
+#[test]
+fn the_release_workflow_only_runs_on_request_and_never_publishes_by_itself() {
+    let workflow = fs::read_to_string(WORKFLOW).expect("release-rust.yml");
+    let trigger: Vec<&str> = workflow
+        .lines()
+        .skip_while(|line| *line != "on:")
+        .skip(1)
+        .take_while(|line| line.starts_with(' ') && !line.starts_with("    "))
+        .collect();
+    assert_eq!(trigger, ["  workflow_dispatch:"], "só pode rodar quando alguém pedir");
+    assert!(!workflow.contains("push:") && !workflow.contains("schedule:") && !workflow.contains("pull_request:"));
+    // A opção de publicar vem desmarcada e, marcada, só cria um rascunho.
+    let publish: Vec<&str> = workflow.lines().skip_while(|line| line.trim() != "publish:").take(4).collect();
+    assert!(publish.iter().any(|line| line.trim() == "default: false"), "{publish:?}");
+    assert!(workflow.contains("if: ${{ inputs.publish == true }}"));
+    assert!(workflow.contains("draft: true"));
+    assert!(!workflow.contains("draft: false"));
+    // Só o job que cria o rascunho grava no repositório.
+    assert_eq!(workflow.matches("contents: write").count(), 1);
+}
+
+#[test]
+fn the_release_workflow_and_the_build_script_make_every_file_the_updater_needs() {
+    let workflow = fs::read_to_string(WORKFLOW).expect("release-rust.yml");
+    let build = fs::read_to_string(BUILD_SCRIPT).expect("build_rust_release.ps1");
+    for name in RELEASE_FILES {
+        assert!(workflow.contains(&format!("dist/rust/{name}")), "{name} não é guardado pelo workflow");
+        assert!(workflow.contains(&format!("artifacts/{name}")), "{name} não vai para o rascunho");
+        assert!(build.contains(name), "{name} não é gerado pelo script");
+    }
+    assert!(workflow.contains("artifacts/release-notes.*.md"), "as notas por idioma vão junto");
+    assert!(build.contains("installer\\keytune-rust.iss") && !build.contains("installer\\keytune.iss"));
+    // O zip portátil leva o atualizador e o instalador não.
+    assert!(build.contains("-ExtraFile $updater"));
+    assert!(build.contains("KeyTuneUpdater.exe"));
+}

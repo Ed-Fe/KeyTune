@@ -1,0 +1,14 @@
+[package]
+name = "keytune-update"
+description = "Atualização e instalação do KeyTune: versões, releases do GitHub, download, versão portátil e registro do Windows."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+keytune-core = { path = "../keytune-core" }
+serde_json = { workspace = true }
+sha2 = "0.11.3"
+tempfile = "3"
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "platform-verifier"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }

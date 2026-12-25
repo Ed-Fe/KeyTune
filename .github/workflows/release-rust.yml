@@ -1,0 +1,198 @@
+name: Release Rust (rascunho)
+
+# Gera os arquivos da versão em Rust: KeyTune-Setup.exe, KeyTune-Portable.zip, os dois .sha256,
+# a marca KeyTune-Rust.txt e as notas da versão. Só roda quando alguém pede (Run workflow); nenhum
+# push, tag ou branch dispara este workflow, e ele não substitui o release-windows.yml (Python).
+#
+# Nada é publicado, a menos que a opção "publish" seja marcada. Mesmo assim, o que sai é um
+# RASCUNHO no GitHub: ninguém vê até que a pessoa confira os arquivos e publique à mão.
+# Ver docs/releases.md e docs/update-testing.md.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Criar um rascunho de release no GitHub com os arquivos (sem isto, só gera os arquivos desta execução)
+        type: boolean
+        default: false
+      version:
+        description: Versão esperada, só para conferir (opcional). Precisa ser a de rust/Cargo.toml, por exemplo 3.0.0 ou 3.1.0-alpha.1
+        type: string
+        default: ""
+
+# Só o job que cria o rascunho grava no repositório; o build roda com leitura.
+permissions:
+  contents: read
+
+concurrency:
+  group: release-rust-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Montar a release
+    runs-on: windows-latest
+    timeout-minutes: 120
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Descobrir a versão
+        id: version
+        shell: bash
+        env:
+          EXPECTED: ${{ inputs.version }}
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/{s/^version *= *"\(.*\)"/\1/p;}' rust/Cargo.toml | head -n1)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-alpha\.[0-9]+)?$ ]]; then
+            echo "::error::A versão '$version' de rust/Cargo.toml não é X.Y.Z nem X.Y.Z-alpha.N."
+            exit 1
+          fi
+          if [ -n "$EXPECTED" ] && [ "${EXPECTED#v}" != "$version" ]; then
+            echo "::error::Pediu a versão $EXPECTED, mas rust/Cargo.toml está em $version. O programa leva a versão compilada: mude o Cargo.toml e o Cargo.lock e tente de novo."
+            exit 1
+          fi
+          prerelease=false
+          if [[ "$version" == *-* ]]; then prerelease=true; fi
+          {
+            echo "version=$version"
+            echo "tag=v$version"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/target
+          key: release-rust-${{ hashFiles('rust/Cargo.lock') }}
+          restore-keys: release-rust-
+
+      - name: Testar o que o atualizador usa
+        working-directory: rust
+        run: cargo test -p keytune-core -p keytune-update -p keytune-updater --locked
+
+      - name: Textos no catálogo de tradução
+        working-directory: rust
+        run: python tools/check_texts.py
+        env:
+          PYTHONUTF8: "1"
+
+      - name: Instalar o Inno Setup
+        shell: powershell
+        run: choco install innosetup --no-progress -y
+
+      - name: Montar a pasta, o zip portátil e o instalador
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          & scripts\build_rust_release.ps1 -AppVersion "${{ steps.version.outputs.version }}"
+
+      - name: Conferir os arquivos da release
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          foreach ($name in "KeyTune-Setup.exe", "KeyTune-Setup.exe.sha256", "KeyTune-Portable.zip", "KeyTune-Portable.zip.sha256", "KeyTune-Rust.txt") {
+            if (-not (Test-Path "dist\rust\$name")) { throw "Faltou $name na release." }
+          }
+          # O atualizador só confia no arquivo se o hash conferir: confere aqui também.
+          foreach ($name in "KeyTune-Setup.exe", "KeyTune-Portable.zip") {
+            $expected = ((Get-Content "dist\rust\$name.sha256" -Raw).Trim() -split "\s+")[0]
+            $actual = (Get-FileHash "dist\rust\$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($expected -ne $actual) { throw "O hash de $name não confere." }
+          }
+
+      - name: Preparar as notas da versão
+        shell: powershell
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          $output = (Resolve-Path "dist\rust").Path
+          $headers = @{
+            "" = "Versão alfa $env:VERSION, de testes, gerada do commit $env:GITHUB_SHA. Pode ter erros."
+            "en" = "Alpha build $env:VERSION, for testing, made from commit $env:GITHUB_SHA. It may have bugs."
+            "es" = "Versión alfa $env:VERSION, de pruebas, generada del commit $env:GITHUB_SHA. Puede tener errores."
+          }
+          foreach ($language in @("", "en", "es")) {
+            $suffix = if ($language) { ".$language" } else { "" }
+            $name = if ($env:PRERELEASE -eq "true") { "unreleased$suffix.md" } else { "$env:VERSION$suffix.md" }
+            $source = "docs/changelog/$name"
+            if (-not (Test-Path $source)) {
+              throw "Não foi possível localizar $source."
+            }
+            $text = [System.IO.File]::ReadAllText((Resolve-Path $source), $utf8).Trim()
+            if ($env:PRERELEASE -eq "true") {
+              $text = $headers[$language] + "`n`n" + $text
+            }
+            # O corpo da release é o texto em português; o app lê release-notes.<idioma>.md nos outros.
+            $target = if ($language) { "release-notes.$language.md" } else { "release-body.md" }
+            [System.IO.File]::WriteAllText((Join-Path $output $target), $text, $utf8)
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KeyTune-Rust-release
+          path: |
+            dist/rust/KeyTune-Setup.exe
+            dist/rust/KeyTune-Setup.exe.sha256
+            dist/rust/KeyTune-Portable.zip
+            dist/rust/KeyTune-Portable.zip.sha256
+            dist/rust/KeyTune-Rust.txt
+            dist/rust/release-body.md
+            dist/rust/release-notes.*.md
+          if-no-files-found: error
+          retention-days: 30
+
+  # Só roda quando "publish" foi marcado. Cria um RASCUNHO: não aparece para ninguém, não cria a
+  # tag e não é oferecido pelo atualizador até a pessoa publicar o rascunho no GitHub.
+  draft-release:
+    name: Criar o rascunho no GitHub
+    needs: build
+    if: ${{ inputs.publish == true }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: KeyTune-Rust-release
+          path: artifacts
+
+      - name: Garantir que a versão ainda não existe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::Já existe uma release $TAG. Suba a versão em rust/Cargo.toml."
+            exit 1
+          fi
+
+      - name: Criar o rascunho
+        uses: softprops/action-gh-release@v3
+        with:
+          draft: true
+          tag_name: ${{ needs.build.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: KeyTune ${{ needs.build.outputs.version }} (Rust)
+          prerelease: ${{ needs.build.outputs.prerelease == 'true' }}
+          make_latest: ${{ needs.build.outputs.prerelease == 'true' && 'false' || 'legacy' }}
+          files: |
+            artifacts/KeyTune-Setup.exe
+            artifacts/KeyTune-Setup.exe.sha256
+            artifacts/KeyTune-Portable.zip
+            artifacts/KeyTune-Portable.zip.sha256
+            artifacts/KeyTune-Rust.txt
+            artifacts/release-notes.*.md
+          body_path: artifacts/release-body.md

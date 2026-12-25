@@ -18,6 +18,7 @@ keytune-library = { path = "../keytune-library" }
 keytune-net = { path = "../keytune-net" }
 keytune-plugins = { path = "../keytune-plugins" }
 keytune-tasks = { path = "../keytune-tasks" }
+keytune-update = { path = "../keytune-update" }
 log = "0.4"
 serde = { workspace = true }
 serde_json = { workspace = true }
