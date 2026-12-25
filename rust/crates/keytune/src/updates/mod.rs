@@ -166,6 +166,8 @@ fn check(app: &Rc<App>, manual: bool) {
     CHECKING.set(true);
     if manual {
         app.status(&tr("Verificando atualizações..."));
+        // A espera pela rede não pode ser só visual.
+        app.announce(tr("Verificando atualizações..."), Notice::Progress);
     }
     // Lido aqui, na thread da tela; a verificação roda em outra.
     let channel = app.state.borrow().settings.text("update_channel").to_owned();
