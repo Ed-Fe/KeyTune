@@ -37,6 +37,7 @@ pub(crate) use yt_download_lists::{
     Pick as DownloadPick, expand as expand_download_picks, list_count as download_list_count,
 };
 mod regions;
+pub(crate) mod yt_levels;
 
 /// Quantos episódios a lista de novidades mostra.
 const NEW_EPISODES: usize = 200;
@@ -99,6 +100,8 @@ enum Folder {
     Live(yt_live_tab::Folder),
     /// As listas do YouTube comum e as páginas de canal (`yt_discover`).
     Yt(Node),
+    /// Comentários, respostas, posts e capítulos, como listas da própria aba.
+    Levels(yt_levels::Folder),
 }
 
 /// O que dá para buscar no YouTube Music, na ordem da caixa "Tipo".
@@ -134,6 +137,8 @@ enum Item {
     Connect,
     /// Uma linha do chat ao vivo, das notificações ou dos canais.
     Live(yt_live_tab::Entry),
+    /// Um comentário, um post ou um capítulo, e a linha de escrever um comentário.
+    Levels(yt_levels::Entry),
 }
 
 impl Item {
@@ -180,6 +185,17 @@ impl Item {
             Self::Video(video) => video.id.clone(),
             Self::Connect => "connect".to_owned(),
             Self::Live(entry) => entry.id(),
+            Self::Levels(entry) => entry.id(),
+        }
+    }
+
+    /// Uma linha que faz algo em vez de mostrar um item: a de conectar, a de escrever e as ações do canal.
+    fn is_action(&self) -> bool {
+        match self {
+            Self::Connect => true,
+            Self::Live(entry) => entry.is_action(),
+            Self::Levels(entry) => entry.is_action(),
+            _ => false,
         }
     }
 
@@ -191,6 +207,7 @@ impl Item {
             Self::Episode(episode) => Some((episode.media_path(), episode.playlist_label())),
             Self::Video(video) => Some((video.url(), video.title.clone())),
             Self::Live(entry) => entry.media(),
+            Self::Levels(entry) => entry.media(),
         }
     }
 
@@ -209,6 +226,7 @@ impl Item {
                         tr!("Mais populares em {country}", country = title)
                     }
                     Folder::Yt(node) => yt_discover::level_title(node, title),
+                    Folder::Levels(levels) => levels.level_title(),
                     _ => title.clone(),
                 };
                 Some((folder.clone(), title))
@@ -257,6 +275,7 @@ impl Item {
             Self::Video(video) => yt_live_tab::video_label(video).unwrap_or_else(|| video.label()),
             Self::Connect => tr("Conectar conta do YouTube..."),
             Self::Live(entry) => entry.label(),
+            Self::Levels(entry) => entry.label(),
         }
     }
 }
@@ -282,6 +301,9 @@ struct Local {
     account: Option<Arc<Account>>,
     /// O idioma e a região do conteúdo do YouTube.
     locale: yt_discover::Locale,
+    /// O YouTube.js está ligado, e o idioma do conteúdo como os pedidos a ele o querem (comentários e posts).
+    youtubejs: bool,
+    request_locale: keytune_net::yt_request::Locale,
 }
 
 impl Local {
@@ -310,6 +332,8 @@ impl Local {
             episodes,
             account: None,
             locale: yt_discover::Locale::default(),
+            youtubejs: false,
+            request_locale: keytune_net::yt_request::Locale::default(),
         })
     }
 }
@@ -433,9 +457,13 @@ fn load(folder: &Folder, start: usize, token: Option<&Token>, local: &Local) -> 
         Folder::Videos(source) => {
             map(youtube::list(source, start).map_err(failed)?, |video| Item::Video(Box::new(video)))
         }
-        Folder::AccountPlaylists => map(music::playlists(token, account()?).map_err(failed)?, |playlist| {
+        Folder::AccountPlaylists => map(crate::yt_library_lists::page(token, account()?)?, |playlist| {
             Item::folder(Folder::Tracks(List::Playlist(playlist.id)), playlist.title, playlist.detail)
         }),
+        // Uma mix é montada pelo YouTube e vem como a lista "Watch Next", não como uma playlist comum.
+        Folder::Tracks(List::Playlist(id)) if keytune_net::yt_mixes::is_mix_id(id) => {
+            map(keytune_net::yt_mixes::watch_page(id, local.account.as_deref())?, |video| Item::Video(Box::new(video)))
+        }
         Folder::Tracks(list) => {
             let account = match list {
                 List::Liked | List::History => Some(account()?),
@@ -455,6 +483,7 @@ fn load(folder: &Folder, start: usize, token: Option<&Token>, local: &Local) -> 
         }
         Folder::Found(items) => Page::whole(items.iter().cloned().map(Item::found).collect()),
         Folder::Live(folder) => yt_live_tab::load(folder, start, local.account.as_deref())?,
+        Folder::Levels(folder) => yt_levels::load(folder, start, local)?,
         Folder::Yt(Node::Channel { id, title }) => Page::whole(yt_live_tab::channel_rows(id, title)),
         Folder::Yt(Node::GroupYoutube) => Page::whole(youtube_group(local.account.is_some())),
         Folder::Yt(Node::GroupMusic) => Page::whole(music_group(local.account.is_some())),
@@ -1063,6 +1092,8 @@ impl App {
             |app, mut local| {
                 local.account = app.account();
                 local.locale = app.youtube_locale();
+                local.youtubejs = yt_live_tab::youtubejs_enabled(app);
+                local.request_locale = crate::yt_details::locale(&app.state.borrow().settings);
                 done(app, local);
             },
         );
@@ -1165,7 +1196,10 @@ impl App {
                     }
                     Err(detail) => {
                         app.show_level(&screen);
-                        let mut text = screen.kind.error();
+                        let mut text = match &level.folder {
+                            Some(Folder::Levels(levels)) => levels.error_message(),
+                            _ => screen.kind.error(),
+                        };
                         if !detail.is_empty() {
                             text = format!("{text}\n\n{}", tr!("Detalhes: {detail}", detail = detail));
                         }
@@ -1359,7 +1393,7 @@ impl App {
             }
             return;
         }
-        if yt_live_tab::activate(self, screen, &items, play) {
+        if yt_live_tab::activate(self, screen, &items, play) || yt_levels::activate(self, screen, &items, play) {
             return;
         }
         // Os Shorts não são uma lista: abrem uma aba que toca um de cada vez.
@@ -1450,8 +1484,10 @@ impl App {
             return self.activate(screen, true);
         };
         for item in self.selected_items(screen) {
-            if let Item::Video(video) = &item {
-                crate::yt_resume::remember(self, video, yt_live_tab::resume_seconds(video));
+            match &item {
+                Item::Video(video) => crate::yt_resume::remember(self, video, yt_live_tab::resume_seconds(video)),
+                Item::Levels(entry) => entry.remember(),
+                _ => {}
             }
         }
         let tab = self.add_tab();
@@ -1481,6 +1517,7 @@ impl App {
                     saved.push((path, label, Some(key), serde_json::to_string(episode)));
                 }
                 Item::Video(video) => crate::yt_resume::remember(self, video, yt_live_tab::resume_seconds(video)),
+                Item::Levels(entry) => entry.remember(),
                 _ => {}
             }
         }
@@ -1673,6 +1710,7 @@ impl App {
             }
         }
         yt_live_tab::menu(&items, screen, &mut commands);
+        yt_levels::menu(self, &items, screen, &mut commands);
         if screen.kind == Kind::Podcasts {
             commands.push(podcast_actions::details_entry(&items, screen));
         }
@@ -1857,6 +1895,7 @@ impl App {
             "Shift+Enter" => self.activate(&screen, false),
             "Space" if screen.kind == Kind::Youtube => self.open_in_new_tab(&screen),
             "Right" if yt_live_tab::open_conversation(self, &self.selected_items(&screen)) => {}
+            "Right" if yt_levels::open_children(self, &screen, &self.selected_items(&screen)) => {}
             "Right" if matches!(self.selected_items(&screen).as_slice(), [item] if item.opens().is_some()) => {
                 self.activate(&screen, true);
             }
@@ -1914,7 +1953,8 @@ fn summary(level: &Level, with_hint: bool) -> String {
             _ => {}
         }
     }
-    let count = level.items.len();
+    // As linhas de ação (escrever um comentário, enviar uma mensagem, as do canal) não são itens.
+    let count = level.items.iter().filter(|item| !item.is_action()).count();
     if count == 0 {
         return tr!("{title}: nenhum item.", title = level.title);
     }

@@ -5,7 +5,7 @@ use std::rc::Rc;
 use keytune_core::i18n::tr;
 use keytune_net::yt_channel::{self, About};
 
-use super::{access, fail, is_latest, new_request, reading, window};
+use super::{access, fail, is_latest, new_request, reading};
 use crate::app::{App, Notice};
 
 /// Os dados do canal `channel_id`, que no momento aparece como `channel`.
@@ -47,6 +47,6 @@ fn present(app: &Rc<App>, about: &About, channel_id: &str, channel: &str) {
     // A caixa já fechou: só agora a ação segue.
     if chosen.is_some() {
         let name = if channel.trim().is_empty() { about.title.as_str() } else { channel };
-        window::open_posts(app, channel_id, name);
+        crate::online::yt_levels::open_posts(app, channel_id, name);
     }
 }

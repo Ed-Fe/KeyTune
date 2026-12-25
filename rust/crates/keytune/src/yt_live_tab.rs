@@ -23,7 +23,7 @@ use keytune_net::yt_subscriptions::{self as subscriptions, Bell, Change, Channel
 use keytune_net::{PAGE_SIZE, Page};
 use wxdragon::prelude::*;
 
-use super::{Folder as Browse, Item, Kind, Level, Screen};
+use super::{Folder as Browse, Item, Kind, Level, Screen, yt_levels};
 use crate::app::{App, Notice, focused_row};
 use crate::dialogs;
 use crate::sounds::Sound;
@@ -45,7 +45,6 @@ pub enum Folder {
 /// As linhas de ação de dentro de um canal, depois das listas dele.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChannelRow {
-    Posts,
     Search,
     Subscription,
     About,
@@ -79,6 +78,11 @@ impl Entry {
         }
     }
 
+    /// Uma linha que faz algo em vez de mostrar um item: a de escrever no chat e as ações do canal.
+    pub fn is_action(&self) -> bool {
+        matches!(self, Self::SendChat { .. } | Self::ChannelAction { .. })
+    }
+
     /// O que toca ao dar Enter: o vídeo de que a notificação fala.
     pub fn media(&self) -> Option<(String, String)> {
         match self {
@@ -108,7 +112,6 @@ impl Entry {
             Self::Chat(message) => message.label(),
             Self::SendChat { restriction } if restriction.is_empty() => tr("Enviar uma mensagem..."),
             Self::SendChat { restriction } => tr!("Você não pode escrever neste chat: {reason}", reason = restriction),
-            Self::ChannelAction { row: ChannelRow::Posts, .. } => tr("Posts"),
             Self::ChannelAction { row: ChannelRow::Search, .. } => tr("Buscar neste canal..."),
             Self::ChannelAction { row: ChannelRow::Subscription, .. } => tr("Inscrição e notificações do canal..."),
             Self::ChannelAction { row: ChannelRow::About, .. } => tr("Sobre o canal"),
@@ -251,9 +254,15 @@ pub(super) fn home_items() -> Vec<Item> {
 /// a conta faz com ele, na ordem da versão em Python.
 pub(super) fn channel_rows(id: &str, title: &str) -> Vec<Item> {
     let lists = yt_discover::channel_folders(id, title).into_iter().map(Item::yt);
+    // "Posts" é uma lista, como as outras dele: abre os posts por cima da página do canal.
+    let posts = Item::folder(
+        Browse::Levels(yt_levels::Folder::Posts { channel_id: id.to_owned(), channel: title.to_owned() }),
+        tr("Posts"),
+        "",
+    );
     let row = |row| Item::Live(Entry::ChannelAction { row, id: id.to_owned(), title: title.to_owned() });
-    let actions = [ChannelRow::Posts, ChannelRow::Search, ChannelRow::Subscription, ChannelRow::About].map(row);
-    lists.chain(actions).collect()
+    let actions = [ChannelRow::Search, ChannelRow::Subscription, ChannelRow::About].map(row);
+    lists.chain([posts]).chain(actions).collect()
 }
 
 /// O chat de uma transmissão: as mensagens e, no fim, a linha de escrever.
@@ -427,7 +436,6 @@ pub(super) fn activate(app: &Rc<App>, screen: &Rc<Screen>, items: &[Item], play:
         Entry::ChannelAction { row, id, title } => {
             if play {
                 match row {
-                    ChannelRow::Posts => yt_details::open_channel_posts(app, id, title),
                     ChannelRow::Search => yt_sponsor::channel::search(app, screen, id, title),
                     ChannelRow::Subscription => manage_subscription(app, id.clone(), title.clone()),
                     ChannelRow::About => show_about(app, id.clone(), title.clone()),
@@ -457,7 +465,7 @@ fn conversation_of(items: &[Item]) -> Option<&Notification> {
 
 /// Os comentários do vídeo da notificação, com a conversa de que ela fala na frente.
 fn open_conversation_of(app: &Rc<App>, notification: &Notification) {
-    yt_details::open_comments_linked(app, &notification.url(), &notification.title, &notification.comment_id);
+    yt_levels::open_comments_linked(app, &notification.url(), &notification.title, &notification.comment_id);
 }
 
 /// A seta para a direita numa notificação de comentário ou de resposta abre a conversa. `true` se tratou.
@@ -799,7 +807,7 @@ fn failed(app: &App, text: String, detail: &str) {
 // ---- As notificações --------------------------------------------------------
 
 /// Troca ou tira linhas de notificação de todas as listas da aba, mantendo a seleção.
-fn change_rows(app: &App, screen: &Screen, apply: impl Fn(&mut Vec<Item>)) {
+pub(super) fn change_rows(app: &App, screen: &Screen, apply: impl Fn(&mut Vec<Item>)) {
     app.keep_selection(screen);
     for level in screen.levels.borrow_mut().iter_mut() {
         apply(&mut level.items);
@@ -1075,8 +1083,14 @@ mod tests {
             panic!("a terceira linha é a das transmissões")
         };
         assert_eq!((channel.as_str(), *section), ("UCabc", yt_discover::Section::Streams));
+        // Os posts são uma lista como as outras: abrem por cima da página do canal.
+        let Item::Folder { folder: Browse::Levels(yt_levels::Folder::Posts { channel_id, .. }), .. } = &rows[4] else {
+            panic!("a quinta linha é a dos posts")
+        };
+        assert_eq!(channel_id, "UCabc");
+        assert!(rows[4].opens().is_some());
         // As linhas de ação não têm mídia nem abrem uma lista: o Enter delas faz a ação.
-        assert!(rows[4..].iter().all(|item| item.media().is_none() && item.opens().is_none()));
+        assert!(rows[5..].iter().all(|item| item.media().is_none() && item.opens().is_none()));
     }
 
     #[test]

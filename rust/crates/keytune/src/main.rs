@@ -62,6 +62,7 @@ mod updates;
 mod window;
 mod youtube_selection;
 mod yt_details;
+mod yt_library_lists;
 mod yt_live;
 mod yt_live_stream;
 mod yt_live_toast;
