@@ -37,6 +37,7 @@ mod radio_language;
 mod related;
 mod retrospective;
 mod smart;
+mod sleep_timer_dialog;
 mod sounds;
 mod speech;
 mod tags;

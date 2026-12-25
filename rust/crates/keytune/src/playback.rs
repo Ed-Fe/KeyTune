@@ -650,7 +650,9 @@ impl App {
             (state.playing_tab, mode, state.settings.bool("autoplay_next"), sleeps)
         };
         if sleeps {
-            self.announce(tr("Temporizador: fim da faixa. Reprodução encerrada."), Notice::Timer);
+            let text = tr("Temporizador: fim da faixa. Reprodução encerrada.");
+            self.status(&text);
+            self.announce(text, Notice::Timer);
             return;
         }
         if mode == REPEAT_ONE {
@@ -905,16 +907,20 @@ impl App {
                     } else {
                         let playing = tr(if player.path.is_some() && !player.paused { "tocando" } else { "pausado" });
                         parts.push(tr!("{name}, {state}.", name = name, state = playing));
+                        // O que a rádio diz vem logo depois do nome, antes do tempo.
+                        let is_radio = player.path.as_deref().is_some_and(|path| path.contains(keytune_net::radio::MARK));
+                        if is_radio && !player.stream_title.is_empty() {
+                            parts.push(tr!("Tocando na rádio: {title}.", title = player.stream_title));
+                        }
                         parts.push(time_text(&player));
                     }
                     if playlist.len() > 1 {
                         parts.push(tr!("Item {current} de {total}.", current = index + 1, total = playlist.len()));
                     }
-                    if !player.stream_title.is_empty() && player.live {
-                        parts.push(tr!("Tocando na rádio: {title}.", title = player.stream_title));
-                    }
                     if let Some((start, end)) = player.ab_loop {
                         parts.push(tr!("Repetindo de {start} a {end}.", start = clock(start), end = clock(end)));
+                    } else if let Some(start) = state.ab_start.as_ref().filter(|start| player.path.as_ref() == Some(&start.path)) {
+                        parts.push(tr!("Início da repetição em {position}.", position = clock(start.position_ms)));
                     }
                 }
             }
@@ -937,6 +943,9 @@ impl App {
         let state = self.state.borrow();
         if visible != state.playing_tab {
             parts.push(tr!("Aba atual: {title}.", title = state.tabs[visible].playlist.title));
+        }
+        if let Some(timer) = state.sleep_timer {
+            parts.push(crate::commands::sleep_timer_text(timer));
         }
         drop(state);
         self.announce(parts.join(" "), Notice::Answer);

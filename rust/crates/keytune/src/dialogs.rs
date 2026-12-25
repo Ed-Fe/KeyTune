@@ -344,12 +344,6 @@ pub fn confirm_or_cancel(parent: &dyn WxWidget, title: &str, message: &str) -> O
     }
 }
 
-/// Um número de minutos para o temporizador.
-pub fn ask_minutes(parent: &dyn WxWidget, title: &str) -> Option<i64> {
-    let text = ask_text(parent, title, &tr("&Minutos personalizados"), "30")?;
-    text.trim().parse().ok().map(|minutes: i64| minutes.clamp(1, 720))
-}
-
 /// Uma janela de busca: texto, filtro, lista e botões.
 pub struct Finder {
     pub title: String,

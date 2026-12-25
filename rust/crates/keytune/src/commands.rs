@@ -3,7 +3,7 @@
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use keytune_core::constants::{LARGE_SEEK_STEP_MS, SLEEP_TIMER_PRESET_MINUTES, SLEEP_TIMER_WARNING_MINUTES};
+use keytune_core::constants::{LARGE_SEEK_STEP_MS, SLEEP_TIMER_WARNING_MINUTES};
 use keytune_core::i18n::{tr, trn};
 use keytune_core::playlist::Direction;
 use keytune_core::text::normalize_search_text;
@@ -43,7 +43,7 @@ fn seconds_left(end: Instant) -> i64 {
     end.saturating_duration_since(Instant::now()).as_secs_f64().round() as i64
 }
 
-fn sleep_timer_text(timer: SleepTimer) -> String {
+pub fn sleep_timer_text(timer: SleepTimer) -> String {
     let SleepTimer::Until(end) = timer else { return tr("Temporizador: ao fim da faixa atual.") };
     let (minutes, seconds) = (seconds_left(end) / 60, seconds_left(end) % 60);
     let remaining = match (minutes, seconds) {
@@ -185,6 +185,9 @@ impl App {
     }
 
     pub fn run(self: &Rc<Self>, command: &str) {
+        if let Some(minutes) = command.strip_prefix("sleep_timer_minutes_").and_then(|minutes| minutes.parse().ok()) {
+            return self.start_sleep_countdown(minutes);
+        }
         let (step, seek) = {
             let state = self.state.borrow();
             (state.settings.int("volume_step"), state.settings.int("seek_step_seconds") * 1000)
@@ -247,7 +250,7 @@ impl App {
             "next_equalizer_preset" => self.step_preset(true),
             "previous_equalizer_preset" => self.step_preset(false),
             "open_equalizer" => self.show_equalizer(),
-            "sleep_timer" => self.configure_sleep_timer(),
+            "sleep_timer" => self.open_sleep_timer_dialog(),
             "sleep_timer_end_of_track" => self.set_sleep_timer(SleepTimer::EndOfTrack),
             "sleep_timer_status" => self.announce_sleep_timer(),
             "sleep_timer_cancel" => self.cancel_sleep_timer(),
@@ -970,7 +973,7 @@ impl App {
             }
         }
         let text = tr!("Repetindo de {start} a {end}.", start = clock(from), end = clock(to));
-        self.announce(text, Notice::Confirmations);
+        self.announce(text, Notice::Playback);
     }
 
     fn clear_ab_repeat(&self) {
@@ -1226,28 +1229,7 @@ impl App {
 
     // Temporizador
 
-    fn configure_sleep_timer(&self) {
-        let presets = SLEEP_TIMER_PRESET_MINUTES;
-        let mut names: Vec<String> =
-            presets.iter().map(|minutes| tr!("{minutes} minutos", minutes = minutes)).collect();
-        names.extend(["Ao fim da faixa atual", "Tempo personalizado (minutos)", "Não usar temporizador"].map(tr));
-        let current = self.state.borrow().sleep_timer;
-        let label = current.map_or_else(|| tr("Encerrar a reprodução"), sleep_timer_text);
-        let title = tr("Temporizador");
-        let Some(index) = dialogs::choose(&self.ui.frame, &title, &label, &names, 3) else { return };
-        let minutes = match index.checked_sub(presets.len()) {
-            None => presets[index],
-            Some(0) => return self.set_sleep_timer(SleepTimer::EndOfTrack),
-            Some(1) => match dialogs::ask_minutes(&self.ui.frame, &title) {
-                Some(minutes) => minutes,
-                None => return,
-            },
-            Some(_) => return self.cancel_sleep_timer(),
-        };
-        self.set_sleep_timer(SleepTimer::Until(Instant::now() + Duration::from_secs(minutes as u64 * 60)));
-    }
-
-    fn set_sleep_timer(&self, timer: SleepTimer) {
+    pub fn set_sleep_timer(&self, timer: SleepTimer) {
         {
             let mut state = self.state.borrow_mut();
             state.sleep_timer = Some(timer);
@@ -1265,18 +1247,24 @@ impl App {
                     .replace("{minutes}", &minutes.to_string())
             }
         };
+        self.status(&text);
         self.announce(text, Notice::Confirmations);
     }
 
-    fn cancel_sleep_timer(&self) {
+    pub fn cancel_sleep_timer(&self) {
         let had = self.state.borrow_mut().sleep_timer.take().is_some();
-        let text = if had { "Temporizador cancelado." } else { "Nenhum temporizador ativo." };
-        self.announce(tr(text), Notice::Confirmations);
+        let text = tr(if had { "Temporizador cancelado." } else { "Nenhum temporizador ativo." });
+        if had {
+            self.status(&text);
+        }
+        self.announce(text, Notice::Confirmations);
     }
 
     fn announce_sleep_timer(&self) {
         let timer = self.state.borrow().sleep_timer;
-        self.announce(timer.map_or_else(|| tr("Nenhum temporizador ativo."), sleep_timer_text), Notice::Answer);
+        let text = timer.map_or_else(|| tr("Nenhum temporizador ativo."), sleep_timer_text);
+        self.status(&text);
+        self.announce(text, Notice::Confirmations);
     }
 
     /// Uma vez por segundo: avisa o tempo que falta e pausa na hora.

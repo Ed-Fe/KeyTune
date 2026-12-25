@@ -1,6 +1,7 @@
 //! A barra de menus, com os mesmos nomes e a mesma ordem da versão em Python.
 
 use keytune_core::i18n::tr;
+use keytune_core::tr;
 use wxdragon::prelude::*;
 
 pub enum Item {
@@ -9,10 +10,12 @@ pub enum Item {
     /// Como `Action`, com marca de ligado ou desligado.
     Check(&'static str, &'static str),
     Menu(&'static str, &'static [Item]),
+    /// Uma duração pronta do temporizador: o comando e os minutos.
+    Minutes(&'static str, i64),
     Separator,
 }
 
-use Item::{Action, Check, Menu as Sub, Separator};
+use Item::{Action, Check, Menu as Sub, Minutes, Separator};
 
 const FILE: &[Item] = &[
     Action("open_file", "&Abrir...\tCtrl+O"),
@@ -125,6 +128,15 @@ const PLAYBACK: &[Item] = &[
         "Te&mporizador",
         &[
             Action("sleep_timer", "&Configurar temporizador...\tCtrl+Shift+D"),
+            Separator,
+            Minutes("sleep_timer_minutes_5", 5),
+            Minutes("sleep_timer_minutes_10", 10),
+            Minutes("sleep_timer_minutes_15", 15),
+            Minutes("sleep_timer_minutes_30", 30),
+            Minutes("sleep_timer_minutes_45", 45),
+            Minutes("sleep_timer_minutes_60", 60),
+            Minutes("sleep_timer_minutes_90", 90),
+            Minutes("sleep_timer_minutes_120", 120),
             Action("sleep_timer_end_of_track", "Ao &fim da faixa atual"),
             Separator,
             Action("sleep_timer_status", "&Tempo restante"),
@@ -266,7 +278,7 @@ fn commands() -> Vec<&'static str> {
     fn walk(items: &'static [Item], found: &mut Vec<&'static str>) {
         for item in items {
             match item {
-                Action(command, _) | Check(command, _) => found.push(command),
+                Action(command, _) | Check(command, _) | Minutes(command, _) => found.push(command),
                 Sub(_, items) => walk(items, found),
                 Separator => {}
             }
@@ -314,6 +326,10 @@ fn build_menu(items: &'static [Item], next_id: &mut i32, shortcut: &impl Fn(&str
                 menu.append(*next_id, &label(command, text, shortcut), "", kind);
                 *next_id += 1;
             }
+            Minutes(_, minutes) => {
+                menu.append(*next_id, &tr!("{minutes} minutos", minutes = minutes), "", ItemKind::Normal);
+                *next_id += 1;
+            }
             Sub(text, items) => {
                 let submenu = build_menu(items, next_id, shortcut);
                 menu.append_submenu(submenu, &tr(text), "");
@@ -359,6 +375,7 @@ mod tests {
                         texts.push(text);
                         walk(items, texts);
                     }
+                    Minutes(..) => texts.push("{minutes} minutos"),
                     Separator => {}
                 }
             }
