@@ -470,11 +470,19 @@ impl App {
         self.announce(text, Notice::Navigation);
     }
 
-    fn close_media(&self) {
+    fn close_media(self: &Rc<Self>) {
         let had_media = self.state.borrow().has_media();
         if !had_media {
             self.announce(tr("Nenhuma mídia carregada."), Notice::Errors);
             return;
+        }
+        // Como no Python, fechar a mídia de uma playlist tira o item dela e passa para o seguinte.
+        let (tab, standalone, current) = {
+            let state = self.state.borrow();
+            (state.playing_tab, state.playing().standalone_tab, state.playing().current_index())
+        };
+        if let Some(index) = current.filter(|_| !standalone) {
+            return self.remove_rows_with(tab, &[index], tr("Mídia fechada"));
         }
         {
             let mut state = self.state.borrow_mut();
@@ -495,7 +503,7 @@ impl App {
         self.refresh_list(tab);
         self.refresh_title();
         self.refresh_time();
-        self.announce(tr("Mídia fechada."), Notice::Playback);
+        self.announce(tr("Mídia fechada."), Notice::Confirmations);
     }
 
     fn toggle_navigation(&self) {
@@ -516,6 +524,11 @@ impl App {
     // Itens
 
     fn remove_rows(self: &Rc<Self>, tab: usize, rows: &[usize]) {
+        self.remove_rows_with(tab, rows, tr("Item removido"));
+    }
+
+    /// Tira os itens da playlist. `single` é o começo da frase quando é um só.
+    fn remove_rows_with(self: &Rc<Self>, tab: usize, rows: &[usize], single: String) {
         let Some(page) = self.page(tab) else { return };
         let names: Vec<String> = {
             let state = self.state.borrow();
@@ -552,10 +565,10 @@ impl App {
             self.refresh_time();
         }
         let text = match (names.as_slice(), left) {
-            ([name], 0) => tr!("{prefix}: {name}. Playlist vazia.", prefix = tr("Item removido"), name = name),
+            ([name], 0) => tr!("{prefix}: {name}. Playlist vazia.", prefix = single, name = name),
             ([name], _) => tr!(
                 "{prefix}: {name}. {count} itens na playlist.",
-                prefix = tr("Item removido"),
+                prefix = single,
                 name = name,
                 count = left
             ),
