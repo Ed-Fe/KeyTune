@@ -57,18 +57,87 @@ struct Tuning {
     rate: Option<f64>,
 }
 
+/// Os volumes de um instante da passagem do AutoDJ: de 0 a 1, e o ajuste da faixa
+/// que entra em decibéis.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MixLevels {
+    pub incoming: f64,
+    pub outgoing: f64,
+    pub incoming_gain_db: f64,
+}
+
+/// A passagem do AutoDJ: ela segue a posição da faixa que sai, e não o relógio,
+/// e acerta o andamento da que entra.
+#[derive(Clone)]
+pub struct Mix {
+    /// Onde, na faixa que sai, a passagem começa e acaba.
+    pub outgoing_start_ms: i64,
+    pub outgoing_end_ms: i64,
+    /// Onde a faixa que entra começa.
+    pub incoming_start_ms: i64,
+    /// Quanto a faixa que entra acelera ou freia para casar com a que sai.
+    pub tempo_ratio: f64,
+    /// A duração de uma batida da faixa que entra, em milissegundos.
+    pub beat_ms: f64,
+    /// O ReplayGain está ligado: numa faixa que o tem gravado o volume já vem acertado,
+    /// e o ajuste da passagem não vale.
+    pub replaygain: bool,
+    /// Os volumes para um progresso de 0 a 1.
+    pub curve: Arc<dyn Fn(f64) -> MixLevels + Send + Sync>,
+}
+
+impl std::fmt::Debug for Mix {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Mix")
+            .field("outgoing_start_ms", &self.outgoing_start_ms)
+            .field("outgoing_end_ms", &self.outgoing_end_ms)
+            .field("incoming_start_ms", &self.incoming_start_ms)
+            .field("tempo_ratio", &self.tempo_ratio)
+            .finish_non_exhaustive()
+    }
+}
+
+/// A passagem pedida e ainda não começada.
+struct Pending {
+    load: u64,
+    duration: Duration,
+    mix: Option<Mix>,
+}
+
+/// Marca o fim da passagem do AutoDJ, seja qual for o jeito de a thread terminar.
+struct LiveMix {
+    live: Arc<AtomicU64>,
+    ticket: u64,
+}
+
+impl Drop for LiveMix {
+    fn drop(&mut self) {
+        let _ = self.live.compare_exchange(self.ticket, 0, Ordering::SeqCst, Ordering::SeqCst);
+    }
+}
+
+/// Quanto a faixa que entra pode acelerar ou frear para alcançar o compasso.
+const PHASE_LIMIT: f64 = 0.012;
+const PHASE_STEP: Duration = Duration::from_millis(100);
+
 pub struct Deck {
     first: Arc<Player>,
     second: Option<Arc<Player>>,
     active: Slot,
     /// A passagem pedida e ainda não começada: espera a faixa nova abrir.
-    pending: Option<(u64, Duration)>,
+    pending: Option<Pending>,
     fading: bool,
+    /// A passagem em curso mexe na velocidade da faixa que entra.
+    mixing: bool,
+    /// A velocidade que a pessoa escolheu, que a passagem do AutoDJ multiplica.
+    rate: Arc<AtomicU64>,
     volume: f64,
     /// Quanto do volume sai agora: menos de 1 enquanto o locutor fala.
     gain: f64,
     /// Cada mudança de volume invalida a thread de passagem anterior.
     fade: Arc<AtomicU64>,
+    /// A senha da passagem do AutoDJ que ainda corre, ou 0.
+    live_mix: Arc<AtomicU64>,
     /// Quem mexe no volume segura isto: um passo atrasado não desfaz o último.
     volume_lock: Arc<Mutex<()>>,
     /// O que fazer quando o esmaecer curto acabar (pausar ou parar).
@@ -96,9 +165,12 @@ impl Deck {
             active: Slot::First,
             pending: None,
             fading: false,
+            mixing: false,
+            rate: Arc::new(AtomicU64::new(1.0_f64.to_bits())),
             volume: 100.0,
             gain: 1.0,
             fade: Arc::default(),
+            live_mix: Arc::default(),
             volume_lock: Arc::default(),
             after_fade: Arc::default(),
             options,
@@ -143,6 +215,17 @@ impl Deck {
     /// Prepara a faixa seguinte no outro player. A atual segue tocando até
     /// [`Self::begin_crossfade`].
     pub fn prepare_crossfade(&mut self, media: Media, start_ms: i64, duration: Duration) -> u64 {
+        self.prepare(media, start_ms, duration, None)
+    }
+
+    /// Como [`Self::prepare_crossfade`], para a passagem com batidas do AutoDJ.
+    pub fn prepare_mix(&mut self, media: Media, mix: Mix) -> u64 {
+        let duration = Duration::from_millis((mix.outgoing_end_ms - mix.outgoing_start_ms).clamp(500, 30_000) as u64);
+        let start_ms = mix.incoming_start_ms;
+        self.prepare(media, start_ms, duration, Some(mix))
+    }
+
+    fn prepare(&mut self, media: Media, start_ms: i64, duration: Duration, mix: Option<Mix>) -> u64 {
         self.settle();
         if self.second.is_none() {
             let second = spawn(Slot::Second, &self.open, &self.options, &self.notify, |_| {});
@@ -159,18 +242,36 @@ impl Deck {
         incoming.set_volume(0.0);
         // Pausada até a hora: abrir pode demorar, e o começo não pode se perder.
         let load = incoming.load(media, start_ms, true);
-        self.pending = Some((load, duration));
+        self.pending = Some(Pending { load, duration, mix });
         load
     }
 
     /// A carga preparada, se houver uma.
     pub fn pending_load(&self) -> Option<u64> {
-        self.pending.map(|(load, _)| load)
+        self.pending.as_ref().map(|pending| pending.load)
+    }
+
+    /// Se a passagem preparada é a do AutoDJ.
+    pub fn has_pending_mix(&self) -> bool {
+        self.pending.as_ref().is_some_and(|pending| pending.mix.is_some())
+    }
+
+    /// Se uma passagem do AutoDJ está correndo agora, entre as duas faixas.
+    pub fn is_mixing(&self) -> bool {
+        self.live_mix.load(Ordering::SeqCst) != 0
+    }
+
+    /// Se já chegou a hora de a passagem do AutoDJ começar: a faixa que sai está
+    /// no ponto marcado, ou já não toca.
+    pub fn mix_is_due(&self) -> bool {
+        let Some(mix) = self.pending.as_ref().and_then(|pending| pending.mix.as_ref()) else { return true };
+        let outgoing = self.active().state();
+        outgoing.ended || outgoing.position_ms.is_some_and(|position| position >= mix.outgoing_start_ms)
     }
 
     /// Começa a passagem. O player novo passa a ser o ativo.
     pub fn begin_crossfade(&mut self) {
-        let Some((_, duration)) = self.pending.take() else { return };
+        let Some(Pending { duration, mix, .. }) = self.pending.take() else { return };
         let outgoing = self.active;
         self.active = outgoing.other();
         let (Some(incoming), Some(outgoing)) = (self.player(self.active).cloned(), self.player(outgoing).cloned())
@@ -178,8 +279,17 @@ impl Deck {
             return;
         };
         self.fading = true;
-        incoming.set_paused(false);
         let volume = self.level();
+        if let Some(mix) = mix {
+            self.mixing = true;
+            let rate = self.rate.clone();
+            incoming.set_volume(0.0);
+            incoming.set_rate((f64::from_bits(rate.load(Ordering::SeqCst)) * mix.tempo_ratio).clamp(0.25, 4.0));
+            incoming.set_paused(false);
+            self.run_mix(duration, mix, incoming, outgoing, volume, rate);
+            return;
+        }
+        incoming.set_paused(false);
         self.run_fade(duration, move |progress| {
             // Potência constante: o volume somado não afunda no meio.
             let angle = progress * std::f64::consts::FRAC_PI_2;
@@ -213,6 +323,10 @@ impl Deck {
             self.fade.fetch_add(1, Ordering::SeqCst);
             if let Some(other) = self.player(self.active.other()) {
                 other.stop();
+            }
+            // O andamento ajustado para a passagem não fica na faixa que continua.
+            if std::mem::take(&mut self.mixing) {
+                self.active().set_rate(f64::from_bits(self.rate.load(Ordering::SeqCst)));
             }
             self.apply_volume();
         }
@@ -298,6 +412,77 @@ impl Deck {
         let _ = thread::Builder::new().name("keytune-volume".into()).spawn(ramp);
     }
 
+    /// A passagem do AutoDJ, numa thread própria: o progresso vem da posição da
+    /// faixa que sai e, a cada 100 ms, a velocidade da que entra corrige o compasso.
+    fn run_mix(
+        &self,
+        duration: Duration,
+        mix: Mix,
+        incoming: Arc<Player>,
+        outgoing: Arc<Player>,
+        volume: f64,
+        rate: Arc<AtomicU64>,
+    ) {
+        let ticket = self.fade.fetch_add(1, Ordering::SeqCst) + 1;
+        let (fade, lock) = (self.fade.clone(), self.volume_lock.clone());
+        self.live_mix.store(ticket, Ordering::SeqCst);
+        let live = LiveMix { live: self.live_mix.clone(), ticket };
+        let ramp = move || {
+            let _live = live;
+            let start = Instant::now();
+            let mut last_phase: Option<Instant> = None;
+            let mut last_rate: Option<f64> = None;
+            loop {
+                let leaving = outgoing.state();
+                let by_clock = (start.elapsed().as_secs_f64() / duration.as_secs_f64().max(0.001)).min(1.0);
+                let span = (mix.outgoing_end_ms - mix.outgoing_start_ms) as f64;
+                let progress = match leaving.position_ms {
+                    Some(position) if span > 0.0 && !leaving.ended => {
+                        ((position - mix.outgoing_start_ms) as f64 / span).clamp(0.0, 1.0)
+                    }
+                    _ => by_clock,
+                };
+                {
+                    let _guard = lock.lock().unwrap_or_else(PoisonError::into_inner);
+                    if fade.load(Ordering::SeqCst) != ticket {
+                        return;
+                    }
+                    let levels = (mix.curve)(progress);
+                    let leveled = mix.replaygain && incoming.state().has_replaygain;
+                    let boost = if leveled { 1.0 } else { 10f64.powf(levels.incoming_gain_db / 20.0) };
+                    incoming.set_volume((volume * levels.incoming * boost).clamp(0.0, 100.0));
+                    outgoing.set_volume(if leaving.ended { 0.0 } else { volume * levels.outgoing });
+                    if last_phase.is_none_or(|at| at.elapsed() >= PHASE_STEP) {
+                        last_phase = Some(Instant::now());
+                        let user_rate = f64::from_bits(rate.load(Ordering::SeqCst));
+                        if let (Some(heard), Some(position)) = (incoming.state().position_ms, leaving.position_ms)
+                            && mix.beat_ms > 0.0
+                        {
+                            let expected = mix.incoming_start_ms as f64
+                                + (position - mix.outgoing_start_ms).max(0) as f64 * mix.tempo_ratio;
+                            let error = expected - heard as f64;
+                            let correction = (error / mix.beat_ms * 0.04).clamp(-PHASE_LIMIT, PHASE_LIMIT);
+                            let base = (user_rate * mix.tempo_ratio).clamp(0.25, 4.0);
+                            let target = (base * (1.0 + correction)).clamp(0.25, 4.0);
+                            if last_rate.is_none_or(|before| (before - target).abs() >= 0.0005) {
+                                last_rate = Some(target);
+                                incoming.set_rate(target);
+                            }
+                        }
+                    }
+                    if progress >= 1.0 || by_clock >= 1.0 && leaving.ended {
+                        outgoing.stop();
+                        incoming.set_rate(f64::from_bits(rate.load(Ordering::SeqCst)));
+                        incoming.set_volume(volume);
+                        return;
+                    }
+                }
+                thread::sleep(FADE_STEP);
+            }
+        };
+        let _ = thread::Builder::new().name("keytune-mix".into()).spawn(ramp);
+    }
+
     pub fn stop(&mut self) {
         self.settle();
         self.take_after_fade();
@@ -307,6 +492,7 @@ impl Deck {
 
     pub fn set_rate(&mut self, rate: f64) {
         self.tuning.rate = Some(rate);
+        self.rate.store(rate.to_bits(), Ordering::SeqCst);
         self.each(|player| player.set_rate(rate));
     }
 

@@ -26,17 +26,23 @@ const TYPE_AHEAD_RESET: Duration = Duration::from_millis(1000);
 pub fn describe_tab(state: &State, tab: usize) -> String {
     let playlist = &state.tabs[tab].playlist;
     let head = tr!("Aba {num}: {title}.", num = tab + 1, title = playlist.title);
+    let note = crate::autodj::tab_note(state, tab);
+    let with_note = |message: String| match &note {
+        Some(note) => format!("{message} {note}"),
+        None => message,
+    };
     let Some(index) = playlist.current_index() else {
-        return format!("{head} {}", tr("Nenhuma mídia tocando agora."));
+        return with_note(format!("{head} {}", tr("Nenhuma mídia tocando agora.")));
     };
     let name = playlist.current_label().unwrap_or_default();
-    if playlist.len() > 1 {
+    // Só a playlist com AutoDJ próprio fala dele: as outras seguem as preferências.
+    with_note(if playlist.len() > 1 {
         let position =
             tr!("{name}. Item {current} de {total}.", name = name, current = index + 1, total = playlist.len());
         format!("{head} {position}")
     } else {
         format!("{head} {name}")
-    }
+    })
 }
 
 fn seconds_left(end: Instant) -> i64 {
@@ -59,9 +65,11 @@ impl App {
     pub fn on_key(self: &Rc<Self>, key: Key) -> bool {
         let tab = self.visible_tab();
         let Some(page) = self.page(tab) else { return false };
-        let own = key
-            .shortcut()
-            .and_then(|shortcut| self.on_lyrics_key(&shortcut).or_else(|| self.on_explorer_key(key, &shortcut)));
+        let own = key.shortcut().and_then(|shortcut| {
+            self.on_lyrics_key(&shortcut)
+                .or_else(|| self.on_explorer_key(key, &shortcut))
+                .or_else(|| crate::autodj::on_key(self, tab, &shortcut))
+        });
         if let Some(handled) = own.or_else(|| self.on_screen_key(tab, key)) {
             return handled;
         }
@@ -170,10 +178,13 @@ impl App {
         for (index, (_, label)) in commands.iter().enumerate() {
             menu.append(FIRST + index as i32, &tr(label), "", ItemKind::Normal);
         }
+        crate::autodj::extend_item_menu(self, tab, &menu);
         let app = self.clone();
         menu.on_selected(move |event| {
             if let Some((command, _)) = usize::try_from(event.get_id() - FIRST).ok().and_then(|i| commands.get(i)) {
                 app.run(command);
+            } else {
+                crate::autodj::on_item_menu(&app, event.get_id());
             }
         });
         page.list.popup_menu(&mut menu, None);

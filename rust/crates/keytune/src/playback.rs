@@ -44,7 +44,7 @@ pub fn open_mpv() -> Result<Mpv, LoadError> {
 }
 
 /// Como abrir uma mídia. `None` quando o endereço dela ainda precisa ser localizado.
-fn media_for(path: &str) -> Option<Media> {
+pub(crate) fn media_for(path: &str) -> Option<Media> {
     let address = |mark: &str| path.find(mark).map(|position| path[..position].to_owned());
     if let Some(address) = address(radio::MARK) {
         return Some(Media { address: Some(address), live: true, ..Media::new(path) });
@@ -458,6 +458,8 @@ impl App {
             self.state.borrow_mut().drop_next_track();
         }
         self.save_resume_position(true);
+        // Pulando para a frente, a transição que o AutoDJ preparou também vale.
+        let manual_mix = if direction == Direction::Next { crate::autodj::manual_mix(self) } else { None };
         let (tab, moved, before) = {
             let mut state = self.state.borrow_mut();
             let tab = state.playing_tab;
@@ -482,7 +484,7 @@ impl App {
             (tab, moved, before)
         };
         if !moved {
-            if direction == Direction::Next && self.continue_with_related() {
+            if direction == Direction::Next && (crate::autodj::defer_advance(self) || self.continue_with_related()) {
                 return;
             }
             let text = match direction {
@@ -496,7 +498,19 @@ impl App {
         let attempt =
             Attempt { direction: Some(direction), before: Some(before), announcement, ..Attempt::default() };
         let crossfade = self.state.borrow().settings.bool("crossfade_on_manual_track_change");
-        if !(crossfade && self.start_crossfade(self.crossfade_ms(), &attempt)) {
+        let mixed = match manual_mix {
+            Some(prepared) => {
+                let copy = Attempt {
+                    direction: attempt.direction,
+                    before: attempt.before.clone(),
+                    announcement: attempt.announcement.clone(),
+                    ..Attempt::default()
+                };
+                crate::autodj::start_mix(self, prepared, copy)
+            }
+            None => false,
+        };
+        if !(mixed || crossfade && self.start_crossfade(self.crossfade_ms(), &attempt)) {
             let start_ms = self.resume_position(tab);
             self.play_current(tab, start_ms, false, attempt);
         }
@@ -554,7 +568,11 @@ impl App {
         true
     }
 
-    fn begin_crossfade(self: &Rc<Self>) {
+    pub(crate) fn begin_crossfade(self: &Rc<Self>) {
+        // Uma passagem do AutoDJ espera a faixa que sai chegar ao ponto marcado.
+        if crate::autodj::hold_mix(self) {
+            return;
+        }
         self.restore_after_announcer();
         let (tab, text) = {
             let mut state = self.state.borrow_mut();
@@ -572,7 +590,8 @@ impl App {
         self.after_track_change(tab);
         self.show_playing_status();
         // Só quando a passagem acabar: mexer no volume agora a cortaria.
-        self.announce_track(Duration::from_millis(self.crossfade_ms().max(0) as u64));
+        let wait_ms = crate::autodj::mix_wait_ms().unwrap_or_else(|| self.crossfade_ms());
+        self.announce_track(Duration::from_millis(wait_ms.max(0) as u64));
     }
 
     /// A faixa seguinte não abriu: volta a playlist para a que ainda toca.
@@ -591,6 +610,10 @@ impl App {
 
     /// Chamado duas vezes por segundo: começa a passagem perto do fim.
     fn maybe_crossfade(&self) {
+        // Com uma transição preparada, é o AutoDJ quem decide quando e como passar.
+        if crate::autodj::maybe_mix(self) {
+            return;
+        }
         let duration = self.crossfade_ms();
         if duration <= 0 {
             return;
@@ -603,7 +626,7 @@ impl App {
             let busy = state.deck.as_ref().is_none_or(|deck| deck.pending_load().is_some());
             let stops_here = mode == REPEAT_ONE
                 || mode == REPEAT_STOP
-                || !state.settings.bool("autoplay_next")
+                || !crate::autodj::autoplays(&state)
                 || state.sleep_timer == Some(SleepTimer::EndOfTrack);
             let too_early = total - position > duration + CROSSFADE_HEADROOM_MS;
             // Faixa curta demais para caber a passagem inteira.
@@ -647,7 +670,7 @@ impl App {
             if sleeps {
                 state.sleep_timer = None;
             }
-            (state.playing_tab, mode, state.settings.bool("autoplay_next"), sleeps)
+            (state.playing_tab, mode, crate::autodj::autoplays(&state), sleeps)
         };
         if sleeps {
             self.announce(tr("Temporizador: fim da faixa. Reprodução encerrada."), Notice::Timer);
@@ -685,7 +708,7 @@ impl App {
                 let start_ms = self.resume_position(tab);
                 self.play_current(tab, start_ms, false, attempt);
             }
-            Err(_) if self.continue_with_related() => {}
+            Err(_) if crate::autodj::defer_advance(self) || self.continue_with_related() => {}
             Err(title) => self.announce(tr!("Playlist {title} finalizada.", title = title), Notice::Playback),
         }
     }

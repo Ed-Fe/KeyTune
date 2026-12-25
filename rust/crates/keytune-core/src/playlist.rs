@@ -290,6 +290,20 @@ impl Playlist {
         self.carried.get("tab_type").and_then(Value::as_str) == Some("folder")
     }
 
+    /// Um campo que a playlist só guarda (a sessão do AutoDJ usa estes).
+    pub fn carried(&self, key: &str) -> Option<&Value> {
+        self.carried.get(key)
+    }
+
+    pub fn set_carried(&mut self, key: &str, value: Value) {
+        self.carried.insert(key.to_owned(), value);
+    }
+
+    /// Desmarca a faixa que o AutoDJ tinha escolhido para vir a seguir.
+    pub fn clear_autodj_next(&mut self) {
+        self.at.autodj_next = None;
+    }
+
     /// Liga ou desliga o aleatório, mantendo a faixa atual.
     pub fn set_shuffle(&mut self, enabled: bool) {
         self.shuffle = enabled;

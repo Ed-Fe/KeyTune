@@ -42,6 +42,8 @@ fn build_page(notebook: &Notebook, rows: &Rc<RefCell<Rows>>) -> Page {
         event.skip(true);
     });
     let hint = StaticText::builder(&side).with_label(&tr(HINT)).build();
+    // O painel da sessão AutoDJ fica acima do resto, e o sizer só aceita itens no fim.
+    crate::autodj::attach(&side, &side_sizer, rows);
     side_sizer.add(&header, 0, SizerFlag::All | SizerFlag::Expand, 10);
     side_sizer.add(&list, 1, SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom | SizerFlag::Expand, 10);
     side_sizer.add(&hint, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom | SizerFlag::Expand, 10);
