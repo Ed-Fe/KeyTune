@@ -60,6 +60,22 @@ pub fn file_key(path: &str) -> String {
     if cfg!(windows) { full.replace('/', "\\").to_lowercase() } else { full }
 }
 
+/// Se os dois caminhos são a mesma mídia (`_media_paths_match`): um endereço só muda se as letras
+/// mudarem além da caixa; um arquivo, pela chave de [`file_key`]. Vazio só combina com vazio.
+pub fn same_media(first: &str, second: &str) -> bool {
+    let key = |path: &str| {
+        let path = path.trim();
+        if path.is_empty() {
+            String::new()
+        } else if path.contains("://") {
+            path.to_lowercase()
+        } else {
+            file_key(path)
+        }
+    };
+    key(first) == key(second)
+}
+
 /// `os.path.expandvars` do Windows (`ntpath.expandvars`): troca `%NOME%`, `$NOME` e `${NOME}` pelo valor da
 /// variável de ambiente. Uma variável que não existe fica como está, e nada muda entre aspas simples.
 pub fn expand_vars(text: &str) -> String {
@@ -265,6 +281,19 @@ mod tests {
         assert_eq!(expand_vars("$"), "$");
         let (name, _) = env::vars().find(|(name, value)| !name.is_empty() && !name.contains('=') && !value.is_empty() && name.is_ascii() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')).unwrap();
         assert_eq!(expand_vars(&format!("%{name}%")), env::var(&name).unwrap());
+    }
+
+    #[test]
+    fn the_same_media_may_be_written_in_other_ways() {
+        assert!(same_media("https://Youtu.be/ABC", "  https://youtu.be/abc "));
+        assert!(!same_media("https://youtu.be/abc", "https://youtu.be/abd"));
+        assert!(same_media("", "  "));
+        assert!(!same_media("", "a.mp3"));
+        assert!(same_media("pasta/./a.mp3", "pasta/a.mp3"));
+        assert!(same_media("pasta/x/../a.mp3", "pasta/a.mp3"));
+        assert!(!same_media("pasta/a.mp3", "pasta/b.mp3"));
+        #[cfg(windows)]
+        assert!(same_media(r"C:\Musica\A.MP3", "c:/musica/a.mp3"));
     }
 
     #[test]

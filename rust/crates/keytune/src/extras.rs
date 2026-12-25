@@ -23,6 +23,7 @@ impl App {
     pub fn start_extras(self: &Rc<Self>) {
         crate::autodj::start(self);
         crate::menu_state::start(self);
+        self.start_subtitle_watch();
         crate::plugins::start(self);
         crate::yt_details::start(self);
         crate::yt_live::start(self);

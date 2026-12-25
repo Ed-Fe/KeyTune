@@ -50,6 +50,7 @@ mod smart;
 mod sounds;
 mod speech;
 mod subtitle_speech;
+mod subtitle_tracks;
 mod tags;
 mod task_failures;
 mod task_progress;
