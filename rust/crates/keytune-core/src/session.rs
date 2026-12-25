@@ -5,12 +5,16 @@ use std::path::Path;
 
 use serde_json::{Map, Value};
 
-use crate::constants::{DEFAULT_MONITOR_VOLUME, DEFAULT_VOLUME};
+use crate::constants::{DEFAULT_MONITOR_VOLUME, DEFAULT_VOLUME, YOUTUBE_MUSIC_RADIO_RECENT_LIMIT};
 use crate::playlist::Playlist;
 use crate::pyvalue::int;
 use crate::storage::{read_json, write_json};
 
 pub const FILE_NAME: &str = "session.json";
+/// As últimas faixas das rádios do YouTube Music, para a rádio nova não repeti-las.
+pub const RADIO_RECENT_KEY: &str = "youtube_music_radio_recent_video_ids";
+/// O tamanho da janela, que só é gravado com "lembrar tamanho da janela" ligado.
+pub const WINDOW_SIZE_KEY: &str = "window_size";
 
 /// O arquivo inteiro. O que esta versão não usa é regravado como veio.
 #[derive(Debug, Clone, Default)]
@@ -57,6 +61,44 @@ impl Session {
 
     pub fn set(&mut self, key: &str, value: impl Into<Value>) {
         self.data.insert(key.to_owned(), value.into());
+    }
+
+    /// Tira uma chave. A sessão do Python é montada do zero a cada gravação: o que esta versão
+    /// deixou de usar não pode continuar no arquivo.
+    pub fn remove(&mut self, key: &str) {
+        self.data.remove(key);
+    }
+
+    /// As faixas lembradas pelas rádios, da mais antiga à mais nova (`_restore_youtube_music_radio_recent`):
+    /// sem espaços nas pontas, sem vazios nem repetidas, só as últimas 200. Um valor que não é
+    /// lista vale por nenhuma.
+    pub fn radio_recent(&self) -> Vec<String> {
+        let mut recent: Vec<String> = Vec::new();
+        for id in crate::pyvalue::string_list(self.data.get(RADIO_RECENT_KEY)) {
+            if !recent.contains(&id) {
+                recent.push(id);
+            }
+        }
+        let extra = recent.len().saturating_sub(YOUTUBE_MUSIC_RADIO_RECENT_LIMIT);
+        recent.drain(..extra);
+        recent
+    }
+
+    /// Lembra uma faixa da rádio: ela passa a ser a mais nova (`_remember_youtube_music_radio_playback`).
+    pub fn remember_radio_video(&mut self, video_id: &str) {
+        let mut recent = self.radio_recent();
+        recent.retain(|id| id != video_id);
+        recent.push(video_id.to_owned());
+        let extra = recent.len().saturating_sub(YOUTUBE_MUSIC_RADIO_RECENT_LIMIT);
+        recent.drain(..extra);
+        self.set(RADIO_RECENT_KEY, recent);
+    }
+
+    /// Põe as faixas lembradas no arquivo, como o Python faz a cada gravação: a chave existe
+    /// sempre, mesmo vazia.
+    pub fn write_radio_recent(&mut self) {
+        let recent = self.radio_recent();
+        self.set(RADIO_RECENT_KEY, recent);
     }
 
     pub fn set_playlists<'a>(&mut self, playlists: impl IntoIterator<Item = &'a Playlist>) {

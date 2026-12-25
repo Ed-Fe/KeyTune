@@ -1,7 +1,7 @@
 //! Os arquivos que o KeyTune em Python grava e que a versão em Rust precisa ler e regravar igual.
 //!
 //! Os exemplos em `tests/data/python_*` foram gerados pelo próprio código em Python
-//! (`save_settings`, `BookmarkStore` e `save_playlist`), não escritos à mão.
+//! (`save_settings`, `BookmarkStore`, `save_playlist` e `save_session`), não escritos à mão.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use keytune_core::bookmarks::{Bookmarks, display_name};
 use keytune_core::media::{read_m3u, write_m3u};
 use keytune_core::playlist::AutoDjOverrides;
+use keytune_core::session::Session;
 use keytune_core::settings::Settings;
 use serde_json::{Value, json};
 
@@ -164,4 +165,67 @@ fn bookmarks_written_by_python_are_read_in_track_order_and_saved_back_the_same()
     let text = |bytes: Vec<u8>| String::from_utf8(bytes).unwrap().replace("\r\n", "\n");
     let saved = fs::read(folder.path().join("bookmarks.json")).unwrap();
     assert_eq!(text(saved), text(example("python_bookmarks.json")));
+}
+
+/// A pasta de dados com a sessão que o Python gravou.
+fn folder_with_python_session(name: &str) -> tempfile::TempDir {
+    let folder = tempfile::tempdir().unwrap();
+    fs::write(folder.path().join("session.json"), example(name)).unwrap();
+    folder
+}
+
+fn saved_session(folder: &Path) -> Value {
+    serde_json::from_slice(&fs::read(folder.join("session.json")).unwrap()).unwrap()
+}
+
+#[test]
+fn the_radio_recents_of_a_python_session_are_read_and_kept() {
+    let folder = folder_with_python_session("python_session.json");
+    let mut session = Session::load(folder.path()).unwrap();
+    assert_eq!(session.volume(), 65);
+    assert_eq!(session.monitor_volume(), 40);
+    assert_eq!(session.radio_recent(), ["dQw4w9WgXcQ", "9bZkp7q19f0", "kJQP7kiw5Fk"]);
+    // Uma faixa que já estava vai para o fim; uma nova entra no fim.
+    session.remember_radio_video("dQw4w9WgXcQ");
+    session.remember_radio_video("zzzzzzzzzzz");
+    assert_eq!(session.radio_recent(), ["9bZkp7q19f0", "kJQP7kiw5Fk", "dQw4w9WgXcQ", "zzzzzzzzzzz"]);
+}
+
+#[test]
+fn the_radio_recents_are_cleaned_like_python_restores_them() {
+    let folder = tempfile::tempdir().unwrap();
+    let many: Vec<String> = (0..250).map(|number| format!("id{number}")).collect();
+    let mut written = json!({"youtube_music_radio_recent_video_ids": ["  a ", "", "b", "a", 7, null]});
+    fs::write(folder.path().join("session.json"), written.to_string()).unwrap();
+    // Duplicadas e vazias saem; o que não é texto passa por `str(value or "")`.
+    assert_eq!(Session::load(folder.path()).unwrap().radio_recent(), ["a", "b", "7"]);
+    written["youtube_music_radio_recent_video_ids"] = json!(many);
+    fs::write(folder.path().join("session.json"), written.to_string()).unwrap();
+    let recent = Session::load(folder.path()).unwrap().radio_recent();
+    assert_eq!((recent.len(), recent[0].as_str(), recent[199].as_str()), (200, "id50", "id249"));
+    // Um valor que não é lista vale por nenhuma.
+    written["youtube_music_radio_recent_video_ids"] = json!("abc");
+    fs::write(folder.path().join("session.json"), written.to_string()).unwrap();
+    assert!(Session::load(folder.path()).unwrap().radio_recent().is_empty());
+}
+
+#[test]
+fn a_saved_session_always_carries_the_radio_recents_and_the_window_only_when_asked() {
+    // Sem a opção de lembrar o tamanho, o Python grava a sessão sem `window_size`: o que veio de
+    // uma sessão antiga não pode ficar.
+    let folder = folder_with_python_session("python_session.json");
+    let mut session = Session::load(folder.path()).unwrap();
+    session.remove("window_size");
+    session.write_radio_recent();
+    session.save(folder.path()).unwrap();
+    let python: Value = serde_json::from_slice(&example("python_session_no_window.json")).unwrap();
+    assert_eq!(saved_session(folder.path()), python);
+
+    // Uma sessão sem a chave a ganha, vazia.
+    let folder = tempfile::tempdir().unwrap();
+    fs::write(folder.path().join("session.json"), json!({"volume": 10}).to_string()).unwrap();
+    let mut session = Session::load(folder.path()).unwrap();
+    session.write_radio_recent();
+    session.save(folder.path()).unwrap();
+    assert_eq!(saved_session(folder.path()), json!({"volume": 10, "youtube_music_radio_recent_video_ids": []}));
 }

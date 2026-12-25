@@ -527,7 +527,6 @@ impl App {
                 ("autoplay_next", state.settings.bool("autoplay_next")),
                 ("toggle_read_subtitles", state.settings.bool("read_subtitles")),
                 ("toggle_autodj", state.settings.bool("autodj_enabled")),
-                ("toggle_lyrics", self.ui.lyrics.panel().is_shown()),
             ];
             (custom, checks)
         };
@@ -588,9 +587,12 @@ impl App {
             let selected = tabs[..seen].iter().filter(is_playlist).count();
             session.set("explorer", explorer);
             session.set("selected_tab", selected);
-            if let Some(size) = size {
-                session.set("window_size", vec![size.width, size.height]);
+            // O Python monta a sessão do zero: sem lembrar o tamanho, ela não leva `window_size`.
+            match size {
+                Some(size) => session.set(keytune_core::session::WINDOW_SIZE_KEY, vec![size.width, size.height]),
+                None => session.remove(keytune_core::session::WINDOW_SIZE_KEY),
             }
+            session.write_radio_recent();
             session.set_playlists(tabs.iter().filter(is_playlist).map(|tab| &tab.playlist));
             session.clone()
         };
