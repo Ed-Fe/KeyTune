@@ -213,11 +213,19 @@ impl App {
             "last_item" => self.play_boundary(true),
             "previous_chapter" => self.go_to_chapter(Direction::Previous),
             "next_chapter" => self.go_to_chapter(Direction::Next),
-            "media_chapters" => self.choose_chapter(),
+            "media_chapters" => {
+                if !crate::yt_details::choose_chapter(self) {
+                    self.choose_chapter()
+                }
+            }
             "toggle_ab_repeat" => self.toggle_ab_repeat(),
             "clear_ab_repeat" => self.clear_ab_repeat(),
             "cycle_audio_output" => self.choose_output(),
-            "choose_audio_track" => self.choose_track("audio"),
+            "choose_audio_track" => {
+                if !crate::yt_details::choose_audio(self) {
+                    self.choose_track("audio")
+                }
+            }
             "choose_subtitle" => self.choose_track("sub"),
             "load_subtitle" => self.load_subtitle(),
             "toggle_read_subtitles" => self.toggle_setting(

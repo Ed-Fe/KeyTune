@@ -13,7 +13,7 @@ use keytune_core::playlist::{Direction, Playlist, Snapshot};
 use keytune_core::settings::Settings;
 use keytune_core::sound::{ChainOptions, filter_chain};
 use keytune_core::tr;
-use keytune_net::{podcasts, radio, youtube};
+use keytune_net::{podcasts, radio};
 use wxdragon::prelude::*;
 
 use crate::app::{App, Attempt, Notice, Resolving, SleepTimer, State, clock};
@@ -329,11 +329,16 @@ impl App {
 
     /// Localiza um vídeo do YouTube e só então toca.
     fn resolve(self: &Rc<Self>, path: String, start_ms: i64) {
-        let youtubejs = self.state.borrow().settings.bool("youtube_music_use_youtubejs");
+        let (youtubejs, preference, locale) = {
+            let state = self.state.borrow();
+            let settings = &state.settings;
+            let preference = settings.text("youtube_audio_language").to_owned();
+            (settings.bool("youtube_music_use_youtubejs"), preference, crate::yt_details::locale(settings))
+        };
         let (link, account) = (path.clone(), self.account());
         self.in_background(
             "youtube",
-            move || youtube::stream(&link, youtubejs, account.as_deref()),
+            move || keytune_net::yt_audio::stream(&link, youtubejs, account.as_deref(), &preference, &locale),
             move |app, found| {
                 // A pessoa já fechou esta mídia ou foi para outra.
                 let wanted = app.state.borrow_mut().resolving.take_if(|wanted| wanted.path == path);
