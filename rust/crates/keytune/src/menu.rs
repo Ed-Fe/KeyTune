@@ -260,7 +260,7 @@ const HELP: &[Item] = &[
     Action("about", "&Sobre o KeyTune"),
 ];
 
-const BAR: &[(&str, &[Item])] = &[
+pub(crate) const BAR: &[(&str, &[Item])] = &[
     ("&Arquivo", FILE),
     ("&Reprodução", PLAYBACK),
     ("&Exibir", VIEW),

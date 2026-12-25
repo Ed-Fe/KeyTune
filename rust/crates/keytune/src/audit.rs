@@ -152,3 +152,36 @@ fn the_library_search_window_repeats_only_what_the_python_version_repeats() {
         [('p', vec!["&Procurar por", "&Procurar"]), ('f', vec!["&Filtrar", "Adicionar à &fila", "&Fechar"])]
     );
 }
+
+/// Os atalhos repetidos em cada menu da barra e em cada submenu dele: `(onde, repetidos)`.
+fn menu_repeats(title: &str, items: &'static [crate::menu::Item]) -> Vec<(String, Vec<(char, Vec<&'static str>)>)> {
+    use crate::menu::Item;
+    let mut texts: Vec<&'static str> = Vec::new();
+    let mut found = Vec::new();
+    for item in items {
+        match item {
+            Item::Action(_, text) | Item::Check(_, text) => texts.push(text),
+            Item::Menu(text, inside) => {
+                texts.push(text);
+                found.extend(menu_repeats(&format!("{title} > {text}"), inside));
+            }
+            Item::Minutes(..) | Item::Separator => {}
+        }
+    }
+    // A parte do atalho de teclado, depois do Tab, não conta.
+    let names = texts.iter().map(|text| text.split('\t').next().unwrap_or(text));
+    let repeats = repeated(names);
+    if !repeats.is_empty() {
+        found.push((title.to_owned(), repeats));
+    }
+    found
+}
+
+#[test]
+fn the_menu_bar_repeats_only_what_the_python_version_repeats() {
+    let titles = crate::menu::BAR.iter().map(|(title, _)| *title);
+    assert_eq!(repeated(titles), [('b', vec!["&Biblioteca", "A&bas"])]);
+    for (title, items) in crate::menu::BAR {
+        assert_eq!(menu_repeats(title, items), [], "atalhos repetidos no menu {title}");
+    }
+}
