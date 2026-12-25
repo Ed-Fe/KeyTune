@@ -416,6 +416,8 @@ pub struct Screen {
     scope: Option<Choice>,
     /// O tipo de resultado; só no KeyTube.
     result_kind: Option<Choice>,
+    /// Os botões que vêm logo depois dos campos de busca: os das rádios e os dos podcasts.
+    buttons: Vec<Button>,
     header: StaticText,
     list: ListCtrl,
     actions: Button,
@@ -677,6 +679,7 @@ impl App {
             choice
         });
         let radio_buttons = (kind == Kind::Radio).then(|| radio_actions::add_buttons(&panel, &sizer));
+        let podcast_buttons = (kind == Kind::Podcasts).then(|| podcast_actions::add_buttons(&panel, &sizer));
         let header = StaticText::builder(&panel).build();
         let list = ListCtrl::builder(&panel)
             .with_style(ListCtrlStyle::Report | ListCtrlStyle::Virtual | ListCtrlStyle::NoHeader)
@@ -697,13 +700,19 @@ impl App {
         if kind == Kind::Radio {
             radio_actions::add_help(&panel, &sizer);
         }
+        if kind == Kind::Podcasts {
+            podcast_actions::add_help(&panel, &sizer);
+        }
         panel.set_sizer(sizer, true);
 
+        let buttons: Vec<Button> =
+            radio_buttons.iter().chain(&podcast_buttons).flat_map(|(first, second)| [*first, *second]).collect();
         let screen = Rc::new(Screen {
             kind,
             search,
             scope,
             result_kind,
+            buttons,
             header,
             list,
             actions,
@@ -717,6 +726,9 @@ impl App {
         actions.on_click(move |_| app.show_screen_menu(&this));
         if let Some(buttons) = radio_buttons {
             radio_actions::wire_buttons(self, &screen, buttons);
+        }
+        if let Some(buttons) = podcast_buttons {
+            podcast_actions::wire_buttons(self, &screen, buttons);
         }
         let (app, this) = (self.clone(), screen.clone());
         list.on_item_activated(move |_| app.activate(&this, true));
@@ -1504,6 +1516,7 @@ impl App {
         let mut controls: Vec<&dyn WxWidget> = vec![&screen.search];
         controls.extend(screen.scope.iter().map(|choice| choice as &dyn WxWidget));
         controls.extend(screen.result_kind.iter().map(|choice| choice as &dyn WxWidget));
+        controls.extend(screen.buttons.iter().map(|button| button as &dyn WxWidget));
         controls.extend([&screen.list as &dyn WxWidget, &screen.actions]);
         let focused = controls.iter().position(|control| control.has_focus());
         match next_stop(focused, controls.len(), backward) {

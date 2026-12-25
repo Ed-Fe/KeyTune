@@ -9,6 +9,7 @@ use keytune_core::tr;
 use keytune_library::Library;
 use keytune_net::podcasts::{self, Episode, Show};
 use keytune_net::radio_directory;
+use wxdragon::prelude::*;
 use wxdragon::utils::{BrowserLaunchFlags, launch_default_browser};
 
 use super::{Folder, Item, Kind, Local, Screen};
@@ -17,6 +18,49 @@ use crate::radio_dialogs;
 
 /// Um item do menu de ações da lista: o texto, se vale agora e o que faz.
 type Command = super::radio_actions::Command;
+
+/// Os botões de importar e exportar as assinaturas, logo depois dos campos de busca.
+pub(super) fn add_buttons(panel: &Panel, sizer: &BoxSizer) -> (Button, Button) {
+    let button = |label: &str, name: &str, help: &str| {
+        let button = Button::builder(panel).with_label(&tr(label)).build();
+        button.set_accessibility_label(&tr(name));
+        button.set_accessibility_description(&tr(help));
+        button.set_tooltip(&tr(help));
+        button
+    };
+    let import = button(
+        "&Importar assinaturas (OPML)...",
+        "Importar assinaturas de um arquivo OPML",
+        "Assina os podcasts de um arquivo OPML exportado por outro aplicativo.",
+    );
+    let export = button(
+        "E&xportar assinaturas (OPML)...",
+        "Exportar assinaturas para um arquivo OPML",
+        "Grava as suas assinaturas num arquivo OPML, que outros aplicativos de podcast importam.",
+    );
+    let row = BoxSizer::builder(Orientation::Horizontal).build();
+    row.add(&import, 0, SizerFlag::Right, 8);
+    row.add(&export, 0, SizerFlag::Left, 0);
+    sizer.add_sizer(&row, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Top, 10);
+    (import, export)
+}
+
+/// A dica de teclas, no fim da aba.
+pub(super) fn add_help(panel: &Panel, sizer: &BoxSizer) {
+    let text = tr(
+        "Enter abre o podcast ou toca o episódio; Shift+Enter adiciona sem tocar. Ctrl+D assina ou cancela a assinatura. Seta para a direita mostra os episódios e Backspace volta. F5 atualiza a lista e Ctrl+Shift+B baixa o episódio. Shift+F10 abre as ações.",
+    );
+    let help = StaticText::builder(panel).with_label(&text).build();
+    help.wrap(620);
+    sizer.add(&help, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom | SizerFlag::Expand, 10);
+}
+
+pub(super) fn wire_buttons(app: &Rc<App>, screen: &Rc<Screen>, (import, export): (Button, Button)) {
+    let (this, shown) = (app.clone(), screen.clone());
+    import.on_click(move |_| this.import_opml(&shown));
+    let (this, shown) = (app.clone(), screen.clone());
+    export.on_click(move |_| this.export_opml(&shown));
+}
 
 /// Os episódios da seleção.
 fn episodes(items: &[Item]) -> Vec<&Episode> {
