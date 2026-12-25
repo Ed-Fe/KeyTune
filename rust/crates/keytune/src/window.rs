@@ -314,6 +314,8 @@ fn bind_window(app: &Rc<App>) {
     frame.on_menu(|event| {
         if let (Some(app), Some(command)) = (current(), crate::menu::command_for(event.get_id())) {
             app.run(command);
+        } else if let Some(app) = current() {
+            crate::plugins::menu_selected(&app, event.get_id());
         }
     });
     app.ui.notebook.on_page_changed(|event| {
