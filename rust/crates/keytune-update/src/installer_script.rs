@@ -101,8 +101,67 @@ fn the_setup_has_the_name_the_updater_downloads() {
     assert_eq!(defined(&script, "OutputDir").as_deref(), Some(r"..\dist\rust"));
     assert_eq!(setup(&script, "OutputDir").as_deref(), Some("{#OutputDir}"));
     assert_eq!(setup(&script, "PrivilegesRequired").as_deref(), Some("lowest"));
+    assert_eq!(setup(&script, "PrivilegesRequiredOverridesAllowed").as_deref(), Some("dialog commandline"));
     assert_eq!(setup(&script, "CloseApplications").as_deref(), Some("yes"));
     assert_eq!(setup(&script, "RestartApplications").as_deref(), Some("no"));
+    assert_eq!(setup(&script, "SetupLogging").as_deref(), Some("yes"));
+}
+
+#[test]
+fn the_release_keeps_the_strongest_compression_and_the_ci_may_ask_for_a_faster_one() {
+    let script = script();
+    assert_eq!(defined(&script, "SetupCompression").as_deref(), Some("lzma2/max"));
+    assert_eq!(setup(&script, "Compression").as_deref(), Some("{#SetupCompression}"));
+    assert_eq!(setup(&script, "SolidCompression").as_deref(), Some("yes"));
+    // O mesmo ajuste do Python: só 64 bits (o Windows de 32 bits recebe a mensagem do próprio Setup).
+    assert_eq!(setup(&script, "ArchitecturesAllowed").as_deref(), Some("x64compatible"));
+    assert_eq!(setup(&script, "ArchitecturesInstallIn64BitMode").as_deref(), Some("x64compatible"));
+}
+
+#[test]
+fn the_setup_options_the_python_installer_has_are_the_same() {
+    // Instalar por cima do Python não pode mudar o jeito de instalar: usuário ou máquina, tela, idiomas.
+    let (script, python) = (script(), fs::read_to_string(PYTHON_SCRIPT).expect("installer/keytune.iss"));
+    for key in [
+        "AppName",
+        "AppVerName",
+        "AppPublisher",
+        "DefaultDirName",
+        "DefaultGroupName",
+        "DisableProgramGroupPage",
+        "UninstallDisplayName",
+        "UninstallDisplayIcon",
+        "OutputBaseFilename",
+        "SolidCompression",
+        "WizardStyle",
+        "ArchitecturesInstallIn64BitMode",
+        "ShowTasksTreeLines",
+        "PrivilegesRequired",
+        "PrivilegesRequiredOverridesAllowed",
+        "CloseApplications",
+        "RestartApplications",
+        "SetupLogging",
+    ] {
+        assert_eq!(setup(&script, key), setup(&python, key), "{key}");
+        assert!(setup(&script, key).is_some(), "{key}");
+    }
+    for name in ["Languages", "Tasks", "Run", "CustomMessages"] {
+        // Os idiomas, as tarefas e as mensagens são os mesmos linha a linha; o [Run] só ganha a verificação do manual.
+        let (mine, theirs) = (section(&script, name), section(&python, name));
+        if name == "Run" {
+            assert_eq!(mine.len(), theirs.len(), "{name}");
+            continue;
+        }
+        assert_eq!(mine, theirs, "{name}");
+    }
+}
+
+#[test]
+fn the_registry_section_is_the_same_as_the_python_installer() {
+    // As associações, o Capabilities, os verbos e o registro de aplicativo: iguais, para atualizar por cima sem perder nada.
+    let (script, python) = (script(), fs::read_to_string(PYTHON_SCRIPT).expect("installer/keytune.iss"));
+    assert_eq!(section(&script, "Registry"), section(&python, "Registry"));
+    assert_eq!(section(&script, "Icons"), section(&python, "Icons"));
 }
 
 #[test]
@@ -238,6 +297,38 @@ fn nothing_of_the_python_runtime_is_installed_and_the_old_one_is_removed() {
     }
     // Nada é apagado fora da pasta da instalação.
     assert!(delete.iter().all(|line| line.contains("Name: \"{app}\\")));
+}
+
+#[test]
+fn the_old_documents_and_catalogs_of_the_python_release_are_removed_on_install() {
+    let script = script();
+    let delete = section(&script, "InstallDelete");
+    // O Python entrega o manual e os créditos em HTML; o `manual.html` velho passaria à frente do `manual.md` novo.
+    for folder in [r"{app}\docs", r"{app}\locale"] {
+        assert!(
+            delete.iter().any(|line| line.contains(&format!("Name: \"{folder}\"")) && line.contains("filesandordirs")),
+            "{folder}"
+        );
+    }
+    // E tudo o que essas pastas levam é instalado de novo pelo curinga da pasta inteira.
+    let wildcard = section(&script, "Files").into_iter().find(|line| line.starts_with(r#"Source: "{#SourceDir}\*""#));
+    let wildcard = wildcard.expect("a pasta inteira");
+    assert!(!wildcard.contains(r"\docs") && !wildcard.contains(r"\locale\*"));
+}
+
+#[test]
+fn an_uninstall_removes_only_folders_the_installation_owns() {
+    let script = script();
+    let delete = section(&script, "UninstallDelete");
+    assert!(!delete.is_empty());
+    let owned = ["youtubejs", "mpv", "portable_plugins", "docs", "locale", "THIRD_PARTY_LICENSES"];
+    for line in &delete {
+        let name = line.split("Name: \"{app}\\").nth(1).and_then(|rest| rest.split('"').next()).unwrap_or_default();
+        assert!(owned.contains(&name), "{line}");
+        assert!(line.starts_with("Type: filesandordirs;"), "{line}");
+    }
+    // Nunca a pasta de dados nem a pasta inteira da instalação.
+    assert!(!delete.iter().any(|line| line.contains("data") || line.contains("Name: \"{app}\"")));
 }
 
 #[test]
