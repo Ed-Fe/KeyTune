@@ -19,6 +19,11 @@ pub enum Item {
 
 use Item::{Action, Check, Menu as Sub, Minutes, Separator};
 
+/// O item que abre a aba do KeyTube, e o texto dele enquanto a integração com o YouTube Music está
+/// desligada (`_refresh_youtube_music_menu_state`).
+const OPEN_YOUTUBE_TAB: &str = "&KeyTube por aba\tCtrl+Shift+Y";
+const OPEN_YOUTUBE_TAB_OFF: &str = "&KeyTube por aba (ative em Preferências)\tCtrl+Shift+Y";
+
 const FILE: &[Item] = &[
     Action("open_file", "&Abrir...\tCtrl+O"),
     Action("open_without_playing", "Abrir sem &tocar...\tCtrl+Shift+O"),
@@ -181,7 +186,7 @@ const VIEW: &[Item] = &[
     Action("next_equalizer_preset", "Pró&ximo preset do equalizador\tCtrl+Alt+."),
     Action("previous_equalizer_preset", "&Preset anterior do equalizador\tCtrl+Alt+,"),
     Separator,
-    Action("open_youtube_music", "&KeyTube por aba\tCtrl+Shift+Y"),
+    Action("open_youtube_music", OPEN_YOUTUBE_TAB),
     Action("open_youtube_notifications", "&Notificações do YouTube"),
     Action("open_radio", "&Rádios online por aba\tCtrl+Shift+N"),
     Action("open_podcasts", "Po&dcasts por aba\tCtrl+Shift+P"),
@@ -345,6 +350,13 @@ fn label(command: &str, text: &str, custom: &impl Fn(&str) -> Option<String>) ->
     shown_label(&translated, &action.default, &shortcut)
 }
 
+/// O texto do "KeyTube por aba" com o atalho em vigor. `needs_preferences`: a integração com o
+/// YouTube Music está desligada, e o item manda ativá-la.
+pub fn youtube_tab_label(needs_preferences: bool, custom: &impl Fn(&str) -> Option<String>) -> String {
+    let text = if needs_preferences { OPEN_YOUTUBE_TAB_OFF } else { OPEN_YOUTUBE_TAB };
+    label("open_youtube_music", text, custom)
+}
+
 fn build_menu(items: &'static [Item], next_id: &mut i32, custom: &impl Fn(&str) -> Option<String>) -> Menu {
     let menu = Menu::builder().build();
     for item in items {
@@ -394,6 +406,20 @@ mod tests {
         assert_eq!(all.iter().collect::<HashSet<_>>().len(), all.len(), "comando repetido");
         for command in &all {
             assert_eq!(command_for(id_for(command).unwrap()), Some(*command));
+        }
+    }
+
+    #[test]
+    fn the_youtube_tab_item_changes_its_text_and_keeps_the_shortcut_in_force() {
+        let none = |_: &str| None;
+        assert_eq!(youtube_tab_label(false, &none), "&KeyTube por aba\tCtrl+Shift+Y");
+        assert_eq!(youtube_tab_label(true, &none), "&KeyTube por aba (ative em Preferências)\tCtrl+Shift+Y");
+        let custom = |command: &str| (command == "open_youtube_music").then(|| "Ctrl+Alt+K".to_owned());
+        assert_eq!(youtube_tab_label(true, &custom), "&KeyTube por aba (ative em Preferências)\tCtrl+Alt+K");
+        // Os dois textos são os do catálogo do Python.
+        let pot = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../locale/keytune.pot")).unwrap();
+        for text in [OPEN_YOUTUBE_TAB, OPEN_YOUTUBE_TAB_OFF] {
+            assert!(pot.contains(&format!("msgid \"{}\"", text.replace('\t', "\\t"))), "{text}");
         }
     }
 

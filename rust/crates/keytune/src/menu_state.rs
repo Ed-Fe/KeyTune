@@ -212,11 +212,20 @@ fn restore_into(bar: &MenuBar, suspended: &mut Vec<Id>) {
 fn restore(app: &App) {
     let Some(bar) = app.ui.frame.get_menu_bar() else { return };
     SUSPENDED.with(|suspended| restore_into(&bar, &mut suspended.0.borrow_mut()));
+    // O que o YouTube Music mantém desligado não volta só porque o menu fechou.
+    app.sync_youtube_menu();
 }
 
-/// Põe o item que vale o tempo todo (o que cancela o temporizador) de acordo com o estado, sem
-/// esperar um menu abrir: o atalho dele só funciona com o item ligado.
+/// Se o menu aberto desligou o item por causa do contexto: ele volta quando o menu fechar.
+pub fn is_suspended(id: Id) -> bool {
+    SUSPENDED.with(|suspended| suspended.0.borrow().contains(&id))
+}
+
+/// Põe os itens que valem o tempo todo (o que cancela o temporizador e os do YouTube Music) de
+/// acordo com o estado, sem esperar um menu abrir: o atalho do temporizador só funciona com o
+/// item ligado.
 pub fn sync(app: &App) {
+    app.sync_youtube_menu();
     let Ok(state) = app.state.try_borrow() else { return };
     let wanted = state.sleep_timer.is_some();
     drop(state);

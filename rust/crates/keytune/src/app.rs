@@ -567,6 +567,7 @@ impl App {
         }
         // O menu novo nasce com tudo ligado: o que depende do estado volta a refleti-lo.
         crate::autodj::update_menu(self);
+        crate::youtube_menu::menu_rebuilt();
         crate::menu_state::sync(self);
     }
 

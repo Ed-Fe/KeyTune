@@ -577,6 +577,11 @@ pub struct Screen {
 }
 
 impl Screen {
+    /// Há um pedido à central em andamento.
+    pub(crate) fn is_loading(&self) -> bool {
+        self.loading.get()
+    }
+
     /// Volta o "carregando" ao que era, se a resposta do pedido `ticket` nunca chegar.
     pub(crate) fn release_loading(self: &Rc<Self>, ticket: u64) -> Release {
         let screen = self.clone();

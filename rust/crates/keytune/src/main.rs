@@ -62,6 +62,7 @@ mod title;
 mod tray;
 mod updates;
 mod window;
+mod youtube_menu;
 mod youtube_selection;
 mod yt_details;
 mod yt_library_lists;
