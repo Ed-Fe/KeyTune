@@ -13,7 +13,8 @@ fn counted(one: &str, many: &str, count: i64) -> String {
 
 /// Horas e minutos por extenso: o leitor de tela lê "1:02:03" como um horário.
 fn listening_time(duration_ms: i64) -> String {
-    let minutes = ((duration_ms as f64 / 60_000.0).round() as i64).max(1);
+    // O `round` do Python arredonda a metade para o par: 2,5 minutos viram 2, e não 3.
+    let minutes = ((duration_ms as f64 / 60_000.0).round_ties_even() as i64).max(1);
     let hours_text = counted("{count} hora", "{count} horas", minutes / 60);
     let minutes_text = counted("{count} minuto", "{count} minutos", minutes % 60);
     match (minutes / 60, minutes % 60) {
@@ -23,15 +24,28 @@ fn listening_time(duration_ms: i64) -> String {
     }
 }
 
-/// Os mais contados; no empate, pela ordem alfabética.
+/// Os mais contados; no empate, pela ordem alfabética e, se o nome também é igual, pela chave.
 fn ranking(counts: HashMap<String, (String, i64)>, limit: usize) -> Vec<String> {
-    let mut items: Vec<(String, i64)> = counts.into_values().collect();
-    items.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.to_lowercase().cmp(&b.0.to_lowercase())));
-    let line = |(index, (name, count)): (usize, (String, i64))| {
+    let mut items: Vec<(String, String, i64)> =
+        counts.into_iter().map(|(key, (name, count))| (key, name, count)).collect();
+    items.sort_by(|a, b| {
+        b.2.cmp(&a.2).then_with(|| a.1.to_lowercase().cmp(&b.1.to_lowercase())).then_with(|| a.0.cmp(&b.0))
+    });
+    let line = |(index, (_, name, count)): (usize, (String, String, i64))| {
         let plays = counted("{count} reprodução", "{count} reproduções", count);
         tr!("{rank}. {name} — {plays}", rank = index + 1, name = name, plays = plays)
     };
     items.into_iter().take(limit).enumerate().map(line).collect()
+}
+
+/// Os anos do seletor, do mais novo para o mais antigo: os do histórico e o de agora, que o Python
+/// sempre oferece (e escolhe) mesmo sem nada tocado nele.
+pub fn years(entries: &[Played], current: i64) -> Vec<i64> {
+    let mut years: Vec<i64> = entries.iter().filter_map(|entry| Some(entry.when.as_ref()?.year)).collect();
+    years.push(current);
+    years.sort_unstable_by(|a, b| b.cmp(a));
+    years.dedup();
+    years
 }
 
 fn favorite<K: Ord + Copy + Hash>(counts: &HashMap<K, i64>) -> Option<K> {
@@ -51,7 +65,7 @@ pub fn text(entries: &[Played], year: i64) -> String {
             first.clone_from(&title);
         }
         total += 1;
-        duration += entry.duration_ms;
+        duration += entry.duration_ms.max(0);
         *months.entry(when.month).or_default() += 1;
         *weekdays.entry(when.weekday).or_default() += 1;
         if let Some((artist, song)) = title.split_once(" - ")
@@ -142,5 +156,43 @@ mod tests {
         assert!(text.contains("Artistas mais ouvidos\n1. Ana — 3 reproduções"), "{text}");
         assert!(text.contains("3 horas e 3 minutos") && text.contains("Maio") && text.contains("Quarta-feira"));
         assert!(super::text(&entries, 2020).contains("ainda está em silêncio"));
+    }
+
+    #[test]
+    fn the_listening_time_rounds_half_to_even_like_python() {
+        // `round(2.5)` e `round(0.5)` do Python dão 2 e 0; o tempo nunca fica abaixo de 1 minuto.
+        assert_eq!(listening_time(150_000), "2 minutos");
+        assert_eq!(listening_time(210_000), "4 minutos");
+        assert_eq!(listening_time(30_000), "1 minuto");
+        assert_eq!(listening_time(3_600_000), "1 hora");
+        assert_eq!(listening_time(5_400_000), "1 hora e 30 minutos");
+    }
+
+    #[test]
+    fn the_years_always_offer_the_current_one_newest_first() {
+        let entries = [played("a", 2024), played("b", 2026), played("c", 2024)];
+        assert_eq!(years(&entries, 2026), [2026, 2024]);
+        assert_eq!(years(&entries, 2027), [2027, 2026, 2024]);
+        assert_eq!(years(&[], 2026), [2026]);
+        assert_eq!(years(&[played("a", 2020)], 2026), [2026, 2020]);
+    }
+
+    #[test]
+    fn equal_counts_and_names_keep_a_fixed_order() {
+        let mut counts = HashMap::new();
+        for key in ["/b.mp3", "/a.mp3", "/c.mp3"] {
+            counts.insert(key.to_owned(), ("Mesma".to_owned(), 2));
+        }
+        let first = ranking(counts.clone(), 3);
+        assert_eq!(first, ranking(counts, 3));
+        assert_eq!(first[0], "1. Mesma — 2 reproduções");
+    }
+
+    #[test]
+    fn a_negative_duration_does_not_take_time_away() {
+        let mut entry = played("x", 2026);
+        entry.duration_ms = -60_000;
+        let text = text(&[entry, played("y", 2026)], 2026);
+        assert!(text.contains("Tempo estimado pelas durações conhecidas: 1 hora e 1 minuto."), "{text}");
     }
 }

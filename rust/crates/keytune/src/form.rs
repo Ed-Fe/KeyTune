@@ -299,6 +299,23 @@ impl Form {
         }
     }
 
+    /// Chama `action` quando a pessoa muda um campo numérico ou de texto, que o
+    /// [`Self::on_changed`] deixa de fora.
+    pub fn on_edited(&self, action: Rc<dyn Fn()>) {
+        for (_, control) in &self.0 {
+            let action = action.clone();
+            match control {
+                Control::Number(control) => {
+                    control.on_value_changed(move |_| action());
+                }
+                Control::Text(control, _) => {
+                    control.on_text_updated(move |_| action());
+                }
+                _ => {}
+            }
+        }
+    }
+
     /// Troca as opções de uma lista de escolha, ficando em `selected` se ele existir.
     pub fn set_choices(&self, key: &str, options: Vec<(Value, String)>, selected: &Value) {
         for (_, control) in self.0.iter().filter(|(name, _)| *name == key) {

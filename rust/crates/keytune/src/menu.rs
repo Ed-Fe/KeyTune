@@ -200,7 +200,7 @@ const LIBRARY: &[Item] = &[
     Action("search_library", "&Buscar na biblioteca...\tCtrl+G"),
     Action("continue_listening", "C&ontinuar ouvindo\tCtrl+Shift+R"),
     Action("open_favorites", "Abrir favoritos em &nova playlist"),
-    Action("smart_playlists", "Playlists &inteligentes"),
+    Sub("Playlists &inteligentes", &[]),
     Separator,
     Action("toggle_favorite", "&Favoritar ou desfavoritar seleção\tCtrl+D"),
     Sub(

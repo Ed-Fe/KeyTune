@@ -419,6 +419,7 @@ fn bind_window(app: &Rc<App>) {
             app.run(command);
         } else if let Some(app) = current()
             && !crate::recents::menu_selected(&app, event.get_id())
+            && !crate::smart::menu_selected(&app, event.get_id())
         {
             crate::plugins::menu_selected(&app, event.get_id());
         }

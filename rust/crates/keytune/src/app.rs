@@ -562,6 +562,7 @@ impl App {
         self.ui.frame.set_menu_bar(crate::menu::build(shortcut));
         crate::plugins::menu_rebuilt(self);
         crate::recents::refresh(self);
+        crate::smart::refresh_menu(self);
         for (command, checked) in checks {
             self.check_menu(command, checked);
         }

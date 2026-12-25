@@ -310,6 +310,7 @@ fn open(app: &Rc<App>, kind: Kind, path: String) {
     }
     if kind == Kind::Folders {
         add(app, kind, &path);
+        app.index_opened_folder(&path);
         app.show_explorer(Some(path), true);
     } else {
         // Abrir já põe o item no começo da lista.
