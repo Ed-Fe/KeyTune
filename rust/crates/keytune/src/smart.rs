@@ -104,6 +104,20 @@ fn unique_name(name: &str, rules: &[SmartRule], own: Option<usize>) -> String {
     names.into_iter().find(|name| !used(name)).unwrap_or_default()
 }
 
+/// Os botões do gerenciador, depois do Abrir e antes do Fechar, na ordem do Python.
+pub(crate) const MANAGER_ACTIONS: [&str; 3] = ["&Nova...", "&Editar...", "&Remover"];
+
+/// O Abrir é o do Enter; o Fechar tem o atalho `e`, que o Editar também tem na versão em Python.
+pub(crate) fn manager_extras() -> Extras {
+    Extras {
+        empty: tr("Nenhuma playlist inteligente ainda. Use Nova para criar a primeira."),
+        intro: tr("Regras salvas. Enter abre a playlist selecionada."),
+        confirm: tr("&Abrir"),
+        close: tr("F&echar"),
+        ..Extras::default()
+    }
+}
+
 impl App {
     fn smart_rules(&self) -> Vec<SmartRule> {
         let rules = self.state.borrow().settings.value("smart_library_smart_playlists").clone();
@@ -118,7 +132,7 @@ impl App {
         loop {
             let mut rules = self.smart_rules();
             let names: Vec<String> = rules.iter().map(|rule| format!("{} — {}", rule.name, describe(rule))).collect();
-            let actions = ["&Nova...", "&Editar...", "&Remover"].map(tr);
+            let actions = MANAGER_ACTIONS.map(tr);
             let (title, label) = (tr("Playlists inteligentes"), tr("Playlists inteligentes salvas"));
             let (action, row) = match dialogs::list_with(
                 &self.ui.frame,
@@ -127,10 +141,7 @@ impl App {
                 &names,
                 selected,
                 &actions,
-                Extras {
-                    empty: tr("Nenhuma playlist inteligente ainda. Use Nova para criar a primeira."),
-                    ..Extras::default()
-                },
+                manager_extras(),
             ) {
                 ListAnswer::Cancelled => return,
                 ListAnswer::Chosen(row) => return self.open_smart_playlist(rules.swap_remove(row)),
@@ -239,9 +250,8 @@ mod tests {
                 | Field::Gain { key, .. }
                 | Field::Folder { key, .. }
                 | Field::Choice { key, .. } => *key,
-                Field::Switch { id, .. } | Field::Member { id, .. } => id,
-                Field::Button { key, .. } | Field::Note { key, .. } => key,
-                Field::Action { .. } => "",
+                Field::Button { key, .. } | Field::Note { key, .. } | Field::CheckList { key, .. } => key,
+                Field::Action { .. } | Field::Buttons { .. } => "",
             })
             .collect();
         for key in json!(SmartRule::default()).as_object().unwrap().keys() {

@@ -126,7 +126,9 @@ impl App {
                 actions = vec![tr("Cancelar o &download")];
             }
             let label = if busy { tr("Há um download de componentes em andamento.") } else { tr("&Componentes:") };
-            let answer = dialogs::list(parent, &title, &label, &items, row, &actions);
+            // Não há Python para copiar: a janela só tem os botões das ações e o que fecha.
+            let extras = dialogs::Extras { only_close: true, ..dialogs::Extras::default() };
+            let answer = dialogs::list_with(parent, &title, &label, &items, row, &actions, extras);
             let ListAnswer::Action(action, chosen) = answer else { return };
             if busy {
                 if let Some(stop) = STOP.lock().ok().and_then(|stop| stop.clone()) {

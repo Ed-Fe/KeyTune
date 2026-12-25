@@ -5,6 +5,8 @@ use keytune_core::i18n::tr;
 use keytune_core::tr;
 use serde_json::Value;
 
+use super::pages::{ANNOUNCEMENTS, CATEGORIES, SOUNDS};
+
 /// Lê o valor que está na tela, ou o gravado quando a página ainda não foi aberta.
 pub type Read<'a> = &'a dyn Fn(&str) -> Value;
 
@@ -12,15 +14,9 @@ fn on(read: Read, key: &str) -> bool {
     read(key).as_bool().unwrap_or(false)
 }
 
-/// Os campos de uma lista de caixas, que seguem o interruptor dela.
-pub struct Lists<'a> {
-    pub announcements: &'a [&'static str],
-    pub sounds: &'a [&'static str],
-    pub categories: &'a [&'static str],
-}
-
-/// Para cada campo que depende de outro, se ele vale agora.
-pub fn availability(read: Read, lists: &Lists) -> Vec<(&'static str, bool)> {
+/// Para cada campo que depende de outro, se ele vale agora. Os botões Ouvir e Voltar ao som
+/// original da lista de sons dependem também do item em foco: ver [`sound_buttons`].
+pub fn availability(read: Read) -> Vec<(&'static str, bool)> {
     let mut found: Vec<(&'static str, bool)> = Vec::new();
     let mut follow = |keys: &[&'static str], enabled: bool| found.extend(keys.iter().map(|key| (*key, enabled)));
 
@@ -32,12 +28,11 @@ pub fn availability(read: Read, lists: &Lists) -> Vec<(&'static str, bool)> {
 
     let announcements = on(read, "announcements_enabled");
     follow(&["announcements_interrupt", "announcements_in_window"], announcements);
-    follow(lists.announcements, announcements);
+    follow(&[ANNOUNCEMENTS], announcements);
     follow(&["subtitle_speech_interrupt"], on(read, "read_subtitles") && announcements);
 
     let sounds = on(read, "interface_sounds_enabled");
-    follow(&["interface_sounds_volume", "interface_sounds_choose"], sounds);
-    follow(lists.sounds, sounds);
+    follow(&["interface_sounds_volume", SOUNDS], sounds);
 
     let library = on(read, "smart_library_enabled");
     let history = library && on(read, "smart_library_history_enabled");
@@ -62,8 +57,7 @@ pub fn availability(read: Read, lists: &Lists) -> Vec<(&'static str, bool)> {
     follow(&["download_video_quality"], !audio);
 
     let sponsorblock = on(read, "sponsorblock_enabled");
-    follow(&["sponsorblock_mode", super::pages::SPONSORBLOCK_LABEL], sponsorblock);
-    follow(lists.categories, sponsorblock);
+    follow(&["sponsorblock_mode", CATEGORIES], sponsorblock);
 
     // As opções da guia KeyTube ficam ao alcance mesmo antes de ativar a integração;
     // abrir o KeyTube ao iniciar é que só faz sentido com ela ligada.
@@ -82,6 +76,14 @@ pub fn availability(read: Read, lists: &Lists) -> Vec<(&'static str, bool)> {
         managed && on(read, "youtube_music_auto_update_dependencies"),
     );
     found
+}
+
+/// Se os botões Ouvir o som, Escolher um arquivo e Voltar ao som original valem: os dois
+/// primeiros com os sons ligados e um item em foco; o terceiro, só se o item tem um arquivo
+/// escolhido. Enquanto um arquivo é preparado, o de escolher espera.
+pub fn sound_buttons(sounds_on: bool, selected: bool, has_custom: bool, importing: bool) -> [bool; 3] {
+    let item = sounds_on && selected;
+    [item, item && !importing, item && has_custom]
 }
 
 /// O que se fala quando a pessoa liga ou desliga um campo que libera outros.
@@ -199,8 +201,6 @@ mod tests {
         move |key| map.get(key).cloned().unwrap_or_default()
     }
 
-    const LISTS: Lists = Lists { announcements: &["playback"], sounds: &["like"], categories: &["sponsor"] };
-
     fn state(found: &[(&'static str, bool)], key: &str) -> bool {
         found.iter().rev().find(|(name, _)| *name == key).map(|(_, enabled)| *enabled).expect("a regra existe")
     }
@@ -208,14 +208,38 @@ mod tests {
     #[test]
     fn announcements_off_disable_the_list_and_the_subtitle_option() {
         let read = values(&[("announcements_enabled", json!(false)), ("read_subtitles", json!(true))]);
-        let found = availability(&read, &LISTS);
+        let found = availability(&read);
         assert!(!state(&found, "announcements_interrupt"));
-        assert!(!state(&found, "playback"));
+        assert!(!state(&found, ANNOUNCEMENTS));
         assert!(!state(&found, "subtitle_speech_interrupt"));
         let read = values(&[("announcements_enabled", json!(true)), ("read_subtitles", json!(true))]);
-        assert!(state(&availability(&read, &LISTS), "subtitle_speech_interrupt"));
+        assert!(state(&availability(&read), "subtitle_speech_interrupt"));
         let read = values(&[("announcements_enabled", json!(true)), ("read_subtitles", json!(false))]);
-        assert!(!state(&availability(&read, &LISTS), "subtitle_speech_interrupt"));
+        assert!(!state(&availability(&read), "subtitle_speech_interrupt"));
+    }
+
+    #[test]
+    fn the_sound_lists_follow_the_sounds_and_sponsorblock_switches() {
+        let read = values(&[("interface_sounds_enabled", json!(false)), ("sponsorblock_enabled", json!(false))]);
+        let found = availability(&read);
+        assert!(!state(&found, SOUNDS) && !state(&found, "interface_sounds_volume"));
+        assert!(!state(&found, CATEGORIES) && !state(&found, "sponsorblock_mode"));
+        let read = values(&[("interface_sounds_enabled", json!(true)), ("sponsorblock_enabled", json!(true))]);
+        let found = availability(&read);
+        assert!(state(&found, SOUNDS) && state(&found, CATEGORIES));
+    }
+
+    #[test]
+    fn the_sound_buttons_need_a_sound_in_focus_and_the_sounds_on() {
+        // Ouvir e Escolher valem com os sons ligados e um item em foco.
+        assert_eq!(sound_buttons(true, true, false, false), [true, true, false]);
+        // Voltar ao original só vale se o som tem um arquivo escolhido.
+        assert_eq!(sound_buttons(true, true, true, false), [true, true, true]);
+        // Sem som em foco ou com os sons desligados, nada vale.
+        assert_eq!(sound_buttons(true, false, true, false), [false; 3]);
+        assert_eq!(sound_buttons(false, true, true, false), [false; 3]);
+        // Enquanto um arquivo é preparado, não se escolhe outro.
+        assert_eq!(sound_buttons(true, true, true, true), [true, false, true]);
     }
 
     #[test]
@@ -225,12 +249,12 @@ mod tests {
             ("smart_library_history_enabled", json!(false)),
             ("smart_library_resume_enabled", json!(true)),
         ]);
-        let found = availability(&read, &LISTS);
+        let found = availability(&read);
         assert!(state(&found, "smart_library_history_enabled"));
         assert!(!state(&found, "smart_library_history_limit"));
         assert!(state(&found, "smart_library_resume_edge_seconds"));
         let off = values(&[("smart_library_enabled", json!(false)), ("smart_library_history_enabled", json!(true))]);
-        let found = availability(&off, &LISTS);
+        let found = availability(&off);
         assert!(!state(&found, "smart_library_history_limit") && !state(&found, "smart_library_cache_limit"));
     }
 
@@ -240,14 +264,14 @@ mod tests {
             ("youtube_music_manage_dependencies", json!(false)),
             ("youtube_music_auto_update_dependencies", json!(true)),
         ]);
-        let found = availability(&read, &LISTS);
+        let found = availability(&read);
         assert!(!state(&found, "open_keytube_on_startup"));
         assert!(!state(&found, "youtube_music_dependency_update_interval_hours"));
         let read = values(&[
             ("youtube_music_manage_dependencies", json!(true)),
             ("youtube_music_auto_update_dependencies", json!(false)),
         ]);
-        let found = availability(&read, &LISTS);
+        let found = availability(&read);
         assert!(state(&found, "youtube_music_use_nightly_yt_dlp"));
         assert!(!state(&found, "youtube_music_dependency_update_interval_hours"));
     }
@@ -255,11 +279,11 @@ mod tests {
     #[test]
     fn download_options_follow_the_kind() {
         let read = values(&[("download_kind", json!("video")), ("download_audio_quality", json!("original"))]);
-        let found = availability(&read, &LISTS);
+        let found = availability(&read);
         assert!(!state(&found, "download_audio_quality") && !state(&found, "download_sample_rate"));
         assert!(state(&found, "download_video_quality"));
         let read = values(&[("download_kind", json!("audio")), ("download_audio_quality", json!("original"))]);
-        let found = availability(&read, &LISTS);
+        let found = availability(&read);
         assert!(state(&found, "download_audio_quality") && !state(&found, "download_sample_rate"));
     }
 

@@ -6,7 +6,6 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -14,10 +13,8 @@ use keytune_core::i18n::tr;
 use keytune_core::tr;
 use keytune_tasks::ffmpeg::Ffmpeg;
 
-use crate::app::{App, Notice, focused_row};
-use crate::dialogs::{self, ListAnswer};
-use crate::form::Field;
-use wxdragon::prelude::{ListCtrl, WxWidget};
+use crate::app::{App, focused_row};
+use wxdragon::prelude::ListCtrl;
 
 macro_rules! sounds {
     ($($id:ident, $file:literal, $label:literal;)+) => {
@@ -27,10 +24,6 @@ macro_rules! sounds {
         impl Sound {
             pub const fn id(self) -> &'static str {
                 match self { $(Self::$id => $file),+ }
-            }
-
-            fn label(self) -> &'static str {
-                match self { $(Self::$id => $label),+ }
             }
 
             fn data(self) -> &'static [u8] {
@@ -44,12 +37,8 @@ macro_rules! sounds {
 
         const ALL: &[Sound] = &[$(Sound::$id),+];
 
-        /// Os que esta versão toca, para a pessoa ligar e desligar.
-        pub const FIELDS: &[Field<'static>] = &[$(Field::Switch {
-            list: "interface_sounds_disabled",
-            id: $file,
-            label: $label,
-        }),+];
+        /// Os que esta versão toca, para a pessoa ligar e desligar: o nome gravado e o texto.
+        pub const ITEMS: &[(&str, &str)] = &[$(($file, $label)),+];
     };
 }
 
@@ -175,15 +164,6 @@ impl App {
         play(sound, volume, custom)
     }
 
-    /// Toca o som `id` no volume dado, sem olhar se os sons estão ligados: é o exemplo
-    /// que as preferências dão ao ligar um deles.
-    pub fn preview_sound(&self, id: &str, volume: i64) {
-        let Some(sound) = ALL.iter().copied().find(|sound| sound.id() == id) else { return };
-        let custom = self.state.borrow().settings.object("interface_sounds_custom");
-        let custom = custom.get(id).and_then(|path| path.as_str()).unwrap_or_default().to_owned();
-        play(sound, volume, custom);
-    }
-
     /// Avisa que a seta bateu no começo ou no fim. A tecla segue o caminho dela.
     pub fn play_edge_sound(&self, list: &ListCtrl, down: bool) {
         let count = usize::try_from(list.get_item_count()).unwrap_or(0);
@@ -194,13 +174,29 @@ impl App {
     }
 }
 
+/// Toca o som `id` no volume dado, sem olhar se os sons estão ligados: é o exemplo que as
+/// preferências dão ao ligar um deles ou ao apertar Ouvir. `custom` é o arquivo da pessoa
+/// para ele, ou vazio para o som original. Devolve quanto o som dura, ou zero se não tocou.
+pub fn preview_sound(id: &str, volume: i64, custom: &str) -> Duration {
+    match ALL.iter().copied().find(|sound| sound.id() == id) {
+        Some(sound) => play(sound, volume, custom.to_owned()),
+        None => Duration::ZERO,
+    }
+}
+
 /// A pasta dos sons que a pessoa escolheu.
 fn custom_folder(storage: &Path) -> PathBuf {
     storage.join("interface_sounds")
 }
 
 /// Guarda o arquivo como WAV de 16 bits: vale mesmo se o original for movido.
-fn import(storage: &Path, sound: Sound, source: &Path) -> Result<PathBuf, String> {
+pub fn import(storage: &Path, id: &str, source: &Path) -> Result<PathBuf, String> {
+    let Some(sound) = ALL.iter().copied().find(|sound| sound.id() == id) else {
+        return Err(tr("O arquivo escolhido não foi encontrado."));
+    };
+    if !source.is_file() {
+        return Err(tr("O arquivo escolhido não foi encontrado."));
+    }
     let folder = custom_folder(storage);
     std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
     let time = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis();
@@ -228,78 +224,17 @@ fn import(storage: &Path, sound: Sound, source: &Path) -> Result<PathBuf, String
     Err(tr("O arquivo escolhido não é um áudio que o KeyTune consiga usar."))
 }
 
-impl App {
-    /// Ouvir cada som e trocar por um arquivo da pessoa.
-    pub fn customize_sounds(self: &Rc<Self>, parent: &dyn WxWidget) {
-        let title = tr("Sons de aviso");
-        let mut row = 0;
-        loop {
-            let custom = self.state.borrow().settings.object("interface_sounds_custom");
-            let names: Vec<String> = ALL
-                .iter()
-                .map(|sound| {
-                    let name = tr(sound.label());
-                    if custom.contains_key(sound.id()) {
-                        tr!("{sound} (arquivo escolhido)", sound = name)
-                    } else {
-                        name
-                    }
-                })
-                .collect();
-            let actions = ["O&uvir o som", "Escolher um a&rquivo para o som...", "&Voltar ao som original"].map(tr);
-            let answer = dialogs::list(parent, &title, &tr("Sons que &tocam:"), &names, row, &actions);
-            let (action, chosen) = match answer {
-                ListAnswer::Cancelled => return,
-                ListAnswer::Chosen(chosen) => (0, chosen),
-                ListAnswer::Action(action, chosen) => (action, chosen.unwrap_or(row)),
-            };
-            row = chosen;
-            let sound = ALL[row];
-            match action {
-                0 => {
-                    let volume = self.state.borrow().settings.int("interface_sounds_volume");
-                    let path = custom.get(sound.id()).and_then(|path| path.as_str()).unwrap_or_default();
-                    play(sound, volume, path.to_owned());
-                }
-                1 => {
-                    let kinds = "*.wav;*.mp3;*.ogg;*.oga;*.opus;*.flac;*.m4a;*.aac;*.wma";
-                    let (audio, all) = (tr("Arquivos de áudio"), tr("Todos os arquivos"));
-                    let wildcard = format!("{audio}|{kinds}|{all}|*.*");
-                    let choose = tr!("Escolher o som de: {sound}", sound = tr(sound.label()));
-                    let Some(source) = dialogs::open_file(parent, &choose, &wildcard) else { continue };
-                    let storage = self.storage.clone();
-                    let work = move || import(&storage, sound, Path::new(&source));
-                    self.in_background("som", work, move |app, result: Result<PathBuf, String>| match result {
-                        Ok(path) => {
-                            app.change_custom_sound(sound, Some(path));
-                            app.play_sound(sound);
-                            app.announce(tr("Arquivo escolhido para o som."), Notice::Confirmations);
-                        }
-                        Err(problem) => app.announce(problem, Notice::Errors),
-                    });
-                    return;
-                }
-                _ => {
-                    self.change_custom_sound(sound, None);
-                    self.play_sound(sound);
-                    self.announce(tr("O som voltou ao original."), Notice::Confirmations);
-                }
-            }
-        }
-    }
-
-    fn change_custom_sound(&self, sound: Sound, path: Option<PathBuf>) {
-        let mut custom = self.state.borrow().settings.object("interface_sounds_custom");
-        let before = match path {
-            Some(path) => custom.insert(sound.id().to_owned(), path.to_string_lossy().into_owned().into()),
-            None => custom.remove(sound.id()),
-        };
-        self.set_setting("interface_sounds_custom", custom);
-        // Só apaga o que está na pasta do KeyTune, nunca um arquivo da pessoa.
-        if let Some(old) = before.as_ref().and_then(|path| path.as_str()).map(Path::new)
-            && old.parent() == Some(custom_folder(&self.storage).as_path())
-        {
-            let _ = std::fs::remove_file(old);
+/// Apaga da pasta os arquivos que não são mais o som de nenhum aviso, como o Python faz ao
+/// salvar. `kept` são os arquivos que valem: o que sobra da pasta não serve para nada.
+pub fn remove_unused_custom_sounds(storage: &Path, kept: &[String]) {
+    // No Windows o mesmo arquivo se escreve com / ou \\ e com letras maiúsculas ou minúsculas.
+    let key = |path: &str| path.replace('\\', "/").to_lowercase();
+    let kept: Vec<String> = kept.iter().filter(|path| !path.is_empty()).map(|path| key(path)).collect();
+    let Ok(files) = std::fs::read_dir(custom_folder(storage)) else { return };
+    for file in files.flatten().map(|file| file.path()) {
+        let is_wave = file.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("wav"));
+        if is_wave && !kept.contains(&key(&file.to_string_lossy())) {
+            let _ = std::fs::remove_file(file);
         }
     }
 }
@@ -405,8 +340,7 @@ mod tests {
 
     #[test]
     fn every_sound_opens_and_has_the_common_level() {
-        for field in FIELDS {
-            let Field::Switch { id, .. } = field else { panic!("campo inesperado") };
+        for (id, _) in ITEMS {
             assert!(keytune_core::settings::INTERFACE_SOUNDS.contains(id), "{id}");
         }
         for sound in [Sound::AppOpened, Sound::Question, Sound::ListEdge, Sound::DownloadDone] {
@@ -421,5 +355,31 @@ mod tests {
         let mut broken = Sound::Open.data().to_vec();
         broken[16..20].copy_from_slice(&u32::MAX.to_le_bytes());
         assert!(Wave::parse(&broken).is_none());
+    }
+
+    #[test]
+    fn unused_custom_sound_files_are_removed_and_the_used_ones_stay() {
+        let storage = tempfile::tempdir().unwrap();
+        let folder = custom_folder(storage.path());
+        std::fs::create_dir_all(&folder).unwrap();
+        let (used, old, other) = (folder.join("like-1.wav"), folder.join("like-0.wav"), folder.join("nota.txt"));
+        for file in [&used, &old, &other] {
+            std::fs::write(file, b"x").unwrap();
+        }
+        // O caminho gravado pode vir com a barra ou as letras de outro jeito.
+        let saved = used.to_string_lossy().replace('\\', "/").to_uppercase();
+        remove_unused_custom_sounds(storage.path(), &[saved, String::new()]);
+        assert!(used.exists() && !old.exists() && other.exists());
+        // Sem a pasta, não há o que fazer.
+        remove_unused_custom_sounds(&storage.path().join("nada"), &[]);
+    }
+
+    #[test]
+    fn a_missing_file_cannot_become_a_custom_sound() {
+        let storage = tempfile::tempdir().unwrap();
+        let found = import(storage.path(), "like", &storage.path().join("nada.wav"));
+        assert_eq!(found.unwrap_err(), "O arquivo escolhido não foi encontrado.");
+        assert!(import(storage.path(), "desconhecido", storage.path()).is_err());
+        assert_eq!(preview_sound("desconhecido", 50, ""), Duration::ZERO);
     }
 }

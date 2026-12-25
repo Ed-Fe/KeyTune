@@ -15,11 +15,15 @@ use keytune_net::browser_login::{self, Cancel};
 use keytune_net::http::Error;
 use keytune_net::music::{self, Rating};
 use keytune_net::youtube;
-use wxdragon::prelude::WxWidget;
+use wxdragon::prelude::{MessageDialogStyle, WxWidget};
 
 use crate::app::{App, Notice};
-use crate::dialogs::{self, ListAnswer, LongText};
+use crate::dialogs;
 use crate::sounds::Sound;
+
+pub(crate) mod dialog;
+
+use dialog::Request;
 
 const TITLE: &str = "KeyTube";
 /// Por quanto tempo vale a avaliação lembrada, mesmo que o YouTube ainda não a mostre.
@@ -42,20 +46,6 @@ pub(crate) fn with_details(text: &str, error: &dyn std::fmt::Display) -> String 
     format!("{}\n\n{}", tr(text), tr!("Detalhes: {detail}", detail = error))
 }
 
-fn help_text() -> String {
-    [
-        tr("O que o KeyTune precisa"),
-        tr("O KeyTune não pede a sua senha do Google. Para abrir a sua biblioteca, ele usa os cookies do YouTube: pequenos arquivos em que o navegador guarda o seu login. Conectar a conta é entregar ao KeyTune uma cópia desses cookies, em um arquivo cookies.txt. Este texto explica como gerar esse arquivo e por que o jeito de gerar importa."),
-        tr("Como exportar cookies que duram"),
-        tr("Use uma sessão que o navegador nunca mais vai abrir:\n1. Instale no navegador uma extensão que exporta o cookies.txt e permita que ela funcione em janelas anônimas.\n2. Abra uma janela anônima e entre na sua conta em music.youtube.com.\n3. Exporte os cookies com a extensão.\n4. Feche a janela anônima sem abrir mais nada nela.\n5. No KeyTune, escolha o arquivo exportado e ative Conectar."),
-        tr("Entrar pelo navegador do KeyTune"),
-        tr("1. Ative Conectar. O KeyTune abre o Chrome, o Brave ou o Edge num perfil separado, já em music.youtube.com.\n2. Entre na sua conta do YouTube nessa janela.\n3. Feche a janela do navegador para concluir, com Alt+F4, por exemplo.\n4. O KeyTune guarda só os cookies do YouTube, apaga o perfil e volta para a frente.\nSe você fechar a janela sem entrar na conta, a conexão é cancelada."),
-        tr("Por que a conexão cai"),
-        tr("Por segurança, o YouTube troca os cookies da conta com frequência enquanto você usa o site. Quando o navegador recebe os cookies novos, os que o KeyTune guardou deixam de valer e a conta aparece como desconectada. Não é defeito do KeyTune nem da sua conta."),
-    ]
-    .join("\n\n")
-}
-
 impl App {
     /// A conta em uso. O arquivo só é lido na primeira vez.
     pub fn account(&self) -> Option<Arc<Account>> {
@@ -69,83 +59,40 @@ impl App {
             self.announce(tr(text), Notice::Errors);
             return;
         }
-        let modes = [
-            "&Informar manualmente (arquivo ou texto)",
-            "Entrar pelo navegador do &KeyTune",
-            "&Exportar do navegador instalado",
-        ]
-        .map(|mode| tr(mode).replace('&', ""));
-        let help = [tr("Co&mo exportar os cookies...")];
-        let title = tr("Conectar ao YouTube");
-        let mut selected = 0;
-        loop {
-            match dialogs::list(&self.ui.frame, &title, &tr("Modo de conexão"), &modes, selected, &help) {
-                ListAnswer::Chosen(0) => self.connect_by_hand(),
-                ListAnswer::Chosen(1) => self.connect_by_sign_in(),
-                ListAnswer::Chosen(_) => self.connect_from_browser(),
-                ListAnswer::Action(_, row) => {
-                    selected = row.unwrap_or(0);
-                    let (title, label) = (tr("Como exportar os cookies"), tr("Instruções"));
-                    dialogs::read_text(&self.ui.frame, &title, &label, &help_text());
-                    continue;
-                }
-                ListAnswer::Cancelled => self.announce(tr("Conexão com o YouTube Music cancelada."), Notice::Errors),
-            }
+        let Some(answer) = dialog::ask(&self.ui.frame) else {
+            self.announce(tr("Conexão com o YouTube Music cancelada."), Notice::Errors);
             return;
+        };
+        match dialog::request(&answer) {
+            Ok(Request::Manual { text, file }) => self.connect_by_hand(text, file),
+            Ok(Request::SignIn) => self.connect_by_sign_in(),
+            Ok(Request::Browser(browser)) => self.connect_from_browser(browser),
+            Err(problem) => dialogs::message(&self.ui.frame, TITLE, &problem, MessageDialogStyle::IconInformation),
         }
     }
 
-    fn connect_by_hand(self: &Rc<Self>) {
-        let label = tr("&Dados copiados do navegador (opcional):");
-        let answer = dialogs::ask_long_text(
-            &self.ui.frame,
-            &tr("Conectar ao YouTube"),
-            &label,
-            &tr("&Conectar"),
-            &tr("&Procurar..."),
-        );
-        let text = match answer {
-            LongText::Cancelled => {
-                self.announce(tr("Conexão com o YouTube Music cancelada."), Notice::Errors);
-                return;
-            }
-            LongText::Typed(text) => Ok(text),
-            LongText::Extra => {
-                let wildcard = format!(
-                    "{}|*.json;*.txt|{}|*.*",
-                    tr("Arquivos de autenticação (*.json;*.txt)"),
-                    tr("Todos os arquivos")
-                );
-                let title = tr("Procurar arquivo de conexão");
-                match dialogs::open_file(&self.ui.frame, &title, &wildcard) {
-                    Some(path) => Err(path),
-                    None => return,
-                }
-            }
-        };
+    /// Conecta com o texto colado ou com o arquivo, que vale mais se existir.
+    fn connect_by_hand(self: &Rc<Self>, text: String, file: String) {
         self.announce(tr("Conectando a conta do YouTube..."), Notice::Progress);
         let work = move || {
-            let text = match text {
-                Ok(text) => text,
-                Err(path) => {
-                    let bytes = std::fs::read(path).map_err(|error| Error::Refused(error.to_string()))?;
-                    String::from_utf8_lossy(&bytes).into_owned()
-                }
+            // Só aqui, fora da tela, se olha o disco: o arquivo que não existe deixa o texto valer.
+            let text = if !file.is_empty() && std::path::Path::new(&file).is_file() {
+                let bytes = std::fs::read(&file).map_err(|error| Error::Refused(error.to_string()))?;
+                String::from_utf8_lossy(&bytes).into_owned()
+            } else {
+                text
             };
+            if text.is_empty() {
+                return Err(Error::Refused(tr(dialog::NO_DATA)));
+            }
             Account::parse(&text).and_then(connect)
         };
         self.in_background("conta", work, |app, result| app.finish_connection(result));
     }
 
-    fn connect_from_browser(self: &Rc<Self>) {
-        let names: Vec<String> = youtube::BROWSERS.iter().map(|(_, name)| tr(name)).collect();
-        let (title, label) = (tr("Conectar ao YouTube"), tr("&Navegador:"));
-        let Some(row) = dialogs::choose(&self.ui.frame, &title, &label, &names, 0) else {
-            self.announce(tr("Conexão com o YouTube Music cancelada."), Notice::Errors);
-            return;
-        };
+    /// Copia a sessão do navegador instalado, pelo nome que o yt-dlp dá a ele.
+    fn connect_from_browser(self: &Rc<Self>, browser: &'static str) {
         self.announce(tr("Conectando a conta do YouTube..."), Notice::Progress);
-        let browser = youtube::BROWSERS[row].0;
         let work = move || youtube::account_from_browser(browser).and_then(connect);
         self.in_background("conta", work, |app, result| app.finish_connection(result));
     }

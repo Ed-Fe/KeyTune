@@ -6,8 +6,8 @@ use keytune_core::tr;
 use serde_json::Value;
 
 use super::options;
-use crate::form::Field::{Action, Button, Choice as Pick, Folder, Member, Note};
-use crate::form::{Field, Group, check, number};
+use crate::form::Field::{Action, Button, Buttons, CheckList, Choice as Pick, Folder, Note};
+use crate::form::{Group, Stores, check, number};
 
 /// Um pedaço de página. Os de `windows_only` só aparecem no Windows.
 pub struct Part {
@@ -35,19 +35,48 @@ const fn windows(groups: &'static [Group<'static>]) -> Part {
     Part { windows_only: true, groups }
 }
 
-/// Um aviso que fala.
-const fn speaks(id: &'static str, label: &'static str) -> Field<'static> {
-    Field::Switch { list: "announcements_disabled", id, label }
-}
+/// As listas de caixas, pela chave das preferências em que cada uma guarda os itens.
+pub const ANNOUNCEMENTS: &str = "announcements_disabled";
+pub const SOUNDS: &str = "interface_sounds_disabled";
+pub const CATEGORIES: &str = "sponsorblock_categories";
+/// A lista de sons também guarda o arquivo que a pessoa escolheu para cada um.
+pub const SOUNDS_CUSTOM: &str = "interface_sounds_custom";
 
-/// Uma categoria do SponsorBlock que o KeyTune pula.
-const fn skips(id: &'static str, label: &'static str) -> Field<'static> {
-    Member { list: "sponsorblock_categories", id, label }
-}
+/// Os botões de baixo da lista de sons: ouvir, escolher um arquivo e voltar ao original.
+pub const SOUND_PLAY: &str = "interface_sound_play";
+pub const SOUND_CHOOSE: &str = "interface_sound_choose";
+pub const SOUND_RESET: &str = "interface_sound_reset";
 
-/// O que as caixas desta janela guardam em listas.
-pub const SWITCH_LISTS: [&str; 2] = ["announcements_disabled", "interface_sounds_disabled"];
-pub const MEMBER_LISTS: [&str; 1] = ["sponsorblock_categories"];
+/// Os avisos que falam, na ordem da tela: o nome gravado e o texto.
+const ANNOUNCEMENT_ITEMS: &[(&str, &str)] = &[
+    ("playback", "Reprodução: pausa, retomada, início e fim do arquivo, dispositivo de áudio"),
+    ("track_change", "Troca de faixa e SponsorBlock: faixa que começou e trechos pulados"),
+    ("speed_pitch", "Velocidade e tom ao mudar"),
+    ("state", "Modos ligados ou desligados: aleatório, repetição, equalizador, AutoDJ"),
+    ("navigation", "Navegação: abas, início e fim de listas, abertura de itens"),
+    ("progress", "Progresso: carregando, pesquisando, iniciando"),
+    ("confirmations", "Confirmações: copiado, salvo, adicionado, removido"),
+    ("errors", "Erros e ações indisponíveis"),
+    ("chapters", "Capítulo que começou durante a reprodução"),
+    ("chat_messages", "Chat ao vivo: mensagens novas"),
+    ("chat_status", "Chat ao vivo: mensagem enviada ou chat encerrado"),
+    ("notifications", "Notificações novas do YouTube"),
+    ("downloads", "Download concluído"),
+    ("timer", "Avisos do temporizador"),
+];
+
+/// As categorias do SponsorBlock que o KeyTune pula, na ordem da tela.
+const CATEGORY_ITEMS: &[(&str, &str)] = &[
+    ("sponsor", "Patrocínio"),
+    ("selfpromo", "Autopromoção"),
+    ("interaction", "Pedido de interação (curtir, inscrever-se)"),
+    ("intro", "Abertura"),
+    ("outro", "Encerramento"),
+    ("preview", "Prévia ou resumo"),
+    ("hook", "Gancho ou saudação"),
+    ("filler", "Enrolação fora do assunto"),
+    ("music_offtopic", "Trecho sem música em clipe"),
+];
 
 /// Fica na sessão, como o volume principal, e não nas preferências.
 pub const MONITOR_VOLUME: &str = "monitor_volume";
@@ -375,25 +404,13 @@ const ACCESSIBILITY: Page = Page {
                     "Falar os avisos de &eventos com o KeyTune ativo",
                     "Chat, notificações, download e temporizador. Desligado, só falam com o KeyTune em segundo plano.",
                 ),
-            ],
-        },
-        Group {
-            title: "&Avisos que falam:",
-            fields: &[
-                speaks("playback", "Reprodução: pausa, retomada, início e fim do arquivo, dispositivo de áudio"),
-                speaks("track_change", "Troca de faixa e SponsorBlock: faixa que começou e trechos pulados"),
-                speaks("speed_pitch", "Velocidade e tom ao mudar"),
-                speaks("state", "Modos ligados ou desligados: aleatório, repetição, equalizador, AutoDJ"),
-                speaks("navigation", "Navegação: abas, início e fim de listas, abertura de itens"),
-                speaks("progress", "Progresso: carregando, pesquisando, iniciando"),
-                speaks("confirmations", "Confirmações: copiado, salvo, adicionado, removido"),
-                speaks("errors", "Erros e ações indisponíveis"),
-                speaks("chapters", "Capítulo que começou durante a reprodução"),
-                speaks("chat_messages", "Chat ao vivo: mensagens novas"),
-                speaks("chat_status", "Chat ao vivo: mensagem enviada ou chat encerrado"),
-                speaks("notifications", "Notificações novas do YouTube"),
-                speaks("downloads", "Download concluído"),
-                speaks("timer", "Avisos do temporizador"),
+                CheckList {
+                    key: ANNOUNCEMENTS,
+                    label: "&Avisos que falam:",
+                    items: ANNOUNCEMENT_ITEMS,
+                    stores: Stores::Unchecked,
+                    height: 260,
+                },
             ],
         },
         Group {
@@ -410,15 +427,26 @@ const ACCESSIBILITY: Page = Page {
                     "De 1 a 100, sem depender do volume da mídia.",
                     (1, 100),
                 ),
-                Button {
-                    key: "interface_sounds_choose",
-                    label: "Escolher um a&rquivo para o som...",
-                    help: "Um áudio do computador toca no lugar do som do item selecionado.",
-                    run: |app, parent| app.customize_sounds(parent),
+                CheckList {
+                    key: SOUNDS,
+                    label: "Sons que &tocam:",
+                    items: crate::sounds::ITEMS,
+                    stores: Stores::Unchecked,
+                    height: 190,
+                },
+                Buttons {
+                    buttons: &[
+                        (SOUND_PLAY, "O&uvir o som", ""),
+                        (
+                            SOUND_CHOOSE,
+                            "Escolher um a&rquivo para o som...",
+                            "Um áudio do computador toca no lugar do som do item selecionado.",
+                        ),
+                        (SOUND_RESET, "&Voltar ao som original", ""),
+                    ],
                 },
             ],
         },
-        Group { title: "Sons que &tocam:", fields: crate::sounds::FIELDS },
     ])],
 };
 
@@ -492,9 +520,6 @@ const LIBRARY: Page = Page {
 
 /// Avisa que converter e baixar em alta resolução precisam do FFmpeg.
 pub const FFMPEG_NOTE: &str = "ffmpeg_note";
-
-/// O texto que apresenta as categorias do SponsorBlock.
-pub const SPONSORBLOCK_LABEL: &str = "sponsorblock_label";
 
 const DOWNLOAD: Page = Page {
     title: "Download",
@@ -618,16 +643,13 @@ const KEYTUBE: Page = Page {
                     help: "Pular sozinho ou só avisar; o comando Pular trecho do SponsorBlock pula quando avisado.",
                     options: sponsorblock_modes,
                 },
-                Note { key: SPONSORBLOCK_LABEL, text: "Cat&egorias de trecho:" },
-                skips("sponsor", "Patrocínio"),
-                skips("selfpromo", "Autopromoção"),
-                skips("interaction", "Pedido de interação (curtir, inscrever-se)"),
-                skips("intro", "Abertura"),
-                skips("outro", "Encerramento"),
-                skips("preview", "Prévia ou resumo"),
-                skips("hook", "Gancho ou saudação"),
-                skips("filler", "Enrolação fora do assunto"),
-                skips("music_offtopic", "Trecho sem música em clipe"),
+                CheckList {
+                    key: CATEGORIES,
+                    label: "Cat&egorias de trecho:",
+                    items: CATEGORY_ITEMS,
+                    stores: Stores::Checked,
+                    height: 130,
+                },
                 check(
                     "sponsorblock_contribute",
                     "A&judar o SponsorBlock: enviar trechos novos e votar",
