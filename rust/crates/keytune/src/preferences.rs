@@ -5,6 +5,7 @@
 //! ajuda (manual e histórico de mudanças).
 
 mod associations;
+mod audio_output;
 mod components;
 mod pages;
 mod restart;

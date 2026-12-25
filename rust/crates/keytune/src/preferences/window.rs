@@ -356,7 +356,7 @@ impl App {
     }
 
     /// Passa a tocar no dispositivo escolhido e diz qual é.
-    fn use_audio_output(&self, id: &str) {
+    pub(super) fn use_audio_output(&self, id: &str) {
         let name = {
             let mut state = self.state.borrow_mut();
             let name = state.player().devices.iter().find(|device| device.id == id).map(|device| device.name.clone());
