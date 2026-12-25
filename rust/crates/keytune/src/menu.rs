@@ -30,11 +30,7 @@ const FILE: &[Item] = &[
     Separator,
     Sub(
         "&Recentes",
-        &[
-            Action("recent_media_files", "Arquivos recentes"),
-            Action("recent_folders", "Pastas recentes"),
-            Action("recent_playlists", "Playlists recentes"),
-        ],
+        &[Sub("Arquivos recentes", &[]), Sub("Pastas recentes", &[]), Sub("Playlists recentes", &[])],
     ),
     Separator,
     Sub(

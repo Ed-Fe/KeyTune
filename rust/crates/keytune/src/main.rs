@@ -35,6 +35,7 @@ mod preferences;
 mod quick;
 mod radio_dialogs;
 mod radio_language;
+mod recents;
 mod related;
 mod remote_playlist;
 mod retrospective;

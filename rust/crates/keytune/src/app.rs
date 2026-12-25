@@ -529,6 +529,7 @@ impl App {
         let shortcut = |command: &str| custom.get(command).and_then(|value| value.as_str()).map(str::to_owned);
         self.ui.frame.set_menu_bar(crate::menu::build(shortcut));
         crate::plugins::menu_rebuilt(self);
+        crate::recents::refresh(self);
         for (command, checked) in checks {
             self.check_menu(command, checked);
         }
