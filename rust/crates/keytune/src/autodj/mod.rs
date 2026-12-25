@@ -18,6 +18,7 @@ use crate::app::{App, Attempt, Rows, focused_row, select_row};
 
 mod actions;
 mod dialog;
+mod failed;
 mod hold;
 mod jobs;
 mod menu;
@@ -30,6 +31,7 @@ mod state;
 mod text;
 mod view;
 
+pub use failed::{is_failed as next_failed, remember as remember_failed_next};
 pub use mix::Prepared;
 
 /// Trata um comando desta parte. `false` se o comando não é dela.

@@ -135,7 +135,7 @@ pub fn start_mix(app: &App, prepared: Prepared, attempt: Attempt) -> bool {
         let player = state.player();
         let path = state.playing().current_path().map(str::to_owned);
         let media = path.as_deref().and_then(crate::playback::media_for);
-        match (media, player.playing && !player.live && !player.ended) {
+        match (media, player.playing && !player.live && !player.ended && !super::failed::is_failed(&state)) {
             (Some(media), true) if state.deck.is_some() => {
                 state.attempt = attempt;
                 if let Some(deck) = &mut state.deck {

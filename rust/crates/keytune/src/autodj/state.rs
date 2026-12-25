@@ -70,6 +70,8 @@ pub struct Shared {
     pub mixing: Option<Mixing>,
     /// A dupla cuja passagem não deu para pedir: não insiste.
     pub unmixable: Option<Pair>,
+    /// A faixa seguinte que não abriu para a passagem: não insiste nela.
+    pub failed_next: Option<super::failed::Failure>,
     pub timer: Option<Timer<Frame>>,
     /// A instalação do FFmpeg em curso.
     pub installing: Option<Stop>,
