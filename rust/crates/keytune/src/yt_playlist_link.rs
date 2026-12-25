@@ -7,6 +7,7 @@ use keytune_core::i18n::{tr, trn};
 use keytune_core::tr;
 use keytune_net::account::Account;
 use keytune_net::music::{self, List};
+use keytune_net::yt_mixes::{self, Content};
 use keytune_net::youtube::{self, Source, Video};
 
 use crate::app::{App, Notice};
@@ -117,6 +118,12 @@ pub fn label_of(video: &Video) -> String {
 
 /// Todas as faixas de uma lista do YouTube Music, página a página.
 pub fn music_tracks(list: &List, account: Option<&Account>) -> Result<Vec<Video>, String> {
+    // Uma mix é montada pelo YouTube e vem como a lista "Watch Next".
+    if let List::Playlist(id) = list
+        && yt_mixes::is_mix_id(id)
+    {
+        return yt_mixes::watch_tracks(id, account);
+    }
     let mut tracks: Vec<Video> = Vec::new();
     let mut token = None;
     loop {
@@ -142,11 +149,16 @@ pub fn listed_videos(source: &Source) -> Result<Vec<Video>, String> {
     }
 }
 
-/// As faixas da playlist `id`: pelo YouTube Music e, se ele não souber ou ela vier vazia, pelo yt-dlp.
-pub fn tracks_of(id: &str, account: Option<&Account>) -> Result<Vec<Video>, String> {
-    match music_tracks(&List::Playlist(id.to_owned()), account) {
-        Ok(tracks) if !tracks.is_empty() => Ok(tracks),
-        _ => listed_videos(&Source::List(playlist_url(id))),
+/// A playlist `id` com o nome que o YouTube dá a ela: pelo YouTube Music e, se ele não souber ou ela
+/// vier vazia, pelo yt-dlp. Sem nome, vale o próprio id, como no Python.
+pub fn content_of(id: &str, account: Option<&Account>) -> Result<Content, String> {
+    let read = yt_mixes::playlist_content(id, id, account, MAX_TRACKS);
+    match read {
+        Ok(content) if !content.tracks.is_empty() => Ok(content),
+        other => {
+            let title = other.map_or_else(|_| id.to_owned(), |content| content.title);
+            listed_videos(&Source::List(playlist_url(id))).map(|tracks| Content { title, tracks })
+        }
     }
 }
 
@@ -163,17 +175,17 @@ fn loaded_text(title: &str, count: usize) -> String {
 impl App {
     /// Abre a playlist `id` numa aba nova e a toca, lendo as faixas fora da tela.
     pub fn open_youtube_playlist(self: &Rc<Self>, id: String) {
-        let title = tr("Playlist do YouTube Music");
-        self.announce(tr!("Carregando playlist do YouTube Music: {title}.", title = title), Notice::Progress);
+        // Como no Python, até a playlist chegar o nome que se fala é o próprio id.
+        self.announce(tr!("Carregando playlist do YouTube Music: {title}.", title = id), Notice::Progress);
         let account = self.account();
         let wanted = id.clone();
-        let work = move || tracks_of(&wanted, account.as_deref());
+        let work = move || content_of(&wanted, account.as_deref());
         self.in_background("playlist-link", work, move |app, found| match found {
-            Ok(tracks) if tracks.is_empty() => {
+            Ok(content) if content.tracks.is_empty() => {
                 let text = tr("A playlist selecionada não tem faixas reproduzíveis no momento.");
                 dialogs::warn(&app.ui.frame, "YouTube Music", &text);
             }
-            Ok(tracks) => {
+            Ok(Content { title, tracks }) => {
                 let announcement = loaded_text(&title, tracks.len());
                 let items = tracks.iter().map(|video| (video.url(), Some(label_of(video)))).collect();
                 app.open_prepared_playlist(items, title, source_of(&id), announcement);
@@ -181,10 +193,10 @@ impl App {
             Err(detail) => {
                 let text = format!(
                     "{}\n\n{}",
-                    tr("Não foi possível abrir este resultado agora."),
+                    tr("Não foi possível carregar a playlist do YouTube Music."),
                     tr!("Detalhes: {detail}", detail = detail)
                 );
-                dialogs::warn(&app.ui.frame, "KeyTube", &text);
+                dialogs::error(&app.ui.frame, "YouTube Music", &text);
             }
         });
     }
