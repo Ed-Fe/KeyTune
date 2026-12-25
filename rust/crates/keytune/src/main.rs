@@ -50,6 +50,7 @@ mod sleep_timer_dialog;
 mod smart;
 mod sounds;
 mod speech;
+mod status;
 mod subtitle_speech;
 mod subtitle_tracks;
 mod tags;

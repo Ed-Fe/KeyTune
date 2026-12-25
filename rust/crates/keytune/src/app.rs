@@ -430,12 +430,19 @@ impl App {
         self.speaker.speak(text, interrupt);
     }
 
-    /// Escreve na barra de status, sem falar.
+    /// Escreve na barra de status, sem falar. A mensagem some em alguns segundos (ver `status.rs`).
     pub fn status(&self, text: &str) {
         if *self.last_status.borrow() != text {
             self.last_status.replace(text.to_owned());
             self.ui.frame.set_status_text(text, 0);
         }
+        crate::status::keep_for(self, text);
+    }
+
+    /// Esvazia a barra de status quando o tempo da mensagem acaba.
+    pub(crate) fn clear_status(&self) {
+        self.last_status.take();
+        self.ui.frame.set_status_text("", 0);
     }
 
     /// A aba à vista.
