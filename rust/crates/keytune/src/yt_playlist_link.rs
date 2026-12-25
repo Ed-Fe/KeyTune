@@ -16,6 +16,9 @@ use crate::files::OpenMode;
 /// Os endereços do YouTube que o KeyTune reconhece.
 const HOSTS: [&str; 4] = ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"];
 
+/// Como começa a origem que o programa guarda numa playlist do YouTube Music.
+const SOURCE_PREFIX: &str = "ytmusic://";
+
 /// Mais faixas que isto numa lista só: o resto fica de fora, para a leitura não ser eterna.
 const MAX_TRACKS: usize = 5000;
 
@@ -60,11 +63,27 @@ pub fn playlist_id(link: &str) -> Option<String> {
     values(link.query, "list").find(|id| is_playlist_id(id)).map(str::to_owned)
 }
 
-/// O id da playlist que um link do YouTube cita, mesmo o de um vídeo dentro dela: é o que a
-/// busca da aba KeyTube e a colagem abrem como playlist.
+/// O id de uma origem `ytmusic://playlist/ID` ou `ytmusic://mix/ID`, que o programa guarda nas playlists.
+fn source_id(text: &str) -> Option<String> {
+    let rest = text.get(..SOURCE_PREFIX.len()).filter(|start| start.eq_ignore_ascii_case(SOURCE_PREFIX))?;
+    let rest = &text[rest.len()..];
+    let (kind, id) = rest.split_once('/')?;
+    let known = kind.eq_ignore_ascii_case("playlist") || kind.eq_ignore_ascii_case("mix");
+    let id = id.trim_matches('/');
+    (known && !id.is_empty()).then(|| id.to_owned())
+}
+
+/// O id da playlist que um link cita, de qualquer site e mesmo o de um vídeo dentro dela: é o que a
+/// busca da aba KeyTube e a colagem abrem como playlist (`extract_playlist_id_from_text` do Python).
+/// Também reconhece o `ytmusic://` que o programa usa como origem.
 pub fn playlist_id_in(link: &str) -> Option<String> {
-    let link = parse(link)?;
-    values(link.query, "list").find(|id| !id.is_empty()).map(str::to_owned)
+    let link = link.trim();
+    if let Some(id) = source_id(link) {
+        return Some(id);
+    }
+    let (_, rest) = link.split_once("://")?;
+    let query = rest.split('#').next()?.split_once('?')?.1;
+    values(query, "list").find(|id| !id.is_empty()).map(str::to_owned)
 }
 
 /// O id que vale para abrir `link` do jeito que `mode` pede: um link recebido de fora do programa
@@ -195,7 +214,26 @@ mod tests {
         assert_eq!(playlist_id("https://example.com/playlist?list=PLabc123"), None);
         assert_eq!(playlist_id("ftp://www.youtube.com/playlist?list=PLabc123"), None);
         assert_eq!(playlist_id("PLabc123"), None);
-        assert_eq!(playlist_id_in("https://example.com/?list=PLabc123"), None);
+    }
+
+    #[test]
+    fn a_link_from_any_site_that_names_a_list_opens_it_as_a_playlist() {
+        assert_eq!(playlist_id_in("https://example.com/?list=PLabc123"), Some("PLabc123".into()));
+        assert_eq!(playlist_id_in("https://youtu.be/dQw4w9WgXcQ?list=PLabc123&t=5"), Some("PLabc123".into()));
+        assert_eq!(playlist_id_in("  https://invidious.example/watch?v=x&list=&list=PLdef456#a  "), Some("PLdef456".into()));
+        assert_eq!(playlist_id_in("https://example.com/watch?v=dQw4w9WgXcQ"), None);
+        assert_eq!(playlist_id_in("https://example.com/?list="), None);
+        // Sem endereço completo, ou só o id solto, não é link.
+        assert_eq!(playlist_id_in("www.youtube.com/playlist?list=PLabc123"), None);
+        assert_eq!(playlist_id_in("PLabc123"), None);
+    }
+
+    #[test]
+    fn the_source_the_program_keeps_gives_back_its_id() {
+        assert_eq!(playlist_id_in("ytmusic://playlist/PLabc123"), Some("PLabc123".into()));
+        assert_eq!(playlist_id_in("YTMUSIC://mix/RDAMVMdQw4w9WgXcQ/"), Some("RDAMVMdQw4w9WgXcQ".into()));
+        assert_eq!(playlist_id_in("ytmusic://other/PLabc123"), None);
+        assert_eq!(playlist_id_in("ytmusic://playlist/"), None);
     }
 
     #[test]
