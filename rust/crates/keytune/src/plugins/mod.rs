@@ -3,13 +3,16 @@
 //! A parte sem tela está em `keytune-plugins`. Aqui ficam os diálogos, o submenu
 //! "Ações de plugins", a ponte com o player e os eventos.
 
+mod bridge;
 mod consent;
 mod events;
 mod host;
 mod items;
 mod manager;
 mod market;
+mod media;
 mod message;
+mod music;
 mod view;
 
 use std::cell::RefCell;
@@ -70,7 +73,7 @@ pub fn menu_rebuilt(app: &App) {
 /// Chamada uma vez, depois que a janela já responde às teclas.
 pub fn start(app: &Rc<App>) {
     let storage = app.storage.clone();
-    let host = Arc::new(host::UiHost::new(storage.join("plugin-data")));
+    let host = Arc::new(host::UiHost::new(storage.clone()));
     let launcher = Arc::new(PythonLauncher::new(storage.join("plugin-runtime")));
     let service = PluginService::new(&storage, host, launcher);
     with_state(|state| state.service = Some(service.clone()));
@@ -127,6 +130,8 @@ pub fn tab_changed(index: usize) {
 
 /// Chamada ao fechar o programa, antes de o som ser solto.
 pub fn stop(_app: &App) {
+    // Um yt-dlp ou uma análise de plugin em andamento não pode segurar o fechamento.
+    bridge::cancel_all();
     let Some(service) = service() else { return };
     // Cada plugin tem até 2 segundos para terminar; o programa não espera mais que 3 no total.
     let (done, finished) = mpsc::channel();

@@ -17,7 +17,7 @@ use keytune_plugins::service::{Contribution, Host};
 use serde_json::{Value, json};
 use wxdragon::prelude::Clipboard;
 
-use super::{items, with_state};
+use super::{items, media, music, with_state};
 use crate::app::{App, Notice, post};
 
 const UI_TIMEOUT: Duration = Duration::from_secs(30);
@@ -35,11 +35,13 @@ const UI_METHODS: [&str; 9] = [
 
 pub struct UiHost {
     data_dir: PathBuf,
+    /// A pasta de dados do programa: onde estão a conta do YouTube e os ajustes.
+    storage: PathBuf,
 }
 
 impl UiHost {
-    pub fn new(data_dir: PathBuf) -> Self {
-        Self { data_dir }
+    pub fn new(storage: PathBuf) -> Self {
+        Self { data_dir: storage.join("plugin-data"), storage }
     }
 }
 
@@ -57,7 +59,10 @@ impl Host for UiHost {
             "files.write_text" => host_api::files_write_text(arguments),
             "http.request" => host_api::http_request(arguments),
             method if UI_METHODS.contains(&method) => on_ui_thread(method, arguments),
-            // Biblioteca inteligente, YouTube Music, yt-dlp e AutoDJ ainda não têm ponte.
+            // Estas rodam na linha de leitura do plugin, como no Python: a tela só é chamada
+            // para o pouco que só ela sabe.
+            method if music::METHODS.contains(&method) => music::call(method, arguments, &self.storage),
+            method if media::METHODS.contains(&method) => media::call(method, arguments, &self.storage),
             _ => Err(unavailable()),
         }
     }
@@ -254,5 +259,35 @@ fn ui_call(app: &Rc<App>, method: &str, arguments: &Value) -> Result<Value, Host
         }
         "clipboard.read_text" | "clipboard.write_text" => clipboard(app, method, arguments),
         _ => Err(unavailable()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Os que não dependem da tela, na ordem de `dispatch`.
+    const HANDLED_HERE: [&str; 6] =
+        ["storage.get", "storage.set", "files.read_text", "files.write_text", "http.request", "ui.register_menu"];
+
+    #[test]
+    fn every_method_of_the_plugin_api_has_a_bridge() {
+        for method in keytune_plugins::contract::METHODS {
+            let known = HANDLED_HERE.contains(&method)
+                || UI_METHODS.contains(&method)
+                || music::METHODS.contains(&method)
+                || media::METHODS.contains(&method);
+            assert!(known, "{method} ainda cairia em \"Esta função ainda não está na versão em Rust.\"");
+        }
+        let total = HANDLED_HERE.len() + UI_METHODS.len() + music::METHODS.len() + media::METHODS.len();
+        assert_eq!(total, keytune_plugins::contract::METHODS.len(), "nenhum método está em dois lugares");
+    }
+
+    #[test]
+    fn the_media_and_music_bridges_never_wait_for_the_screen_to_start() {
+        // Rodam na linha de leitura do plugin, como no Python: não passam por `on_ui_thread`.
+        for method in music::METHODS.iter().chain(media::METHODS.iter()) {
+            assert!(!UI_METHODS.contains(method), "{method}");
+        }
     }
 }
