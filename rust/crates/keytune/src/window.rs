@@ -248,6 +248,7 @@ pub fn open(
 fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool, adopted: Option<Deck>) {
     let is_adopted = adopted.is_some();
     app.play_sound(crate::sounds::Sound::AppOpened);
+    app.greet_on_special_date();
     app.start_audio(adopted);
     app.start_library();
     app.state.borrow_mut().ready = true;

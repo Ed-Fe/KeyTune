@@ -11,6 +11,7 @@ mod copies;
 mod dialogs;
 mod download_dialog;
 mod downloads;
+mod easter_eggs;
 mod equalizer;
 mod explorer;
 mod extras;

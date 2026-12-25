@@ -58,6 +58,7 @@ sounds! {
     AppClosed, "app_closed", "KeyTune fechado";
     Like, "like", "Curtir";
     Unlike, "unlike", "Remover a curtida ou não gostei";
+    Success, "success", "Ação da conta que deu certo";
     Failure, "failure", "Ação que falhou";
     ListEdge, "list_edge", "Fim ou começo da lista";
     Open, "open", "Pasta ou lista aberta";

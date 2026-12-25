@@ -778,10 +778,14 @@ impl App {
     }
 
     pub fn change_volume(&self, delta: i64, announce: bool) {
+        let mut reached_fifth_attempt = false;
         let volume = {
             let mut state = self.state.borrow_mut();
             // Com a monitoração ligada, as setas são do fone.
             let monitoring = crate::monitor::is_on(&state);
+            if !monitoring {
+                reached_fifth_attempt = self.count_max_volume(state.volume, delta);
+            }
             let volume = if monitoring { &mut state.monitor_volume } else { &mut state.volume };
             *volume = (*volume + delta).clamp(0, 100);
             let volume = *volume;
@@ -795,6 +799,9 @@ impl App {
         };
         if announce {
             self.announce(format!("{volume}%."), Notice::Answer);
+        }
+        if reached_fifth_attempt {
+            self.announce_max_volume();
         }
     }
 

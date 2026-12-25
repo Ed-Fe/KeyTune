@@ -59,6 +59,11 @@ impl App {
     pub fn on_key(self: &Rc<Self>, key: Key) -> bool {
         let tab = self.visible_tab();
         let Some(page) = self.page(tab) else { return false };
+        // O código secreto vem antes de qualquer atalho, para o B e o A dele não acionarem nada.
+        let drives_playback = page.list.has_focus() || page.surface.has_focus() || self.ui.explorer.list.has_focus();
+        if drives_playback && self.on_secret_code_key(key) {
+            return true;
+        }
         let own = key
             .shortcut()
             .and_then(|shortcut| self.on_lyrics_key(&shortcut).or_else(|| self.on_explorer_key(key, &shortcut)));
