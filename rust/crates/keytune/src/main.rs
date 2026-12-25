@@ -98,6 +98,7 @@ fn main() {
         eprintln!("cópia de segurança: {error}");
     }
     let settings = Settings::load(&folder);
+    help::prepare(&folder, &settings);
     let language = match settings.text("language") {
         "" => system_language(),
         chosen => chosen.to_owned(),

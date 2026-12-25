@@ -13,10 +13,12 @@ path = "src/main.rs"
 keytune-audio = { path = "../keytune-audio" }
 keytune-autodj = { path = "../keytune-autodj" }
 keytune-core = { path = "../keytune-core" }
+keytune-help = { path = "../keytune-help" }
 keytune-library = { path = "../keytune-library" }
 keytune-net = { path = "../keytune-net" }
 keytune-plugins = { path = "../keytune-plugins" }
 keytune-tasks = { path = "../keytune-tasks" }
+log = "0.4"
 serde = { workspace = true }
 serde_json = { workspace = true }
 wxdragon = "0.9.25"

@@ -352,8 +352,6 @@ impl App {
             "customize_keyboard" => self.customize_keyboard(),
             "toggle_video_output" => self.toggle_video_output(),
             "toggle_video_fullscreen" => self.toggle_fullscreen(),
-            "changelog" => self.show_changelog(),
-            "open_manual" => self.show_manual(),
             "download_current" => self.download_current(),
             "download" => self.download_focused(),
             "download_selection" => self.download_selection(),
@@ -364,8 +362,6 @@ impl App {
             "edit_tags" => self.edit_tags(),
             "save_copy_with_effects" => self.save_copy(),
             "smart_playlists" => self.show_smart_playlists(),
-            "keyboard_help" => self.show_shortcuts(),
-            "about" => self.show_about(),
             "exit" => self.exit(),
             "hide_to_tray" => self.hide_to_tray(),
             "toggle_tray" => self.toggle_tray(),
@@ -1335,32 +1331,5 @@ impl App {
             let text = trn("Temporizador: falta {minutes} minuto.", "Temporizador: faltam {minutes} minutos.", minutes);
             self.announce(text.replace("{minutes}", &minutes.to_string()), Notice::Timer);
         }
-    }
-
-    // Ajuda
-
-    fn show_shortcuts(&self) {
-        let text = {
-            let state = self.state.borrow();
-            let mut lines = Vec::new();
-            for action in keytune_core::shortcuts::actions(keytune_core::shortcuts::Scope::Local) {
-                let shortcut = state.keymap.shortcut(&action.id);
-                if !shortcut.is_empty() {
-                    lines.push(format!("{shortcut} — {}", tr(&action.label)));
-                }
-            }
-            lines.join("\n")
-        };
-        let title = tr("Ajuda rápida de atalhos");
-        dialogs::read_text(&self.ui.frame, &title, &tr("&Ajuda rápida de atalhos:"), &text);
-    }
-
-    fn show_about(&self) {
-        let text = format!(
-            "KeyTune {}\n{}\n\nCopyright (c) 2026 Eduardo Ferreira\nMIT",
-            keytune_core::constants::APP_VERSION,
-            tr("Versão em Rust, em teste.")
-        );
-        dialogs::read_text(&self.ui.frame, &tr("Sobre o KeyTune"), &tr("Sobre o KeyTune"), &text);
     }
 }

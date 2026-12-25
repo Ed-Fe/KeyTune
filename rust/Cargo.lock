@@ -850,10 +850,12 @@ dependencies = [
  "keytune-audio",
  "keytune-autodj",
  "keytune-core",
+ "keytune-help",
  "keytune-library",
  "keytune-net",
  "keytune-plugins",
  "keytune-tasks",
+ "log",
  "prismer",
  "serde",
  "serde_json",
@@ -895,6 +897,21 @@ dependencies = [
  "tempfile",
  "unicode-normalization",
  "uuid",
+]
+
+[[package]]
+name = "keytune-help"
+version = "3.0.0"
+dependencies = [
+ "keytune-audio",
+ "keytune-core",
+ "keytune-net",
+ "keytune-tasks",
+ "log",
+ "regex",
+ "serde_json",
+ "tempfile",
+ "unicode-normalization",
 ]
 
 [[package]]

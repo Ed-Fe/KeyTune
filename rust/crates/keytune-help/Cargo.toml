@@ -1,0 +1,19 @@
+[package]
+name = "keytune-help"
+description = "Ajuda do KeyTune sem tela: manual, histórico de mudanças, diagnóstico e registro de logs."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+keytune-audio = { path = "../keytune-audio" }
+keytune-core = { path = "../keytune-core" }
+keytune-net = { path = "../keytune-net" }
+keytune-tasks = { path = "../keytune-tasks" }
+log = "0.4"
+regex = "1"
+serde_json = { workspace = true }
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
