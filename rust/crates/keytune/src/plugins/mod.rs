@@ -18,7 +18,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use keytune_plugins::python::PythonLauncher;
-use keytune_plugins::service::{PluginService, unsupported_isolation};
+use keytune_plugins::service::{PluginService, RuntimeStatus, runs_only_in_python, unsupported_isolation_many};
 use std::sync::Arc;
 
 use crate::app::{App, Notice};
@@ -77,17 +77,42 @@ pub fn start(app: &Rc<App>) {
     // Iniciar processos e procurar o Python é lento: nada disso roda na thread da tela.
     app.in_background(
         "plugins-start",
-        move || service.start_enabled(),
-        |app, started| {
-            // Um plugin que só roda na versão em Python é esperado; o que falta nesta máquina (o
-            // Python) a pessoa precisa saber, uma vez só.
-            let missing =
-                started.iter().find(|(_, status)| status.unsupported() && status.error != unsupported_isolation());
-            if let Some((_, status)) = missing {
-                app.announce(status.error.clone(), Notice::Errors);
+        move || {
+            let python_only = enabled_python_only(&service);
+            (service.start_enabled(), python_only)
+        },
+        |app, (started, python_only)| {
+            for text in startup_notices(&started, &python_only) {
+                app.announce(text, Notice::Errors);
             }
         },
     );
+}
+
+/// O número e o nome dos plugins ativados que só rodam na versão em Python.
+fn enabled_python_only(service: &PluginService) -> Vec<(String, String)> {
+    service
+        .discover()
+        .into_iter()
+        .filter(|plugin| plugin.enabled && runs_only_in_python(&plugin.manifest))
+        .map(|plugin| (plugin.manifest.id, plugin.manifest.name))
+        .collect()
+}
+
+/// O que se fala depois de ligar os plugins ativados: o que falta nesta máquina (o Python),
+/// uma vez só, e quais plugins ativados só rodam na versão em Python, com o nome de cada um.
+fn startup_notices(started: &[(String, RuntimeStatus)], python_only: &[(String, String)]) -> Vec<String> {
+    let mut notices = Vec::new();
+    let missing =
+        started.iter().find(|(id, status)| status.unsupported() && !python_only.iter().any(|(only, _)| only == id));
+    if let Some((_, status)) = missing {
+        notices.push(status.error.clone());
+    }
+    let names: Vec<String> = python_only.iter().map(|(_, name)| name.clone()).collect();
+    if !names.is_empty() {
+        notices.push(unsupported_isolation_many(&names));
+    }
+    notices
 }
 
 /// Uma mídia acabou de abrir (ou a passagem para ela começou): conta aos plugins.
@@ -110,4 +135,45 @@ pub fn stop(_app: &App) {
         let _ = done.send(());
     });
     let _ = finished.recv_timeout(Duration::from_secs(3));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn unavailable(error: &str) -> RuntimeStatus {
+        RuntimeStatus { error: error.to_owned(), unavailable: true, ..RuntimeStatus::default() }
+    }
+
+    #[test]
+    fn a_python_only_plugin_is_announced_with_its_name() {
+        let started = [("a".to_owned(), unavailable("x"))];
+        let only = [("a".to_owned(), "Letras ao vivo".to_owned())];
+        let notices = startup_notices(&started, &only);
+        assert_eq!(notices.len(), 1);
+        assert!(notices[0].contains("Letras ao vivo") && notices[0].contains("só funciona na versão em Python"));
+    }
+
+    #[test]
+    fn several_python_only_plugins_are_named_in_one_phrase() {
+        let only = [("a".to_owned(), "Um".to_owned()), ("b".to_owned(), "Dois".to_owned())];
+        let notices = startup_notices(&[], &only);
+        assert_eq!(notices.len(), 1);
+        assert!(notices[0].contains("Um, Dois"), "{}", notices[0]);
+    }
+
+    #[test]
+    fn a_missing_python_is_told_once_apart_from_the_python_only_plugins() {
+        let started = [
+            ("a".to_owned(), unavailable("o texto do plugin que só roda no Python")),
+            ("b".to_owned(), unavailable("sem Python")),
+            ("c".to_owned(), unavailable("sem Python de novo")),
+        ];
+        let only = [("a".to_owned(), "Um".to_owned())];
+        let notices = startup_notices(&started, &only);
+        assert_eq!(notices.len(), 2);
+        assert_eq!(notices[0], "sem Python");
+        assert!(notices[1].contains("Um"));
+        assert!(startup_notices(&[("d".to_owned(), RuntimeStatus::default())], &[]).is_empty());
+    }
 }

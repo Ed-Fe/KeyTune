@@ -315,6 +315,7 @@ fn a_plugin_that_only_runs_in_the_python_version_is_left_enabled() {
     let fixture = fixture("echo", json!({"isolation": "in_process"}));
     let status = fixture.start();
     assert!(status.error.contains("só funciona na versão em Python"), "{}", status.error);
+    assert!(status.error.contains("Falso"), "o aviso diz de qual plugin se trata: {}", status.error);
     assert!(!status.has_process);
     assert!(fixture.enabled(), "o registro é compartilhado com a versão em Python");
     assert!(fixture.log().is_empty());

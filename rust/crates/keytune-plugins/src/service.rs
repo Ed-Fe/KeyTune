@@ -335,9 +335,28 @@ pub fn python_only_state() -> String {
     tr("Só na versão em Python")
 }
 
-/// A frase para um plugin que roda dentro do processo do player.
-pub fn unsupported_isolation() -> String {
-    tr("Este plugin roda dentro do processo do player e só funciona na versão em Python do KeyTune.")
+/// O plugin abre as próprias janelas dentro do processo do player (isolamento `in_process`):
+/// só a versão em Python do KeyTune consegue rodá-lo.
+pub fn runs_only_in_python(manifest: &PluginManifest) -> bool {
+    manifest.runtime == "python" && manifest.isolation != "process"
+}
+
+/// A frase para um plugin que roda dentro do processo do player. Leva o nome do plugin,
+/// para quem ouve saber de qual se trata.
+pub fn unsupported_isolation(name: &str) -> String {
+    tr!("O plugin {name} roda dentro do processo do player e só funciona na versão em Python do KeyTune.", name = name)
+}
+
+/// O mesmo aviso para vários plugins de uma vez, na abertura do programa.
+pub fn unsupported_isolation_many(names: &[String]) -> String {
+    match names {
+        [] => String::new(),
+        [name] => unsupported_isolation(name),
+        _ => tr!(
+            "Estes plugins rodam dentro do processo do player e só funcionam na versão em Python do KeyTune: {names}.",
+            names = names.join(", ")
+        ),
+    }
 }
 
 /// `{id, label, submenu}` de um pedido `ui.register_menu`.
@@ -424,7 +443,7 @@ impl Inner {
             return Err(StartError::Failed(tr("As permissões solicitadas ainda não foram integralmente aprovadas.")));
         }
         if installed.manifest.isolation != "process" {
-            return Err(StartError::Unsupported(unsupported_isolation()));
+            return Err(StartError::Unsupported(unsupported_isolation(&installed.manifest.name)));
         }
         self.start_process(runtime)
     }

@@ -17,7 +17,7 @@ use keytune_plugins::marketplace::MarketplaceEntry;
 use keytune_plugins::portable_archive::{InactivePackage, list_inactive, supports_portable_view};
 use keytune_plugins::portable_runtime::PortableRuntime;
 use keytune_plugins::registry::InstalledPlugin;
-use keytune_plugins::service::{PluginService, python_only_state, unsupported_isolation};
+use keytune_plugins::service::{PluginService, python_only_state, runs_only_in_python, unsupported_isolation};
 use keytune_plugins::summary;
 use keytune_plugins::workflow::{self, LocalPackage, PendingPython, PortableSource};
 use wxdragon::prelude::*;
@@ -258,8 +258,10 @@ impl Manager {
             }
             Row::Installed(plugin) => plugin,
         };
+        if plugin.enabled && runs_only_in_python(&plugin.manifest) {
+            return python_only_state();
+        }
         match self.service.status(&plugin.manifest.id) {
-            Some(status) if status.error == unsupported_isolation() => python_only_state(),
             Some(status) if !status.error.is_empty() => tr("Falhou"),
             Some(status) if status.has_process && !status.ready => tr("Inicializando"),
             _ if plugin.enabled => tr("Ativado"),
@@ -352,7 +354,7 @@ impl Manager {
             &self.dialog,
             &tr("Permissões do plugin"),
             &label,
-            &summary::permission_view(row.manifest()),
+            &summary::permission_view_in_rust(row.manifest()),
         );
     }
 
@@ -367,7 +369,7 @@ impl Manager {
         if enable {
             // Só roda na versão em Python: nada é gravado, para ele continuar ativado lá.
             if plugin.manifest.isolation != "process" {
-                message::warning(&self.dialog, &unsupported_isolation());
+                message::warning(&self.dialog, &unsupported_isolation(&plugin.manifest.name));
                 return;
             }
             if let Some(error) = plugin.manifest.compatibility_error(&windows_host()) {
