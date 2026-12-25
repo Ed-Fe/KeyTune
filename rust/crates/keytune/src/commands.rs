@@ -964,7 +964,7 @@ impl App {
         self.announce(tr(if enabled { on } else { off }), Notice::State);
     }
 
-    fn toggle_sound(&self, key: &str, on: &str, off: &str) {
+    pub(crate) fn toggle_sound(&self, key: &str, on: &str, off: &str) {
         let enabled = !self.state.borrow().settings.bool(key);
         self.set_setting(key, enabled);
         self.apply_filters();
