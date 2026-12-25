@@ -25,48 +25,59 @@ YouTube, MPV real, instalador, NVDA) está na terceira.
 
 ## O que falta (conhecido)
 
-Tudo o que a lista de funções pede já está escrito. O que sobra é paridade fina com o
-Python e conferência com conta ou leitor de tela:
+Tudo o que a lista de funções pede já está escrito. A quarta rodada (25/12/2026) fechou a
+maior parte da paridade fina com o Python: resumo falado da biblioteca do YouTube Music
+(depois de F5 e ao carregar mais), capítulos escolhidos em fila por vídeo e Ctrl+Alt+P com a
+regra dos 10 segundos, portão da integração do YouTube Music em todo caminho que abre a aba,
+itens de menu desligados durante uma operação, botões Sim/Não/OK/Cancelar em português em
+toda pergunta, janela da fila que fica aberta e se atualiza, gerenciador de playlists
+inteligentes em duas colunas, buscas e histórico como no Python, editor de tags, rádio
+rápida de até três buscas, rádios recentes por faixa tocada, plano B da letra pelo YouTube
+Music, tentativas do SponsorBlock, pequenas diferenças de podcasts, busca do YouTube Music
+para plugins com todos os campos, pré-carga antecipada, tempo limite da passagem do AutoDJ e
+crossfade para vídeos do YouTube. O que sobra:
 
-- **KeyTube**: o resumo falado do Python ao atualizar a biblioteca ("N playlists
-  carregadas. M mixes personalizadas.") não foi portado; o seletor de capítulos do player
-  (Ctrl+Alt+P) ainda é uma caixa, e só "Ver capítulos" do menu de um vídeo virou nível da
-  aba; os capítulos escolhidos guardam só o último por vídeo (o Python guarda uma fila);
-  vídeos do YouTube nunca passam por crossfade (o endereço precisa ser localizado antes).
-- **Menus**: falta desligar os itens do YouTube Music enquanto uma operação está em
-  andamento e esconder "KeyTube por aba" conforme a conta. "Parado." já está na lista
-  das mensagens que ficam na barra de status (falta só ver isso com o programa aberto); o
-  AutoDJ usa 6 s, e o Python 7 s. `source_of` trata `ftp://` e `file://` como fluxo, e o Python como local. A ordem das
-  chaves do `session.json` difere (o conteúdo é o mesmo).
-- **Rádios**: cada faixa tocada do YouTube Music ainda não entra nas rádios recentes; só
-  o início da rádio grava a semente.
-- **Preferências e listas**: o gerenciador de playlists inteligentes é uma lista de uma
-  coluna (no Python são duas, com linha de situação); a janela da fila fecha e abre de
-  novo a cada ação; algumas janelas de escolha do YouTube (votar na enquete, áudio,
-  capítulos, chat ao vivo, pular trechos) ficam com OK e Cancelar sem terem sido
-  conferidas contra o Python.
-- **Áudio**: falta a pré-carga antecipada com a faixa toda em cache (o player em Rust não
-  expõe o cache do demuxer); o tempo limite do crossfade não vale enquanto uma mistura do
-  AutoDJ espera a hora marcada; a automação de graves e médios do AutoDJ não foi portada
-  (hoje vale 0). O título da janela com uma tela à vista mostra só a mídia que toca.
-- **Letras**: falta o plano B do YouTube Music (letra simples): o Rust só consulta o
-  LRCLIB. O cabeçalho "[LRCLIB, sincronizada: título - artista]" já vem antes da letra.
-- **Podcasts e outros pequenos**: o som de despedida personalizado espera a duração do
-  som embutido; a busca de trechos do SponsorBlock não tenta de novo; pequenas diferenças em podcasts
-  (tipo MIME em minúsculas, limite de episódios novos, `dateCreated` do OPML, feed vazio
-  aceito).
 - **Plugins**: os que rodam dentro do processo do player (janelas próprias do wxPython)
-  só funcionam na versão em Python; o KeyTune os explica pelo nome. A busca do YouTube
-  Music para plugins devolve menos detalhes que a do Python.
-- **Revisão a fundo ainda não feita** nas janelas da biblioteca (busca, histórico,
-  retrospectiva do ano, playlists inteligentes), no editor de tags e na rádio rápida.
+  só funcionam na versão em Python; o KeyTune os explica pelo nome. Não dá para portar.
+- **KeyTube**: a passagem para um vídeo do YouTube só acontece se o endereço dele já foi
+  localizado em segundo plano (nos últimos 2 minutos da faixa); o Python começa a passagem e
+  espera até 15 s pelo endereço. "Carregar a lista inteira" existe só nas listas da aba
+  que usam `Browse::Levels`, não em "Suas playlists e mixes". Os rótulos das linhas de vídeo
+  ("título — canal — duração") são do Rust e diferem do `choice_label` do Python. Escolher
+  dois capítulos do mesmo vídeo deixa um começo a mais na fila, que vale para a próxima vez
+  que o vídeo tocar: o `append_items` do Python também ignora um endereço já na playlist.
+  Contar mixes é pelo prefixo `RD` do id (o Python conta pelo selo "mix personalizada").
+- **Menus e mensagens**: faltam as mensagens "Aguarde o término da operação do YouTube Music
+  antes de ..." quando se usa a tecla (hoje só o item do menu fica desligado, e as teclas
+  seguem o contexto). Mensagens de status dinâmicas (progresso do AutoDJ, "Estação: título",
+  "Tentando outro perfil") não têm o tempo de permanência do Python. "Parado." muda a fala
+  na hora, e o Python espera o fade curto (décimos de segundo). `is_remote` no Rust inclui
+  `rtmp://`, e a lista do Python não.
+- **Player rápido, tags e letras**: o relatório de falha do MPV do player rápido não foi
+  portado (só a fala e o texto); Home/End com duração desconhecida e T/V/S com Shift no
+  player rápido; a letra não recarrega quando as tags da faixa que toca mudam; o rótulo do
+  tempo da janela principal não tem o nome "Tempo da mídia"; o foco inicial do editor de tags
+  com um arquivo só não foi comparado com o Python.
+- **Biblioteca**: o submenu de playlists inteligentes lista até 300 regras (o resto fica só
+  no gerenciador); `dialogs::read_text` em `account/dialog.rs` e `yt_live_tab.rs` não põe os
+  dois-pontos depois do rótulo; "Resumo da regra" não tem nome acessível próprio.
+- **AutoDJ**: a folga da liberação do "pular silêncio" para um vídeo do YouTube que entra
+  ainda é a de 1,2 s (o Python usa 3 s); o Python pula faixas descuradas do YouTube Music na
+  pré-carga e o Rust não.
+- **Plugins, busca do YouTube Music**: faltam `resume_seconds` e a data de publicação nos
+  resultados do escopo do YouTube (o yt-dlp plano também não os devolve no Python) e o
+  cartão de "melhor resultado" do ytmusicapi.
+- **Revisão a fundo**: as janelas da biblioteca, o editor de tags, a janela da fila, a
+  rádio rápida e o player rápido foram comparados com o código do Python em 25/12/2026, mas
+  só o que está em "Já visto funcionando" foi percorrido com o NVDA.
 - **Instalador**: o `KeyTune.exe` tem ícone e versão em "Detalhes" (3.0.0), mas o ícone é
   provisório: a nota musical do app do Android, gerada por `tools/make_icon.py`; trocar o
-  desenho é mudar esse script e rodá-lo de novo. `docs/update-testing.md` ainda descreve só
-  o instalador do Python. O
-  `installer/keytune.iss` (Python) tem as linhas `OpenWithProgids` com `ValueType: none`, que
-  só criam a chave e não o valor, então o KeyTune não entra em "Abrir com"; o do Rust foi
-  corrigido e o do Python não foi mexido.
+  desenho é mudar esse script e rodá-lo de novo. O `installer/keytune.iss` (Python) tem as
+  linhas `OpenWithProgids` com `ValueType: none`, que só criam a chave e não o valor, então
+  o KeyTune não entra em "Abrir com"; o do Rust foi corrigido e o do Python não foi mexido.
+- **Aba KeyTube e integração**: como no Python, a aba só abre com "Recursos adicionais" ligado
+  em Preferências (padrão desligado); sem isso o item do menu fica indisponível e os outros
+  caminhos (notificações, chat ao vivo, ir para o canal) dizem por que não abrem.
 
 ## Já visto funcionando (24/12/2026)
 
@@ -101,6 +112,16 @@ item.") e os scripts do YouTube.js que o KeyTune em Python instalou em `resource
 velhos demais (sem `playback/account_stream.mjs`): o Rust os ignora e usa os que vêm ao
 lado do programa, então só uma versão de desenvolvimento, sem a pasta `youtubejs` ao lado,
 fica sem a conta.
+
+Em 25/12/2026, depois de juntar a quarta rodada, o programa foi aberto de novo com uma pasta
+de dados isolada, volume do KeyTune em zero e o NVDA: o item "KeyTube por aba (ative em
+Preferências)" aparece indisponível e "Notificações do YouTube" explica que a integração está
+desativada; a janela da fila abre com a lista em foco, "Limpar tudo" pergunta com Sim e Não em
+português (Não é o padrão) e a janela continua aberta e vazia depois; Ctrl+G fala o resumo da
+biblioteca e a busca lista os resultados com colunas; o histórico abre na lista; Biblioteca >
+Playlists inteligentes mostra o submenu, o gerenciador (Nome e Regra) cria uma regra e fala
+"Playlist inteligente ... criada."; o editor de tags abre no título, avisa que o número da
+faixa precisa ser um número e devolve o foco ao campo.
 
 ## O que nunca foi visto funcionando
 

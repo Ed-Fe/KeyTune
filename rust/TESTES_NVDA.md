@@ -440,3 +440,61 @@ Os itens abaixo vieram da terceira rodada de trabalho. Já foram vistos neste PC
 8. Abra Preferências logo depois de abrir o programa e confira que a voz do anunciador escolhida continua marcada e que, ao salvar, ela não volta para Automática.
 9. Importe um arquivo OPML salvo em UTF-16 (por exemplo, exportado pelo Bloco de Notas como 'Unicode') e outro em Latin-1: os dois devem assinar os podcasts e o NVDA deve falar a quantidade assinada.
 10. Salve uma playlist e, enquanto a caixa de salvar está aberta, o título da aba deve mudar só na aba certa depois (feche outra aba antes de confirmar para provar).
+
+## Quarta rodada (25/12/2026): o que ainda precisa de uma pessoa
+
+Tudo isto foi lido no código e coberto por testes, e parte foi vista com o NVDA numa pasta de
+teste (veja "Já visto funcionando" no `ESTADO.md`). O que segue precisa de uma pessoa, de
+uma conta do YouTube ou de som de verdade.
+
+### KeyTube e YouTube Music (com conta)
+1. Ligue Preferências > Recursos adicionais e abra "Suas playlists e mixes": ao entrar e ao voltar
+   o NVDA fala "Suas playlists e mixes: N itens."; depois de F5 fala "Atualizando playlists e
+   mixes do YouTube Music." e "Biblioteca do YouTube Music atualizada: N playlists. M mixes."; ao
+   descer até o fim e apertar Enter fala "Carregando mais playlists do YouTube Music." e "N
+   playlists na biblioteca agora.". Compare a contagem da primeira carga com a de F5: deve ser
+   parecida (pelo menos 25 playlists, mais as mixes).
+2. Ctrl+Alt+P num vídeo do youtube.com com capítulos que ainda não chegaram: fala "Carregando os
+   capítulos." e abre a lista quando chegam; apertar de novo depois de 10 segundos fala
+   "Capítulos carregados. Ctrl+Alt+P abre a lista.".
+3. Escolha dois capítulos do mesmo vídeo em "Ver capítulos": a ordem e o ponto de início devem
+   seguir a ordem em que foram escolhidos.
+4. Escolher a faixa de áudio que já toca não deve dizer nada nem reiniciar; outra faixa fala
+   "Áudio em {nome}." na mesma posição.
+5. Com a integração desligada, "Notificações do YouTube", "Ver chat ao vivo da mídia atual" e "Ir
+   para o canal" devem explicar que ela está desativada, sem abrir a aba. Durante uma busca ou
+   a atualização dos recursos, os itens Anterior, Próxima, Embaralhar, Repetição, Iniciar
+   rádio, Comentários, Detalhes, Chat ao vivo, Capítulos, Transcrição, Faixa de áudio e Fechar
+   mídia devem aparecer indisponíveis no menu.
+6. Letra de uma música que o LRCLIB não tem: fala "Buscando letra no YouTube Music..." e abre com
+   "[YT Music: título - artista]". Rádio iniciada depois de ouvir várias faixas não repete as
+   que acabaram de tocar.
+
+### Player, passagem entre faixas e AutoDJ
+7. Passagem de 4 s entre dois arquivos locais, com e sem AutoDJ: a faixa seguinte entra um
+   pouco depois do que antes (folga de 1,2 s em vez de 1,5 s) e o NVDA fala uma vez só.
+8. Um podcast ou transmissão longa (mais de 5 minutos) totalmente carregada, com crossfade: a
+   faixa seguinte abre antes, sem fala extra, e pausar ou buscar a descarta.
+9. YouTube para YouTube com crossfade: nos últimos 2 minutos a faixa seguinte é localizada em
+   segundo plano e a passagem acontece; uma transmissão ao vivo ou um vídeo com capítulo
+   escolhido não passa por crossfade.
+
+### Janelas
+10. Fila (Ctrl+Shift+Q): Delete, Remover, Alt+Subir e Alt+Descer mantêm a janela aberta, o foco
+    e a seleção; Limpar tudo pergunta em português; com a fila vazia os botões ficam
+    indisponíveis. Ctrl+Shift+F de outra aba põe o item na fila da playlist que toca.
+11. Ctrl+G: a janela não empilha com um segundo Ctrl+G; Enter na lista toca. Ctrl+Shift+H: o
+    botão vira "Remover entrada" em "Todas as reproduções" e "Remover do histórico" nas outras.
+    Retrospectiva do ano: com mais de um ano de histórico abre a escolha do ano; com um só, abre
+    direto.
+12. Playlists inteligentes: editar uma regra existente, apagar, abrir pelo submenu e uma regra
+    sem resultado (fala o erro e mostra "{nome}: {resumo}" na barra).
+13. Editor de tags com vários arquivos: o foco começa em "Aplicar a"; Enter em um campo salva e
+    Esc cancela; salvar a faixa que toca retoma do mesmo ponto (pausada se estava pausada).
+    Aperte Parar enquanto as tags de uma faixa ainda estão sendo gravadas: ela não deve começar a
+    tocar depois.
+14. Pergunta com Cancelar (por exemplo ao sair com uma playlist modificada): Sim, Não e Cancelar em
+    português, com as letras de atalho certas.
+15. Podcasts: abra "Episódios novos" várias vezes seguidas (não deve ler tudo em dobro), cole um
+    endereço que não é de podcast (o texto "O endereço não trouxe um feed..." vem em parágrafo
+    próprio, antes de "Detalhes:") e exporte um OPML para outro aplicativo.
