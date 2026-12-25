@@ -92,6 +92,19 @@ impl Bench {
         }
     }
 
+    /// Pergunta pelo cache até o MPV dizer que a mídia toda está nele.
+    fn until_cached(&self) {
+        let limit = Instant::now() + Duration::from_secs(15);
+        loop {
+            self.player.probe_cache();
+            std::thread::sleep(Duration::from_millis(100));
+            if self.player.state().fully_cached {
+                return;
+            }
+            assert!(Instant::now() < limit, "o cache nunca ficou completo");
+        }
+    }
+
     fn until(&self, wanted: impl Fn(&State) -> bool) -> State {
         let limit = Instant::now() + Duration::from_secs(15);
         loop {
@@ -102,6 +115,82 @@ impl Bench {
             assert!(Instant::now() < limit, "estado parado em {state:?}");
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+}
+
+/// Serve `body` por HTTP em 127.0.0.1, com suporte a `Range`, até o programa acabar.
+fn serve(body: Vec<u8>) -> String {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}/a.wav", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            let body = body.clone();
+            std::thread::spawn(move || {
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut stream = stream;
+                let (mut head, mut range) = (String::new(), None);
+                loop {
+                    let mut line = String::new();
+                    if reader.read_line(&mut line).unwrap_or(0) == 0 || line.trim().is_empty() {
+                        break;
+                    }
+                    if head.is_empty() {
+                        head = line.clone();
+                    }
+                    if let Some(value) = line.to_lowercase().strip_prefix("range: bytes=") {
+                        range = value.trim().split_once('-').map(|(from, _)| from.parse::<usize>().unwrap_or(0));
+                    }
+                }
+                let total = body.len();
+                let from = range.unwrap_or(0).min(total);
+                let chunk = &body[from..];
+                let status = if range.is_some() { "206 Partial Content" } else { "200 OK" };
+                let mut header = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: audio/wav\r\nAccept-Ranges: bytes\r\nContent-Length: {}\r\nConnection: close\r\n",
+                    chunk.len()
+                );
+                if range.is_some() {
+                    header += &format!("Content-Range: bytes {from}-{}/{total}\r\n", total - 1);
+                }
+                let _ = stream.write_all(format!("{header}\r\n").as_bytes());
+                if !head.starts_with("HEAD") {
+                    let _ = stream.write_all(chunk);
+                }
+            });
+        }
+    });
+    address
+}
+
+#[test]
+fn a_streamed_track_reports_when_it_is_fully_cached() {
+    let Some(bench) = bench("cache-rede") else { return };
+    let url = serve(std::fs::read(bench.wav("web.wav", 5.0)).unwrap());
+    let load = bench.player.load(Media::new(url), 0, false);
+    // Antes da primeira pergunta ninguém sabe: a resposta é "não".
+    assert!(!bench.player.state().fully_cached);
+    bench.wait(|event| *event == Event::Loaded { load });
+    // Com a faixa pequena toda baixada, o cache tem o começo e o fim dela.
+    bench.until_cached();
+    // Outra mídia começa sem a resposta da anterior.
+    let next = bench.player.load(Media::new(bench.wav("b.wav", 1.0)), 0, true);
+    assert!(!bench.player.state().fully_cached, "a resposta da faixa anterior não vale para a nova");
+    bench.wait(|event| *event == Event::Loaded { load: next });
+}
+
+#[test]
+fn a_local_file_is_never_reported_as_fully_cached() {
+    let Some(bench) = bench("cache-local") else { return };
+    let load = bench.player.load(Media::new(bench.wav("a.wav", 3.0)), 0, false);
+    bench.wait(|event| *event == Event::Loaded { load });
+    std::thread::sleep(Duration::from_millis(600));
+    for _ in 0..3 {
+        bench.player.probe_cache();
+        std::thread::sleep(Duration::from_millis(150));
+        // O MPV não guarda o começo de um arquivo local depois de tocá-lo.
+        assert!(!bench.player.state().fully_cached);
     }
 }
 
