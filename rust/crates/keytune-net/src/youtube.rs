@@ -95,7 +95,7 @@ pub fn find_yt_dlp(storage: &Path) -> Option<PathBuf> {
 }
 
 /// O yt-dlp que roda: o do KeyTune ou, sem ele, o nome sozinho, que o sistema procura.
-fn executable() -> PathBuf {
+pub(crate) fn executable() -> PathBuf {
     let known = yt_dlp_known(&keytune_core::paths::storage_dir());
     known.into_iter().find(|path| path.is_file()).unwrap_or_else(|| PathBuf::from(executable_name("yt-dlp")))
 }

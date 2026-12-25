@@ -212,10 +212,16 @@ fn a_silent_update_relaunches_unless_told_not_to() {
 fn nothing_of_the_python_runtime_is_installed_and_the_old_one_is_removed() {
     let script = script();
     let files = section(&script, "Files");
-    assert!(files.iter().all(|line| !line.contains("portable_plugins") && !line.contains("_internal")));
+    assert!(files.iter().all(|line| !line.contains("_internal")));
     let wildcard = files.iter().find(|line| line.starts_with(r#"Source: "{#SourceDir}\*""#)).expect("a pasta inteira");
     for leftover in [r"\data\*", r"\portable.ini", r"\KeyTuneUpdater.exe"] {
         assert!(wildcard.contains(leftover), "{leftover} não pode ir para a instalação");
+    }
+    // O programa que desenha as telas dos plugins portáteis vai por entradas nomeadas, uma a uma:
+    // a pasta `portable_plugins` do Python (com o Python dentro) não entra pelo curinga.
+    assert!(wildcard.contains(r"\portable_plugins\*"), "a pasta dos plugins portáteis só entra por nome");
+    for named in ["keytune-portable-view-launcher.exe", "keytune-portable-view-worker.exe", "runtime-sha256.json"] {
+        assert!(files.iter().any(|line| line.contains(named)), "{named}");
     }
     for needed in ["KeyTune.exe", "yt-dlp.exe", "node.exe", r"youtubejs\resolve.mjs"] {
         assert!(

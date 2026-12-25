@@ -59,6 +59,10 @@ def main():
     music.mkdir()
     for number in (1, 2, 3):
         make_tone(music / f"Faixa {number}.wav", 220 * number)
+    # A tela de boas-vindas abre sozinha na primeira vez e tira o foco do player;
+    # este teste quer o programa já "conhecido".
+    (data / "data").mkdir()
+    (data / "data" / "settings.json").write_text('{"welcome_screen_completed": true}', encoding="utf-8")
     environment = dict(
         os.environ, KEYTUNE_PORTABLE_DIR=str(data), KEYTUNE_PRINT_SPEECH="1", KEYTUNE_PRINT_KEYS="1", LANGUAGE="pt_BR", PYTHONUTF8="1"
     )
@@ -216,8 +220,17 @@ def main():
             box = window.ComboBoxControl(Name=label)
             shown = box.GetValuePattern().Value if box.Exists(2, 0.3) else None
             check(shown == first, f"{label} começa em {shown!r}, esperado {first!r}")
-        # Sem conta, a lista oferece a conexão. O teste só confere as janelas.
-        check(any("Conectar conta do YouTube" in name for _, name in found), "o KeyTube oferece conectar a conta")
+        # A lista inicial é a do Python; sem conta, a conexão fica dentro da pasta do YouTube.
+        for title in ("YouTube", "YouTube Music", "Em alta", "Moods e gêneros"):
+            check(any(name.startswith(title) for _, name in found), f"a lista inicial do KeyTube tem {title!r}: {found}")
+        group = window.ListItemControl(RegexName="^YouTube(?! Music)")
+        if group.Exists(3, 0.5):
+            group.SetFocus()
+            press("{Enter}", "YouTube")
+            time.sleep(1)
+            found, _ = names(window)
+            check(any("Conectar conta do YouTube" in name for _, name in found), f"o KeyTube oferece conectar a conta: {found}")
+        # O teste só confere as janelas da conexão.
         connect = window.ListItemControl(RegexName="^Conectar conta do YouTube")
         if connect.Exists(3, 0.5):
             connect.SetFocus()

@@ -7,7 +7,8 @@ use keytune_core::i18n::tr;
 use keytune_net::account::Account;
 use keytune_net::music::List;
 use keytune_net::youtube::{Source, Video};
-use keytune_tasks::download::{Item as Download, folder_name, unique_folder_name};
+use keytune_tasks::download::{Item as Download, folder_name};
+use keytune_tasks::names::unique_stem as unique_folder_name;
 
 use super::{Folder, Item};
 use crate::yt_playlist_link;
