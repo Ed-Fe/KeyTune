@@ -310,7 +310,7 @@ impl App {
             "library_statistics" => self.library_statistics(),
             "open_radio" => self.open_screen(Kind::Radio),
             "open_podcasts" => self.open_screen(Kind::Podcasts),
-            "open_youtube_music" => self.open_screen(Kind::Youtube),
+            "open_youtube_music" => self.open_youtube_music(),
             "like_media" => self.rate_on_youtube(Rating::Like),
             "dislike_media" => self.rate_on_youtube(Rating::Dislike),
             "add_to_youtube_playlist" => self.add_current_to_youtube_playlist(),
@@ -365,6 +365,7 @@ impl App {
         // `change_selection` não avisa a troca: quem fala é esta função.
         self.ui.notebook.change_selection(tab);
         self.refresh_list(tab);
+        self.refresh_title();
         let is_screen = self.state.borrow().tabs.get(tab).is_some_and(Tab::is_screen);
         if !self.focus_equalizer(tab)
             && let Some(page) = self.page(tab)

@@ -20,6 +20,12 @@ use crate::dialogs::{self, ListAnswer};
 
 /// Só um download de componentes de cada vez.
 static BUSY: AtomicBool = AtomicBool::new(false);
+
+/// Se os recursos adicionais do YouTube Music estão sendo baixados ou atualizados agora
+/// (`_youtube_music_dependency_update_in_progress`).
+pub fn resources_updating() -> bool {
+    BUSY.load(Ordering::SeqCst)
+}
 static STOP: Mutex<Option<Stop>> = Mutex::new(None);
 
 /// Uma instalação a fazer. `force` baixa de novo mesmo com o componente no lugar.

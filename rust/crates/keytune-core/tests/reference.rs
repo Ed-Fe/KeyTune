@@ -109,6 +109,16 @@ fn saved_playlists_match_python() {
     }
 }
 
+/// Quem abre o `session.json` vê as chaves de cada playlist na ordem em que o Python as grava.
+#[test]
+fn saved_playlists_keep_the_key_order_python_writes() {
+    for case in array(&data("playlists")["saved"]) {
+        let actual = Playlist::from_value(&case["input"]).to_value();
+        let keys = |value: &Value| value.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
+        assert_eq!(keys(&actual), keys(&case["output"]), "{}", case["input"]);
+    }
+}
+
 #[test]
 fn sound_filters_match_python() {
     for case in array(&data("sound")) {

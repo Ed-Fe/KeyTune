@@ -78,6 +78,10 @@ const REPEAT_GUARD: Duration = Duration::from_millis(80);
 
 /// Um aviso é curto: o que passar disto é cortado.
 const MAX_SECONDS: u64 = 5;
+/// O que a saída leva para abrir, somado ao fim do som (`_OUTPUT_LATENCY_SECONDS` do Python).
+const OUTPUT_LATENCY: Duration = Duration::from_millis(150);
+/// Quanto a saída espera pelo som de despedida, no máximo (`wait_until_played(limit_seconds=4.0)`).
+pub const GOODBYE_LIMIT: Duration = Duration::from_secs(4);
 
 static PLAYING: AtomicUsize = AtomicUsize::new(0);
 
@@ -144,11 +148,34 @@ impl Wave {
     fn duration(&self) -> Duration {
         Duration::from_secs_f64(self.samples.len() as f64 / f64::from(self.channels) / f64::from(self.rate))
     }
+
+    /// Quanto vale esperar por este som para ele soar inteiro: o que ele dura e a abertura da saída.
+    fn time_to_finish(&self) -> Duration {
+        self.duration() + OUTPUT_LATENCY
+    }
+}
+
+/// O som que toca: o arquivo da pessoa, ou o original se ele sumiu ou não abre.
+fn wave_to_play(stock: &[u8], custom: Option<&[u8]>) -> Option<Wave> {
+    custom.and_then(Wave::parse).or_else(|| Wave::parse(stock))
+}
+
+/// Como [`wave_to_play`], lendo o arquivo da pessoa (`custom` vazio é o som original).
+fn load_wave(stock: &[u8], custom: &str) -> Option<Wave> {
+    let own = if custom.is_empty() { None } else { std::fs::read(custom).ok() };
+    wave_to_play(stock, own.as_deref())
+}
+
+/// Quanto a saída ainda espera por um som que acaba em `ends_at`, sem passar de `limit`
+/// (`seconds_until_played`): o programa que sai corta o som.
+pub fn time_left(ends_at: Instant, now: Instant, limit: Duration) -> Duration {
+    ends_at.saturating_duration_since(now).min(limit)
 }
 
 impl App {
     /// Toca um aviso, conforme as preferências, sem esperar ele acabar.
-    /// Devolve quanto ele dura, ou zero se não vai tocar.
+    /// Devolve quanto vale esperar para ele soar inteiro (a duração do som que vai tocar, o da
+    /// pessoa se ela escolheu um, e a abertura da saída), ou zero se não vai tocar.
     pub fn play_sound(&self, sound: Sound) -> Duration {
         let (volume, custom) = {
             let state = self.state.borrow();
@@ -176,7 +203,7 @@ impl App {
 
 /// Toca o som `id` no volume dado, sem olhar se os sons estão ligados: é o exemplo que as
 /// preferências dão ao ligar um deles ou ao apertar Ouvir. `custom` é o arquivo da pessoa
-/// para ele, ou vazio para o som original. Devolve quanto o som dura, ou zero se não tocou.
+/// para ele, ou vazio para o som original. Devolve quanto vale esperar por ele, ou zero se não tocou.
 pub fn preview_sound(id: &str, volume: i64, custom: &str) -> Duration {
     match ALL.iter().copied().find(|sound| sound.id() == id) {
         Some(sound) => play(sound, volume, custom.to_owned()),
@@ -252,25 +279,23 @@ fn play(sound: Sound, volume: i64, custom: String) -> Duration {
     if std::env::var_os("KEYTUNE_PRINT_SPEECH").is_some() {
         eprintln!("SOM: {}", sound.id());
     }
-    let length = Wave::parse(sound.data()).map(|wave| wave.duration()).unwrap_or_default();
+    // Um arquivo da pessoa que sumiu ou não abre dá lugar ao som original. Quanto a saída espera
+    // vem do som que de fato toca, como no Python (`sound_seconds(data)`).
+    let Some(wave) = load_wave(sound.data(), &custom) else { return Duration::ZERO };
+    let wait = wave.time_to_finish();
     if PLAYING.fetch_add(1, Ordering::SeqCst) >= MAX_PLAYING {
         PLAYING.fetch_sub(1, Ordering::SeqCst);
         return Duration::ZERO;
     }
     let started = std::thread::Builder::new().name("keytune-aviso".into()).spawn(move || {
-        // Um arquivo da pessoa que sumiu ou não abre dá lugar ao som original.
-        let own = if custom.is_empty() { None } else { std::fs::read(custom).ok() };
-        let wave = own.and_then(|data| Wave::parse(&data)).or_else(|| Wave::parse(sound.data()));
-        if let Some(wave) = wave {
-            platform::play(&wave.at_volume(volume));
-        }
+        platform::play(&wave.at_volume(volume));
         PLAYING.fetch_sub(1, Ordering::SeqCst);
     });
     if started.is_err() {
         PLAYING.fetch_sub(1, Ordering::SeqCst);
         return Duration::ZERO;
     }
-    if cfg!(windows) { length } else { Duration::ZERO }
+    if cfg!(windows) { wait } else { Duration::ZERO }
 }
 
 #[cfg(windows)]
@@ -355,6 +380,66 @@ mod tests {
         let mut broken = Sound::Open.data().to_vec();
         broken[16..20].copy_from_slice(&u32::MAX.to_le_bytes());
         assert!(Wave::parse(&broken).is_none());
+    }
+
+    /// Um WAV mono de 16 bits e 8000 amostras por segundo, em silêncio, com `samples` amostras.
+    fn silent_wave(samples: u32) -> Vec<u8> {
+        let size = samples * 2;
+        let mut data = b"RIFF".to_vec();
+        data.extend((36 + size).to_le_bytes());
+        data.extend(b"WAVEfmt ");
+        data.extend(16u32.to_le_bytes());
+        data.extend([1, 0, 1, 0]);
+        data.extend(8000u32.to_le_bytes());
+        data.extend(16_000u32.to_le_bytes());
+        data.extend([2, 0, 16, 0]);
+        data.extend(b"data");
+        data.extend(size.to_le_bytes());
+        data.extend(std::iter::repeat_n(0u8, size as usize));
+        data
+    }
+
+    #[test]
+    fn the_wait_comes_from_the_sound_that_plays_and_includes_the_output_latency() {
+        let stock = silent_wave(8000);
+        let long = silent_wave(24_000);
+        // O som da pessoa, mais longo que o original, é o que a saída espera.
+        let own = wave_to_play(&stock, Some(&long)).unwrap();
+        assert_eq!(own.duration(), Duration::from_secs(3));
+        assert_eq!(own.time_to_finish(), Duration::from_millis(3150));
+        // Sem arquivo da pessoa, ou com um que não abre, vale o original.
+        for custom in [None, Some(&b"nao e um wav"[..]), Some(&b""[..])] {
+            let wave = wave_to_play(&stock, custom).unwrap();
+            assert_eq!(wave.time_to_finish(), Duration::from_millis(1150), "{custom:?}");
+        }
+        assert!(wave_to_play(b"tambem nao", Some(b"nem este")).is_none());
+    }
+
+    #[test]
+    fn the_custom_file_is_read_from_disk_and_a_missing_one_gives_way_to_the_original() {
+        let folder = tempfile::tempdir().unwrap();
+        let stock = silent_wave(8000);
+        let file = folder.path().join("despedida.wav");
+        std::fs::write(&file, silent_wave(16_000)).unwrap();
+        let own = load_wave(&stock, &file.to_string_lossy()).unwrap();
+        assert_eq!(own.duration(), Duration::from_secs(2));
+        let missing = folder.path().join("sumiu.wav");
+        assert_eq!(load_wave(&stock, &missing.to_string_lossy()).unwrap().duration(), Duration::from_secs(1));
+        assert_eq!(load_wave(&stock, "").unwrap().duration(), Duration::from_secs(1));
+        // O som que vem com o programa abre, e o da despedida cabe no limite da saída.
+        let closing = load_wave(Sound::AppClosed.data(), "").unwrap();
+        assert!(closing.time_to_finish() < GOODBYE_LIMIT);
+    }
+
+    #[test]
+    fn the_exit_waits_for_the_sound_but_never_more_than_the_limit() {
+        let now = Instant::now();
+        let after = |seconds: f64| now + Duration::from_secs_f64(seconds);
+        assert_eq!(time_left(after(1.5), now, GOODBYE_LIMIT), Duration::from_millis(1500));
+        // Um som de 5 segundos espera os mesmos 4 do Python.
+        assert_eq!(time_left(after(5.15), now, GOODBYE_LIMIT), Duration::from_secs(4));
+        // Se o som já acabou, não espera.
+        assert_eq!(time_left(now, after(2.0), GOODBYE_LIMIT), Duration::ZERO);
     }
 
     #[test]

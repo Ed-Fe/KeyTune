@@ -532,11 +532,13 @@ impl App {
         }
     }
 
-    /// O nome da janela: o que está tocando.
+    /// O nome da janela: o que está tocando e, sem nada tocando, a tela que está à vista.
     pub fn refresh_title(&self) {
-        let title = match self.state.borrow().playing().current_label() {
-            Some(name) => format!("KeyTune — {name}"),
-            None => "KeyTune".to_owned(),
+        let visible = self.visible_tab();
+        let title = {
+            let state = self.state.borrow();
+            let screen = state.tabs.get(visible).filter(|tab| tab.is_screen()).map(|tab| tab.playlist.title.as_str());
+            crate::title::window_title(state.playing().current_label(), screen)
         };
         if self.ui.frame.get_title() != title {
             self.ui.frame.set_title(&title);
@@ -565,6 +567,7 @@ impl App {
         }
         // O menu novo nasce com tudo ligado: o que depende do estado volta a refleti-lo.
         crate::autodj::update_menu(self);
+        crate::youtube_menu::menu_rebuilt();
         crate::menu_state::sync(self);
     }
 
@@ -638,6 +641,7 @@ impl App {
         self.save_session();
         self.save_settings();
         self.timers.borrow_mut().clear();
+        // Como no Python: o som de despedida (o da pessoa, se ela escolheu um) toca inteiro, até o limite.
         let goodbye = Instant::now()
             + if self.ending_session.get() { Duration::ZERO } else { self.play_sound(crate::sounds::Sound::AppClosed) };
         // Fechar o MPV pode demorar; a janela some antes.
@@ -670,12 +674,10 @@ impl App {
             keytune_net::youtubejs::stop();
         });
         // O programa que sai corta o som.
-        std::thread::sleep(goodbye.saturating_duration_since(Instant::now()).min(GOODBYE_LIMIT));
+        std::thread::sleep(crate::sounds::time_left(goodbye, Instant::now(), crate::sounds::GOODBYE_LIMIT));
     }
 }
 
-/// Quanto a saída espera pelo som de despedida, no máximo.
-const GOODBYE_LIMIT: Duration = Duration::from_secs(2);
 /// Quanto a saída espera por cada coisa que demora a fechar (o MPV, o Node, o banco).
 pub const CLOSE_LIMIT: Duration = Duration::from_secs(3);
 

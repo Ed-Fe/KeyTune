@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 
 use crate::constants::{DEFAULT_MONITOR_VOLUME, DEFAULT_VOLUME, YOUTUBE_MUSIC_RADIO_RECENT_LIMIT};
 use crate::playlist::Playlist;
-use crate::pyvalue::int;
+use crate::pyvalue::{in_order, int};
 use crate::storage::{read_json, write_json};
 
 pub const FILE_NAME: &str = "session.json";
@@ -15,6 +15,19 @@ pub const FILE_NAME: &str = "session.json";
 pub const RADIO_RECENT_KEY: &str = "youtube_music_radio_recent_video_ids";
 /// O tamanho da janela, que só é gravado com "lembrar tamanho da janela" ligado.
 pub const WINDOW_SIZE_KEY: &str = "window_size";
+
+/// A ordem das chaves no arquivo, a do `payload` de `_save_session` no Python.
+const KEY_ORDER: [&str; 9] = [
+    "selected_tab",
+    "volume",
+    "monitor_volume",
+    "playback_rate",
+    "pitch_semitones",
+    "playlists",
+    "explorer",
+    RADIO_RECENT_KEY,
+    WINDOW_SIZE_KEY,
+];
 
 /// O arquivo inteiro. O que esta versão não usa é regravado como veio.
 #[derive(Debug, Clone, Default)]
@@ -30,8 +43,9 @@ impl Session {
         }
     }
 
+    /// Grava na ordem do Python; o que esta versão não conhece fica depois, como estava.
     pub fn save(&self, folder: &Path) -> io::Result<()> {
-        write_json(&folder.join(FILE_NAME), &Value::Object(self.data.clone()))
+        write_json(&folder.join(FILE_NAME), &Value::Object(in_order(self.data.clone(), &KEY_ORDER)))
     }
 
     fn volume_field(&self, key: &str, default: i64) -> i64 {

@@ -17,6 +17,8 @@ use wxdragon::prelude::*;
 
 use crate::app::{App, Notice};
 
+pub(crate) use components::resources_updating;
+
 pub fn options(pairs: &[(&str, &str)]) -> Vec<(Value, String)> {
     pairs.iter().map(|(value, label)| (Value::from(*value), tr(label))).collect()
 }

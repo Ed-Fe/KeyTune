@@ -4,7 +4,22 @@
 //! gravados por versões antigas. O Python passa cada valor por `bool()`,
 //! `int()` e `str()`; estas funções aceitam e recusam as mesmas coisas.
 
-use serde_json::Value;
+use serde_json::{Map, Value};
+
+/// As chaves de `map` na ordem de `order`, e as que `order` não nomeia depois, como vieram.
+///
+/// O Python grava `session.json` com um `dict` montado numa ordem fixa, e o arquivo é lido por
+/// gente: a mesma ordem mantém os dois programas gravando arquivos que só diferem no conteúdo.
+pub fn in_order(mut map: Map<String, Value>, order: &[&str]) -> Map<String, Value> {
+    let mut sorted = Map::new();
+    for key in order {
+        if let Some(value) = map.shift_remove(*key) {
+            sorted.insert((*key).to_owned(), value);
+        }
+    }
+    sorted.extend(map);
+    sorted
+}
 
 /// `bool(value)`.
 pub fn truthy(value: &Value) -> bool {
@@ -165,6 +180,20 @@ pub fn round1(value: f64) -> f64 {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn keys_come_out_in_the_given_order_and_the_unknown_ones_last() {
+        let map = |value: Value| match value {
+            Value::Object(map) => map,
+            _ => unreachable!(),
+        };
+        let shuffled = map(json!({"c": 3, "x": 24, "a": 1, "y": 25, "b": 2}));
+        let keys = |map: &Map<String, Value>| map.keys().cloned().collect::<Vec<_>>();
+        let sorted = in_order(shuffled, &["a", "b", "c", "ausente"]);
+        assert_eq!(keys(&sorted), ["a", "b", "c", "x", "y"]);
+        assert_eq!(sorted["x"], 24);
+        assert!(in_order(Map::new(), &["a"]).is_empty());
+    }
 
     #[test]
     fn int_follows_python() {

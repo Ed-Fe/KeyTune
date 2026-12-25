@@ -426,6 +426,7 @@ fn bind_window(app: &Rc<App>) {
     app.ui.notebook.on_page_changed(|event| {
         if let (Some(app), Some(tab)) = (current(), event.get_selection().and_then(|tab| usize::try_from(tab).ok())) {
             app.refresh_list(tab);
+            app.refresh_title();
             crate::plugins::tab_changed(tab);
         }
     });
@@ -440,7 +441,8 @@ fn bind_window(app: &Rc<App>) {
             let confirm = app.state.borrow().settings.bool("confirm_on_exit") && !app.ending_session.get();
             if confirm && !app.is_closing() {
                 let text = tr("Deseja realmente sair do KeyTune?");
-                if !crate::dialogs::confirm(&app.ui.frame, "KeyTune", &text) {
+                // Como no Python: o título é "Confirmar saída" e o Enter responde Não.
+                if !crate::dialogs::confirm_no(&app.ui.frame, &tr("Confirmar saída"), &text) {
                     if let WindowEventData::General(event) = &event {
                         event.veto();
                     }
