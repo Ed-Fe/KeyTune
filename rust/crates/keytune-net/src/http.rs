@@ -155,6 +155,22 @@ pub fn download(
     })
 }
 
+/// Envia um formulário e lê JSON. Não segue para outro endereço e não repete o
+/// envio: um tempo esgotado pode ter gravado o pedido, e repetir o duplicaria.
+/// Os campos vazios ficam de fora.
+pub(crate) fn post_form(url: &str, fields: &[(&str, &str)]) -> Result<Value> {
+    let pairs: Vec<String> = fields
+        .iter()
+        .filter(|(_, value)| !value.trim().is_empty())
+        .map(|(name, value)| format!("{}={}", encode(name), encode(value.trim())))
+        .collect();
+    let mut request = agent().post(url).config().max_redirects(0).build().header("Accept", "application/json");
+    request = request.header("Content-Type", "application/x-www-form-urlencoded");
+    let mut response = request.send(pairs.join("&").as_bytes())?;
+    let bytes = response.body_mut().with_config().limit(MAX_JSON_BYTES).read_to_vec()?;
+    serde_json::from_slice(&bytes).map_err(|error| Error::Unreadable(error.to_string()))
+}
+
 /// Envia JSON e lê JSON, com os cabeçalhos dados. Não segue para outro endereço:
 /// os cabeçalhos podem levar a sessão da pessoa.
 pub(crate) fn post_json(url: &str, headers: &[(&str, String)], body: &Value) -> Result<Value> {

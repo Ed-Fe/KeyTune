@@ -27,6 +27,8 @@ use crate::dialogs;
 use crate::keys::Key;
 use crate::sounds::Sound;
 
+mod radio_actions;
+
 /// Quantos episódios a lista de novidades mostra.
 const NEW_EPISODES: usize = 200;
 const PARALLEL_FEEDS: usize = 6;
@@ -48,6 +50,7 @@ enum Folder {
     States { code: String, name: String },
     Tags,
     Languages,
+    Language(crate::radio_language::Merged),
     Stations(radio::Query),
     Subscriptions,
     NewEpisodes,
@@ -147,6 +150,7 @@ impl Item {
                     Folder::Stations(radio::Query::State { state, .. }) => tr!("Rádios de {place}", place = state),
                     Folder::Stations(radio::Query::Tag(tag)) => tr!("Gênero {name}", name = tag),
                     Folder::Stations(radio::Query::Language(name)) => tr!("Idioma {name}", name = name),
+                    Folder::Language(language) => tr!("Idioma {name}", name = language.title()),
                     Folder::TopShows(code) if !code.is_empty() && !title.contains(' ') => {
                         tr!("Mais populares em {country}", country = title)
                     }
@@ -342,9 +346,16 @@ fn load(folder: &Folder, start: usize, token: Option<&Token>, local: &Local) -> 
             Page { has_more: page.has_more, items: group_items(page.items, tag), next: None }
         }
         Folder::Languages => {
-            let language = |group: &Group| Folder::Stations(radio::Query::Language(group.name.clone()));
-            Page::whole(group_items(radio::languages().map_err(failed)?, language))
+            // A lista vem inteira: cada idioma aparece uma vez só, com todas as suas grafias.
+            let groups = radio::language_groups().map_err(failed)?;
+            let language = |group| {
+                let merged = crate::radio_language::Merged::new(group);
+                let (title, count) = (merged.title().to_owned(), merged.count_text());
+                Item::folder(Folder::Language(merged), title, count)
+            };
+            Page::whole(groups.into_iter().map(language).collect())
         }
+        Folder::Language(language) => map(language.page(start).map_err(failed)?, station),
         Folder::Stations(query) => map(radio::stations(query, start).map_err(failed)?, station),
         Folder::NewEpisodes => Page::whole(new_episodes(local.subscriptions.clone())?),
         Folder::TopShows(code) => {
@@ -664,6 +675,7 @@ impl App {
             });
             choice
         });
+        let radio_buttons = (kind == Kind::Radio).then(|| radio_actions::add_buttons(&panel, &sizer));
         let header = StaticText::builder(&panel).build();
         let list = ListCtrl::builder(&panel)
             .with_style(ListCtrlStyle::Report | ListCtrlStyle::Virtual | ListCtrlStyle::NoHeader)
@@ -681,6 +693,9 @@ impl App {
         sizer.add(&list, 1, SizerFlag::All | SizerFlag::Expand, 10);
         let actions = Button::builder(&panel).with_label(&tr("&Ações...")).build();
         sizer.add(&actions, 0, SizerFlag::Left | SizerFlag::Bottom, 10);
+        if kind == Kind::Radio {
+            radio_actions::add_help(&panel, &sizer);
+        }
         panel.set_sizer(sizer, true);
 
         let screen = Rc::new(Screen {
@@ -699,6 +714,9 @@ impl App {
         });
         let (app, this) = (self.clone(), screen.clone());
         actions.on_click(move |_| app.show_screen_menu(&this));
+        if let Some(buttons) = radio_buttons {
+            radio_actions::wire_buttons(self, &screen, buttons);
+        }
         let (app, this) = (self.clone(), screen.clone());
         list.on_item_activated(move |_| app.activate(&this, true));
         self.ui.notebook.add_page(&panel, &kind.title(), false, None);
@@ -1380,6 +1398,12 @@ impl App {
                 let favorite = local.favorite_keys.contains(&station.key());
                 let text = if favorite { "Remover das favoritas (Ctrl+D)" } else { "Adicionar às favoritas (Ctrl+D)" };
                 commands.push((tr(text), true, saved));
+                let shown = station.clone();
+                commands.push((tr("Ver detalhes da rádio"), true, Box::new(move |app, _| app.show_station_details(&shown))));
+                let site = station.clone();
+                let text = tr("Abrir o site da rádio no navegador");
+                let open: Command = Box::new(move |app, _| app.open_station_homepage(&site));
+                commands.push((text, !station.homepage.is_empty(), open));
                 let voted = station.clone();
                 let text = tr("Votar nesta rádio no diretório");
                 commands.push((text, !station.station_uuid.is_empty(), Box::new(move |app, _| app.vote(&voted))));
@@ -1407,19 +1431,13 @@ impl App {
             }
             _ => {}
         }
-        if let Some(item @ (Item::Station(_) | Item::Show(_) | Item::Episode(_))) = single {
+        if let Some(item @ (Item::Show(_) | Item::Episode(_))) = single {
             commands.push((tr("Ver detalhes"), true, Box::new(move |app, _| app.show_details(&item))));
         }
-        commands.push((
-            tr("Copiar o endereço (Ctrl+C)"),
-            items.len() == 1,
-            Box::new(|app, screen| app.copy_address(screen)),
-        ));
+        let copy = if screen.kind == Kind::Radio { "Copiar o endereço do stream (Ctrl+C)" } else { "Copiar o endereço (Ctrl+C)" };
+        commands.push((tr(copy), items.len() == 1, Box::new(|app, screen| app.copy_address(screen))));
         match screen.kind {
-            Kind::Radio => {
-                let add: Command = Box::new(|app, screen| app.add_station(screen));
-                commands.push((tr("Adicionar rádio manualmente..."), true, add));
-            }
+            Kind::Radio => radio_actions::extend_menu(self, &mut commands, &local),
             Kind::Podcasts => {
                 let import: Command = Box::new(|app, screen| app.import_opml(screen));
                 commands.push((tr("Importar assinaturas (OPML)..."), true, import));
@@ -1457,22 +1475,6 @@ impl App {
             }
         });
         screen.list.popup_menu(&mut menu, None);
-    }
-
-    /// Cadastra uma rádio que não está no diretório e a leva às favoritas.
-    fn add_station(self: &Rc<Self>, screen: &Rc<Screen>) {
-        let title = tr("Adicionar rádio manualmente");
-        let Some(name) = dialogs::ask_text(&self.ui.frame, &title, &tr("&Nome da rádio"), "") else { return };
-        let Some(address) = dialogs::ask_text(&self.ui.frame, &title, &tr("&Endereço do stream ou M3U"), "") else {
-            return;
-        };
-        match Station::custom(&name, &address) {
-            Some(station) => self.set_station_favorite(screen, &station, true),
-            None => {
-                let text = tr("Não foi possível reconhecer este endereço como um stream de rádio válido.");
-                dialogs::warn(&self.ui.frame, &tr("Endereço inválido"), &text);
-            }
-        }
     }
 
     fn import_opml(self: &Rc<Self>, screen: &Rc<Screen>) {

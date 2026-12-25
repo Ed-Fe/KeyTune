@@ -150,6 +150,19 @@ impl Form {
         self.0.iter().any(|(_, control)| matches!(control, Control::Switch(name, _) if *name == list))
     }
 
+    /// Leva o foco ao campo `key`. `false` se não há um campo com essa chave.
+    pub fn focus(&self, key: &str) -> bool {
+        let Some((_, control)) = self.0.iter().find(|(known, _)| *known == key) else { return false };
+        match control {
+            Control::Check(control) => control.set_focus(),
+            Control::Number(control) => control.set_focus(),
+            Control::Text(control, _) => control.set_focus(),
+            Control::Choice(control, _) => control.set_focus(),
+            Control::Switch(..) => return false,
+        }
+        true
+    }
+
     /// Um campo que não se aplica fica desligado, nunca some.
     pub fn enable(&self, key: &str, enabled: bool) {
         for (_, control) in self.0.iter().filter(|(name, _)| *name == key) {
@@ -302,6 +315,16 @@ pub fn ask(
     question: &Question,
     read: &dyn Fn(&str) -> Value,
 ) -> Option<Vec<(&'static str, Value)>> {
+    ask_focused(parent, question, read, "")
+}
+
+/// Como [`ask`], com o foco no campo `focus` (a chave dele); vazia, no primeiro.
+pub fn ask_focused(
+    parent: &dyn WxWidget,
+    question: &Question,
+    read: &dyn Fn(&str) -> Value,
+    focus: &str,
+) -> Option<Vec<(&'static str, Value)>> {
     let dialog = dialogs::new_dialog(parent, &question.title, 620, 640);
     let sizer = BoxSizer::builder(Orientation::Vertical).build();
     if !question.intro.is_empty() {
@@ -322,7 +345,9 @@ pub fn ask(
     let shown = form.clone();
     form.on_change(Rc::new(move || refresh(&shown)));
     refresh(&form);
-    page.set_focus();
+    if !form.focus(focus) {
+        page.set_focus();
+    }
     dialog.centre();
     let values = (dialog.show_modal() == ID_OK).then(|| form.values());
     dialog.destroy();
