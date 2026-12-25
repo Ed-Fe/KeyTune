@@ -16,6 +16,7 @@ impl App {
     /// Liga cada parte. Roda depois que a janela já responde às teclas.
     pub fn start_extras(self: &Rc<Self>) {
         crate::autodj::start(self);
+        crate::menu_state::start(self);
         crate::plugins::start(self);
         crate::yt_details::start(self);
         crate::yt_live::start(self);

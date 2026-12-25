@@ -5,6 +5,7 @@
 //! que fazer, dizem isso em voz alta. Nada aqui fala nem muda o foco.
 
 use std::cell::RefCell;
+use std::rc::Rc;
 
 use keytune_core::media::is_remote;
 use keytune_tasks::convert::kind_of;
@@ -181,6 +182,24 @@ fn restore_into(bar: &MenuBar, suspended: &mut Vec<Id>) {
 fn restore(app: &App) {
     let Some(bar) = app.ui.frame.get_menu_bar() else { return };
     SUSPENDED.with(|suspended| restore_into(&bar, &mut suspended.0.borrow_mut()));
+}
+
+/// Põe o item que vale o tempo todo (o que cancela o temporizador) de acordo com o estado, sem
+/// esperar um menu abrir: o atalho dele só funciona com o item ligado.
+pub fn sync(app: &App) {
+    let Ok(state) = app.state.try_borrow() else { return };
+    let wanted = state.sleep_timer.is_some();
+    drop(state);
+    let (Some(bar), Some(id)) = (app.ui.frame.get_menu_bar(), crate::menu::id_for(PERSISTENT)) else { return };
+    if bar.is_item_enabled(id) != wanted {
+        bar.enable_item(id, wanted);
+    }
+}
+
+/// Chamada uma vez, depois que a janela já responde às teclas.
+pub fn start(app: &Rc<App>) {
+    sync(app);
+    app.every(500, |app| sync(app));
 }
 
 /// Liga a disponibilidade dos itens à abertura e ao fechamento dos menus.
