@@ -34,9 +34,9 @@ Python e conferência com conta ou leitor de tela:
   aba; os capítulos escolhidos guardam só o último por vídeo (o Python guarda uma fila);
   vídeos do YouTube nunca passam por crossfade (o endereço precisa ser localizado antes).
 - **Menus**: falta desligar os itens do YouTube Music enquanto uma operação está em
-  andamento e esconder "KeyTube por aba" conforme a conta. "Parado." some da barra de
-  status em 6 s, e no Python fica (`playback.rs:433`); o AutoDJ usa 6 s, e o Python 7 s.
-  `source_of` trata `ftp://` e `file://` como fluxo, e o Python como local. A ordem das
+  andamento e esconder "KeyTube por aba" conforme a conta. "Parado." já está na lista
+  das mensagens que ficam na barra de status (falta só ver isso com o programa aberto); o
+  AutoDJ usa 6 s, e o Python 7 s. `source_of` trata `ftp://` e `file://` como fluxo, e o Python como local. A ordem das
   chaves do `session.json` difere (o conteúdo é o mesmo).
 - **Rádios**: cada faixa tocada do YouTube Music ainda não entra nas rádios recentes; só
   o início da rádio grava a semente.
@@ -49,11 +49,10 @@ Python e conferência com conta ou leitor de tela:
   expõe o cache do demuxer); o tempo limite do crossfade não vale enquanto uma mistura do
   AutoDJ espera a hora marcada; a automação de graves e médios do AutoDJ não foi portada
   (hoje vale 0). O título da janela com uma tela à vista mostra só a mídia que toca.
-- **Letras**: falta o plano B do YouTube Music (letra simples) e o cabeçalho "[LRCLIB,
-  sincronizada: título - artista]" que o Python põe antes da letra.
+- **Letras**: falta o plano B do YouTube Music (letra simples): o Rust só consulta o
+  LRCLIB. O cabeçalho "[LRCLIB, sincronizada: título - artista]" já vem antes da letra.
 - **Podcasts e outros pequenos**: o som de despedida personalizado espera a duração do
-  som embutido; se gravar as tags quebrar, o player pausado não volta a tocar sozinho; a
-  busca de trechos do SponsorBlock não tenta de novo; pequenas diferenças em podcasts
+  som embutido; a busca de trechos do SponsorBlock não tenta de novo; pequenas diferenças em podcasts
   (tipo MIME em minúsculas, limite de episódios novos, `dateCreated` do OPML, feed vazio
   aceito).
 - **Plugins**: os que rodam dentro do processo do player (janelas próprias do wxPython)

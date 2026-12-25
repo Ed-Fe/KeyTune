@@ -10,7 +10,7 @@ use keytune_core::tr;
 use keytune_tasks::tags::{self, ARTIST, Changes, Cover, CoverChange, Edited, TITLE, TRACK, Tags};
 use wxdragon::prelude::*;
 
-use crate::app::{App, Attempt, Notice};
+use crate::app::{App, Attempt, Notice, current};
 use crate::background::Release;
 use crate::dialogs;
 use crate::tasks::Chosen;
@@ -383,11 +383,19 @@ impl App {
             plan.into_iter().map(write).collect::<Vec<_>>()
         };
         let release = Release::app(|app| app.editing_tags.set(false));
+        // Se a gravação quebrar, a resposta é solta sem rodar e o guarda ainda põe a faixa de volta.
+        let resume = resume.map(|resume| {
+            Release::new(move || {
+                if let Some(app) = current() {
+                    app.resume_after_writing(&resume);
+                }
+            })
+        });
         self.in_background("tags", work, move |app, results| {
             release.now();
             app.finish_tags(files, results);
             if let Some(resume) = resume {
-                app.resume_after_writing(&resume);
+                resume.now();
             }
         });
         true

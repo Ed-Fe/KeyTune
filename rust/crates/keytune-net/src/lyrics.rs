@@ -1,6 +1,8 @@
 //! Letras pelo LRCLIB (<https://lrclib.net>).
 
+use keytune_core::i18n::tr;
 use keytune_core::lrc::{self, Line};
+use keytune_core::tr;
 use serde_json::Value;
 
 use crate::http::{self, Error, Result};
@@ -9,11 +11,27 @@ const API: &str = "https://lrclib.net/api";
 /// A diferença de duração que o próprio LRCLIB aceita.
 const TOLERANCE_SECONDS: f64 = 2.0;
 
+/// As linhas do cabeçalho de origem escrito antes da letra (a linha e uma em branco). Com a letra
+/// sincronizada, o verso `i` é a linha `HEADER_LINES + i` do texto.
+pub const HEADER_LINES: usize = 2;
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Lyrics {
-    /// Os versos vêm vazios quando a letra não acompanha a música.
+    /// O texto já traz o cabeçalho de origem. Os versos vêm vazios quando a letra não acompanha a
+    /// música.
     Text(String, Vec<Line>),
     Instrumental,
+}
+
+/// "[LRCLIB, sincronizada: Título - Artista]" e uma linha em branco antes da letra, como no Python.
+fn with_header(source: &str, record: &Value, lyrics: &str) -> String {
+    let name = |key: &str| {
+        let name = record.get(key).and_then(Value::as_str).map(str::trim).filter(|name| !name.is_empty());
+        name.map_or_else(|| tr("Desconhecido"), str::to_owned)
+    };
+    let header =
+        tr!("[{source}: {title} - {artist}]", source = source, title = name("trackName"), artist = name("artistName"));
+    format!("{header}\n\n{lyrics}")
 }
 
 /// As palavras que marcam um enfeite de título de vídeo, como "(Clipe Oficial)".
@@ -65,9 +83,10 @@ fn read(record: &Value) -> Option<Lyrics> {
     // Com tempos, uma linha do texto é um verso: assim o cursor pode acompanhar.
     if lines.iter().any(|line| !line.text.is_empty()) {
         let text = lines.iter().map(|line| line.text.as_str()).collect::<Vec<_>>().join("\n");
-        return Some(Lyrics::Text(text, lines));
+        return Some(Lyrics::Text(with_header(&tr("LRCLIB, sincronizada"), record, &text), lines));
     }
-    Some(Lyrics::Text(field("plainLyrics")?.to_owned(), Vec::new()))
+    let plain = field("plainLyrics")?;
+    Some(Lyrics::Text(with_header(&tr("LRCLIB"), record, plain), Vec::new()))
 }
 
 fn best(records: &Value, seconds: f64) -> Option<Lyrics> {
@@ -141,6 +160,13 @@ mod tests {
     }
 
     #[test]
+    fn writes_the_source_header_with_the_names_of_the_record() {
+        let record = json!({"trackName": " Canção ", "artistName": "Ana", "plainLyrics": "oi"});
+        assert_eq!(read(&record), Some(Lyrics::Text("[LRCLIB: Canção - Ana]\n\noi".into(), Vec::new())));
+        assert_eq!(HEADER_LINES, with_header("x", &record, "").matches('\n').count());
+    }
+
+    #[test]
     fn prefers_the_right_duration_and_drops_times() {
         let records = json!([
             {"duration": 100.0, "plainLyrics": "errada"},
@@ -148,10 +174,12 @@ mod tests {
             {"duration": 200.0, "instrumental": true}
         ]);
         let lines = lrc::parse("[00:01]linha um\n[00:02][00:09]linha dois");
-        assert_eq!(best(&records, 200.0), Some(Lyrics::Text("linha um\nlinha dois\nlinha dois".into(), lines)));
+        let synced = "[LRCLIB, sincronizada: Desconhecido - Desconhecido]\n\nlinha um\nlinha dois\nlinha dois";
+        assert_eq!(best(&records, 200.0), Some(Lyrics::Text(synced.into(), lines)));
         // Sem saber a duração, a sincronizada vale mais; com ela, só entre as que combinam.
         assert_eq!(best(&records, 0.0), best(&records, 200.0));
-        assert_eq!(best(&records, 100.0), Some(Lyrics::Text("errada".into(), Vec::new())));
+        let plain = "[LRCLIB: Desconhecido - Desconhecido]\n\nerrada";
+        assert_eq!(best(&records, 100.0), Some(Lyrics::Text(plain.into(), Vec::new())));
         assert_eq!(best(&json!({"erro": 1}), 0.0), None);
     }
 }

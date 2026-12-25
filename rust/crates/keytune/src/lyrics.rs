@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use keytune_core::i18n::tr;
 use keytune_core::lrc::{self, Line};
 use keytune_core::tr;
-use keytune_net::lyrics::{self, Lyrics};
+use keytune_net::lyrics::{self, HEADER_LINES, Lyrics};
 use wxdragon::prelude::*;
 
 use crate::app::{App, Notice};
@@ -265,7 +265,8 @@ impl App {
         };
         // Com a pessoa lendo linha a linha, o cursor é dela.
         if !ui.text.has_focus() || !speak {
-            let start = ui.text.xy_to_position(0, at as i64);
+            // O texto começa pelo cabeçalho de origem, e os versos só depois dele.
+            let start = ui.text.xy_to_position(0, (HEADER_LINES + at) as i64);
             if start >= 0 {
                 ui.text.set_insertion_point(start);
             }
