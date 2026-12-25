@@ -5,13 +5,11 @@
 use std::fs;
 use std::path::Path;
 
-/// Frases que só existem na versão em Rust.
-const ONLY_HERE: &[&str] = &[
-    "Este plugin roda dentro do processo do player e só funciona na versão em Python do KeyTune.",
-    "Esta função ainda não está na versão em Rust.",
-    "Só na versão em Python",
-    "Não foi possível encontrar o Python 3.10 ou mais novo. Instale o Python, ou indique o programa na variável de ambiente KEYTUNE_PYTHON, para usar plugins em Python.",
-];
+/// Frases que só existem na versão em Rust, a mesma lista de `rust/tools/check_texts.py`.
+fn only_here() -> Vec<String> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/only_here.json");
+    serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
+}
 
 /// Lê um texto entre aspas a partir de `source[start..]` (o `"` de abertura já passou).
 fn string_literal(source: &str, start: usize) -> Option<(String, usize)> {
@@ -79,6 +77,7 @@ fn every_text_exists_in_the_python_catalog() {
     let template = fs::read_to_string(root.join("../../../locale/keytune.pot")).unwrap();
     let mut files = Vec::new();
     rust_files(&root.join("src"), &mut files);
+    let only_here = only_here();
     let mut missing = Vec::new();
     for path in files {
         for text in texts_in(&fs::read_to_string(&path).unwrap()) {
@@ -91,7 +90,7 @@ fn every_text_exists_in_the_python_catalog() {
                     "\"{}",
                     &quoted[..quoted.char_indices().nth(40).map_or(quoted.len(), |(index, _)| index)]
                 ));
-            if !text.is_empty() && !known && !multiline && !ONLY_HERE.contains(&text.as_str()) {
+            if !text.is_empty() && !known && !multiline && !only_here.contains(&text) {
                 missing.push(format!("{}: {text}", path.file_name().unwrap().to_string_lossy()));
             }
         }

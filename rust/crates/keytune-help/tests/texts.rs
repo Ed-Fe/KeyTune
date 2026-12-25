@@ -1,16 +1,19 @@
 //! Confere se cada texto da ajuda existe no catálogo de tradução do programa em Python.
 //!
-//! Faz o mesmo que `rust/tools/check_texts.py`, que só olha as pastas `keytune` e
-//! `keytune-net`: um texto fora do catálogo não tem tradução e, em geral, quer
-//! dizer que a frase ficou diferente da original.
+//! Faz o mesmo que `rust/tools/check_texts.py`, com a mesma lista de frases que só
+//! existem em Rust (`rust/tools/only_here.json`): um texto fora do catálogo não
+//! tem tradução e, em geral, quer dizer que a frase ficou diferente da original.
 
 use std::collections::HashSet;
 use std::path::Path;
 
 use regex::Regex;
 
-/// Frases que só existem na versão em Rust.
-const ONLY_HERE: [&str; 0] = [];
+/// Frases que só existem na versão em Rust, a mesma lista de `check_texts.py`.
+fn only_here() -> HashSet<String> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/only_here.json");
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
 
 fn unescape(text: &str) -> String {
     let mut result = String::new();
@@ -45,6 +48,7 @@ fn catalog() -> HashSet<String> {
 fn every_text_of_the_help_is_in_the_catalog() {
     let known = catalog();
     assert!(known.len() > 1000);
+    let only_here = only_here();
     let call = Regex::new(r#"\b(?:tr|trn|tr!)\(\s*"((?:[^"\\]|\\.)*)"(?:\s*,\s*"((?:[^"\\]|\\.)*)")?"#).unwrap();
     let mut missing = Vec::new();
     let mut checked = 0;
@@ -61,7 +65,7 @@ fn every_text_of_the_help_is_in_the_catalog() {
             {
                 let text = unescape(&text);
                 checked += 1;
-                if !text.is_empty() && !known.contains(&text) && !ONLY_HERE.contains(&text.as_str()) {
+                if !text.is_empty() && !known.contains(&text) && !only_here.contains(&text) {
                     missing.push(format!("{}: {text:?}", file.file_name().to_string_lossy()));
                 }
             }
