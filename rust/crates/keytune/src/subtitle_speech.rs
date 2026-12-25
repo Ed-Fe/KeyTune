@@ -5,10 +5,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use keytune_core::i18n::tr;
-use keytune_core::media::is_remote;
 use keytune_core::paths::same_media;
 use keytune_core::settings::Settings;
 use keytune_net::radio;
+use keytune_update::links::is_youtube_link;
 use wxdragon::prelude::*;
 
 use crate::app::{App, Notice};
@@ -93,15 +93,56 @@ pub enum Source {
     Local,
 }
 
+/// Os começos que o Python chama de endereço de transmissão (`_STREAM_PREFIXES`). Só estes: um
+/// `ftp://` ou `file://` (e qualquer outro começo) é tratado como arquivo local.
+const STREAM_PREFIXES: [&str; 5] = ["http://", "https://", "mms://", "rtsp://", "rtmp://"];
+
+fn is_stream_url(path: &str) -> bool {
+    let path = path.trim().to_lowercase();
+    STREAM_PREFIXES.iter().any(|prefix| path.starts_with(prefix))
+}
+
+/// Uma rádio online: um endereço de transmissão com a marca da rádio (`is_radio_media`).
+fn is_radio(path: &str) -> bool {
+    path.trim().to_lowercase().contains(radio::MARK) && is_stream_url(path)
+}
+
+/// O que fica entre `//` e a próxima `/`, `?` ou `#`, como o `urlparse` do Python o devolve:
+/// com usuário e porta, se houver.
+fn netloc(address: &str) -> Option<&str> {
+    let after_scheme = match address.find(':') {
+        Some(at)
+            if at > 0
+                && address.as_bytes()[0].is_ascii_alphabetic()
+                && address[..at].chars().all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c)) =>
+        {
+            &address[at + 1..]
+        }
+        _ => address,
+    };
+    let rest = after_scheme.strip_prefix("//")?;
+    Some(&rest[..rest.find(['/', '?', '#']).unwrap_or(rest.len())])
+}
+
+/// Um endereço do YouTube ou do YouTube Music, ou a origem `ytmusic://` de uma playlist
+/// (`is_youtube_music_media`).
+fn is_youtube_music_media(path: &str) -> bool {
+    let path = path.trim();
+    let host = netloc(path).unwrap_or_default().to_lowercase();
+    matches!(host.as_str(), "music.youtube.com" | "www.youtube.com" | "youtube.com" | "m.youtube.com" | "youtu.be")
+        || path.to_lowercase().starts_with("ytmusic://")
+}
+
+/// De onde vem o item, na mesma ordem de perguntas do Python (`_subtitle_source_kind`).
 pub fn source_of(path: &str) -> Source {
     let path = path.trim();
     if path.is_empty() {
         Source::None
-    } else if path.contains(radio::MARK) {
+    } else if is_radio(path) {
         Source::Radio
-    } else if keytune_core::bookmarks::youtube_video_id(path).is_some() {
+    } else if is_youtube_music_media(path) || is_youtube_link(path) {
         Source::Youtube
-    } else if is_remote(path) || path.contains("://") {
+    } else if is_stream_url(path) {
         Source::Stream
     } else {
         Source::Local
@@ -128,7 +169,7 @@ impl App {
     pub fn speak_subtitle(&self, load: u64, text: &str) {
         let (wanted, interrupt) = {
             let state = self.state.borrow();
-            let local = state.playing().current_path().is_some_and(|path| !is_remote(path));
+            let local = state.playing().current_path().is_some_and(|path| source_of(path) == Source::Local);
             let settings = &state.settings;
             let wanted = local && settings.bool("read_subtitles") && settings.bool("announcements_enabled");
             (wanted, settings.bool("subtitle_speech_interrupt"))
@@ -269,5 +310,72 @@ mod tests {
             "A leitura de legendas vale para um arquivo local. Esta é uma rádio."
         );
         assert_eq!(unavailable_message(Source::None), "Nenhuma mídia local está em reprodução.");
+    }
+
+    /// O Python só chama de transmissão o que começa com um destes (`_subtitle_source_kind`):
+    /// `ftp://` e `file://` são arquivos para ele, e assim também aqui.
+    #[test]
+    fn only_the_five_stream_prefixes_are_streams_and_everything_else_is_local() {
+        for address in [
+            "http://a.com/a.mp3",
+            "https://a.com/a.mp3",
+            "mms://a.com/a",
+            "rtsp://a.com/a",
+            "rtmp://a.com/a",
+            "HTTPS://A.COM/A",
+        ] {
+            assert_eq!(source_of(address), Source::Stream, "{address}");
+        }
+        for address in [
+            "ftp://a.com/a.srt",
+            "file:///C:/Filmes/a.mkv",
+            "FILE:///C:/a.mkv",
+            "rede://pasta/a.mp3",
+            "C:\\Filmes\\a.mkv",
+            "a.mp3",
+        ] {
+            assert_eq!(source_of(address), Source::Local, "{address}");
+        }
+        // O que tem espaços nas pontas vale como sem eles.
+        assert_eq!(source_of("  https://a.com/a.mp3 "), Source::Stream);
+        assert_eq!(source_of("   "), Source::None);
+    }
+
+    #[test]
+    fn the_radio_mark_only_counts_on_a_stream_address() {
+        assert_eq!(source_of("http://a.com/s#keytune-radio=x"), Source::Radio);
+        assert_eq!(source_of("RTMP://a.com/s#KEYTUNE-RADIO=x"), Source::Radio);
+        // Sem endereço de transmissão a marca não faz dele uma rádio (`is_radio_media`).
+        assert_eq!(source_of("ftp://a.com/s#keytune-radio=x"), Source::Local);
+        assert_eq!(source_of("C:\\a.mp3#keytune-radio=x"), Source::Local);
+    }
+
+    #[test]
+    fn youtube_is_told_by_the_host_or_the_ytmusic_origin_before_the_stream_prefix() {
+        for address in [
+            "https://music.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://www.youtube.com/playlist?list=PL123",
+            "https://youtu.be/dQw4w9WgXcQ",
+            "https://m.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://www.youtube.com:443/watch?v=dQw4w9WgXcQ",
+            "ytmusic://playlist/PL123",
+            "YTMUSIC://mix/RD123",
+        ] {
+            assert_eq!(source_of(address), Source::Youtube, "{address}");
+        }
+        // O host de um canal ou de outro site não muda de tipo por causa do nome.
+        assert_eq!(source_of("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"), Source::Stream);
+        assert_eq!(source_of("https://exemplo.com/youtube.com/a.mp3"), Source::Stream);
+    }
+
+    #[test]
+    fn the_netloc_is_cut_like_python_urlparse() {
+        assert_eq!(netloc("https://Www.YouTube.com/watch?v=1"), Some("Www.YouTube.com"));
+        assert_eq!(netloc("https://user@host:8080?x=1"), Some("user@host:8080"));
+        assert_eq!(netloc("//host/path"), Some("host"));
+        assert_eq!(netloc("file:///C:/a.mkv"), Some(""));
+        assert_eq!(netloc("C:\\Filmes\\a.mkv"), None);
+        assert_eq!(netloc("a.mp3"), None);
+        assert_eq!(netloc("1http://host/x"), None);
     }
 }
