@@ -532,15 +532,6 @@ impl Settings {
         let corrected = apply(&entry.rule, &entry.default, self.values.get(key), &self.values);
         self.values.insert(key.to_owned(), corrected);
     }
-
-    /// Põe um caminho no começo de uma lista de recentes.
-    pub fn push_recent(&mut self, key: &str, path: &str) {
-        let mut items = self.list(key);
-        items.retain(|item| item != path);
-        items.insert(0, path.to_owned());
-        items.truncate(crate::constants::RECENT_ITEMS_LIMIT);
-        self.set(key, items);
-    }
 }
 
 #[cfg(test)]

@@ -60,6 +60,103 @@ pub fn file_key(path: &str) -> String {
     if cfg!(windows) { full.replace('/', "\\").to_lowercase() } else { full }
 }
 
+/// Se os dois caminhos são a mesma mídia (`_media_paths_match`): um endereço só muda se as letras
+/// mudarem além da caixa; um arquivo, pela chave de [`file_key`]. Vazio só combina com vazio.
+pub fn same_media(first: &str, second: &str) -> bool {
+    let key = |path: &str| {
+        let path = path.trim();
+        if path.is_empty() {
+            String::new()
+        } else if path.contains("://") {
+            path.to_lowercase()
+        } else {
+            file_key(path)
+        }
+    };
+    key(first) == key(second)
+}
+
+/// `os.path.expandvars` do Windows (`ntpath.expandvars`): troca `%NOME%`, `$NOME` e `${NOME}` pelo valor da
+/// variável de ambiente. Uma variável que não existe fica como está, e nada muda entre aspas simples.
+pub fn expand_vars(text: &str) -> String {
+    expand_vars_with(text, |name| {
+        // O Windows não aceita nome vazio nem com "=", e o `var` não gosta deles.
+        if name.is_empty() || name.contains(['=', '\0']) { None } else { env::var(name).ok() }
+    })
+}
+
+/// [`expand_vars`] com a busca da variável nas mãos de quem chama.
+pub fn expand_vars_with(text: &str, lookup: impl Fn(&str) -> Option<String>) -> String {
+    if !text.contains(['$', '%']) {
+        return text.to_owned();
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let mut result = String::new();
+    let mut index = 0;
+    while index < chars.len() {
+        let character = chars[index];
+        let next = chars.get(index + 1).copied();
+        match character {
+            '\'' => match chars[index + 1..].iter().position(|other| *other == '\'') {
+                Some(offset) => {
+                    result.extend(&chars[index..=index + 1 + offset]);
+                    index += 1 + offset;
+                }
+                None => {
+                    result.extend(&chars[index..]);
+                    index = chars.len() - 1;
+                }
+            },
+            '%' if next == Some('%') => {
+                result.push('%');
+                index += 1;
+            }
+            '%' => match chars[index + 1..].iter().position(|other| *other == '%') {
+                Some(offset) => {
+                    let name: String = chars[index + 1..index + 1 + offset].iter().collect();
+                    result.push_str(&lookup(&name).unwrap_or_else(|| format!("%{name}%")));
+                    index += 1 + offset;
+                }
+                None => {
+                    result.extend(&chars[index..]);
+                    index = chars.len() - 1;
+                }
+            },
+            '$' if next == Some('$') => {
+                result.push('$');
+                index += 1;
+            }
+            '$' if next == Some('{') => match chars[index + 2..].iter().position(|other| *other == '}') {
+                Some(offset) => {
+                    let name: String = chars[index + 2..index + 2 + offset].iter().collect();
+                    result.push_str(&lookup(&name).unwrap_or_else(|| format!("${{{name}}}")));
+                    index += 2 + offset;
+                }
+                None => {
+                    result.extend(&chars[index..]);
+                    index = chars.len() - 1;
+                }
+            },
+            '$' => {
+                let mut name = String::new();
+                index += 1;
+                while let Some(letter) = chars.get(index).filter(|c| c.is_ascii_alphanumeric() || **c == '_' || **c == '-') {
+                    name.push(*letter);
+                    index += 1;
+                }
+                result.push_str(&lookup(&name).unwrap_or_else(|| format!("${name}")));
+                // O que parou o nome ainda precisa ser lido.
+                if index < chars.len() {
+                    index -= 1;
+                }
+            }
+            other => result.push(other),
+        }
+        index += 1;
+    }
+    result
+}
+
 /// A pasta onde está o programa em execução.
 pub fn program_dir() -> Option<PathBuf> {
     Some(env::current_exe().ok()?.parent()?.to_path_buf())
@@ -133,6 +230,71 @@ pub fn portable_storage_warning() -> Option<(PathBuf, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Os resultados vêm de `ntpath.expandvars` (Python 3.13) com este ambiente.
+    #[test]
+    fn variables_are_expanded_like_python_does_on_windows() {
+        let lookup = |name: &str| {
+            let name = name.to_uppercase();
+            [("MUSICA", "D:\\Sons"), ("A-B", "x"), ("NOME", "Álbum"), ("VAZIA", "")]
+                .into_iter()
+                .find_map(|(key, value)| (key == name).then(|| value.to_owned()))
+        };
+        for (text, expected) in [
+            ("%MUSICA%\\a.mp3", "D:\\Sons\\a.mp3"),
+            ("%musica%\\a.mp3", "D:\\Sons\\a.mp3"),
+            ("%DESCONHECIDA%\\a.mp3", "%DESCONHECIDA%\\a.mp3"),
+            ("100%%\\a.mp3", "100%\\a.mp3"),
+            ("50% de %MUSICA%", "50% de %MUSICA%"),
+            ("%MUSICA\\a.mp3", "%MUSICA\\a.mp3"),
+            ("$MUSICA\\a.mp3", "D:\\Sons\\a.mp3"),
+            ("${MUSICA}\\a.mp3", "D:\\Sons\\a.mp3"),
+            ("${MUSICA\\a.mp3", "${MUSICA\\a.mp3"),
+            ("$DESCONHECIDA\\a.mp3", "$DESCONHECIDA\\a.mp3"),
+            ("$$MUSICA", "$MUSICA"),
+            ("$", "$"),
+            ("a$", "a$"),
+            ("%", "%"),
+            ("'%MUSICA%'\\a", "'%MUSICA%'\\a"),
+            ("'%MUSICA%", "'%MUSICA%"),
+            ("x'y%MUSICA%'z%MUSICA%", "x'y%MUSICA%'zD:\\Sons"),
+            ("%A-B%", "x"),
+            ("$A-B\\z", "x\\z"),
+            ("%NOME%\\b", "Álbum\\b"),
+            ("%VAZIA%\\b", "\\b"),
+            ("%%MUSICA%%", "%MUSICA%"),
+            ("sem variavel.mp3", "sem variavel.mp3"),
+            ("${DESC}", "${DESC}"),
+            ("%MUSICA%%NOME%", "D:\\SonsÁlbum"),
+            ("$NOME.mp3", "Álbum.mp3"),
+            ("$NOME-x", "$NOME-x"),
+            ("%MUSICA%\\%NOME%\\f.mp3", "D:\\Sons\\Álbum\\f.mp3"),
+        ] {
+            assert_eq!(expand_vars_with(text, lookup), expected, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_real_variable_is_found_and_odd_names_are_safe() {
+        assert_eq!(expand_vars("%=%"), "%=%");
+        assert_eq!(expand_vars("${}"), "${}");
+        assert_eq!(expand_vars("$"), "$");
+        let (name, _) = env::vars().find(|(name, value)| !name.is_empty() && !name.contains('=') && !value.is_empty() && name.is_ascii() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')).unwrap();
+        assert_eq!(expand_vars(&format!("%{name}%")), env::var(&name).unwrap());
+    }
+
+    #[test]
+    fn the_same_media_may_be_written_in_other_ways() {
+        assert!(same_media("https://Youtu.be/ABC", "  https://youtu.be/abc "));
+        assert!(!same_media("https://youtu.be/abc", "https://youtu.be/abd"));
+        assert!(same_media("", "  "));
+        assert!(!same_media("", "a.mp3"));
+        assert!(same_media("pasta/./a.mp3", "pasta/a.mp3"));
+        assert!(same_media("pasta/x/../a.mp3", "pasta/a.mp3"));
+        assert!(!same_media("pasta/a.mp3", "pasta/b.mp3"));
+        #[cfg(windows)]
+        assert!(same_media(r"C:\Musica\A.MP3", "c:/musica/a.mp3"));
+    }
 
     #[test]
     fn names() {

@@ -8,6 +8,8 @@ pub const LARGE_SEEK_STEP_MS: i64 = 60_000;
 pub const PLAYBACK_RESTART_THRESHOLD_MS: i64 = 3_000;
 pub const MAX_CROSSFADE_SECONDS: i64 = 12;
 pub const RECENT_ITEMS_LIMIT: usize = 10;
+/// Quantas faixas a rádio do YouTube Music lembra para não repetir.
+pub const YOUTUBE_MUSIC_RADIO_RECENT_LIMIT: usize = 200;
 
 pub const REPEAT_OFF: &str = "off";
 pub const REPEAT_ONE: &str = "one";

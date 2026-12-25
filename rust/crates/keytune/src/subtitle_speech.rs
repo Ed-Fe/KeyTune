@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use keytune_core::i18n::tr;
 use keytune_core::media::is_remote;
+use keytune_core::paths::same_media;
 use keytune_core::settings::Settings;
 use keytune_net::radio;
 use wxdragon::prelude::*;
@@ -186,13 +187,16 @@ impl App {
         let (current, tracks) = {
             let state = self.state.borrow();
             let current = state.playing().current_path().unwrap_or_default().to_owned();
-            let loaded = state.player().path.unwrap_or_default();
-            let tracks = state.player().tracks.iter().filter(|track| track.kind == "sub").count();
-            (current.clone(), (source_of(&current) == Source::Local && loaded == current).then_some(tracks))
+            let player = state.player();
+            let loaded = player.path.as_deref().is_some_and(|loaded| same_media(loaded, &current));
+            let tracks = player.tracks.iter().filter(|track| track.kind == "sub").count();
+            (current.clone(), (source_of(&current) == Source::Local && loaded).then_some(tracks))
         };
         match tracks {
             None => self.announce(unavailable_message(source_of(&current)), Notice::Errors),
             Some(0) => self.announce(tr("Esta mídia não tem legendas."), Notice::Errors),
+            // Uma legenda de imagem não tem texto: o aviso toma o lugar da fala do ponto atual.
+            Some(_) if self.warn_if_selected_subtitle_is_image() => {}
             Some(_) => self.note_subtitle_seek(),
         }
     }

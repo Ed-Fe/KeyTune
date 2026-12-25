@@ -430,12 +430,19 @@ impl App {
         self.speaker.speak(text, interrupt);
     }
 
-    /// Escreve na barra de status, sem falar.
+    /// Escreve na barra de status, sem falar. A mensagem some em alguns segundos (ver `status.rs`).
     pub fn status(&self, text: &str) {
         if *self.last_status.borrow() != text {
             self.last_status.replace(text.to_owned());
             self.ui.frame.set_status_text(text, 0);
         }
+        crate::status::keep_for(self, text);
+    }
+
+    /// Esvazia a barra de status quando o tempo da mensagem acaba.
+    pub(crate) fn clear_status(&self) {
+        self.last_status.take();
+        self.ui.frame.set_status_text("", 0);
     }
 
     /// A aba à vista.
@@ -527,7 +534,6 @@ impl App {
                 ("autoplay_next", state.settings.bool("autoplay_next")),
                 ("toggle_read_subtitles", state.settings.bool("read_subtitles")),
                 ("toggle_autodj", state.settings.bool("autodj_enabled")),
-                ("toggle_lyrics", self.ui.lyrics.panel().is_shown()),
             ];
             (custom, checks)
         };
@@ -588,9 +594,12 @@ impl App {
             let selected = tabs[..seen].iter().filter(is_playlist).count();
             session.set("explorer", explorer);
             session.set("selected_tab", selected);
-            if let Some(size) = size {
-                session.set("window_size", vec![size.width, size.height]);
+            // O Python monta a sessão do zero: sem lembrar o tamanho, ela não leva `window_size`.
+            match size {
+                Some(size) => session.set(keytune_core::session::WINDOW_SIZE_KEY, vec![size.width, size.height]),
+                None => session.remove(keytune_core::session::WINDOW_SIZE_KEY),
             }
+            session.write_radio_recent();
             session.set_playlists(tabs.iter().filter(is_playlist).map(|tab| &tab.playlist));
             session.clone()
         };

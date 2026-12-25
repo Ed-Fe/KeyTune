@@ -10,7 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{Map, Value, json};
 
-use crate::media::is_remote;
+use crate::pyvalue::{int, py_string};
 use crate::{paths, storage};
 
 const FILE_NAME: &str = "bookmarks.json";
@@ -32,13 +32,14 @@ pub struct Bookmark {
 
 impl Bookmark {
     fn from_value(value: &Value) -> Option<Self> {
-        let id = value.get("id")?.as_str()?.trim();
-        let position_ms = crate::pyvalue::int(value.get("position_ms")?)?.max(0);
+        // Como no Python: o que não é texto passa por `str()` (um id 5 vira "5").
+        let id = py_string(value.as_object()?.get("id")).trim().to_owned();
+        let position_ms = int(value.get("position_ms")?)?.max(0);
         (!id.is_empty()).then(|| Self {
-            id: id.to_owned(),
+            id,
             position_ms,
-            name: clean_name(value.get("name").and_then(Value::as_str).unwrap_or_default()),
-            created_epoch: value.get("created_epoch").and_then(crate::pyvalue::int).unwrap_or(0),
+            name: clean_name(&py_string(value.get("name"))),
+            created_epoch: value.get("created_epoch").and_then(int).unwrap_or(0),
         })
     }
 
@@ -60,9 +61,11 @@ fn clean_name(name: &str) -> String {
 pub fn youtube_video_id(link: &str) -> Option<&str> {
     let rest = link.split_once("://")?.1;
     let rest = rest.split('#').next()?;
-    let (host, path) = rest.split_once('/')?;
+    // O endereço acaba na primeira barra ou interrogação: "youtube.com?v=ID" também vale.
+    let (host, tail) = rest.split_at(rest.find(['/', '?']).unwrap_or(rest.len()));
     let host = host.rsplit('@').next()?.split(':').next()?.to_lowercase();
-    let (path, query) = path.split_once('?').unwrap_or((path, ""));
+    let tail = tail.strip_prefix('/').unwrap_or(tail);
+    let (path, query) = tail.split_once('?').unwrap_or((tail, ""));
     let is_youtube = matches!(
         host.as_str(),
         "youtube.com"
@@ -75,7 +78,8 @@ pub fn youtube_video_id(link: &str) -> Option<&str> {
     let candidate = if host == "youtu.be" {
         path.split('/').find(|part| !part.is_empty())?
     } else if is_youtube {
-        let from_query = query.split('&').find_map(|pair| pair.strip_prefix("v=")).filter(|id| !id.is_empty());
+        // Um `v=` vazio não conta (o `parse_qs` do Python o ignora): vale o próximo.
+        let from_query = query.split('&').filter_map(|pair| pair.strip_prefix("v=")).find(|id| !id.is_empty());
         from_query.or_else(|| {
             let mut parts = path.split('/').filter(|part| !part.is_empty());
             matches!(parts.next()?, "shorts" | "embed" | "live" | "v").then(|| parts.next())?
@@ -90,7 +94,11 @@ pub fn youtube_video_id(link: &str) -> Option<&str> {
 /// A chave que liga os marcadores à mídia.
 fn media_key(path: &str) -> String {
     let path = path.trim();
-    if is_remote(path) {
+    if path.is_empty() {
+        return String::new();
+    }
+    // Para o Python, tudo o que tem "://" é endereço, seja qual for o começo dele.
+    if path.contains("://") {
         return youtube_video_id(path).map_or_else(|| path.to_owned(), |id| format!("youtube:{id}"));
     }
     paths::file_key(path)
@@ -145,7 +153,7 @@ impl Bookmarks {
                 Value::Null
             }
         };
-        let text = |entry: &Value, key: &str| entry.get(key).and_then(Value::as_str).unwrap_or_default().to_owned();
+        let text = |entry: &Value, key: &str| py_string(entry.get(key));
         let media = data.get("media").and_then(Value::as_object).into_iter().flatten().filter_map(|(key, entry)| {
             let list = entry.get("bookmarks")?.as_array()?;
             let mut bookmarks: Vec<Bookmark> = list.iter().filter_map(Bookmark::from_value).collect();
@@ -163,7 +171,12 @@ impl Bookmarks {
 
     /// Cria um marcador. O erro diz que ele só existe até o programa fechar.
     pub fn add(&mut self, path: &str, position_ms: i64, label: &str) -> io::Result<()> {
-        let entry = self.media.entry(media_key(path)).or_insert_with(|| Entry {
+        let key = media_key(path);
+        // Sem mídia não há onde pôr o marcador.
+        if key.is_empty() {
+            return Ok(());
+        }
+        let entry = self.media.entry(key).or_insert_with(|| Entry {
             path: String::new(),
             label: String::new(),
             bookmarks: Vec::new(),
@@ -347,5 +360,64 @@ mod tests {
         assert_eq!(display_name(store.of("/a.mp3"), 0), "Refrão bom");
         store.remove("/a.mp3", &id).unwrap();
         assert!(store.of("/a.mp3").is_empty());
+    }
+
+    /// O arquivo foi editado à mão: o Python lê cada valor com `str()` e `int()`. O resultado esperado
+    /// vem de `BookmarkStore` (Python 3.13) com este mesmo arquivo, e a regravação também.
+    #[test]
+    fn values_that_are_not_text_are_read_as_python_reads_them() {
+        let folder = tempfile::tempdir().unwrap();
+        let data = json!({"version": 1, "media": {
+            "ftp://exemplo/a.mp3": {"path": 12, "label": ["x"], "bookmarks": [
+                {"id": 5, "position_ms": 3000, "name": 7, "created_epoch": 2},
+                {"id": 1.5, "position_ms": "7000", "name": true},
+                {"id": true, "position_ms": 1000.9, "name": ["a", "b"]},
+                {"id": 0, "position_ms": 3},
+                {"id": "  texto  ", "position_ms": 9000, "name": "  um   nome "},
+            ]},
+        }});
+        fs::write(folder.path().join(FILE_NAME), data.to_string()).unwrap();
+        let mut store = Bookmarks::load(folder.path());
+        let found: Vec<(String, i64, String, i64)> = store
+            .of("ftp://exemplo/a.mp3")
+            .iter()
+            .map(|bookmark| (bookmark.id.clone(), bookmark.position_ms, bookmark.name.clone(), bookmark.created_epoch))
+            .collect();
+        let expected = [
+            ("True", 1000, "['a', 'b']", 0),
+            ("5", 3000, "7", 2),
+            ("1.5", 7000, "True", 0),
+            ("texto", 9000, "um nome", 0),
+        ];
+        assert_eq!(found, expected.map(|(id, at, name, epoch)| (id.to_owned(), at, name.to_owned(), epoch)));
+        store.rename("ftp://exemplo/a.mp3", "5", "novo").unwrap();
+        let saved: Value = serde_json::from_slice(&fs::read(folder.path().join(FILE_NAME)).unwrap()).unwrap();
+        let entry = &saved["media"]["ftp://exemplo/a.mp3"];
+        assert_eq!((entry["path"].as_str(), entry["label"].as_str()), (Some("12"), Some("['x']")));
+        assert_eq!(entry["bookmarks"][1]["name"], "novo");
+    }
+
+    /// Para o Python, qualquer coisa com "://" é endereço (`bookmark_media_key`).
+    #[test]
+    fn anything_with_a_scheme_is_a_link() {
+        for link in ["ftp://x/y.mp3", "rtmp://a/b", "smb://servidor/pasta/a.mp3", "ws://x/y", "RTMPS://Servidor/A"] {
+            assert_eq!(media_key(link), link);
+        }
+        // Sem "://", é um arquivo: o caminho completo, em minúsculas no Windows.
+        #[cfg(windows)]
+        assert_eq!(media_key("c:\\x\\..\\A.mp3"), "c:\\a.mp3");
+        // Sem mídia, não há chave: nenhum marcador vale para ela.
+        assert_eq!(media_key("  "), "");
+    }
+
+    #[test]
+    fn the_video_may_come_right_after_the_host() {
+        // O `urlparse` do Python separa o endereço na interrogação, sem barra antes dela.
+        assert_eq!(youtube_video_id("https://www.youtube.com?v=dQw4w9WgXcQ"), Some("dQw4w9WgXcQ"));
+        // Um `v=` vazio é ignorado pelo `parse_qs`.
+        assert_eq!(youtube_video_id("https://www.youtube.com/watch?v=&v=dQw4w9WgXcQ"), Some("dQw4w9WgXcQ"));
+        assert_eq!(youtube_video_id("https://www.youtube.com/watch?v="), None);
+        assert_eq!(youtube_video_id("https://usuario:senha@www.youtube.com:443/watch?v=dQw4w9WgXcQ#t=3"), Some("dQw4w9WgXcQ"));
+        assert_eq!(youtube_video_id("https://youtu.be"), None);
     }
 }

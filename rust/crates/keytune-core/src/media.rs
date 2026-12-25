@@ -10,7 +10,7 @@ use std::path::{Component, Path, PathBuf};
 use std::time::SystemTime;
 
 use crate::constants::{AUDIO_EXTENSIONS, VIDEO_EXTENSIONS};
-use crate::paths::{basename, display_name, file_stem};
+use crate::paths::{basename, display_name, expand_vars, file_stem};
 
 const REMOTE_PREFIXES: [&str; 7] = ["http://", "https://", "rtsp://", "rtmp://", "mms://", "ftp://", "file://"];
 
@@ -197,13 +197,18 @@ fn extinf_title(line: &str) -> Option<String> {
 pub fn read_m3u(path: &Path) -> io::Result<M3u> {
     let text = decode(&fs::read(path)?);
     let folder = path.parent().unwrap_or(Path::new(""));
-    Ok(parse_m3u(&text, |entry| {
-        if is_remote(entry) {
-            return Some(entry.to_owned());
-        }
-        let full = normalize(&folder.join(entry));
-        full.exists().then(|| full.to_string_lossy().into_owned())
-    }))
+    Ok(parse_m3u(&text, |entry| resolve_entry(folder, entry, expand_vars)))
+}
+
+/// O que uma linha da playlist é: um endereço, como está, ou um arquivo que existe. Uma linha
+/// com `%VARIAVEL%` passa por `expand` antes, como o `os.path.expandvars` do Python; o que é
+/// relativo conta a partir da pasta da playlist.
+fn resolve_entry(folder: &Path, entry: &str, expand: impl Fn(&str) -> String) -> Option<String> {
+    if is_remote(entry) {
+        return Some(entry.to_owned());
+    }
+    let full = normalize(&folder.join(expand(entry)));
+    full.exists().then(|| full.to_string_lossy().into_owned())
 }
 
 pub fn parse_m3u(text: &str, resolve: impl Fn(&str) -> Option<String>) -> M3u {
@@ -281,6 +286,8 @@ pub fn write_m3u<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
+    use crate::paths::expand_vars_with;
 
     fn touch(path: &Path) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -352,5 +359,26 @@ mod tests {
         let playlist =
             parse_m3u(&decode(b"#EXTINF:3 tvg=\"a,b\",Can\xe7\xe3o\r\nx.mp3\r\n"), |entry| Some(entry.into()));
         assert_eq!(playlist.items, [("x.mp3".to_owned(), Some("Canção".to_owned()))]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn environment_variables_in_a_playlist_line_are_expanded() {
+        let base = tempfile::tempdir().unwrap();
+        let base = base.path().canonicalize().unwrap();
+        touch(&base.join("sons/um.mp3"));
+        touch(&base.join("lista/dois.mp3"));
+        let folder = base.join("lista");
+        let sons = base.join("sons").to_string_lossy().into_owned();
+        let expand = |text: &str| expand_vars_with(text, |name| name.eq_ignore_ascii_case("KT_SONS").then(|| sons.clone()));
+        let found = |entry: &str| resolve_entry(&folder, entry, expand);
+        let place = |path: PathBuf| path.to_string_lossy().into_owned();
+        assert_eq!(found("%KT_SONS%\\um.mp3"), Some(place(base.join("sons/um.mp3"))));
+        assert_eq!(found("$KT_SONS\\um.mp3"), Some(place(base.join("sons/um.mp3"))));
+        // Uma variável que não existe fica no nome, e o arquivo não é achado.
+        assert_eq!(found("%KT_NADA%\\um.mp3"), None);
+        // O que é relativo continua valendo a partir da pasta da playlist, e os endereços não mudam.
+        assert_eq!(found("dois.mp3"), Some(place(base.join("lista/dois.mp3"))));
+        assert_eq!(found("https://x/%KT_SONS%.mp3").as_deref(), Some("https://x/%KT_SONS%.mp3"));
     }
 }

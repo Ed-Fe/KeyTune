@@ -218,10 +218,17 @@ impl App {
             let mut state = self.state.borrow_mut();
             state.drop_next_track();
             state.keep_position();
+            // As faixas das rádios anteriores não voltam, e esta passa a contar como ouvida.
+            let recent = state.session.radio_recent();
+            if let Some(id) = youtube_video_id(&path) {
+                state.session.remember_radio_video(id);
+            }
             let playlist = state.playing();
             // O que ainda não tocou na playlist de origem pode vir na rádio.
             let heard = playlist.current_index().map_or(0, |index| index + 1);
-            (label(playlist), playlist.position_ms(), playlist.was_playing(), ids(&playlist.items()[..heard]))
+            let mut known = ids(&playlist.items()[..heard]);
+            known.extend(recent);
+            (label(playlist), playlist.position_ms(), playlist.was_playing(), known)
         };
         known.extend(self.disliked());
 

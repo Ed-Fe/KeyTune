@@ -32,6 +32,8 @@ mod text;
 mod view;
 
 pub use failed::{is_failed as next_failed, remember as remember_failed_next};
+/// Um item do AutoDJ no menu de ações da lista.
+pub use menu::Item as MenuEntry;
 pub use mix::Prepared;
 /// Para a ponte dos plugins (`media.analyze`): a mesma análise do AutoDJ, com o mesmo cache.
 pub use prepare::{Youtube, analyze_media};
@@ -239,12 +241,17 @@ pub fn defer_advance(app: &Rc<App>) -> bool {
 
 // O menu de ações da lista.
 
-/// Acrescenta os itens do AutoDJ ao menu de ações da lista da aba `tab`.
-pub fn extend_item_menu(app: &App, tab: usize, menu: &Menu) {
-    menu::extend(app, tab, menu);
+/// "Reproduzir playlist com AutoDJ" e "AutoDJ desta playlist..." no menu de ações da lista da aba `tab`.
+pub fn item_menu_start(app: &App, tab: usize) -> Vec<MenuEntry> {
+    menu::start_items(app, tab)
 }
 
-/// Trata a escolha de um item que `extend_item_menu` pôs. `false` se o item não é do AutoDJ.
+/// Os itens de "Ações do AutoDJ" no menu de ações da lista da aba `tab`; vazio sem sessão.
+pub fn item_menu_session(app: &App, tab: usize) -> Vec<MenuEntry> {
+    menu::session_items(app, tab)
+}
+
+/// Trata a escolha de um item que `item_menu_start` ou `item_menu_session` deu. `false` se não é do AutoDJ.
 pub fn on_item_menu(app: &Rc<App>, id: i32) -> bool {
     menu::selected(app, id)
 }

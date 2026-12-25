@@ -1660,15 +1660,10 @@ impl App {
             }
             Some(Item::Folder { folder: Folder::Country { code, name }, .. }) => {
                 let text = tr!("Definir {country} como o meu país", country = name).replace('&', "&&");
+                let enabled = regions::can_set_country(code, &self.region().0);
                 let (code, name) = (code.clone(), name.clone());
-                let set: Command = Box::new(move |app, screen| {
-                    app.set_setting("radio_country_code", code.clone());
-                    app.set_setting("radio_country_name", name.clone());
-                    app.refresh_local(screen);
-                    let text = tr!("{country} definido como o seu país nas rádios online.", country = name);
-                    app.announce(text, Notice::Confirmations);
-                });
-                commands.push((text, true, set));
+                let set: Command = Box::new(move |app, _| app.set_radio_country(&code, &name));
+                commands.push((text, enabled, set));
             }
             _ => {}
         }

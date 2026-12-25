@@ -38,7 +38,7 @@ fn connect(account: Account) -> Result<Connected, Error> {
     Ok(Connected { account, name, accounts })
 }
 
-fn with_details(text: &str, error: &dyn std::fmt::Display) -> String {
+pub(crate) fn with_details(text: &str, error: &dyn std::fmt::Display) -> String {
     format!("{}\n\n{}", tr(text), tr!("Detalhes: {detail}", detail = error))
 }
 
@@ -233,6 +233,11 @@ impl App {
         self.announce(tr("Conta do YouTube desconectada."), Notice::Confirmations);
     }
 
+    /// A avaliação que esta sessão já fez para o vídeo, e se foi agora há pouco.
+    pub(crate) fn known_rating(&self, id: &str) -> Option<(Rating, bool)> {
+        self.ratings.borrow().get(id).map(|(known, when)| (*known, when.elapsed() < JUST_RATED))
+    }
+
     /// Gostei ou não gostei, para o que está tocando.
     pub fn rate_on_youtube(self: &Rc<Self>, rating: Rating) {
         // A da playlist, e não a do player: ela já vale enquanto a faixa ainda carrega.
@@ -249,7 +254,7 @@ impl App {
         if self.is_rating.replace(true) {
             return;
         }
-        let known = self.ratings.borrow().get(&id).map(|(known, when)| (*known, when.elapsed() < JUST_RATED));
+        let known = self.known_rating(&id);
         let rated = id.clone();
         let work = move || music::change_rating(&id, rating, known, &account);
         self.in_background("avaliar", work, move |app, done| {

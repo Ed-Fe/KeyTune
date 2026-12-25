@@ -8,26 +8,32 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use keytune_core::media::is_remote;
+use keytune_core::paths::same_media;
 use keytune_tasks::convert::kind_of;
 use keytune_tasks::download::source_url;
 use keytune_tasks::tags::is_taggable;
 use wxdragon::prelude::*;
 
 use crate::app::{App, current};
+use crate::subtitle_speech::{Source, source_of};
 
 /// O que o programa sabe neste instante, o bastante para decidir cada item.
 #[derive(Debug, Default, Clone)]
 pub struct Facts {
     /// A playlist que toca tem um item atual.
     pub has_path: bool,
-    /// O player tem uma mídia aberta.
+    /// O player tem aberta a mesma mídia que a playlist tem como atual.
     pub loaded: bool,
     pub live: bool,
     pub converting: bool,
     pub downloading: bool,
     pub saving_copy: bool,
-    /// O item atual é um arquivo de áudio ou vídeo do computador.
+    /// O item atual é um arquivo de áudio ou vídeo do computador (sem `://` no caminho).
     pub current_is_local_media: bool,
+    /// O item atual pode ser convertido: não é um endereço da internet e é áudio ou vídeo.
+    pub current_is_convertible: bool,
+    /// A mídia aberta é um arquivo local, o único que tem legendas para escolher e carregar.
+    pub subtitles_local: bool,
     pub current_is_taggable: bool,
     pub current_has_source_url: bool,
     pub current_is_youtube: bool,
@@ -70,7 +76,7 @@ const PERSISTENT: &str = "sleep_timer_cancel";
 pub fn availability(facts: &Facts) -> Vec<(&'static str, bool)> {
     let youtube = facts.current_is_youtube;
     let mut found = vec![
-        ("convert_current", facts.converting || facts.current_is_local_media),
+        ("convert_current", facts.converting || facts.current_is_convertible),
         ("convert_selection", facts.converting || facts.selection_convertible),
         ("download_current", facts.downloading || (!facts.live && facts.current_has_source_url)),
         ("download_selection", facts.selection_downloadable),
@@ -79,8 +85,8 @@ pub fn availability(facts: &Facts) -> Vec<(&'static str, bool)> {
         ("close_media", facts.has_path),
         ("stop", facts.loaded),
         ("choose_audio_track", youtube || (facts.loaded && facts.audio_tracks > 1)),
-        ("load_subtitle", facts.loaded),
-        ("choose_subtitle", facts.loaded && facts.subtitle_tracks > 0),
+        ("load_subtitle", facts.subtitles_local),
+        ("choose_subtitle", facts.subtitles_local && facts.subtitle_tracks > 0),
         ("start_radio", youtube),
         ("add_to_youtube_playlist", youtube),
         ("media_comments", youtube),
@@ -99,6 +105,26 @@ pub fn availability(facts: &Facts) -> Vec<(&'static str, bool)> {
     found
 }
 
+/// O que o caminho do item atual e o da mídia aberta no player dizem, sem olhar o disco.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct MediaFlags {
+    loaded: bool,
+    subtitles_local: bool,
+    convertible: bool,
+    local: bool,
+}
+
+fn media_flags(current: &str, opened: Option<&str>) -> MediaFlags {
+    let loaded = !current.is_empty() && opened.is_some_and(|opened| same_media(current, opened));
+    MediaFlags {
+        loaded,
+        // As legendas só valem para um arquivo local que o player abriu (`_subtitle_player_matches_current_media`).
+        subtitles_local: loaded && opened.is_some_and(|opened| source_of(opened) == Source::Local),
+        convertible: !is_remote(current) && kind_of(current).is_some(),
+        local: !current.is_empty() && !current.contains("://") && kind_of(current).is_some(),
+    }
+}
+
 impl App {
     /// O que vale agora. Só lê o estado: nada de disco nem de rede.
     fn menu_facts(&self) -> Facts {
@@ -108,18 +134,20 @@ impl App {
         let player = state.player();
         let playlist = state.playing();
         let path = playlist.current_path().unwrap_or_default().to_owned();
-        let local = |path: &str| !path.is_empty() && !path.contains("://") && kind_of(path).is_some();
+        let media = media_flags(&path, player.path.as_deref());
         let tracks = |kind: &str| player.tracks.iter().filter(|track| track.kind == kind).count();
         let visible = state.tabs.get(self.visible_tab());
         let has_items = visible.is_some_and(|tab| tab.screen.is_none() && !tab.playlist.is_empty());
         Facts {
             has_path: !path.is_empty(),
-            loaded: player.path.is_some(),
+            loaded: media.loaded,
             live: player.live,
             converting: self.converting.borrow().is_some(),
             downloading: self.downloading.borrow().is_some(),
             saving_copy: self.saving_copy.borrow().is_some(),
-            current_is_local_media: local(&path),
+            current_is_local_media: media.local,
+            current_is_convertible: media.convertible,
+            subtitles_local: media.subtitles_local,
             current_is_taggable: is_taggable(&path),
             current_has_source_url: source_url(&path).is_some(),
             current_is_youtube: keytune_core::bookmarks::youtube_video_id(&path).is_some(),
@@ -284,8 +312,154 @@ mod tests {
     fn tracks_need_a_choice() {
         let one = Facts { loaded: true, audio_tracks: 1, ..Facts::default() };
         assert!(!rule(&one, "choose_audio_track") && !rule(&one, "choose_subtitle"));
-        let many = Facts { loaded: true, audio_tracks: 2, subtitle_tracks: 1, ..Facts::default() };
+        let many =
+            Facts { loaded: true, subtitles_local: true, audio_tracks: 2, subtitle_tracks: 1, ..Facts::default() };
         assert!(rule(&many, "choose_audio_track") && rule(&many, "choose_subtitle"));
+    }
+
+    /// Cada cenário é um jeito de o Python montar o contexto, e a lista é o que ele deixa ligado.
+    #[test]
+    fn each_scenario_of_the_python_module_gives_the_same_answers() {
+        const PER_MEDIA: [&str; 14] = [
+            "convert_current",
+            "edit_tags",
+            "close_media",
+            "stop",
+            "choose_audio_track",
+            "load_subtitle",
+            "choose_subtitle",
+            "save_copy_with_effects",
+            "download_current",
+            "start_radio",
+            "add_to_youtube_playlist",
+            "media_details",
+            "media_live_chat",
+            "media_transcript",
+        ];
+        let local = Facts {
+            has_path: true,
+            loaded: true,
+            subtitles_local: true,
+            current_is_local_media: true,
+            current_is_convertible: true,
+            current_is_taggable: true,
+            audio_tracks: 2,
+            subtitle_tracks: 1,
+            ..Facts::default()
+        };
+        let stream = Facts {
+            current_is_local_media: false,
+            current_is_convertible: false,
+            current_is_taggable: false,
+            subtitles_local: false,
+            current_has_source_url: true,
+            ..local.clone()
+        };
+        let youtube =
+            Facts { current_is_youtube: true, current_has_source_url: true, audio_tracks: 1, ..stream.clone() };
+        let live = Facts { live: true, ..youtube.clone() };
+        // O item atual existe, mas o player ainda não abriu esta mídia.
+        let waiting =
+            Facts { loaded: false, subtitles_local: false, audio_tracks: 0, subtitle_tracks: 0, ..local.clone() };
+        let scenarios: [(&str, &Facts, &[&str]); 5] = [
+            (
+                "arquivo local aberto",
+                &local,
+                &[
+                    "convert_current",
+                    "edit_tags",
+                    "close_media",
+                    "stop",
+                    "choose_audio_track",
+                    "load_subtitle",
+                    "choose_subtitle",
+                    "save_copy_with_effects",
+                ],
+            ),
+            ("endereço aberto", &stream, &["close_media", "stop", "choose_audio_track", "download_current"]),
+            (
+                "YouTube aberto",
+                &youtube,
+                &[
+                    "close_media",
+                    "stop",
+                    "choose_audio_track",
+                    "download_current",
+                    "start_radio",
+                    "add_to_youtube_playlist",
+                    "media_details",
+                    "media_transcript",
+                ],
+            ),
+            (
+                "YouTube ao vivo",
+                &live,
+                &[
+                    "close_media",
+                    "stop",
+                    "choose_audio_track",
+                    "start_radio",
+                    "add_to_youtube_playlist",
+                    "media_details",
+                    "media_live_chat",
+                    "media_transcript",
+                ],
+            ),
+            (
+                "à espera do player",
+                &waiting,
+                &["convert_current", "edit_tags", "close_media", "save_copy_with_effects"],
+            ),
+        ];
+        for (name, facts, enabled) in scenarios {
+            for command in PER_MEDIA {
+                assert_eq!(rule(facts, command), enabled.contains(&command), "{name}: {command}");
+            }
+        }
+    }
+
+    #[test]
+    fn subtitles_need_a_local_file_that_the_player_opened() {
+        let tracks = Facts { loaded: true, subtitle_tracks: 2, ..Facts::default() };
+        // Aberto, mas não é um arquivo local (rádio, YouTube, endereço): nem carregar nem escolher.
+        assert!(!rule(&tracks, "load_subtitle") && !rule(&tracks, "choose_subtitle"));
+        let local = Facts { subtitles_local: true, ..tracks };
+        assert!(rule(&local, "load_subtitle") && rule(&local, "choose_subtitle"));
+        // Sem legendas na mídia dá para carregar um arquivo, mas não há o que escolher.
+        let none = Facts { subtitle_tracks: 0, ..local };
+        assert!(rule(&none, "load_subtitle") && !rule(&none, "choose_subtitle"));
+    }
+
+    #[test]
+    fn convert_and_save_a_copy_follow_their_own_rules() {
+        let convertible = Facts { current_is_convertible: true, ..Facts::default() };
+        assert!(rule(&convertible, "convert_current") && !rule(&convertible, "save_copy_with_effects"));
+        let local = Facts { current_is_local_media: true, ..Facts::default() };
+        assert!(rule(&local, "save_copy_with_effects") && !rule(&local, "convert_current"));
+    }
+
+    #[test]
+    fn the_media_of_the_playlist_and_the_player_are_compared_by_what_they_point_to() {
+        let flags = |current: &str, opened: Option<&str>| media_flags(current, opened);
+        let local = flags("pasta/a.mp3", Some("pasta/./a.mp3"));
+        assert_eq!(local, MediaFlags { loaded: true, subtitles_local: true, convertible: true, local: true });
+        // O player ainda não abriu nada, ou abriu outra coisa.
+        assert!(!flags("pasta/a.mp3", None).loaded);
+        assert!(!flags("pasta/a.mp3", Some("pasta/b.mp3")).loaded);
+        // Sem item atual não há o que comparar, mesmo que o player tenha algo.
+        assert_eq!(flags("", Some("pasta/a.mp3")), MediaFlags::default());
+        // Endereços: a caixa das letras não conta, e não há legenda nem conversão.
+        let stream = flags("https://Exemplo.com/a.mp3", Some("https://exemplo.com/A.mp3"));
+        assert_eq!(stream, MediaFlags { loaded: true, subtitles_local: false, convertible: false, local: false });
+        let youtube =
+            flags("https://www.youtube.com/watch?v=dQw4w9WgXcQ", Some("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+        assert!(youtube.loaded && !youtube.subtitles_local);
+        let radio = flags("https://x.com/s#keytune-radio=abc", Some("https://x.com/s#keytune-radio=abc"));
+        assert!(radio.loaded && !radio.subtitles_local);
+        // O Python só chama de remoto o que tem um destes começos; qualquer outro `://` ainda converte,
+        // mas não é um arquivo local para copiar.
+        let other = flags("rede://pasta/a.mp3", None);
+        assert!(other.convertible && !other.local);
     }
 
     #[test]

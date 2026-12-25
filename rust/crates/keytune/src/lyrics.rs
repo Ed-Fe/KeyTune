@@ -144,7 +144,6 @@ impl App {
         }
         ui.panel.show(open);
         ui.switch.set_value(open);
-        self.check_menu("toggle_lyrics", open);
         self.ui.root.layout();
         if open {
             ui.text.set_focus();

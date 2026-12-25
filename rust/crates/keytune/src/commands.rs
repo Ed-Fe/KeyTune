@@ -164,49 +164,6 @@ impl App {
         true
     }
 
-    fn show_item_menu(self: &Rc<Self>, tab: usize) {
-        let Some(page) = self.page(tab) else { return };
-        let mut menu = Menu::builder().build();
-        let commands = [
-            ("copy_selection", "Copiar seleção\tCtrl+C"),
-            ("copy_selection_path", "Copiar caminho da seleção"),
-            ("paste", "Colar\tCtrl+V"),
-            ("paste_without_playing", "Colar sem tocar\tCtrl+Shift+V"),
-            ("enqueue_item", "Adicionar à &Fila\tCtrl+Shift+F"),
-            ("edit_tags", "Editar tags...\tCtrl+I"),
-            ("convert_selection", "Converter seleção...\tCtrl+Shift+K"),
-            ("download_selection", "Baixar seleção...\tCtrl+Shift+B"),
-            ("remove_selected", "Remover seleção"),
-        ];
-        const FIRST: i32 = 7500;
-        for (index, (_, label)) in commands.iter().enumerate() {
-            menu.append(FIRST + index as i32, &tr(label), "", ItemKind::Normal);
-        }
-        crate::autodj::extend_item_menu(self, tab, &menu);
-        // Um vídeo do YouTube sozinho ganha os detalhes e os comentários.
-        const YOUTUBE: i32 = 7600;
-        let youtube = match self.selected_paths().as_slice() {
-            [path] => crate::yt_details::playlist_actions(self, path),
-            _ => Vec::new(),
-        };
-        for (index, (text, _)) in youtube.iter().enumerate() {
-            menu.append(YOUTUBE + index as i32, text, "", ItemKind::Normal);
-        }
-        let app = self.clone();
-        menu.on_selected(move |event| {
-            if let Some((_, open)) = usize::try_from(event.get_id() - YOUTUBE).ok().and_then(|i| youtube.get(i)) {
-                open(&app);
-            } else if let Some((command, _)) =
-                usize::try_from(event.get_id() - FIRST).ok().and_then(|i| commands.get(i))
-            {
-                app.run(command);
-            } else {
-                crate::autodj::on_item_menu(&app, event.get_id());
-            }
-        });
-        page.list.popup_menu(&mut menu, None);
-    }
-
     pub fn run(self: &Rc<Self>, command: &str) {
         if let Some(minutes) = command.strip_prefix("sleep_timer_minutes_").and_then(|minutes| minutes.parse().ok()) {
             return self.start_sleep_countdown(minutes);
@@ -257,7 +214,7 @@ impl App {
                     self.choose_track("audio")
                 }
             }
-            "choose_subtitle" => self.choose_track("sub"),
+            "choose_subtitle" => self.choose_subtitle(),
             "load_subtitle" => self.load_subtitle(),
             "toggle_read_subtitles" => self.toggle_read_subtitles(),
             "toggle_volume_normalization" => self.toggle_sound(
@@ -523,7 +480,7 @@ impl App {
     }
 
     /// Tira os itens da playlist. `single` é o começo da frase quando é um só.
-    fn remove_rows_with(self: &Rc<Self>, tab: usize, rows: &[usize], single: String) {
+    pub(crate) fn remove_rows_with(self: &Rc<Self>, tab: usize, rows: &[usize], single: String) {
         let Some(page) = self.page(tab) else { return };
         let names: Vec<String> = {
             let state = self.state.borrow();
@@ -1087,20 +1044,15 @@ impl App {
         self.announce(text, Notice::State);
     }
 
+    /// "Escolher faixa de áudio...". As legendas têm a própria escolha, em `subtitle_tracks.rs`.
     fn choose_track(&self, kind: &str) {
         let player = self.state.borrow().player();
         let tracks: Vec<_> = player.tracks.iter().filter(|track| track.kind == kind).collect();
-        let is_subtitle = kind == "sub";
-        if tracks.is_empty() || (!is_subtitle && tracks.len() < 2) {
-            let text = if is_subtitle {
-                "Não há legendas nesta mídia."
-            } else {
-                "Esta mídia tem só uma faixa de áudio."
-            };
-            self.announce(tr(text), Notice::Errors);
+        if tracks.len() < 2 {
+            self.announce(tr("Esta mídia tem só uma faixa de áudio."), Notice::Errors);
             return;
         }
-        let mut names: Vec<String> = tracks
+        let names: Vec<String> = tracks
             .iter()
             .map(|track| {
                 let parts: Vec<&str> = [track.title.as_str(), track.language.as_str()]
@@ -1110,43 +1062,13 @@ impl App {
                 if parts.is_empty() { tr!("Faixa {number}", number = track.id) } else { parts.join(", ") }
             })
             .collect();
-        if is_subtitle {
-            names.push(tr("Nenhuma"));
-        }
         let selected = tracks.iter().position(|track| track.selected).unwrap_or(names.len() - 1);
-        let label = tr(if is_subtitle { "Legenda desta mídia:" } else { "Faixa de áudio desta mídia:" });
-        let title = tr(if is_subtitle { "Escolher legenda" } else { "Faixa de áudio" });
+        let (label, title) = (tr("Faixa de áudio desta mídia:"), tr("Faixa de áudio"));
         let Some(index) = dialogs::choose(&self.ui.frame, &title, &label, &names, selected) else { return };
-        if let Some(deck) = &self.state.borrow().deck {
-            match (is_subtitle, tracks.get(index)) {
-                (true, track) => deck.active().set_subtitle_track(track.map(|track| track.id)),
-                (false, Some(track)) => deck.active().set_audio_track(track.id),
-                (false, None) => {}
-            }
+        if let (Some(deck), Some(track)) = (&self.state.borrow().deck, tracks.get(index)) {
+            deck.active().set_audio_track(track.id);
         }
-        if is_subtitle && index == tracks.len() {
-            self.announce(tr("Nenhuma legenda selecionada."), Notice::Confirmations);
-        } else if is_subtitle {
-            self.announce(tr!("Legenda: {name}.", name = names[index]), Notice::Confirmations);
-            self.note_subtitle_seek();
-        } else {
-            self.announce(tr!("Faixa de áudio: {name}.", name = names[index]), Notice::State);
-        }
-    }
-
-    fn load_subtitle(&self) {
-        if !self.state.borrow().has_media() {
-            self.announce(tr("Nenhuma mídia carregada."), Notice::Errors);
-            return;
-        }
-        let folder = self.state.borrow().settings.text("last_open_dir").to_owned();
-        let Some(path) = dialogs::open_subtitle(&self.ui.frame, &folder) else { return };
-        if let Some(deck) = &self.state.borrow().deck {
-            deck.active().add_subtitle(&path, true);
-        }
-        let name = keytune_core::paths::basename(&path);
-        self.announce(tr!("Legenda carregada: {name}.", name = name), Notice::Confirmations);
-        self.note_subtitle_seek();
+        self.announce(tr!("Faixa de áudio: {name}.", name = names[index]), Notice::State);
     }
 
     // Temporizador
