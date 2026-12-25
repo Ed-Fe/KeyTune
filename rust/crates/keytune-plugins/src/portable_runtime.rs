@@ -57,7 +57,8 @@ fn is_reparse_point(_info: &fs::Metadata) -> bool {
 }
 
 fn check_path(path: &Path, directory: bool) -> Result<fs::Metadata> {
-    let info = fs::symlink_metadata(path).map_err(|_| PortableRuntimeError("Invalid portable runtime directory or file.".to_owned()))?;
+    let info = fs::symlink_metadata(path)
+        .map_err(|_| PortableRuntimeError("Invalid portable runtime directory or file.".to_owned()))?;
     let right_type = if directory { info.is_dir() } else { info.is_file() };
     if !right_type || info.file_type().is_symlink() || is_reparse_point(&info) {
         return fail("Invalid portable runtime directory or file.");
@@ -87,7 +88,8 @@ fn integrity(path: &Path) -> Result<(String, String)> {
     let map = value.as_object().filter(|map| map.len() == 2).ok_or_else(invalid)?;
     let version_ok = map.get("schema_version").is_some_and(|version| version.as_i64() == Some(1));
     let files = map.get("files").and_then(Value::as_object).filter(|files| files.len() == 2).ok_or_else(invalid)?;
-    let digest = |name: &str| files.get(name).and_then(Value::as_str).filter(|digest| is_sha256_hex(digest)).map(str::to_owned);
+    let digest =
+        |name: &str| files.get(name).and_then(Value::as_str).filter(|digest| is_sha256_hex(digest)).map(str::to_owned);
     match (version_ok, digest(LAUNCHER), digest(WORKER)) {
         (true, Some(launcher), Some(worker)) => Ok((launcher, worker)),
         _ => Err(invalid()),
@@ -131,7 +133,8 @@ fn looks_private(value: &str) -> bool {
 
 fn is_sanitized_category(c: char) -> bool {
     // Cc, Cf, Zl e Zp (Cs não existe em texto Rust).
-    c.is_control() || matches!(c as u32, 0x2028 | 0x2029 | 0x00AD | 0x061C | 0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x2064 | 0x2066..=0x206F | 0xFEFF)
+    c.is_control()
+        || matches!(c as u32, 0x2028 | 0x2029 | 0x00AD | 0x061C | 0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x2064 | 0x2066..=0x206F | 0xFEFF)
 }
 
 /// O texto da faixa que o plugin pode receber: sem endereços nem caminhos, curto e sem controles.
@@ -157,7 +160,9 @@ pub fn safe_playback_label(value: Option<&Value>) -> String {
 /// A linha de entrada do renderizador: só o evento, os valores e o resumo da reprodução.
 pub fn encode_input(data: &Value) -> Result<Vec<u8>> {
     let invalid = |message: &str| PortableRuntimeError(message.to_owned());
-    let Some(map) = data.as_object().filter(|map| map.keys().all(|key| ["event", "values", "playback"].contains(&key.as_str()))) else {
+    let Some(map) =
+        data.as_object().filter(|map| map.keys().all(|key| ["event", "values", "playback"].contains(&key.as_str())))
+    else {
         return Err(invalid("Invalid portable view input."));
     };
     let event = map.get("event").cloned().unwrap_or(Value::Null);
@@ -165,7 +170,9 @@ pub fn encode_input(data: &Value) -> Result<Vec<u8>> {
         let valid = event.as_object().is_some_and(|fields| {
             fields.len() == 3
                 && fields.get("type").and_then(Value::as_str) == Some("activate")
-                && ["viewId", "controlId"].iter().all(|key| fields.get(*key).and_then(Value::as_str).is_some_and(is_identifier))
+                && ["viewId", "controlId"]
+                    .iter()
+                    .all(|key| fields.get(*key).and_then(Value::as_str).is_some_and(is_identifier))
         });
         if !valid {
             return Err(invalid("Invalid portable view activation."));
@@ -175,7 +182,8 @@ pub fn encode_input(data: &Value) -> Result<Vec<u8>> {
     let values_ok = values.as_object().is_some_and(|fields| {
         fields.len() <= 32
             && fields.iter().all(|(key, value)| {
-                is_identifier(key) && (value.is_boolean() || value.as_str().is_some_and(|text| text.chars().count() <= 512))
+                is_identifier(key)
+                    && (value.is_boolean() || value.as_str().is_some_and(|text| text.chars().count() <= 512))
             })
     });
     if !values_ok {
@@ -212,7 +220,11 @@ impl PortableRuntime {
     pub fn discover() -> Self {
         let installed = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf));
         if let Some(folder) = installed.filter(|folder| folder.join("portable_plugins").is_dir()) {
-            return Self { directory: Some(folder.join("portable_plugins")), anchor: Some(folder.join(MANIFEST)), checkout_output: None };
+            return Self {
+                directory: Some(folder.join("portable_plugins")),
+                anchor: Some(folder.join(MANIFEST)),
+                checkout_output: None,
+            };
         }
         if cfg!(debug_assertions)
             && let Some(root) = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3)
@@ -272,7 +284,11 @@ impl PortableRuntime {
     /// Roda o código do plugin e devolve a tela que ele descreveu, já validada.
     pub fn render(&self, source: &[u8], input: &Value) -> Result<Value> {
         let failed = || PortableRuntimeError("The isolated plugin could not render a view.".to_owned());
-        if source.is_empty() || source.len() as u64 > MAX_SCRIPT_BYTES || source.contains(&0) || std::str::from_utf8(source).is_err() {
+        if source.is_empty()
+            || source.len() as u64 > MAX_SCRIPT_BYTES
+            || source.contains(&0)
+            || std::str::from_utf8(source).is_err()
+        {
             return fail("Invalid portable plugin entrypoint.");
         }
         let mut frame = format!("{}\n", source.len()).into_bytes();
@@ -283,7 +299,9 @@ impl PortableRuntime {
         let output = run_launcher(&launcher, frame).ok_or_else(failed)?;
         let response = strict_json::parse(&output).map_err(|_| failed())?;
         let valid = response.as_object().is_some_and(|map| {
-            map.len() == 2 && map.get("type").and_then(Value::as_str) == Some("result") && map.get("value").is_some_and(Value::is_object)
+            map.len() == 2
+                && map.get("type").and_then(Value::as_str) == Some("result")
+                && map.get("value").is_some_and(Value::is_object)
         });
         if !valid {
             return fail("The isolated plugin returned an invalid view.");
@@ -391,7 +409,8 @@ mod tests {
 
     #[test]
     fn unexpected_shape_invalid_events_and_oversized_input_are_refused() {
-        let big: serde_json::Map<String, Value> = (0..32).map(|index| (format!("field{index}"), json!("😀".repeat(512)))).collect();
+        let big: serde_json::Map<String, Value> =
+            (0..32).map(|index| (format!("field{index}"), json!("😀".repeat(512)))).collect();
         let cases = [
             json!({"capability": "network"}),
             json!({"values": {"x": {"url": "https://example.test"}}}),

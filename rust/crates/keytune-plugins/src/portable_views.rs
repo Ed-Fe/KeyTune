@@ -77,8 +77,7 @@ fn is_format_char(c: char) -> bool {
 }
 
 fn is_hidden_control(c: char) -> bool {
-    c.is_control()
-        || matches!(c as u32, 0x2028 | 0x2029 | 0x202A..=0x202E | 0x2066..=0x2069)
+    c.is_control() || matches!(c as u32, 0x2028 | 0x2029 | 0x202A..=0x202E | 0x2066..=0x2069)
 }
 
 /// Texto que a pessoa vai ver ou ouvir.
@@ -96,7 +95,8 @@ fn visible(value: Option<&Value>, maximum: usize, nonempty: bool) -> Result<Stri
 /// O objeto tem todos os campos de `required` e nenhum fora de `required` e `allowed`.
 fn shape<'a>(value: &'a Value, required: &[&str], allowed: &[&str]) -> Result<&'a Map<String, Value>> {
     let ok = value.as_object().filter(|map| {
-        required.iter().all(|key| map.contains_key(*key)) && map.keys().all(|key| required.contains(&key.as_str()) || allowed.contains(&key.as_str()))
+        required.iter().all(|key| map.contains_key(*key))
+            && map.keys().all(|key| required.contains(&key.as_str()) || allowed.contains(&key.as_str()))
     });
     ok.ok_or_else(|| ViewContractError("Unknown or missing view field".to_owned()))
 }
@@ -190,7 +190,9 @@ impl PortableView {
                 value.cloned().unwrap_or(Value::Null)
             }
             ControlKind::Select | ControlKind::List => {
-                let known = value.and_then(Value::as_str).is_some_and(|id| control.options.iter().any(|option| option.id == id));
+                let known = value
+                    .and_then(Value::as_str)
+                    .is_some_and(|id| control.options.iter().any(|option| option.id == id));
                 require(known, "Unknown option")?;
                 value.cloned().unwrap_or(Value::Null)
             }
@@ -249,7 +251,9 @@ fn parse_control(item: &Value, seen: &mut HashSet<String>, budget: &mut usize) -
             options = parse_options(map, budget)?;
             let selected = match map.get("value") {
                 None | Some(Value::Null) if kind == ControlKind::List => None,
-                Some(Value::String(chosen)) if options.iter().any(|option| option.id == *chosen) => Some(chosen.clone()),
+                Some(Value::String(chosen)) if options.iter().any(|option| option.id == *chosen) => {
+                    Some(chosen.clone())
+                }
                 _ => return Err(ViewContractError("Invalid selection".to_owned())),
             };
             ControlValue::Choice(selected)
@@ -263,7 +267,8 @@ fn parse_control(item: &Value, seen: &mut HashSet<String>, budget: &mut usize) -
 /// Valida a árvore JSON inteira antes de criar qualquer controle.
 pub fn parse_view(raw: &Value) -> Result<PortableView> {
     let map = shape(raw, &["version", "id", "title", "controls"], &[])?;
-    let version_ok = map.get("version").is_some_and(|version| version.as_i64() == Some(1) || version.as_u64() == Some(1));
+    let version_ok =
+        map.get("version").is_some_and(|version| version.as_i64() == Some(1) || version.as_u64() == Some(1));
     require(version_ok, "Unsupported view version")?;
     let id = identifier(map.get("id"))?;
     let title = visible(map.get("title"), MAX_LABEL, true)?;
@@ -313,10 +318,13 @@ mod tests {
         let fixture: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
         let view = parse_view(&fixture["view"]).unwrap();
         let ids: Vec<&str> = view.controls.iter().map(|control| control.id.as_str()).collect();
-        let expected: Vec<&str> = fixture["view"]["controls"].as_array().unwrap().iter().map(|item| item["id"].as_str().unwrap()).collect();
+        let expected: Vec<&str> =
+            fixture["view"]["controls"].as_array().unwrap().iter().map(|item| item["id"].as_str().unwrap()).collect();
         assert_eq!(ids, expected);
         for event in fixture["events"].as_array().unwrap() {
-            let produced = view.event(event["controlId"].as_str().unwrap(), event["type"].as_str().unwrap(), event.get("value")).unwrap();
+            let produced = view
+                .event(event["controlId"].as_str().unwrap(), event["type"].as_str().unwrap(), event.get("value"))
+                .unwrap();
             assert_eq!(&produced, event);
         }
     }
@@ -334,7 +342,10 @@ mod tests {
         .unwrap();
         let ids: Vec<&str> = view.controls.iter().map(|control| control.id.as_str()).collect();
         assert_eq!(ids, ["heading", "searchField", "filter", "sort", "results", "go"]);
-        assert_eq!(view.event("go", "activate", None).unwrap(), json!({"viewId": "search", "controlId": "go", "type": "activate"}));
+        assert_eq!(
+            view.event("go", "activate", None).unwrap(),
+            json!({"viewId": "search", "controlId": "go", "type": "activate"})
+        );
         assert_eq!(view.event("searchField", "change", Some(&json!("rádio"))).unwrap()["value"], "rádio");
         assert_eq!(view.event("filter", "change", Some(&json!(false))).unwrap()["value"], false);
         assert_eq!(view.event("sort", "change", Some(&json!("second"))).unwrap()["value"], "second");
@@ -344,7 +355,11 @@ mod tests {
 
     #[test]
     fn wrong_kind_unknown_control_and_disabled_action_are_refused() {
-        let view = parse_view(&screen(vec![control("checkbox", "flag", json!({})), control("button", "go", json!({"enabled": false}))])).unwrap();
+        let view = parse_view(&screen(vec![
+            control("checkbox", "flag", json!({})),
+            control("button", "go", json!({"enabled": false})),
+        ]))
+        .unwrap();
         assert!(view.event("flag", "change", Some(&json!(1))).is_err());
         assert!(view.event("flag", "activate", None).is_err());
         assert!(view.event("go", "activate", None).is_err());
@@ -369,9 +384,18 @@ mod tests {
         for item in invalid {
             assert!(parse_view(&screen(vec![item.clone()])).is_err(), "{item}");
         }
-        assert!(parse_view(&json!({"version": 1.0, "id": "a", "title": "t", "controls": [field("label", json!({}))]})).is_err());
-        assert!(parse_view(&json!({"version": 2, "id": "a", "title": "t", "controls": [field("label", json!({}))]})).is_err());
-        assert!(parse_view(&json!({"version": 1, "id": "1a", "title": "t", "controls": [field("label", json!({}))]})).is_err());
+        assert!(
+            parse_view(&json!({"version": 1.0, "id": "a", "title": "t", "controls": [field("label", json!({}))]}))
+                .is_err()
+        );
+        assert!(
+            parse_view(&json!({"version": 2, "id": "a", "title": "t", "controls": [field("label", json!({}))]}))
+                .is_err()
+        );
+        assert!(
+            parse_view(&json!({"version": 1, "id": "1a", "title": "t", "controls": [field("label", json!({}))]}))
+                .is_err()
+        );
         assert!(parse_view(&json!({"version": 1, "id": "a", "title": "t", "controls": [], "extra": 1})).is_err());
     }
 
@@ -379,10 +403,13 @@ mod tests {
     fn bounds_and_unique_option_and_control_ids() {
         let view = parse_view(&screen(vec![field("select", json!({"value": "first", "options": options()}))])).unwrap();
         assert!(view.event("searchField", "change", Some(&json!("unknown"))).is_err());
-        let doubled: Vec<Value> = options().as_array().unwrap().iter().chain(options().as_array().unwrap()).cloned().collect();
-        let too_many_options: Vec<Value> = (0..31).map(|index| json!({"id": format!("row{index}"), "label": "a"})).collect();
+        let doubled: Vec<Value> =
+            options().as_array().unwrap().iter().chain(options().as_array().unwrap()).cloned().collect();
+        let too_many_options: Vec<Value> =
+            (0..31).map(|index| json!({"id": format!("row{index}"), "label": "a"})).collect();
         let big_list = |index: usize| {
-            let rows: Vec<Value> = (0..30).map(|row| json!({"id": format!("row{row}"), "label": "a".repeat(120)})).collect();
+            let rows: Vec<Value> =
+                (0..30).map(|row| json!({"id": format!("row{row}"), "label": "a".repeat(120)})).collect();
             control("list", &format!("list{index}"), json!({"options": rows}))
         };
         let cases: Vec<Vec<Value>> = vec![

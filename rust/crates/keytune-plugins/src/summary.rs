@@ -40,7 +40,12 @@ pub fn permission_summary(manifest: &PluginManifest) -> String {
     if manifest.permissions.is_empty() {
         return tr("Nenhuma permissão especial.");
     }
-    manifest.permissions.iter().map(|permission| format!("• {}", permission.description())).collect::<Vec<_>>().join("\n")
+    manifest
+        .permissions
+        .iter()
+        .map(|permission| format!("• {}", permission.description()))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 pub fn security_notice(manifest: &PluginManifest) -> String {
@@ -125,7 +130,11 @@ pub fn entry_label(entry: &MarketplaceEntry) -> String {
     format!("{} {} ({})", entry.name, entry.version, runtime_name(&entry.runtime))
 }
 
-pub fn marketplace_details(entry: &MarketplaceEntry, installed_version: Option<&str>, portable_runtime_available: bool) -> String {
+pub fn marketplace_details(
+    entry: &MarketplaceEntry,
+    installed_version: Option<&str>,
+    portable_runtime_available: bool,
+) -> String {
     let mut status = match installed_version.filter(|version| !version.is_empty()) {
         Some(installed) if installed != entry.version => {
             tr!("Atualização disponível (versão instalada: {version})", version = installed)
@@ -248,9 +257,14 @@ mod tests {
         let new = marketplace_details(&item, None, false);
         assert!(new.contains("Status: Disponível para instalar"));
         assert!(new.contains("Revisão do catálogo: Revisado"));
-        assert!(new.contains("KeyTune mínimo: 2.0.0") && new.contains("API: 3.0") && new.contains("Descrição: Faz coisas"));
+        assert!(
+            new.contains("KeyTune mínimo: 2.0.0") && new.contains("API: 3.0") && new.contains("Descrição: Faz coisas")
+        );
         assert!(marketplace_details(&item, Some("1.0.0"), false).contains("Status: Já instalado"));
-        assert!(marketplace_details(&item, Some("0.9.0"), false).contains("Atualização disponível (versão instalada: 0.9.0)"));
+        assert!(
+            marketplace_details(&item, Some("0.9.0"), false)
+                .contains("Atualização disponível (versão instalada: 0.9.0)")
+        );
         assert!(marketplace_details(&entry(json!({"verified": false})), None, false).contains("Ainda não revisado"));
     }
 
@@ -258,7 +272,10 @@ mod tests {
     fn incompatible_entries_say_why() {
         let item = entry(json!({"runtime": "javascript", "platforms": ["windows", "android"]}));
         let text = marketplace_details(&item, None, false);
-        assert!(text.contains("Status: Incompatível: A entrada não pertence ao catálogo de plugins portáteis."), "{text}");
+        assert!(
+            text.contains("Status: Incompatível: A entrada não pertence ao catálogo de plugins portáteis."),
+            "{text}"
+        );
         assert!(windows_entry_issue(&item).is_some());
         assert!(windows_entry_issue(&entry(json!({}))).is_none());
     }

@@ -3,8 +3,6 @@
 use std::path::Path;
 use std::time::Duration;
 
-use keytune_core::i18n::tr;
-use keytune_core::tr;
 use crate::contract::API_VERSION;
 use crate::manifest::HostInfo;
 use crate::marketplace::{MAX_CATALOG_BYTES, MarketplaceEntry, MarketplaceError, parse_catalog};
@@ -14,6 +12,8 @@ use crate::portable_archive::{
 };
 use crate::strict_json;
 use crate::url;
+use keytune_core::i18n::tr;
+use keytune_core::tr;
 
 pub const CATALOG_URL: &str = "https://raw.githubusercontent.com/Ed-Fe/keytune-plugins/main/catalog-v3.json";
 const REPO_DOWNLOAD: &str = "/ed-fe/keytune-plugins/releases/download/";
@@ -57,7 +57,11 @@ pub fn download_url_allowed(address: &str, redirected: bool) -> bool {
         return false;
     }
     let info = url::split(address);
-    if info.scheme != "https" || info.has_credentials() || !matches!(info.port(), Ok(None | Some(443))) || !info.fragment.is_empty() {
+    if info.scheme != "https"
+        || info.has_credentials()
+        || !matches!(info.port(), Ok(None | Some(443)))
+        || !info.fragment.is_empty()
+    {
         return false;
     }
     let host = info.hostname().unwrap_or_default();
@@ -103,7 +107,9 @@ impl Transport for Http {
             };
             let reply = match net::fetch(&call) {
                 Ok(reply) => reply,
-                Err(NetError::TooLarge) => return fail(tr("O marketplace retornou um arquivo maior que o limite permitido.")),
+                Err(NetError::TooLarge) => {
+                    return fail(tr("O marketplace retornou um arquivo maior que o limite permitido."));
+                }
                 Err(NetError::Failed(detail)) => {
                     return fail(tr!("Não foi possível acessar o marketplace: {error}", error = detail));
                 }
@@ -117,7 +123,10 @@ impl Transport for Http {
                 continue;
             }
             if !(200..300).contains(&reply.status) {
-                return fail(tr!("Não foi possível acessar o marketplace: {error}", error = format!("HTTP {}", reply.status)));
+                return fail(tr!(
+                    "Não foi possível acessar o marketplace: {error}",
+                    error = format!("HTTP {}", reply.status)
+                ));
             }
             return Ok(reply.body);
         }
@@ -134,7 +143,8 @@ pub fn valid_portable_entry(entry: &MarketplaceEntry) -> bool {
 
 /// O catálogo de plugins portáteis para Windows.
 pub fn fetch_portable_catalog(transport: &dyn Transport) -> Result<Vec<MarketplaceEntry>> {
-    let payload = transport.read(CATALOG_URL, MAX_CATALOG_BYTES, "application/json", &|address| address == CATALOG_URL)?;
+    let payload =
+        transport.read(CATALOG_URL, MAX_CATALOG_BYTES, "application/json", &|address| address == CATALOG_URL)?;
     // Campos repetidos são recusados antes de usar o leitor comum com o catálogo antigo.
     let document = match strict_json::parse(&payload) {
         Ok(document) => document,
@@ -190,9 +200,14 @@ impl std::fmt::Display for ReviewError {
 impl std::error::Error for ReviewError {}
 
 /// Baixa o pacote e confere tudo, sem guardar nada em disco.
-pub fn download_for_review(transport: &dyn Transport, entry: &MarketplaceEntry) -> std::result::Result<PortableReview, ReviewError> {
+pub fn download_for_review(
+    transport: &dyn Transport,
+    entry: &MarketplaceEntry,
+) -> std::result::Result<PortableReview, ReviewError> {
     if !valid_portable_entry(entry) {
-        return Err(ReviewError::Marketplace(MarketplaceError(tr("A entrada não pertence ao catálogo de plugins portáteis."))));
+        return Err(ReviewError::Marketplace(MarketplaceError(tr(
+            "A entrada não pertence ao catálogo de plugins portáteis.",
+        ))));
     }
     if let Some(error) = portable_compatibility(entry) {
         return Err(ReviewError::Marketplace(MarketplaceError(error)));
@@ -208,7 +223,11 @@ pub fn download_for_review(transport: &dyn Transport, entry: &MarketplaceEntry) 
 }
 
 /// Guarda o pacote revisado. `replace_sha256` é o do pacote que está sendo trocado.
-pub fn install_reviewed(review: &PortableReview, store: &Path, replace_sha256: Option<&str>) -> std::result::Result<InactivePackage, PackageError> {
+pub fn install_reviewed(
+    review: &PortableReview,
+    store: &Path,
+    replace_sha256: Option<&str>,
+) -> std::result::Result<InactivePackage, PackageError> {
     store_inactive(
         &review.payload,
         store,
@@ -221,16 +240,18 @@ pub fn install_reviewed(review: &PortableReview, store: &Path, replace_sha256: O
 
 /// Se todas as palavras da busca aparecem no nome, autor, descrição ou id.
 pub fn plugin_matches(entry: &MarketplaceEntry, query: &str) -> bool {
-    let value = [entry.name.as_str(), entry.author.as_str(), entry.description.as_str(), entry.id.as_str()].join(" ").to_lowercase();
+    let value = [entry.name.as_str(), entry.author.as_str(), entry.description.as_str(), entry.id.as_str()]
+        .join(" ")
+        .to_lowercase();
     query.to_lowercase().split_whitespace().all(|word| value.contains(word))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::portable_archive::tests::{manifest, pack, with};
     use crate::portable_archive::list_inactive;
     use crate::portable_archive::remove_inactive;
+    use crate::portable_archive::tests::{manifest, pack, with};
     use crate::util::sha256_hex;
     use serde_json::{Value, json};
     use std::cell::RefCell;
@@ -248,7 +269,13 @@ mod tests {
     }
 
     impl Transport for Canned {
-        fn read(&self, _address: &str, _maximum: u64, _accept: &str, _allowed: &dyn Fn(&str) -> bool) -> Result<Vec<u8>> {
+        fn read(
+            &self,
+            _address: &str,
+            _maximum: u64,
+            _accept: &str,
+            _allowed: &dyn Fn(&str) -> bool,
+        ) -> Result<Vec<u8>> {
             *self.1.borrow_mut() += 1;
             Ok(self.0.borrow_mut().remove(0))
         }
@@ -313,14 +340,19 @@ mod tests {
         ];
         for address in urls {
             // Um endereço sem HTTPS já nem entra no catálogo.
-            let Ok(item) = MarketplaceEntry::from_value(&metadata(b"", json!({"download_url": address}))) else { continue };
+            let Ok(item) = MarketplaceEntry::from_value(&metadata(b"", json!({"download_url": address}))) else {
+                continue;
+            };
             let transport = Canned::new(Vec::new());
             assert!(download_for_review(&transport, &item).is_err(), "{address}");
             assert_eq!(*transport.1.borrow(), 0, "{address}");
         }
         assert!(download_url_allowed("https://release-assets.githubusercontent.com/random?secret=x", true));
         assert!(!download_url_allowed("https://release-assets.githubusercontent.com/random?secret=x", false));
-        assert!(download_url_allowed("https://github.com/ed-fe/keytune-plugins/releases/download/v1/a.ktplugin", false));
+        assert!(download_url_allowed(
+            "https://github.com/ed-fe/keytune-plugins/releases/download/v1/a.ktplugin",
+            false
+        ));
         assert!(download_url_allowed(&archive_url().replace("Ed-Fe", "ed-fe"), false));
         assert!(download_url_allowed(&archive_url().replace(".com/", ".com:443/"), false));
     }
@@ -346,7 +378,8 @@ mod tests {
     fn the_catalog_rejects_repeated_fields_and_non_integer_schema() {
         let repeated = Canned::new(vec![br#"{"schema_version":1,"plugins":[],"plugins":[]}"#.to_vec()]);
         assert_eq!(fetch_portable_catalog(&repeated).unwrap_err().0, "O catálogo contém campos duplicados.");
-        for text in [&br#"{"schema_version":1.0,"plugins":[]}"#[..], br#"{"schema_version":true,"plugins":[]}"#, b"[]"] {
+        for text in [&br#"{"schema_version":1.0,"plugins":[]}"#[..], br#"{"schema_version":true,"plugins":[]}"#, b"[]"]
+        {
             let transport = Canned::new(vec![text.to_vec()]);
             assert_eq!(fetch_portable_catalog(&transport).unwrap_err().0, "Versão de catálogo incompatível.");
         }
@@ -355,6 +388,9 @@ mod tests {
         let data = pack(&manifest());
         let foreign = metadata(&data, json!({"download_url": "https://example.com/a.ktplugin"}));
         let transport = Canned::new(vec![json!({"schema_version": 1, "plugins": [foreign]}).to_string().into_bytes()]);
-        assert_eq!(fetch_portable_catalog(&transport).unwrap_err().0, "O catálogo portátil contém uma entrada inválida.");
+        assert_eq!(
+            fetch_portable_catalog(&transport).unwrap_err().0,
+            "O catálogo portátil contém uma entrada inválida."
+        );
     }
 }

@@ -91,7 +91,8 @@ pub fn sync(app: &App) {
 }
 
 pub fn add(state: &mut State, plugin_id: String, contribution: Contribution) {
-    let duplicate = state.entries.iter().any(|entry| entry.plugin_id == plugin_id && entry.contribution.id == contribution.id);
+    let duplicate =
+        state.entries.iter().any(|entry| entry.plugin_id == plugin_id && entry.contribution.id == contribution.id);
     if !duplicate {
         state.entries.push(Entry { plugin_id, contribution });
     }
@@ -109,7 +110,8 @@ pub fn selected(app: &App, id: i32) -> bool {
         Some((entry.plugin_id.clone(), entry.contribution.id.clone()))
     });
     let Some((plugin_id, action)) = target else { return false };
-    let sent = super::service().is_some_and(|service| service.send_event(&plugin_id, "ui.action", json!({"id": action})));
+    let sent =
+        super::service().is_some_and(|service| service.send_event(&plugin_id, "ui.action", json!({"id": action})));
     if !sent {
         app.announce(keytune_core::i18n::tr("O processo do plugin não está disponível."), crate::app::Notice::Errors);
     }

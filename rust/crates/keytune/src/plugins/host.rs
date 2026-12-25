@@ -21,7 +21,8 @@ use super::{items, with_state};
 use crate::app::{App, Notice, post};
 
 const UI_TIMEOUT: Duration = Duration::from_secs(30);
-const UI_METHODS: [&str; 8] = [
+const UI_METHODS: [&str; 9] = [
+    "library.search",
     "playback.state",
     "playback.control",
     "library.playlists",
@@ -78,7 +79,10 @@ impl Host for UiHost {
     }
 
     fn plugin_failed(&self, manifest: &PluginManifest, error: &str) {
-        let text = keytune_core::tr!("O plugin não iniciou e voltou a ficar desativado: {error}", error = format!("{} — {error}", manifest.name));
+        let text = keytune_core::tr!(
+            "O plugin não iniciou e voltou a ficar desativado: {error}",
+            error = format!("{} — {error}", manifest.name)
+        );
         post(move |app| app.announce(text, Notice::Errors));
     }
 }
@@ -88,11 +92,53 @@ fn on_ui_thread(method: &str, arguments: &Value) -> Result<Value, HostError> {
     let (sender, receiver) = mpsc::sync_channel(1);
     let (method, arguments) = (method.to_owned(), arguments.clone());
     post(move |app| {
+        if method == "library.search" {
+            return search_library(app, &arguments, sender);
+        }
         let _ = sender.send(ui_call(app, &method, &arguments));
     });
-    receiver
-        .recv_timeout(UI_TIMEOUT)
-        .unwrap_or_else(|_| Err(HostError::new(ErrorKind::Timeout, tr("O player não respondeu ao plugin em 30 segundos."))))
+    receiver.recv_timeout(UI_TIMEOUT).unwrap_or_else(|_| {
+        Err(HostError::new(ErrorKind::Timeout, tr("O player não respondeu ao plugin em 30 segundos.")))
+    })
+}
+
+/// Uma mídia da biblioteca como o Python a entrega ao plugin. O banco em Rust não guarda o
+/// número interno nem as datas, que vão como zero.
+fn media_value(media: &keytune_library::Media) -> Value {
+    json!({
+        "media_id": 0,
+        "media_path": media.path,
+        "label": media.label,
+        "folder_path": media.folder,
+        "is_remote": media.folder.is_empty(),
+        "duration_ms": media.duration_ms,
+        "favorite": media.favorite,
+        "rating": media.rating,
+        "play_count": media.play_count,
+        "last_played_epoch": 0,
+        "resume_position_ms": media.resume_ms,
+        "resume_updated_epoch": 0,
+    })
+}
+
+/// `library.search`: o banco responde em outra thread; sem biblioteca, a lista vem vazia.
+fn search_library(app: &Rc<App>, arguments: &Value, reply: mpsc::SyncSender<Result<Value, HostError>>) {
+    let limit = match host_api::clamped(arguments, "limit", 50, 1, 500) {
+        Ok(limit) => limit as usize,
+        Err(error) => {
+            let _ = reply.send(Err(error));
+            return;
+        }
+    };
+    let query = text_argument(arguments, "query", "");
+    app.ask_library_or(
+        move |library| library.search(&query, keytune_library::Scope::All),
+        Vec::new,
+        move |_, found| {
+            let list = found.iter().take(limit).map(media_value).collect();
+            let _ = reply.send(Ok(Value::Array(list)));
+        },
+    );
 }
 
 /// O mesmo `dict` de `PluginHostAdapter._playlist_value`.
@@ -160,14 +206,18 @@ fn add_to_playlist(app: &Rc<App>, arguments: &Value) -> Result<Value, HostError>
     let paths: Vec<String> = arguments
         .get("media_paths")
         .and_then(Value::as_array)
-        .map(|items| items.iter().map(|item| host_api::text_of(item).trim().to_owned()).filter(|text| !text.is_empty()).collect())
+        .map(|items| {
+            items.iter().map(|item| host_api::text_of(item).trim().to_owned()).filter(|text| !text.is_empty()).collect()
+        })
         .unwrap_or_default();
     let tab = match arguments.get("playlist_index").filter(|value| !value.is_null()) {
         Some(index) => usize::try_from(host_api::to_int(index)?).ok(),
         None => Some(app.playlist_tab()),
     };
     let missing = || HostError::value("Playlist de destino inexistente.");
-    let tab = tab.filter(|tab| app.state.borrow().tabs.get(*tab).is_some_and(|entry| entry.screen.is_none())).ok_or_else(missing)?;
+    let tab = tab
+        .filter(|tab| app.state.borrow().tabs.get(*tab).is_some_and(|entry| entry.screen.is_none()))
+        .ok_or_else(missing)?;
     let added = app.state.borrow_mut().tabs[tab].playlist.append(paths.into_iter().map(|path| (path, None))).len();
     app.refresh_list(tab);
     Ok(json!(added))

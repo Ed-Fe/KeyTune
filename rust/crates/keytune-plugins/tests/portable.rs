@@ -71,22 +71,37 @@ fn an_installed_view_renders_and_reacts_to_events() {
     let (setup, package) = prepare("export default {};", json!(["ui.view"]));
     assert!(setup.runtime.available());
     let stopped = AtomicBool::new(false);
-    let first = render_installed_view(&setup.runtime, &setup.store, &package, &json!({"event": null, "values": {}, "playback": null}), false, &stopped)
-        .unwrap()
-        .unwrap();
+    let first = render_installed_view(
+        &setup.runtime,
+        &setup.store,
+        &package,
+        &json!({"event": null, "values": {}, "playback": null}),
+        false,
+        &stopped,
+    )
+    .unwrap()
+    .unwrap();
     assert_eq!(first["title"], "Tela de teste");
     assert_eq!(labels(&first), ["Plugin ok", "Atualizar"]);
     let event = json!({"viewId": "fake", "controlId": "go", "type": "activate"});
-    let second = render_installed_view(&setup.runtime, &setup.store, &package, &json!({"event": event, "values": {}, "playback": null}), false, &stopped)
-        .unwrap()
-        .unwrap();
+    let second = render_installed_view(
+        &setup.runtime,
+        &setup.store,
+        &package,
+        &json!({"event": event, "values": {}, "playback": null}),
+        false,
+        &stopped,
+    )
+    .unwrap()
+    .unwrap();
     assert_eq!(labels(&second)[0], "Evento go");
     drop(setup.folder);
 }
 
 #[test]
 fn playback_only_reaches_the_plugin_with_consent_and_permission() {
-    let snapshot = json!({"event": null, "values": {}, "playback": {"title": "Canção", "artist": "Alguém", "playing": true}});
+    let snapshot =
+        json!({"event": null, "values": {}, "playback": {"title": "Canção", "artist": "Alguém", "playing": true}});
     let stopped = AtomicBool::new(false);
     let (granted, package) = prepare("export default {};", json!(["ui.view", "playback.read"]));
     let render = |setup: &Setup, package: &InactivePackage, allowed: bool| {
@@ -121,7 +136,8 @@ fn a_failing_or_invalid_plugin_never_returns_a_view() {
 fn a_plugin_that_never_answers_is_killed_after_the_deadline() {
     let (setup, package) = prepare("SLEEP", json!(["ui.view"]));
     let started = std::time::Instant::now();
-    let result = render_installed_view(&setup.runtime, &setup.store, &package, &json!({}), false, &AtomicBool::new(false));
+    let result =
+        render_installed_view(&setup.runtime, &setup.store, &package, &json!({}), false, &AtomicBool::new(false));
     assert!(result.is_err());
     assert!(started.elapsed().as_secs() < 15, "o launcher deveria ser encerrado em 7 segundos");
 }

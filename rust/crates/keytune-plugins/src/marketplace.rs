@@ -8,7 +8,9 @@ use keytune_core::pyvalue::truthy;
 use keytune_core::tr;
 use serde_json::Value;
 
-use crate::manifest::{HostInfo, PluginManifest, compatibility_error, is_api_version, is_plugin_id, is_version, parse_target};
+use crate::manifest::{
+    HostInfo, PluginManifest, compatibility_error, is_api_version, is_plugin_id, is_version, parse_target,
+};
 use crate::net::{self, Call, NetError};
 use crate::util::{is_sha256_hex, py_str};
 
@@ -81,7 +83,8 @@ impl MarketplaceEntry {
 
     pub fn from_value(value: &Value) -> Result<Self> {
         let required = ["id", "name", "version", "author", "download_url", "sha256"];
-        let complete = value.as_object().is_some_and(|map| required.iter().all(|key| map.get(*key).is_some_and(truthy)));
+        let complete =
+            value.as_object().is_some_and(|map| required.iter().all(|key| map.get(*key).is_some_and(truthy)));
         if !complete {
             return fail(tr("Entrada incompleta no catálogo."));
         }
@@ -135,7 +138,8 @@ fn compatibility_profile(value: &Value) -> Result<Option<Profile>> {
     if present != COMPATIBILITY_FIELDS.len() {
         return fail(tr("Metadados de compatibilidade incompletos no catálogo."));
     }
-    let (runtime, platforms) = parse_target(value.get("runtime"), value.get("platforms")).map_err(|error| MarketplaceError(error.0))?;
+    let (runtime, platforms) =
+        parse_target(value.get("runtime"), value.get("platforms")).map_err(|error| MarketplaceError(error.0))?;
     let requested = value.get("api_version").and_then(Value::as_str).filter(|text| is_api_version(text));
     let Some(requested) = requested else { return fail(tr("Versão de API inválida no catálogo.")) };
     let minimum = value.get("minimum_keytune_version").and_then(Value::as_str).filter(|text| is_version(text));
@@ -169,7 +173,8 @@ pub fn parse_catalog(payload: &[u8]) -> Result<Vec<MarketplaceEntry>> {
 
 /// Baixa e lê o catálogo, só por HTTPS.
 pub fn fetch_catalog(url: &str, timeout: Duration) -> Result<Vec<MarketplaceEntry>> {
-    let unreachable = |detail: String| MarketplaceError(tr!("Não foi possível acessar o marketplace: {error}", error = detail));
+    let unreachable =
+        |detail: String| MarketplaceError(tr!("Não foi possível acessar o marketplace: {error}", error = detail));
     let call = Call {
         method: "GET",
         url,
@@ -298,7 +303,8 @@ mod tests {
         })))
         .unwrap()
         .remove(0);
-        let javascript = json!({"runtime": "javascript", "platforms": ["android", "windows"], "entrypoint": "code/plugin.mjs"});
+        let javascript =
+            json!({"runtime": "javascript", "platforms": ["android", "windows"], "entrypoint": "code/plugin.mjs"});
         entry.validate_manifest(&package_manifest(javascript.clone())).unwrap();
         let with = |key: &str, value: Value| {
             let mut changed = javascript.clone();

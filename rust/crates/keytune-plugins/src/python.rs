@@ -342,7 +342,12 @@ mod tests {
         }
         struct Recording(Mutex<Vec<String>>, Mutex<Vec<String>>);
         impl crate::service::Host for Recording {
-            fn dispatch(&self, method: &str, arguments: &serde_json::Value, manifest: &crate::manifest::PluginManifest) -> Result<serde_json::Value, crate::contract::HostError> {
+            fn dispatch(
+                &self,
+                method: &str,
+                arguments: &serde_json::Value,
+                manifest: &crate::manifest::PluginManifest,
+            ) -> Result<serde_json::Value, crate::contract::HostError> {
                 if method == "notifications.show" {
                     self.1.lock().unwrap().push(arguments["message"].as_str().unwrap_or("").to_owned());
                     return Ok(serde_json::Value::Null);
@@ -350,20 +355,34 @@ mod tests {
                 let _ = manifest;
                 Err(crate::contract::HostError::runtime("não suportado"))
             }
-            fn contribution_added(&self, _manifest: &crate::manifest::PluginManifest, contribution: &crate::service::Contribution) {
+            fn contribution_added(
+                &self,
+                _manifest: &crate::manifest::PluginManifest,
+                contribution: &crate::service::Contribution,
+            ) {
                 self.0.lock().unwrap().push(contribution.id.clone());
             }
         }
         let host = std::sync::Arc::new(Recording(Mutex::new(Vec::new()), Mutex::new(Vec::new())));
-        let service = crate::service::PluginService::new(folder.path(), host.clone(), std::sync::Arc::new(Fixed(interpreter, folder.path().join("rt"))));
+        let service = crate::service::PluginService::new(
+            folder.path(),
+            host.clone(),
+            std::sync::Arc::new(Fixed(interpreter, folder.path().join("rt"))),
+        );
         let installed = service.discover().remove(0);
         service.registry().update("org.test.real", true, &installed.manifest.permissions).unwrap();
         let status = service.start(&service.discover().remove(0));
         assert!(status.error.is_empty(), "{}", status.error);
         let deadline = Instant::now() + Duration::from_secs(30);
         while !service.status("org.test.real").is_some_and(|status| status.ready) {
-            let log = fs::read_to_string(folder.path().join("plugin-logs").join("org.test.real.log")).unwrap_or_default();
-            assert!(Instant::now() < deadline && service.status("org.test.real").is_some_and(|status| status.error.is_empty()), "o plugin não ficou pronto: {:?}\n{log}", service.status("org.test.real"));
+            let log =
+                fs::read_to_string(folder.path().join("plugin-logs").join("org.test.real.log")).unwrap_or_default();
+            assert!(
+                Instant::now() < deadline
+                    && service.status("org.test.real").is_some_and(|status| status.error.is_empty()),
+                "o plugin não ficou pronto: {:?}\n{log}",
+                service.status("org.test.real")
+            );
             std::thread::sleep(Duration::from_millis(50));
         }
         assert_eq!(host.0.lock().unwrap().as_slice(), ["abrir"]);

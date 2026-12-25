@@ -166,14 +166,14 @@ pub fn is_version(text: &str) -> bool {
     if numbers.len() != 3 || !numbers.iter().all(|part| is_digits(part)) {
         return false;
     }
-    suffix.is_empty() || (suffix.len() > 1 && suffix[1..].bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-'))
+    suffix.is_empty()
+        || (suffix.len() > 1 && suffix[1..].bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-'))
 }
 
 /// `^[0-9]{1,6}\.[0-9]{1,6}$`
 pub fn is_api_version(text: &str) -> bool {
-    text.split_once('.').is_some_and(|(major, minor)| {
-        [major, minor].iter().all(|part| is_digits(part) && part.len() <= 6)
-    })
+    text.split_once('.')
+        .is_some_and(|(major, minor)| [major, minor].iter().all(|part| is_digits(part) && part.len() <= 6))
 }
 
 fn is_js_entrypoint(text: &str) -> bool {
@@ -189,7 +189,8 @@ fn is_js_entrypoint(text: &str) -> bool {
 fn is_python_entrypoint(text: &str) -> bool {
     let name = |part: &str| {
         let mut chars = part.chars();
-        chars.next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_') && chars.all(|c| c.is_alphanumeric() || c == '_')
+        chars.next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+            && chars.all(|c| c.is_alphanumeric() || c == '_')
     };
     match text.split_once(':') {
         Some((module, object)) => module.split('.').all(name) && name(object),
@@ -252,7 +253,8 @@ pub fn parse_network_origins(value: Option<&Value>) -> Result<Vec<String>> {
             let (host, port) = rest.split_once(':').map_or((rest, None), |(host, port)| (host, Some(port)));
             !host.is_empty()
                 && host.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'.' || byte == b'-')
-                && port.is_none_or(|port| (1..=5).contains(&port.len()) && port.bytes().all(|byte| byte.is_ascii_digit()))
+                && port
+                    .is_none_or(|port| (1..=5).contains(&port.len()) && port.bytes().all(|byte| byte.is_ascii_digit()))
         });
         if !shape_ok {
             return fail(tr("Cada origem deve usar HTTPS, sem caminho, credenciais ou curingas."));
@@ -399,7 +401,11 @@ impl PluginManifest {
         if !is_api_version(&api_version) {
             return fail(tr("api_version deve usar o formato principal.secundária."));
         }
-        let minimum = if map.contains_key("minimum_keytune_version") { text("minimum_keytune_version") } else { "2.0.0".to_owned() };
+        let minimum = if map.contains_key("minimum_keytune_version") {
+            text("minimum_keytune_version")
+        } else {
+            "2.0.0".to_owned()
+        };
         if !is_version(&minimum) {
             return fail(tr("minimum_keytune_version deve seguir o versionamento semântico."));
         }
@@ -515,7 +521,8 @@ pub(crate) mod tests {
         PluginManifest::from_value(&sample(changes))
     }
 
-    const WINDOWS: HostInfo = HostInfo { platform: "windows", api_version: "3.0", keytune_version: "2.6.1", runtimes: &["python"] };
+    const WINDOWS: HostInfo =
+        HostInfo { platform: "windows", api_version: "3.0", keytune_version: "2.6.1", runtimes: &["python"] };
 
     #[test]
     fn manifest_is_strict_and_round_trips() {
@@ -531,9 +538,10 @@ pub(crate) mod tests {
     #[test]
     fn manifest_json_keeps_the_python_field_order() {
         let text = serde_json::to_string(&parse(json!({})).unwrap().to_value()).unwrap();
-        let keys: Vec<&str> = ["\"id\"", "\"name\"", "\"permissions\"", "\"isolation\"", "\"runtime\"", "\"network_origins\""]
-            .into_iter()
-            .collect();
+        let keys: Vec<&str> =
+            ["\"id\"", "\"name\"", "\"permissions\"", "\"isolation\"", "\"runtime\"", "\"network_origins\""]
+                .into_iter()
+                .collect();
         let positions: Vec<usize> = keys.iter().map(|key| text.find(key).unwrap()).collect();
         assert!(positions.windows(2).all(|pair| pair[0] < pair[1]), "{text}");
     }
@@ -544,10 +552,7 @@ pub(crate) mod tests {
         let value = sample(json!({"api_version": 3.0}));
         assert_eq!(PluginManifest::from_value(&value).unwrap().api_version, "3.0");
         assert!(parse(json!({"api_version": 3})).is_err());
-        assert_eq!(
-            parse(json!({"name": ""})).unwrap_err().0,
-            "Campos obrigatórios ausentes: name"
-        );
+        assert_eq!(parse(json!({"name": ""})).unwrap_err().0, "Campos obrigatórios ausentes: name");
     }
 
     #[test]

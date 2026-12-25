@@ -78,7 +78,8 @@ fn worker(mode: &str) {
         }
         match message["event"].as_str() {
             Some("call") => {
-                let (method, arguments) = (message["payload"]["method"].as_str().unwrap_or(""), &message["payload"]["arguments"]);
+                let (method, arguments) =
+                    (message["payload"]["method"].as_str().unwrap_or(""), &message["payload"]["arguments"]);
                 call(&mut input, &mut pending, method, arguments);
             }
             Some(other) => eprintln!("EVENT {other} {}", message["payload"]),
@@ -135,7 +136,8 @@ fn launcher() {
 }
 
 fn main() {
-    let exe = std::env::current_exe().ok().and_then(|path| path.file_name().map(|name| name.to_string_lossy().into_owned()));
+    let exe =
+        std::env::current_exe().ok().and_then(|path| path.file_name().map(|name| name.to_string_lossy().into_owned()));
     if exe.is_some_and(|name| name.starts_with("keytune-portable-view-launcher")) {
         launcher();
     } else {

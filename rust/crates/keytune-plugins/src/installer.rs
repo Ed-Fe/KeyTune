@@ -117,12 +117,14 @@ fn read_limited(archive: &mut ZipArchive<Cursor<&[u8]>>, index: usize, limit: u6
 
 fn inspect_zip(archive: &mut ZipArchive<Cursor<&[u8]>>) -> Result<PluginManifest> {
     let members = safe_members(archive)?;
-    let names: HashSet<&str> = members.iter().filter(|member| !member.is_dir).map(|member| member.name.as_str()).collect();
+    let names: HashSet<&str> =
+        members.iter().filter(|member| !member.is_dir).map(|member| member.name.as_str()).collect();
     let Some(manifest_member) = members.iter().find(|member| member.name == MANIFEST_NAME && !member.is_dir) else {
         return fail(tr!("O pacote não contém {name} na raiz.", name = MANIFEST_NAME));
     };
     let content = read_limited(archive, manifest_member.index, MANIFEST_LIMIT)?;
-    let value: Value = serde_json::from_slice(content.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&content)).map_err(invalid_package)?;
+    let value: Value =
+        serde_json::from_slice(content.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&content)).map_err(invalid_package)?;
     let manifest = PluginManifest::from_value(&value).map_err(invalid_package)?;
     let has_entrypoint = if manifest.runtime == "python" {
         let module = manifest.entrypoint.split(':').next().unwrap_or("").replace('.', "/");
@@ -267,7 +269,9 @@ pub fn download_package(url: &str, output: &Path, timeout: Duration) -> Result<P
     };
     let reply = net::fetch(&call).map_err(|error| match error {
         NetError::TooLarge => InstallationError(tr("O download excede o limite de 50 MB.")),
-        NetError::Failed(detail) => InstallationError(tr!("Não foi possível acessar o marketplace: {error}", error = detail)),
+        NetError::Failed(detail) => {
+            InstallationError(tr!("Não foi possível acessar o marketplace: {error}", error = detail))
+        }
     })?;
     if !reply.url.starts_with("https://") {
         return fail(tr("O download foi redirecionado para uma conexão não segura."));
@@ -327,7 +331,11 @@ pub(crate) mod tests {
         let plugins = folder.path().join("plugins");
         let path = write_package(folder.path(), "a.ktplugin", &valid_package(json!({})));
         let digest = sha256_hex(&fs::read(&path).unwrap());
-        let expected = Expected { sha256: Some(&digest.to_uppercase()), plugin_id: Some("org.test.plugin"), version: Some("1.0.0") };
+        let expected = Expected {
+            sha256: Some(&digest.to_uppercase()),
+            plugin_id: Some("org.test.plugin"),
+            version: Some("1.0.0"),
+        };
         let manifest = install_archive(&path, &plugins, &expected).unwrap();
         assert_eq!(manifest.id, "org.test.plugin");
         assert!(plugins.join("org.test.plugin/plugin.py").is_file());
@@ -345,7 +353,10 @@ pub(crate) mod tests {
         let plugins = folder.path().join("plugins");
         let path = write_package(folder.path(), "a.ktplugin", &valid_package(json!({})));
         let bad = |expected: Expected| install_archive(&path, &plugins, &expected).unwrap_err().0;
-        assert_eq!(bad(Expected { sha256: Some(&"0".repeat(64)), ..Default::default() }), "O SHA-256 do pacote não corresponde ao esperado.");
+        assert_eq!(
+            bad(Expected { sha256: Some(&"0".repeat(64)), ..Default::default() }),
+            "O SHA-256 do pacote não corresponde ao esperado."
+        );
         assert_eq!(
             bad(Expected { plugin_id: Some("outro.plugin"), ..Default::default() }),
             "O id do pacote não corresponde à entrada selecionada no catálogo."
@@ -391,7 +402,10 @@ pub(crate) mod tests {
             inspect_archive(&path).unwrap_err().0
         };
         assert_eq!(check(&[("plugin.py", b"x")]), "O pacote não contém keytune-plugin.json na raiz.");
-        assert_eq!(check(&[(MANIFEST_NAME, &manifest_bytes(json!({})))]), "O entrypoint declarado não existe no pacote.");
+        assert_eq!(
+            check(&[(MANIFEST_NAME, &manifest_bytes(json!({})))]),
+            "O entrypoint declarado não existe no pacote."
+        );
         let big = vec![b' '; 70 * 1024];
         assert_eq!(check(&[(MANIFEST_NAME, &big), ("plugin.py", b"x")]), "O manifesto do plugin excede 64 KB.");
         assert!(check(&[(MANIFEST_NAME, b"{}"), ("plugin.py", b"x")]).starts_with("Pacote de plugin inválido: "));
@@ -408,9 +422,14 @@ pub(crate) mod tests {
         let plugins = folder.path().join("plugins");
         let path = write_package(folder.path(), "a.ktplugin", &valid_package(json!({})));
         install_archive(&path, &plugins, &Expected::default()).unwrap();
-        let broken = write_package(folder.path(), "b.ktplugin", &package(&[(MANIFEST_NAME, &manifest_bytes(json!({"version": "2.0.0"})))]));
+        let broken = write_package(
+            folder.path(),
+            "b.ktplugin",
+            &package(&[(MANIFEST_NAME, &manifest_bytes(json!({"version": "2.0.0"})))]),
+        );
         assert!(install_archive(&broken, &plugins, &Expected::default()).is_err());
-        let installed: Value = serde_json::from_slice(&fs::read(plugins.join("org.test.plugin").join(MANIFEST_NAME)).unwrap()).unwrap();
+        let installed: Value =
+            serde_json::from_slice(&fs::read(plugins.join("org.test.plugin").join(MANIFEST_NAME)).unwrap()).unwrap();
         assert_eq!(installed["version"], "1.0.0");
     }
 
@@ -428,7 +447,8 @@ pub(crate) mod tests {
     #[test]
     fn download_needs_https() {
         let folder = tempfile::tempdir().unwrap();
-        let error = download_package("http://example.invalid/a.ktplugin", &folder.path().join("a"), Duration::from_secs(1));
+        let error =
+            download_package("http://example.invalid/a.ktplugin", &folder.path().join("a"), Duration::from_secs(1));
         assert_eq!(error.unwrap_err().0, "Downloads de plugins devem usar HTTPS.");
     }
 }

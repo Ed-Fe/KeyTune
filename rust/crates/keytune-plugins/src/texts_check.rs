@@ -83,9 +83,14 @@ fn every_text_exists_in_the_python_catalog() {
     for path in files {
         for text in texts_in(&fs::read_to_string(&path).unwrap()) {
             let quoted = text.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n").replace('\t', "\\t");
-            let known = template.contains(&format!("msgid \"{quoted}\"")) || template.contains(&format!("msgid_plural \"{quoted}\""));
+            let known = template.contains(&format!("msgid \"{quoted}\""))
+                || template.contains(&format!("msgid_plural \"{quoted}\""));
             // Textos longos ficam em várias linhas no catálogo.
-            let multiline = quoted.len() > 70 && template.contains(&format!("\"{}", &quoted[..quoted.char_indices().nth(40).map_or(quoted.len(), |(index, _)| index)]));
+            let multiline = quoted.len() > 70
+                && template.contains(&format!(
+                    "\"{}",
+                    &quoted[..quoted.char_indices().nth(40).map_or(quoted.len(), |(index, _)| index)]
+                ));
             if !text.is_empty() && !known && !multiline && !ONLY_HERE.contains(&text.as_str()) {
                 missing.push(format!("{}: {text}", path.file_name().unwrap().to_string_lossy()));
             }

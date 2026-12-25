@@ -297,7 +297,8 @@ impl PluginService {
 
     /// Manda o evento a todos os plugins vivos, sem esperar por nenhum deles.
     pub fn emit(&self, event: &str, payload: Value) {
-        let runtimes: Vec<Arc<Runtime>> = lock(&self.inner.runtimes).iter().map(|(_, runtime)| runtime.clone()).collect();
+        let runtimes: Vec<Arc<Runtime>> =
+            lock(&self.inner.runtimes).iter().map(|(_, runtime)| runtime.clone()).collect();
         for runtime in runtimes {
             self.inner.send_event(&runtime, event, payload.clone());
         }
@@ -366,10 +367,33 @@ fn menu_contribution(arguments: &Value) -> Result<Contribution, HostError> {
 
 /// Variáveis de ambiente que um plugin recebe. As outras, com segredos, ficam de fora.
 pub const ENVIRONMENT_ALLOWED: [&str; 27] = [
-    "ALLUSERSPROFILE", "APPDATA", "COMMONPROGRAMFILES", "COMPUTERNAME", "COMSPEC", "HOMEDRIVE", "HOMEPATH", "LANG",
-    "LC_ALL", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS", "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "PROGRAMDATA",
-    "PROGRAMFILES", "PROGRAMFILES(X86)", "PUBLIC", "SYSTEMDRIVE", "SYSTEMROOT", "TEMP", "TMP", "USERDOMAIN", "USERNAME",
-    "USERPROFILE", "WINDIR",
+    "ALLUSERSPROFILE",
+    "APPDATA",
+    "COMMONPROGRAMFILES",
+    "COMPUTERNAME",
+    "COMSPEC",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "LANG",
+    "LC_ALL",
+    "LOCALAPPDATA",
+    "NUMBER_OF_PROCESSORS",
+    "OS",
+    "PATH",
+    "PATHEXT",
+    "PROCESSOR_ARCHITECTURE",
+    "PROGRAMDATA",
+    "PROGRAMFILES",
+    "PROGRAMFILES(X86)",
+    "PUBLIC",
+    "SYSTEMDRIVE",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "USERDOMAIN",
+    "USERNAME",
+    "USERPROFILE",
+    "WINDIR",
 ];
 
 /// O ambiente filtrado do plugin, mais o que o Python precisa para falar UTF-8.
@@ -422,7 +446,8 @@ impl Inner {
         command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         crate::util::hide_window(&mut command);
         let mut child = command.spawn().map_err(|error| StartError::Unsupported(error.to_string()))?;
-        let (Some(stdin), Some(stdout), Some(stderr)) = (child.stdin.take(), child.stdout.take(), child.stderr.take()) else {
+        let (Some(stdin), Some(stdout), Some(stderr)) = (child.stdin.take(), child.stdout.take(), child.stderr.take())
+        else {
             let _ = child.kill();
             return Err(StartError::Failed(tr("O processo do plugin não está disponível.")));
         };
@@ -434,7 +459,12 @@ impl Inner {
         thread::spawn(move || {
             let mut stdin = stdin;
             for line in receiver {
-                if stdin.write_all(line.as_bytes()).and_then(|()| stdin.write_all(b"\n")).and_then(|()| stdin.flush()).is_err() {
+                if stdin
+                    .write_all(line.as_bytes())
+                    .and_then(|()| stdin.write_all(b"\n"))
+                    .and_then(|()| stdin.flush())
+                    .is_err()
+                {
                     break;
                 }
             }
@@ -583,7 +613,11 @@ impl Inner {
         let mut state = lock(&runtime.startup);
         while *state == Startup::Pending {
             let Some(remaining) = deadline.checked_duration_since(Instant::now()) else { break };
-            state = runtime.startup_changed.wait_timeout(state, remaining).unwrap_or_else(|poisoned| poisoned.into_inner()).0;
+            state = runtime
+                .startup_changed
+                .wait_timeout(state, remaining)
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .0;
         }
         let finished = *state != Startup::Pending;
         drop(state);
@@ -594,7 +628,8 @@ impl Inner {
             let message = tr("O processo do plugin terminou antes de concluir a inicialização.");
             self.fail_quiet(runtime, message);
         } else {
-            let message = tr!("O plugin não concluiu a inicialização em {timeout} segundos.", timeout = timeout.as_secs());
+            let message =
+                tr!("O plugin não concluiu a inicialização em {timeout} segundos.", timeout = timeout.as_secs());
             self.write_message(runtime, &message);
             self.fail_quiet(runtime, message);
         }

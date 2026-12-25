@@ -42,12 +42,16 @@ impl Chooser {
     fn filter(&self) {
         let wanted = self.selected().map(|entry| (entry.runtime, entry.id)).or_else(|| self.wanted.borrow().clone());
         let query = self.search.get_value();
-        let shown: Vec<MarketplaceEntry> = self.all.iter().filter(|entry| plugin_matches(entry, &query)).cloned().collect();
+        let shown: Vec<MarketplaceEntry> =
+            self.all.iter().filter(|entry| plugin_matches(entry, &query)).cloned().collect();
         let labels: Vec<String> = shown.iter().map(summary::entry_label).collect();
         // Vazia, a lista diz o mesmo que os detalhes: sem nada, o leitor de tela falaria "desconhecido".
         let placeholder = [self.empty_text()];
-        let rows: Vec<&str> =
-            if labels.is_empty() { placeholder.iter().map(String::as_str).collect() } else { labels.iter().map(String::as_str).collect() };
+        let rows: Vec<&str> = if labels.is_empty() {
+            placeholder.iter().map(String::as_str).collect()
+        } else {
+            labels.iter().map(String::as_str).collect()
+        };
         self.refreshing.set(true);
         self.items.set_items(&rows);
         let row = wanted
@@ -60,7 +64,11 @@ impl Chooser {
     }
 
     fn empty_text(&self) -> String {
-        if self.all.is_empty() { tr("Nenhum plugin disponível no catálogo.") } else { tr("Nenhum plugin corresponde à busca.") }
+        if self.all.is_empty() {
+            tr("Nenhum plugin disponível no catálogo.")
+        } else {
+            tr("Nenhum plugin corresponde à busca.")
+        }
     }
 
     fn update_details(&self) {

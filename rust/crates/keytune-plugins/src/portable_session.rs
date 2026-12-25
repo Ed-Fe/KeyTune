@@ -21,8 +21,9 @@ pub fn render_installed_view(
     playback_allowed: bool,
     stopped: &AtomicBool,
 ) -> Result<Option<Value>, String> {
-    let (manifest, source) = source_for_view(store, &package.manifest.id, &package.sha256, keytune_core::constants::APP_VERSION)
-        .map_err(|error| error.to_string())?;
+    let (manifest, source) =
+        source_for_view(store, &package.manifest.id, &package.sha256, keytune_core::constants::APP_VERSION)
+            .map_err(|error| error.to_string())?;
     if !supports_portable_view(&manifest) || manifest != package.manifest {
         return Err("Installed plugin no longer matches its approved view".to_owned());
     }

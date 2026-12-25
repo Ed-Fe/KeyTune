@@ -26,11 +26,15 @@ pub fn to_int(value: &Value) -> Result<i64, HostError> {
             .as_i64()
             .or_else(|| number.as_f64().filter(|float| float.is_finite()).map(|float| float.trunc() as i64))
             .ok_or_else(|| HostError::value(format!("Valor inteiro inválido: {number}"))),
-        Value::String(text) => text
-            .trim()
-            .parse::<i64>()
-            .map_err(|_| HostError::value(format!("invalid literal for int() with base 10: {}", crate::util::py_repr(&Value::String(text.clone()))))),
-        other => Err(HostError::value(format!("int() argument must be a string or a real number, not {}", type_name(other)))),
+        Value::String(text) => text.trim().parse::<i64>().map_err(|_| {
+            HostError::value(format!(
+                "invalid literal for int() with base 10: {}",
+                crate::util::py_repr(&Value::String(text.clone()))
+            ))
+        }),
+        other => {
+            Err(HostError::value(format!("int() argument must be a string or a real number, not {}", type_name(other))))
+        }
     }
 }
 
@@ -80,7 +84,10 @@ fn read_settings(path: &Path) -> Map<String, Value> {
 pub fn storage_get(data_dir: &Path, plugin_id: &str, arguments: &Value) -> Result<Value, HostError> {
     let path = settings_path(data_dir, plugin_id)?;
     let key = text_argument(arguments, "key", "");
-    Ok(read_settings(&path).get(&key).cloned().unwrap_or_else(|| arguments.get("default").cloned().unwrap_or(Value::Null)))
+    Ok(read_settings(&path)
+        .get(&key)
+        .cloned()
+        .unwrap_or_else(|| arguments.get("default").cloned().unwrap_or(Value::Null)))
 }
 
 /// `storage.set`: grava em `plugin-data/<id>/settings.json` sem deixar arquivo pela metade.
@@ -88,7 +95,8 @@ pub fn storage_set(data_dir: &Path, plugin_id: &str, arguments: &Value) -> Resul
     let path = settings_path(data_dir, plugin_id)?;
     let mut values = read_settings(&path);
     values.insert(text_argument(arguments, "key", ""), arguments.get("value").cloned().unwrap_or(Value::Null));
-    let text = serde_json::to_string_pretty(&Value::Object(values)).map_err(|error| HostError::runtime(error.to_string()))?;
+    let text =
+        serde_json::to_string_pretty(&Value::Object(values)).map_err(|error| HostError::runtime(error.to_string()))?;
     let temporary = path.with_extension("tmp");
     fs::write(&temporary, text).map_err(|error| HostError::runtime(error.to_string()))?;
     fs::rename(&temporary, &path).map_err(|error| HostError::runtime(error.to_string()))?;
@@ -176,7 +184,14 @@ fn decode(bytes: &[u8], encoding: &Encoding) -> Result<String, HostError> {
             if let Some(at) = bytes.iter().position(|byte| CP1252_UNDEFINED.contains(byte)) {
                 return Err(decode_error("charmap", bytes[at], at, "character maps to <undefined>"));
             }
-            Ok(bytes.iter().map(|byte| if (0x80..0xA0).contains(byte) { CP1252[usize::from(byte - 0x80)] } else { char::from(*byte) }).collect())
+            Ok(bytes
+                .iter()
+                .map(
+                    |byte| {
+                        if (0x80..0xA0).contains(byte) { CP1252[usize::from(byte - 0x80)] } else { char::from(*byte) }
+                    },
+                )
+                .collect())
         }
         Encoding::Utf16Le => decode_utf16(bytes, true),
         Encoding::Utf16Be => decode_utf16(bytes, false),
@@ -202,7 +217,9 @@ fn cp1252_byte(character: char) -> Option<u8> {
 
 fn encode(text: &str, encoding: &Encoding) -> Result<Vec<u8>, HostError> {
     let unencodable = |codec: &str, character: char, position: usize| {
-        HostError::value(format!("'{codec}' codec can't encode character {character:?} in position {position}: ordinal not in range"))
+        HostError::value(format!(
+            "'{codec}' codec can't encode character {character:?} in position {position}: ordinal not in range"
+        ))
     };
     match encoding {
         Encoding::Utf8 => Ok(text.as_bytes().to_vec()),
@@ -212,10 +229,19 @@ fn encode(text: &str, encoding: &Encoding) -> Result<Vec<u8>, HostError> {
             let codec = if matches!(encoding, Encoding::Ascii) { "ascii" } else { "latin-1" };
             text.chars()
                 .enumerate()
-                .map(|(at, character)| u8::try_from(u32::from(character)).ok().filter(|byte| u32::from(*byte) <= limit).ok_or_else(|| unencodable(codec, character, at)))
+                .map(|(at, character)| {
+                    u8::try_from(u32::from(character))
+                        .ok()
+                        .filter(|byte| u32::from(*byte) <= limit)
+                        .ok_or_else(|| unencodable(codec, character, at))
+                })
                 .collect()
         }
-        Encoding::Cp1252 => text.chars().enumerate().map(|(at, character)| cp1252_byte(character).ok_or_else(|| unencodable("charmap", character, at))).collect(),
+        Encoding::Cp1252 => text
+            .chars()
+            .enumerate()
+            .map(|(at, character)| cp1252_byte(character).ok_or_else(|| unencodable("charmap", character, at)))
+            .collect(),
         Encoding::Utf16 => Ok([&[0xFF, 0xFE][..], &encode(text, &Encoding::Utf16Le)?].concat()),
         Encoding::Utf16Le => Ok(text.encode_utf16().flat_map(u16::to_le_bytes).collect()),
         Encoding::Utf16Be => Ok(text.encode_utf16().flat_map(u16::to_be_bytes).collect()),
@@ -368,13 +394,22 @@ mod tests {
         files_write_text(&json!({"path": path_text, "text": "olá, mundo"})).unwrap();
         assert_eq!(fs::read(&path).unwrap(), "olá, mundo".as_bytes());
         assert_eq!(files_read_text(&json!({"path": path_text})).unwrap(), json!("olá, mundo"));
-        assert_eq!(message(files_read_text(&json!({"path": path_text, "max_bytes": 3}))), "O arquivo excede o limite de 3 bytes.");
-        assert_eq!(message(files_read_text(&json!({"path": path_text, "max_bytes": "abc"}))), "invalid literal for int() with base 10: 'abc'");
+        assert_eq!(
+            message(files_read_text(&json!({"path": path_text, "max_bytes": 3}))),
+            "O arquivo excede o limite de 3 bytes."
+        );
+        assert_eq!(
+            message(files_read_text(&json!({"path": path_text, "max_bytes": "abc"}))),
+            "invalid literal for int() with base 10: 'abc'"
+        );
         let missing = folder.path().join("nada.txt");
         let error = files_read_text(&json!({"path": missing.to_string_lossy()})).unwrap_err();
         assert_eq!(error.kind, ErrorKind::FileNotFound);
         assert!(error.message.starts_with("Arquivo não encontrado: "));
-        assert_eq!(message(files_write_text(&json!({"path": "  ", "text": "x"}))), "O caminho de destino é obrigatório.");
+        assert_eq!(
+            message(files_write_text(&json!({"path": "  ", "text": "x"}))),
+            "O caminho de destino é obrigatório."
+        );
         let large = "x".repeat(MAX_TEXT_FILE_BYTES + 1);
         assert_eq!(
             message(files_write_text(&json!({"path": path_text, "text": large}))),
@@ -403,8 +438,14 @@ mod tests {
         assert!(files_write_text(&json!({"path": path, "text": "é", "encoding": "ascii"})).is_err());
         assert!(files_write_text(&json!({"path": path, "text": "€", "encoding": "latin-1"})).is_err());
         fs::write(&path, [0x61, 0xFF]).unwrap();
-        assert!(message(files_read_text(&json!({"path": path}))).contains("'utf-8' codec can't decode byte 0xff in position 1"));
-        assert_eq!(message(files_read_text(&json!({"path": path, "encoding": "klingon"}))), "unknown encoding: klingon");
+        assert!(
+            message(files_read_text(&json!({"path": path})))
+                .contains("'utf-8' codec can't decode byte 0xff in position 1")
+        );
+        assert_eq!(
+            message(files_read_text(&json!({"path": path, "encoding": "klingon"}))),
+            "unknown encoding: klingon"
+        );
     }
 
     #[test]
@@ -419,9 +460,15 @@ mod tests {
 
     #[test]
     fn http_refuses_other_schemes_and_methods() {
-        assert_eq!(message(http_request(&json!({"url": "file:///etc/passwd"}))), "Somente URLs HTTP e HTTPS são permitidas.");
+        assert_eq!(
+            message(http_request(&json!({"url": "file:///etc/passwd"}))),
+            "Somente URLs HTTP e HTTPS são permitidas."
+        );
         assert_eq!(message(http_request(&json!({}))), "Somente URLs HTTP e HTTPS são permitidas.");
-        assert_eq!(message(http_request(&json!({"url": "https://a.test/", "method": "TRACE"}))), "Método HTTP não permitido.");
+        assert_eq!(
+            message(http_request(&json!({"url": "https://a.test/", "method": "TRACE"}))),
+            "Método HTTP não permitido."
+        );
     }
 
     /// Um servidor de uma resposta só, em `127.0.0.1`.
@@ -440,7 +487,8 @@ mod tests {
 
     #[test]
     fn http_returns_status_headers_and_body() {
-        let url = serve_once("HTTP/1.1 200 OK\r\nX-Teste: sim\r\nContent-Length: 5\r\nConnection: close\r\n\r\nol\u{e1}!");
+        let url =
+            serve_once("HTTP/1.1 200 OK\r\nX-Teste: sim\r\nContent-Length: 5\r\nConnection: close\r\n\r\nol\u{e1}!");
         let value = http_request(&json!({"url": url})).unwrap();
         assert_eq!(value["status"], 200);
         assert_eq!(value["headers"]["x-teste"], "sim");

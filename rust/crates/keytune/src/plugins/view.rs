@@ -144,7 +144,13 @@ fn selected_position(control: &Control) -> Option<u32> {
 }
 
 /// Abre a tela do plugin e só volta quando a pessoa a fecha.
-pub fn open(parent: &dyn WxWidget, runtime: PortableRuntime, store: PathBuf, package: InactivePackage, playback_allowed: bool) {
+pub fn open(
+    parent: &dyn WxWidget,
+    runtime: PortableRuntime,
+    store: PathBuf,
+    package: InactivePackage,
+    playback_allowed: bool,
+) {
     let dialog = Dialog::builder(parent, &package.manifest.name)
         .with_style(DialogStyle::DefaultDialogStyle | DialogStyle::ResizeBorder)
         .with_size(630, 450)
@@ -218,7 +224,8 @@ impl Viewer {
         self.dialog.layout();
         let playback = if self.playback_allowed { playback_snapshot(&app) } else { Value::Null };
         let focus = event.as_ref().and_then(|event| event["controlId"].as_str()).map(str::to_owned);
-        let input = json!({"event": event, "values": Value::Object(self.values.borrow().clone()), "playback": playback});
+        let input =
+            json!({"event": event, "values": Value::Object(self.values.borrow().clone()), "playback": playback});
         let (runtime, store, package) = (self.runtime.clone(), self.store.clone(), self.package.clone());
         let (allowed, stopped) = (self.playback_allowed, self.stopped.clone());
         let weak = Rc::downgrade(self);
@@ -270,7 +277,8 @@ impl Viewer {
         let preferred = changed_label(&self.labels.borrow(), &view).or(focus);
         *self.labels.borrow_mut() = labels;
         *self.view.borrow_mut() = Some(view);
-        let states: Vec<(String, bool)> = built.iter().map(|item| (item.id.clone(), item.widget.is_enabled())).collect();
+        let states: Vec<(String, bool)> =
+            built.iter().map(|item| (item.id.clone(), item.widget.is_enabled())).collect();
         match focus_choice(&states, preferred.as_deref()) {
             Some(index) => built[index].widget.focus(),
             None => self.close.set_focus(),
@@ -278,7 +286,9 @@ impl Viewer {
     }
 
     fn show_failure(&self) {
-        let text = tr("Não foi possível abrir o plugin. O pacote pode ter mudado ou o runtime isolado pode estar indisponível.");
+        let text = tr(
+            "Não foi possível abrir o plugin. O pacote pode ter mudado ou o runtime isolado pode estar indisponível.",
+        );
         self.status.set_label(&text);
         self.dialog.layout();
         self.close.set_focus();
@@ -322,7 +332,11 @@ impl Viewer {
             let widget = match control.kind {
                 ControlKind::Heading | ControlKind::Label => {
                     // Um campo de leitura, para reler com as setas sem o modo de revisão do leitor de tela.
-                    let name = if control.kind == ControlKind::Heading { tr("Título da seção") } else { tr("Texto do plugin") };
+                    let name = if control.kind == ControlKind::Heading {
+                        tr("Título da seção")
+                    } else {
+                        tr("Texto do plugin")
+                    };
                     let field = TextCtrl::builder(scroll)
                         .with_value(&control.label)
                         .with_style(TextCtrlStyle::MultiLine | TextCtrlStyle::ReadOnly | TextCtrlStyle::DontWrap)

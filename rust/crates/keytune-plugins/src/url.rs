@@ -127,7 +127,10 @@ pub fn join(base: &str, reference: &str) -> String {
         let query = if base_parts.query.is_empty() { String::new() } else { format!("?{}", base_parts.query) };
         return format!("{origin}{}{query}{reference}", base_parts.path);
     }
-    let directory = base_parts.path.rsplit_once('/').map_or("/", |(directory, _)| if directory.is_empty() { "/" } else { directory });
+    let directory = base_parts
+        .path
+        .rsplit_once('/')
+        .map_or("/", |(directory, _)| if directory.is_empty() { "/" } else { directory });
     let path_end = reference.find(['?', '#']).unwrap_or(reference.len());
     let merged = format!("{}/{}", directory.trim_end_matches('/'), &reference[..path_end]);
     format!("{origin}{}{}", remove_dot_segments(&merged), &reference[path_end..])

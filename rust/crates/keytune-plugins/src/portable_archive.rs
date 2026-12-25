@@ -71,15 +71,19 @@ fn is_component(part: &str) -> bool {
 
 fn has_forbidden_character(value: &str) -> bool {
     value.chars().any(|c| {
-        (c as u32) < 32 || (127..=159).contains(&(c as u32)) || "\u{202a}\u{202b}\u{202c}\u{202d}\u{202e}\u{2066}\u{2067}\u{2068}\u{2069}".contains(c)
+        (c as u32) < 32
+            || (127..=159).contains(&(c as u32))
+            || "\u{202a}\u{202b}\u{202c}\u{202d}\u{202e}\u{2066}\u{2067}\u{2068}\u{2069}".contains(c)
     })
 }
 
 fn strict_manifest(body: &str) -> Result<PluginManifest> {
     let invalid = || PackageError("invalid portable archive".to_owned());
     let data = strict_json::parse(body.as_bytes()).map_err(|_| invalid())?;
-    let mandatory = ["id", "name", "version", "api_version", "entrypoint", "author", "runtime", "minimum_keytune_version"];
-    let all_strings = data.as_object().is_some_and(|map| mandatory.iter().all(|key| map.get(*key).is_some_and(Value::is_string)));
+    let mandatory =
+        ["id", "name", "version", "api_version", "entrypoint", "author", "runtime", "minimum_keytune_version"];
+    let all_strings =
+        data.as_object().is_some_and(|map| mandatory.iter().all(|key| map.get(*key).is_some_and(Value::is_string)));
     if !all_strings {
         return fail("portable manifest requires explicit string metadata");
     }
@@ -110,7 +114,8 @@ fn validate_members(archive: &mut ZipArchive<Cursor<&[u8]>>) -> Result<HashMap<S
     }
     let mut sizes = Vec::new();
     for index in 0..archive.len() {
-        sizes.push(archive.by_index_raw(index).map_err(|_| PackageError("invalid portable archive".to_owned()))?.size());
+        sizes
+            .push(archive.by_index_raw(index).map_err(|_| PackageError("invalid portable archive".to_owned()))?.size());
     }
     if sizes.iter().sum::<u64>() > MAX_UNPACKED_BYTES {
         return fail("package exceeds content limits");
@@ -164,7 +169,10 @@ fn bounded_read(archive: &mut ZipArchive<Cursor<&[u8]>>, member: Option<&Member>
     };
     let entry = archive.by_index(member.index).map_err(|_| PackageError("invalid portable archive".to_owned()))?;
     let mut content = Vec::new();
-    entry.take(maximum + 1).read_to_end(&mut content).map_err(|_| PackageError("invalid portable archive".to_owned()))?;
+    entry
+        .take(maximum + 1)
+        .read_to_end(&mut content)
+        .map_err(|_| PackageError("invalid portable archive".to_owned()))?;
     if content.len() as u64 != member.size {
         return fail("package member size does not match its directory record");
     }
@@ -185,7 +193,11 @@ impl<'a> Target<'a> {
     }
 }
 
-fn inspect_inner(payload: &[u8], target: Target, catalog: Option<&MarketplaceEntry>) -> Result<(InactivePackage, Vec<u8>)> {
+fn inspect_inner(
+    payload: &[u8],
+    target: Target,
+    catalog: Option<&MarketplaceEntry>,
+) -> Result<(InactivePackage, Vec<u8>)> {
     if payload.is_empty() || payload.len() > MAX_ARCHIVE_BYTES {
         return fail("archive size is invalid");
     }
@@ -267,7 +279,8 @@ fn is_reparse_point(_info: &fs::Metadata) -> bool {
 
 /// Se é de verdade uma pasta (ou arquivo) e não um atalho nem junção.
 fn is_real_dir(path: &Path) -> bool {
-    fs::symlink_metadata(path).is_ok_and(|info| info.is_dir() && !info.file_type().is_symlink() && !is_reparse_point(&info))
+    fs::symlink_metadata(path)
+        .is_ok_and(|info| info.is_dir() && !info.file_type().is_symlink() && !is_reparse_point(&info))
 }
 
 fn invalid_id(plugin_id: &str) -> bool {
@@ -287,7 +300,11 @@ fn stored_bytes(target: &Path, changed: &str) -> Result<Option<Vec<u8>>> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(_) => return fail("invalid entry in plugin storage"),
     };
-    if !info.is_file() || info.file_type().is_symlink() || is_reparse_point(&info) || info.len() > MAX_ARCHIVE_BYTES as u64 {
+    if !info.is_file()
+        || info.file_type().is_symlink()
+        || is_reparse_point(&info)
+        || info.len() > MAX_ARCHIVE_BYTES as u64
+    {
         return fail("invalid entry in plugin storage");
     }
     let payload = read_limited(target).map_err(|_| PackageError("invalid entry in plugin storage".to_owned()))?;
@@ -335,7 +352,12 @@ fn current_digest(target: &Path) -> Result<Option<String>> {
 
 fn installed_count(store: &Path) -> usize {
     fs::read_dir(store)
-        .map(|entries| entries.filter_map(|entry| entry.ok()).filter(|entry| entry.file_name().to_string_lossy().ends_with(EXTENSION)).count())
+        .map(|entries| {
+            entries
+                .filter_map(|entry| entry.ok())
+                .filter(|entry| entry.file_name().to_string_lossy().ends_with(EXTENSION))
+                .count()
+        })
         .unwrap_or(0)
 }
 
@@ -470,14 +492,20 @@ pub(crate) mod tests {
     fn checked_in_fixture_is_cross_platform() {
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/plugins/portable-source");
         let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
-        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored).unix_permissions(0o644);
+        let options =
+            SimpleFileOptions::default().compression_method(CompressionMethod::Stored).unix_permissions(0o644);
         for (name, file) in [(MANIFEST_NAME, "keytune-plugin.preview.json"), ("plugin.mjs", "plugin.mjs")] {
             writer.start_file(name, options).unwrap();
             writer.write_all(&fs::read(source.join(file)).unwrap()).unwrap();
         }
         let package = writer.finish().unwrap().into_inner();
         let native = inspect(&package).unwrap();
-        let android = inspect_package(&package, Target { platform: "android", api_version: "3.0", keytune_version: "3.0.0" }, None).unwrap();
+        let android = inspect_package(
+            &package,
+            Target { platform: "android", api_version: "3.0", keytune_version: "3.0.0" },
+            None,
+        )
+        .unwrap();
         assert_eq!(native, android);
         assert_eq!(native.manifest.id, "org.keytune.example.public-archive");
     }
@@ -614,7 +642,12 @@ pub(crate) mod tests {
         }
         assert!(inspect(&pack(&with(json!({"name": "x".repeat(120), "description": "d".repeat(2048)})))).is_ok());
         assert!(inspect(&pack(&with(json!({"id": "con"})))).is_err());
-        assert!(inspect(&pack(&with(json!({"runtime": "python", "platforms": ["windows"], "entrypoint": "plugin:Plugin"})))).is_err());
+        assert!(
+            inspect(&pack(&with(
+                json!({"runtime": "python", "platforms": ["windows"], "entrypoint": "plugin:Plugin"})
+            )))
+            .is_err()
+        );
     }
 
     #[test]

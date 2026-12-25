@@ -16,8 +16,12 @@ use crate::contract::windows_host;
 use crate::installer::{Expected, download_package, install_archive, uninstall_plugin, verify_archive};
 use crate::manifest::PluginManifest;
 use crate::marketplace::{DEFAULT_CATALOG_URL, MarketplaceEntry, fetch_catalog};
-use crate::portable_archive::{InactivePackage, MAX_ARCHIVE_BYTES, Target, inspect_package, remove_inactive, store_inactive};
-use crate::portable_marketplace::{Http, PortableReview, download_for_review, fetch_portable_catalog, install_reviewed};
+use crate::portable_archive::{
+    InactivePackage, MAX_ARCHIVE_BYTES, Target, inspect_package, remove_inactive, store_inactive,
+};
+use crate::portable_marketplace::{
+    Http, PortableReview, download_for_review, fetch_portable_catalog, install_reviewed,
+};
 use crate::service::PluginService;
 
 const CATALOG_TIMEOUT: Duration = Duration::from_secs(15);
@@ -69,7 +73,12 @@ pub fn inspect_local(path: &Path) -> Result<LocalPackage, String> {
         if let Some(error) = manifest.compatibility_error(&windows_host()) {
             return Err(error);
         }
-        return Ok(LocalPackage::Python(PendingPython { path: path.to_path_buf(), manifest, digest, temporary: false }));
+        return Ok(LocalPackage::Python(PendingPython {
+            path: path.to_path_buf(),
+            manifest,
+            digest,
+            temporary: false,
+        }));
     }
     let mut payload = Vec::new();
     fs::File::open(path)
@@ -112,7 +121,8 @@ pub fn download_python(entry: &MarketplaceEntry) -> Result<PendingPython, String
 pub fn install_python(service: &PluginService, pending: &PendingPython) -> Result<PluginManifest, String> {
     let manifest = &pending.manifest;
     service.stop(&manifest.id);
-    let expected = Expected { sha256: Some(&pending.digest), plugin_id: Some(&manifest.id), version: Some(&manifest.version) };
+    let expected =
+        Expected { sha256: Some(&pending.digest), plugin_id: Some(&manifest.id), version: Some(&manifest.version) };
     let installed = install_archive(&pending.path, service.plugins_dir(), &expected).map_err(text)?;
     service.registry().update(&installed.id, true, &installed.permissions).map_err(text)?;
     Ok(installed)
@@ -213,7 +223,9 @@ mod tests {
         let mut manifest = portable_manifest();
         manifest["minimum_keytune_version"] = json!("3.0.0");
         fs::write(&path, pack(&manifest)).unwrap();
-        let LocalPackage::Portable { payload, package } = inspect_local(&path).unwrap() else { panic!("era portátil") };
+        let LocalPackage::Portable { payload, package } = inspect_local(&path).unwrap() else {
+            panic!("era portátil")
+        };
         assert_eq!(package.manifest.id, "example-source");
         assert_eq!(package.sha256, crate::util::sha256_hex(&payload));
     }

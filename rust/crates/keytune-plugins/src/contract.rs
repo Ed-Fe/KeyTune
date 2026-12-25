@@ -138,7 +138,8 @@ pub fn required_permissions(method: &str, arguments: Option<&Value>) -> Result<P
         return Err(HostError::new(ErrorKind::NotImplemented, format!("Método de plugin desconhecido: {method}")));
     };
     let mut required: Permissions = base.iter().copied().collect();
-    let wants_account = arguments.and_then(|value| value.get("use_account_auth")).is_some_and(keytune_core::pyvalue::truthy);
+    let wants_account =
+        arguments.and_then(|value| value.get("use_account_auth")).is_some_and(keytune_core::pyvalue::truthy);
     if ACCOUNT_METHODS.contains(&method) && wants_account {
         required.insert(Permission::YoutubeMusicRead);
     }
@@ -164,9 +165,7 @@ pub fn available_methods(permissions: &Permissions) -> Vec<&'static str> {
     let mut methods: Vec<&'static str> = METHODS
         .iter()
         .copied()
-        .filter(|method| {
-            required_permissions(method, None).is_ok_and(|required| required.is_subset(permissions))
-        })
+        .filter(|method| required_permissions(method, None).is_ok_and(|required| required.is_subset(permissions)))
         .collect();
     methods.sort_unstable();
     methods
@@ -204,7 +203,9 @@ mod tests {
         let only = set(&[Permission::YtDlp]);
         let error = authorize("media.download", &json!({}), &only).unwrap_err();
         assert_eq!(error.message, "O plugin não recebeu: filesystem.write.");
-        assert!(authorize("media.download", &json!({}), &set(&[Permission::YtDlp, Permission::FilesystemWrite])).is_ok());
+        assert!(
+            authorize("media.download", &json!({}), &set(&[Permission::YtDlp, Permission::FilesystemWrite])).is_ok()
+        );
     }
 
     #[test]

@@ -41,7 +41,10 @@ impl PluginRegistry {
 
     fn state(&self) -> Map<String, Value> {
         let text = fs::read(&self.state_path).ok();
-        match text.as_deref().map(|bytes| serde_json::from_slice::<Value>(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes))) {
+        match text
+            .as_deref()
+            .map(|bytes| serde_json::from_slice::<Value>(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes)))
+        {
             Some(Ok(Value::Object(map))) => map,
             _ => Map::new(),
         }
@@ -65,7 +68,8 @@ impl PluginRegistry {
         let mut result = Vec::new();
         for folder in folders {
             let Ok(bytes) = fs::read(folder.join(MANIFEST_NAME)) else { continue };
-            let Ok(value) = serde_json::from_slice::<Value>(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes)) else {
+            let Ok(value) = serde_json::from_slice::<Value>(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes))
+            else {
                 continue;
             };
             let Ok(manifest) = PluginManifest::from_value(&value) else { continue };
@@ -75,8 +79,12 @@ impl PluginRegistry {
                 .and_then(Value::as_array)
                 .map(|names| names.iter().filter_map(Value::as_str).collect())
                 .unwrap_or_default();
-            let granted: Permissions =
-                manifest.permissions.iter().copied().filter(|permission| names.contains(&permission.as_str())).collect();
+            let granted: Permissions = manifest
+                .permissions
+                .iter()
+                .copied()
+                .filter(|permission| names.contains(&permission.as_str()))
+                .collect();
             let wanted = item.and_then(|item| item.get("enabled")).is_some_and(keytune_core::pyvalue::truthy);
             let enabled = wanted && granted == manifest.permissions;
             result.push(InstalledPlugin { manifest, path: folder, enabled, granted_permissions: granted });
@@ -90,7 +98,10 @@ impl PluginRegistry {
         }
         let _guard = self.lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let mut state = self.state();
-        state.insert(plugin_id.to_owned(), json!({"enabled": enabled, "granted_permissions": permission_names(granted)}));
+        state.insert(
+            plugin_id.to_owned(),
+            json!({"enabled": enabled, "granted_permissions": permission_names(granted)}),
+        );
         self.save(&state)
     }
 
