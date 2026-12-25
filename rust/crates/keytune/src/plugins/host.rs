@@ -107,22 +107,22 @@ fn on_ui_thread(method: &str, arguments: &Value) -> Result<Value, HostError> {
     })
 }
 
-/// Uma mídia da biblioteca como o Python a entrega ao plugin. O banco em Rust não guarda o
-/// número interno nem as datas, que vão como zero.
+/// Uma mídia da biblioteca como o Python a entrega ao plugin (`MediaRecord`): o banco é o
+/// mesmo arquivo nos dois programas, então o número e as datas também são os mesmos.
 fn media_value(media: &keytune_library::Media) -> Value {
     json!({
-        "media_id": 0,
+        "media_id": media.id,
         "media_path": media.path,
         "label": media.label,
         "folder_path": media.folder,
-        "is_remote": media.folder.is_empty(),
+        "is_remote": media.is_remote,
         "duration_ms": media.duration_ms,
         "favorite": media.favorite,
         "rating": media.rating,
         "play_count": media.play_count,
-        "last_played_epoch": 0,
+        "last_played_epoch": media.last_played_epoch,
         "resume_position_ms": media.resume_ms,
-        "resume_updated_epoch": 0,
+        "resume_updated_epoch": media.resume_updated_epoch,
     })
 }
 

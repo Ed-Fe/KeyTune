@@ -20,7 +20,8 @@ pub const FILE_NAME: &str = "smart_library.db";
 const SCHEMA_VERSION: i64 = 1;
 const SEARCH_LIMIT: i64 = 500;
 const RESUME_LIMIT: i64 = 100;
-const COLUMNS: &str = "media_path, label, folder_path, duration_ms, favorite, rating, play_count, resume_position_ms";
+const COLUMNS: &str = "media_path, label, folder_path, duration_ms, favorite, rating, play_count, resume_position_ms, \
+     id, is_remote, last_played_epoch, resume_updated_epoch";
 
 fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs() as i64)
@@ -61,6 +62,13 @@ pub struct Media {
     pub rating: i64,
     pub play_count: i64,
     pub resume_ms: i64,
+    /// O número da mídia no banco (`media.id`), o mesmo que o programa em Python usa.
+    pub id: i64,
+    pub is_remote: bool,
+    /// Quando foi ouvida por último, em segundos desde 1970; 0 se nunca.
+    pub last_played_epoch: i64,
+    /// Quando a posição de retomada foi gravada; 0 se não há.
+    pub resume_updated_epoch: i64,
 }
 
 impl Media {
@@ -76,6 +84,10 @@ impl Media {
             rating: row.get::<_, i64>(5)?.clamp(0, 5),
             play_count: row.get(6)?,
             resume_ms: row.get(7)?,
+            id: row.get(8)?,
+            is_remote: row.get(9)?,
+            last_played_epoch: row.get(10)?,
+            resume_updated_epoch: row.get(11)?,
         })
     }
 }
@@ -809,6 +821,42 @@ mod tests {
         let check = |position, duration| should_remember(position, duration, 300_000, 30_000);
         assert!(check(60_000, 600_000));
         assert!(!check(60_000, 200_000) && !check(10_000, 600_000) && !check(590_000, 600_000));
+    }
+
+    #[test]
+    fn search_results_carry_the_id_and_the_dates_that_python_stores() {
+        let mut library = library();
+        library.register([("https://x/y", "Rádio"), ("/a/b.mp3", "B")]).unwrap();
+        library.record_playback("/a/b.mp3", "B", 0, 0, 10).unwrap();
+        library.remember_position("/a/b.mp3", "", 60_000, 600_000).unwrap();
+        let found = library.search("b", Scope::All).unwrap();
+        let (media, remote) = (&found[0], library.search("radio", Scope::All).unwrap().remove(0));
+        assert!(media.id > 0 && remote.id > 0 && media.id != remote.id);
+        assert!(media.last_played_epoch > 0 && media.resume_updated_epoch > 0);
+        assert_eq!((media.is_remote, remote.is_remote), (false, true));
+        assert_eq!((remote.last_played_epoch, remote.resume_updated_epoch), (0, 0));
+        let id: i64 = library.db.query_row("SELECT id FROM media WHERE label = 'B'", [], |row| row.get(0)).unwrap();
+        assert_eq!(media.id, id);
+    }
+
+    /// As colunas de `media` em `smart_library/database.py`: o mesmo arquivo abre nos dois programas.
+    #[test]
+    fn the_media_table_has_the_columns_of_the_python_schema() {
+        let library = library();
+        let columns: Vec<String> = library
+            .db
+            .prepare("SELECT name FROM pragma_table_info('media')")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<Result<_>>()
+            .unwrap();
+        let python = [
+            "id", "path_key", "media_path", "folder_key", "folder_path", "label", "search_text", "is_remote",
+            "duration_ms", "favorite", "rating", "play_count", "last_played_epoch", "resume_position_ms",
+            "resume_updated_epoch", "indexed_epoch",
+        ];
+        assert_eq!(columns, python);
     }
 
     #[test]
