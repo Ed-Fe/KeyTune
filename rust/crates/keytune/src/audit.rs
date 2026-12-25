@@ -2,22 +2,8 @@
 //! atalho (`&`) de cada janela não podem se repetir, senão o Alt+letra fica ambíguo
 //! para quem usa o teclado e o leitor de tela.
 
+use crate::dialogs::mnemonic;
 use crate::form::{Field, Group};
-
-/// A tecla de atalho de um texto: a letra depois do primeiro `&` (`&&` é um `&` de verdade).
-fn mnemonic(text: &str) -> Option<char> {
-    let mut chars = text.chars();
-    while let Some(c) = chars.next() {
-        if c == '&' {
-            match chars.next() {
-                Some('&') => {}
-                Some(next) => return next.to_lowercase().next(),
-                None => return None,
-            }
-        }
-    }
-    None
-}
 
 /// Os textos com atalho dos controles de um campo, na ordem da tela.
 fn labels(field: &Field<'static>) -> Vec<&'static str> {
@@ -183,3 +169,38 @@ fn the_menu_bar_repeats_only_what_the_python_version_repeats() {
         assert_eq!(menu_repeats(title, items), [], "atalhos repetidos no menu {title}");
     }
 }
+
+#[test]
+fn the_connect_youtube_window_has_no_repeated_mnemonic() {
+    assert_repeated("Conectar ao YouTube", crate::account::dialog::shortcut_texts(), &[]);
+}
+
+/// Os textos com atalho de uma janela de lista: o rótulo, os botões extras e o rodapé.
+fn list_texts(label: &'static str, actions: &[&'static str], extras: &crate::dialogs::Extras) -> Vec<String> {
+    let actions: Vec<String> = actions.iter().map(|text| (*text).to_owned()).collect();
+    let (buttons, _) = crate::dialogs::list_buttons(extras, &actions, label);
+    std::iter::once(label.to_owned()).chain(buttons.into_iter().map(|(_, text)| text)).collect()
+}
+
+fn assert_list_repeated(name: &str, texts: &[String], known: &[(char, &[&str])]) {
+    assert_repeated(name, texts.iter().map(String::as_str).collect(), known);
+}
+
+#[test]
+fn the_list_windows_repeat_only_what_the_python_version_repeats() {
+    use crate::dialogs::Extras;
+    // A fila: só os botões das ações e o Fechar, sem OK.
+    let queue = list_texts(crate::commands::QUEUE_LABEL, &crate::commands::QUEUE_ACTIONS, &crate::commands::queue_extras());
+    assert_list_repeated("Gerenciar fila de reprodução", &queue, &[]);
+    assert_eq!(queue.last().map(String::as_str), Some("&Fechar"));
+    assert!(!queue.iter().any(|text| text.contains("OK")));
+    // As playlists inteligentes: o Editar e o Fechar repetem o `e`, como no Python.
+    let smart = list_texts("Playlists inteligentes salvas", &crate::smart::MANAGER_ACTIONS, &crate::smart::manager_extras());
+    assert_list_repeated("Playlists inteligentes", &smart, &[('e', &["&Editar...", "F&echar"])]);
+    assert_eq!(smart.first().map(String::as_str), Some("Playlists inteligentes salvas"));
+    // Uma lista de escolha tem OK e Cancelar, e cede o atalho quando o rótulo já o tem.
+    for label in ["&Navegador:", "&Capítulos:", "&Opções:", "Escolha:"] {
+        assert_list_repeated(label, &list_texts(label, &[], &Extras::default()), &[]);
+    }
+}
+

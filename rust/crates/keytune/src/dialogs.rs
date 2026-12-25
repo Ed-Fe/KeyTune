@@ -101,6 +101,11 @@ pub fn new_dialog(parent: &dyn WxWidget, title: &str, width: i32, height: i32) -
 
 /// Os botões do rodapé. O primeiro é o do Enter; Esc fecha.
 pub fn add_buttons(dialog: &Dialog, sizer: &BoxSizer, buttons: &[(i32, &str)]) {
+    add_buttons_with_default(dialog, sizer, buttons, 0);
+}
+
+/// Como [`add_buttons`], com o botão do Enter à escolha (a posição dele na fileira).
+pub fn add_buttons_with_default(dialog: &Dialog, sizer: &BoxSizer, buttons: &[(i32, &str)], default: usize) {
     // Letras por linha: mais que isto e os últimos botões sairiam da janela.
     const ROW: usize = 48;
     let new_row = || {
@@ -119,7 +124,7 @@ pub fn add_buttons(dialog: &Dialog, sizer: &BoxSizer, buttons: &[(i32, &str)]) {
         }
         used += size;
         let button = Button::builder(dialog).with_id(*id).with_label(label).build();
-        if index == 0 {
+        if index == default {
             // Enter num campo vale por este botão.
             button.set_default();
         }
@@ -128,9 +133,24 @@ pub fn add_buttons(dialog: &Dialog, sizer: &BoxSizer, buttons: &[(i32, &str)]) {
         row.add(&button, 0, SizerFlag::Left, 8);
     }
     finish(row);
-    if let Some((id, _)) = buttons.first() {
+    if let Some((id, _)) = buttons.get(default).or(buttons.first()) {
         dialog.set_affirmative_id(*id);
     }
+}
+
+/// A tecla de atalho de um texto: a letra depois do primeiro `&` (`&&` é um `&` de verdade).
+pub(crate) fn mnemonic(text: &str) -> Option<char> {
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c == '&' {
+            match chars.next() {
+                Some('&') => {}
+                Some(next) => return next.to_lowercase().next(),
+                None => return None,
+            }
+        }
+    }
+    None
 }
 
 fn run(dialog: &Dialog) -> i32 {
@@ -140,9 +160,10 @@ fn run(dialog: &Dialog) -> i32 {
     result
 }
 
-/// Uma lista para escolher um item. Enter confirma, Esc desiste.
+/// Uma lista para escolher um item, como o `SingleChoiceDialog` do Python: OK e Cancelar.
+/// Enter confirma, Esc desiste.
 pub fn choose(parent: &dyn WxWidget, title: &str, label: &str, items: &[String], selected: usize) -> Option<usize> {
-    match list(parent, title, label, items, selected, &[]) {
+    match list_with(parent, title, label, items, selected, &[], Extras::default()) {
         ListAnswer::Chosen(index) => Some(index),
         _ => None,
     }
@@ -155,18 +176,6 @@ pub enum ListAnswer {
     Chosen(usize),
     /// Um dos botões extras, com o item em foco, se houver.
     Action(usize, Option<usize>),
-}
-
-/// Uma lista com botões extras (remover, mover...).
-pub fn list(
-    parent: &dyn WxWidget,
-    title: &str,
-    label: &str,
-    items: &[String],
-    selected: usize,
-    actions: &[String],
-) -> ListAnswer {
-    list_with(parent, title, label, items, selected, actions, Extras::default())
 }
 
 /// Caixas de marcar que valem na hora, sem fechar a janela.
@@ -184,6 +193,12 @@ pub struct Extras {
     pub checks: Option<Checks>,
     /// O texto do botão principal; sem ele, "&OK".
     pub confirm: String,
+    /// O texto do botão que fecha; sem ele, "&Cancelar" (ou "&Fechar", se não há botão principal).
+    pub close: String,
+    /// Um texto que a janela diz antes do rótulo da lista.
+    pub intro: String,
+    /// Uma janela sem botão principal: só os botões extras e o que fecha, que é o do Enter.
+    pub only_close: bool,
     /// Teclas da lista que valem por um botão extra: o código da tecla e o número do botão.
     pub keys: Vec<(i32, usize)>,
     /// Como `keys`, para as teclas apertadas com o Alt.
@@ -202,6 +217,53 @@ fn key_action(key: crate::keys::Key, keys: &[(i32, usize)], alt_keys: &[(i32, us
     table.iter().find(|(code, _)| *code == key.code).map(|(_, action)| *action)
 }
 
+/// Tira o `&` do atalho de um texto: a letra continua, só não vale mais como atalho.
+fn without_mnemonic(text: &str) -> String {
+    let mut found = String::new();
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        match (c, chars.clone().next()) {
+            ('&', Some('&')) => {
+                found.push('&');
+                chars.next();
+            }
+            ('&', _) => {}
+            _ => found.push(c),
+        }
+    }
+    found
+}
+
+/// Um texto de botão que não toma o atalho do rótulo da lista: se a letra é a mesma, vira texto
+/// simples, para o Alt+letra levar sempre à lista.
+fn clear_of(text: String, caption: &str) -> String {
+    match (mnemonic(&text), mnemonic(caption)) {
+        (Some(button), Some(label)) if button == label => without_mnemonic(&text),
+        _ => text,
+    }
+}
+
+/// Os botões do rodapé de uma lista, na ordem da tela, e a posição do botão do Enter.
+/// Com botão principal: ele vem primeiro e é o do Enter. Sem ele (`only_close`): o que fecha vem
+/// por último, depois dos extras, e é o do Enter.
+pub(crate) fn list_buttons(extras: &Extras, actions: &[String], caption: &str) -> (Vec<(i32, String)>, usize) {
+    let named = |text: &str, default: String| if text.is_empty() { clear_of(default, caption) } else { text.to_owned() };
+    let extra = actions.iter().enumerate().map(|(index, label)| (FIRST_ACTION + index as i32, label.clone()));
+    if extras.only_close {
+        let mut buttons: Vec<(i32, String)> = extra.collect();
+        buttons.push((ID_CANCEL, named(&extras.close, tr("&Fechar"))));
+        let default = buttons.len() - 1;
+        return (buttons, default);
+    }
+    let mut buttons = vec![(ID_OK, named(&extras.confirm, tr("&OK")))];
+    buttons.extend(extra);
+    buttons.push((ID_CANCEL, named(&extras.close, tr("&Cancelar"))));
+    (buttons, 0)
+}
+
+/// O primeiro número dos botões extras de uma lista.
+const FIRST_ACTION: i32 = 7000;
+
 pub fn list_with(
     parent: &dyn WxWidget,
     title: &str,
@@ -211,12 +273,16 @@ pub fn list_with(
     actions: &[String],
     extras: Extras,
 ) -> ListAnswer {
-    const FIRST_ACTION: i32 = 7000;
     let dialog = new_dialog(parent, title, 560, 460);
+    let (buttons, default) = list_buttons(&extras, actions, label);
     let sizer = BoxSizer::builder(Orientation::Vertical).build();
+    if !extras.intro.is_empty() {
+        let intro = StaticText::builder(&dialog).with_label(&extras.intro).build();
+        sizer.add(&intro, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Top, MARGIN);
+    }
     let caption = StaticText::builder(&dialog).with_label(label).build();
     let has_items = !items.is_empty();
-    let shown = if has_items || extras.empty.is_empty() { items.to_vec() } else { vec![extras.empty] };
+    let shown = if has_items || extras.empty.is_empty() { items.to_vec() } else { vec![extras.empty.clone()] };
     let count = shown.len();
     let choices = ListBox::builder(&dialog).with_choices(shown).build();
     if count > 0 {
@@ -226,7 +292,10 @@ pub fn list_with(
     let row = move || choices.get_selection().filter(|_| has_items).map(|row| row as usize);
     sizer.add(&caption, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Top, MARGIN);
     sizer.add(&choices, 1, SizerFlag::Expand | SizerFlag::All, MARGIN);
-    choices.on_item_double_clicked(move |_| dialog.end_modal(ID_OK));
+    let only_close = extras.only_close;
+    if !only_close {
+        choices.on_item_double_clicked(move |_| dialog.end_modal(ID_OK));
+    }
     if let Some(Checks { labels, values, change }) = extras.checks {
         let boxes: Rc<Vec<CheckBox>> =
             Rc::new(labels.iter().map(|label| CheckBox::builder(&dialog).with_label(label).build()).collect());
@@ -243,21 +312,17 @@ pub fn list_with(
         }
     }
 
-    let confirm = if extras.confirm.is_empty() { tr("&OK") } else { extras.confirm };
     let (keys, alt_keys) = (extras.keys, extras.alt_keys);
-    let mut buttons = vec![(ID_OK, confirm)];
-    buttons.extend(actions.iter().enumerate().map(|(index, label)| (FIRST_ACTION + index as i32, label.clone())));
-    buttons.push((ID_CANCEL, tr("&Fechar")));
     let buttons: Vec<(i32, &str)> = buttons.iter().map(|(id, label)| (*id, label.as_str())).collect();
-    add_buttons(&dialog, &sizer, &buttons);
+    add_buttons_with_default(&dialog, &sizer, &buttons, default);
     dialog.set_sizer(sizer, true);
     dialog.set_escape_id(ID_CANCEL);
     dialog.on_char_hook(move |event| {
         let key = crate::keys::Key::from_event(&event);
         let is_enter = key.is_some_and(|key| key.is_plain() && [WXK_RETURN, WXK_NUMPAD_ENTER].contains(&key.code));
-        // Num botão, Enter é do botão.
+        // Num botão, Enter é do botão. Sem botão principal, Enter na lista fecha a janela.
         if is_enter && choices.has_focus() {
-            dialog.end_modal(ID_OK)
+            dialog.end_modal(if only_close { ID_CANCEL } else { ID_OK })
         } else if let Some(action) =
             key.filter(|_| choices.has_focus()).and_then(|key| key_action(key, &keys, &alt_keys))
         {
@@ -299,37 +364,6 @@ pub fn ask_text(parent: &dyn WxWidget, title: &str, label: &str, value: &str) ->
     (result == ID_OK).then_some(text)
 }
 
-pub enum LongText {
-    Cancelled,
-    Typed(String),
-    /// O botão extra.
-    Extra,
-}
-
-/// Um campo de várias linhas para colar um texto, com um botão para outro caminho.
-pub fn ask_long_text(parent: &dyn WxWidget, title: &str, label: &str, confirm: &str, extra: &str) -> LongText {
-    const EXTRA: i32 = 7000;
-    let dialog = new_dialog(parent, title, 640, 420);
-    let sizer = BoxSizer::builder(Orientation::Vertical).build();
-    let caption = StaticText::builder(&dialog).with_label(label).build();
-    let field = TextCtrl::builder(&dialog).with_style(TextCtrlStyle::MultiLine).build();
-    sizer.add(&caption, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Top, MARGIN);
-    sizer.add(&field, 1, SizerFlag::Expand | SizerFlag::All, MARGIN);
-    add_buttons(&dialog, &sizer, &[(ID_OK, confirm), (EXTRA, extra), (ID_CANCEL, &tr("Cancelar"))]);
-    dialog.set_sizer(sizer, true);
-    dialog.set_escape_id(ID_CANCEL);
-    field.set_focus();
-    dialog.centre();
-    let result = dialog.show_modal();
-    let text = field.get_value();
-    dialog.destroy();
-    match result {
-        ID_OK => LongText::Typed(text),
-        EXTRA => LongText::Extra,
-        _ => LongText::Cancelled,
-    }
-}
-
 /// Um texto para ler com as setas, sem quebra de linha artificial.
 pub fn read_text(parent: &dyn WxWidget, title: &str, label: &str, text: &str) {
     let dialog = new_dialog(parent, title, 640, 520);
@@ -341,7 +375,7 @@ pub fn read_text(parent: &dyn WxWidget, title: &str, label: &str, text: &str) {
         .build();
     sizer.add(&caption, 0, SizerFlag::Left | SizerFlag::Right | SizerFlag::Top, MARGIN);
     sizer.add(&field, 1, SizerFlag::Expand | SizerFlag::All, MARGIN);
-    add_buttons(&dialog, &sizer, &[(ID_CANCEL, &tr("F&echar"))]);
+    add_buttons(&dialog, &sizer, &[(ID_CANCEL, &tr("&Fechar"))]);
     dialog.set_sizer(sizer, true);
     dialog.set_escape_id(ID_CANCEL);
     field.set_insertion_point(0);
@@ -579,5 +613,58 @@ mod tests {
         assert_eq!(key_action(key(WXK_UP, false, false), &keys, &alt_keys), None);
         assert_eq!(key_action(key(WXK_DELETE, true, false), &keys, &alt_keys), None);
         assert_eq!(key_action(key(WXK_UP, true, true), &keys, &alt_keys), None);
+    }
+
+    fn extras(confirm: &str, close: &str, only_close: bool) -> Extras {
+        Extras { confirm: confirm.into(), close: close.into(), only_close, ..Extras::default() }
+    }
+
+    fn texts(buttons: &[(i32, String)]) -> Vec<&str> {
+        buttons.iter().map(|(_, text)| text.as_str()).collect()
+    }
+
+    #[test]
+    fn a_choice_list_has_ok_and_cancel_like_the_python_dialog() {
+        let (buttons, default) = list_buttons(&Extras::default(), &[], "Faixa de áudio:");
+        assert_eq!(texts(&buttons), ["&OK", "&Cancelar"]);
+        assert_eq!((buttons[0].0, buttons[1].0, default), (ID_OK, ID_CANCEL, 0));
+    }
+
+    #[test]
+    fn a_list_with_only_close_has_no_ok_and_closes_with_enter() {
+        let actions = ["&Subir".to_owned(), "&Descer".to_owned()];
+        let (buttons, default) = list_buttons(&extras("", "", true), &actions, "&Itens na fila:");
+        assert_eq!(texts(&buttons), ["&Subir", "&Descer", "&Fechar"]);
+        assert_eq!(buttons[default].0, ID_CANCEL);
+        assert!(buttons.iter().all(|(id, _)| *id != ID_OK));
+        assert_eq!([buttons[0].0, buttons[1].0], [FIRST_ACTION, FIRST_ACTION + 1]);
+    }
+
+    #[test]
+    fn a_list_can_name_its_main_and_closing_buttons() {
+        let actions = ["&Nova...".to_owned(), "&Editar...".to_owned(), "&Remover".to_owned()];
+        let (buttons, default) = list_buttons(&extras("&Abrir", "F&echar", false), &actions, "Playlists inteligentes salvas");
+        assert_eq!(texts(&buttons), ["&Abrir", "&Nova...", "&Editar...", "&Remover", "F&echar"]);
+        assert_eq!(default, 0);
+    }
+
+    #[test]
+    fn the_default_buttons_never_take_the_shortcut_of_the_list_label() {
+        // "Capítulos" e "Cancelar" brigariam pelo Alt+C: o botão perde o atalho.
+        let (buttons, _) = list_buttons(&Extras::default(), &[], "&Capítulos:");
+        assert_eq!(texts(&buttons), ["&OK", "Cancelar"]);
+        let (buttons, _) = list_buttons(&Extras::default(), &[], "&Opções:");
+        assert_eq!(texts(&buttons), ["OK", "&Cancelar"]);
+        // Um texto dado de propósito fica como veio.
+        let (buttons, _) = list_buttons(&extras("&Abrir", "F&echar", false), &[], "&Fila:");
+        assert_eq!(texts(&buttons), ["&Abrir", "F&echar"]);
+    }
+
+    #[test]
+    fn the_mnemonic_marker_is_removed_but_a_real_ampersand_stays() {
+        assert_eq!(without_mnemonic("&Cancelar"), "Cancelar");
+        assert_eq!(without_mnemonic("Tom && &volume"), "Tom & volume");
+        assert_eq!(without_mnemonic("Sem atalho"), "Sem atalho");
+        assert_eq!(mnemonic("F&echar"), Some('e'));
     }
 }

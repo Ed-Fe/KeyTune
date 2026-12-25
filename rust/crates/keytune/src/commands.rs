@@ -59,6 +59,21 @@ pub fn sleep_timer_text(timer: SleepTimer) -> String {
     tr!("Temporizador: tempo restante {remaining}.", remaining = remaining)
 }
 
+/// O rótulo da lista da fila e os botões dela, na ordem do Python.
+pub(crate) const QUEUE_LABEL: &str = "&Itens na fila:";
+pub(crate) const QUEUE_ACTIONS: [&str; 4] = ["&Subir", "&Descer", "&Remover", "&Limpar tudo"];
+
+/// A janela da fila só tem os botões das ações e o Fechar; Delete e Alt+setas valem por eles, como lá.
+pub(crate) fn queue_extras() -> dialogs::Extras {
+    dialogs::Extras {
+        intro: tr("Itens abaixo tocam antes da ordem normal, de cima para baixo."),
+        only_close: true,
+        keys: vec![(WXK_DELETE, 2)],
+        alt_keys: vec![(WXK_UP, 0), (WXK_DOWN, 1)],
+        ..dialogs::Extras::default()
+    }
+}
+
 impl App {
     /// Trata uma tecla. `false` deixa o controle em foco ficar com ela.
     pub fn on_key(self: &Rc<Self>, key: Key) -> bool {
@@ -672,16 +687,9 @@ impl App {
                 self.announce(tr(text), Notice::Errors);
                 return;
             }
-            // A ordem dos botões é a do Python; Delete e Alt+setas valem por eles, como lá.
-            let actions = [tr("&Subir"), tr("&Descer"), tr("&Remover"), tr("&Limpar tudo")];
             let title = tr("Gerenciar fila de reprodução");
-            let extras = dialogs::Extras {
-                keys: vec![(WXK_DELETE, 2)],
-                alt_keys: vec![(WXK_UP, 0), (WXK_DOWN, 1)],
-                ..dialogs::Extras::default()
-            };
-            let label = tr("&Itens na fila:");
-            let answer = dialogs::list_with(&self.ui.frame, &title, &label, &names, selected, &actions, extras);
+            let (label, actions) = (tr(QUEUE_LABEL), QUEUE_ACTIONS.map(tr));
+            let answer = dialogs::list_with(&self.ui.frame, &title, &label, &names, selected, &actions, queue_extras());
             let (action, row) = match answer {
                 ListAnswer::Action(3, _) => (3, 0),
                 ListAnswer::Action(action, Some(row)) => (action, row),
