@@ -109,6 +109,27 @@ fn crossfade_volumes(level: f64, progress: f64) -> (f64, f64) {
     (level * angle.sin(), level * angle.cos())
 }
 
+/// O progresso da passagem do AutoDJ, de 0 a 1: pela posição da faixa que sai e, sem
+/// ela (ou com a faixa já terminada), pelo relógio.
+fn mix_progress(mix: &Mix, position_ms: Option<i64>, ended: bool, by_clock: f64) -> f64 {
+    let span = (mix.outgoing_end_ms - mix.outgoing_start_ms) as f64;
+    match position_ms {
+        Some(position) if span > 0.0 && !ended => ((position - mix.outgoing_start_ms) as f64 / span).clamp(0.0, 1.0),
+        _ => by_clock,
+    }
+}
+
+/// A velocidade da faixa que entra, de leve acima ou abaixo da combinada, para
+/// alcançar o compasso da que sai. `heard` e `position` são as posições das duas.
+fn phase_rate(mix: &Mix, user_rate: f64, heard_ms: i64, position_ms: i64) -> f64 {
+    let expected =
+        mix.incoming_start_ms as f64 + (position_ms - mix.outgoing_start_ms).max(0) as f64 * mix.tempo_ratio;
+    let error = expected - heard_ms as f64;
+    let correction = (error / mix.beat_ms * 0.04).clamp(-PHASE_LIMIT, PHASE_LIMIT);
+    let base = (user_rate * mix.tempo_ratio).clamp(0.25, 4.0);
+    (base * (1.0 + correction)).clamp(0.25, 4.0)
+}
+
 /// A passagem do AutoDJ: ela segue a posição da faixa que sai, e não o relógio,
 /// e acerta o andamento da que entra.
 #[derive(Clone)]
@@ -527,13 +548,7 @@ impl Deck {
             loop {
                 let leaving = outgoing.state();
                 let by_clock = (start.elapsed().as_secs_f64() / duration.as_secs_f64().max(0.001)).min(1.0);
-                let span = (mix.outgoing_end_ms - mix.outgoing_start_ms) as f64;
-                let progress = match leaving.position_ms {
-                    Some(position) if span > 0.0 && !leaving.ended => {
-                        ((position - mix.outgoing_start_ms) as f64 / span).clamp(0.0, 1.0)
-                    }
-                    _ => by_clock,
-                };
+                let progress = mix_progress(&mix, leaving.position_ms, leaving.ended, by_clock);
                 {
                     let _guard = lock.lock().unwrap_or_else(PoisonError::into_inner);
                     if fade.load(Ordering::SeqCst) != ticket {
@@ -551,12 +566,7 @@ impl Deck {
                         if let (Some(heard), Some(position)) = (incoming.state().position_ms, leaving.position_ms)
                             && mix.beat_ms > 0.0
                         {
-                            let expected = mix.incoming_start_ms as f64
-                                + (position - mix.outgoing_start_ms).max(0) as f64 * mix.tempo_ratio;
-                            let error = expected - heard as f64;
-                            let correction = (error / mix.beat_ms * 0.04).clamp(-PHASE_LIMIT, PHASE_LIMIT);
-                            let base = (user_rate * mix.tempo_ratio).clamp(0.25, 4.0);
-                            let target = (base * (1.0 + correction)).clamp(0.25, 4.0);
+                            let target = phase_rate(&mix, user_rate, heard, position);
                             if last_rate.is_none_or(|before| (before - target).abs() >= 0.0005) {
                                 last_rate = Some(target);
                                 incoming.set_rate(target);
@@ -697,6 +707,58 @@ mod tests {
         assert_eq!(deck.levels.level(), 40.0);
         deck.set_gain(1.0);
         assert_eq!(deck.levels.level(), 80.0);
+    }
+
+    fn grid_mix() -> Mix {
+        Mix {
+            outgoing_start_ms: 10_000,
+            outgoing_end_ms: 18_000,
+            incoming_start_ms: 500,
+            tempo_ratio: 1.0,
+            beat_ms: 500.0,
+            replaygain: false,
+            curve: Arc::new(|_| MixLevels { incoming: 0.0, outgoing: 1.0, incoming_gain_db: 0.0 }),
+        }
+    }
+
+    #[test]
+    fn a_late_incoming_track_is_sped_up_gently() {
+        // A faixa que sai está em 12000 (2 s da mistura): a que entra devia estar em 2500.
+        let rate = phase_rate(&grid_mix(), 1.0, 2400, 12_000);
+        assert!(rate > 1.0 && rate <= 1.0 + PHASE_LIMIT, "{rate}");
+        assert!((rate - 1.008).abs() < 1e-9, "{rate}");
+        // Adiantada, freia; no compasso, segue na velocidade combinada.
+        assert!(phase_rate(&grid_mix(), 1.0, 2600, 12_000) < 1.0);
+        assert_eq!(phase_rate(&grid_mix(), 1.0, 2500, 12_000), 1.0);
+        // Muito fora do compasso, a correção para no limite.
+        assert_eq!(phase_rate(&grid_mix(), 1.0, 0, 12_000), 1.0 + PHASE_LIMIT);
+    }
+
+    #[test]
+    fn the_phase_correction_keeps_the_agreed_tempo_and_the_users_speed() {
+        let mix = Mix { tempo_ratio: 1.04, ..grid_mix() };
+        // No compasso: a velocidade da pessoa vezes a combinada, limitada a 0,25x–4x.
+        let heard = 500 + (2000.0 * 1.04) as i64;
+        assert!((phase_rate(&mix, 1.5, heard, 12_000) - 1.56).abs() < 1e-3);
+        assert_eq!(phase_rate(&mix, 4.0, heard, 12_000), 4.0);
+        // Antes do ponto marcado a conta não anda para trás.
+        assert!((phase_rate(&mix, 1.0, 500, 9_000) - 1.04).abs() < 1e-9);
+    }
+
+    #[test]
+    fn the_mix_progress_follows_the_outgoing_position_on_the_beat_grid() {
+        let mix = Mix { outgoing_start_ms: 12_000, outgoing_end_ms: 20_000, ..grid_mix() };
+        assert_eq!(mix_progress(&mix, Some(16_000), false, 0.9), 0.5);
+        assert_eq!(mix_progress(&mix, Some(20_000), false, 0.1), 1.0);
+        // Antes do ponto marcado e depois do fim, o progresso fica nas pontas.
+        assert_eq!(mix_progress(&mix, Some(11_000), false, 0.5), 0.0);
+        assert_eq!(mix_progress(&mix, Some(25_000), false, 0.5), 1.0);
+        // Sem posição, ou com a faixa que sai já terminada, vale o relógio.
+        assert_eq!(mix_progress(&mix, None, false, 0.3), 0.3);
+        assert_eq!(mix_progress(&mix, Some(20_000), true, 0.3), 0.3);
+        // Uma janela sem tamanho não divide por zero.
+        let empty = Mix { outgoing_end_ms: 12_000, ..mix };
+        assert_eq!(mix_progress(&empty, Some(13_000), false, 0.7), 0.7);
     }
 
     #[test]
