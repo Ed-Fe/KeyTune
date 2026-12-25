@@ -5,10 +5,10 @@ use std::rc::Rc;
 use keytune_core::bookmarks::{self, Bookmark};
 use keytune_core::i18n::tr;
 use keytune_core::tr;
-use wxdragon::prelude::{WXK_DELETE, WXK_F2};
 
 use crate::app::{App, Notice, clock};
-use crate::dialogs::{self, ListAnswer};
+use crate::dialogs;
+use crate::marks_dialog::{self, Callbacks};
 
 fn label(bookmarks: &[Bookmark], index: usize) -> String {
     let position = clock(bookmarks[index].position_ms);
@@ -36,23 +36,29 @@ impl App {
 
     pub fn add_bookmark(&self) {
         let Some((path, position)) = self.bookmark_target() else { return };
-        let known = self.bookmarks_of(&path);
+        self.add_bookmark_at(&path, position);
+    }
+
+    /// Cria o marcador e avisa. Devolve a linha dele, ou a do que já estava ali.
+    fn add_bookmark_at(&self, path: &str, position: i64) -> Option<usize> {
+        let known = self.bookmarks_of(path);
         if let Some(index) = bookmarks::near(&known, position) {
             self.announce(tr!("Já existe um marcador aqui: {label}.", label = label(&known, index)), Notice::Errors);
-            return;
+            return Some(index);
         }
         let name = self.state.borrow().playing().current_label().unwrap_or_default().to_owned();
-        let saved = self.bookmarks.borrow_mut().add(&path, position, &name);
-        let position = clock(position);
+        let saved = self.bookmarks.borrow_mut().add(path, position, &name);
+        let text = clock(position);
         if saved.is_ok() {
-            self.announce(tr!("Marcador criado em {position}.", position = position), Notice::Confirmations);
+            self.announce(tr!("Marcador criado em {position}.", position = text), Notice::Confirmations);
         } else {
             let text = tr!(
                 "Marcador criado em {position}, mas não foi possível gravá-lo. Ele some ao fechar o KeyTune.",
-                position = position
+                position = text
             );
             self.announce(text, Notice::Errors);
         }
+        bookmarks::near(&self.bookmarks_of(path), position)
     }
 
     pub fn step_bookmark(&self, forward: bool) {
@@ -93,6 +99,7 @@ impl App {
         self.start_ab_loop(start, end.position_ms);
     }
 
+    /// A lista de marcadores. Fica aberta enquanto a pessoa cria, renomeia e apaga.
     pub fn show_bookmarks(self: &Rc<Self>) {
         let Some((path, position)) = self.bookmark_target() else { return };
         let media = self.state.borrow().playing().current_label().unwrap_or_default().to_owned();
@@ -100,57 +107,62 @@ impl App {
             true => tr("Marcadores da mídia atual"),
             false => tr!("Marcadores de {title}", title = media),
         };
-        let mut selected = bookmarks::previous(&self.bookmarks_of(&path), position + 1500).unwrap_or(0);
-        loop {
-            let known = self.bookmarks_of(&path);
-            let names: Vec<String> = (0..known.len()).map(|index| label(&known, index)).collect();
-            let actions = ["&Novo marcador aqui", "&Renomear...", "&Apagar"].map(tr);
-            let extras = dialogs::Extras {
-                empty: tr("Esta mídia não tem marcadores."),
-                confirm: tr("&Ir para o marcador"),
-                // F2 renomeia e Delete apaga, como no botão de mesmo nome.
-                keys: vec![(WXK_F2, 1), (WXK_DELETE, 2)],
-                ..dialogs::Extras::default()
-            };
-            let caption = tr("&Marcadores:");
-            let answer = dialogs::list_with(&self.ui.frame, &title, &caption, &names, selected, &actions, extras);
-            if self.state.borrow().player().path.as_deref() != Some(path.as_str()) {
-                if answer != ListAnswer::Cancelled {
-                    self.announce(tr("A mídia mudou: feche a lista e abra de novo."), Notice::Errors);
-                }
-                return;
-            }
-            match answer {
-                ListAnswer::Chosen(index) => return self.go_to_bookmark(&known, index),
-                ListAnswer::Action(0, _) => {
-                    self.add_bookmark();
-                    let position = self.state.borrow().player().position_ms.unwrap_or(0);
-                    selected = bookmarks::near(&self.bookmarks_of(&path), position).unwrap_or(selected);
-                }
-                ListAnswer::Action(1, Some(index)) => {
-                    selected = index;
-                    let prompt = tr("Nome do marcador (deixe vazio para voltar ao nome automático):");
-                    let title = tr("Renomear marcador");
-                    if let Some(name) = dialogs::ask_text(&self.ui.frame, &title, &prompt, &known[index].name) {
-                        let _ = self.bookmarks.borrow_mut().rename(&path, &known[index].id, &name);
-                        let text = label(&self.bookmarks_of(&path), index);
-                        self.announce(tr!("Marcador renomeado: {label}.", label = text), Notice::Confirmations);
+        let selected = bookmarks::previous(&self.bookmarks_of(&path), position + 1500).unwrap_or(0);
+        let callbacks = Callbacks {
+            labels: {
+                let (app, path) = (self.clone(), path.clone());
+                Box::new(move || {
+                    let known = app.bookmarks_of(&path);
+                    (0..known.len()).map(|index| label(&known, index)).collect()
+                })
+            },
+            add: {
+                let (app, path) = (self.clone(), path.clone());
+                Box::new(move || {
+                    let player = app.state.borrow().player();
+                    if player.path.as_deref() != Some(path.as_str()) {
+                        app.announce(tr("A mídia mudou: feche a lista e abra de novo."), Notice::Errors);
+                        return None;
                     }
-                }
-                ListAnswer::Action(2, Some(index)) => {
-                    let _ = self.bookmarks.borrow_mut().remove(&path, &known[index].id);
-                    selected = index;
+                    app.add_bookmark_at(&path, player.position_ms.unwrap_or(0).max(0))
+                })
+            },
+            rename: {
+                let (app, path) = (self.clone(), path.clone());
+                Box::new(move |dialog, index| {
+                    let known = app.bookmarks_of(&path);
+                    let prompt = tr("Nome do marcador (deixe vazio para voltar ao nome automático):");
+                    let name = dialogs::ask_text(dialog, &tr("Renomear marcador"), &prompt, &known.get(index)?.name)?;
+                    let _ = app.bookmarks.borrow_mut().rename(&path, &known.get(index)?.id, &name);
+                    let text = label(&app.bookmarks_of(&path), index);
+                    app.announce(tr!("Marcador renomeado: {label}.", label = text), Notice::Confirmations);
+                    Some(index)
+                })
+            },
+            remove: {
+                let (app, path) = (self.clone(), path.clone());
+                Box::new(move |index| {
+                    let known = app.bookmarks_of(&path);
+                    let id = known.get(index)?.id.clone();
+                    let removed = label(&known, index);
+                    let _ = app.bookmarks.borrow_mut().remove(&path, &id);
                     let text = if known.len() > 1 {
-                        tr!("Marcador apagado: {label}.", label = names[index])
+                        tr!("Marcador apagado: {label}.", label = removed)
                     } else {
-                        let label = &names[index];
-                        tr!("Marcador apagado: {label}. Não há mais marcadores nesta mídia.", label = label)
+                        tr!("Marcador apagado: {label}. Não há mais marcadores nesta mídia.", label = removed)
                     };
-                    self.announce(text, Notice::Confirmations);
-                }
-                ListAnswer::Action(..) => {}
-                ListAnswer::Cancelled => return,
-            }
+                    app.announce(text, Notice::Confirmations);
+                    Some(index)
+                })
+            },
+        };
+        let Some(index) = marks_dialog::show(&self.ui.frame, &title, selected, callbacks) else { return };
+        if self.state.borrow().player().path.as_deref() != Some(path.as_str()) {
+            return;
+        }
+        let known = self.bookmarks_of(&path);
+        if index < known.len() {
+            self.go_to_bookmark(&known, index);
         }
     }
 }

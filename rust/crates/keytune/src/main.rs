@@ -25,6 +25,7 @@ mod keys;
 mod library;
 mod lyrics;
 mod marks;
+mod marks_dialog;
 mod media_keys;
 mod menu;
 mod menu_state;
