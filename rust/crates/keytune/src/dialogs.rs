@@ -175,6 +175,10 @@ pub struct Extras {
     /// O que a lista diz quando está vazia. Sem nada, o leitor de tela falaria "desconhecido".
     pub empty: String,
     pub checks: Option<Checks>,
+    /// O texto do botão principal; sem ele, "&OK".
+    pub confirm: String,
+    /// Teclas da lista que valem por um botão extra: o código da tecla e o número do botão.
+    pub keys: Vec<(i32, usize)>,
 }
 
 pub fn list_with(
@@ -218,7 +222,9 @@ pub fn list_with(
         }
     }
 
-    let mut buttons = vec![(ID_OK, tr("&OK"))];
+    let confirm = if extras.confirm.is_empty() { tr("&OK") } else { extras.confirm };
+    let keys = extras.keys;
+    let mut buttons = vec![(ID_OK, confirm)];
     buttons.extend(actions.iter().enumerate().map(|(index, label)| (FIRST_ACTION + index as i32, label.clone())));
     buttons.push((ID_CANCEL, tr("&Fechar")));
     let buttons: Vec<(i32, &str)> = buttons.iter().map(|(id, label)| (*id, label.as_str())).collect();
@@ -229,7 +235,16 @@ pub fn list_with(
         let key = crate::keys::Key::from_event(&event);
         let is_enter = key.is_some_and(|key| key.is_plain() && [WXK_RETURN, WXK_NUMPAD_ENTER].contains(&key.code));
         // Num botão, Enter é do botão.
-        if is_enter && choices.has_focus() { dialog.end_modal(ID_OK) } else { event.skip(true) }
+        if is_enter && choices.has_focus() {
+            dialog.end_modal(ID_OK)
+        } else if let Some((_, action)) = key
+            .filter(|key| key.is_plain() && choices.has_focus())
+            .and_then(|key| keys.iter().find(|(code, _)| *code == key.code))
+        {
+            dialog.end_modal(FIRST_ACTION + *action as i32)
+        } else {
+            event.skip(true)
+        }
     });
     choices.set_focus();
     dialog.centre();
@@ -326,8 +341,8 @@ pub fn confirm(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
     MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() == ID_YES
 }
 
-/// Uma pergunta em que Não é a resposta que vale se a pessoa só apertar Enter.
-pub fn confirm_no_default(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
+/// Como [`confirm`], com o Não como resposta do Enter: para o que descarta algo.
+pub fn confirm_no(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
     play_question();
     let style = MessageDialogStyle::YesNo | MessageDialogStyle::NoDefault | MessageDialogStyle::IconQuestion;
     MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() == ID_YES
@@ -342,12 +357,6 @@ pub fn confirm_or_cancel(parent: &dyn WxWidget, title: &str, message: &str) -> O
         ID_NO => Some(false),
         _ => None,
     }
-}
-
-/// Um número de minutos para o temporizador.
-pub fn ask_minutes(parent: &dyn WxWidget, title: &str) -> Option<i64> {
-    let text = ask_text(parent, title, &tr("&Minutos personalizados"), "30")?;
-    text.trim().parse().ok().map(|minutes: i64| minutes.clamp(1, 720))
 }
 
 /// Uma janela de busca: texto, filtro, lista e botões.

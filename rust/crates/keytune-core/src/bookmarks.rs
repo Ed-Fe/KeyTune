@@ -242,6 +242,99 @@ mod tests {
         assert!(youtube_video_id("https://exemplo.com/watch?v=dQw4w9WgXcQ").is_none());
     }
 
+    fn marks(positions: &[(&str, i64, &str)]) -> Vec<Bookmark> {
+        let mut list: Vec<Bookmark> = positions
+            .iter()
+            .enumerate()
+            .map(|(order, (id, position_ms, name))| Bookmark {
+                id: (*id).to_owned(),
+                position_ms: *position_ms,
+                name: (*name).to_owned(),
+                created_epoch: order as i64 + 1,
+            })
+            .collect();
+        sort(&mut list);
+        list
+    }
+
+    #[test]
+    fn every_youtube_link_of_a_video_gives_one_key() {
+        let links = [
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30",
+            "https://youtu.be/dQw4w9WgXcQ",
+            "https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RD",
+            "https://m.youtube.com/shorts/dQw4w9WgXcQ",
+            "https://www.youtube.com/embed/dQw4w9WgXcQ",
+        ];
+        assert!(links.iter().all(|link| media_key(link) == "youtube:dQw4w9WgXcQ"));
+        assert_eq!(media_key("https://example.com/ep1.mp3"), "https://example.com/ep1.mp3");
+        // Um id que não tem 11 caracteres não é de vídeo.
+        let short = "https://www.youtube.com/watch?v=curto";
+        assert_eq!(media_key(short), short);
+    }
+
+    #[test]
+    fn names_fall_back_to_their_order_and_are_cleaned() {
+        let list = marks(&[("c", 300_000, ""), ("a", 10_000, "Começo da entrevista"), ("b", 120_000, "")]);
+        assert_eq!(display_name(&list, 2), "Marcador 3");
+        assert_eq!(display_name(&list, 0), "Começo da entrevista");
+        assert_eq!(display_name(&list, 1), "Marcador 2");
+        assert_eq!(clean_name("  um\n nome   "), "um nome");
+        assert_eq!(clean_name(&"x".repeat(500)).chars().count(), 200);
+    }
+
+    #[test]
+    fn near_next_and_previous_follow_the_margins() {
+        let list = marks(&[("c", 300_000, ""), ("a", 10_000, ""), ("b", 120_000, "")]);
+        assert_eq!(near(&list, 10_600).map(|index| list[index].id.as_str()), Some("a"));
+        assert_eq!(near(&list, 11_500), None);
+        let id = |index: Option<usize>| index.map(|index| list[index].id.clone());
+        assert_eq!(id(next(&list, 0)).as_deref(), Some("a"));
+        // Parado em cima de um marcador, "próximo" vai ao seguinte.
+        assert_eq!(id(next(&list, 10_000)).as_deref(), Some("b"));
+        assert_eq!(next(&list, 300_000), None);
+        assert_eq!(id(previous(&list, 400_000)).as_deref(), Some("c"));
+        // Logo depois de chegar a um marcador, "anterior" vai ao de trás.
+        assert_eq!(id(previous(&list, 120_800)).as_deref(), Some("a"));
+        assert_eq!(previous(&list, 10_500), None);
+        assert_eq!((next(&[], 0), previous(&[], 0)), (None, None));
+    }
+
+    #[test]
+    fn invalid_entries_are_skipped_and_empty_media_dropped() {
+        let folder = tempfile::tempdir().unwrap();
+        let key = media_key("/a.mp3");
+        let data = json!({
+            "version": 1,
+            "media": {
+                key: {"path": "/a.mp3", "bookmarks": [
+                    {"id": "ok", "position_ms": 1000, "name": "bom"},
+                    {"id": "", "position_ms": 2000},
+                    {"id": "sem-posicao"},
+                    "texto",
+                ]},
+                "vazio": {"bookmarks": []},
+                "ruim": "texto",
+            },
+        });
+        fs::write(folder.path().join(FILE_NAME), data.to_string()).unwrap();
+        let store = Bookmarks::load(folder.path());
+        let found: Vec<(&str, &str)> =
+            store.of("/a.mp3").iter().map(|bookmark| (bookmark.id.as_str(), bookmark.name.as_str())).collect();
+        assert_eq!(found, [("ok", "bom")]);
+        assert!(store.of("/b.mp3").is_empty());
+    }
+
+    #[test]
+    fn an_unwritable_place_reports_the_failure_but_keeps_the_bookmark() {
+        let folder = tempfile::tempdir().unwrap();
+        let blocker = folder.path().join("arquivo");
+        fs::write(&blocker, "x").unwrap();
+        let mut store = Bookmarks::load(&blocker);
+        assert!(store.add("/a.mp3", 1_000, "").is_err());
+        assert_eq!(store.of("/a.mp3").len(), 1);
+    }
+
     #[test]
     fn damaged_file_is_set_aside() {
         let folder = tempfile::tempdir().unwrap();

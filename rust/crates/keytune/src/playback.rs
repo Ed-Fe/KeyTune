@@ -685,7 +685,9 @@ impl App {
             (state.playing_tab, mode, crate::autodj::autoplays(&state), sleeps)
         };
         if sleeps {
-            self.announce(tr("Temporizador: fim da faixa. Reprodução encerrada."), Notice::Timer);
+            let text = tr("Temporizador: fim da faixa. Reprodução encerrada.");
+            self.status(&text);
+            self.announce(text, Notice::Timer);
             return;
         }
         if mode == REPEAT_ONE {
@@ -817,10 +819,15 @@ impl App {
     }
 
     pub fn change_volume(&self, delta: i64, announce: bool) {
+        let mut reached_fifth_attempt = false;
+        let monitoring;
         let volume = {
             let mut state = self.state.borrow_mut();
             // Com a monitoração ligada, as setas são do fone.
-            let monitoring = crate::monitor::is_on(&state);
+            monitoring = crate::monitor::is_on(&state);
+            if !monitoring {
+                reached_fifth_attempt = self.count_max_volume(state.volume, delta);
+            }
             let volume = if monitoring { &mut state.monitor_volume } else { &mut state.volume };
             *volume = (*volume + delta).clamp(0, 100);
             let volume = *volume;
@@ -832,8 +839,14 @@ impl App {
             }
             volume
         };
-        if announce {
+        if monitoring {
+            // Com a monitoração, a tecla de volume sempre diz de qual volume se trata.
+            self.announce(tr!("Volume da monitoração: {volume}%.", volume = volume), Notice::Playback);
+        } else if announce {
             self.announce(format!("{volume}%."), Notice::Answer);
+        }
+        if reached_fifth_attempt {
+            self.announce_max_volume();
         }
     }
 
@@ -937,16 +950,20 @@ impl App {
                     } else {
                         let playing = tr(if player.path.is_some() && !player.paused { "tocando" } else { "pausado" });
                         parts.push(tr!("{name}, {state}.", name = name, state = playing));
+                        // O que a rádio diz vem logo depois do nome, antes do tempo.
+                        let is_radio = player.path.as_deref().is_some_and(|path| path.contains(keytune_net::radio::MARK));
+                        if is_radio && !player.stream_title.is_empty() {
+                            parts.push(tr!("Tocando na rádio: {title}.", title = player.stream_title));
+                        }
                         parts.push(time_text(&player));
                     }
                     if playlist.len() > 1 {
                         parts.push(tr!("Item {current} de {total}.", current = index + 1, total = playlist.len()));
                     }
-                    if !player.stream_title.is_empty() && player.live {
-                        parts.push(tr!("Tocando na rádio: {title}.", title = player.stream_title));
-                    }
                     if let Some((start, end)) = player.ab_loop {
                         parts.push(tr!("Repetindo de {start} a {end}.", start = clock(start), end = clock(end)));
+                    } else if let Some(start) = state.ab_start.as_ref().filter(|start| player.path.as_ref() == Some(&start.path)) {
+                        parts.push(tr!("Início da repetição em {position}.", position = clock(start.position_ms)));
                     }
                 }
             }
@@ -969,6 +986,9 @@ impl App {
         let state = self.state.borrow();
         if visible != state.playing_tab {
             parts.push(tr!("Aba atual: {title}.", title = state.tabs[visible].playlist.title));
+        }
+        if let Some(timer) = state.sleep_timer {
+            parts.push(crate::commands::sleep_timer_text(timer));
         }
         drop(state);
         self.announce(parts.join(" "), Notice::Answer);
@@ -1008,7 +1028,7 @@ impl App {
             }
             state.last_chapter = index;
             // Ao abrir a mídia o capítulo em curso não é novidade.
-            if first_look { None } else { index.map(|index| chapter_name(&player.chapters, index)) }
+            if first_look { None } else { index.map(|index| crate::chapters::announcement(&player.chapters, index)) }
         };
         if let Some(name) = name {
             self.announce(name, Notice::Chapters);

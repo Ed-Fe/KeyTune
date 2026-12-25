@@ -456,7 +456,7 @@ impl Customizer {
                 other = self.owner_labels(page.scope, &conflicts),
                 action = name
             );
-            if !dialogs::confirm_no_default(&self.dialog, &tr("Atalho em uso"), &question) {
+            if !dialogs::confirm_no(&self.dialog, &tr("Atalho em uso"), &question) {
                 return page.list.set_focus();
             }
             self.release(page.scope, &conflicts);
@@ -488,7 +488,7 @@ impl Customizer {
     fn restore_all(&self) {
         let page = self.current();
         let question = tr("Voltar todos os atalhos desta aba ao padrão?");
-        if !dialogs::confirm_no_default(&self.dialog, &tr("Restaurar todos"), &question) {
+        if !dialogs::confirm_no(&self.dialog, &tr("Restaurar todos"), &question) {
             return;
         }
         page.bindings.borrow_mut().reset();

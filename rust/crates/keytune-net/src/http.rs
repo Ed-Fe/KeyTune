@@ -102,6 +102,28 @@ pub(crate) fn get_json_as_browser(url: &str) -> Result<Value> {
     serde_json::from_slice(&bytes).map_err(|error| Error::Unreadable(error.to_string()))
 }
 
+/// Se o servidor entrega o endereço como um arquivo de tamanho conhecido, e não
+/// como um stream contínuo, como o de uma rádio.
+pub fn is_finite_file(url: &str) -> bool {
+    // Há servidores que recusam o HEAD: o GET só lê os cabeçalhos e larga o corpo.
+    for head in [true, false] {
+        let request = if head { agent().head(url) } else { agent().get(url) };
+        let Ok(response) = request.config().timeout_global(Some(Duration::from_secs(10))).build().call() else {
+            continue;
+        };
+        let headers = response.headers();
+        if headers.keys().any(|name| name.as_str().to_lowercase().starts_with("icy-")) {
+            return false;
+        }
+        let text = |name: &str| headers.get(name).and_then(|value| value.to_str().ok()).unwrap_or_default().to_lowercase();
+        if text("content-type").starts_with("text/") {
+            return false;
+        }
+        return text("content-length").trim().parse::<u64>().unwrap_or(0) > 0;
+    }
+    false
+}
+
 /// Baixa um arquivo grande. `progress` recebe a porcentagem, quando o servidor diz
 /// o tamanho. O que foi baixado pela metade é apagado.
 pub fn download(
@@ -138,6 +160,22 @@ pub fn download(
         let _ = std::fs::remove_file(path);
         Error::Network(error.to_string())
     })
+}
+
+/// Envia um formulário e lê JSON. Não segue para outro endereço e não repete o
+/// envio: um tempo esgotado pode ter gravado o pedido, e repetir o duplicaria.
+/// Os campos vazios ficam de fora.
+pub(crate) fn post_form(url: &str, fields: &[(&str, &str)]) -> Result<Value> {
+    let pairs: Vec<String> = fields
+        .iter()
+        .filter(|(_, value)| !value.trim().is_empty())
+        .map(|(name, value)| format!("{}={}", encode(name), encode(value.trim())))
+        .collect();
+    let mut request = agent().post(url).config().max_redirects(0).build().header("Accept", "application/json");
+    request = request.header("Content-Type", "application/x-www-form-urlencoded");
+    let mut response = request.send(pairs.join("&").as_bytes())?;
+    let bytes = response.body_mut().with_config().limit(MAX_JSON_BYTES).read_to_vec()?;
+    serde_json::from_slice(&bytes).map_err(|error| Error::Unreadable(error.to_string()))
 }
 
 /// Envia JSON e lê JSON, com os cabeçalhos dados. Não segue para outro endereço:

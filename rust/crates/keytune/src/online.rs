@@ -30,6 +30,8 @@ use crate::sounds::Sound;
 
 #[path = "yt_live_tab.rs"]
 pub(crate) mod yt_live_tab;
+mod podcast_actions;
+mod radio_actions;
 
 /// Quantos episódios a lista de novidades mostra.
 const NEW_EPISODES: usize = 200;
@@ -52,6 +54,7 @@ enum Folder {
     States { code: String, name: String },
     Tags,
     Languages,
+    Language(crate::radio_language::Merged),
     Stations(radio::Query),
     Subscriptions,
     NewEpisodes,
@@ -175,6 +178,7 @@ impl Item {
                     Folder::Stations(radio::Query::State { state, .. }) => tr!("Rádios de {place}", place = state),
                     Folder::Stations(radio::Query::Tag(tag)) => tr!("Gênero {name}", name = tag),
                     Folder::Stations(radio::Query::Language(name)) => tr!("Idioma {name}", name = name),
+                    Folder::Language(language) => tr!("Idioma {name}", name = language.title()),
                     Folder::TopShows(code) if !code.is_empty() && !title.contains(' ') => {
                         tr!("Mais populares em {country}", country = title)
                     }
@@ -376,9 +380,16 @@ fn load(folder: &Folder, start: usize, token: Option<&Token>, local: &Local) -> 
             Page { has_more: page.has_more, items: group_items(page.items, tag), next: None }
         }
         Folder::Languages => {
-            let language = |group: &Group| Folder::Stations(radio::Query::Language(group.name.clone()));
-            Page::whole(group_items(radio::languages().map_err(failed)?, language))
+            // A lista vem inteira: cada idioma aparece uma vez só, com todas as suas grafias.
+            let groups = radio::language_groups().map_err(failed)?;
+            let language = |group| {
+                let merged = crate::radio_language::Merged::new(group);
+                let (title, count) = (merged.title().to_owned(), merged.count_text());
+                Item::folder(Folder::Language(merged), title, count)
+            };
+            Page::whole(groups.into_iter().map(language).collect())
         }
+        Folder::Language(language) => map(language.page(start).map_err(failed)?, station),
         Folder::Stations(query) => map(radio::stations(query, start).map_err(failed)?, station),
         Folder::NewEpisodes => Page::whole(new_episodes(local.subscriptions.clone())?),
         Folder::TopShows(code) => {
@@ -446,6 +457,8 @@ pub struct Screen {
     scope: Option<Choice>,
     /// O tipo de resultado; só no KeyTube.
     result_kind: Option<Choice>,
+    /// Os botões que vêm logo depois dos campos de busca: os das rádios e os dos podcasts.
+    buttons: Vec<Button>,
     header: StaticText,
     list: ListCtrl,
     actions: Button,
@@ -523,6 +536,18 @@ impl App {
     pub fn screen_media(&self, tab: usize) -> Option<Vec<(String, String)>> {
         let screen = self.screen(tab)?;
         Some(self.selected_items(&screen).iter().filter_map(Item::media).collect())
+    }
+
+    /// O que está selecionado numa aba destas e pode ser baixado: o caminho, o
+    /// nome e a subpasta (os episódios vão para a pasta do podcast).
+    pub fn screen_downloads(&self, tab: usize) -> Option<(Kind, Vec<(String, String, String)>)> {
+        let screen = self.screen(tab)?;
+        let folder = |item: &Item| match item {
+            Item::Episode(episode) => keytune_tasks::download::podcast_folder(&episode.podcast_title),
+            _ => String::new(),
+        };
+        let media = |item: Item| item.media().map(|(path, label)| (path, label, folder(&item)));
+        Some((screen.kind, self.selected_items(&screen).into_iter().filter_map(media).collect()))
     }
 
     fn region(&self) -> (String, String) {
@@ -702,6 +727,8 @@ impl App {
             });
             choice
         });
+        let radio_buttons = (kind == Kind::Radio).then(|| radio_actions::add_buttons(&panel, &sizer));
+        let podcast_buttons = (kind == Kind::Podcasts).then(|| podcast_actions::add_buttons(&panel, &sizer));
         let header = StaticText::builder(&panel).build();
         let list = ListCtrl::builder(&panel)
             .with_style(ListCtrlStyle::Report | ListCtrlStyle::Virtual | ListCtrlStyle::NoHeader)
@@ -719,13 +746,22 @@ impl App {
         sizer.add(&list, 1, SizerFlag::All | SizerFlag::Expand, 10);
         let actions = Button::builder(&panel).with_label(&tr("&Ações...")).build();
         sizer.add(&actions, 0, SizerFlag::Left | SizerFlag::Bottom, 10);
+        if kind == Kind::Radio {
+            radio_actions::add_help(&panel, &sizer);
+        }
+        if kind == Kind::Podcasts {
+            podcast_actions::add_help(&panel, &sizer);
+        }
         panel.set_sizer(sizer, true);
 
+        let buttons: Vec<Button> =
+            radio_buttons.iter().chain(&podcast_buttons).flat_map(|(first, second)| [*first, *second]).collect();
         let screen = Rc::new(Screen {
             kind,
             search,
             scope,
             result_kind,
+            buttons,
             header,
             list,
             actions,
@@ -737,6 +773,12 @@ impl App {
         });
         let (app, this) = (self.clone(), screen.clone());
         actions.on_click(move |_| app.show_screen_menu(&this));
+        if let Some(buttons) = radio_buttons {
+            radio_actions::wire_buttons(self, &screen, buttons);
+        }
+        if let Some(buttons) = podcast_buttons {
+            podcast_actions::wire_buttons(self, &screen, buttons);
+        }
         let (app, this) = (self.clone(), screen.clone());
         list.on_item_activated(move |_| app.activate(&this, true));
         self.ui.notebook.add_page(&panel, &kind.title(), false, None);
@@ -1095,6 +1137,12 @@ impl App {
             self.refresh_local(screen);
             return;
         }
+        // Um feed lido há menos de 15 minutos não seria baixado de novo.
+        match &level.folder {
+            Some(Folder::Show(show)) => podcasts::forget_cached_feeds(Some(show)),
+            Some(Folder::NewEpisodes) => podcasts::forget_cached_feeds(None),
+            _ => {}
+        }
         self.announce(tr!("Atualizando {title}.", title = level.title), Notice::Progress);
         self.fetch(screen, level, |app, screen, level| {
             let text = summary(&level, false);
@@ -1319,21 +1367,15 @@ impl App {
 
     /// Ctrl+D: favorita a rádio ou assina o podcast.
     fn toggle_saved(self: &Rc<Self>, screen: &Rc<Screen>) {
+        if screen.kind == Kind::Podcasts && podcast_actions::toggle_subscription(self, screen) {
+            return;
+        }
         let items = self.selected_items(screen);
         let local = screen.local.borrow().clone();
         match items.as_slice() {
             [Item::Station(station)] => {
                 let favorite = !local.favorite_keys.contains(&station.key());
                 self.set_station_favorite(screen, station, favorite);
-            }
-            [Item::Show(show)] => self.set_subscribed(screen, show, !local.subscribed_keys.contains(&show.key())),
-            [Item::Episode(episode)] if !episode.feed_url.is_empty() => {
-                let show = Show {
-                    title: episode.podcast_title.clone(),
-                    feed_url: episode.feed_url.clone(),
-                    ..Show::default()
-                };
-                self.set_subscribed(screen, &show, !local.subscribed_keys.contains(&show.key()));
             }
             _ => {
                 let text = match screen.kind {
@@ -1407,67 +1449,16 @@ impl App {
             [Item::Show(show)] => (show.feed_url.clone(), "Endereço do feed copiado."),
             [Item::Episode(episode)] => (episode.enclosure_url.clone(), "Endereço do episódio copiado."),
             [Item::Video(video)] => (video.url(), "Item copiado."),
-            _ => return self.announce(tr("Nenhum item selecionado para copiar."), Notice::Errors),
+            _ => {
+                let text = match screen.kind {
+                    Kind::Radio => "Selecione uma rádio para copiar o endereço do stream.",
+                    Kind::Podcasts => "Selecione um podcast ou um episódio para copiar o endereço.",
+                    Kind::Youtube => "Nenhum item selecionado para copiar.",
+                };
+                return self.announce(tr(text), Notice::Errors);
+            }
         };
         self.copy_text(&address, tr(text));
-    }
-
-    fn show_details(&self, item: &Item) {
-        let line = |template: &str, value: &str| (!value.is_empty()).then(|| fill(&tr(template), &[("value", value)]));
-        let count = |count: i64| if count > 0 { count.to_string() } else { String::new() };
-        let (name, lines, description) = match item {
-            Item::Station(station) => (
-                station.name.clone(),
-                vec![
-                    line("Nome: {value}", &station.name),
-                    line("País: {value}", &station.country),
-                    line("Estado ou região: {value}", &station.state),
-                    line("Idioma: {value}", &station.language),
-                    line("Gêneros: {value}", &station.tags.join(", ")),
-                    line("Qualidade: {value}", &station.quality()),
-                    line("Votos: {value}", &count(station.votes)),
-                    line("Ouvintes nas últimas 24 horas: {value}", &count(station.click_count)),
-                    line("Site: {value}", &station.homepage),
-                    line("Stream: {value}", &station.stream_url),
-                ],
-                String::new(),
-            ),
-            Item::Show(show) => (
-                show.title.clone(),
-                vec![
-                    line("Nome: {value}", &show.title),
-                    line("Autor: {value}", &show.author),
-                    line("Gênero: {value}", &show.genre),
-                    line("Episódios: {value}", &count(show.episode_count)),
-                    line("Site: {value}", &show.website),
-                    line("Feed: {value}", &show.feed_url),
-                ],
-                show.description.clone(),
-            ),
-            Item::Episode(episode) => {
-                let date = if episode.published_epoch > 0 { date_text(episode.published_epoch) } else { String::new() };
-                let duration = if episode.duration_ms > 0 { clock(episode.duration_ms) } else { String::new() };
-                (
-                    episode.title.clone(),
-                    vec![
-                        line("Episódio: {value}", &episode.title),
-                        line("Podcast: {value}", &episode.podcast_title),
-                        line("Publicado em: {value}", &date),
-                        line("Duração: {value}", &duration),
-                        line("Tipo: {value}", &tr(if episode.is_video() { "vídeo" } else { "áudio" })),
-                        line("Página do episódio: {value}", &episode.link),
-                        line("Arquivo: {value}", &episode.enclosure_url),
-                    ],
-                    episode.description.clone(),
-                )
-            }
-            _ => return,
-        };
-        let mut text = lines.into_iter().flatten().collect::<Vec<_>>().join("\n");
-        if !description.is_empty() {
-            text = format!("{text}\n\n{description}");
-        }
-        dialogs::read_text(&self.ui.frame, &tr!("Detalhes de {title}", title = name), &tr("Detalhes"), &text);
     }
 
     fn vote(&self, station: &Station) {
@@ -1513,24 +1504,24 @@ impl App {
             ),
             (tr("Atualizar a lista (F5)"), true, Box::new(|app, screen| app.reload(screen))),
         ];
+        if screen.kind == Kind::Podcasts {
+            commands.push(podcast_actions::subscription_entry(&items, screen));
+        }
         let saved: Command = Box::new(|app, screen| app.toggle_saved(screen));
         match &single {
             Some(Item::Station(station)) => {
                 let favorite = local.favorite_keys.contains(&station.key());
                 let text = if favorite { "Remover das favoritas (Ctrl+D)" } else { "Adicionar às favoritas (Ctrl+D)" };
                 commands.push((tr(text), true, saved));
+                let shown = station.clone();
+                commands.push((tr("Ver detalhes da rádio"), true, Box::new(move |app, _| app.show_station_details(&shown))));
+                let site = station.clone();
+                let text = tr("Abrir o site da rádio no navegador");
+                let open: Command = Box::new(move |app, _| app.open_station_homepage(&site));
+                commands.push((text, !station.homepage.is_empty(), open));
                 let voted = station.clone();
                 let text = tr("Votar nesta rádio no diretório");
                 commands.push((text, !station.station_uuid.is_empty(), Box::new(move |app, _| app.vote(&voted))));
-            }
-            Some(Item::Show(show)) => {
-                let subscribed = local.subscribed_keys.contains(&show.key());
-                let text = if subscribed {
-                    tr!("Cancelar a assinatura de {name} (Ctrl+D)", name = show.title)
-                } else {
-                    tr!("Assinar {name} (Ctrl+D)", name = show.title)
-                };
-                commands.push((text.replace('&', "&&"), true, saved));
             }
             Some(Item::Folder { folder: Folder::Country { code, name }, .. }) => {
                 let text = tr!("Definir {country} como o meu país", country = name).replace('&', "&&");
@@ -1552,25 +1543,14 @@ impl App {
             }
         }
         yt_live_tab::menu(&items, screen, &mut commands);
-        if let Some(item @ (Item::Station(_) | Item::Show(_) | Item::Episode(_))) = single {
-            commands.push((tr("Ver detalhes"), true, Box::new(move |app, _| app.show_details(&item))));
+        if screen.kind == Kind::Podcasts {
+            commands.push(podcast_actions::details_entry(&items, screen));
         }
-        commands.push((
-            tr("Copiar o endereço (Ctrl+C)"),
-            items.len() == 1,
-            Box::new(|app, screen| app.copy_address(screen)),
-        ));
+        let copy = if screen.kind == Kind::Radio { "Copiar o endereço do stream (Ctrl+C)" } else { "Copiar o endereço (Ctrl+C)" };
+        commands.push((tr(copy), items.len() == 1, Box::new(|app, screen| app.copy_address(screen))));
         match screen.kind {
-            Kind::Radio => {
-                let add: Command = Box::new(|app, screen| app.add_station(screen));
-                commands.push((tr("Adicionar rádio manualmente..."), true, add));
-            }
-            Kind::Podcasts => {
-                let import: Command = Box::new(|app, screen| app.import_opml(screen));
-                commands.push((tr("Importar assinaturas (OPML)..."), true, import));
-                let export: Command = Box::new(|app, screen| app.export_opml(screen));
-                commands.push((tr("Exportar assinaturas (OPML)..."), true, export));
-            }
+            Kind::Radio => radio_actions::extend_menu(self, &mut commands, &local),
+            Kind::Podcasts => podcast_actions::extend_menu(self, &mut commands, &items),
             Kind::Youtube => {
                 let paths: Vec<String> = items.iter().filter_map(Item::media).map(|(path, _)| path).collect();
                 let add: Command = {
@@ -1607,22 +1587,6 @@ impl App {
             }
         });
         screen.list.popup_menu(&mut menu, None);
-    }
-
-    /// Cadastra uma rádio que não está no diretório e a leva às favoritas.
-    fn add_station(self: &Rc<Self>, screen: &Rc<Screen>) {
-        let title = tr("Adicionar rádio manualmente");
-        let Some(name) = dialogs::ask_text(&self.ui.frame, &title, &tr("&Nome da rádio"), "") else { return };
-        let Some(address) = dialogs::ask_text(&self.ui.frame, &title, &tr("&Endereço do stream ou M3U"), "") else {
-            return;
-        };
-        match Station::custom(&name, &address) {
-            Some(station) => self.set_station_favorite(screen, &station, true),
-            None => {
-                let text = tr("Não foi possível reconhecer este endereço como um stream de rádio válido.");
-                dialogs::warn(&self.ui.frame, &tr("Endereço inválido"), &text);
-            }
-        }
     }
 
     fn import_opml(self: &Rc<Self>, screen: &Rc<Screen>) {
@@ -1676,7 +1640,18 @@ impl App {
             self.announce(tr("Nenhuma assinatura para exportar."), Notice::Errors);
             return;
         }
-        let Some(path) = dialogs::save_file(&self.ui.frame, &title, "podcasts.opml", &opml_wildcard()) else { return };
+        let Some(path) = dialogs::save_file(&self.ui.frame, &title, "keytune-podcasts.opml", &opml_wildcard()) else {
+            return;
+        };
+        let mut path = path;
+        // Um nome sem extensão ganha ".opml"; a caixa de salvar só confirmou o nome sem ela.
+        if std::path::Path::new(&path).extension().is_none() {
+            path.push_str(".opml");
+            let text = tr!("{name} já existe. Substituir?", name = keytune_core::paths::basename(&path));
+            if std::path::Path::new(&path).exists() && !dialogs::confirm_no(&self.ui.frame, &tr("Podcasts"), &text) {
+                return;
+            }
+        }
         let count = shows.len() as i64;
         let name = keytune_core::paths::basename(&path).to_owned();
         let write = move || std::fs::write(path, podcasts::build_opml(&shows));
@@ -1702,6 +1677,7 @@ impl App {
         let mut controls: Vec<&dyn WxWidget> = vec![&screen.search];
         controls.extend(screen.scope.iter().map(|choice| choice as &dyn WxWidget));
         controls.extend(screen.result_kind.iter().map(|choice| choice as &dyn WxWidget));
+        controls.extend(screen.buttons.iter().map(|button| button as &dyn WxWidget));
         controls.extend([&screen.list as &dyn WxWidget, &screen.actions]);
         let focused = controls.iter().position(|control| control.has_focus());
         match next_stop(focused, controls.len(), backward) {

@@ -1,7 +1,9 @@
 //! Salvar uma cópia do que toca com o som em uso (Ctrl+Alt+S).
 
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::time::Instant;
 
 use keytune_core::i18n::tr;
 use keytune_core::media::is_remote;
@@ -17,6 +19,7 @@ use serde_json::Value;
 use crate::app::{App, Notice, post};
 use crate::dialogs;
 use crate::form::{self, Field, Group, Question};
+use crate::task_progress::{self, Queue};
 use crate::tasks::prepare_ffmpeg;
 
 const REPLAYGAIN: &str = "replaygain";
@@ -56,8 +59,9 @@ struct Sound {
 impl App {
     pub fn save_copy(self: &Rc<Self>) {
         if let Some(stop) = self.saving_copy.borrow().clone() {
-            let question = format!("{}\n\n{}", tr("Cópia em andamento."), tr("Deseja cancelar a cópia?"));
-            if dialogs::confirm(&self.ui.frame, &tr("Salvar cópia"), &question) {
+            let state = with_copying(|queue| state_text(queue)).unwrap_or_else(|| tr("Cópia em andamento."));
+            let question = format!("{state}\n\n{}", tr("Deseja cancelar a cópia?"));
+            if dialogs::confirm_no(&self.ui.frame, &tr("Salvar cópia"), &question) {
                 stop.cancel();
             }
             return;
@@ -204,17 +208,24 @@ impl App {
     fn start_copy(self: &Rc<Self>, request: Request, install: bool) {
         self.announce(tr("Salvando a cópia."), Notice::Progress);
         self.status(&tr("Salvando a cópia..."));
+        COPYING.with(|queue| *queue.borrow_mut() = Some(Queue::new(1)));
+        task_progress::set(task_progress::SAVE_COPY, None);
         let stop = Stop::default();
         self.saving_copy.replace(Some(stop.clone()));
         let storage = self.storage.clone();
         let work = move || {
-            let ffmpeg = prepare_ffmpeg(&storage, install, &stop)?;
-            let ffmpeg = ffmpeg.ok_or_else(|| tr("O FFmpeg não foi encontrado."))?;
+            let ffmpeg = match prepare_ffmpeg(&storage, install, &stop) {
+                Ok(Some(ffmpeg)) => ffmpeg,
+                Ok(None) => return Err(tr("O FFmpeg não foi encontrado.")),
+                Err(_) if stop.is_cancelled() => return Ok(None),
+                Err(reason) => return Err(reason),
+            };
+            post(|app| app.status(&tr("Salvando a cópia...")));
             let mut last = -1;
             let progress = |percent: i64| {
                 if percent != last {
                     last = percent;
-                    post(move |app| app.status(&tr!("Salvando a cópia... {percent}%", percent = percent)));
+                    post(move |app| show_percent(app, percent));
                 }
             };
             let result = save_copy::save(&ffmpeg, &request, &stop, progress);
@@ -222,6 +233,8 @@ impl App {
         };
         self.in_background("copia", work, |app, result: Result<Option<PathBuf>, String>| {
             app.saving_copy.replace(None);
+            COPYING.with(|queue| queue.borrow_mut().take());
+            task_progress::clear(task_progress::SAVE_COPY);
             let (text, notice) = match result {
                 Ok(Some(path)) => {
                     let name = display_name(&path.to_string_lossy()).to_owned();
@@ -233,5 +246,41 @@ impl App {
             app.status(&text);
             app.announce(text, notice);
         });
+    }
+}
+
+thread_local! {
+    static COPYING: RefCell<Option<Queue>> = const { RefCell::new(None) };
+}
+
+fn with_copying<R>(change: impl FnOnce(&mut Queue) -> R) -> Option<R> {
+    COPYING.with(|queue| queue.borrow_mut().as_mut().map(change))
+}
+
+fn state_text(queue: &Queue) -> String {
+    match queue.percent {
+        Some(percent) => tr!("Cópia em andamento: {percent}%.", percent = percent),
+        None => tr("Cópia em andamento."),
+    }
+}
+
+fn show_percent(app: &App, percent: i64) {
+    let shown = with_copying(|queue| queue.advance(percent, Instant::now()));
+    if shown == Some(true) {
+        app.status(&tr!("Salvando a cópia... {percent}%", percent = percent));
+        task_progress::set(task_progress::SAVE_COPY, Some(percent as f64));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn says_how_far_the_copy_is() {
+        let mut queue = Queue::new(1);
+        assert_eq!(state_text(&queue), "Cópia em andamento.");
+        queue.advance(37, Instant::now());
+        assert_eq!(state_text(&queue), "Cópia em andamento: 37%.");
     }
 }

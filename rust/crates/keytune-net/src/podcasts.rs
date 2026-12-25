@@ -8,6 +8,8 @@ use serde_json::Value;
 use crate::http::{self, Error, Result};
 use crate::{PAGE_SIZE, Page, unique};
 
+mod memory;
+
 const SEARCH_URL: &str = "https://itunes.apple.com/search";
 const LOOKUP_URL: &str = "https://itunes.apple.com/lookup";
 const CHART_URL: &str = "https://rss.marketingtools.apple.com/api/v2";
@@ -271,11 +273,33 @@ pub fn top_shows(country_code: &str) -> Result<Vec<Show>> {
     Ok(unique(ids.iter().filter_map(|id| found.remove(id)), Show::key))
 }
 
-/// Lê o feed: o podcast e os episódios, do mais novo para o mais antigo.
+/// Lê o feed: o podcast e os episódios, do mais novo para o mais antigo. Um feed lido
+/// há menos de 15 minutos não é baixado outra vez (`forget_cached_feeds` muda isso).
 pub fn read_feed(show: &Show) -> Result<(Show, Vec<Episode>)> {
+    let key = show.key();
+    if !key.is_empty()
+        && let Some(feed) = memory::with(|memory| memory.fresh(&key, std::time::Instant::now()))
+    {
+        return Ok(feed);
+    }
     let content = http::get_bytes(&show.feed_url, FEED_TYPES, MAX_FEED_BYTES)?;
     let (found, episodes) = parse_feed(&content, &show.feed_url)?;
-    Ok((show.clone().merged_with(found), episodes))
+    // O diretório sabe o gênero e o identificador; o feed sabe a descrição e o site.
+    let feed = (memory::with(|memory| memory.known(show)).merged_with(found), episodes);
+    if !key.is_empty() {
+        memory::with(|memory| memory.store(&key, std::time::Instant::now(), feed.clone()));
+    }
+    Ok(feed)
+}
+
+/// Faz o próximo `read_feed` baixar de novo: o feed de `show` ou, sem ele, todos.
+pub fn forget_cached_feeds(show: Option<&Show>) {
+    memory::with(|memory| memory.forget(show.map(Show::key).as_deref()));
+}
+
+/// `show` com o que o diretório e o feed já disseram dele: nome, descrição, site.
+pub fn known_show(show: &Show) -> Show {
+    memory::with(|memory| memory.known(show))
 }
 
 pub fn parse_feed(content: &[u8], address: &str) -> Result<(Show, Vec<Episode>)> {

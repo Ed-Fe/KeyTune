@@ -3,7 +3,7 @@
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use keytune_core::constants::{LARGE_SEEK_STEP_MS, SLEEP_TIMER_PRESET_MINUTES, SLEEP_TIMER_WARNING_MINUTES};
+use keytune_core::constants::{LARGE_SEEK_STEP_MS, SLEEP_TIMER_WARNING_MINUTES};
 use keytune_core::i18n::{tr, trn};
 use keytune_core::playlist::Direction;
 use keytune_core::text::normalize_search_text;
@@ -16,7 +16,6 @@ use crate::dialogs::{self, ListAnswer};
 use crate::files::OpenMode;
 use crate::keys::Key;
 use crate::online::Kind;
-use crate::playback::chapter_name;
 use crate::sounds::Sound;
 
 /// Se a letra seguinte demorar mais que isso, a busca recomeça.
@@ -49,7 +48,7 @@ fn seconds_left(end: Instant) -> i64 {
     end.saturating_duration_since(Instant::now()).as_secs_f64().round() as i64
 }
 
-fn sleep_timer_text(timer: SleepTimer) -> String {
+pub fn sleep_timer_text(timer: SleepTimer) -> String {
     let SleepTimer::Until(end) = timer else { return tr("Temporizador: ao fim da faixa atual.") };
     let (minutes, seconds) = (seconds_left(end) / 60, seconds_left(end) % 60);
     let remaining = match (minutes, seconds) {
@@ -65,6 +64,11 @@ impl App {
     pub fn on_key(self: &Rc<Self>, key: Key) -> bool {
         let tab = self.visible_tab();
         let Some(page) = self.page(tab) else { return false };
+        // O código secreto vem antes de qualquer atalho, para o B e o A dele não acionarem nada.
+        let drives_playback = page.list.has_focus() || page.surface.has_focus() || self.ui.explorer.list.has_focus();
+        if drives_playback && self.on_secret_code_key(key) {
+            return true;
+        }
         let own = key.shortcut().and_then(|shortcut| {
             self.on_lyrics_key(&shortcut)
                 .or_else(|| self.on_explorer_key(key, &shortcut))
@@ -204,6 +208,9 @@ impl App {
     }
 
     pub fn run(self: &Rc<Self>, command: &str) {
+        if let Some(minutes) = command.strip_prefix("sleep_timer_minutes_").and_then(|minutes| minutes.parse().ok()) {
+            return self.start_sleep_countdown(minutes);
+        }
         let (step, seek) = {
             let state = self.state.borrow();
             (state.settings.int("volume_step"), state.settings.int("seek_step_seconds") * 1000)
@@ -274,7 +281,7 @@ impl App {
             "next_equalizer_preset" => self.step_preset(true),
             "previous_equalizer_preset" => self.step_preset(false),
             "open_equalizer" => self.show_equalizer(),
-            "sleep_timer" => self.configure_sleep_timer(),
+            "sleep_timer" => self.open_sleep_timer_dialog(),
             "sleep_timer_end_of_track" => self.set_sleep_timer(SleepTimer::EndOfTrack),
             "sleep_timer_status" => self.announce_sleep_timer(),
             "sleep_timer_cancel" => self.cancel_sleep_timer(),
@@ -900,52 +907,6 @@ impl App {
 
     // Capítulos e repetição A-B
 
-    fn go_to_chapter(&self, direction: Direction) {
-        let player = self.state.borrow().player();
-        if player.chapters.is_empty() {
-            self.announce(tr("Esta mídia não tem capítulos."), Notice::Errors);
-            return;
-        }
-        let position = player.position_ms.unwrap_or(0);
-        let current = player.chapters.iter().rposition(|(start, _)| *start <= position).unwrap_or(0);
-        let target = match direction {
-            Direction::Next => Some(current + 1).filter(|index| *index < player.chapters.len()),
-            // Já dentro do capítulo, volta ao começo dele.
-            Direction::Previous if position - player.chapters[current].0 > 3000 => Some(current),
-            Direction::Previous => current.checked_sub(1),
-        };
-        match target {
-            Some(index) => self.jump_to_chapter(&player.chapters, index),
-            None => {
-                let last = direction == Direction::Next;
-                let text = if last { "Este é o último capítulo." } else { "Este é o primeiro capítulo." };
-                self.announce(tr(text), Notice::Navigation);
-            }
-        }
-    }
-
-    fn jump_to_chapter(&self, chapters: &[(i64, String)], index: usize) {
-        self.seek_to(chapters[index].0);
-        self.state.borrow_mut().last_chapter = Some(index);
-        self.announce(chapter_name(chapters, index), Notice::Navigation);
-    }
-
-    fn choose_chapter(&self) {
-        let player = self.state.borrow().player();
-        if player.chapters.is_empty() {
-            self.announce(tr("Esta mídia não tem capítulos."), Notice::Errors);
-            return;
-        }
-        let names: Vec<String> = (0..player.chapters.len())
-            .map(|index| format!("{} — {}", chapter_name(&player.chapters, index), clock(player.chapters[index].0)))
-            .collect();
-        let position = player.position_ms.unwrap_or(0);
-        let current = player.chapters.iter().rposition(|(start, _)| *start <= position).unwrap_or(0);
-        if let Some(index) = dialogs::choose(&self.ui.frame, &tr("Capítulos"), &tr("&Capítulos:"), &names, current) {
-            self.jump_to_chapter(&player.chapters, index);
-        }
-    }
-
     fn toggle_ab_repeat(&self) {
         let player = self.state.borrow().player();
         let (Some(path), Some(position)) = (player.path.clone(), player.position_ms) else {
@@ -993,7 +954,7 @@ impl App {
             }
         }
         let text = tr!("Repetindo de {start} a {end}.", start = clock(from), end = clock(to));
-        self.announce(text, Notice::Confirmations);
+        self.announce(text, Notice::Playback);
     }
 
     fn clear_ab_repeat(&self) {
@@ -1031,7 +992,7 @@ impl App {
         self.announce(tr(if enabled { on } else { off }), Notice::State);
     }
 
-    fn toggle_sound(&self, key: &str, on: &str, off: &str) {
+    pub(crate) fn toggle_sound(&self, key: &str, on: &str, off: &str) {
         let enabled = !self.state.borrow().settings.bool(key);
         self.set_setting(key, enabled);
         self.apply_filters();
@@ -1222,28 +1183,7 @@ impl App {
 
     // Temporizador
 
-    fn configure_sleep_timer(&self) {
-        let presets = SLEEP_TIMER_PRESET_MINUTES;
-        let mut names: Vec<String> =
-            presets.iter().map(|minutes| tr!("{minutes} minutos", minutes = minutes)).collect();
-        names.extend(["Ao fim da faixa atual", "Tempo personalizado (minutos)", "Não usar temporizador"].map(tr));
-        let current = self.state.borrow().sleep_timer;
-        let label = current.map_or_else(|| tr("Encerrar a reprodução"), sleep_timer_text);
-        let title = tr("Temporizador");
-        let Some(index) = dialogs::choose(&self.ui.frame, &title, &label, &names, 3) else { return };
-        let minutes = match index.checked_sub(presets.len()) {
-            None => presets[index],
-            Some(0) => return self.set_sleep_timer(SleepTimer::EndOfTrack),
-            Some(1) => match dialogs::ask_minutes(&self.ui.frame, &title) {
-                Some(minutes) => minutes,
-                None => return,
-            },
-            Some(_) => return self.cancel_sleep_timer(),
-        };
-        self.set_sleep_timer(SleepTimer::Until(Instant::now() + Duration::from_secs(minutes as u64 * 60)));
-    }
-
-    fn set_sleep_timer(&self, timer: SleepTimer) {
+    pub fn set_sleep_timer(&self, timer: SleepTimer) {
         {
             let mut state = self.state.borrow_mut();
             state.sleep_timer = Some(timer);
@@ -1261,18 +1201,24 @@ impl App {
                     .replace("{minutes}", &minutes.to_string())
             }
         };
+        self.status(&text);
         self.announce(text, Notice::Confirmations);
     }
 
-    fn cancel_sleep_timer(&self) {
+    pub fn cancel_sleep_timer(&self) {
         let had = self.state.borrow_mut().sleep_timer.take().is_some();
-        let text = if had { "Temporizador cancelado." } else { "Nenhum temporizador ativo." };
-        self.announce(tr(text), Notice::Confirmations);
+        let text = tr(if had { "Temporizador cancelado." } else { "Nenhum temporizador ativo." });
+        if had {
+            self.status(&text);
+        }
+        self.announce(text, Notice::Confirmations);
     }
 
     fn announce_sleep_timer(&self) {
         let timer = self.state.borrow().sleep_timer;
-        self.announce(timer.map_or_else(|| tr("Nenhum temporizador ativo."), sleep_timer_text), Notice::Answer);
+        let text = timer.map_or_else(|| tr("Nenhum temporizador ativo."), sleep_timer_text);
+        self.status(&text);
+        self.announce(text, Notice::Confirmations);
     }
 
     /// Uma vez por segundo: avisa o tempo que falta e pausa na hora.

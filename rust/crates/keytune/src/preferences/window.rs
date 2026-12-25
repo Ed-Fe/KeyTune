@@ -260,7 +260,7 @@ impl App {
             return false;
         }
         if rules::needs_alpha_warning(shown.settings.text("update_channel"), &text("update_channel"))
-            && !dialogs::confirm_no_default(window, &tr("Canal de atualização"), &rules::alpha_warning())
+            && !dialogs::confirm_no(window, &tr("Canal de atualização"), &rules::alpha_warning())
         {
             return false;
         }
@@ -268,7 +268,7 @@ impl App {
         if components.is_empty() {
             return true;
         }
-        dialogs::confirm_no_default(window, &tr("Preparar recursos adicionais"), &rules::components_question(&components))
+        dialogs::confirm_no(window, &tr("Preparar recursos adicionais"), &rules::components_question(&components))
     }
 
     fn apply_preferences(self: &Rc<Self>, previous: Settings, chosen: Chosen) {

@@ -675,6 +675,14 @@ impl App {
         }
     }
 
+    /// Esquece, na memória, onde estas mídias pararam; o banco é de quem chama.
+    pub fn forget_cached_positions(&self, paths: &[String]) {
+        let mut library = self.library.borrow_mut();
+        for path in paths {
+            library.positions.remove(&path_key(path));
+        }
+    }
+
     pub fn clear_positions(&self) {
         if !self.has_library() {
             return;

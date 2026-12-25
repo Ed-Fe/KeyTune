@@ -5,6 +5,7 @@ use std::rc::Rc;
 use keytune_core::bookmarks::{self, Bookmark};
 use keytune_core::i18n::tr;
 use keytune_core::tr;
+use wxdragon::prelude::{WXK_DELETE, WXK_F2};
 
 use crate::app::{App, Notice, clock};
 use crate::dialogs::{self, ListAnswer};
@@ -70,7 +71,9 @@ impl App {
     }
 
     fn go_to_bookmark(&self, known: &[Bookmark], index: usize) {
+        self.settle_before_seek();
         self.seek_to(known[index].position_ms);
+        self.mark_chapter_announced_at(known[index].position_ms);
         self.announce(format!("{}.", label(known, index)), Notice::Playback);
     }
 
@@ -93,13 +96,22 @@ impl App {
     pub fn show_bookmarks(self: &Rc<Self>) {
         let Some((path, position)) = self.bookmark_target() else { return };
         let media = self.state.borrow().playing().current_label().unwrap_or_default().to_owned();
-        let title = tr!("Marcadores de {title}", title = media);
+        let title = match media.is_empty() {
+            true => tr("Marcadores da mídia atual"),
+            false => tr!("Marcadores de {title}", title = media),
+        };
         let mut selected = bookmarks::previous(&self.bookmarks_of(&path), position + 1500).unwrap_or(0);
         loop {
             let known = self.bookmarks_of(&path);
             let names: Vec<String> = (0..known.len()).map(|index| label(&known, index)).collect();
             let actions = ["&Novo marcador aqui", "&Renomear...", "&Apagar"].map(tr);
-            let extras = dialogs::Extras { empty: tr("Esta mídia não tem marcadores."), checks: None };
+            let extras = dialogs::Extras {
+                empty: tr("Esta mídia não tem marcadores."),
+                confirm: tr("&Ir para o marcador"),
+                // F2 renomeia e Delete apaga, como no botão de mesmo nome.
+                keys: vec![(WXK_F2, 1), (WXK_DELETE, 2)],
+                ..dialogs::Extras::default()
+            };
             let caption = tr("&Marcadores:");
             let answer = dialogs::list_with(&self.ui.frame, &title, &caption, &names, selected, &actions, extras);
             if self.state.borrow().player().path.as_deref() != Some(path.as_str()) {

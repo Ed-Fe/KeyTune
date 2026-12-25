@@ -20,6 +20,31 @@ fn frequency(hertz: f64) -> String {
     if hertz >= 1000.0 { format!("{} kHz", hertz / 1000.0) } else { format!("{hertz:.0} Hz") }
 }
 
+/// Os modos do ReplayGain: o valor guardado, o nome e o que ele faz.
+const REPLAYGAIN: [(&str, &str, &str); 3] = [
+    ("off", "Desligado", "O ganho gravado nos arquivos é ignorado."),
+    ("track", "Por faixa", "Cada faixa toca no volume medido para ela."),
+    ("album", "Por álbum", "O álbum inteiro sobe ou desce junto, sem mudar a diferença entre as faixas."),
+];
+
+/// O que o resumo do preset diz: a descrição, a pré-amplificação e uma linha por banda.
+fn preset_summary(preset: &Preset, frequencies_hz: &[f64]) -> String {
+    let description = preset.description.trim();
+    let description = if !description.is_empty() {
+        if is_builtin(preset) { tr(description) } else { description.to_owned() }
+    } else if is_builtin(preset) {
+        tr("Preset embutido sem descrição adicional.")
+    } else {
+        tr("Preset personalizado sem descrição adicional.")
+    };
+    let mut lines =
+        vec![description, String::new(), format!("{} {:+.1} dB", tr("Pré-amplificação:"), preset.preamp_db)];
+    for (hertz, gain) in frequencies_hz.iter().zip(&preset.band_gains_db) {
+        lines.push(format!("{}: {gain:+.1} dB", frequency(*hertz)));
+    }
+    lines.join("\n")
+}
+
 fn shown_name(preset: &Preset) -> String {
     if is_builtin(preset) { tr(&preset.name) } else { preset.name.clone() }
 }
@@ -63,6 +88,8 @@ impl App {
                 "E&xcluir",
                 "Efeito es&pecial",
                 "&Compressor",
+                "Replay&Gain",
+                "&Resumo do preset...",
             ]
             .map(tr);
             let title = tr("Equalizador");
@@ -109,21 +136,40 @@ impl App {
                 }
                 3 => self.delete_preset(&preset),
                 4 => self.choose_effect(),
-                _ => self.choose_compressor(),
+                5 => self.choose_compressor(),
+                6 => self.choose_replaygain(),
+                _ => self.show_preset_summary(&preset),
             }
         }
     }
 
     /// As caixas de ligar o equalizador e de separar o desta aba.
     fn equalizer_checks(self: &Rc<Self>, presets: &[Preset], turned_off: Rc<Cell<bool>>) -> Checks {
-        let values = |app: &App| vec![app.current_preset().is_some(), app.state.borrow().playing().equalizer_custom];
+        let values = |app: &App| {
+            let state = app.state.borrow();
+            vec![
+                app.current_preset().is_some(),
+                state.playing().equalizer_custom,
+                state.settings.bool("audio_normalization_enabled"),
+                state.settings.bool("audio_skip_silence_enabled"),
+            ]
+        };
         let (app, presets) = (self.clone(), presets.to_vec());
         Checks {
-            labels: ["Ativar &equalizador", "Usar um equalizador só para esta a&ba"].map(tr).to_vec(),
+            labels: [
+                "Ativar &equalizador",
+                "Usar um equalizador só para esta a&ba",
+                "Nor&malizar volume",
+                "P&ular silêncio",
+            ]
+            .map(tr)
+            .to_vec(),
             values: values(self),
             change: Box::new(move |index, on, row| {
                 match row.and_then(|row| presets.get(row)) {
                     _ if index == 1 => app.toggle_own_equalizer(),
+                    _ if index == 2 => app.set_sound_flag("audio_normalization_enabled", on),
+                    _ if index == 3 => app.set_sound_flag("audio_skip_silence_enabled", on),
                     Some(preset) if on => app.use_preset(&preset.id, &shown_name(preset)),
                     _ => app.disable_equalizer(),
                 }
@@ -135,6 +181,45 @@ impl App {
                 values
             }),
         }
+    }
+
+    /// Liga ou desliga a normalização de volume ou o pular silêncio, e diz como ficou.
+    fn set_sound_flag(&self, key: &str, on: bool) {
+        if self.state.borrow().settings.bool(key) == on {
+            return;
+        }
+        if key == "audio_normalization_enabled" {
+            self.toggle_sound(key, "Normalização de volume ligada.", "Normalização de volume desligada.");
+        } else {
+            let enabled = "Pular silêncio ligado. As pausas longas passam rápido; rádios ao vivo tocam normal.";
+            self.toggle_sound(key, enabled, "Pular silêncio desligado.");
+        }
+    }
+
+    /// O modo do ReplayGain: desligado, por faixa ou por álbum.
+    fn choose_replaygain(&self) {
+        let current = self.state.borrow().settings.text("audio_replaygain_mode").to_owned();
+        let names: Vec<String> = REPLAYGAIN.iter().map(|(_, name, _)| tr(name)).collect();
+        let selected = REPLAYGAIN.iter().position(|(mode, ..)| *mode == current).unwrap_or(0);
+        let label = tr("Replay&Gain");
+        let Some(index) = dialogs::choose(&self.ui.frame, &tr("Efeitos"), &label, &names, selected) else { return };
+        let (mode, name, description) = REPLAYGAIN[index];
+        if mode == current {
+            return;
+        }
+        self.set_setting("audio_replaygain_mode", mode);
+        self.apply_filters();
+        let mut text = tr!("ReplayGain: {mode}. {description}", mode = tr(name), description = tr(description));
+        if mode != "off" && self.state.borrow().settings.bool("audio_normalization_enabled") {
+            text = format!("{text} {}", tr("A normalização de volume fica só para os arquivos sem ReplayGain."));
+        }
+        self.announce(text, Notice::State);
+    }
+
+    /// A descrição do preset, a pré-amplificação e o ganho de cada banda, para ler.
+    fn show_preset_summary(&self, preset: &Preset) {
+        let text = preset_summary(preset, &catalog().frequencies_hz);
+        dialogs::read_text(&self.ui.frame, &shown_name(preset), &tr("Resumo do preset"), &text);
     }
 
     /// A aba que toca ganha um equalizador só dela, igual ao geral, ou volta a seguir o geral.
@@ -303,5 +388,24 @@ mod tests {
         assert_eq!(BANDS.len(), catalog().frequencies_hz.len());
         let presets = sound::presets(&keytune_core::settings::Settings::default());
         assert_eq!((free_name("Meu", &presets), free_name("padrão", &presets)), ("Meu".into(), "padrão 2".into()));
+    }
+
+    #[test]
+    fn the_summary_has_the_description_the_preamp_and_one_line_per_band() {
+        let presets = sound::presets(&keytune_core::settings::Settings::default());
+        let flat = presets.iter().find(|preset| preset.id == "builtin:flat").unwrap();
+        let lines: Vec<String> = preset_summary(flat, &catalog().frequencies_hz).lines().map(str::to_owned).collect();
+        assert_eq!(lines[0], "Curva neutra, útil para manter o som original da mídia.");
+        assert_eq!((lines[1].as_str(), lines[2].as_str()), ("", "Pré-amplificação: +0.0 dB"));
+        assert_eq!((lines[3].as_str(), lines.len()), ("60 Hz: +0.0 dB", 13));
+        let mut custom = flat.clone();
+        (custom.id, custom.name, custom.description) = ("custom:a".into(), "A".into(), String::new());
+        assert!(preset_summary(&custom, &[]).starts_with("Preset personalizado sem descrição adicional."));
+    }
+
+    #[test]
+    fn replaygain_modes_are_the_ones_the_settings_know() {
+        let modes: Vec<&str> = REPLAYGAIN.iter().map(|(mode, ..)| *mode).collect();
+        assert_eq!(modes, ["off", "track", "album"]);
     }
 }

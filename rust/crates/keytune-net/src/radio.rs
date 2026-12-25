@@ -145,7 +145,7 @@ pub struct Group {
 
 static SERVERS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-fn servers() -> Vec<String> {
+pub(crate) fn servers() -> Vec<String> {
     let mut known = SERVERS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if known.is_empty() {
         let found = http::get_json(DISCOVERY_URL, &[]).unwrap_or_default();
@@ -165,7 +165,7 @@ fn servers() -> Vec<String> {
     known.clone()
 }
 
-fn get(path: &str, query: &[(&str, &str)]) -> Result<Value> {
+pub(crate) fn get(path: &str, query: &[(&str, &str)]) -> Result<Value> {
     let mut last = Error::Network(String::new());
     for server in servers() {
         match http::get_json(&format!("https://{server}/json/{path}"), query) {
@@ -183,7 +183,12 @@ fn get(path: &str, query: &[(&str, &str)]) -> Result<Value> {
 }
 
 pub fn stations(query: &Query, start: usize) -> Result<Page<Station>> {
-    let (offset, limit) = (start.to_string(), PAGE_SIZE.to_string());
+    stations_sized(query, start, PAGE_SIZE)
+}
+
+/// Como `stations`, com o tamanho do pedaço escolhido.
+pub fn stations_sized(query: &Query, start: usize, count: usize) -> Result<Page<Station>> {
+    let (offset, limit) = (start.to_string(), count.to_string());
     let mut parameters = vec![("offset", offset.as_str()), ("limit", &limit), ("hidebroken", "true")];
     let by_audience = [("order", "clickcount"), ("reverse", "true")];
     match query {
@@ -211,13 +216,13 @@ pub fn stations(query: &Query, start: usize) -> Result<Page<Station>> {
             parameters.extend(by_audience);
         }
     }
-    Ok(parse_stations(&get("stations/search", &parameters)?))
+    Ok(parse_stations(&get("stations/search", &parameters)?, count))
 }
 
-fn parse_stations(answer: &Value) -> Page<Station> {
+fn parse_stations(answer: &Value, count: usize) -> Page<Station> {
     let raw = answer.as_array().map(Vec::as_slice).unwrap_or_default();
     let items = unique(raw.iter().filter_map(Station::from_api), Station::key);
-    Page { items, has_more: raw.len() >= PAGE_SIZE, next: None }
+    Page { items, has_more: raw.len() >= count, next: None }
 }
 
 fn groups(path: &str, order: &str, reverse: &str, start: usize, limit: usize) -> Result<Vec<Group>> {
@@ -254,6 +259,17 @@ pub fn languages() -> Result<Vec<Group>> {
     groups("languages", "stationcount", "true", 0, 500)
 }
 
+/// O diretório tem algumas centenas de grafias de idioma; a lista vem inteira,
+/// para que cada idioma junte todas as suas antes de aparecer.
+const LANGUAGE_LIST_LIMIT: usize = 5000;
+
+/// Os idiomas do diretório, cada um com todas as grafias que o nomeiam.
+pub fn language_groups() -> Result<Vec<crate::radio_languages::LanguageGroup>> {
+    let limit = LANGUAGE_LIST_LIMIT.to_string();
+    let answer = get("languages", &[("order", "stationcount"), ("reverse", "true"), ("limit", &limit), ("hidebroken", "true")])?;
+    Ok(crate::radio_languages::group_languages(answer.as_array().map(Vec::as_slice).unwrap_or_default()))
+}
+
 /// Avisa o diretório de que a rádio foi ouvida; é o que ordena as mais ouvidas.
 pub fn count_click(station_uuid: &str) {
     if !station_uuid.is_empty() {
@@ -287,7 +303,7 @@ mod tests {
             {"name": "", "url": "http://b"},
             {"name": "Sem stream", "url": "file:///c"}
         ]);
-        let page = parse_stations(&answer);
+        let page = parse_stations(&answer, PAGE_SIZE);
         assert_eq!(page.items.len(), 1);
         let station = &page.items[0];
         assert_eq!(station.media_path(), "https://a/stream#keytune-radio=u1");

@@ -173,7 +173,7 @@ pub fn open(
     sizer.add_sizer(&middle, 1, SizerFlag::Expand, 0);
     sizer.add(&progress, 0, SizerFlag::Expand | SizerFlag::All, 4);
     root.set_sizer(sizer, true);
-    frame.create_status_bar(1, 0, ID_ANY as i32, "statusbar");
+    crate::task_progress::install(frame.create_status_bar(1, 0, ID_ANY as i32, "statusbar"));
 
     let mut playlists = session.playlists();
     let restored = !playlists.is_empty();
@@ -253,6 +253,7 @@ fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool, adopted: Op
     if app.state.borrow().settings.bool("welcome_screen_completed") {
         app.play_sound(crate::sounds::Sound::AppOpened);
     }
+    app.greet_on_special_date();
     app.start_audio(adopted);
     app.start_library();
     app.state.borrow_mut().ready = true;

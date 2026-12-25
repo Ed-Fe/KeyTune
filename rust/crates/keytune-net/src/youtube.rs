@@ -4,9 +4,9 @@
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::mpsc::channel;
+use std::sync::mpsc::{Sender, channel};
 use std::time::Duration;
 
 use keytune_core::i18n::tr;
@@ -176,28 +176,51 @@ pub(crate) fn run(arguments: &[&str]) -> Result<Value> {
 }
 
 /// Por onde um download ou uma conversão é cancelado.
+///
+/// Uma fila baixa vários itens ao mesmo tempo: cada processo fica com um
+/// [`Stop`] filho (veja [`Stop::child`]), e cancelar o pai cancela todos.
 #[derive(Debug, Clone, Default)]
-pub struct Stop(Arc<AtomicU32>);
+pub struct Stop {
+    running: Arc<AtomicU32>,
+    children: Arc<Mutex<Vec<Stop>>>,
+}
 
 impl Stop {
     const CANCELLED: u32 = u32::MAX;
 
     pub fn cancel(&self) {
-        let running = self.0.swap(Self::CANCELLED, Ordering::SeqCst);
+        let running = self.running.swap(Self::CANCELLED, Ordering::SeqCst);
         if running != 0 && running != Self::CANCELLED {
             kill(running);
+        }
+        let children = self.children.lock().map(|children| children.clone()).unwrap_or_default();
+        for child in children {
+            child.cancel();
         }
     }
 
     pub fn is_cancelled(&self) -> bool {
-        self.0.load(Ordering::SeqCst) == Self::CANCELLED
+        self.running.load(Ordering::SeqCst) == Self::CANCELLED
     }
 
     /// Anota o processo em curso, ou 0 quando ele acaba. `false` se já foi cancelado.
     pub fn watch(&self, id: u32) -> bool {
-        let now = self.0.load(Ordering::SeqCst);
+        let now = self.running.load(Ordering::SeqCst);
         // Só `cancel` mexe aqui ao mesmo tempo: se a troca falhar, foi ele.
-        now != Self::CANCELLED && self.0.compare_exchange(now, id, Ordering::SeqCst, Ordering::SeqCst).is_ok()
+        now != Self::CANCELLED && self.running.compare_exchange(now, id, Ordering::SeqCst, Ordering::SeqCst).is_ok()
+    }
+
+    /// Um filho para um processo da fila: cancelar este também o cancela.
+    pub fn child(&self) -> Stop {
+        let child = Stop::default();
+        if let Ok(mut children) = self.children.lock() {
+            children.push(child.clone());
+        }
+        // Se o cancelamento passou antes de o filho entrar na lista, ele não o viu.
+        if self.is_cancelled() {
+            child.cancel();
+        }
+        child
     }
 }
 
@@ -212,34 +235,167 @@ pub struct Download<'a> {
     pub account: Option<&'a Account>,
 }
 
+/// O andamento de um download.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Progress {
+    Percent(i64),
+    /// O arquivo chegou e agora é processado: unir, converter, gravar as tags.
+    Processing,
+}
+
+/// O que um download entregou.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Downloaded {
+    /// O caminho inteiro do arquivo.
+    pub path: String,
+    /// A altura do vídeo, quando há imagem.
+    pub height: Option<i64>,
+}
+
+impl Downloaded {
+    pub fn file(&self) -> &str {
+        keytune_core::paths::basename(&self.path)
+    }
+}
+
+/// Se o endereço é do YouTube. Só nele a conta entra e só dele se sabe que não é rádio.
+pub fn is_youtube_link(link: &str) -> bool {
+    let rest = link.split_once("://").map_or(link, |(_, rest)| rest);
+    let host = rest.split(['/', '?', '#']).next().unwrap_or_default().to_lowercase();
+    ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"].contains(&host.as_str())
+}
+
 /// Baixa um link e devolve o nome do arquivo.
 ///
 /// Como em [`stream`], a conta só entra quando o YouTube recusa sem ela.
 pub fn download(wanted: &Download, stop: &Stop, mut progress: impl FnMut(i64)) -> Result<String> {
-    let first = download_with(wanted, &[], stop, &mut progress);
-    let from_youtube = wanted.link.starts_with("https://www.youtube.com/");
+    let percent = |event| {
+        if let Progress::Percent(percent) = event {
+            progress(percent);
+        }
+    };
+    download_full(wanted, stop, percent).map(|done| done.file().to_owned())
+}
+
+/// Como [`download`], com o caminho, a altura e o aviso de que o arquivo está sendo processado.
+pub fn download_full(wanted: &Download, stop: &Stop, mut progress: impl FnMut(Progress)) -> Result<Downloaded> {
+    let first = download_guarded(wanted, &[], stop, &mut progress);
     let (error, account) = match (first, wanted.account) {
-        (Err(error), Some(account)) if from_youtube && !stop.is_cancelled() => (error, account),
+        (Err(error), Some(account)) if is_youtube_link(wanted.link) && !stop.is_cancelled() => (error, account),
         (result, _) => return result,
     };
     let Ok(cookies) = account.cookie_copy() else { return Err(error) };
-    download_with(wanted, &["--cookies", &cookies.0.to_string_lossy()], stop, &mut progress)
+    download_guarded(wanted, &["--cookies", &cookies.0.to_string_lossy()], stop, &mut progress)
 }
 
-fn download_with(wanted: &Download, options: &[&str], stop: &Stop, progress: &mut impl FnMut(i64)) -> Result<String> {
-    let failed = |detail: &str| Error::Network(detail.to_owned());
+/// O que impede o yt-dlp de baixar algo que não termina, o que prenderia a fila.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Guard {
+    /// No YouTube basta barrar a transmissão ao vivo.
+    Live,
+    /// Fora dele o endereço pode ser uma rádio ou uma lista: só vale o que tem duração, e só o primeiro item.
+    Endless,
+    /// Um link direto que o servidor entrega com tamanho conhecido.
+    Direct,
+}
+
+impl Guard {
+    fn arguments(self) -> &'static [&'static str] {
+        match self {
+            Self::Live => &["--match-filter", "!is_live"],
+            Self::Endless => &[
+                "--playlist-items",
+                "1",
+                "--match-filter",
+                "!is_live & duration",
+                "--match-filter",
+                "!is_live & !direct",
+            ],
+            Self::Direct => &["--playlist-items", "1", "--match-filter", "!is_live"],
+        }
+    }
+}
+
+/// Por que uma tentativa não deu em arquivo.
+enum Attempt {
+    /// O item foi barrado pelo filtro, sem erro: o yt-dlp termina bem e não entrega nada.
+    Filtered,
+    Failed(Error),
+}
+
+fn download_guarded(wanted: &Download, options: &[&str], stop: &Stop, progress: &mut impl FnMut(Progress)) -> Result<Downloaded> {
+    let youtube = is_youtube_link(wanted.link);
+    let guard = if youtube { Guard::Live } else { Guard::Endless };
+    let mut result = download_with(wanted, options, guard, stop, progress);
+    // Num link direto o yt-dlp não distingue um arquivo de uma rádio: o servidor decide.
+    if matches!(result, Err(Attempt::Filtered)) && !youtube && !stop.is_cancelled() && crate::http::is_finite_file(wanted.link) {
+        result = download_with(wanted, options, Guard::Direct, stop, progress);
+    }
+    result.map_err(|attempt| match attempt {
+        Attempt::Failed(error) => error,
+        Attempt::Filtered if youtube => Error::Network(tr("Não é possível baixar uma transmissão ao vivo.")),
+        Attempt::Filtered => {
+            Error::Network(tr("Não é possível baixar uma transmissão ao vivo ou contínua, como uma rádio."))
+        }
+    })
+}
+
+/// O modelo do nome do arquivo no yt-dlp.
+fn output_name(stem: &str) -> String {
+    match stem {
+        // O id evita que dois vídeos de mesmo título se sobreponham.
+        "" => "%(title).200B [%(id)s].%(ext)s".to_owned(),
+        // Nele, "%" é especial.
+        stem => format!("{}.%(ext)s", stem.replace('%', "%%")),
+    }
+}
+
+/// Lê uma linha por vez e as manda para quem espera.
+fn forward_lines(stream: impl Read + Send + 'static, sender: Sender<String>) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        let mut lines = BufReader::new(stream);
+        let mut line = Vec::new();
+        while lines.read_until(b'\n', &mut line).is_ok_and(|length| length > 0) {
+            let _ = sender.send(String::from_utf8_lossy(&line).trim().to_owned());
+            line.clear();
+        }
+    })
+}
+
+/// "ARQUIVO caminho|altura": o caminho pode ter qualquer caractere, menos `|`, que o Windows recusa.
+fn parse_result(text: &str) -> Option<Downloaded> {
+    let (path, height) = text.strip_prefix("ARQUIVO ")?.rsplit_once('|')?;
+    let height = height.trim().parse::<f64>().ok().map(|height| height as i64);
+    Some(Downloaded { path: path.trim().to_owned(), height })
+}
+
+/// "PROGRESSO estado|porcentagem".
+fn parse_progress(text: &str) -> Option<Progress> {
+    let (status, percent) = text.strip_prefix("PROGRESSO ")?.split_once('|')?;
+    if status.trim() == "finished" {
+        return Some(Progress::Processing);
+    }
+    let percent = percent.trim().trim_end_matches('%').trim().parse::<f64>().ok()?;
+    Some(Progress::Percent(percent as i64))
+}
+
+fn download_with(
+    wanted: &Download,
+    options: &[&str],
+    guard: Guard,
+    stop: &Stop,
+    progress: &mut impl FnMut(Progress),
+) -> std::result::Result<Downloaded, Attempt> {
+    let failed = |detail: &str| Attempt::Failed(Error::Network(detail.to_owned()));
     if stop.is_cancelled() {
         return Err(failed(""));
     }
-    // No modelo do yt-dlp, "%" é especial.
-    let name = match wanted.stem {
-        "" => "%(title).150B.%(ext)s".to_owned(),
-        stem => format!("{}.%(ext)s", stem.replace('%', "%%")),
-    };
+    let name = output_name(wanted.stem);
     let mut child = command(&executable())
         .args(["--ignore-config", "--encoding", "utf-8", "--no-playlist", "--newline", "--progress"])
-        .args(["--progress-template", "download:PROGRESSO %(progress._percent_str)s"])
-        .args(["--print", "after_move:ARQUIVO %(filepath)s", "--match-filter", "!is_live"])
+        .args(["--progress-template", "download:PROGRESSO %(progress.status)s|%(progress._percent_str)s"])
+        .args(["--print", "after_move:ARQUIVO %(filepath)s|%(height)s", "--force-overwrites"])
+        .args(guard.arguments())
         .args(["--windows-filenames", "--paths", wanted.folder, "--output", &name])
         .args(options)
         .args(javascript())
@@ -250,37 +406,45 @@ fn download_with(wanted: &Download, options: &[&str], stop: &Stop, progress: &mu
     if !stop.watch(child.id()) {
         let _ = child.kill();
     }
-    // Os erros são lidos à parte: um cano cheio travaria o programa.
-    let errors = child.stderr.take().map(|mut errors| {
-        std::thread::spawn(move || {
-            let mut bytes = Vec::new();
-            let _ = errors.read_to_end(&mut bytes);
-            String::from_utf8_lossy(&bytes).into_owned()
-        })
-    });
+    // Com --print o yt-dlp pode mandar o andamento para qualquer um dos dois canos:
+    // os dois são lidos ao mesmo tempo, ou um cano cheio travaria o programa.
+    let (sender, lines) = channel();
+    let readers: Vec<_> = [
+        child.stdout.take().map(|stream| forward_lines(stream, sender.clone())),
+        child.stderr.take().map(|stream| forward_lines(stream, sender.clone())),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    drop(sender);
     let mut file = None;
-    if let Some(output) = child.stdout.take() {
-        let mut lines = BufReader::new(output);
-        let mut line = Vec::new();
-        while lines.read_until(b'\n', &mut line).is_ok_and(|length| length > 0) {
-            let text = String::from_utf8_lossy(&line).trim().to_owned();
-            if let Some(percent) = text.strip_prefix("PROGRESSO ") {
-                if let Ok(percent) = percent.trim().trim_end_matches('%').parse::<f64>() {
-                    progress(percent as i64);
-                }
-            } else if let Some(path) = text.strip_prefix("ARQUIVO ") {
-                file = Some(keytune_core::paths::basename(path).to_owned());
+    let mut errors: Vec<String> = Vec::new();
+    for text in lines {
+        if let Some(event) = parse_progress(&text) {
+            progress(event);
+        } else if let Some(done) = parse_result(&text) {
+            file = Some(done);
+        } else if !text.is_empty() {
+            errors.push(text);
+            // O fim do que o yt-dlp disse basta para explicar uma falha.
+            if errors.len() > 200 {
+                errors.remove(0);
             }
-            line.clear();
         }
+    }
+    for reader in readers {
+        let _ = reader.join();
     }
     let success = child.wait().is_ok_and(|status| status.success());
     // O processo acabou: o número dele pode ser de outro programa daqui em diante.
     stop.watch(0);
-    let errors = errors.and_then(|errors| errors.join().ok()).unwrap_or_default();
+    let errors = errors.join("\n");
+    let has_error = errors.lines().any(|line| line.starts_with("ERROR:"));
     match file {
-        Some(file) if success => Ok(file),
-        _ if cookies_expired(&errors) => Err(Error::SignedOut),
+        Some(done) if success => Ok(done),
+        _ if stop.is_cancelled() => Err(failed("")),
+        _ if cookies_expired(&errors) => Err(Attempt::Failed(Error::SignedOut)),
+        _ if errors.contains("does not pass filter") || (success && !has_error) => Err(Attempt::Filtered),
         _ => {
             let reason = errors.lines().rev().find(|line| line.starts_with("ERROR:")).unwrap_or("yt-dlp");
             Err(failed(&explain(reason.trim_start_matches("ERROR:"), !options.is_empty())))
@@ -560,5 +724,81 @@ mod tests {
         let video = Video { music: true, ..page.items[0].clone() };
         assert_eq!(video.url(), "https://music.youtube.com/watch?v=dQw4w9WgXcQ");
         assert!(browser_failure("chrome", "ERROR: Failed to decrypt with DPAPI").contains("Firefox"));
+    }
+
+    #[test]
+    fn reads_the_lines_of_a_download() {
+        assert_eq!(parse_progress("PROGRESSO downloading| 43.5%"), Some(Progress::Percent(43)));
+        assert_eq!(parse_progress("PROGRESSO finished|100.0%"), Some(Progress::Processing));
+        assert_eq!(parse_progress("PROGRESSO downloading|NA"), None);
+        assert_eq!(parse_progress("[download] 3%"), None);
+        let done = parse_result("ARQUIVO C:\\Música\\Artista - Canção.mp3|NA").unwrap();
+        assert_eq!((done.file(), done.height), ("Artista - Canção.mp3", None));
+        let video = parse_result("ARQUIVO D:\\v\\clipe.mp4|1080").unwrap();
+        assert_eq!(video.height, Some(1080));
+        assert_eq!(parse_result("ARQUIVO sem altura"), None);
+    }
+
+    #[test]
+    fn names_the_output_and_tells_the_youtube_links() {
+        assert_eq!(output_name("100% Hits"), "100%% Hits.%(ext)s");
+        assert_eq!(output_name(""), "%(title).200B [%(id)s].%(ext)s");
+        assert!(is_youtube_link("https://www.youtube.com/watch?v=abc") && is_youtube_link("https://youtu.be/abc"));
+        assert!(!is_youtube_link("https://exemplo.com/youtube.com/a.mp3") && !is_youtube_link("https://soundcloud.com/x"));
+    }
+
+    #[test]
+    fn a_stop_cancels_its_children_even_the_late_ones() {
+        let parent = Stop::default();
+        let early = parent.child();
+        assert!(!early.is_cancelled());
+        parent.cancel();
+        assert!(parent.is_cancelled() && early.is_cancelled());
+        assert!(parent.child().is_cancelled());
+        // O processo de um filho cancelado não é mais anotado.
+        assert!(!early.watch(1234));
+    }
+
+    /// Baixa um arquivo de um servidor desta máquina pelo yt-dlp de verdade.
+    #[test]
+    #[ignore = "precisa do yt-dlp instalado"]
+    fn downloads_a_direct_file_from_a_local_server() {
+        use std::io::Write;
+        use std::net::TcpListener;
+
+        let body = vec![7u8; 200_000];
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let served = body.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let mut stream = stream;
+                let mut request = [0u8; 2048];
+                let length = std::io::Read::read(&mut stream, &mut request).unwrap_or(0);
+                let head = String::from_utf8_lossy(&request[..length]).starts_with("HEAD");
+                let header = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    served.len()
+                );
+                let _ = stream.write_all(header.as_bytes());
+                if !head {
+                    let _ = stream.write_all(&served);
+                }
+            }
+        });
+        let folder = tempfile::tempdir().unwrap();
+        let link = format!("http://127.0.0.1:{port}/teste.mp3");
+        let wanted = Download {
+            link: &link,
+            folder: &folder.path().to_string_lossy(),
+            stem: "Meu nome",
+            arguments: &[],
+            account: None,
+        };
+        let mut events = Vec::new();
+        let done = download_full(&wanted, &Stop::default(), |event| events.push(event)).unwrap();
+        assert_eq!(done.file(), "Meu nome.mp3");
+        assert_eq!(std::fs::read(&done.path).unwrap().len(), body.len());
+        assert!(events.contains(&Progress::Percent(100)) && events.contains(&Progress::Processing));
     }
 }

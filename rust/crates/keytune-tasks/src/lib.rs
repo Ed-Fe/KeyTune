@@ -5,6 +5,7 @@
 pub mod convert;
 pub mod download;
 pub mod ffmpeg;
+pub mod names;
 pub mod save_copy;
 pub mod tags;
 
