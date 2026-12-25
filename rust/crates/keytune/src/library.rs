@@ -272,7 +272,8 @@ impl App {
         self.save_resume_position(true);
         let worker = self.library.borrow_mut().worker.take();
         if let Some(worker) = worker {
-            worker.finish();
+            // Um pedido preso no banco não pode prender a saída: o que falta fica para o SQLite desfazer.
+            worker.finish_within(crate::app::CLOSE_LIMIT);
         }
     }
 
