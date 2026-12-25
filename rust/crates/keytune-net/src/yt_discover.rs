@@ -468,6 +468,12 @@ fn browse(body: Value, account: Option<&Account>) -> Result<Value, String> {
     music::public_request("browse", body, &[], account).map_err(|error| error.to_string())
 }
 
+/// Os shorts que vêm depois de `media_url`, o último que a conta viu: a sequência continua de onde parou.
+pub fn shorts_after(media_url: &str, account: &Account, locale: &Locale) -> Result<Vec<Video>, String> {
+    let page = ask("shorts_after", json!({ "media_url": media_url }), 0, Some(account), locale)?;
+    Ok(page.items.into_iter().filter_map(|entry| if let Entry::Video(video) = entry { Some(video) } else { None }).collect())
+}
+
 /// Uma lista que o YouTube Music entrega inteira.
 fn music_entries(items: Vec<Found>) -> Page<Entry> {
     Page::whole(items.into_iter().map(Entry::Music).collect())

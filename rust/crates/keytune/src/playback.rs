@@ -492,7 +492,12 @@ impl App {
             (tab, moved, before)
         };
         if !moved {
-            if direction == Direction::Next && (crate::autodj::defer_advance(self) || self.continue_with_related()) {
+            // Nos Shorts o fim da fila busca mais, e o novo toca quando chegar.
+            if direction == Direction::Next
+                && (crate::autodj::defer_advance(self)
+                    || crate::yt_shorts::next_at_the_end(self)
+                    || self.continue_with_related())
+            {
                 return;
             }
             let text = match direction {
@@ -505,6 +510,7 @@ impl App {
         let announcement = Some(describe_position(self.state.borrow().playing()));
         let attempt =
             Attempt { direction: Some(direction), before: Some(before), announcement, ..Attempt::default() };
+        crate::yt_shorts::refill_if_low(self);
         let crossfade = self.state.borrow().settings.bool("crossfade_on_manual_track_change");
         let mixed = match manual_mix {
             Some(prepared) => {

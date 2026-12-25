@@ -54,6 +54,7 @@ mod yt_live;
 mod yt_live_stream;
 mod yt_live_toast;
 mod yt_playlist_link;
+mod yt_shorts;
 mod yt_sponsor;
 
 use std::path::PathBuf;

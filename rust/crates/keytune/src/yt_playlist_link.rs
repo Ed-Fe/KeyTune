@@ -156,9 +156,9 @@ impl App {
                 dialogs::warn(&app.ui.frame, "YouTube Music", &text);
             }
             Ok(tracks) => {
-                app.announce(loaded_text(&title, tracks.len()), Notice::Navigation);
+                let announcement = loaded_text(&title, tracks.len());
                 let items = tracks.iter().map(|video| (video.url(), Some(label_of(video)))).collect();
-                app.open_prepared_playlist(items, title, source_of(&id));
+                app.open_prepared_playlist(items, title, source_of(&id), announcement);
             }
             Err(detail) => {
                 let text = format!(

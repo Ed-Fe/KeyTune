@@ -1337,6 +1337,13 @@ impl App {
         if yt_live_tab::activate(self, screen, &items, play) {
             return;
         }
+        // Os Shorts não são uma lista: abrem uma aba que toca um de cada vez.
+        if let [Item::Folder { folder: Folder::Yt(Node::Shorts), .. }] = items.as_slice() {
+            if play && !screen.loading.get() {
+                crate::yt_shorts::start(self);
+            }
+            return;
+        }
         if let [item] = items.as_slice()
             && let Some((folder, title)) = item.opens()
         {

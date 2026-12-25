@@ -21,6 +21,8 @@ struct Opened {
     autodj: AutoDjOverrides,
     /// Se veio de uma pasta inteira.
     from_folder: bool,
+    /// O que dizer quando a aba nova abre, no lugar da descrição de sempre.
+    announcement: Option<String>,
 }
 
 /// Lê o que a pessoa escolheu: uma playlist, arquivos e pastas inteiras.
@@ -37,6 +39,7 @@ fn read_sources(paths: Vec<String>) -> Result<Opened, String> {
             source: Some(source.trim().to_owned()),
             autodj: autodj.as_deref().map(AutoDjOverrides::from_m3u).unwrap_or_default(),
             from_folder: false,
+            announcement: None,
         });
     }
     let playlists: Vec<&String> = paths.iter().filter(|path| is_playlist(path) && !is_remote(path)).collect();
@@ -51,6 +54,7 @@ fn read_sources(paths: Vec<String>) -> Result<Opened, String> {
                 source: Some((*playlist).clone()),
                 autodj: autodj.as_deref().map(AutoDjOverrides::from_m3u).unwrap_or_default(),
                 from_folder: false,
+                announcement: None,
             });
         }
         [_] => return Err(tr("Selecione uma única playlist ou apenas arquivos de mídia.")),
@@ -66,7 +70,14 @@ fn read_sources(paths: Vec<String>) -> Result<Opened, String> {
             items.extend(found.into_iter().map(|path| (path, None)));
         }
     }
-    Ok(Opened { items, title: None, source: None, autodj: AutoDjOverrides::default(), from_folder })
+    Ok(Opened {
+        items,
+        title: None,
+        source: None,
+        autodj: AutoDjOverrides::default(),
+        from_folder,
+        announcement: None,
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,6 +133,7 @@ impl App {
         items: Vec<(String, Option<String>)>,
         title: String,
         source: String,
+        announcement: String,
     ) {
         let opened = Opened {
             items,
@@ -129,6 +141,7 @@ impl App {
             source: Some(source),
             autodj: AutoDjOverrides::default(),
             from_folder: false,
+            announcement: Some(announcement),
         };
         self.finish_open(Ok(opened), OpenMode::Play);
     }
@@ -177,7 +190,7 @@ impl App {
                 }
                 self.refresh_tab_title(tab);
                 self.show_tab(tab, false);
-                let announcement = Some(crate::commands::describe_tab(&self.state.borrow(), tab));
+                let announcement = opened.announcement.or_else(|| Some(crate::commands::describe_tab(&self.state.borrow(), tab)));
                 let start_ms = self.resume_position(tab);
                 self.play_current(tab, start_ms, false, Attempt { announcement, ..Attempt::default() });
             }
