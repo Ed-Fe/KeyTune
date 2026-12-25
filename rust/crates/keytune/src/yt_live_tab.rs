@@ -179,8 +179,13 @@ pub(super) fn video_label(video: &Video) -> Option<String> {
     lock(&VIDEOS).as_ref()?.get(&video.id).map(|note| note.label.clone())
 }
 
-fn is_live(video: &Video) -> bool {
-    lock(&VIDEOS).as_ref().and_then(|table| table.get(&video.id)).is_some_and(|note| note.live)
+/// Se o vídeo pode ser uma transmissão no ar. Nas listas das inscrições a lista sabe; nas outras só
+/// resta a duração: uma transmissão no ar não tem.
+fn may_be_live(video: &Video) -> bool {
+    match lock(&VIDEOS).as_ref().and_then(|table| table.get(&video.id)) {
+        Some(note) => note.live,
+        None => !video.music && video.duration_ms <= 0,
+    }
 }
 
 pub(crate) fn youtubejs_enabled(app: &App) -> bool {
@@ -443,7 +448,7 @@ pub(super) fn menu(items: &[Item], screen: &Rc<Screen>, commands: &mut Vec<(Stri
     }
     let single = if let [item] = items { Some(item) } else { None };
     match single {
-        Some(Item::Video(video)) if is_live(video) => {
+        Some(Item::Video(video)) if may_be_live(video) => {
             let (url, title) = (video.url(), video.title.clone());
             let open: Command = Box::new(move |app, screen| open_chat(app, screen, url.clone(), title.clone()));
             commands.push((tr("Ver o chat ao vivo"), true, open));
@@ -1026,8 +1031,26 @@ mod tests {
         assert_eq!(page.items.len(), 1);
         let Item::Video(video) = &page.items[0] else { panic!() };
         assert_eq!(video.duration_ms, 0);
-        assert!(is_live(video));
+        assert!(may_be_live(video));
         assert_eq!(video_label(video).as_deref(), Some("Jornal — YouTube · vídeo · Canal · ao vivo · 10:00"));
+    }
+
+    #[test]
+    fn a_video_without_duration_may_be_live_unless_the_list_says_otherwise() {
+        let video = |id: &str, duration_ms, music| Video {
+            id: id.to_owned(),
+            title: "Vídeo".into(),
+            channel: String::new(),
+            duration_ms,
+            music,
+        };
+        assert!(may_be_live(&video("zzzzzzzzzz1", 0, false)));
+        assert!(!may_be_live(&video("zzzzzzzzzz2", 61_000, false)));
+        assert!(!may_be_live(&video("zzzzzzzzzz3", 0, true)));
+        remember_videos(&[("zzzzzzzzzz4", "Gravado".to_owned(), false)]);
+        assert!(!may_be_live(&video("zzzzzzzzzz4", 0, false)));
+        remember_videos(&[("zzzzzzzzzz5", "No ar".to_owned(), true)]);
+        assert!(may_be_live(&video("zzzzzzzzzz5", 90_000, false)));
     }
 
     #[test]

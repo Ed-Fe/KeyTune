@@ -19,6 +19,8 @@ use crate::yt_live_toast;
 
 /// A primeira consulta vem logo, sem esperar o intervalo inteiro.
 const FIRST_CHECK: Duration = Duration::from_secs(45);
+/// Uma consulta que não responde em tanto tempo é dada como perdida, e outra pode começar.
+const STUCK_AFTER: Duration = Duration::from_secs(180);
 
 /// Trata um comando desta parte. `false` se o comando não é dela.
 pub fn run(app: &Rc<App>, command: &str) -> bool {
@@ -63,7 +65,8 @@ struct Schedule {
     next: Option<Instant>,
     /// O intervalo com que a próxima foi marcada; `None` enquanto o aviso está desligado.
     interval: Option<Duration>,
-    running: bool,
+    /// Desde quando uma consulta está em andamento.
+    running_since: Option<Instant>,
 }
 
 impl Schedule {
@@ -74,7 +77,13 @@ impl Schedule {
             self.interval = None;
             return Step::Wait;
         };
-        if self.running {
+        if let Some(since) = self.running_since {
+            if now.saturating_duration_since(since) < STUCK_AFTER {
+                return Step::Wait;
+            }
+            // A consulta nunca respondeu: dá-se por perdida e a próxima vem depois de um intervalo.
+            self.running_since = None;
+            self.next = Some(now + interval);
             return Step::Wait;
         }
         if self.interval != Some(interval) {
@@ -85,7 +94,7 @@ impl Schedule {
         }
         match self.next {
             Some(next) if now >= next => {
-                self.running = true;
+                self.running_since = Some(now);
                 self.next = None;
                 Step::Check
             }
@@ -95,7 +104,7 @@ impl Schedule {
 
     /// A consulta terminou, bem ou mal: a próxima vem depois de um intervalo.
     fn finished(&mut self, now: Instant, interval: Option<Duration>) {
-        self.running = false;
+        self.running_since = None;
         self.next = interval.map(|interval| now + interval);
         self.interval = interval;
     }
@@ -130,13 +139,21 @@ fn check_notifications(app: &Rc<App>) {
     yt_live_tab::sync_locale(app);
     let locale = yt_live_tab::locale();
     let scope = notifications::scope_of(Some(&account));
-    let work = move || notifications::page(0, notifications::CHECK_COUNT, &account, &locale).map(|page| page.items);
+    // A caixa é lida e comparada com o que já foi avisado fora da tela: o arquivo é lido e gravado ali.
+    let work = move || {
+        let found = notifications::page(0, notifications::CHECK_COUNT, &account, &locale)?.items;
+        let store = yt_live_tab::store();
+        let message = alert_text(store.has_baseline(&scope), &store.seen_ids(&scope), &found);
+        let ids: Vec<String> = found.iter().map(|notification| notification.id.clone()).collect();
+        store.remember(&scope, &ids);
+        Ok::<_, String>(message)
+    };
     app.in_background("notificacoes", work, move |app, found| {
         let interval = current_interval(app);
         SCHEDULE.with(|schedule| schedule.borrow_mut().finished(Instant::now(), interval));
         // Uma consulta que falhou fica para a próxima vez.
-        if let Ok(found) = found {
-            announce_new(app, &scope, &found);
+        if let Ok(Some(message)) = found {
+            alert(app, message);
         }
     });
 }
@@ -151,12 +168,8 @@ fn alert_text(has_baseline: bool, seen: &HashSet<String>, found: &[Notification]
     (!message.is_empty()).then_some(message)
 }
 
-fn announce_new(app: &Rc<App>, scope: &str, found: &[Notification]) {
-    let store = yt_live_tab::store();
-    let message = alert_text(store.has_baseline(scope), &store.seen_ids(scope), found);
-    let ids: Vec<String> = found.iter().map(|notification| notification.id.clone()).collect();
-    store.remember(scope, &ids);
-    let Some(message) = message else { return };
+/// Diz que chegou notificação nova: o som do KeyTune e o texto, na voz ou na central do Windows.
+fn alert(app: &Rc<App>, message: String) {
     app.status(&message);
     // O som do KeyTune toca sempre, dentro ou fora da janela.
     app.play_sound(Sound::Notification);
@@ -212,6 +225,20 @@ mod tests {
         assert_eq!(schedule.step(start + Duration::from_secs(45), hour), Step::Check);
         // Com uma consulta em andamento, nenhuma outra começa.
         assert_eq!(schedule.step(start + Duration::from_secs(46), hour), Step::Wait);
+    }
+
+    #[test]
+    fn a_check_that_never_answers_does_not_stop_the_next_ones() {
+        let (mut schedule, start) = (Schedule::default(), Instant::now());
+        let interval = Some(Duration::from_secs(300));
+        schedule.step(start, interval);
+        let now = start + Duration::from_secs(45);
+        assert_eq!(schedule.step(now, interval), Step::Check);
+        assert_eq!(schedule.step(now + Duration::from_secs(179), interval), Step::Wait);
+        // Nada voltou: depois de um tempo a consulta é dada como perdida e se marca outra.
+        let lost = now + Duration::from_secs(180);
+        assert_eq!(schedule.step(lost, interval), Step::Wait);
+        assert_eq!(schedule.step(lost + Duration::from_secs(300), interval), Step::Check);
     }
 
     #[test]
