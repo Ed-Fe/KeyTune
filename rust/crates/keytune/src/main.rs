@@ -36,6 +36,7 @@ mod quick;
 mod radio_dialogs;
 mod radio_language;
 mod related;
+mod remote_playlist;
 mod retrospective;
 mod smart;
 mod sleep_timer_dialog;

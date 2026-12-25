@@ -162,7 +162,8 @@ fn normalize(path: &Path) -> PathBuf {
     result
 }
 
-fn decode(data: &[u8]) -> String {
+/// O texto de uma playlist: UTF-8, com ou sem BOM, ou Windows-1252.
+pub fn decode(data: &[u8]) -> String {
     let data = data.strip_prefix(b"\xef\xbb\xbf").unwrap_or(data);
     match std::str::from_utf8(data) {
         Ok(text) => text.to_owned(),

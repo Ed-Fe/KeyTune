@@ -25,6 +25,20 @@ struct Opened {
 
 /// Lê o que a pessoa escolheu: uma playlist, arquivos e pastas inteiras.
 fn read_sources(paths: Vec<String>) -> Result<Opened, String> {
+    let remote_playlists = paths.iter().filter(|path| is_playlist(path) && is_remote(path)).count();
+    if remote_playlists > 0 {
+        let [source] = paths.as_slice() else {
+            return Err(tr("A área de transferência contém playlists misturadas com múltiplos itens. Use apenas mídias ou links."));
+        };
+        let M3u { items, autodj } = crate::remote_playlist::read(source)?;
+        return Ok(Opened {
+            items,
+            title: Some(crate::remote_playlist::display_name(source)),
+            source: Some(source.trim().to_owned()),
+            autodj: autodj.as_deref().map(AutoDjOverrides::from_m3u).unwrap_or_default(),
+            from_folder: false,
+        });
+    }
     let playlists: Vec<&String> = paths.iter().filter(|path| is_playlist(path) && !is_remote(path)).collect();
     match playlists.as_slice() {
         [] => {}
@@ -74,6 +88,17 @@ impl App {
         }
         if paths.iter().any(|path| Path::new(path).is_dir()) {
             self.announce(tr("Carregando itens da pasta..."), Notice::Progress);
+        }
+        if let [path] = paths.as_slice()
+            && is_playlist(path)
+            && (is_remote(path) || Path::new(path).is_file())
+        {
+            let title = if is_remote(path) {
+                crate::remote_playlist::display_name(path)
+            } else {
+                file_stem(basename(path)).to_owned()
+            };
+            self.announce(tr!("Carregando playlist: {title}.", title = title), Notice::Navigation);
         }
         let spawned = thread::Builder::new().name("keytune-arquivos".into()).spawn(move || {
             let opened = read_sources(paths);
