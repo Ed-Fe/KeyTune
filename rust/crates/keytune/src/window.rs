@@ -247,7 +247,10 @@ pub fn open(
 
 fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool, adopted: Option<Deck>) {
     let is_adopted = adopted.is_some();
-    app.play_sound(crate::sounds::Sound::AppOpened);
+    // Na primeira vez quem toca é o som da tela de boas-vindas.
+    if app.state.borrow().settings.bool("welcome_screen_completed") {
+        app.play_sound(crate::sounds::Sound::AppOpened);
+    }
     app.start_audio(adopted);
     app.start_library();
     app.state.borrow_mut().ready = true;
