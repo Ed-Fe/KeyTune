@@ -626,7 +626,7 @@ impl App {
             let busy = state.deck.as_ref().is_none_or(|deck| deck.pending_load().is_some());
             let stops_here = mode == REPEAT_ONE
                 || mode == REPEAT_STOP
-                || !state.settings.bool("autoplay_next")
+                || !crate::autodj::autoplays(&state)
                 || state.sleep_timer == Some(SleepTimer::EndOfTrack);
             let too_early = total - position > duration + CROSSFADE_HEADROOM_MS;
             // Faixa curta demais para caber a passagem inteira.
@@ -670,7 +670,7 @@ impl App {
             if sleeps {
                 state.sleep_timer = None;
             }
-            (state.playing_tab, mode, state.settings.bool("autoplay_next"), sleeps)
+            (state.playing_tab, mode, crate::autodj::autoplays(&state), sleeps)
         };
         if sleeps {
             self.announce(tr("Temporizador: fim da faixa. Reprodução encerrada."), Notice::Timer);

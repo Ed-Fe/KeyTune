@@ -88,10 +88,26 @@ fn tick(app: &Rc<App>) {
         return;
     }
     mix::forget_stale(app);
+    forget_closed_tabs(app);
     remember_played(app);
     jobs::maybe_prepare(app);
     view::refresh_all(app);
     update_menu(app);
+}
+
+/// Uma aba fechada não tem mais quem espere a escolha das faixas dela.
+fn forget_closed_tabs(app: &App) {
+    let open: Vec<usize> = app.state.borrow().tabs.iter().map(|tab| panel::key(&tab.rows)).collect();
+    state::with(|shared| {
+        shared.fills.retain(|key, fill| {
+            let keep = open.contains(key);
+            if !keep {
+                fill.cancel.cancel();
+            }
+            keep
+        });
+        shared.last_current.retain(|key, _| open.contains(key));
+    });
 }
 
 /// A sessão guarda as últimas faixas que tocaram.
@@ -150,6 +166,29 @@ pub fn on_key(app: &Rc<App>, tab: usize, shortcut: &str) -> Option<bool> {
     // Da lista o Tab entra no painel; do player, o Shift+Tab chega ao último controle dele.
     let wanted = (page.list.has_focus() && !backward) || (page.surface.has_focus() && backward);
     (wanted && if backward { panel.focus_last() } else { panel.focus_first() }).then_some(true)
+}
+
+/// A playlist é uma sessão AutoDJ.
+pub fn is_session(playlist: &keytune_core::playlist::Playlist) -> bool {
+    session::is_session(playlist)
+}
+
+/// A reprodução segue sozinha para a próxima faixa. A sessão AutoDJ foi pedida de propósito e
+/// segue mesmo com a reprodução automática desligada.
+pub fn autoplays(state: &crate::app::State) -> bool {
+    state.settings.bool("autoplay_next") || session::is_session(state.playing())
+}
+
+/// Música aberta ou colada numa sessão AutoDJ vira candidata dela, em vez de abrir. `true` se
+/// a aba da playlist é uma sessão e cuidou dos itens.
+pub fn absorb(app: &Rc<App>, items: &[(String, Option<String>)]) -> bool {
+    let tab = app.playlist_tab();
+    let is_session = app.state.borrow().tabs.get(tab).is_some_and(|found| session::is_session(&found.playlist));
+    if is_session {
+        let paths: Vec<String> = items.iter().map(|(path, _)| path.clone()).collect();
+        actions::add_paths(app, tab, &paths);
+    }
+    is_session
 }
 
 /// A frase do anúncio da aba, só quando a playlist tem AutoDJ próprio.

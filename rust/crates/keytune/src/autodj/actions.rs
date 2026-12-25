@@ -267,12 +267,16 @@ pub fn add_media(app: &Rc<App>) {
     let Some(tab) = session_tab(app) else { return };
     let folder = app.state.borrow().settings.text("last_open_dir").to_owned();
     let chosen = super::dialog::choose_music(&app.ui.frame, &folder);
-    if chosen.is_empty() {
-        return;
+    if !chosen.is_empty() {
+        add_paths(app, tab, &chosen);
     }
+}
+
+/// Põe músicas na fila de candidatas da sessão: não troca a atual nem as já preparadas.
+pub fn add_paths(app: &Rc<App>, tab: usize, chosen: &[String]) {
     let added = {
         let mut state = app.state.borrow_mut();
-        session::add_media(&mut state.tabs[tab].playlist, &chosen, &prepare::is_audio_playback)
+        session::add_media(&mut state.tabs[tab].playlist, chosen, &prepare::is_audio_playback)
     };
     if added.is_empty() {
         app.announce(tr("Nenhuma música nova foi adicionada à sessão AutoDJ."), Notice::Errors);

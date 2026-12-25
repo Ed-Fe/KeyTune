@@ -148,3 +148,18 @@ pub fn refresh_all(app: &App) {
         refresh(app, tab);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::app::Rows;
+
+    #[test]
+    fn a_session_track_reads_its_name_then_its_status_then_its_marks() {
+        let mut rows = Rows { labels: vec!["Artista - Faixa".into()], current: Some(0), ..Rows::default() };
+        assert_eq!(rows.text(0), "▶ Artista - Faixa");
+        rows.statuses.insert(0, "tocando".into());
+        assert_eq!(rows.text(0), "▶ Artista - Faixa — tocando");
+        rows.marks.insert(0, "favorito".into());
+        assert_eq!(rows.text(0), "▶ Artista - Faixa — tocando — favorito");
+    }
+}

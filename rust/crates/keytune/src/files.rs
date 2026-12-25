@@ -100,6 +100,11 @@ impl App {
         let known =
             opened.items.iter().map(|(path, label)| (path.clone(), label.clone().unwrap_or_default())).collect();
         self.register_in_library(known);
+        // Numa sessão AutoDJ a música aberta ou colada vira candidata, e não troca o que toca.
+        let into_current = matches!(mode, OpenMode::Here | OpenMode::Append);
+        if into_current && opened.source.is_none() && crate::autodj::absorb(self, &opened.items) {
+            return;
+        }
         let has_items = !self.state.borrow().tabs[self.playlist_tab()].playlist.is_empty();
         let is_media = opened.source.is_none();
         // Uma pasta aberta de fora ganha uma playlist dela.

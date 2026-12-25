@@ -39,7 +39,7 @@ pub struct Request {
 fn seed(state: &State) -> Option<String> {
     let playlist = state.playing();
     let wanted = state.settings.bool("youtube_music_autoplay_related") && state.settings.bool("autoplay_next");
-    let ends = playlist.repeat_mode() == REPEAT_OFF && !playlist.is_folder_tab();
+    let ends = playlist.repeat_mode() == REPEAT_OFF && !playlist.is_folder_tab() && !crate::autodj::is_session(playlist);
     if !wanted || !ends || playlist.peek(Direction::Next, false).is_some() {
         return None;
     }
