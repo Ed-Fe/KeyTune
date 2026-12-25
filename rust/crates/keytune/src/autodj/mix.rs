@@ -27,6 +27,13 @@ use crate::app::{App, Attempt, SleepTimer, State, current};
 
 /// Quanto antes do ponto marcado a faixa seguinte começa a abrir.
 pub(super) const LEAD_MS: i64 = 1200;
+/// O mesmo para um vídeo do YouTube, que demora mais a abrir (`_autodj_preload_lead_ms`).
+const YOUTUBE_LEAD_MS: i64 = 3000;
+
+/// Quanto antes do ponto marcado `next` começa a abrir.
+pub(super) fn lead_ms(next: &str) -> i64 {
+    if keytune_core::bookmarks::youtube_video_id(next).is_some() { YOUTUBE_LEAD_MS } else { LEAD_MS }
+}
 /// De quanto em quanto tempo se confere se a passagem já pode começar.
 const WATCH_MS: i32 = 20;
 /// O efeito de DJ não passa disto.
@@ -60,9 +67,9 @@ pub fn span_for(plan: &TransitionPlan, outgoing_bpm: f64, total_ms: i64) -> Opti
     Some((span, duration))
 }
 
-/// A faixa seguinte já pode começar a abrir.
-pub fn is_due(position_ms: i64, span: &Span) -> bool {
-    position_ms >= (span.start - LEAD_MS).max(0)
+/// A faixa seguinte já pode começar a abrir, `lead_ms` antes do ponto marcado.
+pub fn is_due(position_ms: i64, span: &Span, lead_ms: i64) -> bool {
+    position_ms >= (span.start - lead_ms).max(0)
 }
 
 /// Num pulo manual a passagem começa na primeira batida da faixa que sai depois de
@@ -156,7 +163,8 @@ pub fn start_mix(app: &App, prepared: Prepared, attempt: Attempt) -> bool {
         let mut state = app.state.borrow_mut();
         let player = state.player();
         let path = state.playing().current_path().map(str::to_owned);
-        let media = path.as_deref().and_then(crate::playback::media_for);
+        let preference = state.settings.text("youtube_audio_language");
+        let media = path.as_deref().and_then(|path| crate::playback::media_for_transition(path, preference));
         match (media, player.playing && !player.live && !player.ended && !super::failed::is_failed(&state)) {
             (Some(media), true) if state.deck.is_some() => {
                 state.attempt = attempt;
@@ -196,7 +204,8 @@ pub fn maybe_mix(app: &App) -> bool {
             return true;
         }
         let Some((span, duration)) = span_for(&ready.plan, ready.outgoing.bpm, total) else { return false };
-        if !is_due(position, &span) {
+        let next = playlist.peek(Direction::Next, mode == REPEAT_ALL);
+        if !is_due(position, &span, next.as_deref().map_or(LEAD_MS, lead_ms)) {
             return true;
         }
         let effective = settings::resolve(&state.settings, &playlist.autodj);
@@ -409,10 +418,19 @@ mod tests {
     #[test]
     fn the_next_track_opens_a_little_before_the_marked_point() {
         let span = Span { start: 60_000, end: 68_000, incoming_start: 0, tempo_ratio: 1.0 };
-        assert!(!is_due(58_700, &span));
-        assert!(is_due(58_800, &span));
+        assert!(!is_due(58_700, &span, LEAD_MS));
+        assert!(is_due(58_800, &span, LEAD_MS));
         let early = Span { start: 500, ..span };
-        assert!(is_due(0, &early));
+        assert!(is_due(0, &early, LEAD_MS));
+    }
+
+    #[test]
+    fn a_youtube_video_opens_three_seconds_before_the_marked_point() {
+        assert_eq!(lead_ms("C:/musicas/a.mp3"), 1200);
+        assert_eq!(lead_ms("https://www.youtube.com/watch?v=abcdefghijk"), 3000);
+        let span = Span { start: 60_000, end: 68_000, incoming_start: 0, tempo_ratio: 1.0 };
+        assert!(!is_due(56_900, &span, lead_ms("https://youtu.be/abcdefghijk")));
+        assert!(is_due(57_000, &span, lead_ms("https://youtu.be/abcdefghijk")));
     }
 
     #[test]

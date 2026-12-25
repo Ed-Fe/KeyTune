@@ -6,11 +6,12 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use keytune_audio::Deck;
+use keytune_core::bookmarks::youtube_video_id;
 use keytune_core::constants::{MAX_CROSSFADE_SECONDS, REPEAT_ALL, REPEAT_ONE, REPEAT_STOP};
 use keytune_core::playlist::Direction;
 use keytune_net::{podcasts, radio};
 
-use super::media_for;
+use super::media_for_transition;
 use crate::app::{App, Attempt, SleepTimer, State};
 
 /// Quanto se espera a faixa seguinte abrir antes de tocá-la sem passagem.
@@ -69,7 +70,8 @@ pub(super) fn pending_timeout(path: &str, outgoing_ended: bool) -> Duration {
 
 /// A mídia é só áudio: vídeo não passa por passagem.
 pub(super) fn is_audio_track(path: &str) -> bool {
-    if path.contains(radio::MARK) {
+    // O vídeo do YouTube toca só pelo áudio, como no Python (`is_audio_playback_media`).
+    if path.contains(radio::MARK) || youtube_video_id(path).is_some() {
         return true;
     }
     if let Some(at) = path.find(podcasts::MARK) {
@@ -111,6 +113,14 @@ pub(super) fn preload_window(
         return PreloadWindow::Closed;
     }
     if fully_cached { PreloadWindow::Open } else { PreloadWindow::AskCache }
+}
+
+/// Esquece o áudio do YouTube localizado para a faixa que a playlist aponta: a passagem para
+/// ele não deu certo, e o endereço guardado pode ser a causa.
+pub(super) fn forget_stream(state: &State) {
+    if let Some(path) = state.playing().current_path() {
+        keytune_net::yt_audio::forget_stream(path, state.settings.text("youtube_audio_language"));
+    }
 }
 
 /// A passagem pedida esperou mais do que o limite: abrindo a faixa ou, na do AutoDJ, a hora
@@ -174,8 +184,9 @@ fn preload_target(state: &State) -> Option<(String, usize)> {
     if crate::yt_resume::chapter_pending(&next) {
         return None;
     }
-    // O endereço de um vídeo ainda teria de ser localizado.
-    (worth_preloading(&outlook) && media_for(&next).is_some()).then(|| (next, state.playing_tab))
+    // O endereço de um vídeo do YouTube só vale se já foi localizado (`prefetch`).
+    let preference = state.settings.text("youtube_audio_language");
+    (worth_preloading(&outlook) && media_for_transition(&next, preference).is_some()).then(|| (next, state.playing_tab))
 }
 
 impl App {
@@ -197,6 +208,7 @@ impl App {
     fn fall_back_to_regular_playback(self: &Rc<Self>) {
         let (tab, attempt, has_track) = {
             let mut state = self.state.borrow_mut();
+            forget_stream(&state);
             if let Some(deck) = &mut state.deck {
                 deck.cancel_pending();
             }
@@ -220,6 +232,7 @@ impl App {
         let player = state.player();
         let times = player.duration_ms.zip(player.position_ms).map(|(total, position)| (total - position, position));
         let duration = crossfade_ms(state.playing().autodj.crossfade_seconds, state.settings.int("crossfade_seconds"));
+        let preference = state.settings.text("youtube_audio_language").to_owned();
         let Some(deck) = &mut state.deck else { return };
         if let Some((path, owner)) = deck.preload_target().map(|(path, owner)| (path.to_owned(), owner)) {
             let unchanged = target.as_ref().is_some_and(|(next, tab)| *next == path && *tab == owner);
@@ -240,7 +253,7 @@ impl App {
             // A resposta do MPV chega a tempo de a próxima volta (meio segundo) já a ler.
             PreloadWindow::AskCache => deck.probe_cache(),
             PreloadWindow::Open => {
-                if let Some(media) = media_for(&next) {
+                if let Some(media) = media_for_transition(&next, &preference) {
                     deck.preload(media, tab);
                 }
             }
@@ -308,6 +321,9 @@ mod tests {
     fn only_audio_goes_through_a_crossfade() {
         assert!(is_audio_track("C:/musicas/a.mp3"));
         assert!(!is_audio_track("C:/videos/a.mp4"));
+        assert!(is_audio_track("https://www.youtube.com/watch?v=abcdefghijk"), "o YouTube toca só o áudio");
+        assert!(is_audio_track("https://youtu.be/abcdefghijk"));
+        assert!(!is_audio_track("https://www.youtube.com/@canal"), "não é um vídeo");
         assert!(is_audio_track(&format!("http://radio.example/stream{}Radio", radio::MARK)));
         assert!(is_audio_track(&format!("http://pod.example/ep1.mp3{}x", podcasts::MARK)));
         assert!(!is_audio_track(&format!("http://pod.example/ep1.mp4{}x", podcasts::MARK)));
