@@ -985,7 +985,7 @@ impl App {
             }
             state.last_chapter = index;
             // Ao abrir a mídia o capítulo em curso não é novidade.
-            if first_look { None } else { index.map(|index| chapter_name(&player.chapters, index)) }
+            if first_look { None } else { index.map(|index| crate::chapters::announcement(&player.chapters, index)) }
         };
         if let Some(name) = name {
             self.announce(name, Notice::Chapters);

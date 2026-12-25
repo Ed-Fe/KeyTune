@@ -6,6 +6,7 @@ mod announcer;
 mod app;
 mod autodj;
 mod background;
+mod chapters;
 mod commands;
 mod copies;
 mod dialogs;

@@ -16,7 +16,6 @@ use crate::dialogs::{self, ListAnswer};
 use crate::files::OpenMode;
 use crate::keys::Key;
 use crate::online::Kind;
-use crate::playback::chapter_name;
 use crate::sounds::Sound;
 
 /// Se a letra seguinte demorar mais que isso, a busca recomeça.
@@ -879,52 +878,6 @@ impl App {
     }
 
     // Capítulos e repetição A-B
-
-    fn go_to_chapter(&self, direction: Direction) {
-        let player = self.state.borrow().player();
-        if player.chapters.is_empty() {
-            self.announce(tr("Esta mídia não tem capítulos."), Notice::Errors);
-            return;
-        }
-        let position = player.position_ms.unwrap_or(0);
-        let current = player.chapters.iter().rposition(|(start, _)| *start <= position).unwrap_or(0);
-        let target = match direction {
-            Direction::Next => Some(current + 1).filter(|index| *index < player.chapters.len()),
-            // Já dentro do capítulo, volta ao começo dele.
-            Direction::Previous if position - player.chapters[current].0 > 3000 => Some(current),
-            Direction::Previous => current.checked_sub(1),
-        };
-        match target {
-            Some(index) => self.jump_to_chapter(&player.chapters, index),
-            None => {
-                let last = direction == Direction::Next;
-                let text = if last { "Este é o último capítulo." } else { "Este é o primeiro capítulo." };
-                self.announce(tr(text), Notice::Navigation);
-            }
-        }
-    }
-
-    fn jump_to_chapter(&self, chapters: &[(i64, String)], index: usize) {
-        self.seek_to(chapters[index].0);
-        self.state.borrow_mut().last_chapter = Some(index);
-        self.announce(chapter_name(chapters, index), Notice::Navigation);
-    }
-
-    fn choose_chapter(&self) {
-        let player = self.state.borrow().player();
-        if player.chapters.is_empty() {
-            self.announce(tr("Esta mídia não tem capítulos."), Notice::Errors);
-            return;
-        }
-        let names: Vec<String> = (0..player.chapters.len())
-            .map(|index| format!("{} — {}", chapter_name(&player.chapters, index), clock(player.chapters[index].0)))
-            .collect();
-        let position = player.position_ms.unwrap_or(0);
-        let current = player.chapters.iter().rposition(|(start, _)| *start <= position).unwrap_or(0);
-        if let Some(index) = dialogs::choose(&self.ui.frame, &tr("Capítulos"), &tr("&Capítulos:"), &names, current) {
-            self.jump_to_chapter(&player.chapters, index);
-        }
-    }
 
     fn toggle_ab_repeat(&self) {
         let player = self.state.borrow().player();

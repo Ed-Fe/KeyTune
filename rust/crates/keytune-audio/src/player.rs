@@ -675,7 +675,7 @@ impl Worker {
                 self.apply_filters();
             }
             "chapter-list" => {
-                let chapters = parse_chapters(value);
+                let chapters = crate::chapters::parse(value);
                 self.update(|state| {
                     if !state.loading {
                         state.chapters = chapters;
@@ -747,11 +747,6 @@ fn parse_tracks(value: Option<&str>) -> (Vec<Track>, bool) {
         })
         .collect();
     (tracks, replaygain)
-}
-
-fn parse_chapters(value: Option<&str>) -> Vec<(i64, String)> {
-    let start = |item: &HashMap<String, Value>| item.get("time").and_then(Value::as_f64).unwrap_or_default();
-    parse_list(value).iter().map(|item| ((start(item) * 1000.0).round() as i64, text_field(item, "title"))).collect()
 }
 
 fn parse_devices(value: Option<&str>) -> Vec<OutputDevice> {
