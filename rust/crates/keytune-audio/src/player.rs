@@ -103,6 +103,8 @@ pub struct State {
     pub has_replaygain: bool,
     /// Início e fim do trecho em repetição.
     pub ab_loop: Option<(i64, i64)>,
+    /// O texto da legenda que está na tela agora; vazio entre uma fala e outra.
+    pub subtitle: String,
 }
 
 /// O que o player avisa. Cada aviso traz o número da carga a que pertence.
@@ -695,6 +697,7 @@ impl Worker {
             "sub-text" => {
                 if self.is_current() {
                     let text = value.unwrap_or_default().to_owned();
+                    self.update(|state| state.subtitle.clone_from(&text));
                     (self.emit)(Event::Subtitle { load: self.load, text });
                 }
                 return;

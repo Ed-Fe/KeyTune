@@ -1,5 +1,6 @@
 //! Abrir arquivos, pastas e playlists. A leitura do disco é em outra thread.
 
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::thread;
@@ -12,6 +13,25 @@ use keytune_core::tr;
 
 use crate::app::{App, Attempt, Notice, post};
 use crate::dialogs;
+
+thread_local! {
+    /// Quantas leituras em andamento vão pôr itens na playlist que já está aberta.
+    static ADDING: Cell<usize> = const { Cell::new(0) };
+}
+
+/// Se ainda estão chegando itens para a playlist à vista: uma sessão AutoDJ feita agora
+/// sairia incompleta. Uma leitura que abre aba nova não conta.
+pub fn adding_to_playlist() -> bool {
+    ADDING.with(|adding| adding.get() > 0)
+}
+
+fn count_adding(mode: OpenMode, up: bool) -> bool {
+    let counts = mode != OpenMode::Play;
+    if counts {
+        ADDING.with(|adding| adding.set(if up { adding.get() + 1 } else { adding.get().saturating_sub(1) }));
+    }
+    counts
+}
 
 /// O que a leitura encontrou.
 struct Opened {
@@ -118,11 +138,16 @@ impl App {
             };
             self.announce(tr!("Carregando playlist: {title}.", title = title), Notice::Navigation);
         }
+        count_adding(mode, true);
         let spawned = thread::Builder::new().name("keytune-arquivos".into()).spawn(move || {
             let opened = read_sources(paths);
-            post(move |app| app.finish_open(opened, mode));
+            post(move |app| {
+                count_adding(mode, false);
+                app.finish_open(opened, mode);
+            });
         });
         if let Err(error) = spawned {
+            count_adding(mode, false);
             self.announce(error.to_string(), Notice::Errors);
         }
     }
@@ -358,5 +383,28 @@ impl App {
             return self.show_explorer(Some(path), true);
         }
         self.open_paths(vec![path], OpenMode::Here);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_reads_that_fill_the_open_playlist_make_a_session_wait() {
+        assert!(!adding_to_playlist());
+        // Abrir numa aba nova não mexe na playlist à vista.
+        assert!(!count_adding(OpenMode::Play, true));
+        assert!(!adding_to_playlist());
+        assert!(count_adding(OpenMode::Append, true));
+        assert!(count_adding(OpenMode::Here, true));
+        assert!(adding_to_playlist());
+        count_adding(OpenMode::Append, false);
+        assert!(adding_to_playlist());
+        count_adding(OpenMode::Here, false);
+        assert!(!adding_to_playlist());
+        // Uma conta a mais para baixo não passa de zero.
+        count_adding(OpenMode::Here, false);
+        assert!(!adding_to_playlist());
     }
 }

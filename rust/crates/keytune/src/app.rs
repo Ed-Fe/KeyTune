@@ -532,6 +532,9 @@ impl App {
         for (command, checked) in checks {
             self.check_menu(command, checked);
         }
+        // O menu novo nasce com tudo ligado: o que depende do estado volta a refleti-lo.
+        crate::autodj::update_menu(self);
+        crate::menu_state::sync(self);
     }
 
     pub fn check_menu(&self, command: &str, checked: bool) {

@@ -32,8 +32,12 @@ use crate::sounds::Sound;
 pub(crate) mod yt_live_tab;
 mod podcast_actions;
 mod radio_actions;
+<<<<<<< HEAD
 mod yt_download_lists;
 pub(crate) use yt_download_lists::{Pick as DownloadPick, expand as expand_download_picks, list_count as download_list_count};
+=======
+mod regions;
+>>>>>>> ft/rust2-parity
 
 /// Quantos episódios a lista de novidades mostra.
 const NEW_EPISODES: usize = 200;
@@ -240,9 +244,9 @@ impl Item {
     }
 }
 
-/// dia/mês/ano. O feed traz a hora em UTC, e um dia de diferença não importa aqui.
+/// dia/mês/ano no fuso do computador: o feed traz a hora em UTC.
 fn date_text(epoch: i64) -> String {
-    let (year, month, day) = keytune_core::text::civil_date(epoch.div_euclid(86_400));
+    let (year, month, day) = crate::local_time::local_date(epoch);
     format!("{day:02}/{month:02}/{year}")
 }
 
@@ -1724,20 +1728,26 @@ impl App {
             let known = screen.local.borrow().subscribed_keys.clone();
             let new: Vec<Show> = shows.into_iter().filter(|show| !known.contains(&show.key())).collect();
             let (count, already) = (new.len() as i64, (total - new.len()) as i64);
+            // Cada assinatura grava sozinha: uma que falha não leva as outras junto.
             let work = move |library: &mut Library| {
-                new.iter().try_for_each(|show| {
+                let failed = new.iter().filter(|show| {
                     let details = serde_json::to_string(show).unwrap_or_default();
-                    library.subscribe(&show.key(), &show.feed_url, &show.title, &details)
-                })
+                    library.subscribe(&show.key(), &show.feed_url, &show.title, &details).is_err()
+                });
+                Ok(failed.count() as i64)
             };
-            app.change_saved(screen, work, move || {
-                let mut text = trn("{count} podcast assinado.", "{count} podcasts assinados.", count)
-                    .replace("{count}", &count.to_string());
-                if already > 0 {
-                    let known = trn("{count} já era assinado.", "{count} já eram assinados.", already);
-                    text = format!("{text} {}", known.replace("{count}", &already.to_string()));
+            if !app.has_library() {
+                return;
+            }
+            app.ask_library(work, move |app, failed| {
+                let unavailable = || tr("A biblioteca inteligente não está disponível agora.");
+                let Some(failed) = failed else { return app.announce(unavailable(), Notice::Errors) };
+                let added = count - failed;
+                if failed > 0 && added == 0 && already == 0 {
+                    return app.announce(unavailable(), Notice::Errors);
                 }
-                text
+                app.announce(podcast_actions::import_message(added, already, failed), Notice::Confirmations);
+                app.refresh_local(&screen);
             });
         });
     }
@@ -1912,8 +1922,9 @@ mod tests {
 
     #[test]
     fn dates_and_labels() {
-        assert_eq!(date_text(0), "01/01/1970");
-        assert_eq!(date_text(1_709_164_800), "29/02/2024");
+        // O dia depende do fuso do computador; ao meio-dia em UTC ele é o mesmo em quase todos.
+        assert_eq!(date_text(1_709_208_000), "29/02/2024");
+        assert_eq!(date_text(43_200), "01/01/1970");
         let episode = Episode {
             title: "Ep".into(),
             podcast_title: "Pod".into(),

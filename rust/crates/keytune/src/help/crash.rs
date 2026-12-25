@@ -2,14 +2,37 @@
 //!
 //! A versão em Python não tem isto. Quando a thread da tela entra em pânico, o
 //! erro vai para o log (com a pilha) e esta mensagem aparece antes de o programa
-//! fechar; sem ela, a pessoa só veria o KeyTune sumir.
+//! fechar; sem ela, a pessoa só veria o KeyTune sumir. Se quem quebra é outra
+//! thread (uma tarefa em segundo plano), o erro também vai para o log, e a janela
+//! avisa pela fala e pela barra de status, sem fechar.
 
 use keytune_core::i18n::tr;
 use keytune_core::tr;
 
+use crate::app::Notice;
+
 /// Liga o registro dos erros e o aviso. Chame na thread da tela.
 pub fn install() {
-    keytune_help::crash::install(notify);
+    keytune_help::crash::install(notify, notify_background);
+}
+
+/// O que se diz quando uma tarefa em segundo plano quebra.
+fn background_message() -> String {
+    tr(
+        "O KeyTune encontrou um erro inesperado em uma tarefa em segundo plano e continua aberto. Se o registro de logs estiver ativado, os detalhes foram gravados nele.",
+    )
+}
+
+/// Chamada na thread que quebrou: entrega o aviso à thread da tela e volta.
+fn notify_background(_detail: &str) {
+    // Dentro do aviso de pânico um segundo pânico derrubaria tudo: nada aqui pode falhar.
+    let _ = std::panic::catch_unwind(|| {
+        crate::app::post(|app| {
+            let text = background_message();
+            app.status(&text);
+            app.announce(text, Notice::Errors);
+        });
+    });
 }
 
 /// O que a mensagem diz, com o motivo que o programa registrou.
@@ -48,7 +71,14 @@ fn show(title: &str, text: &str) {
 
 #[cfg(test)]
 mod tests {
-    use super::message;
+    use super::{background_message, message};
+
+    #[test]
+    fn the_background_notice_says_the_program_stays_open() {
+        let text = background_message();
+        assert!(text.contains("em segundo plano e continua aberto"));
+        assert!(!text.contains("vai fechar"));
+    }
 
     #[test]
     fn the_message_says_what_happened_and_where_the_details_went() {

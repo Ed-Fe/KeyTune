@@ -259,12 +259,7 @@ impl App {
             }
             "choose_subtitle" => self.choose_track("sub"),
             "load_subtitle" => self.load_subtitle(),
-            "toggle_read_subtitles" => self.toggle_setting(
-                "read_subtitles",
-                "toggle_read_subtitles",
-                "Leitura de legendas ligada.",
-                "Leitura de legendas desligada.",
-            ),
+            "toggle_read_subtitles" => self.toggle_read_subtitles(),
             "toggle_volume_normalization" => self.toggle_sound(
                 "audio_normalization_enabled",
                 "Normalização de volume ligada.",
@@ -797,11 +792,8 @@ impl App {
             text.lines().map(|line| line.trim().trim_matches('"').to_owned()).filter(|line| !line.is_empty()).collect();
         if paths.is_empty() {
             self.announce(tr("A área de transferência está vazia."), Notice::Errors);
-        } else if paths.iter().any(|path| !keytune_core::media::is_remote(path) && !std::path::Path::new(path).exists())
-        {
-            self.announce(tr("Conteúdo da área de transferência não suportado."), Notice::Errors);
         } else {
-            self.open_paths(paths, mode);
+            self.open_pasted(paths, mode);
         }
     }
 
@@ -985,13 +977,6 @@ impl App {
         self.announce(tr!("Reprodução automática {status}.", status = status), Notice::State);
     }
 
-    fn toggle_setting(&self, key: &str, menu: &str, on: &str, off: &str) {
-        let enabled = !self.state.borrow().settings.bool(key);
-        self.set_setting(key, enabled);
-        self.check_menu(menu, enabled);
-        self.announce(tr(if enabled { on } else { off }), Notice::State);
-    }
-
     pub(crate) fn toggle_sound(&self, key: &str, on: &str, off: &str) {
         let enabled = !self.state.borrow().settings.bool(key);
         self.set_setting(key, enabled);
@@ -1088,39 +1073,6 @@ impl App {
         self.announce(text, Notice::State);
     }
 
-    pub fn choose_effect(&self) {
-        if let Some((name, description)) =
-            self.choose_sound("audio_effect", &keytune_core::sound::catalog().effects, "Efeito es&pecial")
-        {
-            let text = tr!("Efeito especial: {effect}. {description}", effect = name, description = description);
-            self.announce(text, Notice::State);
-        }
-    }
-
-    pub fn choose_compressor(&self) {
-        if let Some((name, description)) =
-            self.choose_sound("audio_compressor_mode", &keytune_core::sound::catalog().compressors, "&Compressor")
-        {
-            let text = tr!("Compressor: {mode}. {description}", mode = name, description = description);
-            self.announce(text, Notice::State);
-        }
-    }
-
-    fn choose_sound(
-        &self,
-        key: &str,
-        choices: &[keytune_core::sound::Choice],
-        label: &str,
-    ) -> Option<(String, String)> {
-        let names: Vec<String> = choices.iter().map(|choice| tr(&choice.name)).collect();
-        let current = self.state.borrow().settings.text(key).to_owned();
-        let selected = choices.iter().position(|choice| choice.id == current).unwrap_or(0);
-        let index = dialogs::choose(&self.ui.frame, &tr("Efeitos"), &tr(label), &names, selected)?;
-        self.set_setting(key, choices[index].id.clone());
-        self.apply_filters();
-        Some((names[index].clone(), tr(&choices[index].description)))
-    }
-
     fn choose_track(&self, kind: &str) {
         let player = self.state.borrow().player();
         let tracks: Vec<_> = player.tracks.iter().filter(|track| track.kind == kind).collect();
@@ -1162,6 +1114,7 @@ impl App {
             self.announce(tr("Nenhuma legenda selecionada."), Notice::Confirmations);
         } else if is_subtitle {
             self.announce(tr!("Legenda: {name}.", name = names[index]), Notice::Confirmations);
+            self.note_subtitle_seek();
         } else {
             self.announce(tr!("Faixa de áudio: {name}.", name = names[index]), Notice::State);
         }
@@ -1179,6 +1132,7 @@ impl App {
         }
         let name = keytune_core::paths::basename(&path);
         self.announce(tr!("Legenda carregada: {name}.", name = name), Notice::Confirmations);
+        self.note_subtitle_seek();
     }
 
     // Temporizador

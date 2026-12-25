@@ -112,8 +112,14 @@ pub fn toggle_message(key: &str, enabled: bool) -> Option<String> {
     Some(tr(text))
 }
 
-/// O que impede de salvar a monitoração, dito para a pessoa.
-pub fn monitor_problem(enabled: bool, monitor: &str, source: &str) -> Option<String> {
+/// O que impede de salvar a monitoração, dito para a pessoa. Com a transmissão no
+/// padrão do sistema (`source` vazio), vale o dispositivo que `default` diz ser o padrão.
+pub fn monitor_problem(
+    enabled: bool,
+    monitor: &str,
+    source: &str,
+    default: impl FnOnce() -> Option<String>,
+) -> Option<String> {
     if !enabled {
         return None;
     }
@@ -123,8 +129,16 @@ pub fn monitor_problem(enabled: bool, monitor: &str, source: &str) -> Option<Str
     if !source.is_empty() && crate::monitor::endpoint(source).is_none() {
         return Some(tr("A monitoração precisa de uma saída de áudio WASAPI para a transmissão."));
     }
-    let same = !source.is_empty() && crate::monitor::endpoint(source) == crate::monitor::endpoint(monitor);
+    let source = if source.is_empty() { default() } else { crate::monitor::endpoint(source) };
+    let same = source.is_some() && source == crate::monitor::endpoint(monitor);
     same.then(|| tr("A monitoração e a transmissão precisam usar dispositivos diferentes."))
+}
+
+/// Ao desligar a monitoração nas preferências: o aviso de que o volume da saída voltou ao normal.
+pub fn monitor_off_message(was_on: bool, is_on: bool, volume: i64) -> Option<String> {
+    (was_on && !is_on).then(|| {
+        tr!("Monitoração desativada. A saída de áudio voltou ao volume de {volume}%.", volume = volume)
+    })
 }
 
 /// O que será instalado ao salvar, para a pessoa confirmar.
@@ -259,12 +273,32 @@ mod tests {
 
     #[test]
     fn monitor_needs_another_device() {
-        assert_eq!(monitor_problem(false, "", ""), None);
-        assert!(monitor_problem(true, "", "").is_some());
-        assert!(monitor_problem(true, "wasapi/{a}", "mpv/x").is_some());
-        assert!(monitor_problem(true, "wasapi/{a}", "wasapi/{A}").is_some());
-        assert_eq!(monitor_problem(true, "wasapi/{a}", "wasapi/{b}"), None);
-        assert_eq!(monitor_problem(true, "wasapi/{a}", ""), None);
+        let unknown = || None;
+        assert_eq!(monitor_problem(false, "", "", unknown), None);
+        assert!(monitor_problem(true, "", "", unknown).is_some());
+        assert!(monitor_problem(true, "wasapi/{a}", "mpv/x", unknown).is_some());
+        assert!(monitor_problem(true, "wasapi/{a}", "wasapi/{A}", unknown).is_some());
+        assert_eq!(monitor_problem(true, "wasapi/{a}", "wasapi/{b}", unknown), None);
+        assert_eq!(monitor_problem(true, "wasapi/{a}", "", unknown), None);
+    }
+
+    #[test]
+    fn the_system_default_counts_as_the_broadcast_device() {
+        let default = || Some("{b}".to_owned());
+        let same = monitor_problem(true, "wasapi/{0.0.0.00000000}.{B}", "", default);
+        assert_eq!(same.as_deref(), Some("A monitoração e a transmissão precisam usar dispositivos diferentes."));
+        assert_eq!(monitor_problem(true, "wasapi/{a}", "", default), None);
+        // Escolhida uma saída própria, o padrão do sistema não entra na conta.
+        assert_eq!(monitor_problem(true, "wasapi/{b}", "wasapi/{c}", default), None);
+    }
+
+    #[test]
+    fn turning_the_monitor_off_says_the_volume_came_back() {
+        let text = monitor_off_message(true, false, 70);
+        assert_eq!(text.as_deref(), Some("Monitoração desativada. A saída de áudio voltou ao volume de 70%."));
+        assert_eq!(monitor_off_message(true, true, 70), None);
+        assert_eq!(monitor_off_message(false, false, 70), None);
+        assert_eq!(monitor_off_message(false, true, 70), None);
     }
 
     #[test]

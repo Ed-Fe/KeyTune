@@ -8,7 +8,6 @@ use keytune_audio::{Deck, DeckEvent, Event, LoadError, Media, Mpv, PlayerOptions
 use keytune_core::bookmarks::youtube_video_id;
 use keytune_core::constants::{PLAYBACK_RESTART_THRESHOLD_MS, REPEAT_ALL, REPEAT_OFF, REPEAT_ONE, REPEAT_STOP};
 use keytune_core::i18n::tr;
-use keytune_core::media::is_remote;
 use keytune_core::playlist::{Direction, Playlist, Snapshot};
 use keytune_core::settings::Settings;
 use keytune_core::sound::{ChainOptions, filter_chain};
@@ -245,7 +244,7 @@ impl App {
                 let paused = self.state.borrow().player().paused;
                 self.on_media_failed(&detail, paused);
             }
-            Event::Subtitle { load, text } if load == current => self.speak_subtitle(&text),
+            Event::Subtitle { load, text } if load == current => self.speak_subtitle(load, &text),
             _ => {}
         }
     }
@@ -256,21 +255,6 @@ impl App {
         if let Some((_, id)) = path.split_once(radio::MARK).filter(|(_, id)| !id.is_empty()) {
             let id = id.to_owned();
             self.in_background("radio", move || radio::count_click(&id), |_, ()| {});
-        }
-    }
-
-    /// Fala a legenda que apareceu, se a pessoa quiser ouvir.
-    fn speak_subtitle(&self, text: &str) {
-        let (wanted, interrupt) = {
-            let state = self.state.borrow();
-            let local = state.playing().current_path().is_some_and(|path| !is_remote(path));
-            let settings = &state.settings;
-            let wanted = local && settings.bool("read_subtitles") && settings.bool("announcements_enabled");
-            (wanted, settings.bool("subtitle_speech_interrupt"))
-        };
-        let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
-        if wanted && !line.is_empty() {
-            self.speaker.speak(line, interrupt);
         }
     }
 
@@ -797,6 +781,7 @@ impl App {
             if let Some(deck) = &app.state.borrow().deck {
                 deck.active().seek_by(target - player.position_ms.unwrap_or(0));
             }
+            app.note_subtitle_seek();
         });
     }
 
@@ -813,6 +798,7 @@ impl App {
         if let Some(deck) = &self.state.borrow().deck {
             deck.active().seek_to(position_ms);
         }
+        self.note_subtitle_seek();
     }
 
     fn with_seekable(&self, action: impl FnOnce(&Self, &keytune_audio::State)) {

@@ -60,8 +60,22 @@ pub fn remember_played(playlist: &mut Playlist, path: &str) {
     set_texts(playlist, "autodj_history", &history);
 }
 
+/// O que está em andamento e faz esperar antes de começar uma sessão.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Busy {
+    /// Os recursos adicionais (o FFmpeg) estão sendo instalados.
+    pub installing: bool,
+    /// Ainda estão chegando itens para a playlist à vista (uma pasta ou playlist sendo lida).
+    pub loading: bool,
+}
+
 /// Por que a sessão não pode começar, ou `None` se pode.
-pub fn start_error(enabled: bool, own_enabled: Option<bool>, source: Option<&Playlist>) -> Option<String> {
+pub fn start_error(
+    enabled: bool,
+    own_enabled: Option<bool>,
+    source: Option<&Playlist>,
+    busy: Busy,
+) -> Option<String> {
     if !enabled {
         return Some(if own_enabled == Some(false) {
             tr("O AutoDJ está desligado nesta playlist. Mude em Reprodução, AutoDJ desta playlist.")
@@ -69,9 +83,15 @@ pub fn start_error(enabled: bool, own_enabled: Option<bool>, source: Option<&Pla
             tr("O AutoDJ está desativado. Ative em Preferências, Recursos adicionais.")
         });
     }
+    if busy.installing {
+        return Some(tr("Os recursos adicionais do AutoDJ estão sendo instalados. Aguarde a instalação terminar."));
+    }
     let Some(source) = source.filter(|source| !source.is_folder_tab()) else {
         return Some(tr("Abra uma playlist comum para iniciar uma sessão AutoDJ."));
     };
+    if busy.loading {
+        return Some(tr("A playlist ainda está carregando. Aguarde e tente novamente."));
+    }
     if is_session(source) {
         return Some(tr("Esta playlist já é uma sessão AutoDJ. Abra outra playlist para iniciar uma nova sessão."));
     }
@@ -313,18 +333,38 @@ mod tests {
     #[test]
     fn a_session_cannot_start_in_the_wrong_places() {
         let source = playlist(&["a", "b"]);
-        assert_eq!(start_error(true, None, Some(&source)), None);
+        let idle = Busy::default();
+        assert_eq!(start_error(true, None, Some(&source), idle), None);
         assert!(
-            start_error(false, Some(false), Some(&source))
+            start_error(false, Some(false), Some(&source), idle)
                 .unwrap()
                 .starts_with("O AutoDJ está desligado nesta playlist.")
         );
-        assert!(start_error(false, None, Some(&source)).unwrap().starts_with("O AutoDJ está desativado."));
-        assert!(start_error(true, None, None).unwrap().starts_with("Abra uma playlist comum"));
-        assert!(start_error(true, None, Some(&playlist(&[]))).unwrap().starts_with("A playlist atual está vazia."));
-        assert!(start_error(true, None, Some(&playlist(&["a"]))).unwrap().starts_with("A playlist precisa ter"));
+        assert!(start_error(false, None, Some(&source), idle).unwrap().starts_with("O AutoDJ está desativado."));
+        assert!(start_error(true, None, None, idle).unwrap().starts_with("Abra uma playlist comum"));
+        assert!(
+            start_error(true, None, Some(&playlist(&[])), idle).unwrap().starts_with("A playlist atual está vazia.")
+        );
+        assert!(
+            start_error(true, None, Some(&playlist(&["a"])), idle).unwrap().starts_with("A playlist precisa ter")
+        );
         let running = started(&["a", "b"], 0);
-        assert!(start_error(true, None, Some(&running)).unwrap().starts_with("Esta playlist já é uma sessão"));
+        assert!(start_error(true, None, Some(&running), idle).unwrap().starts_with("Esta playlist já é uma sessão"));
+    }
+
+    #[test]
+    fn a_session_waits_for_the_installation_and_for_the_playlist_to_finish_loading() {
+        let source = playlist(&["a", "b"]);
+        let loading = Busy { loading: true, ..Busy::default() };
+        assert_eq!(
+            start_error(true, None, Some(&source), loading).as_deref(),
+            Some("A playlist ainda está carregando. Aguarde e tente novamente.")
+        );
+        let installing = Busy { installing: true, ..Busy::default() };
+        assert!(start_error(true, None, Some(&source), installing).unwrap().starts_with("Os recursos adicionais"));
+        // Desligado vem antes; sem playlist comum, não adianta falar de carregamento.
+        assert!(start_error(false, None, Some(&source), loading).unwrap().starts_with("O AutoDJ está desativado."));
+        assert!(start_error(true, None, None, loading).unwrap().starts_with("Abra uma playlist comum"));
     }
 
     #[test]
