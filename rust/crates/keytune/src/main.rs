@@ -4,6 +4,8 @@
 mod account;
 mod announcer;
 mod app;
+#[cfg(test)]
+mod audit;
 mod autodj;
 mod background;
 mod chapters;

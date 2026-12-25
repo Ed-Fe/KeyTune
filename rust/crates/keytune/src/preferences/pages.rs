@@ -515,6 +515,7 @@ const DOWNLOAD: Page = Page {
                 label: "Pasta de &download",
                 help: "Pasta onde os arquivos baixados serão salvos.",
                 choose: "Escolha a pasta de download",
+                browse: "Escolher &pasta...",
             },
             check(
                 "download_always_ask",

@@ -35,6 +35,8 @@ pub enum Field<'a> {
         help: &'a str,
         /// O título da janela de escolha.
         choose: &'static str,
+        /// O texto do botão. Como no Python, o atalho dele não pode ser o de outro controle da janela.
+        browse: &'static str,
     },
     /// O valor gravado e o texto de cada opção.
     Choice {
@@ -373,12 +375,12 @@ fn add_field(
             sizer.add(&control, 0, side, 6);
             (key, Control::Text(control, None))
         }
-        Field::Folder { key, label, help, choose } => {
+        Field::Folder { key, label, help, choose, browse } => {
             caption(label);
             let control = TextCtrl::builder(parent).with_value(read(key).as_str().unwrap_or_default()).build();
             describe(&control, label, help);
             sizer.add(&control, 0, side, 6);
-            let button = Button::builder(parent).with_label(&tr("&Escolher pasta...")).build();
+            let button = Button::builder(parent).with_label(&tr(browse)).build();
             let (parent, choose) = (*parent, tr(choose));
             button.on_click(move |_| {
                 if let Some(folder) = dialogs::choose_folder(&parent, &choose, &control.get_value()) {

@@ -13,7 +13,7 @@ use crate::dialogs::{self, Extras, ListAnswer};
 use crate::form::{self, Field, Group, Question, check, number};
 use crate::preferences::options;
 
-const RULE: &[Group] = &[
+pub(crate) const RULE: &[Group] = &[
     Group {
         title: "Playlists inteligentes",
         fields: &[Field::Text { key: "name", label: "&Nome da playlist", help: "" }],
@@ -32,6 +32,7 @@ const RULE: &[Group] = &[
                 label: "Limitar à &pasta (vazio ignora)",
                 help: "",
                 choose: "Escolha a pasta da playlist inteligente",
+                browse: "&Escolher pasta...",
             },
         ],
     },

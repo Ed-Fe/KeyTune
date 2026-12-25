@@ -48,6 +48,31 @@ fn destinations() -> Vec<(Value, String)> {
     vec![(true.into(), tr("Mesma pasta da original")), (false.into(), tr("Outra pasta..."))]
 }
 
+/// O tom da cópia, o primeiro campo da janela.
+pub(crate) const PITCH: Field<'static> = Field::Number {
+    key: "pitch",
+    label: "&Tom em semitons:",
+    help: "Começa no tom do player; 0 mantém o tom original.",
+    range: (-12, 12),
+};
+
+/// Para onde vai a cópia: a mesma pasta da original ou outra.
+pub(crate) const DESTINATION: [Field<'static>; 2] = [
+    Field::Choice {
+        key: "save_copy_same_folder",
+        label: "Salvar &em",
+        help: "O arquivo original nunca é alterado.",
+        options: destinations,
+    },
+    Field::Folder {
+        key: "save_copy_directory",
+        label: "&Outra pasta",
+        help: "Só vale com a opção Outra pasta.",
+        choose: "Escolha a pasta da cópia",
+        browse: "Escolher &pasta...",
+    },
+];
+
 /// O que muda o som agora, além do tom.
 struct Sound {
     pitch: i64,
@@ -134,27 +159,9 @@ impl App {
         }
         // Um "&" no nome de um preset não pode virar tecla de atalho.
         choices.iter_mut().for_each(|(_, label)| *label = label.replace('&', "&&"));
-        let mut effects = vec![Field::Number {
-            key: "pitch",
-            label: "&Tom em semitons:",
-            help: "Começa no tom do player; 0 mantém o tom original.",
-            range: (-12, 12),
-        }];
+        let mut effects = vec![PITCH];
         effects.extend(choices.iter().map(|(key, label)| form::check(key, label, "")));
-        let destination = [
-            Field::Choice {
-                key: "save_copy_same_folder",
-                label: "Salvar &em",
-                help: "O arquivo original nunca é alterado.",
-                options: destinations,
-            },
-            Field::Folder {
-                key: "save_copy_directory",
-                label: "&Outra pasta",
-                help: "Só vale com a opção Outra pasta.",
-                choose: "Escolha a pasta da cópia",
-            },
-        ];
+        let destination = DESTINATION;
         let groups =
             [Group { title: "Efeitos da cópia", fields: &effects }, Group { title: "Destino", fields: &destination }];
         let title = tr("Salvar cópia");
