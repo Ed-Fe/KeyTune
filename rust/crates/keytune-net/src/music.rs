@@ -62,7 +62,7 @@ pub enum SearchKind {
 
 impl SearchKind {
     /// O filtro da busca, no código que a página usa.
-    fn params(self) -> &'static str {
+    pub(crate) fn params(self) -> &'static str {
         match self {
             Self::Songs => "EgWKAQIIAWoMEA4QChADEAQQCRAF",
             Self::Videos => "EgWKAQIQAWoMEA4QChADEAQQCRAF",
