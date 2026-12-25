@@ -14,8 +14,9 @@ use keytune_core::bookmarks::youtube_video_id;
 use keytune_core::i18n::tr;
 use keytune_core::tr;
 use keytune_net::account::Account;
-use keytune_net::youtube::{Source, Video};
+use keytune_net::youtube::Video;
 use keytune_net::yt_chat::{self, ChatMessage, ChatSound, ChatUpdate};
+use keytune_net::yt_discover::{self, Node};
 use keytune_net::yt_live::Locale;
 use keytune_net::yt_notifications::{self as notifications, Notification, Store};
 use keytune_net::yt_subscriptions::{self as subscriptions, Bell, Change, ChannelEntry, Entry as Listed};
@@ -26,6 +27,7 @@ use super::{Folder as Browse, Item, Kind, Level, Screen};
 use crate::app::{App, Notice, focused_row};
 use crate::dialogs;
 use crate::sounds::Sound;
+use crate::{yt_details, yt_sponsor};
 
 /// O que cada lista destas mostra quando aberta.
 #[derive(Debug, Clone, PartialEq)]
@@ -38,16 +40,13 @@ pub enum Folder {
         url: String,
         title: String,
     },
-    /// Um canal inscrito: as listas dele e o que a conta faz com ele.
-    Channel {
-        id: String,
-        title: String,
-    },
 }
 
-/// As duas linhas de ação de dentro de um canal.
+/// As linhas de ação de dentro de um canal, depois das listas dele.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChannelRow {
+    Posts,
+    Search,
     Subscription,
     About,
 }
@@ -90,12 +89,13 @@ impl Entry {
         }
     }
 
-    /// O que abre por cima, e o título da lista nova.
-    pub fn opens(&self) -> Option<(Folder, String)> {
+    /// O que abre por cima, e o título da lista nova: a página do canal, a mesma de qualquer outra lista.
+    pub(super) fn opens(&self) -> Option<(Browse, String)> {
         match self {
             Self::Channel(channel) => {
-                let folder = Folder::Channel { id: channel.channel_id.clone(), title: channel.title.clone() };
-                Some((folder, channel.title.clone()))
+                let node = Node::Channel { id: channel.channel_id.clone(), title: channel.title.clone() };
+                let title = yt_discover::level_title(&node, &channel.title);
+                Some((Browse::Yt(node), title))
             }
             _ => None,
         }
@@ -108,6 +108,8 @@ impl Entry {
             Self::Chat(message) => message.label(),
             Self::SendChat { restriction } if restriction.is_empty() => tr("Enviar uma mensagem..."),
             Self::SendChat { restriction } => tr!("Você não pode escrever neste chat: {reason}", reason = restriction),
+            Self::ChannelAction { row: ChannelRow::Posts, .. } => tr("Posts"),
+            Self::ChannelAction { row: ChannelRow::Search, .. } => tr("Buscar neste canal..."),
             Self::ChannelAction { row: ChannelRow::Subscription, .. } => tr("Inscrição e notificações do canal..."),
             Self::ChannelAction { row: ChannelRow::About, .. } => tr("Sobre o canal"),
         }
@@ -233,20 +235,13 @@ pub(super) fn home_items() -> Vec<Item> {
     ]
 }
 
-/// As listas de um canal e o que a conta faz com ele.
-fn channel_rows(id: &str, title: &str) -> Vec<Item> {
-    let base = format!("https://www.youtube.com/channel/{id}");
-    let list = |section: &str, name: &str| {
-        Item::folder(Browse::Videos(Source::List(format!("{base}/{section}"))), tr(name), "")
-    };
+/// A página de um canal, a mesma de onde quer que se chegue a ela: as listas dele e, depois, o que
+/// a conta faz com ele, na ordem da versão em Python.
+pub(super) fn channel_rows(id: &str, title: &str) -> Vec<Item> {
+    let lists = yt_discover::channel_folders(id, title).into_iter().map(Item::yt);
     let row = |row| Item::Live(Entry::ChannelAction { row, id: id.to_owned(), title: title.to_owned() });
-    vec![
-        list("videos", "Vídeos"),
-        list("shorts", "Shorts"),
-        list("streams", "Ao vivo"),
-        row(ChannelRow::Subscription),
-        row(ChannelRow::About),
-    ]
+    let actions = [ChannelRow::Posts, ChannelRow::Search, ChannelRow::Subscription, ChannelRow::About].map(row);
+    lists.chain(actions).collect()
 }
 
 /// O chat de uma transmissão: as mensagens e, no fim, a linha de escrever.
@@ -291,7 +286,6 @@ pub(super) fn load(folder: &Folder, start: usize, account: Option<&Account>) -> 
             })
         }
         Folder::Chat { url, .. } => chat_page(url, account, &locale),
-        Folder::Channel { id, title } => Ok(Page::whole(channel_rows(id, title))),
     }
 }
 
@@ -421,6 +415,8 @@ pub(super) fn activate(app: &Rc<App>, screen: &Rc<Screen>, items: &[Item], play:
         Entry::ChannelAction { row, id, title } => {
             if play {
                 match row {
+                    ChannelRow::Posts => yt_details::open_channel_posts(app, id, title),
+                    ChannelRow::Search => yt_sponsor::channel::search(app, screen, id, title),
                     ChannelRow::Subscription => manage_subscription(app, id.clone(), title.clone()),
                     ChannelRow::About => show_about(app, id.clone(), title.clone()),
                 }
@@ -454,6 +450,10 @@ pub(super) fn menu(items: &[Item], screen: &Rc<Screen>, commands: &mut Vec<(Stri
             commands.push((tr("Ver o chat ao vivo"), true, open));
         }
         Some(Item::Live(entry)) => entry_commands(entry, commands),
+        // Um canal achado numa busca ou numa lista tem o mesmo menu que um canal inscrito.
+        Some(Item::Folder { folder: Browse::Yt(Node::Channel { id, title }), .. }) => {
+            channel_commands(id, title, commands);
+        }
         _ => {}
     }
     if top_chat(screen).is_some() {
@@ -894,25 +894,9 @@ fn apply_change(app: &Rc<App>, account: &Arc<Account>, channel_id: &str, title: 
     });
 }
 
-/// A página "Sobre" do canal, numa caixa de leitura.
+/// A página "Sobre" do canal, numa caixa de leitura: a mesma de onde quer que se chegue a ela.
 pub(crate) fn show_about(app: &Rc<App>, channel_id: String, title: String) {
-    if !youtubejs_enabled(app) {
-        let text = tr("Os dados do canal precisam do YouTube.js, ativado em Preferências > Recursos adicionais.");
-        app.announce(text, Notice::Errors);
-        return;
-    }
-    sync_locale(app);
-    app.announce(tr("Carregando os dados do canal."), Notice::Progress);
-    let locale = locale();
-    let work = move || subscriptions::channel_about(&channel_id, &locale);
-    app.in_background("canal", work, move |app, found| match found {
-        Ok(about) => {
-            let name = if about.title.is_empty() { title.clone() } else { about.title.clone() };
-            let text = subscriptions::about_reading_text(&about);
-            dialogs::read_text(&app.ui.frame, &tr!("Sobre {channel}", channel = name), &tr("Sobre o canal"), &text);
-        }
-        Err(detail) => failed(app, tr("Não foi possível carregar os dados do canal agora."), &detail),
-    });
+    yt_details::open_channel_about(app, &channel_id, &title);
 }
 
 #[cfg(test)]
@@ -977,14 +961,14 @@ mod tests {
     }
 
     #[test]
-    fn a_subscribed_channel_opens_its_lists() {
+    fn a_subscribed_channel_opens_the_one_channel_page() {
         let channel =
-            ChannelEntry { channel_id: "UCabc".into(), title: "Canal".into(), detail: "433 mil inscritos".into() };
+            ChannelEntry { channel_id: "UCabc".into(), title: "Mundo".into(), detail: "433 mil inscritos".into() };
         let entry = Entry::Channel(channel);
         let (folder, title) = entry.opens().unwrap();
-        assert_eq!(title, "Canal");
-        assert_eq!(folder, Folder::Channel { id: "UCabc".into(), title: "Canal".into() });
-        let rows = channel_rows("UCabc", "Canal");
+        assert_eq!(title, "Canal Mundo");
+        assert_eq!(folder, Browse::Yt(Node::Channel { id: "UCabc".into(), title: "Mundo".into() }));
+        let rows = channel_rows("UCabc", "Mundo");
         let labels: Vec<String> = rows
             .iter()
             .map(|item| match item {
@@ -993,9 +977,25 @@ mod tests {
                 _ => String::new(),
             })
             .collect();
-        assert_eq!(labels, ["Vídeos", "Shorts", "Ao vivo", "Inscrição e notificações do canal...", "Sobre o canal"]);
-        let Item::Folder { folder: Browse::Videos(Source::List(link)), .. } = &rows[2] else { panic!() };
-        assert_eq!(link, "https://www.youtube.com/channel/UCabc/streams");
+        assert_eq!(
+            labels,
+            [
+                "Vídeos",
+                "Shorts",
+                "Ao vivo",
+                "Playlists",
+                "Posts",
+                "Buscar neste canal...",
+                "Inscrição e notificações do canal...",
+                "Sobre o canal",
+            ]
+        );
+        let Item::Folder { folder: Browse::Yt(Node::Section { channel, section, .. }), .. } = &rows[2] else {
+            panic!("a terceira linha é a das transmissões")
+        };
+        assert_eq!((channel.as_str(), *section), ("UCabc", yt_discover::Section::Streams));
+        // As linhas de ação não têm mídia nem abrem uma lista: o Enter delas faz a ação.
+        assert!(rows[4..].iter().all(|item| item.media().is_none() && item.opens().is_none()));
     }
 
     #[test]

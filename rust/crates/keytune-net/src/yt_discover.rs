@@ -160,14 +160,26 @@ pub enum Node {
         title: String,
         text: String,
     },
+    /// A pasta "YouTube" do início: o que a conta vê e guarda; quem monta a lista é a aba.
+    GroupYoutube,
+    /// A pasta "YouTube Music" do início; quem monta a lista é a aba.
+    GroupMusic,
     /// As fileiras do início do YouTube Music.
     MusicHome,
-    /// Os países do "Em alta"; quem monta a lista é a aba, que tem os nomes deles.
+    /// "Global" e os continentes do "Em alta".
     Charts,
+    /// Os países de um continente do "Em alta": o lugar dele em `CONTINENTS`.
+    ChartGroup {
+        continent: usize,
+    },
     ChartCountry {
         code: String,
     },
     Moods,
+    /// Uma seção de moods e gêneros, com o nome e o código de cada categoria.
+    MoodSection {
+        categories: Vec<(String, String)>,
+    },
     MoodCategory {
         params: String,
     },
@@ -194,8 +206,15 @@ impl Node {
 pub fn level_title(node: &Node, row: &str) -> String {
     match node {
         Node::ChartCountry { code } if code == GLOBAL_CHARTS => tr!("Em alta — {group}", group = row),
+        Node::Channel { .. } => tr!("Canal {name}", name = row),
+        Node::Section { title, section, .. } => {
+            format!("{} — {}", tr!("Canal {name}", name = title), section.label())
+        }
+        Node::ChartGroup { .. } => tr!("Em alta — {group}", group = row),
         Node::ChartCountry { .. } => tr!("Em alta em {country}", country = row),
-        Node::MoodCategory { .. } => tr!("Moods e gêneros — {category}", category = row),
+        Node::MoodCategory { .. } | Node::MoodSection { .. } => {
+            tr!("Moods e gêneros — {category}", category = row)
+        }
         _ => row.to_owned(),
     }
 }
@@ -221,7 +240,8 @@ pub enum Entry {
 }
 
 impl Entry {
-    fn folder(node: Node, title: impl Into<String>) -> Self {
+    /// Uma lista que se abre, sem detalhe.
+    pub fn folder(node: Node, title: impl Into<String>) -> Self {
         Self::Folder { node, title: title.into(), detail: String::new() }
     }
 }
@@ -231,32 +251,101 @@ pub fn playlist_url(id: &str) -> String {
     format!("https://www.youtube.com/playlist?list={id}")
 }
 
-/// As pastas do YouTube comum que dependem da conta.
-pub fn youtube_folders() -> Vec<Entry> {
+/// O início do KeyTube: as duas pastas dos serviços e o que vale para os dois.
+pub fn home_folders() -> Vec<Entry> {
     vec![
-        Entry::folder(Node::HomeFeed, tr("Recomendados do YouTube")),
-        Entry::folder(Node::WatchLater, tr("Assistir mais tarde")),
-        Entry::folder(Node::LikedVideos, tr("Vídeos curtidos do YouTube")),
-        Entry::folder(Node::WatchHistory, tr("Histórico do YouTube")),
-        Entry::folder(Node::Shorts, tr("Shorts")),
+        Entry::folder(Node::GroupYoutube, tr("YouTube")),
+        Entry::folder(Node::GroupMusic, tr("YouTube Music")),
+        Entry::folder(Node::Charts, tr("Em alta")),
+        Entry::folder(Node::Moods, tr("Moods e gêneros")),
     ]
 }
 
-/// A pasta do YouTube Music que não pede conta, para o começo da lista dele.
+/// A pasta do YouTube Music que não pede conta.
 pub fn music_home_folder() -> Entry {
     Entry::folder(Node::MusicHome, tr("Para você no YouTube Music"))
 }
 
-/// As pastas que valem para quem não entrou na conta.
-pub fn public_folders() -> Vec<Entry> {
-    vec![Entry::folder(Node::Charts, tr("Em alta")), Entry::folder(Node::Moods, tr("Moods e gêneros"))]
+/// Os continentes do "Em alta", na ordem em que aparecem.
+const CONTINENTS: [&str; 6] =
+    ["América do Sul", "América do Norte e Central", "Europa", "Ásia", "África", "Oceania"];
+
+/// Os países do "Em alta": o código, o nome e o continente. O "Brasil" vem logo depois do
+/// mundo e os demais em ordem alfabética, como na versão em Python.
+const CHART_COUNTRIES: [(&str, &str, usize); 57] = [
+    ("BR", "Brasil", 0),
+    ("ZA", "África do Sul", 4),
+    ("DE", "Alemanha", 2),
+    ("SA", "Arábia Saudita", 3),
+    ("AR", "Argentina", 0),
+    ("AU", "Austrália", 5),
+    ("AT", "Áustria", 2),
+    ("BE", "Bélgica", 2),
+    ("BO", "Bolívia", 0),
+    ("CA", "Canadá", 1),
+    ("CL", "Chile", 0),
+    ("CO", "Colômbia", 0),
+    ("KR", "Coreia do Sul", 3),
+    ("CR", "Costa Rica", 1),
+    ("DK", "Dinamarca", 2),
+    ("EG", "Egito", 4),
+    ("SV", "El Salvador", 1),
+    ("AE", "Emirados Árabes Unidos", 3),
+    ("EC", "Equador", 0),
+    ("ES", "Espanha", 2),
+    ("US", "Estados Unidos", 1),
+    ("EE", "Estônia", 2),
+    ("FI", "Finlândia", 2),
+    ("FR", "França", 2),
+    ("GT", "Guatemala", 1),
+    ("NL", "Holanda", 2),
+    ("HN", "Honduras", 1),
+    ("HU", "Hungria", 2),
+    ("IN", "Índia", 3),
+    ("ID", "Indonésia", 3),
+    ("IE", "Irlanda", 2),
+    ("IS", "Islândia", 2),
+    ("IL", "Israel", 3),
+    ("IT", "Itália", 2),
+    ("JP", "Japão", 3),
+    ("LU", "Luxemburgo", 2),
+    ("MX", "México", 1),
+    ("NI", "Nicarágua", 1),
+    ("NG", "Nigéria", 4),
+    ("NO", "Noruega", 2),
+    ("NZ", "Nova Zelândia", 5),
+    ("PA", "Panamá", 1),
+    ("PY", "Paraguai", 0),
+    ("PE", "Peru", 0),
+    ("PL", "Polônia", 2),
+    ("PT", "Portugal", 2),
+    ("KE", "Quênia", 4),
+    ("GB", "Reino Unido", 2),
+    ("CZ", "República Tcheca", 2),
+    ("DO", "República Dominicana", 1),
+    ("RO", "Romênia", 2),
+    ("RU", "Rússia", 2),
+    ("SE", "Suécia", 2),
+    ("CH", "Suíça", 2),
+    ("TR", "Turquia", 3),
+    ("UA", "Ucrânia", 2),
+    ("UY", "Uruguai", 0),
+];
+
+/// O "Em alta": o mundo todo primeiro e depois cada continente.
+pub fn chart_groups() -> Vec<Entry> {
+    let global = Entry::folder(Node::ChartCountry { code: GLOBAL_CHARTS.to_owned() }, tr("Global"));
+    let continents = CONTINENTS.iter().enumerate().filter_map(|(continent, name)| {
+        let has_countries = CHART_COUNTRIES.iter().any(|(_, _, of)| *of == continent);
+        has_countries.then(|| Entry::folder(Node::ChartGroup { continent }, tr(name)))
+    });
+    std::iter::once(global).chain(continents).collect()
 }
 
-/// Os países do "Em alta": o mundo todo primeiro e depois cada país da lista dada.
-pub fn chart_countries(regions: Vec<(String, String)>) -> Vec<Entry> {
-    let global = Entry::folder(Node::ChartCountry { code: GLOBAL_CHARTS.to_owned() }, tr("Global"));
-    let country = |(code, name): (String, String)| Entry::folder(Node::ChartCountry { code }, name);
-    std::iter::once(global).chain(regions.into_iter().map(country)).collect()
+/// Os países de um continente do "Em alta".
+pub fn chart_countries(continent: usize) -> Vec<Entry> {
+    let of_continent = CHART_COUNTRIES.iter().filter(|(_, _, of)| *of == continent);
+    of_continent.map(|(code, name, _)| Entry::folder(Node::ChartCountry { code: (*code).to_owned() }, tr(name))).collect()
 }
 
 /// As partes de um canal.
@@ -427,18 +516,55 @@ fn parse_moods(answer: &Value) -> Vec<(String, Vec<(String, String)>)> {
     sections(answer).iter().filter_map(read).collect()
 }
 
-/// As categorias de moods e gêneros; com mais de uma seção, o nome dela vai ao lado.
+/// As categorias de uma seção de moods e gêneros, como pastas.
+fn mood_categories(categories: &[(String, String)]) -> Vec<Entry> {
+    let category = |(title, params): &(String, String)| {
+        Entry::folder(Node::MoodCategory { params: params.clone() }, title.clone())
+    };
+    categories.iter().map(category).collect()
+}
+
+/// Moods e gêneros: com uma seção só, as categorias dela; com várias, uma pasta para cada seção.
 fn mood_entries(answer: &Value) -> Vec<Entry> {
-    let groups = parse_moods(answer);
-    let several = groups.len() > 1;
-    let mut entries = Vec::new();
-    for (section, categories) in groups {
-        for (title, params) in categories {
-            let detail = if several { section.clone() } else { String::new() };
-            entries.push(Entry::Folder { node: Node::MoodCategory { params }, title, detail });
-        }
+    let mut groups = parse_moods(answer);
+    if groups.len() == 1 {
+        return mood_categories(&groups.remove(0).1);
     }
-    entries
+    let section = |(title, categories): (String, Vec<(String, String)>)| {
+        let title = if title.is_empty() { tr("Categorias") } else { title };
+        Entry::folder(Node::MoodSection { categories }, title)
+    };
+    groups.into_iter().map(section).collect()
+}
+
+/// Quantas fileiras o início do YouTube Music junta, páginas de continuação incluídas.
+const HOME_ROWS: usize = 30;
+/// Quantas páginas de continuação se pedem, no máximo, para juntá-las.
+const HOME_CONTINUATIONS: usize = 6;
+
+/// O código da página seguinte de uma lista de seções do YouTube Music.
+fn section_continuation(list: &Value) -> Option<String> {
+    let token = list.pointer("/continuations/0/nextContinuationData/continuation")?.as_str()?;
+    Some(token.to_owned())
+}
+
+/// As fileiras do início do YouTube Music, seguindo as páginas de continuação até juntar as
+/// que a versão em Python junta. Se uma página seguinte falha, ficam as que já vieram.
+fn music_home(account: Option<&Account>) -> Result<Vec<Found>, String> {
+    let body = json!({ "browseId": "FEmusic_home" });
+    let answer = browse(body.clone(), account)?;
+    let mut rows = music::parse_artist(&answer);
+    let mut next = music::first(&answer, "sectionListRenderer").and_then(section_continuation);
+    for _ in 0..HOME_CONTINUATIONS {
+        let Some(token) = next.take().filter(|_| rows.len() < HOME_ROWS) else { break };
+        let query = [("ctoken", token.as_str()), ("continuation", token.as_str())];
+        let Ok(answer) = music::public_request("browse", body.clone(), &query, account) else { break };
+        let Some(list) = answer.pointer("/continuationContents/sectionListContinuation") else { break };
+        let sections = list.get("contents").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
+        rows.extend(music::parse_section_rows(sections));
+        next = section_continuation(list);
+    }
+    Ok(rows)
 }
 
 /// Uma página de `node`. `Node::Charts` é montado pela aba, que sabe os países.
@@ -461,11 +587,12 @@ pub fn load(node: &Node, start: usize, account: Option<&Account>, locale: &Local
         Node::ChannelSearch { channel, text, .. } => {
             ask("channel_search", json!({ "channel_id": channel, "query": text }), start, account, locale)
         }
-        Node::MusicHome => {
-            let answer = browse(json!({ "browseId": "FEmusic_home" }), account)?;
-            Ok(music_entries(music::parse_artist(&answer)))
-        }
-        Node::Charts => Ok(Page::whole(Vec::new())),
+        Node::MusicHome => Ok(music_entries(music_home(account)?)),
+        // O que as pastas "YouTube" e "YouTube Music" reúnem depende da conta e das outras partes
+        // do KeyTube: quem monta a lista é a aba.
+        Node::GroupYoutube | Node::GroupMusic => Ok(Page::whole(Vec::new())),
+        Node::Charts => Ok(Page::whole(chart_groups())),
+        Node::ChartGroup { continent } => Ok(Page::whole(chart_countries(*continent))),
         Node::ChartCountry { code } => {
             let body = json!({ "browseId": "FEmusic_charts", "formData": { "selectedValues": [code] } });
             Ok(music_entries(parse_shelves(&browse(body, account)?)))
@@ -474,6 +601,7 @@ pub fn load(node: &Node, start: usize, account: Option<&Account>, locale: &Local
             let answer = browse(json!({ "browseId": "FEmusic_moods_and_genres" }), account)?;
             Ok(Page::whole(mood_entries(&answer)))
         }
+        Node::MoodSection { categories } => Ok(Page::whole(mood_categories(categories))),
         Node::MoodCategory { params } => {
             let body = json!({ "browseId": "FEmusic_moods_and_genres_category", "params": params });
             Ok(music_entries(parse_shelves(&browse(body, account)?)))
@@ -623,37 +751,51 @@ mod tests {
         assert_eq!(section.channel(), Some(("UC1", "Canal")));
     }
 
-    #[test]
-    fn the_account_folders_come_in_the_python_order() {
-        let titles: Vec<String> = youtube_folders()
-            .into_iter()
-            .filter_map(|entry| if let Entry::Folder { title, .. } = entry { Some(title) } else { None })
-            .collect();
-        assert_eq!(
-            titles,
-            [
-                "Recomendados do YouTube",
-                "Assistir mais tarde",
-                "Vídeos curtidos do YouTube",
-                "Histórico do YouTube",
-                "Shorts"
-            ]
-        );
-        assert_eq!(public_folders().len(), 2);
+    fn folder_titles(entries: Vec<Entry>) -> Vec<String> {
+        entries.into_iter().filter_map(|entry| if let Entry::Folder { title, .. } = entry { Some(title) } else { None }).collect()
     }
 
     #[test]
-    fn the_charts_start_with_the_world_and_name_the_level() {
-        let countries = chart_countries(vec![("BR".into(), "Brasil".into())]);
-        let Some(Entry::Folder { node: Node::ChartCountry { code }, title, .. }) = countries.first() else {
+    fn the_home_has_the_two_services_and_what_both_share() {
+        assert_eq!(folder_titles(home_folders()), ["YouTube", "YouTube Music", "Em alta", "Moods e gêneros"]);
+        let nodes: Vec<Node> = home_folders()
+            .into_iter()
+            .filter_map(|entry| if let Entry::Folder { node, .. } = entry { Some(node) } else { None })
+            .collect();
+        assert_eq!(nodes, [Node::GroupYoutube, Node::GroupMusic, Node::Charts, Node::Moods]);
+        assert!(!Node::GroupYoutube.needs_account() && !Node::GroupMusic.needs_account());
+    }
+
+    #[test]
+    fn the_charts_start_with_the_world_and_then_the_continents() {
+        let groups = chart_groups();
+        let Some(Entry::Folder { node: Node::ChartCountry { code }, title, .. }) = groups.first() else {
             panic!("sem o mundo")
         };
         assert_eq!((code.as_str(), title.as_str()), (GLOBAL_CHARTS, "Global"));
-        assert_eq!(countries.len(), 2);
+        assert_eq!(
+            folder_titles(groups),
+            ["Global", "América do Sul", "América do Norte e Central", "Europa", "Ásia", "África", "Oceania"]
+        );
+        let south = folder_titles(chart_countries(0));
+        assert_eq!(south.first().map(String::as_str), Some("Brasil"));
+        assert_eq!(south.len(), 9);
+        let total: usize = (0..CONTINENTS.len()).map(|continent| chart_countries(continent).len()).sum();
+        assert_eq!(total, CHART_COUNTRIES.len());
+        assert!(CHART_COUNTRIES.iter().all(|(_, _, continent)| *continent < CONTINENTS.len()));
+    }
+
+    #[test]
+    fn the_levels_of_the_charts_and_moods_are_named_by_their_row() {
         assert_eq!(level_title(&Node::ChartCountry { code: GLOBAL_CHARTS.into() }, "Global"), "Em alta — Global");
         assert_eq!(level_title(&Node::ChartCountry { code: "BR".into() }, "Brasil"), "Em alta em Brasil");
+        assert_eq!(level_title(&Node::ChartGroup { continent: 2 }, "Europa"), "Em alta — Europa");
         assert_eq!(level_title(&Node::MoodCategory { params: "p".into() }, "Treino"), "Moods e gêneros — Treino");
+        assert_eq!(level_title(&Node::MoodSection { categories: Vec::new() }, "Gêneros"), "Moods e gêneros — Gêneros");
         assert_eq!(level_title(&Node::Shorts, "Shorts"), "Shorts");
+        assert_eq!(level_title(&Node::Channel { id: "UC1".into(), title: "Mundo".into() }, "Mundo"), "Canal Mundo");
+        let streams = Node::Section { channel: "UC1".into(), title: "Mundo".into(), section: Section::Streams };
+        assert_eq!(level_title(&streams, "Ao vivo"), "Canal Mundo — Ao vivo");
     }
 
     fn tile(title: &str, browse_id: &str) -> Value {
@@ -698,7 +840,7 @@ mod tests {
     }
 
     #[test]
-    fn moods_are_listed_with_their_section_only_when_there_are_several() {
+    fn moods_are_listed_by_section_only_when_there_are_several() {
         let one = json!({ "contents": { "sectionListRenderer": { "contents": [
             mood_section("Moods e momentos", vec![mood_button("Treino", "p1"), mood_button("Relaxar", "p2")]),
         ] } } });
@@ -712,7 +854,15 @@ mod tests {
         ] } } });
         let entries = mood_entries(&two);
         assert_eq!(entries.len(), 2);
-        assert!(matches!(&entries[1], Entry::Folder { title, detail, .. } if title == "Rock" && detail == "Gêneros"));
+        assert!(matches!(&entries[1], Entry::Folder { node: Node::MoodSection { categories }, title, .. }
+            if title == "Gêneros" && categories == &[("Rock".to_owned(), "p3".to_owned())]));
         assert!(mood_entries(&json!({})).is_empty());
+    }
+
+    #[test]
+    fn the_home_of_the_music_follows_its_continuation() {
+        let list = json!({ "continuations": [{ "nextContinuationData": { "continuation": "mais" } }] });
+        assert_eq!(section_continuation(&list).as_deref(), Some("mais"));
+        assert_eq!(section_continuation(&json!({})), None);
     }
 }

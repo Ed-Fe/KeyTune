@@ -188,7 +188,7 @@ impl Item {
                 Some((folder.clone(), title))
             }
             Self::Show(show) => Some((Folder::Show(show.clone()), show.title.clone())),
-            Self::Live(entry) => entry.opens().map(|(folder, title)| (Folder::Live(folder), title)),
+            Self::Live(entry) => entry.opens(),
             _ => None,
         }
     }
@@ -429,14 +429,62 @@ fn load(folder: &Folder, start: usize, token: Option<&Token>, local: &Local) -> 
         }
         Folder::Found(items) => Page::whole(items.iter().cloned().map(Item::found).collect()),
         Folder::Live(folder) => yt_live_tab::load(folder, start, local.account.as_deref())?,
-        Folder::Yt(Node::Charts) => {
-            Page::whole(yt_discover::chart_countries(regions()).into_iter().map(Item::yt).collect())
-        }
+        Folder::Yt(Node::Channel { id, title }) => Page::whole(yt_live_tab::channel_rows(id, title)),
+        Folder::Yt(Node::GroupYoutube) => Page::whole(youtube_group(local.account.is_some())),
+        Folder::Yt(Node::GroupMusic) => Page::whole(music_group(local.account.is_some())),
         Folder::Yt(node) => {
             let page = yt_discover::load(node, start, local.account.as_deref(), &local.locale)?;
             map(page, Item::yt)
         }
     })
+}
+
+/// O que a pasta "YouTube" reúne. Sem a conta, só a linha de conectar toma o lugar das pastas.
+fn youtube_group(connected: bool) -> Vec<Item> {
+    if !connected {
+        return vec![Item::Connect];
+    }
+    let folder = |node, title: &str| Item::yt(Entry::folder(node, tr(title)));
+    let mut items = vec![
+        folder(Node::HomeFeed, "Recomendados do YouTube"),
+        folder(Node::WatchLater, "Assistir mais tarde"),
+        folder(Node::LikedVideos, "Vídeos curtidos do YouTube"),
+        folder(Node::WatchHistory, "Histórico do YouTube"),
+    ];
+    // Vídeos das inscrições e Canais inscritos, depois Shorts e só então Notificações.
+    let mut live = yt_live_tab::home_items().into_iter();
+    items.extend(live.by_ref().take(2));
+    items.push(folder(Node::Shorts, "Shorts"));
+    items.extend(live);
+    items
+}
+
+/// O que a pasta "YouTube Music" reúne. A primeira não pede conta; sem ela, as da conta dão lugar à
+/// linha de conectar.
+fn music_group(connected: bool) -> Vec<Item> {
+    let mut items = vec![Item::yt(yt_discover::music_home_folder())];
+    if !connected {
+        items.push(Item::Connect);
+        return items;
+    }
+    let folder = |folder, title: &str| Item::folder(folder, tr(title), "");
+    items.extend([
+        folder(Folder::AccountPlaylists, "Suas playlists e mixes"),
+        folder(Folder::Tracks(List::Liked), "Curtidas"),
+        folder(Folder::Tracks(List::History), "Histórico do YouTube Music"),
+    ]);
+    items
+}
+
+/// Se a lista é uma das pastas "YouTube" ou "YouTube Music" do início.
+fn is_group(folder: Option<&Folder>) -> bool {
+    matches!(folder, Some(Folder::Yt(Node::GroupYoutube | Node::GroupMusic)))
+}
+
+/// Onde o foco vai quando a conta entra ou sai e as linhas de uma pasta mudam: a primeira linha
+/// que entrou, ou a primeira.
+fn first_added(before: &[String], after: &[String]) -> usize {
+    after.iter().position(|id| !before.contains(id)).unwrap_or(0)
 }
 
 /// Uma lista da pilha. A primeira é o início, sem pasta.
@@ -616,20 +664,9 @@ impl App {
                     item(Folder::PodcastCountries, "Países"),
                 ]
             }
-            Kind::Youtube if self.account().is_none() => {
-                let public = [yt_discover::music_home_folder()].into_iter().chain(yt_discover::public_folders());
-                [Item::Connect].into_iter().chain(public.map(Item::yt)).collect()
-            }
-            Kind::Youtube => {
-                let account = yt_discover::youtube_folders().into_iter().map(Item::yt);
-                let library = [
-                    item(Folder::AccountPlaylists, "Playlists do YouTube Music"),
-                    item(Folder::Tracks(List::Liked), "Curtidas"),
-                    item(Folder::Tracks(List::History), "Histórico do YouTube Music"),
-                ];
-                let public = [yt_discover::music_home_folder()].into_iter().chain(yt_discover::public_folders());
-                account.chain(library).chain(yt_live_tab::home_items()).chain(public.map(Item::yt)).collect()
-            }
+            // As duas pastas dos serviços, o "Em alta" e os moods, como na versão em Python: o que
+            // depende da conta fica dentro das pastas dos serviços.
+            Kind::Youtube => yt_discover::home_folders().into_iter().map(Item::yt).collect(),
         }
     }
 
@@ -792,6 +829,7 @@ impl App {
     fn refresh_local(self: &Rc<Self>, screen: &Rc<Screen>) {
         let screen = screen.clone();
         self.read_local(move |app, local| {
+            let mut moved = false;
             {
                 let mut levels = screen.levels.borrow_mut();
                 for level in levels.iter_mut() {
@@ -808,12 +846,33 @@ impl App {
                                 level.items = page.items;
                             }
                         }
+                        Some(Folder::Yt(group @ (Node::GroupYoutube | Node::GroupMusic))) => {
+                            let connected = local.account.is_some();
+                            let items = match group {
+                                Node::GroupYoutube => youtube_group(connected),
+                                _ => music_group(connected),
+                            };
+                            let (before, after): (Vec<String>, Vec<String>) =
+                                (level.items.iter().map(Item::id).collect(), items.iter().map(Item::id).collect());
+                            if before != after {
+                                level.selected = first_added(&before, &after);
+                                moved = true;
+                            }
+                            level.items = items;
+                        }
                         Some(_) => {}
                     }
                 }
             }
             screen.local.replace(local);
+            // A conta entrou ou saiu com a pasta à vista: o foco vai para a linha nova.
+            let moved_to = moved.then(|| screen.levels.borrow().last().map(|level| level.selected)).flatten();
             app.keep_selection(&screen);
+            if let (Some(row), Some(level)) = (moved_to, screen.levels.borrow_mut().last_mut())
+                && is_group(level.folder.as_ref())
+            {
+                level.selected = row;
+            }
             app.show_level(&screen);
         });
     }
@@ -825,7 +884,9 @@ impl App {
             // O pedido em curso era da conta anterior.
             screen.ticket.set(screen.ticket.get() + 1);
             screen.loading.set(false);
-            screen.levels.borrow_mut().truncate(1);
+            // Uma pasta "YouTube" ou "YouTube Music" à vista fica, com as linhas da conta nova.
+            let keep = if screen.levels.borrow().get(1).is_some_and(|level| is_group(level.folder.as_ref())) { 2 } else { 1 };
+            screen.levels.borrow_mut().truncate(keep);
             self.refresh_local(&screen);
         }
     }
@@ -1758,6 +1819,21 @@ fn opml_wildcard() -> String {
 
 /// "Países: 200 itens."
 fn summary(level: &Level, with_hint: bool) -> String {
+    // A linha de conectar não conta: o resumo diz o que falta.
+    if level.items.contains(&Item::Connect) {
+        match level.folder {
+            Some(Folder::Yt(Node::GroupYoutube)) => {
+                return tr!("{title}: conecte a conta do YouTube para ver as pastas dela.", title = level.title);
+            }
+            Some(Folder::Yt(Node::GroupMusic)) => {
+                return tr!(
+                    "{title}: conecte a conta do YouTube para ver as suas playlists, as curtidas e o histórico.",
+                    title = level.title
+                );
+            }
+            _ => {}
+        }
+    }
     let count = level.items.len();
     if count == 0 {
         return tr!("{title}: nenhum item.", title = level.title);
@@ -1804,5 +1880,73 @@ mod tests {
         local.episodes.insert(episode.key(), 30_000);
         assert_eq!(item.label(&local, true), "Ep — 1:05 — parou em 0:30");
         assert!(regions().len() > 50);
+    }
+
+    fn labels(items: &[Item]) -> Vec<String> {
+        items.iter().map(|item| item.label(&Local::default(), false)).collect()
+    }
+
+    #[test]
+    fn the_home_of_the_keytube_has_the_four_python_rows() {
+        let home: Vec<Item> = yt_discover::home_folders().into_iter().map(Item::yt).collect();
+        assert_eq!(labels(&home), ["YouTube", "YouTube Music", "Em alta", "Moods e gêneros"]);
+    }
+
+    #[test]
+    fn the_youtube_group_follows_the_python_order() {
+        assert_eq!(
+            labels(&youtube_group(true)),
+            [
+                "Recomendados do YouTube",
+                "Assistir mais tarde",
+                "Vídeos curtidos do YouTube",
+                "Histórico do YouTube",
+                "Vídeos das inscrições",
+                "Canais inscritos",
+                "Shorts",
+                "Notificações",
+            ]
+        );
+        assert_eq!(youtube_group(false), [Item::Connect]);
+    }
+
+    #[test]
+    fn the_music_group_keeps_its_public_row_and_swaps_the_account_ones() {
+        assert_eq!(
+            labels(&music_group(true)),
+            ["Para você no YouTube Music", "Suas playlists e mixes", "Curtidas", "Histórico do YouTube Music"]
+        );
+        assert_eq!(labels(&music_group(false)), ["Para você no YouTube Music", "Conectar conta do YouTube..."]);
+    }
+
+    #[test]
+    fn a_group_without_the_account_says_what_is_missing() {
+        let level = |node, items| Level {
+            title: "YouTube".to_owned(),
+            folder: Some(Folder::Yt(node)),
+            items,
+            ..Level::default()
+        };
+        assert_eq!(
+            summary(&level(Node::GroupYoutube, youtube_group(false)), false),
+            "YouTube: conecte a conta do YouTube para ver as pastas dela."
+        );
+        assert_eq!(
+            summary(&level(Node::GroupMusic, music_group(false)), false),
+            "YouTube: conecte a conta do YouTube para ver as suas playlists, as curtidas e o histórico."
+        );
+        assert_eq!(summary(&level(Node::GroupYoutube, youtube_group(true)), false), "YouTube: 8 itens.");
+    }
+
+    #[test]
+    fn the_focus_goes_to_the_first_row_that_came_in() {
+        let ids = |items: Vec<Item>| items.iter().map(Item::id).collect::<Vec<_>>();
+        let (out, connected) = (ids(music_group(false)), ids(music_group(true)));
+        assert_eq!(first_added(&out, &connected), 1);
+        assert_eq!(first_added(&connected, &out), 1);
+        assert_eq!(first_added(&out, &out), 0);
+        assert!(is_group(Some(&Folder::Yt(Node::GroupMusic))));
+        assert!(!is_group(Some(&Folder::Yt(Node::Charts))));
+        assert!(!is_group(None));
     }
 }
