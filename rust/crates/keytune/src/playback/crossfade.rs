@@ -5,11 +5,12 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
+use keytune_audio::Deck;
 use keytune_core::constants::{MAX_CROSSFADE_SECONDS, REPEAT_ALL, REPEAT_ONE, REPEAT_STOP};
 use keytune_core::playlist::Direction;
 use keytune_net::{podcasts, radio};
 
-use super::{CROSSFADE_HEADROOM_MS, media_for};
+use super::media_for;
 use crate::app::{App, Attempt, SleepTimer, State};
 
 /// Quanto se espera a faixa seguinte abrir antes de tocá-la sem passagem.
@@ -19,6 +20,12 @@ const YOUTUBE_MUSIC_TIMEOUT: Duration = Duration::from_secs(15);
 const YOUTUBE_MUSIC_ENDED_TIMEOUT: Duration = Duration::from_secs(20);
 /// A seguinte só é aberta antes da hora quando faltam até tantos milissegundos para o fim.
 const PRELOAD_LEAD_MS: i64 = 60_000;
+/// Mesmo com a faixa atual toda no cache, a seguinte só abre quando faltam até tantos
+/// milissegundos: numa faixa longa, não deixa outra mídia aberta e parada por muito tempo.
+const PRELOAD_CACHED_LEAD_MS: i64 = 300_000;
+/// Tempo mínimo de reprodução da faixa atual antes de abrir a seguinte com ela já no cache:
+/// não disputa a rede com o primeiro pedaço dela.
+const PRELOAD_MIN_ELAPSED_MS: i64 = 3_000;
 /// Folga mínima entre a abertura da seguinte e o começo da passagem.
 const PRELOAD_MARGIN_MS: i64 = 2_000;
 
@@ -26,6 +33,17 @@ const PRELOAD_MARGIN_MS: i64 = 2_000;
 /// zero ao máximo.
 pub(super) fn crossfade_ms(own: Option<i64>, preferred: i64) -> i64 {
     own.unwrap_or(preferred).clamp(0, MAX_CROSSFADE_SECONDS) * 1000
+}
+
+/// Folga para abrir a faixa seguinte antes de a passagem começar: metade da duração dela,
+/// de 0,3 s a 1,2 s; sem passagem, nenhuma (`_crossfade_startup_headroom_ms` do Python).
+pub(crate) fn startup_headroom_ms(crossfade_ms: i64) -> i64 {
+    if crossfade_ms <= 0 { 0 } else { (crossfade_ms / 2).clamp(300, 1200) }
+}
+
+/// Quanto antes do fim da faixa a passagem comum começa: a duração dela mais a folga.
+pub(super) fn crossfade_window_ms(crossfade_ms: i64) -> i64 {
+    crossfade_ms + startup_headroom_ms(crossfade_ms)
 }
 
 /// O endereço é do YouTube ou do YouTube Music.
@@ -63,9 +81,42 @@ pub(super) fn is_audio_track(path: &str) -> bool {
     keytune_core::media::is_audio(path)
 }
 
-/// Já é hora de abrir a seguinte: perto do fim, mas com folga antes de a passagem começar.
-pub(super) fn preload_window_is_open(remaining_ms: i64, crossfade_ms: i64) -> bool {
-    remaining_ms > crossfade_ms + CROSSFADE_HEADROOM_MS + PRELOAD_MARGIN_MS && remaining_ms <= PRELOAD_LEAD_MS
+/// Se já é hora de abrir a faixa seguinte (`_preload_time_window_is_open` do Python).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum PreloadWindow {
+    /// Ainda não, ou tarde demais para a abertura caber antes da passagem.
+    Closed,
+    /// Perto do fim, ou com a faixa atual toda no cache: abre agora.
+    Open,
+    /// A faixa atual pode já estar toda no cache, o que abriria a janela: vale perguntar ao MPV.
+    AskCache,
+}
+
+/// A janela de abrir a seguinte antes da hora: do fim até 60 s antes, com folga antes de a
+/// passagem começar; e, se a faixa atual já está toda no cache (a rede está livre), até 300 s
+/// antes, depois dos 3 primeiros segundos dela.
+pub(super) fn preload_window(
+    remaining_ms: i64,
+    crossfade_ms: i64,
+    position_ms: i64,
+    fully_cached: bool,
+) -> PreloadWindow {
+    if remaining_ms <= crossfade_window_ms(crossfade_ms) + PRELOAD_MARGIN_MS {
+        return PreloadWindow::Closed;
+    }
+    if remaining_ms <= PRELOAD_LEAD_MS {
+        return PreloadWindow::Open;
+    }
+    if remaining_ms > PRELOAD_CACHED_LEAD_MS || position_ms < PRELOAD_MIN_ELAPSED_MS {
+        return PreloadWindow::Closed;
+    }
+    if fully_cached { PreloadWindow::Open } else { PreloadWindow::AskCache }
+}
+
+/// A passagem pedida esperou mais do que o limite: abrindo a faixa ou, na do AutoDJ, a hora
+/// marcada (`_tick_crossfade` do Python, que conta desde o pedido, seja qual for a espera).
+pub(super) fn pending_is_late(age: Duration, path: &str, outgoing_ended: bool) -> bool {
+    age > pending_timeout(path, outgoing_ended)
 }
 
 /// O que decide se a faixa seguinte vale abrir antes da hora.
@@ -119,6 +170,10 @@ fn preload_target(state: &State) -> Option<(String, usize)> {
         current,
         next: &next,
     };
+    // Um capítulo escolhido começa no ponto dele, sem a faixa aberta do começo.
+    if crate::yt_resume::chapter_pending(&next) {
+        return None;
+    }
     // O endereço de um vídeo ainda teria de ser localizado.
     (worth_preloading(&outlook) && media_for(&next).is_some()).then(|| (next, state.playing_tab))
 }
@@ -128,10 +183,9 @@ impl App {
     pub(super) fn check_pending_crossfade(self: &Rc<Self>) {
         let late = {
             let state = self.state.borrow();
-            let Some(deck) = &state.deck else { return };
-            let Some(age) = deck.pending_age().filter(|_| deck.pending_is_opening()) else { return };
+            let Some(age) = state.deck.as_ref().and_then(Deck::pending_age) else { return };
             let path = state.playing().current_path().unwrap_or_default();
-            age > pending_timeout(path, state.player().ended)
+            pending_is_late(age, path, state.player().ended)
         };
         if late {
             log::warn!("Crossfade: the next track did not open in time; playing it without a transition.");
@@ -164,7 +218,7 @@ impl App {
         let current = state.playing().current_path().unwrap_or_default().to_owned();
         let has_media = state.player().path.is_some();
         let player = state.player();
-        let remaining = player.duration_ms.zip(player.position_ms).map(|(total, position)| total - position);
+        let times = player.duration_ms.zip(player.position_ms).map(|(total, position)| (total - position, position));
         let duration = crossfade_ms(state.playing().autodj.crossfade_seconds, state.settings.int("crossfade_seconds"));
         let Some(deck) = &mut state.deck else { return };
         if let Some((path, owner)) = deck.preload_target().map(|(path, owner)| (path.to_owned(), owner)) {
@@ -177,14 +231,19 @@ impl App {
             return;
         }
         let Some((next, tab)) = target else { return };
-        if !remaining.is_some_and(|remaining| preload_window_is_open(remaining, duration))
-            || deck.preload_is_blocked(&current, &next)
-            || self.editing_tags.get()
-        {
+        let Some((remaining, position)) = times else { return };
+        if deck.preload_is_blocked(&current, &next) || self.editing_tags.get() {
             return;
         }
-        if let Some(media) = media_for(&next) {
-            deck.preload(media, tab);
+        match preload_window(remaining, duration, position, player.fully_cached) {
+            PreloadWindow::Closed => {}
+            // A resposta do MPV chega a tempo de a próxima volta (meio segundo) já a ler.
+            PreloadWindow::AskCache => deck.probe_cache(),
+            PreloadWindow::Open => {
+                if let Some(media) = media_for(&next) {
+                    deck.preload(media, tab);
+                }
+            }
         }
     }
 
@@ -256,14 +315,60 @@ mod tests {
     }
 
     #[test]
+    fn the_headroom_is_half_the_crossfade_between_a_third_and_one_and_a_fifth_seconds() {
+        // `max(300, min(1200, duration_ms // 2))` do Python; sem passagem, nenhuma folga.
+        assert_eq!(startup_headroom_ms(0), 0);
+        assert_eq!(startup_headroom_ms(-5), 0);
+        assert_eq!(startup_headroom_ms(400), 300);
+        assert_eq!(startup_headroom_ms(1000), 500);
+        assert_eq!(startup_headroom_ms(2401), 1200);
+        assert_eq!(startup_headroom_ms(4000), 1200);
+        assert_eq!(startup_headroom_ms(MAX_CROSSFADE_SECONDS * 1000), 1200);
+        assert_eq!(crossfade_window_ms(4000), 5200);
+        assert_eq!(crossfade_window_ms(1000), 1500);
+    }
+
+    #[test]
     fn the_preload_window_opens_a_minute_before_the_end_and_closes_before_the_crossfade() {
-        // Crossfade de 4 s: janela de 4 s + 1,5 s de folga, e 2 s de margem.
-        assert!(!preload_window_is_open(120_000, 4000), "cedo demais");
-        assert!(!preload_window_is_open(60_001, 4000));
-        assert!(preload_window_is_open(60_000, 4000));
-        assert!(preload_window_is_open(7_600, 4000));
-        assert!(!preload_window_is_open(7_500, 4000), "não dá tempo de abrir");
-        assert!(!preload_window_is_open(3_000, 4000));
+        // Crossfade de 4 s: janela de 4 s + 1,2 s de folga, e 2 s de margem.
+        let window = |remaining| preload_window(remaining, 4000, 30_000, false);
+        assert_eq!(window(60_000), PreloadWindow::Open);
+        assert_eq!(window(7_201), PreloadWindow::Open);
+        assert_eq!(window(7_200), PreloadWindow::Closed, "não dá tempo de abrir");
+        assert_eq!(window(3_000), PreloadWindow::Closed);
+        // Uma passagem curta deixa a janela ir mais perto do fim: 1 s + 0,5 s + 2 s.
+        assert_eq!(preload_window(3_501, 1000, 30_000, false), PreloadWindow::Open);
+        assert_eq!(preload_window(3_500, 1000, 30_000, false), PreloadWindow::Closed);
+    }
+
+    #[test]
+    fn a_fully_cached_track_opens_the_next_one_up_to_five_minutes_early() {
+        let window = |remaining, position, cached| preload_window(remaining, 4000, position, cached);
+        // Sem o cache completo, só no último minuto; com ele, até 300 s do fim.
+        assert_eq!(window(120_000, 30_000, false), PreloadWindow::AskCache);
+        assert_eq!(window(120_000, 30_000, true), PreloadWindow::Open);
+        assert_eq!(window(300_000, 30_000, true), PreloadWindow::Open);
+        assert_eq!(window(300_001, 30_000, true), PreloadWindow::Closed, "ainda longe demais");
+        assert_eq!(window(300_001, 30_000, false), PreloadWindow::Closed, "nem se pergunta ao MPV");
+        // Nos 3 primeiros segundos a faixa atual ainda disputa a rede com o primeiro pedaço.
+        assert_eq!(window(120_000, 2_999, true), PreloadWindow::Closed);
+        assert_eq!(window(120_000, 3_000, true), PreloadWindow::Open);
+        // Dentro do último minuto o cache não faz diferença.
+        assert_eq!(window(50_000, 1_000, false), PreloadWindow::Open);
+        assert_eq!(window(7_000, 100_000, true), PreloadWindow::Closed);
+    }
+
+    #[test]
+    fn a_pending_transition_times_out_whatever_it_is_waiting_for() {
+        let second = Duration::from_secs(1);
+        // Abrindo a faixa ou esperando a hora marcada da mistura do AutoDJ, a conta é a mesma.
+        assert!(!pending_is_late(second * 5, "C:/musicas/b.mp3", false));
+        assert!(pending_is_late(second * 6, "C:/musicas/b.mp3", false));
+        assert!(!pending_is_late(second * 15, "https://music.youtube.com/watch?v=abc", false));
+        assert!(pending_is_late(second * 16, "https://music.youtube.com/watch?v=abc", false));
+        // A faixa que sai já acabou: o YouTube Music ganha mais tempo.
+        assert!(!pending_is_late(second * 20, "https://music.youtube.com/watch?v=abc", true));
+        assert!(pending_is_late(second * 21, "https://music.youtube.com/watch?v=abc", true));
     }
 
     #[test]

@@ -14,8 +14,6 @@ use crate::app::App;
 const MARGIN_MS: i64 = 4000;
 /// A mistura do AutoDJ que ainda não tem plano pode ir até 30 s.
 const UNPLANNED_MIX_MS: i64 = 30_000;
-/// Quanto antes do fim o crossfade comum começa a abrir a faixa seguinte.
-const CROSSFADE_HEADROOM_MS: i64 = 1500;
 
 /// O que se espera no fim da faixa.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,7 +37,7 @@ pub fn upcoming(planned_start_ms: Option<i64>, autodj_enabled: bool, crossfade_m
     } else if autodj_enabled {
         Upcoming::Tail { window_ms: UNPLANNED_MIX_MS + MARGIN_MS }
     } else if crossfade_ms > 0 {
-        Upcoming::Tail { window_ms: crossfade_ms + CROSSFADE_HEADROOM_MS + MARGIN_MS }
+        Upcoming::Tail { window_ms: crossfade_ms + crate::playback::startup_headroom_ms(crossfade_ms) + MARGIN_MS }
     } else {
         Upcoming::Nothing
     }
@@ -99,7 +97,8 @@ mod tests {
     #[test]
     fn inside_the_crossfade_window_and_margin_it_is_held() {
         let upcoming = upcoming(None, false, 4000);
-        let window = 4000 + CROSSFADE_HEADROOM_MS + MARGIN_MS;
+        // Com 4 s de passagem a folga é de 1,2 s: 4000 + 1200 + 4000.
+        let window = 4000 + 1200 + MARGIN_MS;
         assert!(should_hold(upcoming, TOTAL - window + 100, TOTAL));
         assert!(!should_hold(upcoming, TOTAL - window - 100, TOTAL));
     }

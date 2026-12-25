@@ -7,7 +7,11 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
-use keytune_audio::{Deck, DeckEvent, DeviceChange, Event, Media, Mpv, Player, PlayerOptions, State, find_library};
+use std::sync::Arc;
+
+use keytune_audio::{
+    Deck, DeckEvent, DeviceChange, Event, Media, Mix, MixLevels, Mpv, Player, PlayerOptions, State, find_library,
+};
 
 const RATE: u32 = 8000;
 
@@ -289,6 +293,67 @@ fn skips_silence() {
     bench.wait(|event| *event == Event::Ended { load });
     let elapsed = start.elapsed();
     assert!(elapsed < Duration::from_secs(7), "9 s com 7 s de silêncio levaram {elapsed:?}");
+}
+
+/// Um deck com o MPV de verdade, que repassa os avisos dos dois players.
+fn real_deck() -> (Deck, Receiver<DeckEvent>) {
+    let (sender, events) = channel();
+    let folders: Vec<PathBuf> = std::env::var_os("KEYTUNE_MPV_DIR").map(PathBuf::from).into_iter().collect();
+    let deck = Deck::new(
+        move || Mpv::open(find_library(&folders).as_deref()),
+        PlayerOptions { output_device: "null".into(), ..Default::default() },
+        move |event| {
+            let _ = sender.send(event);
+        },
+    );
+    (deck, events)
+}
+
+fn wait_for(events: &Receiver<DeckEvent>, wanted: impl Fn(&DeckEvent) -> bool) {
+    let limit = Instant::now() + Duration::from_secs(15);
+    loop {
+        let left = limit.saturating_duration_since(Instant::now());
+        let event = events.recv_timeout(left).expect("o evento esperado não chegou");
+        if wanted(&event) {
+            return;
+        }
+    }
+}
+
+#[test]
+fn a_mix_waiting_for_its_hour_is_still_pending_and_keeps_aging() {
+    let Some(bench) = bench("mistura-espera") else { return };
+    let (mut deck, events) = real_deck();
+    wait_for(&events, |event| *event == DeckEvent::Ready(Ok(())));
+    let first = deck.active_slot();
+    let load = deck.load(Media::new(bench.wav("a.wav", 6.0)), 0, false);
+    wait_for(&events, |event| *event == DeckEvent::Player(first, Event::Loaded { load }));
+
+    // A mistura marcada para daqui a 4 s: a faixa que entra abre bem antes disso.
+    let mix = Mix {
+        outgoing_start_ms: 4_000,
+        outgoing_end_ms: 5_500,
+        incoming_start_ms: 0,
+        tempo_ratio: 1.0,
+        beat_ms: 500.0,
+        replaygain: false,
+        curve: Arc::new(|_| MixLevels { incoming: 0.0, outgoing: 1.0, incoming_gain_db: 0.0, filters: None }),
+    };
+    let next = deck.prepare_mix(Media::new(bench.wav("b.wav", 3.0)), mix);
+    wait_for(
+        &events,
+        |event| matches!(event, DeckEvent::Player(slot, Event::Loaded { load }) if *slot != first && *load == next),
+    );
+    // Abriu, mas a hora não chegou: a passagem segue pedida e a idade dela continua contando,
+    // para o tempo limite valer também nessa espera.
+    assert_eq!(deck.pending_load(), Some(next));
+    assert!(!deck.pending_is_opening(), "já abriu");
+    assert!(deck.has_pending_mix());
+    assert!(!deck.mix_is_due());
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(deck.pending_age().is_some_and(|age| age >= Duration::from_millis(300)));
+    deck.cancel_pending();
+    assert_eq!(deck.pending_age(), None);
 }
 
 #[test]

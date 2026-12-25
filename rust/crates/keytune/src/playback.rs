@@ -20,10 +20,10 @@ use failure::{load_failure_detail, spoken_audio_failure};
 mod crossfade;
 mod failure;
 
+pub(crate) use crossfade::startup_headroom_ms;
+
 /// Faixas seguidas que podem falhar antes de parar e avisar.
 const MAX_AUTO_SKIPS: usize = 5;
-/// Folga para abrir a faixa seguinte antes da passagem.
-const CROSSFADE_HEADROOM_MS: i64 = 1500;
 
 pub fn open_mpv() -> Result<Mpv, LoadError> {
     match find_library(&search_folders()) {
@@ -668,7 +668,7 @@ impl App {
                 || mode == REPEAT_STOP
                 || !crate::autodj::autoplays(&state)
                 || state.sleep_timer == Some(SleepTimer::EndOfTrack);
-            let too_early = total - position > duration + CROSSFADE_HEADROOM_MS;
+            let too_early = total - position > crossfade::crossfade_window_ms(duration);
             // Faixa curta demais para caber a passagem inteira.
             let too_short = total < duration * 2;
             if busy || stops_here || too_early || too_short || !player.playing || player.ab_loop.is_some() {
