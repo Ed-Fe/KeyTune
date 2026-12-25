@@ -360,3 +360,83 @@ O que ainda falta a uma pessoa conferir está nas listas abaixo, por área.
 9. No menu Exibir, confirme que não existe mais o item 'Painel de letras'.
 10. Com uma playlist de vários itens tocando, pressione Ctrl+Shift+W: confirme que o item atual sai da lista, o próximo toca e o NVDA lê 'Mídia fechada: nome. N itens na playlist.'. Numa aba avulsa, confirme que lê 'Mídia fechada.'.
 11. Abra um link do YouTube entre aspas pela linha de comando ou pelo Explorer e confirme que ele abre normalmente na instância que já está aberta.
+
+## Terceira rodada (24/12/2026): o que ainda precisa de uma pessoa
+Os itens abaixo vieram da terceira rodada de trabalho. Já foram vistos neste PC, com o NVDA: o equalizador como aba, as listas de caixas de Preferências, o menu de contexto da lista, a janela Conectar ao YouTube e a busca de podcasts. O resto, principalmente tudo o que precisa de conta do YouTube, ainda não.
+
+### Instalador, atualização e zip portátil (conferidos no CI; a pessoa confere o resultado)
+1. Rode o KeyTune-Setup.exe do artefato KeyTune-Rust-instalador-teste (sem /VERYSILENT) com o NVDA ligado e confira se a escolha de idioma, a pasta de destino e a lista de tarefas são lidas com nome e estado (marcado/desmarcado).
+2. Na lista de tarefas, marque 'Associar todos os arquivos de vídeo' e confira se o NVDA anuncia as extensões filhas como marcadas; desmarque e marque só '.mp4'.
+3. Na página final, confira se 'Iniciar o KeyTune' e 'Ler o manual do KeyTune' são lidos como caixas de seleção; marque o manual e veja se ele abre (HTML no navegador, ou Markdown se o pacote markdown faltou).
+4. Instale por cima de um KeyTune em Python 2.x com o KeyTune aberto: o instalador deve fechá-lo, e os atalhos, as associações e as preferências devem continuar iguais.
+5. Em uma pasta portátil, use 'Verificar atualizações' apontando para um repositório de teste: o NVDA deve anunciar o progresso do download, o KeyTuneUpdater deve falar as etapas e o KeyTune deve reabrir com o foco na janela principal.
+6. Desinstale em Configurações > Aplicativos e confira se o NVDA lê o fim sem janela presa e se a pasta de dados em %APPDATA%\KeyTune continua lá.
+
+### Menus acinzentados, menu de contexto da lista e barra de status
+1. Numa playlist com várias faixas, selecione uma e aperte Shift+F10 (e depois a tecla Aplicativos). O NVDA deve ler os itens na ordem: Copiar seleção, Copiar caminho da seleção, Colar, Colar sem tocar, Adicionar à Fila, Baixar seleção, Baixar playlist inteira, Converter seleção, Editar tags, itens do AutoDJ, Remover seleção, Favoritar, Avaliação, e os de YouTube Music e detalhes. Itens que não valem para a seleção não devem aparecer, e nenhum separador deve ficar sobrando no começo, no fim ou dobrado.
+2. No mesmo menu, abra Avaliação com a seta para a direita: Sem avaliação e 1 a 5 estrelas. Escolha uma e confira que o NVDA confirma a avaliação e que ela aparece na lista.
+3. Numa aba do YouTube Music conectada, selecione um vídeo e use 'Curtir no YouTube Music' e 'Não gostei no YouTube Music': o NVDA deve dizer o resultado. Numa playlist sua do YouTube Music, 'Remover da playlist do YouTube Music' deve pedir confirmação, mostrar o progresso e tirar a faixa da lista.
+4. Com uma sessão de AutoDJ ativa, o menu da lista deve ter o submenu 'Ações do AutoDJ' no fim; sem sessão, ele não aparece.
+5. Abra o menu Reprodução ou Arquivo com uma rádio ou stream tocando: 'Carregar legenda', 'Escolher legenda' e 'Converter' devem aparecer acinzentados; com um arquivo local de vídeo com legendas, devem estar habilitados. O foco não pode mudar e o NVDA não deve falar nada além do menu.
+6. Com um vídeo que tenha legenda de imagem selecionada, aperte Ctrl+Alt+G: o NVDA deve dizer 'Esta legenda é de imagem e não tem texto para ler.' Em 'Escolher legenda', a lista deve começar por 'Nenhuma' e cada item deve dizer se é de arquivo ou embutida, e 'imagem' quando for.
+7. Faça uma ação que escreva na barra de status (por exemplo mudar Aleatório ou Repetir) e confira que, depois de uns 6 segundos, a barra fica vazia. Com música tocando, 'Tocando: ...' deve ficar. Durante uma conversão ou download, a mensagem de andamento também deve ficar.
+8. Na aba Rádios, abra a lista de países, selecione outro país e abra o menu de ações: 'Definir {país} como o meu país' deve estar habilitado; para o país que já é o seu, deve estar acinzentado. Ao usar o comando, o NVDA diz '{país} definido como o seu país nas rádios online.' e, na caixa de busca, a opção de escopo passa a mostrar o novo país.
+9. Inicie uma nova rádio a partir de uma faixa do YouTube Music mais de uma vez: a segunda rádio não deve repetir as faixas da primeira.
+
+### Preferências: listas de caixas, Conectar ao YouTube e janelas de lista
+1. Preferências, aba Acessibilidade: com Tab, a lista 'Avisos que falam' deve ser uma parada só. O NVDA deve falar o nome da lista, o item em foco e 'marcado' ou 'não marcado'. Alt+A deve levar à lista.
+2. Na mesma lista: Seta para baixo e para cima andam pelos 14 itens; Espaço marca e desmarca e o NVDA fala o novo estado na hora, sem repetir o item inteiro duas vezes. Home e End vão ao primeiro e ao último item.
+3. Desmarque 'Ativar anúncios de acessibilidade': a lista 'Avisos que falam' deve ficar indisponível (o NVDA fala 'indisponível'). Marque de novo e ela volta.
+4. Grupo 'Sons de aviso': Alt+T leva à lista 'Sons que tocam', que é uma parada só do Tab, com 26 itens. Ao marcar um som, ele deve tocar no volume da tela. Desmarcar não toca.
+5. Com um som em foco: Tab leva aos botões 'Ouvir o som', 'Escolher um arquivo para o som...' e 'Voltar ao som original' (Alt+U, Alt+R e Alt+V). 'Voltar ao som original' só fica ativo se o item tem arquivo escolhido. Com 'Tocar sons de aviso' desligado, os três e a lista ficam indisponíveis.
+6. Escolher um arquivo (um WAV curto): a janela abre com o título 'Escolher o som de: ...'; depois de escolher, a tela não pode travar, o som toca, o NVDA fala 'Arquivo escolhido para o som.' e o item passa a terminar com '(arquivo escolhido)'. Aperte 'Voltar ao som original': o foco volta à lista, o som original toca e o NVDA fala 'O som voltou ao original.'.
+7. Escolha um arquivo para um som e aperte Cancelar nas Preferências: ao abrir de novo, o som deve estar como antes. Repita e aperte Salvar: ao abrir de novo, o item deve continuar com '(arquivo escolhido)' e o som deve tocar o arquivo.
+8. Aba KeyTube, grupo SponsorBlock: Alt+E leva à lista 'Categorias de trecho' (9 itens, uma parada só do Tab). Desligar o SponsorBlock deve desligar a lista e o modo. Marque e desmarque categorias, salve, abra de novo e confira.
+9. Clique com o mouse numa caixa da lista de sons e numa da lista de avisos: o estado deve mudar e (nos sons) o som marcado deve tocar uma vez.
+10. Conectar ao YouTube (menu da conta): abre uma janela só com o título 'Conectar ao YouTube'. O primeiro foco é o grupo 'Modo de conexão com o YouTube Music', com três opções (Alt+I, Alt+K, Alt+E). Ao trocar de opção, só o painel daquele modo aparece e o foco continua na opção.
+11. Modo manual: Tab passa por 'Dados copiados do navegador (opcional)' (Alt+D), pelo campo do arquivo (Alt+A), por 'Procurar...' (Alt+P) e pelo botão 'Como exportar os cookies...' (Alt+M); depois 'Conectar' (Alt+C) e 'Cancelar'. Modo do navegador do KeyTune: 'Como funciona' (Alt+F) é um campo de leitura com 5 linhas; as setas leem uma linha por vez. Modo exportar: 'Navegador' (Alt+N) é uma lista com 5 navegadores.
+12. Em 'Como exportar os cookies...', o texto deve ter 14 parágrafos (de 'O que o KeyTune precisa' até 'O passo a passo completo está no manual, na seção Conectar a conta.') e o botão 'Fechar' (Alt+F) fecha com Enter ou Esc.
+13. Conectar sem dados no modo manual deve mostrar 'Cole os dados de conexão do navegador ou selecione um arquivo válido...'. Cancelar ou Esc deve falar 'Conexão com o YouTube Music cancelada.'.
+14. Fila de reprodução (Ctrl+Shift+F para encher): a janela tem o texto 'Itens abaixo tocam antes da ordem normal, de cima para baixo.', a lista '&Itens na fila' e os botões Subir, Descer, Remover, Limpar tudo e Fechar, sem OK. Enter e Esc fecham. Delete e Alt+setas continuam valendo.
+15. Playlists inteligentes: botões Abrir (Enter abre a playlist), Nova, Editar, Remover e Fechar, com o texto 'Regras salvas. Enter abre a playlist selecionada.'. Uma janela de escolha qualquer (por exemplo, trilhas de áudio ou conversão de mídia) tem OK e Cancelar; Enter confirma e Esc cancela.
+
+### KeyTube: comentários, respostas, posts, capítulos e mixes como níveis da aba (com conta)
+1. Abra a aba KeyTube e um vídeo; no menu Ações escolha 'Ver comentários'. Confira se fala 'Abrindo Comentários de ...', depois '... N itens' sem contar a linha de escrever, e se o foco fica na lista, na linha 'Escrever um comentário...' (com conta).
+2. Num comentário, Enter deve abrir a caixa 'Comentário de {autor}' com o texto em campo somente leitura e o foco nele; Esc volta à lista, na mesma linha.
+3. Num comentário com respostas, a Seta para a direita abre 'Respostas a {autor}'; Backspace (ou Seta para a esquerda) volta, com o foco na mesma linha, sem reler a lista inteira.
+4. No menu Ações de um comentário, confira a ordem: Ler o comentário inteiro (Enter), Ver respostas, Responder, Curtir/Não gostei, Editar e Apagar (só no seu comentário), depois 'Escrever um comentário...', 'Ordenar pelos mais recentes', 'Carregar a lista inteira', Voltar e Atualizar.
+5. Com conta: curtir um comentário fala 'Comentário curtido.' e a linha muda sem o foco sair dela; apagar o seu pergunta antes (o padrão é Não), fala 'Comentário apagado.' e o foco vai para o vizinho.
+6. 'Ordenar pelos mais recentes' troca a lista no lugar e fala 'Abrindo Comentários de ..., mais recentes primeiro.'. O menu passa a oferecer 'Ordenar pelos principais'.
+7. Dentro de um canal, a linha 'Posts' fica depois de Playlists. Enter ou Seta para a direita abre 'Posts de {canal}'. Enter num post abre a caixa 'Post de {autor}' com os botões Ver comentários, Tocar o vídeo do post e Votar na enquete, quando valem. A Seta para a direita num post abre 'Comentários do post de {autor}'.
+8. Ctrl+Shift+M com um vídeo do YouTube tocando abre a aba KeyTube na lista de comentários dele, com o foco na lista.
+9. Numa notificação de comentário (com conta), a Seta para a direita abre a conversa na aba, com o comentário da notificação na frente.
+10. No menu Ações de um vídeo, 'Ver capítulos' abre 'Capítulos de {título}'. Enter num capítulo toca o vídeo a partir dele e fala 'Tocando {capítulo}.' sem 'Retomando...'. Espaço abre em nova aba, no mesmo ponto.
+11. Em 'Suas playlists e mixes' (com conta), confira se aparecem as mixes marcadas 'mix personalizada' no meio das playlists, em ordem alfabética. Abrir uma mix lista as faixas, até 200.
+12. Cole no campo do KeyTube um link de qualquer site com ?list=. Deve falar 'Carregando playlist do YouTube Music: Playlist do YouTube Music.', e depois só 'Playlist do YouTube Music carregada: {nome real}. N itens.', sem a descrição da aba em seguida.
+
+### Equalizador como aba, mistura do AutoDJ e troca de faixa
+1. Abra Equalizador pelo menu: deve falar 'Aba Equalizador.', tocar o som de aba aberta e o foco ficar no campo Preset (nunca na área do vídeo).
+2. Com a aba aberta, use o comando de abrir o equalizador de novo: deve voltar a essa mesma aba e falar 'Aba Equalizador.', sem criar outra.
+3. Aperte Tab do primeiro ao último campo: Usar um equalizador só para esta aba, Ativar equalizador, Preset, Descrição, Novo, Editar (ou Salvar cópia), Duplicar, Excluir, Efeito especial, Compressor, Normalizar volume, ReplayGain, Pular silêncio, e depois o nome da aba; Shift+Tab deve fazer o caminho inverso.
+4. Confira que cada grupo é falado ('Onde vale', 'Preset ativo', 'Efeitos', 'Resumo do preset') e que 'Aba alvo' e 'Pré-amplificação' são lidos com nome e valor.
+5. Troque o preset com as setas no campo Preset: deve falar 'Equalizador: nome. descrição', o foco não pode pular, e a descrição e os valores das bandas devem mudar sem serem lidos de novo.
+6. Com um preset embutido selecionado o botão deve se chamar 'Salvar cópia...' e Duplicar e Excluir ficarem desligados; com um preset seu, 'Editar...' e os três ligados.
+7. Fora da aba, use o comando de próximo e de anterior preset: deve falar 'nome, posição de total.' e, com o equalizador desligado, o primeiro giro deve só ligar no preset que já estava escolhido.
+8. Marque e desmarque Normalizar volume: deve falar 'Normalização de volume ligada/desligada.' seguido de 'Mídias gravadas baixo e alto tocam com volume parecido.' ou 'Cada mídia toca com o volume original.'.
+9. Marque 'Usar um equalizador só para esta aba': deve falar 'A aba X agora tem um equalizador só dela.' e desmarcar deve falar que voltou a seguir o equalizador de todas as abas.
+10. Aperte Esc na aba (e depois Ctrl+W numa nova abertura): deve fechar, falar 'Fechou Equalizador. ...' e voltar para a aba de onde veio, na lista se era onde o foco estava.
+11. Feche o programa com a aba aberta e abra de novo: a aba do equalizador não deve voltar.
+12. Abra uma playlist e a aba do equalizador, mude o preset pelo atalho de próximo preset e volte à aba: ela deve mostrar o preset novo sem tirar o foco.
+13. Toque duas faixas com mistura (crossfade) ligada e use a busca no meio da faixa durante a mistura: o som não deve ficar preso nem repetir; com o MPV ausente, a mensagem deve explicar o que falta.
+
+### Tarefas que quebram, saída do programa e foco ao fechar janelas
+1. Abra o KeyTune pela primeira vez (boas-vindas), abra o manual por dentro dela e feche com Esc ou com o botão Fechar. Confira que o foco volta para as boas-vindas, que o NVDA fala o controle certo e que não aparece mensagem de erro do wx em programa de depuração (SetFocus 0x57).
+2. Feche as boas-vindas e confira que o foco vai para a lista ou para o player da aba aberta, e que o NVDA lê o nome do controle, não só o título da janela.
+3. Abra Preferências, abra uma janela por cima dela (escolher dispositivo de áudio, componentes, qualquer diálogo ou caixa de mensagem) e feche. O NVDA deve falar o controle em que o foco voltou.
+4. Repita o teste de janela por cima de outra em: gerenciador de plugins, editor de tags, janela de download, personalizar teclado e temporizador.
+5. Com um diálogo aberto, aperte um atalho global de 'trazer o KeyTune para a frente'. Nada pode mudar de foco por baixo do diálogo e o NVDA não deve falar nada estranho.
+6. Esconda o KeyTune na bandeja e traga de volta pelo ícone e pelo atalho global: o foco deve voltar ao que estava (lista, explorador ou player).
+7. Feche o programa com música tocando e confira que ele fecha em poucos segundos, com o som de despedida, e que na próxima abertura a sessão e as configurações estão como estavam.
+8. Abra Preferências logo depois de abrir o programa e confira que a voz do anunciador escolhida continua marcada e que, ao salvar, ela não volta para Automática.
+9. Importe um arquivo OPML salvo em UTF-16 (por exemplo, exportado pelo Bloco de Notas como 'Unicode') e outro em Latin-1: os dois devem assinar os podcasts e o NVDA deve falar a quantidade assinada.
+10. Salve uma playlist e, enquanto a caixa de salvar está aberta, o título da aba deve mudar só na aba certa depois (feche outra aba antes de confirmar para provar).
