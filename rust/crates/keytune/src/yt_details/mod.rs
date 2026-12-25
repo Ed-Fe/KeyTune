@@ -67,6 +67,38 @@ pub fn video_actions(url: &str, title: &str) -> Vec<VideoAction> {
     ]
 }
 
+/// Para quem mostra canais no KeyTube: a página "Sobre" do canal `channel_id`.
+#[allow(dead_code)]
+pub fn open_channel_about(app: &Rc<App>, channel_id: &str, channel: &str) {
+    about::open(app, channel_id, channel);
+}
+
+/// Para quem mostra canais no KeyTube: os posts do canal `channel_id`, com votação nas enquetes.
+#[allow(dead_code)]
+pub fn open_channel_posts(app: &Rc<App>, channel_id: &str, channel: &str) {
+    window::open_posts(app, channel_id, channel);
+}
+
+/// Para quem mostra notificações: os comentários do vídeo, com a conversa de `linked` na frente.
+#[allow(dead_code)]
+pub fn open_comments_linked(app: &Rc<App>, url: &str, title: &str, linked: &str) {
+    window::open_comments_linked(app, url, title, linked);
+}
+
+/// As ações do menu de um item da playlist, se ele é um vídeo do YouTube: detalhes e comentários.
+pub fn playlist_actions(app: &App, path: &str) -> Vec<VideoAction> {
+    if youtube_video_id(path).is_none() {
+        return Vec::new();
+    }
+    let title = {
+        let state = app.state.borrow();
+        let playlist = &state.tabs[app.playlist_tab()].playlist;
+        playlist.index_of(path).and_then(|index| playlist.labels().get(index)).cloned().unwrap_or_default()
+    };
+    // As duas primeiras: "Ver comentários" e "Ver detalhes".
+    video_actions(path, &title).into_iter().take(2).collect()
+}
+
 /// A mídia do YouTube que está tocando.
 pub(crate) struct Media {
     pub url: String,

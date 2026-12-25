@@ -170,9 +170,22 @@ impl App {
         for (index, (_, label)) in commands.iter().enumerate() {
             menu.append(FIRST + index as i32, &tr(label), "", ItemKind::Normal);
         }
+        // Um vídeo do YouTube sozinho ganha os detalhes e os comentários.
+        const YOUTUBE: i32 = 7600;
+        let youtube = match self.selected_paths().as_slice() {
+            [path] => crate::yt_details::playlist_actions(self, path),
+            _ => Vec::new(),
+        };
+        for (index, (text, _)) in youtube.iter().enumerate() {
+            menu.append(YOUTUBE + index as i32, text, "", ItemKind::Normal);
+        }
         let app = self.clone();
         menu.on_selected(move |event| {
-            if let Some((command, _)) = usize::try_from(event.get_id() - FIRST).ok().and_then(|i| commands.get(i)) {
+            if let Some((_, open)) = usize::try_from(event.get_id() - YOUTUBE).ok().and_then(|i| youtube.get(i)) {
+                open(&app);
+            } else if let Some((command, _)) =
+                usize::try_from(event.get_id() - FIRST).ok().and_then(|i| commands.get(i))
+            {
                 app.run(command);
             }
         });

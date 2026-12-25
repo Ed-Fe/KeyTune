@@ -158,6 +158,11 @@ impl Level {
         usize::from(self.has_write_row())
     }
 
+    /// Quantas linhas a lista tem (a linha de "nenhum item" também conta).
+    pub fn row_count(&self) -> usize {
+        (self.items.len() + self.offset()).max(1)
+    }
+
     /// O que a lista mostra. Vazia, ela diz isso numa linha, para o leitor de tela não falar "desconhecido".
     pub fn rows(&self) -> Vec<String> {
         let mut rows: Vec<String> = Vec::with_capacity(self.items.len() + 1);
@@ -463,7 +468,7 @@ impl Window {
     fn play_edge_sound(&self, down: bool, held: bool) {
         let at_edge = {
             let levels = self.levels.borrow();
-            let count = levels.last().map_or(0, |level| level.rows().len());
+            let count = levels.last().map_or(0, Level::row_count);
             let edge = if down { count.saturating_sub(1) } else { 0 };
             count <= 1 || self.selected_row() == Some(edge)
         };
@@ -723,6 +728,7 @@ mod tests {
         assert!(level.has_write_row());
         let rows = level.rows();
         assert_eq!(rows.len(), 3);
+        assert_eq!(level.row_count(), 3);
         assert_eq!(rows[0], "Escrever um comentário...");
         assert!(level.is_write_row(0));
         assert!(level.item_at(0).is_none());
@@ -748,6 +754,7 @@ mod tests {
         assert_eq!(level.rows(), ["Comentários de X: nenhum item."]);
         assert!(level.item_at(0).is_none());
         assert_eq!(level.last_row(), None);
+        assert_eq!(level.row_count(), 1);
         assert_eq!(level.summary(true), "Comentários de X: nenhum item.");
     }
 
