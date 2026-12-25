@@ -2,6 +2,11 @@
 
 use std::rc::Rc;
 
+mod prepare;
+mod session;
+mod settings;
+mod text;
+
 use crate::app::App;
 
 /// Trata um comando desta parte. `false` se o comando não é dela.

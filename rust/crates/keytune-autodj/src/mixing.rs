@@ -83,14 +83,16 @@ pub fn incoming_gain_at(gain_db: f64, progress: f64) -> f64 {
     gain_db * (1.0 - smoothstep(recovery, 0.0, 1.0))
 }
 
-/// A duração da mistura em milissegundos: entre as batidas que ela cobre.
-pub fn mix_duration_ms(outgoing_start_ms: i64, outgoing_end_ms: Option<i64>, beats: i64, bpm_beat_ms: f64) -> i64 {
-    if let Some(end) = outgoing_end_ms {
-        if end > outgoing_start_ms {
-            return (end - outgoing_start_ms).clamp(500, 30_000);
-        }
+/// A duração da mistura em milissegundos: a janela marcada no plano ou, sem ela,
+/// as batidas pedidas no andamento da faixa que sai. Zero se não há como saber.
+pub fn mix_duration_ms(window: Option<(i64, i64)>, beats: i64, outgoing_bpm: f64) -> i64 {
+    if let Some((start, end)) = window.filter(|(start, end)| end > start) {
+        return (end - start).clamp(500, 30_000);
     }
-    ((beats as f64 * bpm_beat_ms).round() as i64).clamp(500, 30_000)
+    if outgoing_bpm <= 0.0 {
+        return 0;
+    }
+    ((beats as f64 * 60_000.0 / outgoing_bpm).round() as i64).clamp(500, 30_000)
 }
 
 #[cfg(test)]
@@ -153,9 +155,13 @@ mod tests {
 
     #[test]
     fn the_duration_comes_from_the_plan_or_the_beats() {
-        assert_eq!(mix_duration_ms(10_000, Some(18_000), 16, 500.0), 8_000);
-        assert_eq!(mix_duration_ms(10_000, None, 16, 500.0), 8_000);
-        assert_eq!(mix_duration_ms(10_000, Some(10_100), 8, 100.0), 500);
-        assert_eq!(mix_duration_ms(0, Some(120_000), 16, 500.0), 30_000);
+        // 120 BPM: uma batida a cada 500 ms.
+        assert_eq!(mix_duration_ms(Some((10_000, 18_000)), 16, 120.0), 8_000);
+        assert_eq!(mix_duration_ms(None, 16, 120.0), 8_000);
+        assert_eq!(mix_duration_ms(Some((10_000, 10_100)), 8, 120.0), 500);
+        assert_eq!(mix_duration_ms(Some((0, 120_000)), 16, 120.0), 30_000);
+        // Sem janela o andamento é que decide; sem andamento, não há mistura.
+        assert_eq!(mix_duration_ms(Some((10_000, 10_000)), 16, 120.0), 8_000);
+        assert_eq!(mix_duration_ms(None, 16, 0.0), 0);
     }
 }

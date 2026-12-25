@@ -9,6 +9,6 @@ mod ffi;
 mod player;
 mod silence;
 
-pub use deck::{Deck, DeckEvent, DeviceChange, Slot};
+pub use deck::{Deck, DeckEvent, DeviceChange, Mix, MixLevels, Slot};
 pub use ffi::{LoadError, Mpv, find_library};
 pub use player::{Event, Media, OutputDevice, Player, PlayerOptions, State, Track};

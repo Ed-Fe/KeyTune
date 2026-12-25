@@ -848,6 +848,7 @@ version = "3.0.0"
 dependencies = [
  "embed-manifest",
  "keytune-audio",
+ "keytune-autodj",
  "keytune-core",
  "keytune-library",
  "keytune-net",

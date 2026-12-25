@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 keytune-audio = { path = "../keytune-audio" }
+keytune-autodj = { path = "../keytune-autodj" }
 keytune-core = { path = "../keytune-core" }
 keytune-library = { path = "../keytune-library" }
 keytune-net = { path = "../keytune-net" }

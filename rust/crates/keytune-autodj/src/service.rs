@@ -51,6 +51,11 @@ impl Request {
     pub fn is_cancelled(&self) -> bool {
         self.cancel.load(Ordering::SeqCst) || self.deadline.is_some_and(|deadline| Instant::now() >= deadline)
     }
+
+    /// Alguém pediu para parar: o prazo estourado não conta.
+    pub fn was_stopped(&self) -> bool {
+        self.cancel.load(Ordering::SeqCst)
+    }
 }
 
 impl Default for Request {
@@ -244,6 +249,11 @@ mod tests {
         assert!(request.is_cancelled());
         assert!(Request::with_timeout(Duration::ZERO).is_cancelled());
         assert!(!Request::with_timeout(Duration::from_secs(60)).is_cancelled());
+        // O prazo vencido para o trabalho, mas ninguém o cancelou.
+        let late = Request::with_timeout(Duration::ZERO);
+        assert!(late.is_cancelled() && !late.was_stopped());
+        late.cancel();
+        assert!(late.was_stopped());
     }
 
     #[test]
