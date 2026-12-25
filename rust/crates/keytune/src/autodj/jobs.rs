@@ -64,6 +64,10 @@ pub fn maybe_prepare(app: &Rc<App>) {
     }
     let (tab, playing, key, paused, is_session, pair) = {
         let state = app.state.borrow();
+        // Repetindo um trecho (A-B) nada se prepara, como no Python.
+        if state.player().ab_loop.is_some() {
+            return;
+        }
         let tab = state.playing_tab;
         let Some(found) = state.tabs.get(tab) else { return };
         let playlist = &found.playlist;

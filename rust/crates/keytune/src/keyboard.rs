@@ -40,6 +40,11 @@ impl App {
         match action {
             "minimize_restore" => self.toggle_minimized(),
             "bring_to_front" => self.bring_to_front(),
+            // Com a janela escondida não há outro retorno: o volume novo é falado.
+            "volume_up" | "volume_down" => {
+                let step = self.state.borrow().settings.int("volume_step");
+                self.change_volume(if action == "volume_up" { step } else { -step }, true);
+            }
             action => self.run(action),
         }
     }

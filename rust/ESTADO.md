@@ -78,6 +78,27 @@ crossfade para vídeos do YouTube. O que sobra:
 - **Aba KeyTube e integração**: como no Python, a aba só abre com "Recursos adicionais" ligado
   em Preferências (padrão desligado); sem isso o item do menu fica indisponível e os outros
   caminhos (notificações, chat ao vivo, ir para o canal) dizem por que não abrem.
+- **Quinta rodada (25/12/2026, o que ficou para depois)**: trocar de faixa do YouTube mantém
+  a antiga tocando até o endereço da nova ser localizado (e "Não foi possível trocar de faixa;
+  a reprodução continua em {nome}."); guardar e restaurar a posição ao trocar de dispositivo
+  de áudio; a proteção do Python contra passagem entre faixas curtas (menos de duas vezes a
+  duração da passagem); a rampa do volume do anunciador ao começar a passagem; os títulos
+  resolvidos nos avisos de faixa; a rádio da internet como transmissão ao vivo (reconexão,
+  "Ao vivo: ...", tempo de escuta); "Nova volta da playlist." na passagem e no aleatório;
+  End com duração desconhecida; a marca A-B anunciada por capítulo; S no YouTube ao vivo; a
+  fala da troca de aba pelo mouse; a mensagem de Delete na faixa que toca; Alt+Subir e
+  Alt+Descer com a semântica exata do Python; a digitação para achar item; na aba KeyTube,
+  "Abrindo {título}." a mais, Shift+Enter em comentário e post, Backspace que não limpa a
+  busca, a seta para a direita em linhas de ação, o conteúdo do Shift+F10 e F5 fora de
+  podcasts; "Adicionar músicas à sessão" não lembra a pasta nem registra na biblioteca.
+- **AutoDJ, de propósito diferente do Python**: ao iniciar uma sessão com a música da
+  playlist já tocando, o Rust continua a música de onde ela está (o Python a reinicia do
+  começo, com `allow_crossfade=False`). Se a música não puder ser continuada (vídeo, mídia
+  ainda abrindo, passagem em curso), ela recomeça como no Python. Fora isso a análise e o
+  plano do Rust foram comparados com os do Python em faixas geradas (batidas, andamento,
+  entrada e saída iguais, dentro de poucas dezenas de milissegundos): com o AutoDJ ligado
+  em Preferências, qualquer playlist (não só a sessão) passa a faixa seguinte pelo ponto de
+  entrada dela, e fechar a aba da sessão não desliga o AutoDJ, nos dois programas.
 
 ## Já visto funcionando (24/12/2026)
 

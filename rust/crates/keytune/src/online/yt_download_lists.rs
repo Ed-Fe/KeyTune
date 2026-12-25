@@ -29,16 +29,24 @@ pub(crate) enum Pick {
     List { origin: Origin, title: String },
 }
 
-/// O que cada linha selecionada vira. Só entra o que dá para baixar.
-pub(crate) fn picks(items: &[Item]) -> Vec<Pick> {
-    let pick = |item: &Item| match item {
+/// De onde se leem as faixas, se a linha é uma playlist ou um álbum, e o nome dela.
+pub(crate) fn origin_of(item: &Item) -> Option<(Origin, &str)> {
+    match item {
         Item::Folder { folder: Folder::Tracks(list @ (List::Playlist(_) | List::Album(_))), title, .. } => {
-            Some(Pick::List { origin: Origin::Music(list.clone()), title: title.clone() })
+            Some((Origin::Music(list.clone()), title))
         }
         Item::Folder { folder: Folder::Videos(source @ Source::List(link)), title, .. } if link.contains("list=") => {
-            Some(Pick::List { origin: Origin::Videos(source.clone()), title: title.clone() })
+            Some((Origin::Videos(source.clone()), title))
         }
-        _ => item.media().map(|(url, title)| Pick::Single { url, title }),
+        _ => None,
+    }
+}
+
+/// O que cada linha selecionada vira. Só entra o que dá para baixar.
+pub(crate) fn picks(items: &[Item]) -> Vec<Pick> {
+    let pick = |item: &Item| match origin_of(item) {
+        Some((origin, title)) => Some(Pick::List { origin, title: title.to_owned() }),
+        None => item.media().map(|(url, title)| Pick::Single { url, title }),
     };
     items.iter().filter_map(pick).collect()
 }

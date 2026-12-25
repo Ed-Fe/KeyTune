@@ -31,7 +31,8 @@ pub fn describe_tab(state: &State, tab: usize) -> String {
         None => message,
     };
     let Some(index) = playlist.current_index() else {
-        return with_note(format!("{head} {}", tr("Nenhuma mídia tocando agora.")));
+        // Uma aba vazia diz só o nome, sem o número, como no Python.
+        return with_note(tr!("{title}. Nenhuma mídia tocando agora.", title = playlist.title));
     };
     let name = playlist.current_label().unwrap_or_default();
     // Só a playlist com AutoDJ próprio fala dele: as outras seguem as preferências.
@@ -397,7 +398,7 @@ impl App {
             !state.tabs.iter().enumerate().any(|(index, other)| index != tab && other.is_playlist())
         };
         if is_last {
-            self.add_silent_tab();
+            self.add_silent_tab_replacing(Some(tab));
         }
         {
             let mut state = self.state.borrow_mut();
@@ -472,13 +473,16 @@ impl App {
         // Nas abas de rádios e podcasts o Tab comum já anda entre os campos.
         let is_screen = self.state.borrow().tabs[tab].is_screen();
         let Some(page) = self.page(tab).filter(|_| !is_screen) else { return };
+        // Quem usa leitor de tela precisa saber quais teclas valem agora: as setas da lista ou as do player.
         if page.list.has_focus() {
             page.surface.set_focus();
+            self.announce(tr("Modo controle do player."), Notice::State);
         } else {
             if focused_row(&page.list).is_none() {
                 select_row(&page.list, 0);
             }
             page.list.set_focus();
+            self.announce(tr("Modo navegação de itens."), Notice::State);
         }
     }
 
@@ -1042,6 +1046,12 @@ impl App {
                 if playing { "Temporizador concluído. Reprodução pausada." } else { "Temporizador concluído." };
             self.announce(tr(text), Notice::Timer);
             self.status(&tr(text));
+            if playing {
+                // Como no Python, a pausa do temporizador é a pausa de sempre: fala "Pausado." e muda o status.
+                let name = crate::playback::label(self.state.borrow().playing());
+                self.announce(tr("Pausado."), Notice::Playback);
+                self.status(&tr!("Pausado: {name}", name = name));
+            }
             return;
         }
         let minutes = (left + 59) / 60;

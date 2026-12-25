@@ -197,7 +197,7 @@ pub fn maybe_mix(app: &App) -> bool {
         let mode = playlist.repeat_mode();
         let stops_here = mode == REPEAT_ONE
             || mode == REPEAT_STOP
-            || !state.settings.bool("autoplay_next")
+            || !super::autoplays(&state)
             || state.sleep_timer == Some(SleepTimer::EndOfTrack);
         let busy = state.deck.as_ref().is_none_or(|deck| deck.pending_load().is_some() || deck.is_mixing());
         let (Some(position), Some(total)) = (player.position_ms, player.duration_ms) else { return true };

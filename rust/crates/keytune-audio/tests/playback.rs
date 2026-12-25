@@ -357,6 +357,57 @@ fn a_mix_waiting_for_its_hour_is_still_pending_and_keeps_aging() {
 }
 
 #[test]
+fn a_mix_enters_at_its_start_point_and_never_jumps_afterwards() {
+    let Some(bench) = bench("mistura-sem-pulo") else { return };
+    let (mut deck, events) = real_deck();
+    wait_for(&events, |event| *event == DeckEvent::Ready(Ok(())));
+    let first = deck.active_slot();
+    let load = deck.load(Media::new(bench.wav("a.wav", 8.0)), 0, false);
+    wait_for(&events, |event| *event == DeckEvent::Player(first, Event::Loaded { load }));
+
+    // A faixa que entra começa 20 s adiante (o ponto de entrada do plano) e a mistura dura 1,5 s.
+    let mix = Mix {
+        outgoing_start_ms: 1_000,
+        outgoing_end_ms: 2_500,
+        incoming_start_ms: 20_000,
+        tempo_ratio: 1.0,
+        beat_ms: 500.0,
+        replaygain: false,
+        curve: Arc::new(|progress| MixLevels {
+            incoming: progress,
+            outgoing: 1.0 - progress,
+            incoming_gain_db: 0.0,
+            filters: None,
+        }),
+    };
+    let next = deck.prepare_mix(Media::new(bench.wav("b.wav", 40.0)), mix);
+    wait_for(
+        &events,
+        |event| matches!(event, DeckEvent::Player(slot, Event::Loaded { load }) if *slot != first && *load == next),
+    );
+    let limit = Instant::now() + Duration::from_secs(10);
+    while !deck.mix_is_due() {
+        assert!(Instant::now() < limit, "a hora da mistura não chegou");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    deck.begin_crossfade();
+    assert_eq!(deck.active().state().position_ms, Some(20_000), "a faixa nova entra no ponto de entrada");
+
+    // Durante a mistura e bem depois dela a faixa que entra só anda para a frente, no ritmo do relógio.
+    let began = Instant::now();
+    let mut last = 20_000;
+    while began.elapsed() < Duration::from_secs(4) {
+        std::thread::sleep(Duration::from_millis(100));
+        let Some(position) = deck.active().state().position_ms else { continue };
+        let heard = began.elapsed().as_millis() as i64;
+        assert!(position >= last, "a faixa voltou de {last} para {position}");
+        assert!(position - 20_000 <= heard + 400, "a faixa pulou para {position} aos {heard} ms");
+        last = position;
+    }
+    assert!(last > 22_500, "a faixa que entra deve continuar tocando depois da mistura: {last}");
+}
+
+#[test]
 fn crossfade_hands_over_to_the_second_player() {
     let Some(bench) = bench("passagem") else { return };
     let (sender, events) = channel();

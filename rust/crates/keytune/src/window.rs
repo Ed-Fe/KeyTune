@@ -92,11 +92,16 @@ impl App {
     }
 
     pub fn add_silent_tab(&self) -> usize {
+        self.add_silent_tab_replacing(None)
+    }
+
+    /// Como [`Self::add_silent_tab`], mas sem contar a aba `closing`, que está para fechar: a que a
+    /// substitui leva o número que ela tinha, como no Python.
+    pub fn add_silent_tab_replacing(&self, closing: Option<usize>) -> usize {
         let state = self.state.borrow();
-        let mut playlist = Playlist::new(tr!(
-            "Playlist {number}",
-            number = state.tabs.iter().filter(|tab| tab.is_playlist()).count() + 1
-        ));
+        let existing =
+            state.tabs.iter().enumerate().filter(|(index, tab)| tab.is_playlist() && Some(*index) != closing).count();
+        let mut playlist = Playlist::new(tr!("Playlist {number}", number = existing + 1));
         playlist.set_shuffle(state.settings.bool("shuffle_new_playlists"));
         playlist.set_repeat_mode(state.settings.text("repeat_mode_new_playlists"));
         // Criar a página pode disparar eventos que também leem o estado.

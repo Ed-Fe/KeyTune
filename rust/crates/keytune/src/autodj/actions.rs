@@ -184,8 +184,13 @@ fn begin_session(app: &Rc<App>) {
     session::begin(&mut app.state.borrow_mut().tabs[tab].playlist, &source);
     app.refresh_tab_title(tab);
     app.show_tab(tab, false);
-    let announcement = Some(tr("Sessão AutoDJ iniciada. A sequência será preparada em segundo plano."));
-    app.play_current(tab, 0, false, Attempt { announcement, ..Attempt::default() });
+    let announcement = tr("Sessão AutoDJ iniciada. A sequência será preparada em segundo plano.");
+    // Com a faixa da sessão já tocando, a música segue de onde estava, só que agora na sessão. Senão ela
+    // passa pelo caminho normal de tocar: uma mídia longa volta de onde parou.
+    if !app.continue_in(tab, announcement.clone()) {
+        let start_ms = app.resume_position(tab);
+        app.play_current(tab, start_ms, false, Attempt { announcement: Some(announcement), ..Attempt::default() });
+    }
     super::jobs::maybe_fill(app, tab);
     view::refresh(app, tab);
     super::update_menu(app);
@@ -341,10 +346,9 @@ pub fn open_dialog(app: &Rc<App>) {
         return;
     };
     let Some(chosen) = super::dialog::ask(&app.ui.frame, &title, &preferences, &current) else { return };
-    if chosen == current {
-        return;
-    }
-    let turned_on = chosen.enabled == Some(true);
+    // Salvar sem mudar nada também fala como a playlist está, como no Python.
+    let changed = chosen != current;
+    let turned_on = changed && chosen.enabled == Some(true);
     let message = {
         let mut state = app.state.borrow_mut();
         state.tabs[tab].playlist.autodj = chosen;
@@ -357,8 +361,10 @@ pub fn open_dialog(app: &Rc<App>) {
             tr!("A playlist {title} segue o AutoDJ das preferências.", title = playlist.title)
         }
     };
-    state::discard_transitions(None);
-    app.apply_filters();
+    if changed {
+        state::discard_transitions(None);
+        app.apply_filters();
+    }
     app.announce(message.clone(), Notice::State);
     app.status(&message);
     view::refresh_all(app);

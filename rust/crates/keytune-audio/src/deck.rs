@@ -10,7 +10,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use crate::ffi::{LoadError, Mpv};
-use crate::player::{Event, Media, Player, PlayerOptions};
+use crate::player::{Event, Media, Player, PlayerOptions, State};
 use crate::preload::{Blocked, Preload};
 
 const FADE_STEP: Duration = Duration::from_millis(15);
@@ -124,6 +124,22 @@ impl Levels {
 fn crossfade_volumes(level: f64, progress: f64) -> (f64, f64) {
     let angle = progress.clamp(0.0, 1.0) * std::f64::consts::FRAC_PI_2;
     (level * angle.sin(), level * angle.cos())
+}
+
+/// Quanto a passagem comum dura de verdade: o que se pediu, mas nunca mais do que resta da faixa que
+/// sai, e ao menos meio segundo. Se ela já acabou ou não toca, a nova entra em meio segundo
+/// (`_begin_pending_crossfade` do Python).
+fn crossfade_span(wanted: Duration, leaving: &State) -> Duration {
+    let floor = Duration::from_millis(500);
+    if leaving.ended || !leaving.playing {
+        return floor;
+    }
+    match (leaving.position_ms, leaving.duration_ms) {
+        (Some(position), Some(total)) if position >= 0 && total > 0 => {
+            wanted.min(Duration::from_millis((total - position).max(0) as u64)).max(floor)
+        }
+        _ => wanted,
+    }
 }
 
 /// O progresso da passagem do AutoDJ, de 0 a 1: pela posição da faixa que sai e, sem
@@ -594,14 +610,14 @@ impl Deck {
         outgoing.ended || outgoing.position_ms.is_some_and(|position| position >= mix.outgoing_start_ms)
     }
 
-    /// Começa a passagem. O player novo passa a ser o ativo.
-    pub fn begin_crossfade(&mut self) {
-        let Some(Pending { duration, mix, .. }) = self.pending.take() else { return };
+    /// Começa a passagem. O player novo passa a ser o ativo. Devolve quanto ela vai durar.
+    pub fn begin_crossfade(&mut self) -> Duration {
+        let Some(Pending { duration, mix, .. }) = self.pending.take() else { return Duration::ZERO };
         let outgoing = self.active;
         self.active = outgoing.other();
         let (Some(incoming), Some(outgoing)) = (self.player(self.active).cloned(), self.player(outgoing).cloned())
         else {
-            return;
+            return Duration::ZERO;
         };
         self.fading = true;
         let levels = self.levels.clone();
@@ -612,8 +628,10 @@ impl Deck {
             incoming.set_rate((f64::from_bits(rate.load(Ordering::SeqCst)) * mix.tempo_ratio).clamp(0.25, 4.0));
             incoming.set_paused(false);
             self.run_mix(duration, mix, incoming, outgoing, levels, rate);
-            return;
+            return duration;
         }
+        // A faixa nova pode ter demorado a abrir: a passagem não passa do que resta da que sai.
+        let duration = crossfade_span(duration, &outgoing.state());
         incoming.set_paused(false);
         self.run_fade(duration, true, move |progress| {
             let (entering, leaving) = crossfade_volumes(levels.level(), progress);
@@ -624,6 +642,7 @@ impl Deck {
                 incoming.suspend_silence_skip(false);
             }
         });
+        duration
     }
 
     /// Desiste da faixa preparada. A atual continua.
@@ -930,6 +949,37 @@ mod tests {
     /// passagem (quem manda, o que está em curso) funciona como no uso real.
     fn deck() -> Deck {
         Deck::new(|| Err(LoadError::NotFound), PlayerOptions::default(), |_| {})
+    }
+
+    fn leaving(position_ms: i64, duration_ms: i64) -> State {
+        State { playing: true, position_ms: Some(position_ms), duration_ms: Some(duration_ms), ..State::default() }
+    }
+
+    #[test]
+    fn a_crossfade_is_never_longer_than_what_the_leaving_track_has_left() {
+        let wanted = Duration::from_secs(6);
+        // Cedo na faixa: a passagem inteira.
+        assert_eq!(crossfade_span(wanted, &leaving(100_000, 200_000)), wanted);
+        // A nova abriu tarde, a 2 s do fim: só cabem 2 s.
+        assert_eq!(crossfade_span(wanted, &leaving(198_000, 200_000)), Duration::from_secs(2));
+        // Quase no fim, nunca menos de meio segundo.
+        assert_eq!(crossfade_span(wanted, &leaving(199_900, 200_000)), Duration::from_millis(500));
+    }
+
+    #[test]
+    fn a_crossfade_into_a_track_that_already_ended_or_stopped_takes_half_a_second() {
+        let wanted = Duration::from_secs(6);
+        let ended = State { ended: true, ..leaving(200_000, 200_000) };
+        let paused = State { playing: false, paused: true, ..leaving(50_000, 200_000) };
+        assert_eq!(crossfade_span(wanted, &ended), Duration::from_millis(500));
+        assert_eq!(crossfade_span(wanted, &paused), Duration::from_millis(500));
+    }
+
+    #[test]
+    fn a_crossfade_keeps_its_length_when_the_leaving_track_has_no_known_end() {
+        let wanted = Duration::from_secs(6);
+        let live = State { playing: true, ..State::default() };
+        assert_eq!(crossfade_span(wanted, &live), wanted);
     }
 
     fn crossfading_deck() -> Deck {

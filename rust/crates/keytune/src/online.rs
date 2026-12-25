@@ -34,6 +34,7 @@ mod radio_actions;
 mod yt_download_lists;
 #[path = "yt_live_tab.rs"]
 pub(crate) mod yt_live_tab;
+mod yt_play_lists;
 pub(crate) use yt_download_lists::{
     Pick as DownloadPick, expand as expand_download_picks, list_count as download_list_count,
 };
@@ -44,6 +45,20 @@ pub(crate) mod yt_levels;
 const MAX_OPML_BYTES: u64 = 5 * 1024 * 1024;
 /// Quantos feeds se leem ao mesmo tempo na lista de novidades (`_PARALLEL_FEEDS` do Python).
 const PARALLEL_FEEDS: usize = 4;
+
+thread_local! {
+    /// As faixas de uma playlist da lista estão sendo lidas: outro Enter espera, como no Python.
+    static LISTS_BUSY: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Solta `LISTS_BUSY` quando a leitura acaba, ou quando ela quebra e a resposta nunca chega.
+struct ListsBusy;
+
+impl Drop for ListsBusy {
+    fn drop(&mut self) {
+        LISTS_BUSY.set(false);
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -1474,20 +1489,110 @@ impl App {
             }
             return;
         }
+        // Uma playlist ou um álbum toca: as faixas entram na playlist. A seta para a direita é que entra nele.
+        if screen.kind == Kind::Youtube && yt_play_lists::has_lists(&items) {
+            self.play_lists(screen, items, play);
+            return;
+        }
         if let [item] = items.as_slice()
             && let Some((folder, title)) = item.opens()
         {
-            if play && !screen.loading.get() {
-                self.announce(tr!("Abrindo {title}.", title = title), Notice::Navigation);
-                self.open_level(screen, folder, title, false);
+            if play {
+                self.enter(screen, folder, title);
             }
             return;
         }
         self.play_items(screen, items, play);
     }
 
+    /// Tocar ou só adicionar o que está selecionado, expandindo as playlists e os álbuns.
+    fn play_selected(self: &Rc<Self>, screen: &Rc<Screen>, play: bool) {
+        let items = self.selected_items(screen);
+        if screen.kind == Kind::Youtube && yt_play_lists::has_lists(&items) {
+            self.play_lists(screen, items, play);
+        } else {
+            self.play_items(screen, items, play);
+        }
+    }
+
+    /// Seta para a direita: entra no que a linha abre, sem tocar nada.
+    fn browse(self: &Rc<Self>, screen: &Rc<Screen>) {
+        if let [item] = self.selected_items(screen).as_slice()
+            && let Some((folder, title)) = item.opens()
+        {
+            self.enter(screen, folder, title);
+        }
+    }
+
+    fn enter(self: &Rc<Self>, screen: &Rc<Screen>, folder: Folder, title: String) {
+        if screen.loading.get() {
+            return;
+        }
+        self.announce(tr!("Abrindo {title}.", title = title), Notice::Navigation);
+        self.open_level(screen, folder, title, false);
+    }
+
+    /// Enter numa playlist ou num álbum: a da sua conta abre na aba dela, e as outras entram na playlist
+    /// atual (`_add_youtube_music_search_results_to_current_playlist` do Python).
+    fn play_lists(self: &Rc<Self>, screen: &Rc<Screen>, items: Vec<Item>, play: bool) {
+        let in_library =
+            screen.levels.borrow().last().is_some_and(|level| level.folder == Some(Folder::AccountPlaylists));
+        if play
+            && in_library
+            && let [Item::Folder { folder: Folder::Tracks(List::Playlist(id)), title, .. }] = items.as_slice()
+        {
+            self.open_youtube_playlist_named(id.clone(), title.clone());
+            return;
+        }
+        if LISTS_BUSY.get() {
+            self.announce(
+                tr("O YouTube Music já está processando uma solicitação. Aguarde um momento."),
+                Notice::Errors,
+            );
+            return;
+        }
+        LISTS_BUSY.set(true);
+        let busy = ListsBusy;
+        let (account, wanted, screen) = (self.account(), items, screen.clone());
+        let work = {
+            let wanted = wanted.clone();
+            move || yt_play_lists::expand(&wanted, account.as_deref())
+        };
+        self.in_background("youtube-lists", work, move |app, found| {
+            let _busy = busy;
+            match found {
+                Ok(expanded) => {
+                    let counts = Some((expanded.lists, expanded.skipped));
+                    app.play_media(&screen, &expanded.items, expanded.media, play, counts);
+                }
+                Err(detail) => {
+                    let text = format!(
+                        "{}\n\n{}",
+                        tr("Não foi possível adicionar a seleção à playlist atual."),
+                        tr!("Detalhes: {detail}", detail = detail)
+                    );
+                    dialogs::error(&app.ui.frame, "KeyTube", &text);
+                }
+            }
+        });
+    }
+
     fn play_items(self: &Rc<Self>, screen: &Rc<Screen>, items: Vec<Item>, play: bool) {
         let media: Vec<(String, String)> = items.iter().filter_map(Item::media).collect();
+        self.play_media(screen, &items, media, play, None);
+    }
+
+    /// Põe `media` na playlist e toca a primeira, se `play`. `items` são as linhas de onde ela veio.
+    /// `expanded` diz quantas playlists foram abertas e quantos itens ficaram de fora, se a seleção
+    /// tinha playlists.
+    fn play_media(
+        self: &Rc<Self>,
+        screen: &Rc<Screen>,
+        items: &[Item],
+        media: Vec<(String, String)>,
+        play: bool,
+        expanded: Option<(usize, usize)>,
+    ) {
         let Some((first, name)) = media.first().cloned() else {
             let text = match screen.kind {
                 Kind::Radio => "Selecione ao menos uma rádio.",
@@ -1497,7 +1602,7 @@ impl App {
             self.announce(tr(text), Notice::Errors);
             return;
         };
-        self.remember_items(&items);
+        self.remember_items(items);
         let tab = self.playlist_tab();
         let (added, index, title) = {
             let mut state = self.state.borrow_mut();
@@ -1511,11 +1616,27 @@ impl App {
         };
         self.refresh_tab_title(tab);
         self.refresh_list(tab);
+        // No KeyTube o aviso é o do Python: quantos itens entraram, e então onde a playlist está.
+        let youtube = screen.kind == Kind::Youtube;
+        if youtube && added > 0 {
+            let (lists, skipped) = expanded.unwrap_or_default();
+            self.announce(yt_play_lists::added_text(added, &title, lists, skipped), Notice::Confirmations);
+        }
         if let (true, Some(index)) = (play, index) {
             self.state.borrow_mut().tabs[tab].playlist.select(index);
             let start_ms = self.resume_position(tab);
-            let announcement = Some(tr!("Tocando {name}.", name = name));
-            self.play_current(tab, start_ms, false, Attempt { announcement, ..Attempt::default() });
+            let announcement = if youtube {
+                crate::playback::describe_position(&self.state.borrow().tabs[tab].playlist)
+            } else {
+                tr!("Tocando {name}.", name = name)
+            };
+            self.play_current(tab, start_ms, false, Attempt { announcement: Some(announcement), ..Attempt::default() });
+            return;
+        }
+        if youtube {
+            if added == 0 {
+                self.announce(tr("Os itens selecionados já estavam presentes na playlist atual."), Notice::Errors);
+            }
             return;
         }
         let count = added as i64;
@@ -1720,21 +1841,19 @@ impl App {
         let items = self.selected_items(screen);
         let single = (items.len() == 1).then(|| items[0].clone());
         let local = screen.local.borrow();
+        let playable = items.iter().any(|item| item.media().is_some())
+            || screen.kind == Kind::Youtube && yt_play_lists::has_lists(&items);
         let mut commands: Vec<(String, bool, Command)> = vec![
-            (
-                tr("Tocar (Enter)"),
-                items.iter().any(|item| item.media().is_some()),
-                Box::new(|app, screen| app.play_items(screen, app.selected_items(screen), true)),
-            ),
+            (tr("Tocar (Enter)"), playable, Box::new(|app, screen| app.play_selected(screen, true))),
             (
                 tr("Adicionar sem tocar (Shift+Enter)"),
-                items.iter().any(|item| item.media().is_some()),
-                Box::new(|app, screen| app.play_items(screen, app.selected_items(screen), false)),
+                playable,
+                Box::new(|app, screen| app.play_selected(screen, false)),
             ),
             (
                 tr("Ver conteúdo (Seta para a direita)"),
                 single.as_ref().is_some_and(|item| item.opens().is_some()),
-                Box::new(|app, screen| app.activate(screen, true)),
+                Box::new(|app, screen| app.browse(screen)),
             ),
             (
                 tr("Voltar à lista anterior (Backspace)"),
@@ -1973,7 +2092,7 @@ impl App {
             "Right" if yt_live_tab::open_conversation(self, &self.selected_items(&screen)) => {}
             "Right" if yt_levels::open_children(self, &screen, &self.selected_items(&screen)) => {}
             "Right" if matches!(self.selected_items(&screen).as_slice(), [item] if item.opens().is_some()) => {
-                self.activate(&screen, true);
+                self.browse(&screen);
             }
             "Back" | "Alt+Left" => self.go_back(&screen),
             "Left" if screen.levels.borrow().len() > 1 => self.go_back(&screen),

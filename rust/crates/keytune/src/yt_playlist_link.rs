@@ -176,7 +176,11 @@ impl App {
     /// Abre a playlist `id` numa aba nova e a toca, lendo as faixas fora da tela.
     pub fn open_youtube_playlist(self: &Rc<Self>, id: String) {
         // Até a playlist chegar não se sabe o nome dela; depois vale o que o YouTube diz.
-        let fallback = tr("Playlist do YouTube Music");
+        self.open_youtube_playlist_named(id, tr("Playlist do YouTube Music"));
+    }
+
+    /// O mesmo, com o nome que a lista já mostrava: vale até o YouTube dizer o dela.
+    pub fn open_youtube_playlist_named(self: &Rc<Self>, id: String, fallback: String) {
         self.announce(tr!("Carregando playlist do YouTube Music: {title}.", title = fallback), Notice::Progress);
         let account = self.account();
         let wanted = id.clone();

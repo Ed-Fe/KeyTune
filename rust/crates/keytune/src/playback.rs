@@ -337,6 +337,35 @@ impl App {
         self.after_track_change(tab);
     }
 
+    /// Faz da faixa que já toca a atual de `tab`, sem reabrir nada e sem voltar ao começo: a mesma mídia
+    /// segue de onde estava, agora como dona daquela aba. `false` se não é a mesma mídia, se ainda abre
+    /// ou termina, ou se é um vídeo, que está preso à janela da aba onde abriu.
+    pub fn continue_in(self: &Rc<Self>, tab: usize, announcement: String) -> bool {
+        {
+            let mut state = self.state.borrow_mut();
+            let player = state.player();
+            let wanted = state.tabs.get(tab).and_then(|found| found.playlist.current_path());
+            let same = player.path.is_some() && player.path.as_deref() == wanted;
+            let video = player.tracks.iter().any(|track| track.kind == "video" && !track.album_art);
+            let busy = state.resolving.is_some()
+                || state.deck.as_ref().is_none_or(|deck| deck.pending_load().is_some() || deck.is_mixing());
+            if !same || video || busy || player.loading || player.ended {
+                return false;
+            }
+            // A playlist de onde a faixa sai guarda o ponto em que ela está.
+            state.keep_position();
+            state.playing_tab = tab;
+            state.attempt = Attempt::default();
+            let position = player.position_ms.unwrap_or(0);
+            state.tabs[tab].playlist.remember_position(position, !player.paused);
+        }
+        self.apply_filters();
+        self.after_track_change(tab);
+        self.announce(announcement, Notice::TrackChange);
+        self.show_playing_status();
+        true
+    }
+
     /// Localiza um vídeo do YouTube e só então toca.
     fn resolve(self: &Rc<Self>, path: String, start_ms: i64) {
         let (youtubejs, preference, locale) = {
@@ -384,17 +413,24 @@ impl App {
     pub fn play_item(self: &Rc<Self>, tab: usize, index: usize) {
         self.state.borrow_mut().drop_next_track();
         self.save_resume_position(true);
-        let announcement = {
+        let (announcement, saved_ms) = {
             let mut state = self.state.borrow_mut();
             if state.tabs.get(tab).is_none_or(|entry| index >= entry.playlist.len()) {
                 return;
             }
+            let other_tab = state.playing_tab != tab;
             state.keep_position();
             let entry = &mut state.tabs[tab];
-            entry.playlist.select(index);
-            describe_position(&entry.playlist)
+            // O item em que a playlist de outra aba parou volta do ponto dela, como no Python.
+            let saved_ms = (other_tab && entry.playlist.current_index() == Some(index))
+                .then(|| entry.playlist.position_ms())
+                .filter(|position| *position > 0);
+            if saved_ms.is_none() {
+                entry.playlist.select(index);
+            }
+            (describe_position(&entry.playlist), saved_ms)
         };
-        let start_ms = self.resume_position(tab);
+        let start_ms = saved_ms.unwrap_or_else(|| self.resume_position(tab));
         self.play_current(tab, start_ms, false, Attempt { announcement: Some(announcement), ..Attempt::default() });
     }
 
@@ -411,7 +447,9 @@ impl App {
         if empty {
             self.announce(tr("A playlist atual está vazia."), Notice::Errors);
         } else if !is_playing_tab {
-            self.play_current(tab, position, false, Attempt::default());
+            // Sem mensagem, o Python diz onde a playlist está: "Nome. Item N de M."
+            let announcement = Some(describe_position(&self.state.borrow().tabs[tab].playlist));
+            self.play_current(tab, position, false, Attempt { announcement, ..Attempt::default() });
         } else if paused {
             self.toggle_pause();
         }
@@ -431,7 +469,8 @@ impl App {
         }
         if player.ended {
             let tab = self.state.borrow().playing_tab;
-            self.play_current(tab, 0, false, Attempt::default());
+            let announcement = Some(tr("Reprodução retomada."));
+            self.play_current(tab, 0, false, Attempt { announcement, ..Attempt::default() });
             return;
         }
         self.silence_announcer();
@@ -494,7 +533,7 @@ impl App {
                     deck.active().seek_to(0);
                 }
                 drop(state);
-                self.announce(tr("Início do arquivo."), Notice::Playback);
+                self.announce(tr("Início do item atual."), Notice::Playback);
                 return;
             }
             let before = state.playing().snapshot();
@@ -617,16 +656,14 @@ impl App {
             return;
         }
         self.restore_after_announcer();
-        let (tab, text) = {
+        let (tab, text, lasts) = {
             let mut state = self.state.borrow_mut();
-            if let Some(deck) = &mut state.deck {
-                deck.begin_crossfade();
-            }
+            let lasts = state.deck.as_mut().map(|deck| deck.begin_crossfade());
             state.playing_mut().remember_position(0, true);
             state.last_chapter = None;
             state.attempt.automatic = false;
             let requested = state.attempt.announcement.take();
-            (state.playing_tab, crate::yt_live_stream::start_announcement(requested, &state.player()))
+            (state.playing_tab, crate::yt_live_stream::start_announcement(requested, &state.player()), lasts)
         };
         if let Some(text) = text {
             self.announce(text, Notice::TrackChange);
@@ -635,9 +672,13 @@ impl App {
         self.show_playing_status();
         crate::plugins::media_changed(self);
         self.remember_radio_playback();
-        // Só quando a passagem acabar: mexer no volume agora a cortaria.
-        let wait_ms = crate::autodj::mix_wait_ms().unwrap_or_else(|| self.crossfade_ms());
-        self.announce_track(Duration::from_millis(wait_ms.max(0) as u64));
+        // Só quando a passagem acabar: mexer no volume agora a cortaria. Ela pode ter durado menos
+        // que o pedido, se a faixa nova demorou a abrir.
+        let wait = match crate::autodj::mix_wait_ms() {
+            Some(wait_ms) => Duration::from_millis(wait_ms.max(0) as u64),
+            None => lasts.unwrap_or_else(|| Duration::from_millis(self.crossfade_ms().max(0) as u64)),
+        };
+        self.announce_track(wait);
     }
 
     /// A faixa seguinte não abriu: volta a playlist para a que ainda toca.

@@ -498,3 +498,36 @@ uma conta do YouTube ou de som de verdade.
 15. Podcasts: abra "Episódios novos" várias vezes seguidas (não deve ler tudo em dobro), cole um
     endereço que não é de podcast (o texto "O endereço não trouxe um feed..." vem em parágrafo
     próprio, antes de "Detalhes:") e exporte um OPML para outro aplicativo.
+
+## Quinta rodada (25/12/2026): pequenos detalhes do player antigo
+
+Vieram do teste do Eduardo com o Rust ao lado do Python. Tudo foi lido no código e coberto por
+testes; o que segue precisa de ouvido e de NVDA.
+
+### KeyTube (com conta)
+1. Em "Suas playlists e mixes" (ou numa busca), Enter numa playlist ou álbum põe as faixas na
+   playlist atual e toca a primeira: o NVDA fala "N itens adicionados à playlist: {nome}."
+   (e "1 playlist da busca foi expandida.") e depois "{nome}. Item 1 de M.". Seta para a
+   direita na mesma linha entra no nível, sem tocar. Uma playlist da biblioteca (sozinha) abre
+   na própria aba. Shift+Enter adiciona sem tocar.
+2. Enter num artista, canal ou pasta continua abrindo o nível.
+
+### AutoDJ e passagem entre faixas
+3. Com uma música tocando na playlist, "Reproduzir playlist com AutoDJ" abre a aba da sessão e a
+   música continua de onde estava, sem voltar ao começo (e fala "Sessão AutoDJ iniciada..."). Com
+   um vídeo ou uma música ainda abrindo ela recomeça, como no Python.
+4. Com o AutoDJ ligado em Preferências, a faixa seguinte de qualquer playlist entra pelo ponto de
+   entrada dela (depois da introdução), não do zero; é assim no Python também. Para uma playlist
+   sem isso: Reprodução > AutoDJ desta playlist > desligado, ou desligue o AutoDJ no menu. Depois
+   da passagem a música não deve pular de posição.
+5. Com crossfade comum (sem AutoDJ) numa faixa que já está nos últimos segundos, a passagem dura só
+   o que resta (no mínimo meio segundo) e não corta a música seco.
+
+### Teclas e falas
+6. Anterior com a música além dos primeiros segundos fala "Início do item atual.".
+7. Ctrl+B (alternar foco entre itens e player) fala "Modo controle do player." e "Modo navegação de itens.".
+8. Ctrl+Alt+Shift+Cima e Ctrl+Alt+Shift+Baixo (volume global, com o KeyTune em segundo plano) falam o volume; o timer de sono que pausa fala
+   "Pausado."; Espaço numa faixa que acabou fala "Reprodução retomada.".
+9. Fechar a última aba abre uma playlist vazia chamada "Playlist 1"; uma aba vazia é descrita como
+   "{título}. Nenhuma mídia tocando agora.". Abrir arquivos numa aba sem nome dá a ela o nome dos
+   arquivos.

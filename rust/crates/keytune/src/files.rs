@@ -267,8 +267,12 @@ impl App {
             let playlist = &mut state.tabs[tab].playlist;
             let first = items[0].0.clone();
             let added = playlist.append(items);
+            if !added.is_empty() {
+                rename_after_append(playlist);
+            }
             playlist.index_of(added.first().unwrap_or(&first))
         };
+        self.refresh_tab_title(tab);
         self.refresh_list(tab);
         if let Some(row) = row {
             self.play_item(tab, row);
@@ -280,8 +284,13 @@ impl App {
         let (added, title) = {
             let mut state = self.state.borrow_mut();
             let playlist = &mut state.tabs[tab].playlist;
-            (playlist.append(items).len(), playlist.title.clone())
+            let added = playlist.append(items).len();
+            if added > 0 {
+                rename_after_append(playlist);
+            }
+            (added, playlist.title.clone())
         };
+        self.refresh_tab_title(tab);
         self.refresh_list(tab);
         if added == 0 {
             self.announce(tr!("Os itens já estavam em {title}.", title = title), Notice::Errors);
@@ -375,6 +384,18 @@ impl App {
                 app.announce(error.to_string(), Notice::Errors);
             }
         });
+    }
+}
+
+/// Uma playlist que não veio de um arquivo leva o nome do que tem dentro, como no Python
+/// (`_maybe_rename_playlist_after_append`): o que a pessoa nomeou num arquivo fica como está.
+fn rename_after_append(playlist: &mut keytune_core::playlist::Playlist) {
+    if playlist.source_path.is_some() || playlist.is_empty() {
+        return;
+    }
+    let title = build_title(playlist.items());
+    if !title.is_empty() {
+        playlist.title = title;
     }
 }
 
