@@ -12,6 +12,7 @@ use crate::contract::windows_host;
 use crate::manifest::{HostInfo, PluginManifest};
 use crate::marketplace::MarketplaceEntry;
 use crate::portable_marketplace::{portable_compatibility, valid_portable_entry};
+use crate::service::{runs_only_in_python, unsupported_isolation};
 
 /// "Windows, Android", só com as plataformas que o programa conhece.
 pub fn platform_names(platforms: &BTreeSet<String>) -> String {
@@ -76,6 +77,16 @@ pub fn permission_warning(manifest: &PluginManifest) -> String {
 /// O texto de "Ver permissões" no gerenciador.
 pub fn permission_view(manifest: &PluginManifest) -> String {
     format!("{}\n\n{}\n\n{}", manifest.name, permission_summary(manifest), security_notice(manifest))
+}
+
+/// O texto de "Ver permissões" na versão em Rust: o do Python e, para um plugin que só roda na
+/// versão em Python, o aviso (com o nome dele) de que aqui ele não vai funcionar.
+pub fn permission_view_in_rust(manifest: &PluginManifest) -> String {
+    let text = permission_view(manifest);
+    if runs_only_in_python(manifest) {
+        return format!("{text}\n\n{}", unsupported_isolation(&manifest.name));
+    }
+    text
 }
 
 pub fn installation_summary(manifest: &PluginManifest, source: &str) -> String {
@@ -216,6 +227,16 @@ mod tests {
             assert!(summary.contains(expected), "{expected}\n{summary}");
         }
         assert!(summary.contains("\n\nPermissões solicitadas:\n• "));
+    }
+
+    #[test]
+    fn the_permission_view_names_a_plugin_that_only_runs_in_python() {
+        let in_process = manifest(json!({"isolation": "in_process", "permissions": ["ui.tab"]}));
+        let text = permission_view_in_rust(&in_process);
+        assert!(text.starts_with(&permission_view(&in_process)));
+        assert!(text.ends_with("O plugin Teste roda dentro do processo do player e só funciona na versão em Python do KeyTune."));
+        let separate = manifest(json!({"isolation": "process"}));
+        assert_eq!(permission_view_in_rust(&separate), permission_view(&separate));
     }
 
     #[test]

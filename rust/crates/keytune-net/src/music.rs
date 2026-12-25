@@ -241,7 +241,7 @@ fn next_token(items: &Value) -> Option<Token> {
     Some(Token::Body(command.get("token")?.as_str()?.to_owned()))
 }
 
-fn parse_tracks(answer: &Value) -> Page<Video> {
+pub(crate) fn parse_tracks(answer: &Value) -> Page<Video> {
     // As sugestões também são faixas: só vale o que está na lista da playlist.
     let continued = every(answer, "continuationItems");
     let shelves = if !continued.is_empty() {
@@ -514,7 +514,7 @@ fn radio_track(entry: &Value) -> Option<Video> {
     })
 }
 
-fn parse_radio(answer: &Value) -> (Vec<Video>, Option<String>) {
+pub(crate) fn parse_radio(answer: &Value) -> (Vec<Video>, Option<String>) {
     let panel = first(answer, "playlistPanelRenderer").or_else(|| first(answer, "playlistPanelContinuation"));
     let Some(panel) = panel else { return Default::default() };
     let rows = panel.get("contents").and_then(Value::as_array).into_iter().flatten();

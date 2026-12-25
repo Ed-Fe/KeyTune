@@ -109,6 +109,18 @@ jobs:
             $actual = (Get-FileHash "dist\rust\$name" -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($expected -ne $actual) { throw "O hash de $name não confere." }
           }
+          # O runtime das telas dos plugins portáteis vai no zip: o manifesto de confiança ao lado
+          # do KeyTune.exe e a pasta portable_plugins. O instalador falha sozinho se faltar.
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path "dist\rust\KeyTune-Portable.zip").Path)
+          try {
+            $entries = @($zip.Entries | ForEach-Object { $_.FullName.Replace("\", "/") })
+          } finally {
+            $zip.Dispose()
+          }
+          foreach ($entry in "KeyTune.exe", "runtime-sha256.json", "portable_plugins/keytune-portable-view-launcher.exe", "portable_plugins/keytune-portable-view-worker.exe", "portable_plugins/runtime-sha256.json", "portable_plugins/QUICKJS-NG-LICENSE.txt") {
+            if ($entries -notcontains $entry) { throw "Faltou $entry no zip portátil." }
+          }
 
       - name: Preparar as notas da versão
         shell: powershell

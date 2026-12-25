@@ -6,6 +6,8 @@ pub mod browser_login;
 pub mod http;
 pub mod lyrics;
 pub mod music;
+pub mod plugin_music;
+pub mod plugin_ytdlp;
 pub mod podcasts;
 pub mod radio;
 pub mod radio_directory;

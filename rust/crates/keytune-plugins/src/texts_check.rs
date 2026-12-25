@@ -7,7 +7,8 @@ use std::path::Path;
 
 /// Frases que só existem na versão em Rust.
 const ONLY_HERE: &[&str] = &[
-    "Este plugin roda dentro do processo do player e só funciona na versão em Python do KeyTune.",
+    "O plugin {name} roda dentro do processo do player e só funciona na versão em Python do KeyTune.",
+    "Estes plugins rodam dentro do processo do player e só funcionam na versão em Python do KeyTune: {names}.",
     "Esta função ainda não está na versão em Rust.",
     "Só na versão em Python",
     "Não foi possível encontrar o Python 3.10 ou mais novo. Instale o Python, ou indique o programa na variável de ambiente KEYTUNE_PYTHON, para usar plugins em Python.",

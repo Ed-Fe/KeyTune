@@ -30,6 +30,9 @@ mod text;
 mod view;
 
 pub use mix::Prepared;
+/// Para a ponte dos plugins (`media.analyze`): a mesma análise do AutoDJ, com o mesmo cache.
+pub use prepare::{Youtube, analyze_media};
+pub use state::service as analysis_service;
 
 /// Trata um comando desta parte. `false` se o comando não é dela.
 pub fn run(app: &Rc<App>, command: &str) -> bool {

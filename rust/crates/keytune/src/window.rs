@@ -327,6 +327,7 @@ fn bind_window(app: &Rc<App>) {
     app.ui.notebook.on_page_changed(|event| {
         if let (Some(app), Some(tab)) = (current(), event.get_selection().and_then(|tab| usize::try_from(tab).ok())) {
             app.refresh_list(tab);
+            crate::plugins::tab_changed(tab);
         }
     });
     frame.on_close(move |event| {

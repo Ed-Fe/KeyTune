@@ -78,7 +78,7 @@ pub(crate) fn beside_program(name: &str) -> Option<PathBuf> {
 }
 
 /// O yt-dlp atualizado pelo KeyTune, o ao lado do programa ou o do sistema.
-fn executable() -> PathBuf {
+pub(crate) fn executable() -> PathBuf {
     let name = if cfg!(windows) { "yt-dlp.exe" } else { "yt-dlp" };
     let known = [Some(resources().join("bin").join(name)), beside_program(name)];
     known.into_iter().flatten().find(|path| path.is_file()).unwrap_or_else(|| Path::new(name).to_owned())
