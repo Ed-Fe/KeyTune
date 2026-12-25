@@ -1,0 +1,9 @@
+#EXTM3U
+#KEYTUNE-AUTODJ:enabled=on;profile=party;beats=32
+faixa um.mp3
+#EXTINF:-1,Música de fora com espaços
+..\fora.mp3
+#EXTINF:-1,Rádio Exemplo
+https://exemplo.com/radio/stream
+#EXTINF:-1,Vídeo do YouTube
+https://youtu.be/abc123
