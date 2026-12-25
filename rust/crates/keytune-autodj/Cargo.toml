@@ -1,0 +1,16 @@
+[package]
+name = "keytune-autodj"
+description = "AutoDJ do KeyTune: análise de faixas, plano de transição, fila e cache."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+keytune-core = { path = "../keytune-core" }
+rusqlite = { version = "0.40", features = ["bundled"] }
+rustfft = "6.4"
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

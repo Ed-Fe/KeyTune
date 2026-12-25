@@ -14,3 +14,10 @@ serde_json = { version = "1", features = ["preserve_order"] }
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+# A análise do AutoDJ faz milhões de contas por faixa: otimizada mesmo na compilação de teste.
+[profile.dev.package.rustfft]
+opt-level = 3
+
+[profile.dev.package.keytune-autodj]
+opt-level = 3
