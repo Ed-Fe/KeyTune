@@ -39,6 +39,12 @@ pub(crate) fn endpoint(id: &str) -> Option<String> {
     (!endpoint.is_empty()).then(|| endpoint.to_owned())
 }
 
+/// O dispositivo padrão do sistema, do mesmo jeito que `endpoint` mostra os outros;
+/// `None` se não der para saber qual é.
+pub(crate) fn default_endpoint() -> Option<String> {
+    platform::default_id().and_then(|id| endpoint(&format!("wasapi/{id}")))
+}
+
 pub fn is_on(state: &State) -> bool {
     cfg!(windows) && state.settings.bool("monitor_output_enabled")
 }
@@ -175,6 +181,13 @@ mod platform {
     const NOT_CAPTURED: &str = "Não foi possível capturar o áudio da saída de transmissão.";
     const SAME_DEVICE: &str = "A monitoração e a transmissão precisam usar dispositivos diferentes.";
 
+    /// O id do dispositivo padrão de reprodução, o mesmo papel que o MPV usa.
+    pub fn default_id() -> Option<String> {
+        let devices = DeviceEnumerator::new().ok()?;
+        let device = devices.get_default_device_for_role(Direction::Render, Role::Multimedia).ok()?;
+        device.get_id().ok()
+    }
+
     pub fn start(source: String, target: String, volume: Arc<AtomicI64>, stop: Arc<AtomicBool>) {
         let work = move || {
             let mut failing = false;
@@ -292,6 +305,10 @@ mod platform {
 mod platform {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, AtomicI64};
+
+    pub fn default_id() -> Option<String> {
+        None
+    }
 
     pub fn start(_source: String, _target: String, _volume: Arc<AtomicI64>, _stop: Arc<AtomicBool>) {}
 }

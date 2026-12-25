@@ -26,9 +26,18 @@ fn options(devices: &[OutputDevice]) -> Vec<(String, String)> {
 }
 
 /// Se a saída escolhida é a mesma que a monitoração usa: as duas precisam ser diferentes.
-fn clashes_with_monitor(wanted: &str, monitoring: bool, monitor: &str) -> bool {
-    let endpoint = crate::monitor::endpoint(wanted);
-    monitoring && endpoint.is_some() && endpoint == crate::monitor::endpoint(monitor)
+/// O padrão do sistema (`wanted` vazio) é o dispositivo que `default` diz ser o padrão.
+fn clashes_with_monitor(
+    wanted: &str,
+    monitoring: bool,
+    monitor: &str,
+    default: impl FnOnce() -> Option<String>,
+) -> bool {
+    if !monitoring {
+        return false;
+    }
+    let endpoint = if wanted.is_empty() { default() } else { crate::monitor::endpoint(wanted) };
+    endpoint.is_some() && endpoint == crate::monitor::endpoint(monitor)
 }
 
 impl App {
@@ -49,7 +58,7 @@ impl App {
         let selected = options.iter().position(|(id, _)| *id == current).unwrap_or(0);
         let Some(index) = self.ask_audio_output(&options, selected) else { return };
         let id = &options[index].0;
-        if clashes_with_monitor(id, monitoring, &monitor) {
+        if clashes_with_monitor(id, monitoring, &monitor, crate::monitor::default_endpoint) {
             let message = tr("A monitoração e a transmissão precisam usar dispositivos diferentes.");
             self.status(&message);
             return self.announce(message, Notice::Playback);
@@ -125,9 +134,14 @@ mod tests {
     #[test]
     fn the_monitor_cannot_share_the_main_output() {
         let monitor = "wasapi/{0.0.0.00000000}.ABC";
-        assert!(clashes_with_monitor("wasapi/abc", true, monitor));
-        assert!(!clashes_with_monitor("wasapi/abc", false, monitor));
-        assert!(!clashes_with_monitor("wasapi/def", true, monitor));
-        assert!(!clashes_with_monitor("", true, monitor), "o padrão do sistema não é conferido");
+        let unknown = || None;
+        assert!(clashes_with_monitor("wasapi/abc", true, monitor, unknown));
+        assert!(!clashes_with_monitor("wasapi/abc", false, monitor, unknown));
+        assert!(!clashes_with_monitor("wasapi/def", true, monitor, unknown));
+        assert!(!clashes_with_monitor("", true, monitor, unknown), "sem saber o padrão, nada a conferir");
+        // O padrão do sistema vale como a saída escolhida quando nenhuma foi escolhida.
+        assert!(clashes_with_monitor("", true, monitor, || Some("abc".to_owned())));
+        assert!(!clashes_with_monitor("", false, monitor, || Some("abc".to_owned())));
+        assert!(!clashes_with_monitor("", true, monitor, || Some("def".to_owned())));
     }
 }

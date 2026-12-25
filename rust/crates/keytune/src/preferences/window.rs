@@ -253,6 +253,7 @@ impl App {
             monitor.unwrap_or(false),
             &text("monitor_output_device_id"),
             &text("audio_output_device_id"),
+            crate::monitor::default_endpoint,
         );
         if let Some(problem) = problem {
             self.announce(problem.clone(), Notice::Errors);
