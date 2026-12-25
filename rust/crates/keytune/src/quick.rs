@@ -429,11 +429,21 @@ impl Quick {
     /// Outro arquivo aberto pelo Windows toca aqui, no lugar do atual. Abrir o
     /// KeyTune sem arquivo, ou com algo que não cabe aqui, é pedir a janela completa.
     fn answer_requests(&self) {
-        for paths in crate::instance::take_requests(&self.storage) {
+        for request in crate::instance::take_requests(&self.storage) {
+            let (paths, enqueue) = match request {
+                crate::instance::Request::Focus => return self.continue_in_full(),
+                crate::instance::Request::Open(paths) => (paths, false),
+                crate::instance::Request::Enqueue(paths) => (paths, true),
+            };
             if paths.is_empty() {
                 return self.continue_in_full();
             }
             let mine = paths_for(&paths, &self.settings);
+            if enqueue {
+                // Acrescenta ao fim da lista, sem trocar o que toca nem o foco.
+                self.state.borrow_mut().paths.extend(mine);
+                continue;
+            }
             if mine.is_empty() {
                 return self.hand_over(paths, None);
             }

@@ -90,7 +90,12 @@ fn main() {
     let (flags, paths): (Vec<String>, Vec<String>) =
         std::env::args().skip(1).partition(|argument| argument.starts_with("--"));
     let folder = paths::storage_dir();
-    let Some(_instance) = instance::claim(&folder, &paths) else { return };
+    // Um link que não é do YouTube vai para o navegador de verdade, sem abrir o KeyTune.
+    if updates::route_link(&paths, &folder) {
+        return;
+    }
+    let enqueue = flags.iter().any(|flag| flag == "--enqueue");
+    let Some(_instance) = instance::claim(&folder, &paths, enqueue) else { return };
     // Antes da primeira gravação: é o caminho de volta para a versão em Python.
     if let Err(error) = storage::backup_once(&folder) {
         eprintln!("cópia de segurança: {error}");

@@ -16,6 +16,7 @@ use std::time::Duration;
 use keytune_core::constants::APP_VERSION;
 use keytune_core::i18n::tr;
 use keytune_update::release::{Context, UpdateInfo};
+use keytune_update::links::{self, Route};
 use keytune_update::{UpdateError, install, pending, portable, service};
 use wxdragon::prelude::*;
 
@@ -72,6 +73,44 @@ pub fn start(app: &Rc<App>) {
 
 /// Chamada ao fechar o programa, antes de o som ser solto.
 pub fn stop(_app: &App) {}
+
+/// Com o KeyTune como navegador padrão, um link que não é do YouTube vai para o
+/// navegador de verdade e o programa nem abre. `true` se o link foi tratado.
+pub fn route_link(paths: &[String], folder: &Path) -> bool {
+    match keytune_update::links::route_launch(paths, folder) {
+        Route::Continue => false,
+        Route::Forwarded => true,
+        Route::NoBrowser => {
+            warn_without_browser(folder);
+            true
+        }
+    }
+}
+
+/// Nenhum navegador aceitou o link: avisa na língua da pessoa e sai.
+fn warn_without_browser(folder: &Path) {
+    let settings = keytune_core::settings::Settings::load(folder);
+    let chosen = settings.text("language");
+    let language = if chosen.is_empty() { crate::system_language() } else { chosen.to_owned() };
+    keytune_core::i18n::activate(&crate::locale_dir(), &language);
+    show_error_box(&links::no_browser_message());
+}
+
+/// Uma caixa de erro do Windows, antes de a interface existir.
+fn show_error_box(message: &str) {
+    #[cfg(windows)]
+    {
+        unsafe extern "system" {
+            fn MessageBoxW(window: isize, text: *const u16, caption: *const u16, kind: u32) -> i32;
+        }
+        let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain(std::iter::once(0)).collect() };
+        let (text, caption) = (wide(message), wide(keytune_core::constants::APP_TITLE));
+        // SAFETY: os dois textos terminam em zero e valem durante a chamada.
+        unsafe { MessageBoxW(0, text.as_ptr(), caption.as_ptr(), 0x10) };
+    }
+    #[cfg(not(windows))]
+    eprintln!("{message}");
+}
 
 /// Numa pasta portátil que veio da versão em Python, a pasta `_internal` não serve mais.
 fn clean_python_leftovers(app: &Rc<App>) {
