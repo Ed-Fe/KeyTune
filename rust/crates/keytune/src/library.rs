@@ -872,6 +872,11 @@ impl App {
 
     /// Onde a mídia atual de uma aba parou da última vez, ou 0.
     pub fn resume_position(&self, tab: usize) -> i64 {
+        // Um capítulo escolhido numa lista do YouTube manda sobre qualquer posição guardada.
+        let current = self.state.borrow().tabs.get(tab).and_then(|tab| tab.playlist.current_path().map(str::to_owned));
+        if let Some(start) = current.and_then(|path| crate::yt_resume::take_chapter(&path)) {
+            return start;
+        }
         let (path, name) = {
             let state = self.state.borrow();
             if !state.settings.bool("smart_library_resume_enabled") {

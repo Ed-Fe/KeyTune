@@ -541,6 +541,10 @@ impl App {
             return false;
         }
         let Some(path) = state.playing().current_path().map(str::to_owned) else { return false };
+        // Um capítulo escolhido começa no ponto dele, sem passagem do começo.
+        if crate::yt_resume::chapter_pending(&path) {
+            return false;
+        }
         // O endereço de um vídeo ainda teria de ser localizado.
         let Some(media) = media_for(&path) else { return false };
         if crate::autodj::next_failed(&state) {
@@ -555,6 +559,8 @@ impl App {
         };
         let Some(deck) = &mut state.deck else { return false };
         deck.prepare_crossfade(media, 0, Duration::from_millis(duration_ms as u64));
+        // Entrou pela passagem, do começo: a posição da lista do YouTube não vale mais.
+        crate::yt_resume::take(&path);
         true
     }
 
