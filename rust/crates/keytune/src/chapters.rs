@@ -91,16 +91,28 @@ impl App {
         }
     }
 
+    /// Um salto no meio da transição entre faixas a termina antes.
+    pub fn settle_before_seek(&self) {
+        let mut state = self.state.borrow_mut();
+        state.drop_next_track();
+        if let Some(deck) = &mut state.deck {
+            deck.settle();
+        }
+    }
+
+    /// Depois de um salto que não é de capítulo (um marcador), o aviso de capítulo
+    /// não repete por cima do que acabou de ser dito.
+    pub fn mark_chapter_announced_at(&self, position_ms: i64) {
+        let mut state = self.state.borrow_mut();
+        let chapters = state.player().chapters;
+        if !chapters.is_empty() {
+            state.last_chapter = index_at(&chapters, position_ms);
+        }
+    }
+
     /// Vai ao começo do capítulo e o anuncia, para o aviso do tempo não repetir.
     pub fn jump_to_chapter(&self, chapters: &[Chapter], index: usize) {
-        {
-            // Um salto no meio da transição entre faixas a termina antes.
-            let mut state = self.state.borrow_mut();
-            state.drop_next_track();
-            if let Some(deck) = &mut state.deck {
-                deck.settle();
-            }
-        }
+        self.settle_before_seek();
         self.seek_to(chapters[index].0);
         self.state.borrow_mut().last_chapter = Some(index);
         self.announce(announcement(chapters, index), Notice::Playback);

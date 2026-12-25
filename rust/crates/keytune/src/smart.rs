@@ -126,7 +126,10 @@ impl App {
                 &names,
                 selected,
                 &actions,
-                Extras { empty: tr("Nenhuma playlist inteligente ainda. Use Nova para criar a primeira."), checks: None },
+                Extras {
+                    empty: tr("Nenhuma playlist inteligente ainda. Use Nova para criar a primeira."),
+                    ..Extras::default()
+                },
             ) {
                 ListAnswer::Cancelled => return,
                 ListAnswer::Chosen(row) => return self.open_smart_playlist(rules.swap_remove(row)),
