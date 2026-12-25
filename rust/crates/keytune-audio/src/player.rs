@@ -75,6 +75,32 @@ pub struct Track {
     pub selected: bool,
     /// Capa de álbum, que o MPV mostra como vídeo.
     pub album_art: bool,
+    /// O MPV a marcou como imagem: uma legenda assim não tem texto (`track-list/N/image`).
+    pub image: bool,
+    /// A legenda veio de um arquivo ao lado, e não de dentro da mídia.
+    pub external: bool,
+    /// O formato da faixa no MPV: "subrip", "hdmv_pgs_subtitle"... (`track-list/N/codec`).
+    pub codec: String,
+}
+
+/// Os formatos de legenda desenhada: não há texto neles (`_IMAGE_SUBTITLE_CODECS` do Python).
+const IMAGE_SUBTITLE_CODECS: [&str; 9] = [
+    "hdmv_pgs_subtitle",
+    "pgssub",
+    "dvd_subtitle",
+    "dvdsub",
+    "vobsub",
+    "dvb_subtitle",
+    "dvbsub",
+    "xsub",
+    "dvb_teletext",
+];
+
+impl Track {
+    /// Uma legenda que é imagem (PGS, VobSub e afins), sem texto para ler.
+    pub fn is_image_subtitle(&self) -> bool {
+        self.image || IMAGE_SUBTITLE_CODECS.contains(&self.codec.trim().to_lowercase().as_str())
+    }
 }
 
 /// O retrato do player, para ler sem esperar por ele.
@@ -759,6 +785,9 @@ fn parse_tracks(value: Option<&str>) -> (Vec<Track>, bool) {
             language: text_field(item, "lang"),
             selected: flag(item, "selected"),
             album_art: flag(item, "albumart"),
+            image: flag(item, "image"),
+            external: flag(item, "external"),
+            codec: text_field(item, "codec"),
         })
         .collect();
     (tracks, replaygain)
@@ -774,4 +803,61 @@ fn parse_devices(value: Option<&str>) -> Vec<OutputDevice> {
         // "auto" e "wasapi" são o padrão do sistema, que tem a opção dele.
         .filter(|device| device.id.contains('/') || device.id.contains('\\'))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// O `track-list` do MPV de um filme com áudio, uma legenda de texto, uma de imagem e uma externa.
+    const TRACK_LIST: &str = r#"[
+        {"id":1,"type":"video","codec":"h264","selected":true,"albumart":false,"image":false},
+        {"id":1,"type":"audio","codec":"aac","lang":"por","title":"Dublado","selected":true,"replaygain-track-gain":-3.5},
+        {"id":2,"type":"audio","codec":"ac3","lang":"eng","selected":false},
+        {"id":1,"type":"sub","codec":"subrip","lang":"por","selected":false,"external":false},
+        {"id":2,"type":"sub","codec":"hdmv_pgs_subtitle","lang":"eng","selected":true,"external":false},
+        {"id":3,"type":"sub","codec":"SubRip","title":"Legendas.pt","selected":false,"external":true},
+        {"id":4,"type":"sub","codec":"ass","image":true,"selected":false}
+    ]"#;
+
+    #[test]
+    fn the_codec_and_the_origin_of_each_track_are_kept() {
+        let (tracks, replaygain) = parse_tracks(Some(TRACK_LIST));
+        assert!(replaygain);
+        let subs: Vec<_> = tracks.iter().filter(|track| track.kind == "sub").collect();
+        assert_eq!(subs.len(), 4);
+        assert_eq!(subs[1].codec, "hdmv_pgs_subtitle");
+        assert!(subs[1].selected && !subs[1].external);
+        assert!(subs[2].external);
+        assert_eq!(subs[2].title, "Legendas.pt");
+    }
+
+    #[test]
+    fn only_picture_subtitles_are_images() {
+        let (tracks, _) = parse_tracks(Some(TRACK_LIST));
+        let images: Vec<i64> =
+            tracks.iter().filter(|track| track.kind == "sub" && track.is_image_subtitle()).map(|track| track.id).collect();
+        // O PGS pelo formato e o quarto pela marca `image` do MPV; o SubRip, em qualquer caixa, é texto.
+        assert_eq!(images, [2, 4]);
+    }
+
+    #[test]
+    fn every_picture_codec_of_the_python_list_counts() {
+        for codec in ["hdmv_pgs_subtitle", "pgssub", "dvd_subtitle", "dvdsub", "vobsub", "dvb_subtitle", "dvbsub", "xsub", "dvb_teletext", " PGSSUB "] {
+            let track = Track {
+                id: 1,
+                kind: "sub".to_owned(),
+                title: String::new(),
+                language: String::new(),
+                selected: true,
+                album_art: false,
+                image: false,
+                external: false,
+                codec: codec.to_owned(),
+            };
+            assert!(track.is_image_subtitle(), "{codec}");
+        }
+        assert!(parse_tracks(Some("[]")).0.is_empty());
+        assert!(parse_tracks(None).0.is_empty());
+    }
 }
