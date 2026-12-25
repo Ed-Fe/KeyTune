@@ -33,6 +33,8 @@ pub(crate) struct State {
     actions: Vec<usize>,
     last_media: Option<String>,
     last_tab: Option<usize>,
+    /// O gerenciador está aberto e avisa sozinho quando um plugin falha ao ligar.
+    manager_open: bool,
 }
 
 thread_local! {

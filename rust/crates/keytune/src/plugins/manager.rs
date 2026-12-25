@@ -158,7 +158,9 @@ pub fn show(app: &Rc<App>) {
     manager.refresh(None);
     manager.list.set_focus();
     dialog.centre();
+    super::with_state(|state| state.manager_open = true);
     dialog.show_modal();
+    super::with_state(|state| state.manager_open = false);
     manager.closed.set(true);
     manager.poll.stop();
     dialog.destroy();

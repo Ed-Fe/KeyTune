@@ -83,7 +83,12 @@ impl Host for UiHost {
             "O plugin não iniciou e voltou a ficar desativado: {error}",
             error = format!("{} — {error}", manifest.name)
         );
-        post(move |app| app.announce(text, Notice::Errors));
+        post(move |app| {
+            // Com o gerenciador aberto, ele mesmo mostra o erro.
+            if !with_state(|state| state.manager_open) {
+                app.announce(text, Notice::Errors);
+            }
+        });
     }
 }
 
