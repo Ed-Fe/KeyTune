@@ -38,10 +38,14 @@ fn unique<T>(items: impl IntoIterator<Item = T>, key: impl Fn(&T) -> String) -> 
 }
 
 pub mod yt_audio;
-pub mod yt_chapters;
 pub mod yt_channel;
+pub mod yt_chapters;
+pub mod yt_chat;
 pub mod yt_comments;
 pub mod yt_details;
+pub mod yt_live;
+pub mod yt_notifications;
 pub mod yt_posts;
 pub mod yt_request;
+pub mod yt_subscriptions;
 pub mod yt_transcript;

@@ -345,6 +345,9 @@ impl App {
                 let Some(Resolving { paused, .. }) = wanted else { return };
                 match found {
                     Ok(stream) => {
+                        if crate::yt_live_stream::resolved(app, &path, stream.live) {
+                            return;
+                        }
                         let media = Media {
                             address: Some(stream.url),
                             headers: stream.headers,
@@ -662,6 +665,10 @@ impl App {
     // Fim e falha
 
     fn on_media_end(self: &Rc<Self>) {
+        // Uma transmissão ao vivo que para de chegar é reaberta: não é o fim da faixa.
+        if crate::yt_live_stream::stopped(self) {
+            return;
+        }
         // A seguinte ainda está abrindo e entra assim que puder.
         if self.state.borrow().next_track_is_opening() {
             return;
@@ -720,6 +727,10 @@ impl App {
 
     /// A faixa não tocou: pula no sentido em que a pessoa ia, ou volta e avisa.
     fn on_media_failed(self: &Rc<Self>, detail: &str, paused: bool) {
+        if crate::yt_live_stream::failed(self) {
+            return;
+        }
+        let detail = &crate::yt_live_stream::explain_failure(detail);
         let (tab, name, skip) = {
             let mut state = self.state.borrow_mut();
             state.drop_next_track();
@@ -1023,7 +1034,7 @@ fn pitch_label(semitones: i64) -> String {
 pub fn time_text(player: &keytune_audio::State) -> String {
     let position = player.position_ms.unwrap_or(0);
     if player.live {
-        return tr("Transmissão ao vivo.");
+        return crate::yt_live_stream::watching(player).unwrap_or_else(|| tr("Transmissão ao vivo."));
     }
     match player.duration_ms {
         None => format!("{}.", clock(position)),

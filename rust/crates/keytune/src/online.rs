@@ -27,6 +27,9 @@ use crate::dialogs;
 use crate::keys::Key;
 use crate::sounds::Sound;
 
+#[path = "yt_live_tab.rs"]
+pub(crate) mod yt_live_tab;
+
 /// Quantos episódios a lista de novidades mostra.
 const NEW_EPISODES: usize = 200;
 const PARALLEL_FEEDS: usize = 6;
@@ -65,6 +68,8 @@ enum Folder {
     Artist(String),
     More { id: String, params: String },
     Found(Vec<Found>),
+    /// O chat ao vivo, as notificações, as inscrições e os canais.
+    Live(yt_live_tab::Folder),
 }
 
 /// O que dá para buscar no YouTube Music, na ordem da caixa "Tipo".
@@ -94,6 +99,8 @@ enum Item {
     Video(Box<Video>),
     /// Sem a conta, toma o lugar das pastas dela.
     Connect,
+    /// Uma linha do chat ao vivo, das notificações ou dos canais.
+    Live(yt_live_tab::Entry),
 }
 
 impl Item {
@@ -124,6 +131,7 @@ impl Item {
             Self::Episode(episode) => episode.key(),
             Self::Video(video) => video.id.clone(),
             Self::Connect => "connect".to_owned(),
+            Self::Live(entry) => entry.id(),
         }
     }
 
@@ -134,6 +142,7 @@ impl Item {
             Self::Station(station) => Some((station.media_path(), station.name.clone())),
             Self::Episode(episode) => Some((episode.media_path(), episode.playlist_label())),
             Self::Video(video) => Some((video.url(), video.title.clone())),
+            Self::Live(entry) => entry.media(),
         }
     }
 
@@ -155,6 +164,7 @@ impl Item {
                 Some((folder.clone(), title))
             }
             Self::Show(show) => Some((Folder::Show(show.clone()), show.title.clone())),
+            Self::Live(entry) => entry.opens().map(|(folder, title)| (Folder::Live(folder), title)),
             _ => None,
         }
     }
@@ -194,8 +204,9 @@ impl Item {
                     None => label,
                 }
             }
-            Self::Video(video) => video.label(),
+            Self::Video(video) => yt_live_tab::video_label(video).unwrap_or_else(|| video.label()),
             Self::Connect => tr("Conectar conta do YouTube..."),
+            Self::Live(entry) => entry.label(),
         }
     }
 }
@@ -383,6 +394,7 @@ fn load(folder: &Folder, start: usize, token: Option<&Token>, local: &Local) -> 
             map(music::more(id, params, token, local.account.as_deref()).map_err(failed)?, Item::found)
         }
         Folder::Found(items) => Page::whole(items.iter().cloned().map(Item::found).collect()),
+        Folder::Live(folder) => yt_live_tab::load(folder, start, local.account.as_deref())?,
     })
 }
 
@@ -554,7 +566,10 @@ impl App {
                 item(Folder::AccountPlaylists, "Playlists do YouTube Music"),
                 item(Folder::Tracks(List::Liked), "Curtidas"),
                 item(Folder::Tracks(List::History), "Histórico do YouTube Music"),
-            ],
+            ]
+            .into_iter()
+            .chain(yt_live_tab::home_items())
+            .collect(),
         }
     }
 
@@ -1045,6 +1060,9 @@ impl App {
             }
             return;
         }
+        if yt_live_tab::activate(self, screen, &items, play) {
+            return;
+        }
         if let [item] = items.as_slice()
             && let Some((folder, title)) = item.opens()
         {
@@ -1400,6 +1418,7 @@ impl App {
                 commands.push((text, true, Box::new(move |app, _| open(app))));
             }
         }
+        yt_live_tab::menu(&items, screen, &mut commands);
         if let Some(item @ (Item::Station(_) | Item::Show(_) | Item::Episode(_))) = single {
             commands.push((tr("Ver detalhes"), true, Box::new(move |app, _| app.show_details(&item))));
         }
