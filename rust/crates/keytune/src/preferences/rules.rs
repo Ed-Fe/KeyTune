@@ -219,6 +219,30 @@ mod tests {
     }
 
     #[test]
+    fn the_sound_lists_follow_the_sounds_and_sponsorblock_switches() {
+        let read = values(&[("interface_sounds_enabled", json!(false)), ("sponsorblock_enabled", json!(false))]);
+        let found = availability(&read);
+        assert!(!state(&found, SOUNDS) && !state(&found, "interface_sounds_volume"));
+        assert!(!state(&found, CATEGORIES) && !state(&found, "sponsorblock_mode"));
+        let read = values(&[("interface_sounds_enabled", json!(true)), ("sponsorblock_enabled", json!(true))]);
+        let found = availability(&read);
+        assert!(state(&found, SOUNDS) && state(&found, CATEGORIES));
+    }
+
+    #[test]
+    fn the_sound_buttons_need_a_sound_in_focus_and_the_sounds_on() {
+        // Ouvir e Escolher valem com os sons ligados e um item em foco.
+        assert_eq!(sound_buttons(true, true, false, false), [true, true, false]);
+        // Voltar ao original só vale se o som tem um arquivo escolhido.
+        assert_eq!(sound_buttons(true, true, true, false), [true, true, true]);
+        // Sem som em foco ou com os sons desligados, nada vale.
+        assert_eq!(sound_buttons(true, false, true, false), [false; 3]);
+        assert_eq!(sound_buttons(false, true, true, false), [false; 3]);
+        // Enquanto um arquivo é preparado, não se escolhe outro.
+        assert_eq!(sound_buttons(true, true, true, true), [true, false, true]);
+    }
+
+    #[test]
     fn library_options_follow_their_switches() {
         let read = values(&[
             ("smart_library_enabled", json!(true)),
