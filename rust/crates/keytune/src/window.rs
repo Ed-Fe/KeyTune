@@ -270,9 +270,7 @@ fn finish_startup(app: &Rc<App>, paths: Vec<String>, restored: bool, adopted: Op
     app.every(1000, |app| app.refresh_media_keys());
     app.refresh_monitor();
     app.start_extras();
-    if app.state.borrow().settings.bool("open_keytube_on_startup") {
-        app.open_screen(crate::online::Kind::Youtube);
-    }
+    app.open_youtube_on_startup();
     let explorer = app.state.borrow().session.get("explorer").cloned();
     app.restore_explorer(explorer);
     // Uma queda não pode levar a sessão inteira.

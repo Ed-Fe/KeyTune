@@ -183,7 +183,9 @@ fn open(app: &Rc<App>, screen: &Rc<Screen>, folder: Folder) {
 
 /// Abre a aba do KeyTube, ou volta para ela, com `folder` por cima do que ela já mostrava e o foco na lista.
 fn open_in_tab(app: &Rc<App>, folder: Folder) {
-    app.open_screen(Kind::Youtube);
+    if !app.open_youtube_tab() {
+        return;
+    }
     let Some(screen) = yt_live_tab::youtube_screen(app) else { return };
     screen.list.set_focus();
     open(app, &screen, folder);

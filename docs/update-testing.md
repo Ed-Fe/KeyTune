@@ -168,6 +168,10 @@ O script lê a versão de `rust/Cargo.toml` (`-AppVersion` só confere: o progra
 
 A pasta de onde saem o instalador e o zip é `dist\KeyTune-Rust` (KeyTune.exe, mpv, locale, yt-dlp, Node.js, `youtubejs`, `docs`). O instalador é o `installer\keytune-rust.iss`: tem o mesmo `AppId` do Python, então instalar por cima de um KeyTune em Python atualiza no lugar, mantém as associações de arquivo e o registro de aplicativo padrão e remove o `_internal` antigo. Os dados (`%APPDATA%\KeyTune`) não são tocados; na primeira execução o KeyTune em Rust guarda uma cópia em `backup-python` dentro dessa pasta.
 
+### O que o CI já confere sozinho
+
+O fluxo `rust.yml` (a cada envio para `ft/migrarust`) compila o `installer\keytune-rust.iss` e roda `scripts\check_rust_installer.ps1` com as ações Install, Update (por cima do programa aberto), Uninstall e Portable: confere o registro de "Abrir com" e das associações, a troca dos arquivos, a pasta de dados intacta e o zip portátil (`cargo test -p keytune-update --test packaged_zip -- --ignored`). Ele também abre o programa e passa o teste de teclado e leitor de tela (`rust\tools\smoke_windows.py`). O que ele não faz é a atualização de um KeyTune em Python instalado para o Rust, pelo próprio app (passo 6 abaixo), nem ouvir com o NVDA.
+
 ### Testar a atualização
 
 Use o repositório de teste, nunca o de verdade, e uma pasta de dados de teste (cópia portátil). Não rode o instalador na máquina de uso diário sem querer trocar o KeyTune de lá.

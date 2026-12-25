@@ -18,6 +18,12 @@ use crate::dialogs;
 use crate::finder::{self, Column, Finder, FinderAnswer, Found, Needs, Refresh};
 use crate::sounds::Sound;
 
+thread_local! {
+    /// A busca da biblioteca (Ctrl+G) foi pedida e ainda não terminou: esperando o resumo ou com a
+    /// janela aberta.
+    static SEARCH_PENDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 const HISTORY_MINIMUM_MS: i64 = 20_000;
 const RESUME_SAVE_INTERVAL_MS: i64 = 5_000;
 
@@ -599,10 +605,17 @@ impl App {
         if !self.has_library() {
             return;
         }
+        // Um segundo pedido, enquanto o primeiro espera o resumo ou a janela está aberta, não empilha outra.
+        if SEARCH_PENDING.replace(true) {
+            return;
+        }
         // O resumo da biblioteca abre a janela, como no Python.
         self.ask_library(
             |library| library.statistics(),
-            |app, found| app.show_search(found.map_or_else(unavailable, |found| statistics_text(&found))),
+            |app, found| {
+                app.show_search(found.map_or_else(unavailable, |found| statistics_text(&found)));
+                SEARCH_PENDING.set(false);
+            },
         );
     }
 

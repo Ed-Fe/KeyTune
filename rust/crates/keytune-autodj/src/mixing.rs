@@ -297,6 +297,7 @@ mod tests {
             // Entre as pontas e fora delas o progresso é limitado a 0..1, como no Python.
             assert_eq!(mix_values(-3.0, profile), start);
             assert_eq!(mix_values(7.0, profile), mix_values(1.0, profile));
+            // Um número que não é número não existe no Python; aqui ele conta como o começo da mistura.
             assert_eq!(mix_values(f64::NAN, profile), start);
         }
     }

@@ -128,9 +128,18 @@ impl App {
     /// Pedir a aba do KeyTube: sem a integração ligada, ou com os recursos sendo atualizados, só
     /// diz por que não abre.
     pub fn open_youtube_music(self: &std::rc::Rc<Self>) {
+        self.open_youtube_tab();
+    }
+
+    /// Abre a aba do KeyTube, ou diz por que não pode. Todo caminho que precisa dela passa por aqui,
+    /// como no Python, onde todos chamam `on_open_youtube_music`. Devolve se a aba abriu.
+    pub fn open_youtube_tab(self: &std::rc::Rc<Self>) -> bool {
         let integration = self.state.borrow().settings.bool("youtube_music_manage_dependencies");
         let message = match opening(integration, crate::preferences::resources_updating()) {
-            Opening::Open => return self.open_screen(Kind::Youtube),
+            Opening::Open => {
+                self.open_screen(Kind::Youtube);
+                return true;
+            }
             Opening::IntegrationOff => tr(
                 "A integração com YouTube Music e YouTube está desativada. Ative essa opção em Preferências, na aba Recursos adicionais.",
             ),
@@ -140,6 +149,20 @@ impl App {
         };
         self.status(&message);
         self.announce(message, Notice::Errors);
+        false
+    }
+
+    /// "Abrir o KeyTube ao iniciar": só com a integração ligada e sem os recursos em atualização
+    /// (`_open_keytube_on_startup_if_enabled`); nos outros casos, sem dizer nada.
+    pub fn open_youtube_on_startup(self: &std::rc::Rc<Self>) {
+        let state = self.state.borrow();
+        let wanted = state.settings.bool("open_keytube_on_startup");
+        let open =
+            opening(state.settings.bool("youtube_music_manage_dependencies"), crate::preferences::resources_updating());
+        drop(state);
+        if wanted && open == Opening::Open {
+            self.open_screen(Kind::Youtube);
+        }
     }
 }
 

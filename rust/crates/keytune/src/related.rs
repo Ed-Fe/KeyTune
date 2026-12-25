@@ -291,16 +291,6 @@ impl App {
         self.play_current(tab, start_ms, false, attempt);
     }
 
-    /// Cada faixa do YouTube que começa a tocar passa a contar como ouvida: as rádios novas não a repetem
-    /// (`_remember_youtube_music_radio_playback`).
-    pub fn remember_radio_playback(&self) {
-        let mut state = self.state.borrow_mut();
-        let Some(path) = state.player().path.filter(|path| is_youtube_media(path)) else { return };
-        if let Some(id) = youtube_video_id(&path) {
-            state.session.remember_radio_video(id);
-        }
-    }
-
     /// Abre uma aba nova com a faixa que toca, sem interrompê-la, e a completa com
     /// músicas parecidas.
     pub fn start_radio(self: &Rc<Self>) {

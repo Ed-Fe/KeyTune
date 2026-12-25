@@ -349,8 +349,12 @@ pub fn known_show(show: &Show) -> Show {
 }
 
 /// O que o Python diz quando o endereço não traz um podcast (`PodcastFeedError`).
+pub fn not_a_podcast_text() -> String {
+    keytune_core::i18n::tr("O endereço não trouxe um feed de podcast que o KeyTune consiga ler.")
+}
+
 fn not_a_podcast() -> Error {
-    Error::Refused(keytune_core::i18n::tr("O endereço não trouxe um feed de podcast que o KeyTune consiga ler."))
+    Error::Refused(not_a_podcast_text())
 }
 
 pub fn parse_feed(content: &[u8], address: &str) -> Result<(Show, Vec<Episode>)> {

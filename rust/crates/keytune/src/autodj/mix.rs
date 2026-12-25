@@ -15,6 +15,7 @@ use keytune_autodj::mixing::{
     incoming_gain_at, mix_duration_ms, mix_filter_gains, mix_values, neutral_mix_filters, uses_mix_equalizer,
 };
 use keytune_autodj::{AudioAnalysis, Profile, TransitionPlan, effects};
+use keytune_core::bookmarks::youtube_video_id;
 use keytune_core::constants::{REPEAT_ALL, REPEAT_ONE, REPEAT_STOP};
 use keytune_core::playlist::Direction;
 use keytune_core::sound::MIX_LABEL;
@@ -233,9 +234,21 @@ pub fn maybe_mix(app: &App) -> bool {
         }
     };
     if !start_mix(app, prepared, attempt) {
+        // Um vídeo do YouTube cujo endereço ainda não foi localizado só precisa de mais um pouco: a
+        // busca adiantada começa nos dois últimos minutos da faixa, e a mistura pode estar marcada
+        // antes disso. Quem espera tenta de novo; a dupla só é dada como sem mistura nos outros casos.
+        let waits_for_address = {
+            let state = app.state.borrow();
+            let preference = state.settings.text("youtube_audio_language");
+            state.playing().current_path().is_some_and(|path| {
+                youtube_video_id(path).is_some() && crate::playback::media_for_transition(path, preference).is_none()
+            })
+        };
         app.state.borrow_mut().playing_mut().restore(before);
-        // Sem a faixa seguinte pronta a passagem comum, ou o fim da faixa, resolvem.
-        state::with(|shared| shared.unmixable = Some(ready.pair));
+        if !waits_for_address {
+            // Sem a faixa seguinte pronta a passagem comum, ou o fim da faixa, resolvem.
+            state::with(|shared| shared.unmixable = Some(ready.pair));
+        }
         return false;
     }
     true

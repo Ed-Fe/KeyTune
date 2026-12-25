@@ -380,6 +380,8 @@ impl App {
         let tab = self.visible_tab();
         let title = self.state.borrow().tabs[tab].playlist.title.clone();
         let is_playing = self.state.borrow().playing_tab == tab;
+        // O pedido que esperava a gravação das tags guarda o número da aba, que vai mudar.
+        crate::tags::cancel_held();
         let (back, equalizer_panel) = self.equalizer_closing(tab);
         if is_playing {
             let mut state = self.state.borrow_mut();

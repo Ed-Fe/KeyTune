@@ -359,8 +359,13 @@ fn regions() -> Vec<(String, String)> {
     serde_json::from_str(include_str!("../data/regions.json")).unwrap_or_default()
 }
 
+/// Uma leitura de "Episódios novos" de cada vez (`_new_episodes_lock`): abrir a pasta de novo não
+/// empilha outra leitura de todos os feeds por cima da que ainda corre.
+static NEW_EPISODES_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Os episódios mais novos de todas as assinaturas.
 fn new_episodes(shows: Vec<Show>) -> Result<Vec<Item>, String> {
+    let _only_one = NEW_EPISODES_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let next = std::sync::atomic::AtomicUsize::new(0);
     // Cada feed guarda o que leu na própria vaga: a ordem das assinaturas decide entre datas iguais,
     // e não qual feed respondeu primeiro.
@@ -1018,7 +1023,9 @@ impl App {
     /// "Ir para o canal" e "Ir para o artista": abre a aba do KeyTube na página dele, por cima do que
     /// ela já mostrava, com o foco na lista.
     pub fn open_owner_page(self: &Rc<Self>, id: &str, name: &str, artist: bool) {
-        self.open_screen(Kind::Youtube);
+        if !self.open_youtube_tab() {
+            return;
+        }
         let Some(screen) = yt_live_tab::youtube_screen(self) else { return };
         let (folder, title) = if artist {
             (Folder::Artist(id.to_owned()), tr!("Artista {name}", name = name))
@@ -1240,7 +1247,10 @@ impl App {
                             Some(Folder::Levels(levels)) => levels.error_message(),
                             _ => screen.kind.error(),
                         };
-                        if !detail.is_empty() {
+                        if detail == keytune_net::podcasts::not_a_podcast_text() {
+                            // No Python é um parágrafo à parte; "Detalhes:" fica para o texto do erro.
+                            text = format!("{text}\n\n{detail}");
+                        } else if !detail.is_empty() {
                             text = format!("{text}\n\n{}", tr!("Detalhes: {detail}", detail = detail));
                         }
                         dialogs::warn(&app.ui.frame, &screen.kind.title(), &text);
@@ -2024,11 +2034,6 @@ fn summary(level: &Level, with_hint: bool) -> String {
     if count == 0 {
         return tr!("{title}: nenhum item.", title = level.title);
     }
-    // A biblioteca da conta conta as playlists e as mixes à parte, como a versão em Python.
-    if level.folder == Some(Folder::AccountPlaylists) {
-        let (playlists, mixes) = library_counts(level);
-        return crate::yt_library_lists::loaded_text(playlists, mixes, with_hint && level.has_more);
-    }
     let text = trn("{title}: {count} item.", "{title}: {count} itens.", count as i64);
     let text = fill(&text, &[("title", &level.title), ("count", &count.to_string())]);
     if with_hint && level.has_more {
@@ -2045,8 +2050,9 @@ fn library_counts(level: &Level) -> (usize, usize) {
     }))
 }
 
-/// O que se fala depois de F5: na biblioteca da conta, o texto de "atualizada" da versão em Python;
-/// nas outras listas, o resumo de sempre.
+/// O que se fala depois de F5: na biblioteca da conta, o texto de "atualizada" da versão em Python
+/// (que conta as playlists e as mixes à parte); nas outras listas, o resumo de sempre. Ao entrar na
+/// lista ou voltar a ela a versão em Python fala o resumo de sempre, "{título}: {n} itens.".
 fn reloaded_summary(level: &Level) -> String {
     if level.folder == Some(Folder::AccountPlaylists) && !level.items.is_empty() {
         let (playlists, mixes) = library_counts(level);
@@ -2177,21 +2183,15 @@ mod tests {
     }
 
     #[test]
-    fn the_library_counts_playlists_and_mixes_apart_like_the_python_summary() {
+    fn the_library_counts_playlists_and_mixes_apart_only_after_a_refresh() {
         let items = vec![playlist_row("PLa", "Rock"), playlist_row("RDx", "Meu Mix"), playlist_row("PLb", "Jazz")];
-        assert_eq!(
-            summary(&library(items.clone(), false), false),
-            "Biblioteca do YouTube Music: 2 playlists carregadas. 1 mix personalizada."
-        );
+        // Ao entrar na lista ou voltar a ela, o resumo é o de sempre, como no Python.
+        assert_eq!(summary(&library(items.clone(), false), false), "Suas playlists e mixes: 3 itens.");
         // O aviso de descer só vai para o texto da tela, e só havendo mais páginas.
-        assert_eq!(
-            summary(&library(items.clone(), true), false),
-            "Biblioteca do YouTube Music: 2 playlists carregadas. 1 mix personalizada."
-        );
+        assert_eq!(summary(&library(items.clone(), true), false), "Suas playlists e mixes: 3 itens.");
         assert_eq!(
             summary(&library(items.clone(), true), true),
-            "Biblioteca do YouTube Music: 2 playlists carregadas. 1 mix personalizada. \
-             Desça até o fim da lista para carregar mais."
+            "Suas playlists e mixes: 3 itens. Desça até o fim da lista para carregar mais."
         );
         assert_eq!(
             reloaded_summary(&library(items, false)),

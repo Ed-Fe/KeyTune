@@ -62,7 +62,13 @@ def main():
     # A tela de boas-vindas abre sozinha na primeira vez e tira o foco do player;
     # este teste quer o programa já "conhecido".
     (data / "data").mkdir()
-    (data / "data" / "settings.json").write_text('{"welcome_screen_completed": true}', encoding="utf-8")
+    # A central do KeyTube só abre com a integração do YouTube Music ligada (padrão do Python: desligada),
+    # e sem a atualização automática, para o teste não baixar nada.
+    (data / "data" / "settings.json").write_text(
+        '{"welcome_screen_completed": true, "youtube_music_manage_dependencies": true, '
+        '"youtube_music_auto_update_dependencies": false}',
+        encoding="utf-8",
+    )
     environment = dict(
         os.environ, KEYTUNE_PORTABLE_DIR=str(data), KEYTUNE_PRINT_SPEECH="1", KEYTUNE_PRINT_KEYS="1", LANGUAGE="pt_BR", PYTHONUTF8="1"
     )

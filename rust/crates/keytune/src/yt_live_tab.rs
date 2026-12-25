@@ -636,7 +636,9 @@ pub(crate) fn open_current_media_chat(app: &Rc<App>) {
         app.announce(tr("A mídia atual não é do YouTube: não há chat ao vivo."), Notice::Errors);
         return;
     };
-    app.open_screen(Kind::Youtube);
+    if !app.open_youtube_tab() {
+        return;
+    }
     if let Some(screen) = youtube_screen(app) {
         open_chat(app, &screen, path, label);
     }
@@ -644,7 +646,9 @@ pub(crate) fn open_current_media_chat(app: &Rc<App>) {
 
 /// O comando "Notificações do YouTube".
 pub(crate) fn open_notifications(app: &Rc<App>) {
-    app.open_screen(Kind::Youtube);
+    if !app.open_youtube_tab() {
+        return;
+    }
     let Some(screen) = youtube_screen(app) else { return };
     if app.account().is_none() {
         app.connect_account();

@@ -178,14 +178,22 @@ mod tests {
     }
 
     #[test]
-    fn equal_counts_and_names_keep_a_fixed_order() {
+    fn ties_fall_back_to_the_name_without_case_and_then_to_the_path() {
         let mut counts = HashMap::new();
-        for key in ["/b.mp3", "/a.mp3", "/c.mp3"] {
-            counts.insert(key.to_owned(), ("Mesma".to_owned(), 2));
-        }
-        let first = ranking(counts.clone(), 3);
-        assert_eq!(first, ranking(counts, 3));
-        assert_eq!(first[0], "1. Mesma — 2 reproduções");
+        // Mesma contagem e mesmo nome sem contar maiúsculas: quem desempata é o caminho.
+        counts.insert("/b.mp3".to_owned(), ("bossa".to_owned(), 2));
+        counts.insert("/a.mp3".to_owned(), ("Bossa".to_owned(), 2));
+        counts.insert("/c.mp3".to_owned(), ("Axé".to_owned(), 2));
+        counts.insert("/d.mp3".to_owned(), ("Zouk".to_owned(), 5));
+        assert_eq!(
+            ranking(counts, 4),
+            [
+                "1. Zouk — 5 reproduções",
+                "2. Axé — 2 reproduções",
+                "3. Bossa — 2 reproduções",
+                "4. bossa — 2 reproduções"
+            ]
+        );
     }
 
     #[test]

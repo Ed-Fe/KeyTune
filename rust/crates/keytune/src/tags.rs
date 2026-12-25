@@ -127,6 +127,12 @@ pub fn hold_playback(app: &App, tab: usize, start_ms: i64, paused: bool, attempt
     Some(attempt)
 }
 
+/// Parar, fechar a aba que toca ou tirar a faixa da playlist desfaz o pedido que esperava a
+/// gravação: o Python larga o pedido que espera ao parar.
+pub fn cancel_held() {
+    HELD.take();
+}
+
 /// A mensagem de quem pede o editor com ele ocupado: lendo ou gravando.
 fn busy_text(writing: bool) -> String {
     if writing {

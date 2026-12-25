@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use keytune_core::i18n::{fill, tr, trn};
+use keytune_core::i18n::{fill, trn};
 use keytune_net::Page;
 use keytune_net::account::Account;
 use keytune_net::music::{self, Playlist, Token};
@@ -88,22 +88,6 @@ pub fn counts<'a>(ids: impl IntoIterator<Item = &'a str>) -> (usize, usize) {
 
 fn with_count(text: String, count: usize) -> String {
     fill(&text, &[("count", &count.to_string())])
-}
-
-/// O resumo da lista ao abri-la ou voltar a ela: "Biblioteca do YouTube Music: 21 playlists carregadas.
-/// 10 mixes personalizadas." e, havendo mais páginas e sendo para ler na tela, o aviso de descer.
-pub fn loaded_text(playlists: usize, mixes: usize, hint: bool) -> String {
-    let playlists_text = trn(
-        "Biblioteca do YouTube Music: {count} playlist carregada.",
-        "Biblioteca do YouTube Music: {count} playlists carregadas.",
-        playlists as i64,
-    );
-    let mixes_text = trn("{count} mix personalizada.", "{count} mixes personalizadas.", mixes as i64);
-    let mut parts = vec![with_count(playlists_text, playlists), with_count(mixes_text, mixes)];
-    if hint {
-        parts.push(tr("Desça até o fim da lista para carregar mais."));
-    }
-    parts.join(" ")
 }
 
 /// O que se fala depois de ler a lista de novo (F5): "Biblioteca do YouTube Music atualizada: 21 playlists.
@@ -227,20 +211,6 @@ mod tests {
     fn playlists_and_mixes_are_counted_apart() {
         assert_eq!(counts(["PLa", "RDx", "OLAK5uy_b", "RDAMVMc", "LM"]), (3, 2));
         assert_eq!(counts([]), (0, 0));
-    }
-
-    #[test]
-    fn the_loaded_summary_says_playlists_then_mixes() {
-        assert_eq!(
-            loaded_text(21, 10, false),
-            "Biblioteca do YouTube Music: 21 playlists carregadas. 10 mixes personalizadas."
-        );
-        assert_eq!(loaded_text(1, 1, false), "Biblioteca do YouTube Music: 1 playlist carregada. 1 mix personalizada.");
-        assert_eq!(
-            loaded_text(25, 0, true),
-            "Biblioteca do YouTube Music: 25 playlists carregadas. 0 mixes personalizadas. \
-             Desça até o fim da lista para carregar mais."
-        );
     }
 
     #[test]
