@@ -440,7 +440,8 @@ fn bind_window(app: &Rc<App>) {
             let confirm = app.state.borrow().settings.bool("confirm_on_exit") && !app.ending_session.get();
             if confirm && !app.is_closing() {
                 let text = tr("Deseja realmente sair do KeyTune?");
-                if !crate::dialogs::confirm(&app.ui.frame, "KeyTune", &text) {
+                // Como no Python: o título é "Confirmar saída" e o Enter responde Não.
+                if !crate::dialogs::confirm_no(&app.ui.frame, &tr("Confirmar saída"), &text) {
                     if let WindowEventData::General(event) = &event {
                         event.veto();
                     }

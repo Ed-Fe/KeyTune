@@ -393,10 +393,37 @@ fn play_question() {
     }
 }
 
+/// Os textos dos botões de uma pergunta, sempre em português e com a letra de atalho. Sem isto o
+/// Windows usa o idioma dele, e "Yes" e "No" apareciam numa pergunta de um programa em português.
+/// São os mesmos textos da versão em Python (`&Sim`, `&Não`, `&OK`, `&Cancelar`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ButtonLabels {
+    pub yes: String,
+    pub no: String,
+    pub ok: String,
+    pub cancel: String,
+}
+
+impl ButtonLabels {
+    pub(crate) fn portuguese() -> Self {
+        Self { yes: tr("&Sim"), no: tr("&Não"), ok: tr("&OK"), cancel: tr("&Cancelar") }
+    }
+}
+
+/// A única porta de entrada das perguntas com Sim, Não ou Cancelar: o estilo escolhe os botões que
+/// aparecem (e qual vale com o Enter), e os textos vêm sempre de [`ButtonLabels`].
+fn question(parent: &dyn WxWidget, title: &str, message: &str, style: MessageDialogStyle) -> i32 {
+    let dialog = MessageDialog::builder(parent, message, title).with_style(style).build();
+    let labels = ButtonLabels::portuguese();
+    dialog.set_yes_no_labels(&labels.yes, &labels.no);
+    dialog.set_ok_cancel_labels(&labels.ok, &labels.cancel);
+    dialog.show_modal()
+}
+
 pub fn confirm(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
     play_question();
     let style = MessageDialogStyle::YesNo | MessageDialogStyle::IconQuestion;
-    MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() == ID_YES
+    question(parent, title, message, style) == ID_YES
 }
 
 /// Como [`confirm`], com o Não como resposta do Enter: para o que descarta algo.
@@ -408,14 +435,14 @@ pub fn confirm_no(parent: &dyn WxWidget, title: &str, message: &str) -> bool {
 pub fn confirm_no_with_icon(parent: &dyn WxWidget, title: &str, message: &str, icon: MessageDialogStyle) -> bool {
     play_question();
     let style = MessageDialogStyle::YesNo | MessageDialogStyle::NoDefault | icon;
-    MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() == ID_YES
+    question(parent, title, message, style) == ID_YES
 }
 
 /// Sim, não ou desistir (`None`).
 pub fn confirm_or_cancel(parent: &dyn WxWidget, title: &str, message: &str) -> Option<bool> {
     play_question();
     let style = MessageDialogStyle::YesNo | MessageDialogStyle::Cancel | MessageDialogStyle::IconQuestion;
-    match MessageDialog::builder(parent, message, title).with_style(style).build().show_modal() {
+    match question(parent, title, message, style) {
         ID_YES => Some(true),
         ID_NO => Some(false),
         _ => None,
@@ -671,5 +698,44 @@ mod tests {
         assert_eq!(without_mnemonic("Tom && &volume"), "Tom & volume");
         assert_eq!(without_mnemonic("Sem atalho"), "Sem atalho");
         assert_eq!(mnemonic("F&echar"), Some('e'));
+    }
+
+    #[test]
+    fn question_buttons_say_sim_nao_ok_and_cancelar() {
+        let labels = ButtonLabels::portuguese();
+        assert_eq!((labels.yes.as_str(), labels.no.as_str()), ("&Sim", "&Não"));
+        assert_eq!((labels.ok.as_str(), labels.cancel.as_str()), ("&OK", "&Cancelar"));
+        // São os textos que a versão em Python usa: o que não está no catálogo ficaria sem tradução.
+        let pot = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../locale/keytune.pot")).unwrap();
+        for text in [&labels.yes, &labels.no, &labels.ok, &labels.cancel] {
+            assert!(pot.contains(&format!("msgid \"{text}\"")), "{text}");
+        }
+        // O "Não" não pode tomar o atalho do "Cancelar", nem o "Sim" o do "OK".
+        let letters: Vec<_> = [&labels.yes, &labels.no, &labels.cancel].iter().map(|text| mnemonic(text)).collect();
+        assert_eq!(letters, [Some('s'), Some('n'), Some('c')]);
+    }
+
+    /// Uma pergunta feita fora de `question` sairia com os botões no idioma do Windows ("Yes", "No").
+    #[test]
+    fn every_message_dialog_is_built_by_this_file() {
+        fn rust_files(folder: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(folder).unwrap().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    rust_files(&path, found);
+                } else if path.extension().is_some_and(|extension| extension == "rs") {
+                    found.push(path);
+                }
+            }
+        }
+        let needle = ["MessageDialog", "::builder"].concat();
+        let mut files = Vec::new();
+        rust_files(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
+        assert!(files.len() > 50, "a pasta dos fontes não foi encontrada");
+        for file in files {
+            let count = std::fs::read_to_string(&file).unwrap().matches(&needle).count();
+            let allowed = if file.file_name().is_some_and(|name| name == "dialogs.rs") { 2 } else { 0 };
+            assert_eq!(count, allowed, "{}", file.display());
+        }
     }
 }
