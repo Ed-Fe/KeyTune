@@ -18,6 +18,7 @@ use keytune_net::browser_login;
 use keytune_net::music::{self, Found, List, SearchKind, Target, Token};
 use keytune_net::podcasts::{self, Episode, Show};
 use keytune_net::radio::{self, Group, Station};
+use keytune_net::yt_discover::{self, Node, SearchKind as YtSearch};
 use keytune_net::youtube::{self, Source, Video};
 use keytune_net::{PAGE_SIZE, Page, youtubejs};
 use wxdragon::prelude::*;
@@ -65,6 +66,8 @@ enum Folder {
     Artist(String),
     More { id: String, params: String },
     Found(Vec<Found>),
+    /// As listas do YouTube comum e as páginas de canal (`yt_discover`).
+    Yt(Node),
 }
 
 /// O que dá para buscar no YouTube Music, na ordem da caixa "Tipo".
@@ -78,7 +81,9 @@ const MUSIC_KINDS: [(SearchKind, &str); 5] = [
 
 /// Os tipos de resultado de cada opção de "Onde buscar".
 fn result_kinds(youtube: bool) -> Vec<String> {
-    if youtube { vec![tr("Vídeos")] } else { MUSIC_KINDS.iter().map(|(_, name)| tr(name)).collect() }
+    if youtube {
+        vec![tr("Vídeos"), tr("Canais"), tr("Playlists")]
+    } else { MUSIC_KINDS.iter().map(|(_, name)| tr(name)).collect() }
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -134,7 +134,7 @@ pub(crate) fn request(endpoint: &str, mut body: Value, query: &[(&str, &str)], a
 }
 
 /// Um pedido que também funciona sem conta: um login vencido não o impede.
-fn public_request(
+pub(crate) fn public_request(
     endpoint: &str,
     body: Value,
     query: &[(&str, &str)],
@@ -168,18 +168,18 @@ fn find_all<'a>(node: &'a Value, name: &str, found: &mut Vec<&'a Value>) {
     }
 }
 
-fn every<'a>(node: &'a Value, name: &str) -> Vec<&'a Value> {
+pub(crate) fn every<'a>(node: &'a Value, name: &str) -> Vec<&'a Value> {
     let mut found = Vec::new();
     find_all(node, name, &mut found);
     found
 }
 
-fn first<'a>(node: &'a Value, name: &str) -> Option<&'a Value> {
+pub(crate) fn first<'a>(node: &'a Value, name: &str) -> Option<&'a Value> {
     every(node, name).into_iter().next()
 }
 
 /// O texto de um rótulo, juntando os pedaços.
-fn text(label: Option<&Value>) -> String {
+pub(crate) fn text(label: Option<&Value>) -> String {
     let Some(label) = label else { return String::new() };
     if let Some(simple) = label.get("simpleText").and_then(Value::as_str) {
         return simple.trim().to_owned();
@@ -324,7 +324,7 @@ fn found(entry: &Value) -> Option<Found> {
     Some(Found::Track(Video { id, title, channel, duration_ms: 0, music: true }))
 }
 
-fn found_in(contents: Option<&Value>) -> Vec<Found> {
+pub(crate) fn found_in(contents: Option<&Value>) -> Vec<Found> {
     contents.and_then(Value::as_array).into_iter().flatten().filter_map(found).collect()
 }
 
@@ -355,7 +355,7 @@ pub fn search(query: &str, kind: SearchKind, token: Option<&Token>, account: Opt
 }
 
 /// As partes da página de um artista: músicas, álbuns, vídeos e o que mais houver.
-fn parse_artist(answer: &Value) -> Vec<Found> {
+pub(crate) fn parse_artist(answer: &Value) -> Vec<Found> {
     let sections = first(answer, "sectionListRenderer").and_then(|list| list.get("contents")?.as_array());
     let read = |section: &Value| {
         let shelf = section.get("musicShelfRenderer").or_else(|| section.get("musicCarouselShelfRenderer"))?;
