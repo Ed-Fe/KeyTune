@@ -51,7 +51,7 @@ fn level_options() -> Vec<(Value, String)> {
 
 /// O nível só se escolhe com o registro ligado; ligar ou desligar é dito ao leitor de tela.
 fn refresh(form: &Form) {
-    let enabled = form.value("logging_enabled") == Value::from(true);
+    let enabled = form.value("logging_enabled").as_bool() == Some(true);
     form.enable("logging_level", enabled);
     let before = SHOWN.with(|shown| shown.replace(Some(enabled)));
     if before.is_none_or(|before| before == enabled) {

@@ -96,7 +96,7 @@ pub fn extract(archive: &Path, target: &Path) -> Result<()> {
     let mut zip = zip::ZipArchive::new(file).map_err(|_| corrupted())?;
     for index in 0..zip.len() {
         let entry = zip.by_index(index).map_err(|_| corrupted())?;
-        let name = entry.name().map_err(|_| corrupted())?.to_owned();
+        let name = entry.name().map_err(|_| corrupted())?.into_owned();
         if safe_entry(&name).is_none() {
             return Err(tr("O pacote do recurso adicional contém caminhos inválidos."));
         }
@@ -104,7 +104,7 @@ pub fn extract(archive: &Path, target: &Path) -> Result<()> {
     fs::create_dir_all(target).map_err(|error| error.to_string())?;
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index).map_err(|_| corrupted())?;
-        let name = entry.name().map_err(|_| corrupted())?.to_owned();
+        let name = entry.name().map_err(|_| corrupted())?.into_owned();
         let Some(relative) = safe_entry(&name) else { continue };
         let path = target.join(relative);
         if entry.is_dir() {

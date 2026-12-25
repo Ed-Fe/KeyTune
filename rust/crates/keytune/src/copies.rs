@@ -171,7 +171,7 @@ impl App {
                 groups: &groups,
                 confirm: tr("&Salvar"),
                 refresh: |form| {
-                    form.enable("save_copy_directory", form.value("save_copy_same_folder") == Value::from(false));
+                    form.enable("save_copy_directory", form.value("save_copy_same_folder").as_bool() == Some(false));
                 },
             };
             let read = |key: &str| shown.get(key).cloned().unwrap_or_default();

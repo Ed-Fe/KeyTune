@@ -379,7 +379,7 @@ mod tests {
             ..item("Artista — Canção", 3)
         };
         let rules = Rules { number: true, pattern: "{número} - {título}".into() };
-        let jobs = plan(&[song.clone()], Path::new("base"), &rules, |_| HashSet::new()).unwrap();
+        let jobs = plan(std::slice::from_ref(&song), Path::new("base"), &rules, |_| HashSet::new()).unwrap();
         assert_eq!(jobs[0].stem, "03 - Canção");
         let wrong = Rules { number: false, pattern: "{ano}".into() };
         assert!(plan(&[song], Path::new("base"), &wrong, |_| HashSet::new()).is_err());

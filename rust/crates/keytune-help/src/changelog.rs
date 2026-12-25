@@ -199,7 +199,7 @@ mod tests {
     fn real_changelogs_are_listed_and_readable() {
         let folder = PathBuf::from(format!("{}/../../../docs/changelog", env!("CARGO_MANIFEST_DIR")));
         for language in ["pt_BR", "en", "es"] {
-            let entries = list_entries(language, &[folder.clone()]);
+            let entries = list_entries(language, std::slice::from_ref(&folder));
             assert!(entries.len() > 10, "{language}");
             for entry in &entries {
                 let text = entry.read_text().unwrap();
