@@ -32,5 +32,7 @@
   "O plugin {name} roda dentro do processo do player e só funciona na versão em Python do KeyTune.",
   "Estes plugins rodam dentro do processo do player e só funcionam na versão em Python do KeyTune: {names}.",
   "O KeyTune encontrou um erro inesperado em uma tarefa em segundo plano e continua aberto. Se o registro de logs estiver ativado, os detalhes foram gravados nele.",
-  "O KeyTune encontrou um erro inesperado. Se algo parar de funcionar, feche o programa e abra de novo. Se o registro de logs estiver ativado, os detalhes foram gravados nele.\n\n{detail}"
+  "O KeyTune encontrou um erro inesperado. Se algo parar de funcionar, feche o programa e abra de novo. Se o registro de logs estiver ativado, os detalhes foram gravados nele.\n\n{detail}",
+  "Curtida enviada ao YouTube Music, mas não foi possível conferir se a música já estava curtida.",
+  "Curtida enviada ao YouTube, mas não foi possível conferir se o vídeo já estava curtido."
 ]

@@ -180,6 +180,10 @@ fn preload_target(state: &State) -> Option<(String, usize)> {
         current,
         next: &next,
     };
+    // Uma rejeitada vai ser pulada: não vale abrir.
+    if crate::app::current().is_some_and(|app| app.is_disliked(&next)) {
+        return None;
+    }
     // Um capítulo escolhido começa no ponto dele, sem a faixa aberta do começo.
     if crate::yt_resume::chapter_pending(&next) {
         return None;

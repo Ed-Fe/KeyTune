@@ -7,13 +7,14 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use keytune_core::bookmarks::youtube_video_id;
+use keytune_core::feedback::Feedback;
 use keytune_core::i18n::{fill, tr, trn};
 use keytune_core::playlist::Direction;
 use keytune_core::tr;
 use keytune_net::account::Account;
 use keytune_net::browser_login::{self, Cancel};
 use keytune_net::http::Error;
-use keytune_net::music::{self, Rating};
+use keytune_net::music::{self, Outcome, Rating};
 use keytune_net::youtube;
 use wxdragon::prelude::{MessageDialogStyle, WxWidget};
 
@@ -29,6 +30,7 @@ use dialog::Request;
 const TITLE: &str = "KeyTube";
 /// Por quanto tempo vale a avaliação lembrada, mesmo que o YouTube ainda não a mostre.
 const JUST_RATED: Duration = Duration::from_secs(60);
+const FEEDBACK_SYNC: Duration = Duration::from_secs(300);
 
 /// Uma sessão conferida: o nome da conta e as outras contas Google dela.
 struct Connected {
@@ -41,6 +43,12 @@ fn connect(account: Account) -> Result<Connected, Error> {
     let name = music::check(&account)?;
     let accounts = music::session_accounts(&account);
     Ok(Connected { account, name, accounts })
+}
+
+fn save_feedback(feedback: &Feedback) {
+    if let Err(error) = feedback.save() {
+        log::warn!("Could not save the YouTube ratings: {error}");
+    }
 }
 
 pub(crate) fn with_details(text: &str, error: &dyn std::fmt::Display) -> String {
@@ -156,6 +164,8 @@ impl App {
         }
         let complete = account.has_login_info();
         self.account.replace(Some(Some(Arc::new(account))));
+        self.feedback_synced.set(None);
+        self.sync_feedback();
         self.refresh_youtube();
         self.announce(tr!("Conta do YouTube conectada: {name}.", name = name), Notice::Confirmations);
         if !complete {
@@ -177,8 +187,50 @@ impl App {
             return dialogs::warn(&self.ui.frame, TITLE, &error.to_string());
         }
         self.account.replace(Some(None));
+        self.forget_feedback_account();
         self.refresh_youtube();
         self.announce(tr("Conta do YouTube desconectada."), Notice::Confirmations);
+    }
+
+    /// Guarda os "não gostei" vistos: `true` é não gostei, `false` é curtida.
+    pub(crate) fn record_feedback<'a>(&self, ratings: impl IntoIterator<Item = (&'a str, bool)>) {
+        let mut feedback = Feedback::load(&self.storage);
+        if feedback.record(ratings) {
+            save_feedback(&feedback);
+        }
+    }
+
+    fn forget_feedback_account(&self) {
+        let mut feedback = Feedback::load(&self.storage);
+        if feedback.clear_account() {
+            save_feedback(&feedback);
+        }
+    }
+
+    /// Traz da conta o que ela mostra de avaliações, no máximo uma vez a cada cinco minutos.
+    pub(crate) fn sync_feedback(self: &Rc<Self>) {
+        let Some(account) = self.account() else { return };
+        if self.feedback_synced.get().is_some_and(|when| when.elapsed() < FEEDBACK_SYNC) {
+            return;
+        }
+        self.feedback_synced.set(Some(Instant::now()));
+        let work = move || (music::account_key(&account), music::seen_ratings(&account));
+        self.in_background("avaliacoes", work, |app, (key, seen)| {
+            let mut feedback = Feedback::load(&app.storage);
+            let mut changed = false;
+            match key {
+                Ok(key) => changed |= feedback.set_account(&key),
+                // Sem saber de quem são, não entram na lista de outra conta.
+                Err(error) => return log::warn!("Could not identify the YouTube account: {error}"),
+            }
+            match seen {
+                Ok(seen) => changed |= feedback.record(seen.iter().map(|(id, disliked)| (id.as_str(), *disliked))),
+                Err(error) => log::warn!("Could not read the ratings of the YouTube account: {error}"),
+            }
+            if changed {
+                save_feedback(&feedback);
+            }
+        });
     }
 
     /// A avaliação que esta sessão já fez para o vídeo, e se foi agora há pouco.
@@ -208,14 +260,17 @@ impl App {
         let release = Release::app(|app| app.is_rating.set(false));
         self.in_background("avaliar", work, move |app, done| {
             release.now();
-            let changed = match done {
-                Ok(changed) => changed,
+            let outcome = match done {
+                Ok(outcome) => outcome,
                 Err(error) => {
                     app.play_sound(Sound::Failure);
                     let text = with_details("Não foi possível avaliar a mídia atual no YouTube.", &error);
                     return dialogs::warn(&app.ui.frame, TITLE, &text);
                 }
             };
+            let changed = outcome != Outcome::Already;
+            let music = path.contains("music.youtube.com");
+            app.record_feedback([(rated.as_str(), rating == Rating::Dislike)]);
             let text = match (rating, changed, path.contains("music.youtube.com")) {
                 (Rating::Like, true, true) => "Mídia atual curtida no YouTube Music.",
                 (Rating::Like, true, false) => "Mídia atual curtida no YouTube.",
@@ -225,6 +280,16 @@ impl App {
                 (Rating::Dislike, true, false) => "Mídia atual marcada como não gostei no YouTube.",
                 (Rating::Dislike, false, true) => "A mídia atual já está marcada como não gostei no YouTube Music.",
                 (Rating::Dislike, false, false) => "A mídia atual já está marcada como não gostei no YouTube.",
+            };
+            let text = if let Outcome::Unchecked(reason) = &outcome {
+                log::warn!("Rating sent without checking the previous one: {reason}");
+                match (rating, music) {
+                    (Rating::Like, true) => "Curtida enviada ao YouTube Music, mas não foi possível conferir se a música já estava curtida.",
+                    (Rating::Like, false) => "Curtida enviada ao YouTube, mas não foi possível conferir se o vídeo já estava curtido.",
+                    _ => text,
+                }
+            } else {
+                text
             };
             if changed {
                 app.ratings.borrow_mut().insert(rated, (rating, Instant::now()));

@@ -477,6 +477,51 @@ pub fn account_name(account: &Account) -> Result<String> {
     Ok(names.into_iter().find(|name| !name.is_empty()).unwrap_or_default())
 }
 
+/// Como o arquivo de avaliações identifica a conta (`_account_key` do Python):
+/// pelo @ do canal e, sem ele, pelo nome.
+pub fn account_key(account: &Account) -> Result<String> {
+    let answer = request("account/account_menu", json!({}), &[], Some(account))?;
+    let header = first(&answer, "activeAccountHeaderRenderer");
+    let read = |key: &str| text(header.and_then(|header| header.get(key))).to_lowercase();
+    let (handle, name) = (read("channelHandle"), read("accountName"));
+    Ok(match (handle.is_empty(), name.is_empty()) {
+        (false, _) => format!("handle:{handle}"),
+        (true, false) => format!("name:{name}"),
+        (true, true) => String::new(),
+    })
+}
+
+/// As avaliações que o histórico e as curtidas mostram: `true` é não gostei.
+/// O YouTube não tem uma lista dos "não gostei".
+pub fn seen_ratings(account: &Account) -> Result<Vec<(String, bool)>> {
+    let mut seen = Vec::new();
+    let mut failure = None;
+    for list in [List::History, List::Liked] {
+        match request("browse", json!({ "browseId": list.browse_id() }), &[], Some(account)) {
+            Ok(answer) => seen.extend(parse_seen_ratings(&answer)),
+            Err(error) => failure = Some(error),
+        }
+    }
+    match failure {
+        Some(error) if seen.is_empty() => Err(error),
+        _ => Ok(seen),
+    }
+}
+
+/// Só o que é explícito: nessas listas, "sem avaliação" às vezes esconde um "não gostei".
+fn parse_seen_ratings(answer: &Value) -> Vec<(String, bool)> {
+    let buttons = every(answer, "likeButtonRenderer").into_iter();
+    let seen = buttons.filter_map(|button| {
+        let disliked = match button.get("likeStatus")?.as_str()? {
+            "DISLIKE" => true,
+            "LIKE" => false,
+            _ => return None,
+        };
+        Some((button.pointer("/target/videoId")?.as_str()?.to_owned(), disliked))
+    });
+    seen.collect()
+}
+
 /// Confere uma sessão recém-entregue e devolve o nome da conta.
 pub fn check(account: &Account) -> Result<String> {
     match account_name(account) {
@@ -561,20 +606,38 @@ pub fn radio(id: &str, next: Option<&str>) -> Result<(Vec<Video>, Option<String>
     answer.map(|answer| parse_radio(&answer))
 }
 
-/// Avalia um vídeo. `false` quando a conta já o tinha avaliado assim. `known` é a
-/// avaliação que esta sessão já fez, e se foi agora há pouco.
-pub fn change_rating(id: &str, rating: Rating, known: Option<(Rating, bool)>, account: &Account) -> Result<bool> {
+/// O que aconteceu ao pedir uma avaliação.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    /// A conta já o tinha avaliado assim.
+    Already,
+    Sent,
+    /// Enviada sem conseguir ver como estava antes; traz o motivo.
+    Unchecked(String),
+}
+
+/// Avalia um vídeo. `known` é a avaliação que esta sessão já fez, e se foi agora
+/// há pouco. Curtir de novo não desfaz a curtida: o pedido de tirar é outro.
+pub fn change_rating(id: &str, rating: Rating, known: Option<(Rating, bool)>, account: &Account) -> Result<Outcome> {
     // O YouTube leva um instante para mostrar o que acabou de receber.
     if known == Some((rating, true)) {
-        return Ok(false);
+        return Ok(Outcome::Already);
     }
     let body = json!({ "videoId": id, "playlistId": format!("RDAMVM{id}"), "isAudioOnly": true });
-    let current = request("next", body, &[], Some(account)).ok().and_then(|answer| parse_rating(&answer, id));
+    let (current, unchecked) = match request("next", body, &[], Some(account)) {
+        Ok(answer) => match parse_rating(&answer, id) {
+            Some(current) => (current, None),
+            None => (None, Some("a resposta do YouTube não trouxe a avaliação".to_owned())),
+        },
+        Err(error) => (None, Some(error.to_string())),
+    };
     // Sem resposta, vale o que a sessão lembra.
-    if current.unwrap_or(known.map(|(known, _)| known)) == Some(rating) {
-        return Ok(false);
+    let current = current.or_else(|| known.filter(|_| unchecked.is_some()).map(|(known, _)| known));
+    if current == Some(rating) {
+        return Ok(Outcome::Already);
     }
-    rate(id, rating, account).map(|()| true)
+    rate(id, rating, account)?;
+    Ok(unchecked.map_or(Outcome::Sent, Outcome::Unchecked))
 }
 
 fn rate(id: &str, rating: Rating, account: &Account) -> Result<()> {
@@ -820,6 +883,13 @@ mod tests {
             "contents": { "musicShelfRenderer": { "contents": [track] } },
         });
         assert_eq!(parse_album(&answer).items[0].channel, "Ana");
+    }
+
+    #[test]
+    fn a_list_only_tells_the_explicit_ratings() {
+        let button = |id: &str, status: &str| json!({ "likeButtonRenderer": { "target": { "videoId": id }, "likeStatus": status } });
+        let answer = json!([button("um", "DISLIKE"), button("dois", "INDIFFERENT"), button("tres", "LIKE")]);
+        assert_eq!(parse_seen_ratings(&answer), [("um".to_owned(), true), ("tres".to_owned(), false)]);
     }
 
     #[test]

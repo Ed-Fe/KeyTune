@@ -7,7 +7,7 @@ use std::rc::Rc;
 use keytune_core::bookmarks::youtube_video_id;
 use keytune_core::i18n::{fill, tr, trn};
 use keytune_core::tr;
-use keytune_net::music::{self, Rating};
+use keytune_net::music::{self, Outcome, Rating};
 use keytune_net::yt_playlists as playlists;
 use wxdragon::prelude::MessageDialogStyle;
 
@@ -86,8 +86,12 @@ impl App {
             let mut changed = Vec::new();
             for (id, known) in known {
                 match music::change_rating(&id, rating, known, &account) {
-                    Ok(true) => changed.push(id),
-                    Ok(false) => {}
+                    Ok(Outcome::Already) => {}
+                    Ok(Outcome::Sent) => changed.push(id),
+                    Ok(Outcome::Unchecked(reason)) => {
+                        log::warn!("Rating sent without checking the previous one: {reason}");
+                        changed.push(id);
+                    }
                     Err(error) => return (changed, Some(error)),
                 }
             }
@@ -95,6 +99,7 @@ impl App {
         };
         self.in_background("avaliar", work, move |app, (changed, failure)| {
             app.is_rating.set(false);
+            app.record_feedback(changed.iter().map(|id| (id.as_str(), rating == Rating::Dislike)));
             {
                 let mut ratings = app.ratings.borrow_mut();
                 for id in &changed {

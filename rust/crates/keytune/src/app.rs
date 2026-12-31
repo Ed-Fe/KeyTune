@@ -346,6 +346,8 @@ pub struct App {
     pub related: RefCell<Option<crate::related::Request>>,
     /// Uma avaliação por vez: apertar de novo não envia outra.
     pub is_rating: Cell<bool>,
+    /// Quando as avaliações da conta foram lidas pela última vez.
+    pub feedback_synced: Cell<Option<Instant>>,
     timers: RefCell<Vec<Timer<Frame>>>,
     last_status: RefCell<String>,
     /// Se o KeyTune é o programa em uso.
@@ -406,6 +408,7 @@ impl App {
             ratings: RefCell::default(),
             related: RefCell::default(),
             is_rating: Cell::new(false),
+            feedback_synced: Cell::default(),
             key_held: Cell::new(false),
             bookmarks: RefCell::new(Bookmarks::load(&storage)),
             storage,

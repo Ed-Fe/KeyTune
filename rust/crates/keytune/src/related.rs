@@ -4,6 +4,8 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
 
+use keytune_core::feedback::Feedback;
+
 use keytune_core::bookmarks::youtube_video_id;
 use keytune_core::constants::REPEAT_OFF;
 use keytune_core::i18n::tr;
@@ -194,11 +196,19 @@ impl App {
         }
     }
 
-    /// O que uma rádio não deve trazer: o que a pessoa não gostou nesta sessão.
+    /// O que uma rádio não deve trazer: o que a pessoa não gostou.
     fn disliked(&self) -> impl Iterator<Item = String> {
         let ratings = self.ratings.borrow();
         let ids = ratings.iter().filter(|(_, (rating, _))| *rating == Rating::Dislike).map(|(id, _)| id.clone());
-        ids.collect::<Vec<_>>().into_iter()
+        let mut ids: Vec<String> = ids.collect();
+        if self.account().is_some() {
+            ids.extend(Feedback::load(&self.storage).disliked().cloned());
+        }
+        ids.into_iter()
+    }
+
+    pub(crate) fn is_disliked(&self, path: &str) -> bool {
+        youtube_video_id(path).is_some_and(|wanted| self.disliked().any(|id| id == wanted))
     }
 
     fn search_related(self: &Rc<Self>, path: String, waiting: bool) {
@@ -207,6 +217,7 @@ impl App {
             let tab = &state.tabs[state.playing_tab];
             (seeds(&tab.playlist, &path), ids(tab.playlist.items()), tab.radio.clone())
         };
+        self.sync_feedback();
         known.extend(self.disliked());
         self.related.replace(Some(Request { seed: path.clone(), progress: Progress::Searching, waiting }));
         let account = self.account();
@@ -325,6 +336,7 @@ impl App {
             known.extend(recent);
             (label(playlist), playlist.position_ms(), playlist.was_playing(), known)
         };
+        self.sync_feedback();
         known.extend(self.disliked());
 
         let tab = self.add_tab();

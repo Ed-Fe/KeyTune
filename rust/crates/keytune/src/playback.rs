@@ -292,6 +292,7 @@ impl App {
         // As tags do arquivo estão sendo gravadas: a faixa só abre quando terminarem.
         let Some(attempt) = crate::tags::hold_playback(self, tab, start_ms, paused, attempt) else { return };
         self.stop_waiting_for_related();
+        let Some((start_ms, attempt)) = self.skip_disliked(tab, start_ms, attempt) else { return };
         if self.state.borrow().playing_tab != tab {
             self.state.borrow_mut().drop_next_track();
         }
@@ -337,6 +338,47 @@ impl App {
             }
         }
         self.after_track_change(tab);
+    }
+
+    /// Passa adiante das faixas marcadas como não gostei. `None` quando não sobrou nenhuma
+    /// para tocar: a reprodução para.
+    fn skip_disliked(self: &Rc<Self>, tab: usize, start_ms: i64, mut attempt: Attempt) -> Option<(i64, Attempt)> {
+        let (skipped, name, others) = {
+            let state = self.state.borrow();
+            let playlist = &state.tabs[tab].playlist;
+            let Some(path) = playlist.current_path() else { return Some((start_ms, attempt)) };
+            (path.to_owned(), label(playlist), playlist.len().saturating_sub(1))
+        };
+        if !self.is_disliked(&skipped) {
+            return Some((start_ms, attempt));
+        }
+        let allowed = (0..others).any(|_| {
+            let next = {
+                let playlist = &mut self.state.borrow_mut().tabs[tab].playlist;
+                let wrap = playlist.repeat_mode() == REPEAT_ALL;
+                playlist.advance(Direction::Next, wrap).map(str::to_owned)
+            };
+            next.is_some_and(|path| !self.is_disliked(&path))
+        });
+        if !allowed {
+            {
+                let mut state = self.state.borrow_mut();
+                state.drop_next_track();
+                state.playing_tab = tab;
+                state.resolving = None;
+                state.playing_mut().remember_position(0, false);
+                if let Some(deck) = &mut state.deck {
+                    deck.stop();
+                }
+            }
+            self.after_track_change(tab);
+            let text = tr("Nenhuma faixa disponível: as músicas restantes estão marcadas como não gostei.");
+            self.announce(text, Notice::Errors);
+            return None;
+        }
+        self.announce(tr!("Faixa marcada como não gostei ignorada: {name}.", name = name), Notice::Playback);
+        attempt.announcement = Some(describe_position(&self.state.borrow().tabs[tab].playlist));
+        Some((self.resume_position(tab), attempt))
     }
 
     /// Faz da faixa que já toca a atual de `tab`, sem reabrir nada e sem voltar ao começo: a mesma mídia
@@ -618,6 +660,9 @@ impl App {
             return false;
         }
         let Some(path) = state.playing().current_path().map(str::to_owned) else { return false };
+        if self.is_disliked(&path) {
+            return false;
+        }
         // Um capítulo escolhido começa no ponto dele, sem passagem do começo.
         if crate::yt_resume::chapter_pending(&path) {
             return false;
