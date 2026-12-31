@@ -318,7 +318,9 @@ impl App {
                 return;
             }
             state.resolving = None;
-            let Some(media) = media_for(&path) else {
+            // Um vídeo do YouTube já localizado (`prefetch`) abre na hora, sem esperar a rede.
+            let preference = state.settings.text("youtube_audio_language").to_owned();
+            let Some(media) = media_for_transition(&path, &preference) else {
                 state.resolving = Some(Resolving { path: path.clone(), paused });
                 if let Some(deck) = &mut state.deck {
                     deck.set_window(window);
@@ -819,6 +821,8 @@ impl App {
         let (tab, name, skip) = {
             let mut state = self.state.borrow_mut();
             state.drop_next_track();
+            // Um endereço guardado que o MPV não abriu não serve de novo.
+            crossfade::forget_stream(&state);
             let tab = state.playing_tab;
             let name = label(state.playing());
             let failures = state.attempt.failures;
